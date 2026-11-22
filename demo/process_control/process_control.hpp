@@ -34,8 +34,11 @@
 // study's 500 x 310, keeping its type and lamps at the study's places from
 // its upper left and its keys at their size at its lower right; the strip
 // keeps its width beside it.
-// The program's theme is one sheet set on the root (Control::
-// set_theme_sheet), rebuilt when the paint or the seed changes.
+// The window takes the stock `industrial` theme (FamiliarTheme::industrial,
+// gap E8), which draws every control in the skeudoindustrial look; the
+// program's own choice, the paint under the dialog's enamel and its seed,
+// is an inline style on the dialog and on its title band (Control::
+// set_inline_style), set again when the paint or the seed changes.
 //
 // Demo code over public GUI.Forms vocabulary: no host, renderer or
 // platform type appears here. The hosts' mains are src/host/*/
@@ -150,9 +153,14 @@ private:
     engine_light::LightPlaneRaster raster_{};
 };
 
-// The program's theme sheet for the paint at `paint` (an index into
-// enamel_paints, wrapped) and `seed`: the enamel and title band classes.
-[[nodiscard]] std::string process_control_sheet(std::size_t paint, std::uint32_t seed);
+// Which coat of the dialog an enamel style paints: its body or its title
+// band.
+enum class EnamelCoat : std::uint8_t { body, band };
+
+// The inline style of the dialog's `coat` for the paint at `paint` (an
+// index into enamel_paints, wrapped) and `seed`: the blasted enamel (the
+// body) or its heavier coat (the band), at paint_grain.
+[[nodiscard]] std::string enamel_style(std::size_t paint, std::uint32_t seed, EnamelCoat coat);
 
 // The demonstrator's window, laid out and themed.
 [[nodiscard]] std::unique_ptr<Window> make_process_control();

@@ -15,6 +15,7 @@
 #include "gui_forms/event/event/event.hpp"
 #include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/resources/application_resources/application_resources.hpp"
+#include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
 #include "gui_forms/window/window.hpp"
@@ -42,9 +43,9 @@ constexpr Color lamp_green_srgb = Color::rgba(111, 255, 137);
 constexpr Color lamp_amber_srgb = Color::rgba(255, 188, 80);
 constexpr Color lamp_red_srgb = Color::rgba(255, 97, 56);
 constexpr Color lamp_blue_srgb = Color::rgba(89, 161, 255);
-// The study's ivory type over the enamel, and the strip's ink.
+// The study's ivory type over the enamel (the strip's labels take the
+// theme's ink).
 constexpr Color enamel_ink = Color::rgba(204, 199, 172);
-constexpr Color strip_ink = Color::rgba(32, 36, 38);
 // The keys' lamp colours: CANCEL's red lamps, OK's green (the light-map
 // rules the Gallery's page uses).
 constexpr Color key_cancel_lamp = Color::rgba(255, 97, 56);
@@ -329,17 +330,22 @@ constexpr double window_margin = 16.0;
 
 // A label in the control face at `size`, `spacing` logical pixels between
 // its clusters (the study's dialog type: 1 for the title and heading, 0.5
-// for the subtitle).
-std::shared_ptr<Label> make_label(std::string id, std::string text, double size, Color colour,
-                                  double spacing = 0.0) {
+// for the subtitle), in the theme's ink.
+std::shared_ptr<Label> make_label(std::string id, std::string text, double size, double spacing = 0.0) {
     std::shared_ptr<Label> made = make_control<Label>(StableId(std::move(id)), std::move(text));
     (*made).font = stxlib::Optional<FontSpec>::of(FontSpec{FontRole::control, size, 400, false, spacing});
-    (*made).fore_color = stxlib::Optional<Color>::of(colour);
+    return made;
+}
+
+// A label of the dialog's type, in the study's ivory over the enamel.
+std::shared_ptr<Label> make_enamel_label(std::string id, std::string text, double size, double spacing) {
+    std::shared_ptr<Label> made = make_label(std::move(id), std::move(text), size, spacing);
+    (*made).fore_color = stxlib::Optional<Color>::of(enamel_ink);
     return made;
 }
 
 // The window's root: it holds the controls the program changes and their
-// handlers, and sets the program's theme sheet.
+// handlers, and sets the dialog's enamel styles.
 class ProcessControlRoot final : public Panel {
 public:
     explicit ProcessControlRoot(StableId id) : Panel(std::move(id)) {}
@@ -349,7 +355,7 @@ public:
 private:
     void build_dialog();
     void build_strip();
-    void apply_sheet();
+    void apply_enamel();
     void show_state_button(std::size_t lamp);
     void on_state_clicked(std::size_t lamp);
     void on_paint_clicked();
@@ -366,6 +372,8 @@ private:
     std::array<std::shared_ptr<RadioButton>, 2> radios_{};
     std::shared_ptr<LampKey> ok_{};
     std::shared_ptr<LampKey> cancel_{};
+    std::shared_ptr<Panel> dialog_{};
+    std::shared_ptr<Panel> band_{};
     std::shared_ptr<Button> paint_button_{};
     std::shared_ptr<Label> seed_label_{};
     std::shared_ptr<Label> message_{};
@@ -392,7 +400,7 @@ void ProcessControlRoot::build() {
     add_item(*layout, strip_, FlexPlace{.width = strip_width});
     build_dialog();
     build_strip();
-    apply_sheet();
+    apply_enamel();
 }
 
 // The study's body, laid out from its upper left: the title band across
@@ -401,24 +409,22 @@ void ProcessControlRoot::build() {
 // (120 x 53) at its lower right, 20 units in, as the Gallery's
 // industrial-surfaces page has them at the study's size.
 void ProcessControlRoot::build_dialog() {
-    std::shared_ptr<Panel> dialog = make_control<Panel>(StableId("process.dialog"));
-    static_cast<void>((*dialog).add_class("blasted-enamel"));
-    add_item(*main_, dialog, FlexPlace{.grow = 1.0, .least_height = 310.0});
+    dialog_ = make_control<Panel>(StableId("process.dialog"));
+    add_item(*main_, dialog_, FlexPlace{.grow = 1.0, .least_height = 310.0});
     std::shared_ptr<FlexPanel> body = make_flex("process.dialog.layout", FlexDirection::column, 0.0);
     (*body).dock = DockStyle::fill;
-    (*dialog).add_child(body);
-    std::shared_ptr<Panel> band = make_control<Panel>(StableId("process.dialog.title-band"));
-    static_cast<void>((*band).add_class("blasted-enamel-heavy"));
-    add_item(*body, band, FlexPlace{.height = band_height});
-    add_at(*band, make_label("process.dialog.title", "PROCESS CONTROL", 13.0, enamel_ink, 1.0),
+    (*dialog_).add_child(body);
+    band_ = make_control<Panel>(StableId("process.dialog.title-band"));
+    add_item(*body, band_, FlexPlace{.height = band_height});
+    add_at(*band_, make_enamel_label("process.dialog.title", "PROCESS CONTROL", 13.0, 1.0),
            Rect{17.0, 8.0, 320.0, 24.0});
     std::shared_ptr<FlexPanel> content =
         make_flex("process.dialog.content", FlexDirection::column, 0.0,
                   Insets{dialog_inset, heading_top, key_inset, key_inset}, LayoutAlignment::flex_start);
     add_item(*body, content, FlexPlace{.grow = 1.0});
-    add_item(*content, make_label("process.dialog.heading", "START TRANSFER", 18.0, enamel_ink, 1.0),
+    add_item(*content, make_enamel_label("process.dialog.heading", "START TRANSFER", 18.0, 1.0),
              FlexPlace{.width = 440.0, .height = 30.0});
-    add_item(*content, make_label("process.dialog.subtitle", "PUMP TO RESERVE TANK", 10.0, enamel_ink, 0.5),
+    add_item(*content, make_enamel_label("process.dialog.subtitle", "PUMP TO RESERVE TANK", 10.0, 0.5),
              FlexPlace{.width = 440.0, .height = 18.0, .margin = Insets{0.0, 3.0, 0.0, 0.0}});
     for (std::size_t index = 0U; index < status_lamps.size(); ++index) {
         const StatusLamp& choice = status_lamps[index];
@@ -449,7 +455,7 @@ void ProcessControlRoot::build_dialog() {
     on((*ok_).clicked(), *this, &ProcessControlRoot::on_ok);
     on((*cancel_).clicked(), *this, &ProcessControlRoot::on_cancel);
 
-    message_ = make_label("process.message", "Ready.", 11.0, strip_ink);
+    message_ = make_label("process.message", "Ready.", 11.0);
     add_item(*main_, message_, FlexPlace{.height = 24.0});
 }
 
@@ -460,7 +466,7 @@ void ProcessControlRoot::build_strip() {
     const FlexPlace first_heading{.height = 20.0};
     const FlexPlace heading{.height = 20.0, .margin = Insets{0.0, 8.0, 0.0, 0.0}};
     const FlexPlace row{.height = 28.0};
-    add_item(*strip_, make_label("process.strip.lamps", "Status lamps", 11.0, strip_ink), first_heading);
+    add_item(*strip_, make_label("process.strip.lamps", "Status lamps", 11.0), first_heading);
     for (std::size_t index = 0U; index < status_lamps.size(); ++index) {
         std::shared_ptr<Button> button =
             make_control<Button>(StableId(std::string(status_lamps[index].id) + ".state"));
@@ -470,7 +476,7 @@ void ProcessControlRoot::build_strip() {
         show_state_button(index);
     }
 
-    add_item(*strip_, make_label("process.strip.paint", "Paint", 11.0, strip_ink), heading);
+    add_item(*strip_, make_label("process.strip.paint", "Paint", 11.0), heading);
     paint_button_ = make_control<Button>(StableId("process.paint"), "Paint: " + std::string(enamel_paints[0].name));
     add_item(*strip_, paint_button_, row);
     on((*paint_button_).clicked(), *this, &ProcessControlRoot::on_paint_clicked);
@@ -481,13 +487,13 @@ void ProcessControlRoot::build_strip() {
     std::shared_ptr<Button> seed_down = make_control<Button>(StableId("process.seed.down"), "Seed -");
     add_item(*seed_row, seed_down, FlexPlace{.width = 88.0, .height = 28.0});
     on((*seed_down).clicked(), *this, &ProcessControlRoot::on_seed_down);
-    seed_label_ = make_label("process.seed", "Seed " + std::to_string(seed_), 11.0, strip_ink);
+    seed_label_ = make_label("process.seed", "Seed " + std::to_string(seed_), 11.0);
     add_item(*seed_row, seed_label_, FlexPlace{.height = 20.0, .grow = 1.0});
     std::shared_ptr<Button> seed_up = make_control<Button>(StableId("process.seed.up"), "Seed +");
     add_item(*seed_row, seed_up, FlexPlace{.width = 88.0, .height = 28.0});
     on((*seed_up).clicked(), *this, &ProcessControlRoot::on_seed_up);
 
-    add_item(*strip_, make_label("process.strip.radio", "Feed", 11.0, strip_ink), heading);
+    add_item(*strip_, make_label("process.strip.radio", "Feed", 11.0), heading);
     constexpr std::array<std::string_view, 2> feeds{"Manual feed", "Automatic feed"};
     for (std::size_t index = 0U; index < feeds.size(); ++index) {
         std::shared_ptr<RadioButton> radio = make_control<RadioButton>(
@@ -525,8 +531,12 @@ void ProcessControlRoot::build_strip() {
     on((*lamps).checked_changed(), *this, &ProcessControlRoot::on_lamps_changed);
 }
 
-void ProcessControlRoot::apply_sheet() {
-    static_cast<void>(set_theme_sheet(process_control_sheet(paint_, seed_), "process-control"));
+// The paint and the seed reach the enamel through the two panels' inline
+// styles, over the stock theme's own enamel; the stock styles compile, so
+// a refusal is not expected and would leave the theme's enamel.
+void ProcessControlRoot::apply_enamel() {
+    static_cast<void>((*dialog_).set_inline_style(enamel_style(paint_, seed_, EnamelCoat::body)));
+    static_cast<void>((*band_).set_inline_style(enamel_style(paint_, seed_, EnamelCoat::band)));
 }
 
 void ProcessControlRoot::show_state_button(std::size_t lamp) {
@@ -544,20 +554,20 @@ void ProcessControlRoot::on_state_clicked(std::size_t lamp) {
 void ProcessControlRoot::on_paint_clicked() {
     paint_ = (paint_ + 1U) % enamel_paints.size();
     (*paint_button_).text = "Paint: " + std::string(enamel_paints[paint_].name);
-    apply_sheet();
+    apply_enamel();
 }
 
 // The seed stays within the finish's range (0 to 2147483647), wrapping.
 void ProcessControlRoot::on_seed_down() {
     seed_ = seed_ == 0U ? 2147483647U : seed_ - 1U;
     (*seed_label_).text = "Seed " + std::to_string(seed_);
-    apply_sheet();
+    apply_enamel();
 }
 
 void ProcessControlRoot::on_seed_up() {
     seed_ = seed_ >= 2147483647U ? 0U : seed_ + 1U;
     (*seed_label_).text = "Seed " + std::to_string(seed_);
-    apply_sheet();
+    apply_enamel();
 }
 
 void ProcessControlRoot::on_radio_colour(std::size_t colour) {
@@ -589,28 +599,27 @@ void ProcessControlRoot::on_cancel() {
 
 } // namespace
 
-std::string process_control_sheet(std::size_t paint, std::uint32_t seed) {
+std::string enamel_style(std::size_t paint, std::uint32_t seed, EnamelCoat coat) {
     const EnamelPaint& chosen = enamel_paints[paint % enamel_paints.size()];
     // The seed, then the grain (paint_grain, written as finish() reads it).
     const std::string seed_and_grain = std::to_string(seed) + ", 2";
-    static_assert(paint_grain == 2.0, "the sheet writes paint_grain as 2");
-    std::string sheet{};
-    sheet += "/* The process-control demonstrator's theme (demo/process_control). */\n";
-    sheet += ".blasted-enamel::part(face) { background: finish(blasted-enamel-glint, ";
-    sheet += chosen.body;
-    sheet += ", #a3a3a3, " + seed_and_grain + "); }\n";
-    sheet += ".blasted-enamel-heavy::part(face) { background: finish(blasted-enamel-heavy-glint, ";
-    sheet += chosen.band;
-    sheet += ", #a3a3a3, " + seed_and_grain + "); }\n";
+    static_assert(paint_grain == 2.0, "the style writes paint_grain as 2");
+    const bool band = coat == EnamelCoat::band;
+    std::string style = "::part(face) { background: finish(";
+    style += band ? "blasted-enamel-heavy-glint, " : "blasted-enamel-glint, ";
+    style += band ? chosen.band : chosen.body;
+    style += ", #a3a3a3, " + seed_and_grain + ") }";
     // The keys draw their own bakes (LampKey): no rule here.
-    return sheet;
+    return style;
 }
 
 std::unique_ptr<Window> make_process_control() {
     std::shared_ptr<ProcessControlRoot> root = make_control<ProcessControlRoot>(StableId("process.root"));
     (*root).build();
-    std::unique_ptr<Window> window =
-        std::make_unique<Window>(root, window_size, std::make_shared<ApplicationResources>());
+    // The stock industrial theme for every control (gap E8).
+    const std::shared_ptr<ApplicationResources> resources = std::make_shared<ApplicationResources>();
+    (*resources).set_theme(familiar_theme(FamiliarTheme::industrial));
+    std::unique_ptr<Window> window = std::make_unique<Window>(root, window_size, resources);
     // Smaller, the dialog and the strip would no longer fit side by side.
     (*window).minimum_size = window_size;
     (*window).perform_layout();

@@ -445,6 +445,11 @@ struct GUI_FORMS_API ThemeGeometryTokens final {
     // the whole bar, as a macOS scroller (ScrollBar and the scroll bars of a
     // ScrollableControl; their button extent then reads as zero).
     bool scroll_arrows{true};
+    // Whether a radio button's classic mark draws as the lamp look (a
+    // jewel lamp lit while the option is chosen; ChoiceIndicatorStyle::lamp),
+    // as the industrial theme's choices do. A check box keeps its well:
+    // lamps form a radio choice, never a switch.
+    bool lamp_choices{false};
     friend constexpr bool operator==(const ThemeGeometryTokens& left,
                                      const ThemeGeometryTokens& right) noexcept {
         return left.compact_control_height == right.compact_control_height &&
@@ -457,7 +462,7 @@ struct GUI_FORMS_API ThemeGeometryTokens final {
                left.navigation_minimum == right.navigation_minimum &&
                left.content_minimum == right.content_minimum &&
                left.compact_breakpoint == right.compact_breakpoint &&
-               left.scroll_arrows == right.scroll_arrows;
+               left.scroll_arrows == right.scroll_arrows && left.lamp_choices == right.lamp_choices;
     }
 };
 struct GUI_FORMS_API ThemeTypographyTokens final {

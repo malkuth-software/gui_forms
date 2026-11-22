@@ -7136,6 +7136,10 @@ Types
 
       Whether scroll bars draw their arrow buttons: false gives the track the whole bar, as a macOS scroller (ScrollBar and the scroll bars of a ScrollableControl; their button extent then reads as zero). Default: ``{true}``.
 
+   .. cpp:member:: bool lamp_choices
+
+      Whether a radio button's classic mark draws as the lamp look (a jewel lamp lit while the option is chosen; ChoiceIndicatorStyle::lamp), as the industrial theme's choices do. A check box keeps its well: lamps form a radio choice, never a switch. Default: ``{false}``.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: ThemeItem final
@@ -8234,6 +8238,8 @@ Enumerations
    .. cpp:enumerator:: macos_style
 
    .. cpp:enumerator:: windows_professional
+
+   .. cpp:enumerator:: industrial
 
    .. cpp:enumerator:: count
 
@@ -11336,7 +11342,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::string_view familiar_theme_id(FamiliarTheme theme) noexcept
 
-   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``); empty for ``count``.
+   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``, ``industrial``); empty for ``count``.
 
 .. cpp:function:: stxlib::Optional<FamiliarTheme> familiar_theme_named(std::string_view id) noexcept
 

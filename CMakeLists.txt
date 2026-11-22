@@ -2497,14 +2497,6 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL OR GUI_FORMS_BUILD_GALLERY)
             demo/pages/anchored-overlays.form demo/pages/commands-and-menus.form
             demo/pages/live-surfaces.form demo/pages/industrial-surfaces.form
             demo/pages/node-graphs.form)
-    # The industrial-surfaces page's theme and the GOST palette it imports
-    # (skeudoindustrial surfaces, phases 4 and 5). Unchecked here: the
-    # industrial package needs the palette in its library, which
-    # gui_forms_theme_gost_palette_tests supplies and checks.
-    gui_forms_add_theme(gui_forms_gallery_model demo/themes/gost_paints
-        FUNCTION gost_paints_theme_package NAMESPACE gui_forms::gallery)
-    gui_forms_add_theme(gui_forms_gallery_model demo/themes/industrial
-        FUNCTION industrial_theme_package NAMESPACE gui_forms::gallery)
     target_include_directories(gui_forms_gallery_model PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/gui_forms_forms>)
     # The Gallery is compiled with the localizable-literal plugin: its own
