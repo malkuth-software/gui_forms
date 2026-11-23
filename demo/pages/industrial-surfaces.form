@@ -25,8 +25,8 @@
    the industrial theme check box, Start and Stop, and Coolant. A lamp is
    never clicked.
 
-   Beside it, the industrial theme over the GOST paints on a few stock
-   controls, with the lamp radio choice (indicator-style="lamp": the row
+   Beside it, the stock industrial theme (FamiliarTheme::industrial) on a
+   few stock controls, with the lamp radio choice (indicator-style="lamp": the row
    takes the click, the jewel shows the choice) and the coolant flow
    pinpoint; below, the carbon fibre swatch. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.industrial-surfaces.document"

@@ -57,6 +57,11 @@ private:
     // Clears the checked sibling that shares this button's group_name.
     void clear_checked_peer();
 
+    // Whether the mark is drawn as the lamp look: indicator_style is lamp,
+    // or it is classic and the theme draws its choices as lamps
+    // (ThemeGeometryTokens::lamp_choices, the industrial theme's jewels).
+    [[nodiscard]] bool lamp_shown() const;
+
     // The lamp look's jewel (engine_light::jewel_lamp_bake) from the
     // window's resources; null outside a window, in forced high contrast,
     // or where none is held, when the theme's bezel and lens draw instead.

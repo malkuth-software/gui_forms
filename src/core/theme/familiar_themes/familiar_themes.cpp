@@ -3,6 +3,7 @@
 
 #include "../theme_compiler/built_in_theme.hpp"
 #include "../theme_compiler/content_parts_sheet.hpp"
+#include "industrial_sheets.hpp"
 #include "windows_professional_floor.hpp"
 #include "windows_professional_sheets.hpp"
 
@@ -1798,6 +1799,9 @@ struct FamiliarStructure final {
     Color visited_link{};
     // Whether scroll bars draw arrow buttons (ThemeGeometryTokens).
     bool scroll_arrows{true};
+    // Whether radio buttons draw their classic marks as lamps
+    // (ThemeGeometryTokens::lamp_choices).
+    bool lamp_choices{false};
 };
 
 // One theme's description: its id, its floor sheet, its dark floor sheet
@@ -1938,6 +1942,33 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
                    .accent_light = Color::rgba(219, 234, 250),
                    .link = Color::rgba(31, 79, 143),
                    .visited_link = Color::rgba(106, 61, 153)}},
+    // industrial (gap E8, owner-approved 2026-11-22): the skeudoindustrial
+    // look over the GOST paints; its sheets and their notes are in
+    // industrial_sheets.hpp. A solid two-unit ring inside the face, no
+    // pressed offset (a key goes down by its seat), and radio choices drawn
+    // as jewel lamps.
+    {.id = "industrial",
+     .sheet = detail::industrial_floor_sheet,
+     .file = "industrial/floor.css",
+     .dark_sheet = detail::industrial_dark_floor_sheet,
+     .dark_file = "industrial/floor-dark.css",
+     .parts_sheet = detail::industrial_parts_sheet,
+     .parts_file = "industrial/parts.css",
+     .structure = {.dotted_focus = false,
+                   .focus_width = 2.0,
+                   .pressed_content_offset = Point{},
+                   .face = Color::rgba(77, 103, 109),
+                   .face_light = Color::rgba(180, 196, 178),
+                   .paper = Color::rgba(41, 73, 72),
+                   .border = Color::rgba(10, 15, 16),
+                   .dark_border = Color::rgba(10, 15, 16),
+                   .text = Color::rgba(239, 235, 218),
+                   .disabled_text = Color::rgba(162, 176, 173),
+                   .accent = Color::rgba(24, 101, 117),
+                   .accent_light = Color::rgba(66, 89, 94),
+                   .link = Color::rgba(246, 226, 184),
+                   .visited_link = Color::rgba(214, 230, 210),
+                   .lamp_choices = true}},
 }};
 
 // The recipe the sheet's fields are evaluated onto: the theme's focus
@@ -1972,6 +2003,7 @@ FamiliarFloor evaluate_familiar_floor(const FamiliarDescription& description) {
     definition.id = std::string(description.id);
     const FamiliarStructure& structure = description.structure;
     definition.structure.geometry.scroll_arrows = structure.scroll_arrows;
+    definition.structure.geometry.lamp_choices = structure.lamp_choices;
     definition.compatibility.face = structure.face;
     definition.compatibility.face_light = structure.face_light;
     definition.compatibility.paper = structure.paper;
@@ -2092,6 +2124,11 @@ const FamiliarThemeBuild& macos_style_build() {
     static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[4]));
     return *build;
 }
+const FamiliarThemeBuild& industrial_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[6]));
+    return *build;
+}
 const FamiliarThemeBuild& windows_professional_build() {
     const ProfessionalFloor& evaluated = professional_floor();
     // Never destroyed (rule 1: process termination releases none of our state).
@@ -2134,6 +2171,7 @@ const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme) {
     case FamiliarTheme::windows7_style: return windows7_style_build();
     case FamiliarTheme::macos_style: return macos_style_build();
     case FamiliarTheme::windows_professional: return windows_professional_build();
+    case FamiliarTheme::industrial: return industrial_build();
     case FamiliarTheme::classic:
     case FamiliarTheme::count:
     // A value outside the themes (a caller's error, the header) is the

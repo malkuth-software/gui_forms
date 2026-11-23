@@ -50,6 +50,7 @@ vendor's bitmaps:
 | `windows7-style` | Aero-like; opaque until window glass arrives | 7.css | light |
 | `macos-style` | translucent plates with round corners; AppKit's accent default button, checked wells and drop button | Puppertino, AppKit | light and dark |
 | `windows-professional` | the stock Windows-familiar theme (above) | Windows 2000, Office 2003 and 2007, Windows 10 | light and dark |
+| `industrial` | the skeudoindustrial look: blasted GOST enamel panels, pale mint keys (the default key constantly lit, any other lit while held), hammered wells, radio choices as jewel lamps | the process-control study, ГОСТ 22133-86 paints | light and dark |
 
 The reference systems' faces are not bundled: each of these four themes
 draws its controls in the bundled body face at the reference size (11 px for

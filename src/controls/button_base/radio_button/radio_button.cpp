@@ -165,6 +165,13 @@ const ControlAnatomy& RadioButton::anatomy() const noexcept {
     return radio_button_anatomy;
 }
 
+bool RadioButton::lamp_shown() const {
+    const ChoiceIndicatorStyle style = indicator_style.read();
+    if (style == ChoiceIndicatorStyle::lamp) return true;
+    const bool result = style == ChoiceIndicatorStyle::classic && effective_theme().structure().geometry.lamp_choices;
+    return result;
+}
+
 std::shared_ptr<const engine_light::LightPlanes> RadioButton::lamp_bake() const {
     const SurfaceRoot* const root = attached_surface_root();
     if (root == nullptr) return nullptr;
@@ -188,7 +195,7 @@ void RadioButton::publish_part_geometry(std::span<PartGeometry> geometry) const 
     if (indicator_style.read() == ChoiceIndicatorStyle::toggle) {
         const double knob_x = checked_ ? laid_well.x + laid_well.width - 13.0 : laid_well.x + 2.0;
         laid_mark = {knob_x, laid_well.y + 2.0, 11.0, 11.0};
-    } else if (indicator_style.read() == ChoiceIndicatorStyle::lamp) {
+    } else if (lamp_shown()) {
         laid_mark = lamp_lens(laid_well);
     } else if (checked_) {
         laid_mark = {laid_well.x + 4.0, laid_well.y + 4.0, 7.0, 7.0};
@@ -222,7 +229,7 @@ AnatomyStateSet RadioButton::anatomy_states() const {
     if (checked_) {
         states.insert(AnatomyState::checked);
     }
-    if (indicator_style.read() == ChoiceIndicatorStyle::lamp) states.insert(lamp_state);
+    if (lamp_shown()) states.insert(lamp_state);
     return states;
 }
 
@@ -259,7 +266,7 @@ RadioButton::States RadioButton::states() const {
 void RadioButton::on_paint(Painter& painter, Rect) {
     const Rect bounds = local_bounds();
     const bool toggle = indicator_style.read() == ChoiceIndicatorStyle::toggle;
-    const bool lamp = indicator_style.read() == ChoiceIndicatorStyle::lamp;
+    const bool lamp = lamp_shown();
     const double indicator_width = toggle ? 30.0 : 15.0;
     const double top = std::max(1.0, (bounds.height - 15.0) * 0.5);
     // Laid out left to right; a radio button that resolves right to left
