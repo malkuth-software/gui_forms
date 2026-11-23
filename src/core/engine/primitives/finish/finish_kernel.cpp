@@ -446,15 +446,18 @@ constexpr double dialog_eye_y = 155.0;
 
 constexpr GlintConstants glint_constants_of(GlintPreset preset) noexcept {
     switch (preset) {
-    // The owner's paint (demo.html and tools/body_study.mjs: the dialog's
-    // body): the painted sand under a thinner coat (film 0.55, so (1 −
-    // film)² ≈ 20% of the blast's glints show through it, against the
-    // preset's 9%) with specular 1.6, lit as the dialog is. Its heavy coat,
-    // the dialog's title band, is the same at film 0.85.
+    // The owner's paint: the study's process-control dialog body as its
+    // reference render paints it (dialog_demo.cpp, dialog_demo_idle.png;
+    // dialog.html the same), the painted sand preset unchanged (film 0.7,
+    // specular 1.23), lit as the dialog is. Its heavy coat, the dialog's
+    // title band, is the same at film 0.85. demo.html's thinner coat (film
+    // 0.55, specular 1.6), which this preset first took, measured 7 levels
+    // lighter in red than the reference render and with 2.6 times its
+    // grain (L* deviation 1.74 against 0.66; owner review, 2026-11-23).
     case GlintPreset::blasted_enamel:
-        return GlintConstants{0.05, 0.75, 0.42, 0.034, 0.9, 1.6, 0.05, 0.0, 0.55, 0.3, true};
+        return GlintConstants{0.05, 0.75, 0.42, 0.034, 0.9, 1.23, 0.05, 0.0, 0.7, 0.3, true};
     case GlintPreset::blasted_enamel_heavy:
-        return GlintConstants{0.05, 0.75, 0.42, 0.034, 0.9, 1.6, 0.05, 0.0, 0.85, 0.3, true};
+        return GlintConstants{0.05, 0.75, 0.42, 0.034, 0.9, 1.23, 0.05, 0.0, 0.85, 0.3, true};
     case GlintPreset::bead_blast: return GlintConstants{0.05, 0.75, 0.32, 0.03, 0.79, 0.57, 0.05, 0.0, 0.0, 0.3};
     case GlintPreset::sand_blast: return GlintConstants{0.05, 0.75, 0.42, 0.034, 0.46, 1.23, 0.06, 0.0, 0.0, 0.3};
     case GlintPreset::iridescent: return GlintConstants{0.10, 1.4, 0.4, 0.034, 0.37, 2.82, 0.06, 0.27, 0.0, 0.3};

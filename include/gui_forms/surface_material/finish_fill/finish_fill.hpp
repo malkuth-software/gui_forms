@@ -71,8 +71,8 @@ enum class GlintPreset : std::uint8_t {
     // #a3a3a3).
     painted_sand,
     // The owner's paint (owner, 2026-11-22): the blasted teal-grey enamel
-    // of the study's process-control dialog (demo.html; ГОСТ 397 there),
-    // the painted sand under a thinner coat with stronger glints, lit from
+    // of the study's process-control dialog (dialog_demo.cpp and its
+    // reference render; ГОСТ 397 there), the painted sand, lit from
     // a lamp above the upper left of the room the surface's origin begins
     // (light 100 units across and 15.5 down, eye 250 and 155, as the
     // dialog's 500 × 310 body has them), so the sheen falls away from the

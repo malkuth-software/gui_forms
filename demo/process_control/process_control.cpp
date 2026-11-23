@@ -602,8 +602,8 @@ void ProcessControlRoot::on_cancel() {
 std::string enamel_style(std::size_t paint, std::uint32_t seed, EnamelCoat coat) {
     const EnamelPaint& chosen = enamel_paints[paint % enamel_paints.size()];
     // The seed, then the grain (paint_grain, written as finish() reads it).
-    const std::string seed_and_grain = std::to_string(seed) + ", 2";
-    static_assert(paint_grain == 2.0, "the style writes paint_grain as 2");
+    const std::string seed_and_grain = std::to_string(seed) + ", 1";
+    static_assert(paint_grain == 1.0, "the style writes paint_grain as 1");
     const bool band = coat == EnamelCoat::band;
     std::string style = "::part(face) { background: finish(";
     style += band ? "blasted-enamel-heavy-glint, " : "blasted-enamel-glint, ";
