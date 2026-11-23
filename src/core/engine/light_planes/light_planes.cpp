@@ -610,16 +610,16 @@ double fault_unit(std::uint32_t seed, std::uint64_t slot, std::uint32_t draw) no
 // began; 1 before it, after it, and for a slot with no event.
 double fault_event(std::uint32_t seed, std::uint64_t slot, double seconds) noexcept {
     const double kind = fault_unit(seed, slot, 0U);
-    if (kind < 0.40) return 1.0;
+    if (kind < 0.15) return 1.0;
     const bool dropout = kind < 0.75;
     const double start = static_cast<double>(slot) * lamp_fault_slot_seconds +
                          lamp_fault_latest_start * fault_unit(seed, slot, 1U);
     if (seconds < start) return 1.0;
-    const double low = dropout ? 0.03 + 0.07 * fault_unit(seed, slot, 2U) : 0.35 + 0.25 * fault_unit(seed, slot, 2U);
-    const double hold = dropout ? 0.05 + 0.13 * fault_unit(seed, slot, 3U) : 0.03 + 0.05 * fault_unit(seed, slot, 3U);
+    const double low = dropout ? 0.02 + 0.06 * fault_unit(seed, slot, 2U) : 0.12 + 0.18 * fault_unit(seed, slot, 2U);
+    const double hold = dropout ? 0.10 + 0.18 * fault_unit(seed, slot, 3U) : 0.05 + 0.07 * fault_unit(seed, slot, 3U);
     if (seconds < start + hold) return low;
-    const double constant = dropout ? 0.03 + 0.12 * fault_unit(seed, slot, 4U) : 0.02 + 0.04 * fault_unit(seed, slot, 4U);
-    const double caught = dropout ? 0.40 + 0.40 * fault_unit(seed, slot, 5U) : low;
+    const double constant = dropout ? 0.04 + 0.08 * fault_unit(seed, slot, 4U) : 0.03 + 0.03 * fault_unit(seed, slot, 4U);
+    const double caught = dropout ? 0.30 + 0.30 * fault_unit(seed, slot, 5U) : low;
     const double since = seconds - (start + hold);
     const double recovered = 1.0 - (1.0 - caught) * engine_exponential(-since / constant);
     return recovered;

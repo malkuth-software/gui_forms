@@ -341,12 +341,19 @@ inline constexpr double lamp_cool_seconds = 0.12;
 //
 // The timeline is cut into slots of lamp_fault_slot_seconds. Each slot holds
 // at most one event, chosen by a hash of the seed and the slot's index:
-// - none (40%): the lamp stays lit;
-// - a dropout (35%): near dark (3% to 10%) for 50 to 180 ms, then back to a
-//   partial level (40% to 80%) at once and on to full with a time constant
-//   of 30 to 150 ms;
-// - a dim stutter (25%): down to 35% to 60% for 30 to 80 ms, then back with
-//   a time constant of 20 to 60 ms.
+// - none (15%): the lamp stays lit;
+// - a dropout (60%): near dark (2% to 8%) for 100 to 280 ms, then back to a
+//   partial level (30% to 60%) at once and on to full with a time constant
+//   of 40 to 120 ms;
+// - a dim stutter (25%): down to 12% to 30% for 50 to 120 ms, then back with
+//   a time constant of 30 to 60 ms.
+// About 1.4 events a second, 1 of them a dropout: as often as the study's
+// blink (panel_lamps.html), irregular where the blink is regular. The
+// first tuning (none 40%, dropouts 35% of 50 to 180 ms, stutters to 35% to
+// 60%) measured 0.1 falls a second through half the lit jewel's luminance,
+// against the blink's 1.0, and the owner could not see it (2026-11-23): a
+// jewel's tone saturates, so a stutter above a third of full power hardly
+// shows (gui_forms_engine_light_planes_tests --flicker measures both).
 // An event starts at most lamp_fault_latest_start into its slot, so two
 // events start at least 0.6 − 0.08 = 0.52 s apart: any one second holds at
 // most two, under the three flashes a second of the photosensitive seizure
