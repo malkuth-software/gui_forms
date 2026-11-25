@@ -371,9 +371,10 @@ sk_sp<SkData> read_font_file(const char* path) {
 // A result depends on the text, the FontSpec and the faces the engine holds;
 // faces are only ever added, so a table is cleared whenever face_count
 // changes, as ShapedTextMemo is. Each table is bounded in entries and in
-// the text length it keeps, and is cleared, not evicted, when full: a frame
-// asks for the same few hundred strings again, and clearing costs one
-// reshape of each.
+// the text length it keeps. A full table gives up its least recently used
+// entry for each new one (layout liveness, 2026-11-24): clearing the whole
+// table when full made a long page reshape every visible string each time
+// scrolling brought in the 2048th new one.
 constexpr std::size_t maximum_kept_text_entries = 2048;
 constexpr std::size_t maximum_kept_text_bytes = 256;
 
@@ -430,6 +431,114 @@ struct KeptTextEqual final {
     [[nodiscard]] bool operator()(const KeptTextKey& left, const KeptTextProbe& right) const noexcept {
         return left.font == right.font && std::string_view(left.text) == right.text;
     }
+};
+
+// A table of kept results, at most maximum_kept_text_entries, that evicts
+// its least recently used entry. Slots form a list in order of use, most
+// recent first; a reference find or keep returns stays valid until the next
+// call on the same table.
+template <typename Value>
+class KeptTextTable final {
+public:
+    [[nodiscard]] const Value* find(const KeptTextProbe& probe) noexcept {
+        const typename Index::const_iterator found = index.find(probe);
+        if (found == index.end()) return nullptr;
+        const std::uint32_t slot = (*found).second;
+        move_to_front(slot);
+        const Value* const value = &slots[slot].value;
+        return value;
+    }
+
+    // Keeps `value` for (text, font), which find did not find.
+    const Value& keep(const std::string_view text, const FontSpec font, Value value) {
+        std::uint32_t slot = no_slot;
+        if (slots.size() < maximum_kept_text_entries) {
+            slots.push_back(Slot{});
+            slot = static_cast<std::uint32_t>(slots.size() - 1U);
+            link_front(slot);
+        } else {
+            slot = last;
+            if (slots[slot].key != nullptr) {
+                const typename Index::const_iterator oldest = index.find(*slots[slot].key);
+                if (oldest != index.end()) index.erase(oldest);
+                slots[slot].key = nullptr;
+            }
+            move_to_front(slot);
+        }
+        std::pair<typename Index::iterator, bool> inserted{};
+        try {
+            inserted = index.emplace(KeptTextKey{std::string(text), font}, slot);
+        } catch (...) {
+            // The slot stays unnamed and is the first reused.
+            move_to_back(slot);
+            throw;
+        }
+        if (!inserted.second) {
+            // Already kept: one slot per key, so the new slot goes unnamed.
+            move_to_back(slot);
+            const std::uint32_t kept = (*inserted.first).second;
+            slots[kept].value = std::move(value);
+            move_to_front(kept);
+            return slots[kept].value;
+        }
+        slots[slot].key = &(*inserted.first).first;
+        slots[slot].value = std::move(value);
+        return slots[slot].value;
+    }
+
+    void clear() noexcept {
+        index.clear();
+        slots.clear();
+        first = no_slot;
+        last = no_slot;
+    }
+
+private:
+    static constexpr std::uint32_t no_slot = 0xFFFFFFFFU;
+    using Index = std::unordered_map<KeptTextKey, std::uint32_t, KeptTextHash, KeptTextEqual>;
+    struct Slot final {
+        const KeptTextKey* key{};
+        Value value{};
+        std::uint32_t previous{no_slot};
+        std::uint32_t next{no_slot};
+    };
+
+    void unlink(const std::uint32_t slot) noexcept {
+        Slot& entry = slots[slot];
+        if (entry.previous != no_slot) slots[entry.previous].next = entry.next;
+        else first = entry.next;
+        if (entry.next != no_slot) slots[entry.next].previous = entry.previous;
+        else last = entry.previous;
+        entry.previous = no_slot;
+        entry.next = no_slot;
+    }
+
+    void link_front(const std::uint32_t slot) noexcept {
+        slots[slot].next = first;
+        if (first != no_slot) slots[first].previous = slot;
+        first = slot;
+        if (last == no_slot) last = slot;
+    }
+
+    void move_to_front(const std::uint32_t slot) noexcept {
+        if (first == slot) return;
+        unlink(slot);
+        link_front(slot);
+    }
+
+    void move_to_back(const std::uint32_t slot) noexcept {
+        if (last == slot) return;
+        unlink(slot);
+        slots[slot].previous = last;
+        if (last != no_slot) slots[last].next = slot;
+        last = slot;
+        if (first == no_slot) first = slot;
+    }
+
+    Index index;
+    std::vector<Slot> slots;
+    std::uint32_t first{no_slot};
+    std::uint32_t last{no_slot};
 };
 
 [[nodiscard]] bool keepable_text(const std::string_view text, const FontSpec font) noexcept {
@@ -713,8 +822,8 @@ public:
     // Kept shaped runs and resolved layouts (N56/S4), valid while the engine
     // holds kept_face_count faces. References returned by shaped_text and
     // resolved_layout stay valid until the next call to either.
-    std::unordered_map<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual> kept_shapes;
-    std::unordered_map<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual> kept_layouts;
+    KeptTextTable<text::ShapedText> kept_shapes;
+    KeptTextTable<ResolvedTextLayout> kept_layouts;
     std::size_t kept_face_count{};
     // Clears both tables when the engine's faces have changed since they were filled.
     void refresh_kept_text();
@@ -2268,17 +2377,12 @@ const text::ShapedText& SkiaRaster::Impl::shaped_text(const std::string_view tex
         return unkept_shape;
     }
     const KeptTextProbe probe{text, font};
-    const std::unordered_map<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::const_iterator found =
-        kept_shapes.find(probe);
-    if (found != kept_shapes.end()) return (*found).second;
+    const text::ShapedText* const found = kept_shapes.find(probe);
+    if (found != nullptr) return *found;
     // Shaping may open a lazy face; that does not change face_count, and the
     // run it gives is the run every later shaping gives.
     text::ShapedText shaped = text_engine.shape(text, font);
-    if (kept_shapes.size() >= maximum_kept_text_entries) kept_shapes.clear();
-    KeptTextKey key{std::string(text), font};
-    const std::pair<std::unordered_map<KeptTextKey, text::ShapedText, KeptTextHash, KeptTextEqual>::iterator, bool>
-        inserted = kept_shapes.emplace(std::move(key), std::move(shaped));
-    return (*inserted.first).second;
+    return kept_shapes.keep(text, font, std::move(shaped));
 }
 
 const ResolvedTextLayout& SkiaRaster::Impl::resolved_layout(const std::string_view text, const FontSpec font) {
@@ -2288,15 +2392,10 @@ const ResolvedTextLayout& SkiaRaster::Impl::resolved_layout(const std::string_vi
         return unkept_layout;
     }
     const KeptTextProbe probe{text, font};
-    const std::unordered_map<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual>::const_iterator found =
-        kept_layouts.find(probe);
-    if (found != kept_layouts.end()) return (*found).second;
+    const ResolvedTextLayout* const found = kept_layouts.find(probe);
+    if (found != nullptr) return *found;
     ResolvedTextLayout layout = text_engine.resolve(text, font);
-    if (kept_layouts.size() >= maximum_kept_text_entries) kept_layouts.clear();
-    KeptTextKey key{std::string(text), font};
-    const std::pair<std::unordered_map<KeptTextKey, ResolvedTextLayout, KeptTextHash, KeptTextEqual>::iterator, bool>
-        inserted = kept_layouts.emplace(std::move(key), std::move(layout));
-    return (*inserted.first).second;
+    return kept_layouts.keep(text, font, std::move(layout));
 }
 
 namespace {
