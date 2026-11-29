@@ -555,7 +555,7 @@ Related types
    * - :cpp:class:`TreeListRowSplice <gui_forms::TreeListRowSplice>`
      - A change of a virtual tree's rows (TreeListRowSource): the ``removed`` rows at ``first`` were replaced by ``inserted`` rows.
    * - :cpp:class:`TreeListSelectionChange <gui_forms::TreeListSelectionChange>`
-     - A change of the selected node, after it happened.
+     - A change of the selected node, after it happened: each ID, or none.
    * - :cpp:class:`TreeListSortChange <gui_forms::TreeListSortChange>`
      - The sibling order after a header click, the semantic press on a header, or set_sort().
    * - :cpp:class:`TreeListView::Cell <gui_forms::TreeListView::Cell>`
@@ -4573,7 +4573,7 @@ Related types
 
    ``#include <gui_forms/controls/list_view.hpp>`` (:src:`source <include/gui_forms/controls/list_view.hpp>`)
 
-   One label edit (Windows Forms' LabelEditEventArgs). In before_label_edit ``label`` is none, and a handler sets ``cancel`` to keep the item out of edit. In after_label_edit ``label`` is the edited text, or none when the edit was cancelled; a handler sets ``cancel`` to refuse the text, and the item keeps the text it had. A handler's change to ``label`` is ignored. ``index`` is the item's position when its edit began.
+   One label edit (Windows Forms' LabelEditEventArgs). In before_label_edit ``label`` is none, and a handler sets ``cancel`` to keep the item out of edit. In after_label_edit ``label`` is the edited text, or none when the edit was cancelled; a handler sets ``cancel`` to refuse the text, and the item keeps the text it had. A handler's change to ``label`` is ignored. ``index`` is the item's position when its edit began. ``label`` holds the membrane's String, whose copy cannot throw, so the record copies as plain data.
 
    .. cpp:member:: std::string list_id
 
@@ -4581,7 +4581,7 @@ Related types
 
    .. cpp:member:: std::string item_id
 
-   .. cpp:member:: std::optional<std::string> label
+   .. cpp:member:: stxlib::Optional<String> label
 
    .. cpp:member:: bool cancel
 
@@ -5515,11 +5515,11 @@ Related types
 
    ``#include <gui_forms/controls/tree_list_view.hpp>`` (:src:`source <include/gui_forms/controls/tree_list_view.hpp>`)
 
-   A change of the selected node, after it happened.
+   A change of the selected node, after it happened: each ID, or none. The IDs are the membrane's String, whose copy cannot throw, so the record copies as plain data.
 
-   .. cpp:member:: std::optional<std::string> previous_id
+   .. cpp:member:: stxlib::Optional<String> previous_id
 
-   .. cpp:member:: std::optional<std::string> current_id
+   .. cpp:member:: stxlib::Optional<String> current_id
 
 .. cpp:namespace:: gui_forms
 

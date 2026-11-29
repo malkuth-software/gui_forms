@@ -33,8 +33,8 @@ struct PieChart::State final {
     std::string paint_text_{};
     // The share as text: "42%", or "0.5%" under one percent.
     [[nodiscard]] static std::string share_text(const PieChart& self, std::size_t slice);
-    [[nodiscard]] static stxlib::Optional<std::string> selected_copy(const PieChart& self);
-    static void publish_selection(PieChart& self, stxlib::Optional<std::string> previous);
+    [[nodiscard]] static stxlib::Optional<String> selected_copy(const PieChart& self);
+    static void publish_selection(PieChart& self, stxlib::Optional<String> previous);
 };
 
 stxlib::Unique<PieChart::State> PieChart::make_state() {
@@ -167,7 +167,7 @@ void PieChart::set_slices(std::vector<PieSlice> slices) {
             }
         }
     }
-    stxlib::Optional<std::string> previous = State::selected_copy(*this);
+    stxlib::Optional<String> previous = State::selected_copy(*this);
     slices_.swap(slices);
     selected_.reset();
     hot_.reset();
@@ -221,8 +221,8 @@ stxlib::Optional<std::string_view> PieChart::selected_id() const noexcept {
     return stxlib::Optional<std::string_view>::of(id);
 }
 
-stxlib::Optional<std::string> PieChart::State::selected_copy(const PieChart& self) {
-    stxlib::Optional<std::string> copy{};
+stxlib::Optional<String> PieChart::State::selected_copy(const PieChart& self) {
+    stxlib::Optional<String> copy{};
     if (self.selected_.present()) copy.set(self.slices_[*self.selected_.value()].stable_id);
     return copy;
 }
@@ -235,13 +235,13 @@ void PieChart::set_selected_id(stxlib::Optional<std::string_view> slice_id) {
         if (next.absent()) throw std::out_of_range("PieChart selection names an unknown slice");
     }
     if (next == selected_) return;
-    stxlib::Optional<std::string> previous = State::selected_copy(*this);
+    stxlib::Optional<String> previous = State::selected_copy(*this);
     selected_ = next;
     invalidate(Dirty::paint | Dirty::semantics);
     State::publish_selection(*this, std::move(previous));
 }
 
-void PieChart::State::publish_selection(PieChart& self, stxlib::Optional<std::string> previous) {
+void PieChart::State::publish_selection(PieChart& self, stxlib::Optional<String> previous) {
     PieSliceSelection change{};
     change.previous_id = std::move(previous);
     change.current_id = State::selected_copy(self);
@@ -251,7 +251,7 @@ void PieChart::State::publish_selection(PieChart& self, stxlib::Optional<std::st
 void PieChart::choose_slice(std::size_t slice) {
     if (slice >= slices_.size()) return;
     if (selected_ == stxlib::Optional<std::size_t>::of(slice)) return;
-    stxlib::Optional<std::string> previous = State::selected_copy(*this);
+    stxlib::Optional<String> previous = State::selected_copy(*this);
     selected_.set(slice);
     invalidate(Dirty::paint | Dirty::semantics);
     State::publish_selection(*this, std::move(previous));

@@ -67,9 +67,9 @@ Related types
 
    ``#include <gui_forms/pages/types/page_set_types.hpp>`` (:src:`source <include/gui_forms/pages/types/page_set_types.hpp>`)
 
-   A page's stable identity: the application's string, unique within one set (docking uses the panel's identity). It is never a position; positions are :cpp:class:`PagePosition <gui_forms::PagePosition>` values in the current order and change on every reorder.
+   A page's stable identity: the application's string, unique within one set (docking uses the panel's identity). It is never a position; positions are :cpp:class:`PagePosition <gui_forms::PagePosition>` values in the current order and change on every reorder. The text is the membrane's String (UTF-8; a copy cannot throw), so stxlib::Optional<PageId> copies as plain data.
 
-   .. cpp:member:: std::string value
+   .. cpp:member:: String value
 
 .. cpp:namespace:: gui_forms
 

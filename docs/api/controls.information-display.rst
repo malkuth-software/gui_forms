@@ -324,7 +324,7 @@ Related types
    * - :cpp:class:`PieSliceActivation <gui_forms::PieSliceActivation>`
      - A slice activated by a double click, Enter or the semantic press.
    * - :cpp:class:`PieSliceSelection <gui_forms::PieSliceSelection>`
-     - A change of the selected slice, after it happened.
+     - A change of the selected slice, after it happened: each ID, or none.
    * - :cpp:class:`Plot3DView::Parts <gui_forms::Plot3DView::Parts>`
      - Stage T1 anatomy, as dot members (see Control::Parts).
    * - :cpp:class:`Plot3DView::States <gui_forms::Plot3DView::States>`
@@ -2805,22 +2805,11 @@ Related types
 
    ``#include <gui_forms/controls/pie_chart.hpp>`` (:src:`source <include/gui_forms/controls/pie_chart.hpp>`)
 
-   A change of the selected slice, after it happened.
+   A change of the selected slice, after it happened: each ID, or none. String's copy cannot throw (gui_forms/types/string/string.hpp), so the record copies as plain data (Control::publish_change keeps a copy of the payload for a selection changed during BeginInit/EndInit).
 
+   .. cpp:member:: stxlib::Optional<String> previous_id
 
-   .. rubric:: Construction
-
-   .. cpp:function:: PieSliceSelection() noexcept
-
-   .. cpp:function:: PieSliceSelection(const PieSliceSelection& other)
-
-      Spelt out because stxlib::Optional of a string is move-only (the string's copy may throw), while Control::publish_change keeps a copy of the payload for a selection changed during BeginInit/EndInit.
-
-   .. cpp:function:: PieSliceSelection(PieSliceSelection&& other) noexcept
-
-   .. cpp:member:: stxlib::Optional<std::string> previous_id
-
-   .. cpp:member:: stxlib::Optional<std::string> current_id
+   .. cpp:member:: stxlib::Optional<String> current_id
 
 .. cpp:namespace:: gui_forms
 

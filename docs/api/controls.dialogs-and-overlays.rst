@@ -1881,15 +1881,15 @@ Related types
 
    ``#include <gui_forms/controls/task_dialog.hpp>`` (:src:`source <include/gui_forms/controls/task_dialog.hpp>`)
 
-   How a dialog closed: the button that closed it (the cancel button's ID, or "cancel", for Escape and a dialog revoked by its window), and the state of the verification check box, the radio buttons and the text field (empty without one) at that moment.
+   How a dialog closed: the button that closed it (the cancel button's ID, or "cancel", for Escape and a dialog revoked by its window), and the state of the verification check box, the radio buttons and the text field (empty without one) at that moment. The texts are the membrane's String, whose copy cannot throw, so the record and stxlib::Optional of it copy as plain data (result()).
 
-   .. cpp:member:: std::string button_id
+   .. cpp:member:: String button_id
 
    .. cpp:member:: bool verification_checked
 
-   .. cpp:member:: std::string radio_button_id
+   .. cpp:member:: String radio_button_id
 
-   .. cpp:member:: std::string input_text
+   .. cpp:member:: String input_text
 
 .. cpp:namespace:: gui_forms
 

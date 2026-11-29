@@ -577,9 +577,17 @@ std::optional<std::string> TreeListView::selected_copy() const {
     return nodes_[*selected_node_.value()].stable_id;
 }
 
+// A selected ID as the change record holds it (the membrane's String).
+// The ID was a node's stable ID, so it is well-formed UTF-8.
+stxlib::Optional<String> TreeListView::record_id(const std::optional<std::string>& id) {
+    stxlib::Optional<String> result{};
+    if (id.has_value()) result.set(String(*id));
+    return result;
+}
+
 void TreeListView::publish_selection(std::optional<std::string> previous) {
     invalidate(Dirty::paint | Dirty::semantics);
-    const TreeListSelectionChange change{std::move(previous), selected_copy()};
+    const TreeListSelectionChange change{record_id(previous), record_id(selected_copy())};
     publish_change(selection_changed_, change);
 }
 

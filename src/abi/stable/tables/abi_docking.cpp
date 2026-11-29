@@ -1001,7 +1001,8 @@ gf_status GF_CALL docking_set_floating_window_visibility(gf_object workspace, st
 gf_status write_optional_panel(const stxlib::Optional<DockPanelId>& panel, char* buffer, std::uint64_t capacity,
                                std::uint64_t* required, SlotIdentity slot) {
     // Copied before the text is written: the buffer is the caller's.
-    const std::string id = panel.present() ? (*panel.value()).value : std::string{};
+    const DockPanelId* const present = panel.value();
+    const std::string id = present != nullptr ? (*present).value.to_std_string() : std::string{};
     return write_text(id, buffer, capacity, required, slot);
 }
 

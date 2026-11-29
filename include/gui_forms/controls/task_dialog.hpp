@@ -6,13 +6,13 @@
 #include "gui_forms/controls/dialog_presentation.hpp"
 #include "gui_forms/controls/task_dialog_capabilities.hpp"
 #include "gui_forms/event.hpp"
+#include "gui_forms/types/string/string.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/window/native_popup/native_popup.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -147,12 +147,14 @@ struct GUI_FORMS_API TaskDialogButtonClick final {
 // How a dialog closed: the button that closed it (the cancel button's ID, or
 // "cancel", for Escape and a dialog revoked by its window), and the state of
 // the verification check box, the radio buttons and the text field (empty
-// without one) at that moment.
+// without one) at that moment. The texts are the membrane's String, whose
+// copy cannot throw, so the record and stxlib::Optional of it copy as plain
+// data (result()).
 struct GUI_FORMS_API TaskDialogResult final {
-    std::string button_id{};
+    String button_id{};
     bool verification_checked{};
-    std::string radio_button_id{};
-    std::string input_text{};
+    String radio_button_id{};
+    String input_text{};
 };
 
 // A message dialog with a heading, text, an icon, command buttons, radio
@@ -195,7 +197,7 @@ public:
     // button_clicked. Does nothing when it is not shown.
     void close(std::string_view button_id);
     // The result of the last close, or none before the first.
-    [[nodiscard]] const std::optional<TaskDialogResult>& result() const noexcept;
+    [[nodiscard]] const stxlib::Optional<TaskDialogResult>& result() const noexcept;
 
     // The checked radio button's ID, or empty.
     [[nodiscard]] std::string checked_radio_button() const;

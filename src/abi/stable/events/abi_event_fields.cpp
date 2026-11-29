@@ -754,6 +754,15 @@ void append_field(EventFields& fields, std::string_view name, std::string_view v
     record.text.size = lent.size();
 }
 
+void append_field(EventFields& fields, std::string_view name, const String& value) {
+    // The same field as std::string's overload: writable text.
+    gf_value& record = fields.append(name, GF_VALUE_KIND_TEXT, GF_EVENT_FIELD_WRITABLE, &accepts_any);
+    // Valid only during the callback (EventFields::lend_text).
+    const std::string_view lent = fields.lend_text(value.view());
+    record.text.data = lent.data();
+    record.text.size = lent.size();
+}
+
 void append_field(EventFields& fields, std::string_view name, Point value) {
     gf_value& record = fields.append(name, GF_VALUE_KIND_POINT, GF_EVENT_FIELD_WRITABLE, &accepts_any);
     fill_value(record, value);
@@ -830,6 +839,14 @@ void read_field(EventFields& fields, std::string_view name, std::string& value) 
     if (fields.written(name, written)) {
         value.assign(view_of(written.text));
     }
+}
+
+void read_field(EventFields& fields, std::string_view name, String& value) {
+    gf_value written{};
+    if (!fields.written(name, written)) return;
+    stxlib::OperationResult<String> copied = String::copy_of(view_of(written.text));
+    if (copied.failed()) return;
+    value = static_cast<stxlib::OperationResult<String>&&>(copied).take_value();
 }
 
 void read_field(EventFields& fields, std::string_view name, std::string_view& value) {

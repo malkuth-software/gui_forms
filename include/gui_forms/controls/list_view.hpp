@@ -11,6 +11,7 @@
 #include "gui_forms/text/localizable/localizable_property.hpp"
 #include "gui_forms/theme/owner_draw/owner_draw.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <array>
 #include <chrono>
@@ -161,12 +162,13 @@ struct GUI_FORMS_API ListViewInsertionMark final {
 // In after_label_edit `label` is the edited text, or none when the edit was
 // cancelled; a handler sets `cancel` to refuse the text, and the item keeps
 // the text it had. A handler's change to `label` is ignored. `index` is the
-// item's position when its edit began.
+// item's position when its edit began. `label` holds the membrane's String,
+// whose copy cannot throw, so the record copies as plain data.
 struct GUI_FORMS_API ListViewLabelEdit final {
     std::string list_id{};
     std::size_t index{};
     std::string item_id{};
-    std::optional<std::string> label{};
+    stxlib::Optional<String> label{};
     bool cancel{};
 };
 

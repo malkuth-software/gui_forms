@@ -49,7 +49,7 @@ struct TaskDialog::State final {
     std::shared_ptr<ProgressBar> progress_{};
     std::shared_ptr<TextBox> input_{};
     std::vector<SubscriptionToken> child_tokens_{};
-    std::optional<TaskDialogResult> result_{};
+    stxlib::Optional<TaskDialogResult> result_{};
     Event<const std::string&> radio_button_changed_{};
     [[nodiscard]] static stxlib::Optional<std::size_t> button_index(const TaskDialog& self,
                                                                   std::string_view button_id) noexcept;
@@ -86,7 +86,7 @@ std::shared_ptr<TextBox> TaskDialog::input_box() const noexcept {
     return (*state_).input_;
 }
 
-const std::optional<TaskDialogResult>& TaskDialog::result() const noexcept {
+const stxlib::Optional<TaskDialogResult>& TaskDialog::result() const noexcept {
     return (*state_).result_;
 }
 
@@ -798,7 +798,7 @@ void TaskDialog::State::finish(TaskDialog& self, std::string button_id) {
     TaskDialogResult outcome{std::move(button_id), self.page_.verification_checked, self.checked_radio_button(),
                              self.input_text()};
     closing.dismantle(self, FocusScopeCloseReason::explicit_close);
-    (*self.state_).result_ = outcome;
+    (*self.state_).result_.set(outcome);
     self.closed_.emit(outcome);
 }
 

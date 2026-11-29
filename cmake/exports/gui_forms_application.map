@@ -1629,6 +1629,7 @@
     _ZGVZN9gui_forms6NodeId*;
     _ZGVZN9gui_forms6PageId*;
     _ZGVZN9gui_forms6Ribbon*;
+    _ZGVZN9gui_forms6String*;
     _ZGVZN9gui_forms6Window*;
     _ZGVZN9gui_forms6Wizard*;
     _ZGVZN9gui_forms6detail10PaintScope*;
@@ -3378,6 +3379,7 @@
     _ZGVZNK9gui_forms6NodeId*;
     _ZGVZNK9gui_forms6PageId*;
     _ZGVZNK9gui_forms6Ribbon*;
+    _ZGVZNK9gui_forms6String*;
     _ZGVZNK9gui_forms6Window*;
     _ZGVZNK9gui_forms6Wizard*;
     _ZGVZNK9gui_forms6detail10PaintScope*;
@@ -6759,6 +6761,7 @@
     _ZN9gui_forms6NodeId*;
     _ZN9gui_forms6PageId*;
     _ZN9gui_forms6Ribbon*;
+    _ZN9gui_forms6String*;
     _ZN9gui_forms6Window*;
     _ZN9gui_forms6Wizard*;
     _ZN9gui_forms6detail10PaintScope*;
@@ -8720,6 +8723,7 @@
     _ZNK[RO]9gui_forms6NodeId*;
     _ZNK[RO]9gui_forms6PageId*;
     _ZNK[RO]9gui_forms6Ribbon*;
+    _ZNK[RO]9gui_forms6String*;
     _ZNK[RO]9gui_forms6Window*;
     _ZNK[RO]9gui_forms6Wizard*;
     _ZNK[RO]9gui_forms6detail10PaintScope*;
@@ -10469,6 +10473,7 @@
     _ZN[KRO]9gui_forms6NodeId*;
     _ZN[KRO]9gui_forms6PageId*;
     _ZN[KRO]9gui_forms6Ribbon*;
+    _ZN[KRO]9gui_forms6String*;
     _ZN[KRO]9gui_forms6Window*;
     _ZN[KRO]9gui_forms6Wizard*;
     _ZN[KRO]9gui_forms6detail10PaintScope*;
@@ -12218,6 +12223,7 @@
     _ZT[VIST]N9gui_forms6NodeId*E;
     _ZT[VIST]N9gui_forms6PageId*E;
     _ZT[VIST]N9gui_forms6Ribbon*E;
+    _ZT[VIST]N9gui_forms6String*E;
     _ZT[VIST]N9gui_forms6Window*E;
     _ZT[VIST]N9gui_forms6Wizard*E;
     _ZT[VIST]N9gui_forms6detail10PaintScope*E;
@@ -13967,6 +13973,7 @@
     _ZT[hvc]*9gui_forms6NodeId*;
     _ZT[hvc]*9gui_forms6PageId*;
     _ZT[hvc]*9gui_forms6Ribbon*;
+    _ZT[hvc]*9gui_forms6String*;
     _ZT[hvc]*9gui_forms6Window*;
     _ZT[hvc]*9gui_forms6Wizard*;
     _ZT[hvc]*9gui_forms6detail10PaintScope*;
@@ -15716,6 +15723,7 @@
     _ZZN9gui_forms6NodeId*;
     _ZZN9gui_forms6PageId*;
     _ZZN9gui_forms6Ribbon*;
+    _ZZN9gui_forms6String*;
     _ZZN9gui_forms6Window*;
     _ZZN9gui_forms6Wizard*;
     _ZZN9gui_forms6detail10PaintScope*;
@@ -17465,6 +17473,7 @@
     _ZZNK9gui_forms6NodeId*;
     _ZZNK9gui_forms6PageId*;
     _ZZNK9gui_forms6Ribbon*;
+    _ZZNK9gui_forms6String*;
     _ZZNK9gui_forms6Window*;
     _ZZNK9gui_forms6Wizard*;
     _ZZNK9gui_forms6detail10PaintScope*;

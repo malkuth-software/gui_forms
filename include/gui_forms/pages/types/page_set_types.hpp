@@ -1,6 +1,8 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/types/string/string.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -12,8 +14,10 @@ namespace gui_forms {
 // A page's stable identity: the application's string, unique within one set
 // (docking uses the panel's identity). It is never a position; positions are
 // `PagePosition` values in the current order and change on every reorder.
+// The text is the membrane's String (UTF-8; a copy cannot throw), so
+// stxlib::Optional<PageId> copies as plain data.
 struct GUI_FORMS_API PageId final {
-    std::string value{};
+    String value{};
 
     friend bool operator==(const PageId& left, const PageId& right) noexcept {
         const bool equal = left.value == right.value;

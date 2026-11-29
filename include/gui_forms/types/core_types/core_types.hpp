@@ -8,3 +8,4 @@
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/types/paint_recipes/paint_recipes.hpp"
 #include "gui_forms/types/damage_region/damage_region.hpp"
+#include "gui_forms/types/string/string.hpp"

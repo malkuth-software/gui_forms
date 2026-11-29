@@ -600,6 +600,7 @@ add_library(gui_forms_core STATIC
     src/core/scene/scene_view/scene_view.cpp
     src/core/types/paint_recipes/paint_recipes.cpp
     src/core/types/rect/rect.cpp
+    src/core/types/string/string.cpp
     src/core/types/linear_light/linear_light.cpp
     src/core/theme/theme/theme.cpp
     src/core/theme/contrast/theme_contrast.cpp

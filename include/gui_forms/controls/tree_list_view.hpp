@@ -8,6 +8,7 @@
 #include "gui_forms/text/localizable/localizable_property.hpp"
 #include "gui_forms/controls/tree_list_view_capabilities.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <array>
 #include <chrono>
@@ -69,10 +70,12 @@ struct GUI_FORMS_API TreeListNode final {
     CheckState check_state{CheckState::unchecked};
 };
 
-// A change of the selected node, after it happened.
+// A change of the selected node, after it happened: each ID, or none. The
+// IDs are the membrane's String, whose copy cannot throw, so the record
+// copies as plain data.
 struct GUI_FORMS_API TreeListSelectionChange final {
-    std::optional<std::string> previous_id{};
-    std::optional<std::string> current_id{};
+    stxlib::Optional<String> previous_id{};
+    stxlib::Optional<String> current_id{};
 };
 
 // A node expanded or collapsed, by the user or the program.
@@ -591,6 +594,7 @@ private:
     // The selected node's ID as an owned string, or none.
     [[nodiscard]] std::optional<std::string> selected_copy() const;
     void publish_selection(std::optional<std::string> previous);
+    [[nodiscard]] static stxlib::Optional<String> record_id(const std::optional<std::string>& id);
 
     // The layout at the current key, kept (S5): made again only when the
     // key (Control::LayoutKey, and the model revision where one is read)

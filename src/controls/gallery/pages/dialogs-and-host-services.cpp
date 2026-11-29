@@ -455,7 +455,7 @@ void HostServicesPage::on_native_dialogs_changed(bool native) {
 
 void HostServicesPage::on_task_dialog_closed(const TaskDialogResult& result) {
     (*status_).text = "TaskDialog closed with " + result.button_id + " · " +
-                        (result.radio_button_id.empty() ? std::string("no choice") : result.radio_button_id) +
+                        (result.radio_button_id.empty() ? std::string("no choice") : result.radio_button_id.to_std_string()) +
                         (result.verification_checked ? " · open afterwards" : "");
 }
 

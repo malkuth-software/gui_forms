@@ -57,7 +57,7 @@ HAND_WRITTEN_KINDS: dict[str, str] = {
     'std::uint16_t': 'unsigned_integer', 'std::uint32_t': 'unsigned_integer',
     'std::uint64_t': 'unsigned_integer', 'Point': 'point', 'Size': 'size', 'Rect': 'rectangle',
     'Insets': 'insets', 'Color': 'color', 'BindingValue': 'any', 'Utf8Offset': 'unsigned_integer',
-    'MaskPosition': 'unsigned_integer', 'Control::Ptr': 'object',
+    'MaskPosition': 'unsigned_integer', 'Control::Ptr': 'object', 'String': 'text',
 }
 
 # The payload words a composite control's events can carry: the C++
@@ -78,7 +78,7 @@ HAND_WRITTEN: frozenset[str] = frozenset({
     'std::int8_t', 'std::int16_t', 'std::int32_t', 'std::int64_t',
     'std::uint8_t', 'std::uint16_t', 'std::uint32_t', 'std::uint64_t',
     'Point', 'Size', 'Rect', 'Insets', 'Color', 'BindingValue', 'Utf8Offset', 'MaskPosition',
-    'Control::Ptr',
+    'Control::Ptr', 'String',
 })
 
 # Payload structs an event lends read-only but a raiser lends writable (the

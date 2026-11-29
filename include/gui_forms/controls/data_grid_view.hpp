@@ -22,6 +22,7 @@
 #include "gui_forms/text/localizable/localizable_property.hpp"
 #include "gui_forms/theme/owner_draw/owner_draw.hpp"
 #include "gui_forms/controls/data_grid_view_capabilities.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -1404,7 +1405,9 @@ private:
     // and a pressed button or image cell, which stay on their row when rows
     // move.
     struct CellKey final {
-        std::string row_id{};
+        // The membrane's String, whose copy cannot throw, so a CellKey copies
+        // as plain data and stxlib::Optional<CellKey> copies too.
+        String row_id{};
         std::size_t column{};
 
         friend bool operator==(const CellKey& left, const CellKey& right) {

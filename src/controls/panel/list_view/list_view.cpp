@@ -2817,7 +2817,8 @@ ListViewLabelEdit ListView::label_edit_event(std::optional<std::string> label) c
     event.list_id = std::string(stable_id().value());
     event.index = label_edit_index_.value_or(0U);
     event.item_id = label_edit_item_id_;
-    event.label = std::move(label);
+    // The editor's text is well-formed UTF-8 (TextBox holds UTF-8 only).
+    if (label.has_value()) event.label.set(String(*label));
     return event;
 }
 

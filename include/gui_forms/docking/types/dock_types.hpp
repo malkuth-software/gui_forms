@@ -2,6 +2,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
+#include "gui_forms/types/string/string.hpp"
 #include "gui_forms/xml/types/xml_types.hpp"
 
 #include <stxlib/optional.hpp>
@@ -21,11 +22,16 @@ namespace gui_forms {
 // is the default group. Node and site IDs are numbers the layout assigns; they
 // are saved with the layout and stay stable across edits and restores. Zero
 // means "none".
+//
+// A panel ID's text is the membrane's String (UTF-8; a copy cannot throw),
+// so stxlib::Optional<DockPanelId> copies as plain data. Text that is not
+// well-formed UTF-8 is refused where it converts to String
+// (std::invalid_argument).
 struct GUI_FORMS_API DockPanelId final {
-    std::string value;
+    String value;
 
     DockPanelId() = default;
-    explicit DockPanelId(std::string identity) : value(std::move(identity)) {}
+    explicit DockPanelId(String identity) noexcept : value(static_cast<String&&>(identity)) {}
 
     friend bool operator==(const DockPanelId& left, const DockPanelId& right) noexcept {
         return left.value == right.value;

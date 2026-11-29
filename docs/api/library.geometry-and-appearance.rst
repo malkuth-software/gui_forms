@@ -446,10 +446,14 @@ Types
      - Size is a renderer-neutral logical width and height.
    * - :cpp:class:`SliceAxis <gui_forms::SliceAxis>`
      - One axis of a slice plan.
+   * - :cpp:class:`String <gui_forms::String>`
+     -  
    * - :cpp:class:`StrokeStyle <gui_forms::StrokeStyle>`
      - A stroke's colour, width, joins, caps and dashes, in the painter's current coordinates.
    * - :cpp:class:`StrokeTrim <gui_forms::StrokeTrim>`
      - The part of a path a stroke keeps (Lottie's and ThorVG's trim path): ``start`` and ``end`` are fractions of the path's whole length (every contour end to end, paint_path_length), each in [0, 1], and either may be the larger: the kept part runs from the smaller to the larger.
+   * - :cpp:class:`stxlib <stxlib>`
+     - String's reported copy is its clone(), so stxlib::Optional<String>::clone() reports exhaustion as a value (stxlib/fallible_copy.hpp).
    * - :cpp:class:`SurfaceMaterial <gui_forms::SurfaceMaterial>`
      - SurfaceMaterial is a bounded ordered fill stack plus optional border, bounded shadow stack, and shared corner radius.
    * - :cpp:class:`TextLanguage <gui_forms::TextLanguage>`
@@ -6536,6 +6540,69 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: String final
+
+   ``#include <gui_forms/types/string/string.hpp>`` (:src:`source <include/gui_forms/types/string/string.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: String() noexcept = default
+
+      The empty text; allocates nothing.
+
+   .. cpp:function:: String(const char* text)
+
+      A copy of standard text. Throws std::invalid_argument when the bytes are not well-formed UTF-8; an allocation refused ends the process through stxlib::fail_fast, as the copy does. Implicit, so a record field that was std::string still takes a literal, a view or a string.
+
+   .. cpp:function:: String(std::string_view text)
+
+   .. cpp:function:: String(const std::string& text)
+
+   .. cpp:function:: String(const String& other) noexcept = default
+
+      The ordinary copy (noexcept; exhaustion fails fast, see above). A move leaves the source empty.
+
+   .. cpp:function:: String(String&& other) noexcept = default
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: stxlib::OperationResult<String> clone() const noexcept
+
+      The copy whose failure is reported: out_of_memory (or limit_exceeded) instead of the ordinary copy's fail_fast. This string is unchanged.
+
+   .. cpp:function:: std::size_t size() const noexcept
+
+   .. cpp:function:: bool empty() const noexcept
+
+   .. cpp:function:: std::string_view view() const& noexcept
+
+      Borrowed from this string (see "Borrows").
+
+   .. cpp:function:: const char* data() const& noexcept
+
+      The bytes, followed by a NUL for a foreign call that wants a C string.
+
+   .. cpp:function:: const char* c_str() const& noexcept
+
+   .. cpp:function:: std::string to_std_string() const
+
+      A standard copy of the text. Throws std::bad_alloc as std::string does.
+
+   .. cpp:function:: const stxlib::Utf8String& utf8() const& noexcept
+
+      The STXlib form, for code inside GUI.Forms that works in STXlib's vocabulary. Borrowed as view().
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static stxlib::OperationResult<String> copy_of(std::string_view text) noexcept
+
+      A copy of standard text, its refusal reported: invalid_argument for ill-formed UTF-8 (the code is the offset of the first ill-formed byte, as stxlib::validate_utf8 gives it), out_of_memory when the allocator refuses. Nothing is held on failure.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: StrokeStyle final
 
    ``#include <gui_forms/types/paint_marks/paint_marks.hpp>`` (:src:`source <include/gui_forms/types/paint_marks/paint_marks.hpp>`)
@@ -6587,6 +6654,23 @@ Types
    .. cpp:member:: double offset
 
       Default: ``{0.0}``.
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: template <> stxlib::FallibleCopy<gui_forms::String>
+
+   ``#include <gui_forms/types/string/string.hpp>`` (:src:`source <include/gui_forms/types/string/string.hpp>`)
+
+   String's reported copy is its clone(), so stxlib::Optional<String>::clone() reports exhaustion as a value (stxlib/fallible_copy.hpp).
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static stxlib::OperationResult<gui_forms::String> copy(const gui_forms::String& source) noexcept
+
+   .. cpp:member:: constexpr bool declared
+
+      Default: ``true``.
 
 .. cpp:namespace:: gui_forms
 
