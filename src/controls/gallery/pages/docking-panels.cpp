@@ -107,8 +107,20 @@ std::string_view refusal_reason_name(DockRefusalReason reason) noexcept {
     case DockRefusalReason::target_is_subject: return "target is the subject";
     case DockRefusalReason::unknown_node: return "unknown target";
     case DockRefusalReason::user_docking_locked: return "docking locked";
-    default: return "refused";
+    case DockRefusalReason::none:
+    case DockRefusalReason::unknown_panel:
+    case DockRefusalReason::unknown_site:
+    case DockRefusalReason::not_a_stack:
+    case DockRefusalReason::not_a_split:
+    case DockRefusalReason::invalid_ratio:
+    case DockRefusalReason::invalid_frame:
+    case DockRefusalReason::invalid_extent:
+    case DockRefusalReason::floating_site_limit:
+    case DockRefusalReason::identities_exhausted:
+    case DockRefusalReason::not_in_main_site:
+    case DockRefusalReason::invariant_violated: return "refused";
     }
+    return "refused";
 }
 
 std::string_view close_outcome_name(DockCloseOutcome outcome) noexcept {
