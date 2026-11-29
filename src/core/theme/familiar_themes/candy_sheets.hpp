@@ -23,10 +23,10 @@ namespace gui_forms::detail {
 //   chroma about 0.012 and hue 105 (neutral) to L 0.990, 0.931, 0.912,
 //   0.875, 0.843 at chroma 0.004 to 0.046 (tinted); its frame L 0.597 C
 //   0.008 to L 0.542 C 0.139;
-// - hot: a cool glow, its hue turned from the accent's toward 150 degrees
-//   (green-aqua) by up to 65 + 65 x tint degrees (the first skin's sky
-//   blue, the second's green); face L 1.000 to 0.865, chroma to 0.057 or
-//   0.063; frame L 0.417 C 0.130 to L 0.494 C 0.079;
+// - hot: a lighter wash of the accent's own hue (owner, 2026-11-29; the
+//   skins' own hovers turned the hue, which collapses or clashes across
+//   flavours); face L 1.000 to 0.865, chroma to 0.057 or 0.063; frame L
+//   0.417 C 0.130 to L 0.494 C 0.079;
 // - pressed: flat, L 0.794 C 0.010 to L 0.727 C 0.085;
 // - the back: L 0.967 C 0.013 hue 105 (#f4f5eb) to L 0.948 C 0.012 at the
 //   accent's hue;

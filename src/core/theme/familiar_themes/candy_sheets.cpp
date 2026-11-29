@@ -20,10 +20,6 @@ constexpr double reference_chroma = 0.186;
 constexpr double chroma_scale_limit = 1.6;
 // The neutral profiles' hue: the warm grey of #f4f5eb.
 constexpr double neutral_hue = 105.0;
-// The hot glow's target hue and how far the accent's hue turns toward it.
-constexpr double glow_hue = 150.0;
-constexpr double glow_turn_base = 65.0;
-constexpr double glow_turn_tint = 65.0;
 // The glass: its highlight, and where each half of the split starts and
 // ends between the highlight and the accent.
 constexpr double glass_highlight_lightness = 0.82;
@@ -86,16 +82,6 @@ Color glow_stop(const Stop& neutral, const Stop& tinted, double hue, double tint
     const double lightness = neutral.lightness + (tinted.lightness - neutral.lightness) * tint;
     const double chroma = neutral.chroma + (tinted.chroma - neutral.chroma) * tint;
     const Color result = oklch(lightness, chroma, hue);
-    return result;
-}
-
-double glow_hue_for(double accent_hue, double tint) noexcept {
-    double difference = glow_hue - accent_hue;
-    while (difference > 180.0) difference -= 360.0;
-    while (difference < -180.0) difference += 360.0;
-    const double reach = glow_turn_base + glow_turn_tint * tint;
-    const double turn = std::clamp(difference, -reach, reach);
-    const double result = accent_hue + turn;
     return result;
 }
 
@@ -200,7 +186,9 @@ CandyPalette derive_candy_palette(const CandySeed& seed) {
     }
     palette.frame = with_contrast(tinted_stop(frame_neutral, frame_neutral_hue, frame_tinted, hue, scale, tint),
                                   palette.back, edge_target, true);
-    const double glow = glow_hue_for(hue, tint);
+    // Hot: a lighter wash of the accent's own hue (owner, 2026-11-29: "let
+    // the hover just be a lighter hue of the theme color").
+    const double glow = hue;
     for (std::size_t index = 0U; index < palette.hot.size(); ++index) {
         palette.hot[index] = glow_stop(hot_neutral[index], hot_tinted[index], glow, tint);
     }
