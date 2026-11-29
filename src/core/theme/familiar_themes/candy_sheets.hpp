@@ -20,7 +20,7 @@ namespace gui_forms::detail {
 // Measured profiles (OKLab lightness and chroma; the tinted chroma is
 // scaled by the accent's chroma over the second skin's 0.186):
 // - push button face, top to foot: L 0.998, 0.955, 0.941, 0.913, 0.890 at
-//   chroma about 0.012 and hue 105 (neutral) to L 0.990, 0.931, 0.912,
+//   chroma about 0.012 (neutral) to L 0.990, 0.931, 0.912,
 //   0.875, 0.843 at chroma 0.004 to 0.046 (tinted); its frame L 0.597 C
 //   0.008 to L 0.542 C 0.139;
 // - hot: a lighter wash of the accent's own hue (owner, 2026-11-29; the
@@ -28,8 +28,10 @@ namespace gui_forms::detail {
 //   flavours); face L 1.000 to 0.865, chroma to 0.057 or 0.063; frame L
 //   0.417 C 0.130 to L 0.494 C 0.079;
 // - pressed: flat, L 0.794 C 0.010 to L 0.727 C 0.085;
-// - the back: L 0.967 C 0.013 hue 105 (#f4f5eb) to L 0.948 C 0.012 at the
-//   accent's hue;
+// - the back: L 0.967 to L 0.948, chroma about 0.012. The skins' neutral
+//   profiles are a warm yellow grey (hue 105, #f4f5eb) that paired with no
+//   accent (owner, 2026-11-29), so every neutral stop here takes the
+//   accent's hue at half its measured chroma;
 // - the glass (the caption, drawn here on the menu strip, the accent
 //   button and the progress fill): a highlight at L 0.82 C <= 0.085 over
 //   the accent as given, split at its middle, both halves held at 4.5:1

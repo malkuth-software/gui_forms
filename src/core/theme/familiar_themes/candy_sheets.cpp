@@ -18,8 +18,10 @@ namespace {
 // The second skin's deep caption chroma: the tinted profiles' reference.
 constexpr double reference_chroma = 0.186;
 constexpr double chroma_scale_limit = 1.6;
-// The neutral profiles' hue: the warm grey of #f4f5eb.
-constexpr double neutral_hue = 105.0;
+// The neutral profiles carry the accent's hue at half their measured
+// chroma: a trace of the accent, never the skins' warm yellow grey, which
+// paired with no accent (owner, 2026-11-29).
+constexpr double neutral_trace = 0.5;
 // The glass: its highlight, and where each half of the split starts and
 // ends between the highlight and the accent.
 constexpr double glass_highlight_lightness = 0.82;
@@ -42,7 +44,6 @@ constexpr std::array<Stop, 5> face_tinted{{{0.990, 0.004}, {0.931, 0.018}, {0.91
 constexpr std::array<Stop, 5> hot_neutral{{{1.000, 0.000}, {0.976, 0.035}, {0.958, 0.035}, {0.905, 0.050}, {0.865, 0.057}}};
 constexpr std::array<Stop, 5> hot_tinted{{{0.990, 0.010}, {0.953, 0.060}, {0.934, 0.060}, {0.891, 0.062}, {0.857, 0.063}}};
 constexpr Stop frame_neutral{0.597, 0.008};
-constexpr double frame_neutral_hue = 180.0;
 constexpr Stop frame_tinted{0.542, 0.139};
 constexpr Stop hot_frame_neutral{0.417, 0.130};
 constexpr Stop hot_frame_tinted{0.494, 0.079};
@@ -66,11 +67,11 @@ Color oklch(double lightness, double chroma, double hue) noexcept {
     return result;
 }
 
-// A neutral stop (at `neutral_hue_degrees`) mixed in OKLab toward the
-// tinted stop at the accent's hue, by the tint strength.
-Color tinted_stop(const Stop& neutral, double neutral_hue_degrees, const Stop& tinted, double accent_hue,
-                  double chroma_scale, double tint) noexcept {
-    const Color from = oklch(neutral.lightness, neutral.chroma, neutral_hue_degrees);
+// A neutral stop (a trace of the accent's hue) mixed in OKLab toward the
+// tinted stop, by the tint strength.
+Color tinted_stop(const Stop& neutral, const Stop& tinted, double accent_hue, double chroma_scale,
+                  double tint) noexcept {
+    const Color from = oklch(neutral.lightness, neutral.chroma * neutral_trace, accent_hue);
     const Color to = oklch(tinted.lightness, tinted.chroma * chroma_scale, accent_hue);
     const Color result = mix_in_oklab(from, to, tint);
     return result;
@@ -178,13 +179,13 @@ CandyPalette derive_candy_palette(const CandySeed& seed) {
     const OklchColour accent = oklch_of(palette.text.accent);
     const double hue = accent.hue_degrees;
     const double scale = std::min(chroma_scale_limit, accent.chroma / reference_chroma);
-    palette.back = tinted_stop(back_neutral, neutral_hue, back_tinted, hue, 1.0, tint);
-    palette.group = tinted_stop(group_neutral, neutral_hue, group_tinted, hue, 1.0, tint);
-    palette.group_frame = tinted_stop(group_frame_neutral, neutral_hue, group_frame_tinted, hue, scale, tint);
+    palette.back = tinted_stop(back_neutral, back_tinted, hue, 1.0, tint);
+    palette.group = tinted_stop(group_neutral, group_tinted, hue, 1.0, tint);
+    palette.group_frame = tinted_stop(group_frame_neutral, group_frame_tinted, hue, scale, tint);
     for (std::size_t index = 0U; index < palette.face.size(); ++index) {
-        palette.face[index] = tinted_stop(face_neutral[index], neutral_hue, face_tinted[index], hue, scale, tint);
+        palette.face[index] = tinted_stop(face_neutral[index], face_tinted[index], hue, scale, tint);
     }
-    palette.frame = with_contrast(tinted_stop(frame_neutral, frame_neutral_hue, frame_tinted, hue, scale, tint),
+    palette.frame = with_contrast(tinted_stop(frame_neutral, frame_tinted, hue, scale, tint),
                                   palette.back, edge_target, true);
     // Hot: a lighter wash of the accent's own hue (owner, 2026-11-29: "let
     // the hover just be a lighter hue of the theme color").
@@ -194,8 +195,8 @@ CandyPalette derive_candy_palette(const CandySeed& seed) {
     }
     palette.hot_frame = with_contrast(glow_stop(hot_frame_neutral, hot_frame_tinted, glow, tint), palette.back,
                                       edge_target, true);
-    palette.pressed = tinted_stop(pressed_neutral, neutral_hue, pressed_tinted, hue, scale, tint);
-    palette.disabled_face = tinted_stop(disabled_neutral, neutral_hue, disabled_tinted, hue, scale, tint);
+    palette.pressed = tinted_stop(pressed_neutral, pressed_tinted, hue, scale, tint);
+    palette.disabled_face = tinted_stop(disabled_neutral, disabled_tinted, hue, scale, tint);
     palette.disabled_frame = palette.group_frame;
     // One text colour for the faces: chosen on the darkest of them, the
     // pressed face, and held on every one.
