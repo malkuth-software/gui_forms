@@ -208,14 +208,24 @@ def cert_tidy_wanted(host: str, sanitize: bool, platform_label: str) -> bool:
     return wanted
 
 
+def cert_tidy_base() -> str:
+    """The ref a CI run's tidy gate compares with: a pull request's test merge
+    commit's first parent (its base; the checkout fetches depth 2), so only
+    the units the pull request can affect are checked; '' (every unit) for a
+    push to main and every other event, the 30-minute budget's full pass."""
+    return 'HEAD^1' if os.environ.get('GITHUB_EVENT_NAME') == 'pull_request' else ''
+
+
 def check_cert_tidy(toolkit: Path, jobs: int) -> None:
     """Runs the CERT clang-tidy gate's own tests, then the gate over the built
     tree's compilation database; a finding, or a tidy that cannot run, fails
     the build (STXC A6, A7)."""
     run(sys.executable, '-B', '-m', 'unittest', 'discover', '-s', ROOT / 'gui_forms/tools',
         '-p', 'test_check_cert_tidy.py')
+    base: str = cert_tidy_base()
+    selection: list[str] = ['--changed-from', base] if base else []
     run(sys.executable, '-B', ROOT / 'gui_forms/tools/check_cert_tidy.py', '--build', toolkit,
-        '--jobs', jobs)
+        '--jobs', jobs, *selection)
 
 
 def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int, stx_package_dir: str) -> None:
