@@ -64,11 +64,19 @@ if(GUI_FORMS_WARNINGS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
 endif()
 
 # Gives `target` (a first-party target of type `type`) the hardening and
-# warning options; the link options go to linked images only.
+# warning options; the link options go to linked images only. The warning
+# level is this build's only ($<BUILD_INTERFACE:>): the install export
+# copies the module target's own options into
+# IMPORTED_CXX_MODULES_COMPILE_OPTIONS (cmake/Module.cmake), and a consumer's
+# compile of the module's interface unit keeps its own warning level.
 function(gui_forms_harden_target target type)
-    set(options ${GUI_FORMS_HARDENING_COMPILE_OPTIONS} ${GUI_FORMS_WARNING_OPTIONS})
-    if(options)
-        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:${options}>")
+    if(GUI_FORMS_HARDENING_COMPILE_OPTIONS)
+        target_compile_options(${target} PRIVATE
+            "$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:${GUI_FORMS_HARDENING_COMPILE_OPTIONS}>")
+    endif()
+    if(GUI_FORMS_WARNING_OPTIONS)
+        target_compile_options(${target} PRIVATE
+            "$<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:${GUI_FORMS_WARNING_OPTIONS}>>")
     endif()
     if(type MATCHES "^(SHARED_LIBRARY|MODULE_LIBRARY|EXECUTABLE)$")
         target_link_options(${target} PRIVATE ${GUI_FORMS_HARDENING_LINK_OPTIONS})
