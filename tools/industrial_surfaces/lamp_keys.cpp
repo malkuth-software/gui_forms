@@ -148,6 +148,10 @@ struct Lamp final {
 };
 
 constexpr int max_lamps = 2;
+// The bounces a camera ray follows: every cycle of the light functions
+// (outside_radiance and the responses it calls) passes a depth - 1 call and
+// stops at depth 0, so the recursion is at most this deep (STXC E1).
+constexpr int maximum_light_bounces = 3;
 
 struct Plane final {
     Vec3 normal{};
@@ -945,6 +949,7 @@ double room_light = 0.0;  // set once in main: room_on_upward_surface()
 // The legs inside a lens, from a point inside it: each chord contributes its
 // source and retains T; each exit returns a port to the outside and the
 // reflected remainder continues (the participating child law).
+// recursion-bound: maximum_light_bounces; stack 560 bytes per level
 Radiance internal_response(const Scene& scene, Vec3 p, Vec3 d, Vec3 weight, int depth, bool gather) {
     Radiance out{};
     for (int leg = 0; leg < 10 && max_component(weight) > 2e-3; ++leg) {
@@ -994,6 +999,7 @@ constexpr int diffuser_gather_count = 12;
 
 // The legend's white ink is a thin diffuser: it passes on the light arriving
 // from inside the lens, averaged over the hemisphere below it.
+// recursion-bound: maximum_light_bounces; stack 416 bytes per level
 Radiance through_ink(const Scene& scene, Vec3 p, Vec3 n, int depth) {
     Radiance sum{};
     const Vec3 inward = scale(n, -1.0);
@@ -1008,6 +1014,7 @@ Radiance through_ink(const Scene& scene, Vec3 p, Vec3 n, int depth) {
 }
 
 
+// recursion-bound: maximum_light_bounces; stack 512 bytes per level
 Radiance lens_response(const Scene& scene, Vec3 position, Vec3 direction, int depth, bool gather) {
     Radiance out{};
     const Vec3 n = lens_normal(scene, position);
@@ -1076,6 +1083,7 @@ Radiance lens_response(const Scene& scene, Vec3 position, Vec3 direction, int de
 constexpr int plate_gather_count = 16;
 constexpr int well_gather_count = 48;
 
+// recursion-bound: maximum_light_bounces; stack 400 bytes per level
 Radiance plate_response(const Scene& scene, Vec3 position, Vec3 direction, int depth, bool gather) {
     Radiance out{};
     const Vec3 n = plate_normal(scene, position);
@@ -1104,6 +1112,7 @@ Radiance plate_response(const Scene& scene, Vec3 position, Vec3 direction, int d
     return radiance_add(out, radiance_scale(sum, Vec3{k, k, k}));
 }
 
+// recursion-bound: maximum_light_bounces; stack 128 bytes per level
 Radiance outside_radiance(const Scene& scene, Vec3 origin, Vec3 direction, int depth, bool gather) {
     const Hit hit = march_outside(scene, origin, direction);
     if (hit.surface == Surface::none) {
@@ -1169,13 +1178,13 @@ void render_rows(RowJob job) {
                     const Vec3 direction = normalized(sub(Vec3{sx * scene.frame_half_x, scene.frame_centre_y + sy * scene.frame_half_y, 0.0}, above));
                     const Hit hit = march_outside(scene, above, direction);
                     if (hit.surface == Surface::lens) {
-                        sum = radiance_add(sum, lens_response(scene, add(above, scale(direction, hit.t)), direction, 3, false));
+                        sum = radiance_add(sum, lens_response(scene, add(above, scale(direction, hit.t)), direction, maximum_light_bounces, false));
                         ++covered;
                     }
                     continue;
                 }
                 const Vec3 direction = normalized(add(forward, add(scale(right, sx * half), scale(up, sy * half))));
-                sum = radiance_add(sum, outside_radiance(scene, camera.eye, direction, 3, true));
+                sum = radiance_add(sum, outside_radiance(scene, camera.eye, direction, maximum_light_bounces, true));
                 ++covered;
             }
             const double inv = 1.0 / (g * g);

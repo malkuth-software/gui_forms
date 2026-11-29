@@ -182,6 +182,7 @@ std::string guide_pages() {
 }
 
 // A schema property's type as the help names it.
+// recursion-bound: json_depth_ceiling; stack 96 bytes per level
 std::string type_name(const detail::JsonValue& property) {
     const detail::JsonValue* const options = property.find("enum");
     if (options != nullptr && (*options).kind == detail::JsonKind::array) {
@@ -225,6 +226,7 @@ bool has_point_members(const detail::JsonValue& property) {
 }
 
 // A sample value for an example call, from the property's schema.
+// recursion-bound: json_depth_ceiling; stack 208 bytes per level
 std::string sample_value(const detail::JsonValue& property) {
     const detail::JsonValue* const options = property.find("enum");
     if (options != nullptr && (*options).kind == detail::JsonKind::array && !(*options).items.empty()) {

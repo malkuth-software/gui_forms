@@ -140,6 +140,10 @@ using gui_forms::render::SkiaRaster;
 @end
 
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
+namespace {
+class AppKitHostServices;
+} // namespace
+
 // The source of a drag to other programs (HostServices::start_drag): it
 // offers the request's effects to every destination, inside the program or
 // outside, and reports the end to the services that started it. The
@@ -148,7 +152,9 @@ using gui_forms::render::SkiaRaster;
 // until AppKit's session ends. Not compiled in a high-integrity build
 // (cmake/HighIntegrity.cmake).
 @interface GuiFormsDragSource : NSObject <NSDraggingSource>
-@property(nonatomic, assign) gui_forms::HostServices* services;
+// Typed as the services that made it (make_drag_source), so the end
+// reports without a downcast (STXC E6).
+@property(nonatomic, assign) AppKitHostServices* services;
 @property(nonatomic, assign) std::uint64_t sessionId;
 @property(nonatomic, assign) NSDragOperation allowedOperations;
 // The press or move the session started from: its button's release is sent
@@ -1670,7 +1676,7 @@ gui_forms::DragEffect performed_drag_effect(NSDragOperation operation) noexcept 
 }
 
 - (void)answerDraggingSessionEndedAtPoint:(NSPoint)screenPoint operation:(NSDragOperation)operation {
-    AppKitHostServices* const services = dynamic_cast<AppKitHostServices*>(self.services);
+    AppKitHostServices* const services = self.services;
     if (services == nullptr) return;
     (*services).finish_drag(self.sessionId, performed_drag_effect(operation), screenPoint, self.startType);
 }

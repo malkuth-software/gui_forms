@@ -104,7 +104,7 @@ struct GUI_FORMS_API ControlHelpFields final {
 template <typename EventType, typename... Values>
 class DeferredEventPublication final {
 public:
-    DeferredEventPublication(EventType& event, Values... values)
+    explicit DeferredEventPublication(EventType& event, Values... values)
         : event_(&event), values_(std::move(values)...) {}
 
     void operator()() {

@@ -554,6 +554,7 @@ void DefinitionCompiler::compile_parts() {
     }
 }
 
+// recursion-bound: xml_depth_ceiling; stack 512 bytes per level
 void DefinitionCompiler::copy_child(const XmlElement& element, XmlElement& made) {
     const bool slot = element.name == slot_element;
     // The slot is a container of the base type: both bases run on

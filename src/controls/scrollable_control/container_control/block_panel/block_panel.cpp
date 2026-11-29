@@ -343,6 +343,7 @@ void BlockPanel::gather_children() {
     }
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 288 bytes per level
 void BlockPanel::resolve_item_inputs(const SolveRequest& request) {
     const std::size_t count = children_.size();
     inputs_.resize(count);
@@ -442,6 +443,7 @@ void BlockPanel::publish_slots(const BlockFlowLayoutWorkspace& workspace, Size c
     }
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 144 bytes per level
 BlockPanel::SolveResult BlockPanel::solve(const SolveRequest& request, BlockFlowLayoutWorkspace& workspace) {
     gather_children();
     SolveResult result{};
@@ -514,6 +516,7 @@ double BlockPanel::intrinsic_content_width(BlockFlowIntrinsicKind kind) {
     return width;
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 176 bytes per level
 BlockFlowSharedMargins BlockPanel::shared_margins(double width) {
     if (!shares_parent_flow()) return BlockFlowSharedMargins{};
     if (shared_entry_.valid && shared_entry_.width == width && shared_entry_.generation == measure_generation()) {

@@ -819,6 +819,7 @@ DragSelection DragEngine::evaluate_free(const DragOperator& record, Point pointe
 
 // Children precede their parent (the builder's rule), so the recursion is
 // acyclic and at most maximum_drag_operators deep.
+// recursion-bound: maximum_drag_operators; stack 304 bytes per level
 DragEngine::Evaluation DragEngine::evaluate(DragNodeIndex node, Point pointer, Modifier modifiers,
                                             bool sticky) const noexcept {
     Evaluation result{};

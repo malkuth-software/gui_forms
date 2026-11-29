@@ -218,6 +218,7 @@ struct PropertyGrid::Impl final {
         return value;
     }
 
+    // recursion-bound: maximum_property_value_depth; stack 528 bytes per level
     [[nodiscard]] static std::optional<BindingValue> replace_at(
         const BindingValue& value, std::span<const PathSegment> path,
         const BindingValue& replacement) {
@@ -263,6 +264,7 @@ struct PropertyGrid::Impl final {
             std::move(items))};
     }
 
+    // recursion-bound: maximum_property_value_depth; stack 160 bytes per level
     [[nodiscard]] static bool same_shape(const BindingValue& left,
                                          const BindingValue& right) {
         if (binding_value_kind(left) != binding_value_kind(right)) return false;
@@ -483,6 +485,7 @@ struct PropertyGrid::Impl final {
         return result;
     }
 
+    // recursion-bound: maximum_property_value_depth; stack 1568 bytes per level
     void append_projected_rows(
         std::vector<PropertyRowSpec>& rows,
         const PropertyDescriptor& descriptor,

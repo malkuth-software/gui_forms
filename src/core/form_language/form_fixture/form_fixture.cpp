@@ -395,6 +395,7 @@ void FixtureReader::read_tree(const XmlElement& element, std::uint32_t index, Fo
     scratch.trees.push_back(std::move(tree));
 }
 
+// recursion-bound: xml_depth_ceiling; stack 416 bytes per level
 void FixtureReader::read_item(const XmlElement& element, std::uint32_t index, std::size_t depth, FixtureTree& tree) {
     const ElementAttributes attributes = attributes_of(element, index, "id text expanded");
     check_text(element, index);

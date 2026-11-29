@@ -66,6 +66,7 @@ inline bool tab_index_before(const Control::Ptr& left, const Control::Ptr& right
 // content to the end.
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 112 bytes per level
 inline Control::Ptr first_focusable(const Control::Ptr& root) {
     if (!root) return {};
     const Control::ChildView children = (*root).children();

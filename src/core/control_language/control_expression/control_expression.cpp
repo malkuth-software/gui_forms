@@ -284,6 +284,7 @@ ExpressionParseResult Parser::run() {
     return result_;
 }
 
+// recursion-bound: maximum_expression_depth; stack 128 bytes per level
 bool Parser::expression(ExpressionNodeIndex& result) {
     ExpressionNodeIndex left{};
     if (!conjunction(left)) return false;
@@ -299,6 +300,7 @@ bool Parser::expression(ExpressionNodeIndex& result) {
     return true;
 }
 
+// recursion-bound: maximum_expression_depth; stack 144 bytes per level
 bool Parser::conjunction(ExpressionNodeIndex& result) {
     ExpressionNodeIndex left{};
     if (!sum(left)) return false;
@@ -315,6 +317,7 @@ bool Parser::conjunction(ExpressionNodeIndex& result) {
     return true;
 }
 
+// recursion-bound: maximum_expression_depth; stack 144 bytes per level
 bool Parser::sum(ExpressionNodeIndex& result) {
     ExpressionNodeIndex left{};
     if (!product(left)) return false;
@@ -333,6 +336,7 @@ bool Parser::sum(ExpressionNodeIndex& result) {
     return true;
 }
 
+// recursion-bound: maximum_expression_depth; stack 144 bytes per level
 bool Parser::product(ExpressionNodeIndex& result) {
     ExpressionNodeIndex left{};
     if (!unary(left)) return false;
@@ -351,6 +355,7 @@ bool Parser::product(ExpressionNodeIndex& result) {
     return true;
 }
 
+// recursion-bound: maximum_expression_depth; stack 160 bytes per level
 bool Parser::unary(ExpressionNodeIndex& result) {
     const Token next = tokens_.peek();
     const bool prefix_not = next.kind == TokenKind::word && next.text == "not";
@@ -381,6 +386,7 @@ bool Parser::unary(ExpressionNodeIndex& result) {
     return true;
 }
 
+// recursion-bound: maximum_expression_depth; stack 288 bytes per level
 bool Parser::call_arguments(ExpressionNode& call) {
     // Each argument is parsed before the call's operands are stored, so
     // the operands are gathered here and appended contiguously.
@@ -407,6 +413,7 @@ bool Parser::call_arguments(ExpressionNode& call) {
     return true;
 }
 
+// recursion-bound: maximum_expression_depth; stack 896 bytes per level
 bool Parser::primary(ExpressionNodeIndex& result) {
     const Token token = tokens_.take();
     if (!enter(token.offset)) return false;

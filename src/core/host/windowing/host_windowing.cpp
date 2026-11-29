@@ -102,6 +102,25 @@ FollowPlacement follow_placement(const HostWindowFrame& frame, Point main_origin
     placement.clamped = !(placed_outer == target_outer);
     return placement;
 }
+
+// The first popup-kind window `owner` owns, or none (destroy_window). A
+// template so it reads HostWindowing's private records without naming them.
+template <typename Records>
+HostWindowId first_popup_of(const Records& records, const HostWindowId owner) noexcept {
+    for (std::size_t index = 0U; index < records.size(); ++index) {
+        if (records[index].owner == owner && records[index].kind == HostWindowKind::popup) return records[index].id;
+    }
+    return HostWindowId{};
+}
+
+// Whether `owner` owns a window that is not a popup (destroy_window).
+template <typename Records>
+bool owns_other_than_popups(const Records& records, const HostWindowId owner) noexcept {
+    for (std::size_t index = 0U; index < records.size(); ++index) {
+        if (records[index].owner == owner && records[index].kind != HostWindowKind::popup) return true;
+    }
+    return false;
+}
 } // namespace
 
 HostWindowKindTraits host_window_kind_traits(HostWindowKind kind) noexcept {
@@ -338,16 +357,19 @@ HostServiceStatus HostWindowing::destroy_window(HostWindowId window) {
     // popups go before it and each closed callback runs. Each accepted
     // destroy retires one record, so the loop ends. A refusal is returned
     // with this window open and the popups already destroyed gone.
+    // The next to go is found by descending from this window's first popup
+    // through each popup's first popup, to one with no popup of its own (or
+    // one owning a window that is not a popup, whose destroy refuses): the
+    // order a recursive destroy takes, while this function recurses one
+    // level only, however long a chain of popups is (STXC E1).
     for (;;) {
-        HostWindowId popup{};
-        for (std::size_t index = 0U; index < windows_.size(); ++index) {
-            const WindowRecord& owned = windows_[index];
-            if (owned.owner == window && owned.kind == HostWindowKind::popup) {
-                popup = owned.id;
-                break;
-            }
-        }
+        HostWindowId popup = first_popup_of(windows_, window);
         if (!popup.valid()) break;
+        while (!owns_other_than_popups(windows_, popup)) {
+            const HostWindowId below = first_popup_of(windows_, popup);
+            if (!below.valid()) break;
+            popup = below;
+        }
         status = destroy_window(popup);
         if (!status.accepted()) return status;
     }

@@ -281,6 +281,7 @@ namespace {
 // a few hundred bytes of stack per level.
 // With `frames`, the document area's content is left out: its documents
 // show in frames (dock_site_frames.cpp), not in stack views.
+// recursion-bound: dock_maximum_depth; stack 112 bytes per level
 void collect_main_stacks(const DockLayout& layout, DockNodeId node_id, std::vector<DockNodeId>& out, bool frames) {
     const DockNode* const node = layout.find_node(node_id);
     if (node == nullptr) return;
@@ -969,6 +970,7 @@ Size DockSite::stack_minimum(const DockNode& node) const {
 // Recurses once per dock node level: a committed tree is at most
 // dock_maximum_depth (32) deep, refused beyond by the invariant check;
 // a few hundred bytes of stack per level.
+// recursion-bound: dock_maximum_depth; stack 160 bytes per level
 DockSite::Extent DockSite::extent_of(DockNodeId node_id, std::span<const DockNodeId> collapsed) const {
     Extent extent{};
     const DockNode* const node = (*workspace_).layout().find_node(node_id);
@@ -1071,6 +1073,7 @@ std::vector<DockNodeId> DockSite::plan_collapse(Size available) const {
 // Recurses once per dock node level: a committed tree is at most
 // dock_maximum_depth (32) deep, refused beyond by the invariant check;
 // a few hundred bytes of stack per level.
+// recursion-bound: dock_maximum_depth; stack 368 bytes per level
 void DockSite::place(DockNodeId node_id, Rect bounds, std::span<const DockNodeId> collapsed) {
     const DockNode* const node = (*workspace_).layout().find_node(node_id);
     if (node == nullptr) return;

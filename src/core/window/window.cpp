@@ -343,6 +343,7 @@ void note_hidden_subtree(const Control::Ptr& control, const Control::Ptr& focuse
 // takes the focus of its own hidden controls and reports nothing upward.
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 1136 bytes per level
 void append_semantic_nodes(const Control::Ptr& control,
                            const Control* expected_parent,
                            const SurfaceRoot* owner,
@@ -435,6 +436,7 @@ void append_semantic_nodes(const Control::Ptr& control,
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 160 bytes per level
 bool dispatch_semantic_child_action(Control::Ptr control,
                                     std::string_view stable_id,
                                     SemanticAction action,
@@ -986,6 +988,7 @@ bool SurfaceRoot::control_focused(const Control::Ptr& control) const {
     return held;
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 240 bytes per level
 bool SurfaceRoot::request_focus(const Control::Ptr& control) {
     require_root_thread("focus mutation");
     // A composite field gives focus to its edit part (Control::focus_target).
@@ -1173,6 +1176,7 @@ bool SurfaceRoot::tab_order_less(const Control::Ptr& left,
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
 void SurfaceRoot::collect_focus_candidates(const Control::Ptr& control,
                                       ControlList& result,
                                       bool focusable_only) const {
@@ -1190,6 +1194,7 @@ void SurfaceRoot::collect_focus_candidates(const Control::Ptr& control,
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 144 bytes per level
 void SurfaceRoot::collect_mnemonic_candidates(const Control::Ptr& control,
                                          const Control::Ptr& root,
                                          char32_t character,
@@ -1395,6 +1400,7 @@ bool SurfaceRoot::validate_children(const Control::Ptr& container,
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 176 bytes per level
 void SurfaceRoot::validate_children_recursive(
     const Control::Ptr& parent, const Control::Ptr& container,
     ValidationConstraints constraints, bool& accepted) {
@@ -3142,6 +3148,7 @@ void SurfaceRoot::cancel_drag() noexcept {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
 void SurfaceRoot::attach_subtree_state(const Control::Ptr& control,
                                   const Control::WeakPtr& parent,
                                   ControlList& attached) {
@@ -3169,6 +3176,7 @@ void SurfaceRoot::attach_subtree_state(const Control::Ptr& control,
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 112 bytes per level
 void SurfaceRoot::detach_subtree_state(const Control::Ptr& control,
                                   ControlList& detached) {
     (*control).lifecycle_notification_ = true;
@@ -3605,6 +3613,7 @@ void SurfaceRoot::publish_control_availability(Control& control) {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 144 bytes per level
 void SurfaceRoot::collect_subtree_registration(
     const Control::Ptr& control, ControlList& controls,
     std::unordered_set<std::string>& local_ids) {
@@ -3657,6 +3666,7 @@ void SurfaceRoot::register_subtree(const Control::Ptr& control) {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 80 bytes per level
 void SurfaceRoot::unregister_subtree(const Control::Ptr& control) {
     const StableIdMap::const_iterator registered = stable_ids_.find((*control).stable_id_.value());
     if (registered != stable_ids_.end()) stable_ids_.erase(registered);
@@ -4003,6 +4013,7 @@ bool SurfaceRoot::semantic_scope_reaches(const Control::Ptr& control) const {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
 void SurfaceRoot::apply_subtree_dirty(Control& control, Dirty requested_dirty,
                                  double& requested_damage_area) {
     // A pending touch inside the subtree whose kinds the mark covers is
@@ -4390,6 +4401,7 @@ void SurfaceRoot::collect_overlay_paint(const Control::Ptr& control, Rect clip,
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 160 bytes per level
 bool SurfaceRoot::other_plane_crosses(const Control::Ptr& control, const Control& scroller,
                                       Rect clip, bool beneath_covered, std::vector<Rect>& crossing) const {
     if (!control || control.get() == &scroller || !(*control).is_alive() ||
@@ -4661,6 +4673,7 @@ void SurfaceRoot::add_subtree_damage(const Control::Ptr& control) {
 // adds nothing to the damage's union, so only those leaving it are added.
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 288 bytes per level
 void SurfaceRoot::add_descendant_damage(const Control& parent, const ScaleFrame& parent_frame, Rect covered,
                                         double parent_reach) {
     for (const std::shared_ptr<gui_forms::Control>& child : parent.children_) {
@@ -4946,6 +4959,7 @@ std::vector<Control::Ptr> SurfaceRoot::route_to(const Control::Ptr& target) cons
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 224 bytes per level
 Control::Ptr SurfaceRoot::hit_test_recursive(const Control::Ptr& control, const ScaleFrame& parent_frame,
                                         Point window_position) const {
     if (!eligible(control) || (*control).surface_root_ != this) {
@@ -4994,6 +5008,7 @@ Control::Ptr SurfaceRoot::hit_test_recursive(const Control::Ptr& control, const 
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 208 bytes per level
 void SurfaceRoot::measure_dirty_recursive(const Control::Ptr& control,
                                      Size available,
                                      std::uint64_t& visited_nodes,
@@ -5079,6 +5094,7 @@ ResizeAxes resized_axes(Rect before, Rect after) noexcept {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 304 bytes per level
 void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
                                      Rect final_bounds,
                                      std::uint64_t& visited_nodes,
@@ -5204,6 +5220,7 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 48 bytes per level
 bool SurfaceRoot::has_runnable_layout_dirty(
     const Control::Ptr& control) const noexcept {
     if (!control || (*control).layout_suspend_depth_ != 0U ||
@@ -5303,6 +5320,7 @@ bool SurfaceRoot::repeats_self_dirtied_arrange(const Control& control, Rect boun
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 48 bytes per level
 void SurfaceRoot::drop_unconverged_layout(const Control::Ptr& control) noexcept {
     if (!control || (*control).layout_suspend_depth_ != 0U ||
         !has_dirty((*control).subtree_dirty_, Dirty::layout)) {
@@ -5409,6 +5427,7 @@ void SurfaceRoot::set_containing_block_dependencies(Control& dependent, std::spa
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 48 bytes per level
 void SurfaceRoot::mark_subtree_arrange(Control& control) noexcept {
     constexpr Dirty effects = Dirty::arrange | Dirty::hit_test;
     control.dirty_ |= effects;
@@ -5480,6 +5499,7 @@ void SurfaceRoot::note_suspended_layout_request(Control& control) noexcept {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 48 bytes per level
 void SurfaceRoot::commit_layout_requests_recursive(
     const Control::Ptr& control) noexcept {
     if (!control || (*control).layout_suspend_depth_ != 0U) return;
@@ -5579,6 +5599,7 @@ void SurfaceRoot::refresh_ancestor_summaries(Control& first) noexcept {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
 Dirty SurfaceRoot::recompute_subtree_dirty(const Control::Ptr& control) noexcept {
     Dirty summary = (*control).dirty_;
     for (const std::shared_ptr<gui_forms::Control>& child : (*control).children_) {
@@ -5608,6 +5629,7 @@ void SurfaceRoot::clear_paint_dirty_subtree(const Control::Ptr& control) noexcep
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 240 bytes per level
 bool SurfaceRoot::find_paint_cover(const Control::Ptr& control, const ScaleFrame& parent_frame, const Rect damage,
                               const PaintPlane plane, std::vector<Control::Ptr>& path) const {
     if (!(*control).is_alive() || (*control).surface_root_ != this || !(*control).visible.read() ||
@@ -5727,6 +5749,7 @@ void SurfaceRoot::summarize_subtree_paint(Control& control) const noexcept {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 944 bytes per level
 void SurfaceRoot::paint_recursive(const Control::Ptr& control,
                              const ScaleFrame& parent_frame,
                              Painter& painter,

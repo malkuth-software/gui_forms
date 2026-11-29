@@ -39,6 +39,7 @@ constexpr Size smallest_floating_window{64.0, 48.0};
 // Recurses once per dock node level: a committed tree is at most
 // dock_maximum_depth (32) deep, refused beyond by the invariant check;
 // a few hundred bytes of stack per level.
+// recursion-bound: dock_maximum_depth; stack 96 bytes per level
 void collect_stacks(const DockLayout& layout, DockNodeId node_id, std::vector<DockNodeId>& out) {
     const DockNode* const node = layout.find_node(node_id);
     if (node == nullptr) return;

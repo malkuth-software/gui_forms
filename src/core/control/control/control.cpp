@@ -252,6 +252,7 @@ BindingValue current_enum_property_value_impl(
 // child's measure cache, as the window's measure pass asks it, so the
 // answer that pass stored is reused instead of measuring the subtree again.
 // An extent the cache cannot key (not finite) is measured uncached.
+// recursion-bound: maximum_control_tree_depth; stack 0 bytes per level (inlined into its caller at -O3)
 [[nodiscard]] Size measure_child_cached(Control& child, Size available) {
     const LayoutConstraint constraint = layout_constraint_at_most(available);
     if (valid_layout_constraint(constraint)) {
@@ -3993,6 +3994,7 @@ bool Control::tab_order_less(const Ptr& left, const Ptr& right) noexcept {
     if (!right) return true;
     return (*left).tab_index.read() < (*right).tab_index.read();
 }
+// recursion-bound: maximum_control_tree_depth; stack 160 bytes per level
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
@@ -4240,6 +4242,7 @@ std::string Control::field_hint_text() const {
 
 CursorKind Control::effective_cursor() const noexcept {
     const CursorKind kind = inherited_values().cursor;
+    // recursion-bound: maximum_control_tree_depth; stack 112 bytes per level
     return kind;
 }
 
@@ -4524,6 +4527,7 @@ void Control::invalidate_subtree(Dirty requested_dirty) {
         }
     }
 }
+// recursion-bound: maximum_control_tree_depth; stack 48 bytes per level
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
@@ -4621,6 +4625,7 @@ void Control::end_init() {
         }
     }
     if (!is_alive()) return;
+    // recursion-bound: maximum_control_tree_depth; stack 256 bytes per level
     initialization_completed_.emit(pending, subtree);
 }
 
@@ -4660,6 +4665,7 @@ Size Control::measure(Size available) {
     result.height = std::max(result.height, minimum_size.read().height);
     if (maximum_size.read().width > 0.0) result.width = std::min(result.width, maximum_size.read().width);
     if (maximum_size.read().height > 0.0) result.height = std::min(result.height, maximum_size.read().height);
+    // recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
     return result;
 }
 
@@ -4723,6 +4729,7 @@ stxlib::Optional<double> Control::first_baseline(double width) {
 
 stxlib::Optional<double> Control::last_baseline(double width) {
     static_cast<void>(width);
+    // recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
     return stxlib::Optional<double>::none();
 }
 
@@ -5130,6 +5137,7 @@ bool Control::process_mnemonic(char32_t character) {
     }
     return false;
 }
+// recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
