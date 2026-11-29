@@ -11,7 +11,7 @@ Reads only files in the tree:
 
 With --pack <file>, it also reads a built pack (the build writes
 generated/bundled_fonts/bundled_fonts.fpk) and prints each group's coded body
-size from the container header (stx_fontpack/src/detail/format.hpp).
+size from the container header (stx's stx_fontpack/src/detail/format.hpp).
 
     python3 -B tools/factory_bundle_sizes.py [--pack <build>/generated/bundled_fonts/bundled_fonts.fpk]
 """
@@ -140,8 +140,8 @@ def read_varint(data, position):
 
 def read_pack(path):
     data = path.read_bytes()
-    if data[:4] != b"FPK2":
-        sys.exit(f"{path} is not an FPK2 pack")
+    if data[:4] != b"FPK3":
+        sys.exit(f"{path} is not an FPK3 pack")
     position = 4
     count, position = read_varint(data, position)
     groups = []

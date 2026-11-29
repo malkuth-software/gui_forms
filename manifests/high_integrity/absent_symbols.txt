@@ -1,6 +1,6 @@
 # Symbols a linked high-integrity program neither defines nor imports
 # (cmake/HighIntegrity.cmake). Checked by gui_forms_high_integrity_surface on
-# examples/high_integrity, linked as a shipped program is (static, Release,
+# gui_forms_tests' tests/high_integrity_example, linked as a shipped program is (static, Release,
 # dead stripping), so the program holds exactly what it reaches
 # (cmake/HighIntegrityTests.cmake, cmake/CheckObjectSurface.cmake): one CMake
 # regular expression per line, matched unanchored against each line of the

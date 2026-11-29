@@ -44,7 +44,8 @@ a formal proof of the whole toolkit.
    that try every ordering of the allocator's steps, proofs that list their
    premises, checks on the compiled objects, and a build that leaves out
    whatever could read outside input unasked. See
-   [How we know](reliability-evidence).
+   [How we know](reliability-evidence). The rules the code is held to, and
+   which of them a machine checks, are in [STXC](reliability-stxc).
 
 ## The shield
 
@@ -134,4 +135,5 @@ reliability-state
 reliability-threads
 reliability-math
 reliability-evidence
+reliability-stxc
 ```

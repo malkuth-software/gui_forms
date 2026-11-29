@@ -25,7 +25,7 @@
 name = "gui_forms_high_integrity_example"
 
 [objects]
-# The linked example program (examples/high_integrity), as the owner's rule
+# The linked example program (gui_forms_tests tests/high_integrity_example), as the owner's rule
 # of 2026-11-16 has it: a high-integrity program holds exactly what it
 # reaches, so its leaves are the program's, the text stack's and the C++
 # runtime's together.
