@@ -129,9 +129,10 @@ inline constexpr std::string_view glossy_messenger_floor_sheet =
 :family(button):invalid, :family(accent-button):invalid {
   border-color: #b00000;
 }
-/* The reference's disabled Send button. */
+/* The reference's disabled Send button: #efefe8 with a darker band,
+   #e8e9e1, from 62 % to 88 % of its height (its split gloss). */
 :family(button):disabled, :family(accent-button):disabled {
-  background: #efefe8;
+  background: linear-gradient(to bottom, #efefe8 62%, #e8e9e1 62%, #e8e9e1 88%, #efefe8 88%);
   border: 1px solid #ccccc9;
   keylines: none;
   color: #999998;
@@ -268,16 +269,21 @@ menu-strip::part(face) {
   border-radius: 0;
   box-shadow: inset 0 1px 0 #6641bf;
 }
-menu-strip::part(menu-label) {
+/* The labels are the strip's own text (its drop-downs are their own
+   control and keep black on white). */
+menu-strip {
   color: #dcdcdd;
+  glyph-color: #dcdcdd;
+}
+/* The strip's foot line takes the band's last colour, so the glass runs
+   down to the stock as in the reference (no grey rule). */
+menu-strip::role(divider) {
+  border: 1px solid #d5b0fd;
 }
 menu-strip::part(menu-item):hover, menu-strip::part(menu-item):open, menu-strip::part(menu-item):state(selected) {
   background: linear-gradient(to bottom, #ffffff40, #ffffff20);
   border: 1px solid #ffffff60;
   border-radius: 2px;
-}
-menu-strip::part(menu-label):hover, menu-strip::part(menu-label):open {
-  color: #ffffff;
 }
 /* A drop-down's icon gutter: the stock, edged in its bevel line. */
 menu-strip::part(gutter) {
