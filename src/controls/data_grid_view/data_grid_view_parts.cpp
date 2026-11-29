@@ -1549,8 +1549,8 @@ AnatomyStateSet DataGridView::cell_states(DataGridViewRowPosition row, std::size
         if (state == stxlib::Optional<bool>::of(true)) states.insert(AnatomyState::checked);
         if (state.absent()) states.insert(AnatomyState::indeterminate);
     }
-    const bool pressed = pressed_content_ && (*pressed_content_).column == column &&
-                         (*pressed_content_).row_id == row_id_text(row);
+    const bool pressed = pressed_content_.present() && ((*pressed_content_.value())).column == column &&
+                         ((*pressed_content_.value())).row_id == row_id_text(row);
     if (pressed) states.insert(AnatomyState::pressed);
     if (kind == DataGridViewColumnKind::link && is_link_visited(row_id_text(row), column)) {
         states.insert(visited_state);

@@ -677,15 +677,7 @@ public:
     // a paint-gated timer (ADR-016) only while its pose moves, and its
     // motion restarts lit whenever the timer starts. UI thread.
     void set_active_border(stxlib::Optional<ActiveBorder> border);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<ActiveBorder>")]]
-    void set_active_border(std::optional<ActiveBorder> border) {
-        stxlib::Optional<ActiveBorder> owned{};
-        if (border.has_value()) owned.set(*border);
-        set_active_border(owned);
-    }
-    // A plain border is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<ActiveBorder>::of(border).
+    // A plain border is refused: pass stxlib::Optional<ActiveBorder>::of(border).
     void set_active_border(ActiveBorder border) = delete;
     [[nodiscard]] stxlib::Optional<ActiveBorder> active_border() const;
     // The pose the border last painted with (resolve_active_border), empty

@@ -18,14 +18,17 @@ tree. It then hands the archive to gui_forms_tests' tools/abi_tsan.py,
 which builds the selected test programs against it and runs them with
 every report fatal:
 
-    python3 tools/abi_tsan.py [--tests-checkout DIR] [--pack-only] [--set all|c_abi|tsan]
+    python3 tools/abi_tsan.py [--tests-checkout DIR] [--pack-only] [--set all|c_abi|tsan|whole]
                               [--jobs N] [--tests PATTERN] [--skip-labels PATTERN]
 
 The gui_forms_tests checkout is --tests-checkout, by default
 ``gui_forms_tests`` beside this checkout. --pack-only stops after packing
 and prints the command that runs the tests. --set, --tests and
 --skip-labels pass through to the tests' tool (its docstring has the
-selection: the tests labelled ``c_abi`` and ``tsan``).
+selection: the tests labelled ``c_abi`` and ``tsan``). --set whole runs
+every test the suite can host under ThreadSanitizer (STXC F5: the whole
+suite on every integration build); it needs the tests' tool to know the
+set (gui_forms_tests tools/abi_tsan.py, LABEL_SETS).
 
 As with tools/ci_build.py --sanitize on macOS, the flags reach the tree
 through CFLAGS, CXXFLAGS, OBJCXXFLAGS and LDFLAGS, which CMake reads at the
@@ -96,8 +99,8 @@ def main() -> int:
                         help='the gui_forms_tests checkout (default: beside this checkout)')
     parser.add_argument('--pack-only', action='store_true',
                         help='build and pack only; print the command that runs the tests')
-    parser.add_argument('--set', choices=('all', 'c_abi', 'tsan'), default='all',
-                        help='the labelled tests to run: c_abi, tsan, or both (all)')
+    parser.add_argument('--set', choices=('all', 'c_abi', 'tsan', 'whole'), default='all',
+                        help='the labelled tests to run: c_abi, tsan, both (all), or the whole suite (whole)')
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--tests', default='', help='narrow the selected set with this ctest -R pattern')
     parser.add_argument('--skip-labels', default='', help='leave out tests with labels matching this ctest -LE pattern')

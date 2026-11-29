@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
+#include "gui_forms/control.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -121,6 +122,41 @@ inline void elide_to_width(Painter& painter, std::string_view text, FontSpec fon
     }
     const std::size_t end = store.utf8_offset(GraphemeIndex(lower)).value();
     out.assign(text.substr(0U, end));
+    out.append(ellipsis);
+}
+
+// The byte length of `text`'s first `graphemes` graphemes, without the
+// spaces an ellipsis would follow, as Painter's ellipsis cut drops them.
+inline std::size_t shortened_prefix(const TextStore& store, std::string_view text, std::size_t graphemes) {
+    std::size_t bytes = store.utf8_offset(GraphemeIndex(graphemes)).value();
+    while (bytes > 0U && text[bytes - 1U] == ' ') --bytes;
+    return bytes;
+}
+
+// For a layout pass (retained mode: shortened when the layout changes, never
+// in paint): writes into `out` the longest grapheme prefix of `text` that,
+// ended with an ellipsis, measures at most `width` in `font` by `measurer`'s
+// text measurement, or the ellipsis alone when not even one grapheme fits
+// (the caller's part clips it), so a cut label still shows that it goes on.
+// The caller has found `text` wider than `width`. `out` keeps its capacity
+// between passes. The search is elide_to_width's.
+inline void shorten_to_width(const Control& measurer, std::string_view text, FontSpec font, double width,
+                             std::string& out) {
+    constexpr std::string_view ellipsis = "\u2026";
+    const TextStore store(text);
+    std::size_t lower = 0U;
+    std::size_t upper = store.grapheme_count().value();
+    while (lower < upper) {
+        const std::size_t middle = lower + (upper - lower + 1U) / 2U;
+        out.assign(text.substr(0U, shortened_prefix(store, text, middle)));
+        out.append(ellipsis);
+        if (measurer.measure_text_extent_utf8(out, font).logical_size.width <= width) {
+            lower = middle;
+        } else {
+            upper = middle - 1U;
+        }
+    }
+    out.assign(text.substr(0U, shortened_prefix(store, text, lower)));
     out.append(ellipsis);
 }
 

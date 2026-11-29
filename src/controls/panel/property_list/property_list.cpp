@@ -7,6 +7,7 @@
 #include "../details_columns.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <vector>
@@ -834,10 +835,10 @@ stxlib::Optional<bool> PropertyList::row_expanded(std::string_view id) const {
         : stxlib::Optional<bool>::none();
 }
 
-std::optional<std::string> PropertyList::value(std::string_view id) const {
+stxlib::Optional<gui_forms::String> PropertyList::value(std::string_view id) const {
     const Impl::RowState* row = (*impl_).find_row(id);
-    return row ? std::optional<std::string>{(*impl_).spec(*row).value}
-               : std::optional<std::string>{};
+    return row ? stxlib::Optional<gui_forms::String>::of((*impl_).spec(*row).value)
+               : stxlib::Optional<gui_forms::String>::none();
 }
 
 Control::Ptr PropertyList::editor(std::string_view id) const {

@@ -3,6 +3,7 @@
 
 #include "dock_site_internal.hpp"
 #include "../../drag_gesture/drag_gesture.hpp"
+#include "../../panel/details_columns.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
@@ -44,9 +45,11 @@ constexpr double label_gap = 4.0;
 // The active caption's accent line (DK-41, T4-3).
 constexpr double accent_height = 2.0;
 // The caption grip (cp29): two rows of the grip mark's two-unit dots on its
-// four-unit pitch, and no grip shorter than one pitch.
+// four-unit pitch, and no grip shorter than three pitches: a single column
+// of two dots beside the title read as a stray colon ("Properties :",
+// 1.0.7-pre captures).
 constexpr double caption_grip_height = 7.0;
-constexpr double caption_grip_minimum = 4.0;
+constexpr double caption_grip_minimum = 12.0;
 constexpr double extent_tolerance = 1e-9;
 // The drag's motions, run on the window's motion clock: the stamp's is the
 // shared drag curve (drag_gesture.hpp, 220 ms, D1 as corrected); the tiles
@@ -242,12 +245,12 @@ std::size_t DockSite::slot_index_of(const Control& control) const {
     return stacks_.size();
 }
 
-std::optional<DockPanelId> DockSite::selected_panel(const StackSlot& slot) const {
-    if (!slot.view) return std::nullopt;
-    const std::optional<PageId>& selected = (*slot.view).pages().selected_page();
-    if (!selected) return std::nullopt;
-    const DockPanelId panel((*selected).value);
-    return panel;
+stxlib::Optional<DockPanelId> DockSite::selected_panel(const StackSlot& slot) const {
+    if (!slot.view) return stxlib::Optional<DockPanelId>::none();
+    const stxlib::Optional<PageId>& selected = (*slot.view).pages().selected_page();
+    if (selected.absent()) return stxlib::Optional<DockPanelId>::none();
+    const DockPanelId panel(((*selected.value())).value);
+    return stxlib::Optional<DockPanelId>::of(panel);
 }
 
 std::shared_ptr<PageView> DockSite::stack_view(DockNodeId stack) const {
@@ -359,7 +362,8 @@ void DockSite::realize() {
             slot.collapsed = true;
             slot.edge = layout.state().auto_hidden[position - tree_count].edge;
         }
-        slot.view = make_control<StackView>(StableId(stack_identity(stack)), *this, node.kind);
+        slot.item = stack_identity(stack);
+        slot.view = make_control<StackView>(StableId(slot.item), *this, node.kind);
         PageView& view = *slot.view;
         PageStrip& strip = *view.strip();
         strip.mnemonics_enabled = false;
@@ -455,8 +459,8 @@ void DockSite::sync_pages(StackSlot& slot, const DockNode& node) {
         batch.close();
     }
     syncing_ = false;
-    const std::optional<DockPanelId> panel = selected_panel(slot);
-    slot.title = panel ? (*workspace_).panel_title(*panel) : std::string{};
+    const stxlib::Optional<DockPanelId> panel = selected_panel(slot);
+    set_slot_title(slot, panel.present() ? (*workspace_).panel_title((*panel.value())) : std::string{});
     // A tool stack shows its tabs only with two or more panels; behind side
     // tabs and in the flyout, never (the side tabs choose the panel).
     // A document stack shows its tabs unless the workspace is a single
@@ -483,12 +487,12 @@ void DockSite::supply_content(DockNodeId stack) {
     if (workspace_ == nullptr || slot == nullptr || !(*slot).view || ((*slot).collapsed && !(*slot).in_flyout)) {
         return;
     }
-    const std::optional<DockPanelId> panel = selected_panel(*slot);
-    if (!panel) return;
+    const stxlib::Optional<DockPanelId> panel = selected_panel(*slot);
+    if (panel.absent()) return;
     const std::shared_ptr<StackView> view = (*slot).view;
-    const PageId page{(*panel).value};
+    const PageId page{((*panel.value())).value};
     if ((*view).page_content(page)) return;
-    const Control::Ptr content = (*workspace_).create_panel_content(*panel);
+    const Control::Ptr content = (*workspace_).create_panel_content((*panel.value()));
     if (!content) return;
     const StackSlot* const after = slot_for(stack);
     if (after == nullptr || (*after).view != view) return;
@@ -568,8 +572,8 @@ void DockSite::on_layout_changed(const DockLayoutChange&) {
     // The flyout stays only while its panel is still in the same stack and
     // that stack is still auto-hidden or docked (a collapsed stack's flyout
     // is checked again by the next layout pass).
-    if (flyout_panel() && workspace_ != nullptr) {
-        const DockPanelLocation location = (*workspace_).layout().locate(*flyout_panel());
+    if (flyout_panel().present() && workspace_ != nullptr) {
+        const DockPanelLocation location = (*workspace_).layout().locate(flyout_panel().take());
         const StackSlot* const slot = slot_for(flyout_stack_id());
         const bool was_auto_hidden = slot != nullptr && (*slot).auto_hidden;
         const bool still_auto_hidden = location.placement == DockPlacementKind::auto_hidden && was_auto_hidden;
@@ -578,13 +582,13 @@ void DockSite::on_layout_changed(const DockLayoutChange&) {
         if (!kept) close_flyout(DockFlyoutCause::layout);
     }
     realize();
-    if (flyout_panel()) {
+    if (flyout_panel().present()) {
         StackSlot* const slot = slot_for(flyout_stack_id());
         if (slot != nullptr && (*slot).in_flyout) {
             syncing_ = true;
-            static_cast<void>((*(*slot).view).pages().select(PageId{(*flyout_panel()).value}, PageSelectionCause::programmatic));
+            static_cast<void>((*(*slot).view).pages().select(PageId{(flyout_panel().take()).value}, PageSelectionCause::programmatic));
             syncing_ = false;
-            (*slot).title = (*workspace_).panel_title(*flyout_panel());
+            set_slot_title(*slot, (*workspace_).panel_title(flyout_panel().take()));
             supply_content(flyout_stack_id());
             place_flyout();
         }
@@ -599,37 +603,38 @@ void DockSite::refocus_if_lost(bool focus_was_inside) {
     if (!focus_was_inside || workspace_ == nullptr) return;
     Window* const host = attached_window();
     if (host == nullptr || focus_within(*this, host)) return;
-    const std::array<std::optional<DockPanelId>, 2> candidates{(*workspace_).active_panel(),
-                                                               (*workspace_).active_document()};
-    for (const std::optional<DockPanelId>& candidate : candidates) {
-        if (!candidate) continue;
-        if (frame_for(*candidate) != nullptr) {
-            static_cast<void>((*workspace_).activate_panel(*candidate, DockActivationCause::fallback));
+    const std::array<stxlib::Optional<DockPanelId>, 2> candidates{(*workspace_).active_panel(),
+                                                                  (*workspace_).active_document()};
+    for (const stxlib::Optional<DockPanelId>& held : candidates) {
+        if (held.absent()) continue;
+        const DockPanelId& candidate = (*held.value());
+        if (frame_for(candidate) != nullptr) {
+            static_cast<void>((*workspace_).activate_panel(candidate, DockActivationCause::fallback));
             return;
         }
-        const DockPanelLocation location = (*workspace_).layout().locate(*candidate);
+        const DockPanelLocation location = (*workspace_).layout().locate(candidate);
         const StackSlot* const slot = slot_for(location.stack);
         if (slot == nullptr || (*slot).collapsed) continue;
-        static_cast<void>((*workspace_).activate_panel(*candidate, DockActivationCause::fallback));
+        static_cast<void>((*workspace_).activate_panel(candidate, DockActivationCause::fallback));
         return;
     }
     for (const StackSlot& slot : stacks_) {
         if (slot.collapsed) continue;
-        const std::optional<DockPanelId> panel = selected_panel(slot);
-        if (!panel) continue;
-        static_cast<void>((*workspace_).activate_panel(*panel, DockActivationCause::fallback));
+        const stxlib::Optional<DockPanelId> panel = selected_panel(slot);
+        if (panel.absent()) continue;
+        static_cast<void>((*workspace_).activate_panel((*panel.value()), DockActivationCause::fallback));
         return;
     }
 }
 
 void DockSite::on_view_selection(DockNodeId stack, const PageSelectionChange& change) {
-    if (syncing_ || workspace_ == nullptr || !change.new_page) return;
+    if (syncing_ || workspace_ == nullptr || change.new_page.absent()) return;
     if (change.cause == PageSelectionCause::programmatic || change.cause == PageSelectionCause::first_page ||
         change.cause == PageSelectionCause::fallback) {
         return;
     }
     // The user chose a tab: the layout records the selection.
-    const DockPanelId panel((*change.new_page).value);
+    const DockPanelId panel(((*change.new_page.value())).value);
     DockTransaction transaction{};
     transaction.origin = DockEditOrigin::user;
     transaction.edits.push_back(DockEdit::select(panel));
@@ -640,14 +645,14 @@ void DockSite::on_view_selection(DockNodeId stack, const PageSelectionChange& ch
     if (workspace_ == nullptr || !is_alive()) return;
     // A stack that held the active panel now shows another: it becomes
     // active (focus, if it moved, says the same).
-    const std::optional<DockPanelId>& active = (*workspace_).active_panel();
-    if (change.old_page && active && (*active).value == (*change.old_page).value) {
+    const stxlib::Optional<DockPanelId>& active = (*workspace_).active_panel();
+    if (change.old_page.present() && active.present() && ((*active.value())).value == ((*change.old_page.value())).value) {
         (*workspace_).note_active(panel, DockActivationCause::keyboard);
         if (workspace_ == nullptr || !is_alive()) return;
     }
     StackSlot* const slot = slot_for(stack);
     if (slot != nullptr) {
-        (*slot).title = (*workspace_).panel_title(panel);
+        set_slot_title(*slot, (*workspace_).panel_title(panel));
         invalidate(Dirty::paint | Dirty::semantics);
     }
 }
@@ -703,8 +708,8 @@ void DockSite::on_focus_moved(const FocusedControlChange&) {
     if (note_frame_focus(focused)) return;
     const std::size_t index = slot_index_of(*focused);
     if (index >= stacks_.size()) return;
-    const std::optional<DockPanelId> panel = selected_panel(stacks_[index]);
-    if (!panel) return;
+    const stxlib::Optional<DockPanelId> panel = selected_panel(stacks_[index]);
+    if (panel.absent()) return;
     // The view and the site held, and both checked again, across
     // activation_changed's handlers: one may hide or close a panel
     // (stacks_ shrinks or is replaced) or release the workspace
@@ -712,25 +717,25 @@ void DockSite::on_focus_moved(const FocusedControlChange&) {
     const DockNodeId stack = stacks_[index].stack;
     const std::shared_ptr<StackView> view = stacks_[index].view;
     const Control::Ptr retained = weak_from_this().lock();
-    (*workspace_).note_active(*panel, DockActivationCause::focus);
+    (*workspace_).note_active((*panel.value()), DockActivationCause::focus);
     if (workspace_ == nullptr || !is_alive() || !view) return;
     const StackSlot* const slot = slot_for(stack);
     if (slot == nullptr || (*slot).view != view) return;
     // Only a control in the panel's content is remembered (not the stack's
     // tabs), so activation returns into the panel itself.
-    const Control::Ptr content = (*view).page_content(PageId{(*panel).value});
+    const Control::Ptr content = (*view).page_content(PageId{((*panel.value())).value});
     const bool in_content =
         content && ((*content).runtime_id() == (*focused).runtime_id() || (*content).contains(*focused));
     if (!in_content) return;
     bool remembered = false;
     for (RememberedFocus& entry : remembered_focus_) {
-        if (!(entry.panel == *panel)) continue;
+        if (!(entry.panel == (*panel.value()))) continue;
         entry.control = focused;
         remembered = true;
     }
     if (!remembered) {
         RememberedFocus entry{};
-        entry.panel = *panel;
+        entry.panel = (*panel.value());
         entry.control = focused;
         remembered_focus_.push_back(std::move(entry));
     }
@@ -782,19 +787,19 @@ void DockSite::focus_panel(const DockPanelId& panel) {
     if (strip && focus_candidate(*strip)) static_cast<void>((*host).request_focus(strip));
 }
 
-std::optional<DockPanelId> DockSite::focused_panel() const {
+stxlib::Optional<DockPanelId> DockSite::focused_panel() const {
     const Window* const host = attached_window();
-    if (host == nullptr) return std::nullopt;
+    if (host == nullptr) return stxlib::Optional<DockPanelId>::none();
     const Control::Ptr focused = (*host).focused_control();
-    if (!focused) return std::nullopt;
+    if (!focused) return stxlib::Optional<DockPanelId>::none();
     const std::size_t framed = frame_index_of(*focused);
     if (framed < frames_.size()) {
-        const std::optional<DockPanelId> panel = frames_[framed].panel;
+        const stxlib::Optional<DockPanelId> panel = stxlib::Optional<DockPanelId>::of(frames_[framed].panel);
         return panel;
     }
     const std::size_t index = slot_index_of(*focused);
-    if (index >= stacks_.size()) return std::nullopt;
-    const std::optional<DockPanelId> panel = selected_panel(stacks_[index]);
+    if (index >= stacks_.size()) return stxlib::Optional<DockPanelId>::none();
+    const stxlib::Optional<DockPanelId> panel = selected_panel(stacks_[index]);
     return panel;
 }
 
@@ -914,9 +919,9 @@ void DockSite::move_view_to_flyout(StackSlot& slot) {
     if (strip && (*strip).visible.read()) (*strip).visible = false;
     // The side tab chose the panel: the view shows it without a layout edit.
     syncing_ = true;
-    static_cast<void>((*slot.view).pages().select(PageId{(*flyout_panel()).value}, PageSelectionCause::programmatic));
+    static_cast<void>((*slot.view).pages().select(PageId{(flyout_panel().take()).value}, PageSelectionCause::programmatic));
     syncing_ = false;
-    slot.title = (*workspace_).panel_title(*flyout_panel());
+    set_slot_title(slot, (*workspace_).panel_title(flyout_panel().take()));
     supply_content(slot.stack);
 }
 
@@ -1104,6 +1109,7 @@ void DockSite::place(DockNodeId node_id, Rect bounds, std::span<const DockNodeId
     const DockSplitSizes sizes = solve_dock_split(span, (*node).ratio, first_minimum, second_minimum);
     SeamSlot record{};
     record.split = node_id;
+    record.item = seam_identity(node_id);
     record.axis = (*node).axis;
     record.span = span;
     record.first = sizes.first;
@@ -1168,6 +1174,10 @@ void DockSite::arrange(Rect final_bounds) {
     arrange_frames();
     arrange_side_strips(edges, bands);
     follow_flyout_after_pass();
+    for (StackSlot& slot : stacks_) {
+        refresh_caption_state(slot);
+        refresh_caption_text(slot);
+    }
     finish_layout_pass(previous, surface, focus_was_inside);
 }
 
@@ -1273,7 +1283,7 @@ void DockSite::arrange_side_strips(const std::array<bool, 4>& edges, const std::
 // is over (the window's overlays are not edited during layout); one still
 // behind side tabs follows the pass.
 void DockSite::follow_flyout_after_pass() {
-    if (!flyout_panel()) return;
+    if (flyout_panel().absent()) return;
     const StackSlot* const slot = slot_for(flyout_stack_id());
     const bool behind_tabs = slot != nullptr && ((*slot).auto_hidden || (*slot).side_tabbed);
     if (!behind_tabs) {
@@ -1344,13 +1354,50 @@ DockSite::CaptionGeometry DockSite::caption_geometry(Rect caption, bool pin, boo
 
 Rect DockSite::caption_grip(const StackSlot& slot, const CaptionGeometry& placed) const {
     const double scale = effective_text_scale();
-    const ResolvedTextLayout title = resolve_text_layout_utf8(slot.title, caption_font());
-    const double start = placed.label.x + title.logical_size.width + label_gap * scale;
+    const double start = placed.label.x + slot.title_width + label_gap * scale;
     const double end = placed.label.x + placed.label.width;
     if (end - start < caption_grip_minimum * scale) return Rect{};
     const double height = std::min(placed.caption.height, caption_grip_height * scale);
     const Rect grip{start, placed.caption.y + (placed.caption.height - height) * 0.5, end - start, height};
     return grip;
+}
+
+void DockSite::set_slot_title(StackSlot& slot, std::string title) {
+    if (slot.caption_text_valid && slot.title == title) return;
+    slot.title = std::move(title);
+    slot.caption_text_valid = false;
+    refresh_caption_state(slot);
+    refresh_caption_text(slot);
+}
+
+void DockSite::refresh_caption_state(StackSlot& slot) {
+    if (slot.kind != DockNodeKind::tool_stack) return;
+    slot.pin_visible = pin_shown(slot);
+    slot.close_visible = close_shown(slot);
+    const stxlib::Optional<DockPanelId> panel = selected_panel(slot);
+    const DockPositionCommand pin_command = slot.auto_hidden ? DockPositionCommand::dock
+                                                             : DockPositionCommand::auto_hide;
+    slot.pin_available = panel.present() && position_command_enabled((*panel.value()), pin_command);
+    slot.close_available = panel.present() && (position_command_enabled((*panel.value()), DockPositionCommand::hide) ||
+                                               position_command_enabled((*panel.value()), DockPositionCommand::close));
+}
+
+// A title wider than its label ends with an ellipsis, as the navigator's
+// rows do, rather than cut mid-letter ("Explo", 1.0.7-pre captures); the
+// shortened title is made here, never in paint.
+void DockSite::refresh_caption_text(StackSlot& slot) {
+    if (slot.kind != DockNodeKind::tool_stack) return;
+    const FontSpec font = caption_font();
+    const double label = slot.caption.empty()
+                             ? 0.0
+                             : caption_geometry(slot.caption, slot.pin_visible, slot.close_visible).label.width;
+    if (slot.caption_text_valid && slot.caption_label_width == label && slot.caption_text_font == font) return;
+    slot.caption_text_valid = true;
+    slot.caption_label_width = label;
+    slot.caption_text_font = font;
+    slot.title_width = slot.title.empty() ? 0.0 : measure_text_extent_utf8(slot.title, font).logical_size.width;
+    slot.title_cut = label > 0.0 && slot.title_width > label;
+    if (slot.title_cut) details_detail::shorten_to_width(*this, slot.title, font, label, slot.shown_title);
 }
 
 // -- states --------------------------------------------------------------------
@@ -1363,26 +1410,31 @@ bool DockSite::focus_cue() const noexcept {
 
 bool DockSite::stack_current(const StackSlot& slot) const {
     if (workspace_ == nullptr) return false;
-    const std::optional<DockPanelId>& active = (*workspace_).active_panel();
-    if (!active || !slot.view) return false;
-    const bool current = (*slot.view).pages().find(PageId{(*active).value}).present();
-    return current;
+    const stxlib::Optional<DockPanelId>& active = (*workspace_).active_panel();
+    if (active.absent() || !slot.view) return false;
+    // Compared in place: a PageId made from the panel's would copy its
+    // string, and paint asks this for every caption.
+    const PageSet& pages = (*slot.view).pages();
+    for (std::size_t position = 0; position < pages.count(); ++position) {
+        if (pages.record_at(PagePosition{position}).id.value == (*active.value()).value) return true;
+    }
+    return false;
 }
 
 bool DockSite::pin_shown(const StackSlot& slot) const {
     if (workspace_ == nullptr || slot.kind != DockNodeKind::tool_stack) return false;
-    const std::optional<DockPanelId> panel = selected_panel(slot);
-    if (!panel) return false;
-    const stxlib::Optional<DockNodeId> owner = (*workspace_).layout().pin_owner(*panel);
+    const stxlib::Optional<DockPanelId> panel = selected_panel(slot);
+    if (panel.absent()) return false;
+    const stxlib::Optional<DockNodeId> owner = (*workspace_).layout().pin_owner((*panel.value()));
     const bool shown = owner.present() && *owner.value() == slot.stack;
     return shown;
 }
 
 bool DockSite::close_shown(const StackSlot& slot) const {
     if (workspace_ == nullptr) return true;
-    const std::optional<DockPanelId> panel = selected_panel(slot);
-    if (!panel) return true;
-    const DockPanelDescriptor* const descriptor = (*workspace_).layout().find_descriptor(*panel);
+    const stxlib::Optional<DockPanelId> panel = selected_panel(slot);
+    if (panel.absent()) return true;
+    const DockPanelDescriptor* const descriptor = (*workspace_).layout().find_descriptor((*panel.value()));
     const bool shown = descriptor == nullptr || (*descriptor).close_button_visible;
     return shown;
 }
@@ -1419,18 +1471,13 @@ AnatomyStateSet DockSite::button_states(std::size_t stack, Zone zone) const {
     if (zone == Zone::pin && stack < stacks_.size()) {
         // Docked is pinned: pressing the pin auto-hides the stack; an
         // auto-hidden stack's pin docks it back.
+        // The commands' answers as the last layout pass or selection left
+        // them (refresh_caption_state).
         const StackSlot& slot = stacks_[stack];
         if (!slot.auto_hidden) states.insert(AnatomyState::checked);
-        const std::optional<DockPanelId> panel = selected_panel(slot);
-        const DockPositionCommand command = slot.auto_hidden ? DockPositionCommand::dock : DockPositionCommand::auto_hide;
-        available = available && panel && position_command_enabled(*panel, command);
+        available = available && slot.pin_available;
     }
-    if (zone == Zone::close && stack < stacks_.size()) {
-        const std::optional<DockPanelId> panel = selected_panel(stacks_[stack]);
-        const bool closable = panel && (position_command_enabled(*panel, DockPositionCommand::hide) ||
-                                        position_command_enabled(*panel, DockPositionCommand::close));
-        available = available && closable;
-    }
+    if (zone == Zone::close && stack < stacks_.size()) available = available && stacks_[stack].close_available;
     if (!available) states.insert(AnatomyState::disabled);
     return states;
 }
@@ -1442,8 +1489,10 @@ FontSpec DockSite::caption_font() const {
 
 // -- paint ---------------------------------------------------------------------
 
-// Paints from the last layout pass and the slots' cached titles: no
-// allocation per seam or caption.
+// Paints from the last layout pass and what it stored: the seams' and
+// stacks' item names, the captions' titles (shortened where cut) and their
+// buttons' flags. No string is built and no command asked, so painting
+// allocates nothing.
 void DockSite::on_paint(Painter& painter, Rect) {
     PartPaint part{};
     part.font = caption_font();
@@ -1461,7 +1510,7 @@ void DockSite::on_paint(Painter& painter, Rect) {
     paint_part(painter, *this, part);
     for (std::size_t seam = 0; seam < seams_.size(); ++seam) {
         const SeamParts parts = seam_parts(seam);
-        const std::string item = seam_identity(seams_[seam].split);
+        const std::string& item = seams_[seam].item;
         part.family = ControlVisualRole::panel;
         part.states = seam_states(seam);
         part.role = PartRole::seam;
@@ -1487,11 +1536,11 @@ void DockSite::on_paint(Painter& painter, Rect) {
 // `offset` into the surface's (the site's own, or the flyout's).
 void DockSite::paint_caption(Painter& painter, const Control& surface, const StackSlot& slot, std::size_t index,
                              Point offset) const {
-    const CaptionGeometry placed = caption_geometry(slot.caption, pin_shown(slot), close_shown(slot));
+    const CaptionGeometry placed = caption_geometry(slot.caption, slot.pin_visible, slot.close_visible);
     const AnatomyStateSet states = stack_states(slot);
     // The stack item's identity: its node's, so that each part carries its
     // anatomy name (the `stack` item system's) and theme rules reach it.
-    const std::string item = stack_identity(slot.stack);
+    const std::string& item = slot.item;
     PartPaint part{};
     part.font = caption_font();
     // The caption strip and, while current, its accent line: the pale tint
@@ -1518,7 +1567,9 @@ void DockSite::paint_caption(Painter& painter, const Control& surface, const Sta
     part.role = PartRole::caption;
     part.bounds = moved(placed.label, offset);
     part.key.set(PartKey{"caption_label", item, {}});
-    part.text = lend_paint_text(slot.title);
+    // The title as refresh_caption_text left it: whole, or shortened with
+    // an ellipsis.
+    part.text = lend_paint_text(slot.title_cut ? slot.shown_title : slot.title);
     paint_part(painter, surface, part);
     part.text = {};
     // The grip (cp29: SDR#'s dotted caption grip), in every theme: the grip
@@ -1696,10 +1747,10 @@ void DockSite::on_pointer_preview(PointerEvent& event) {
         if (!(*slot.view).absolute_bounds().contains(event.position)) continue;
         const std::shared_ptr<PageStrip>& strip = (*slot.view).strip();
         if (strip && (*strip).visible.read() && (*strip).absolute_bounds().contains(event.position)) return;
-        const std::optional<DockPanelId> panel = selected_panel(slot);
-        const std::optional<DockPanelId>& active = (*workspace_).active_panel();
-        if (panel && !(active && *active == *panel)) {
-            static_cast<void>((*workspace_).activate_panel(*panel, DockActivationCause::pointer));
+        const stxlib::Optional<DockPanelId> panel = selected_panel(slot);
+        const stxlib::Optional<DockPanelId>& active = (*workspace_).active_panel();
+        if (panel.present() && !(active.present() && (*active.value()) == (*panel.value()))) {
+            static_cast<void>((*workspace_).activate_panel((*panel.value()), DockActivationCause::pointer));
         }
         return;
     }
@@ -1713,8 +1764,8 @@ void DockSite::on_pointer_preview(PointerEvent& event) {
     }
     if (pressed == nullptr) return;
     const DockPanelId panel = (*pressed).panel;
-    const std::optional<DockPanelId>& active = (*workspace_).active_panel();
-    if (!(active && *active == panel)) {
+    const stxlib::Optional<DockPanelId>& active = (*workspace_).active_panel();
+    if (!(active.present() && (*active.value()) == panel)) {
         static_cast<void>((*workspace_).activate_panel(panel, DockActivationCause::pointer));
     }
 }
@@ -1822,8 +1873,8 @@ void DockSite::handle_mouse(MouseEventArgs& arguments) {
         begin_seam_drag(hit.index, local);
         return;
     }
-    const std::optional<DockPanelId> panel = selected_panel(stacks_[hit.index]);
-    if (!panel) return;
+    const stxlib::Optional<DockPanelId> panel = selected_panel(stacks_[hit.index]);
+    if (panel.absent()) return;
     if (hit.zone == Zone::caption) {
         // A double-click on a floating caption docks the stack back (phase
         // D4).
@@ -1831,7 +1882,7 @@ void DockSite::handle_mouse(MouseEventArgs& arguments) {
             static_cast<void>((*workspace_).dock_back(DockSubject::of_stack(stacks_[hit.index].stack)));
             return;
         }
-        static_cast<void>((*workspace_).activate_panel(*panel, DockActivationCause::pointer));
+        static_cast<void>((*workspace_).activate_panel((*panel.value()), DockActivationCause::pointer));
         // The press may become a drag of the whole stack (D7-1).
         if (is_alive() && hit.index < stacks_.size()) arm_caption_drag(hit.index, local, arguments.pointer_id);
         return;
@@ -1841,8 +1892,8 @@ void DockSite::handle_mouse(MouseEventArgs& arguments) {
             close_position_menu();
             return;
         }
-        static_cast<void>((*workspace_).activate_panel(*panel, DockActivationCause::pointer));
-        static_cast<void>(show_position_menu(*panel, MenuOpenMode::pointer));
+        static_cast<void>((*workspace_).activate_panel((*panel.value()), DockActivationCause::pointer));
+        static_cast<void>(show_position_menu((*panel.value()), MenuOpenMode::pointer));
         return;
     }
     // An unavailable button takes no press.
@@ -1862,18 +1913,18 @@ void DockSite::on_focus_changed(bool focused) {
 void DockSite::press_caption_button(std::size_t index, Zone zone) {
     if (index >= stacks_.size() || workspace_ == nullptr) return;
     const StackSlot& slot = stacks_[index];
-    const std::optional<DockPanelId> panel = selected_panel(slot);
-    if (!panel) return;
+    const stxlib::Optional<DockPanelId> panel = selected_panel(slot);
+    if (panel.absent()) return;
     if (zone == Zone::close) {
-        const DockPositionCommand command = position_command_enabled(*panel, DockPositionCommand::hide)
+        const DockPositionCommand command = position_command_enabled((*panel.value()), DockPositionCommand::hide)
                                                 ? DockPositionCommand::hide
                                                 : DockPositionCommand::close;
-        static_cast<void>(run_position_command(*panel, command));
+        static_cast<void>(run_position_command((*panel.value()), command));
         return;
     }
     if (zone != Zone::pin) return;
     const DockPositionCommand command = slot.auto_hidden ? DockPositionCommand::dock : DockPositionCommand::auto_hide;
-    static_cast<void>(run_position_command(*panel, command));
+    static_cast<void>(run_position_command((*panel.value()), command));
 }
 
 // While the site itself has focus, the keyboard is on a seam: Tab and
@@ -1952,21 +2003,21 @@ bool DockSite::handle_docking_key(KeyEvent& event) {
         set_document_area_maximized(!maximized_);
         handled = true;
     } else if (keys.matches(KeyCommand::return_to_document, event)) {
-        const std::optional<DockPanelId>& document = (*workspace_).active_document();
-        if (focus_in_tool_stack() && document) {
-            handled = (*workspace_).activate_panel(*document, DockActivationCause::keyboard);
+        const stxlib::Optional<DockPanelId>& document = (*workspace_).active_document();
+        if (focus_in_tool_stack() && document.present()) {
+            handled = (*workspace_).activate_panel((*document.value()), DockActivationCause::keyboard);
         }
     } else if (keys.matches(KeyCommand::hide_tool_panel, event)) {
-        const std::optional<DockPanelId> panel = focused_panel();
-        if (focus_in_tool_stack() && panel) handled = run_position_command(*panel, DockPositionCommand::hide);
+        const stxlib::Optional<DockPanelId> panel = focused_panel();
+        if (focus_in_tool_stack() && panel.present()) handled = run_position_command((*panel.value()), DockPositionCommand::hide);
     } else if (keys.matches(KeyCommand::move_panel, event)) {
-        std::optional<DockPanelId> panel = focused_panel();
-        if (!panel) panel = (*workspace_).active_panel();
-        if (panel) handled = begin_keyboard_move(*panel);
+        stxlib::Optional<DockPanelId> panel = focused_panel();
+        if (panel.absent()) panel = (*workspace_).active_panel();
+        if (panel.present()) handled = begin_keyboard_move((*panel.value()));
     } else if (keys.matches(KeyCommand::position_menu, event)) {
-        std::optional<DockPanelId> panel = focused_panel();
-        if (!panel) panel = (*workspace_).active_panel();
-        if (panel) handled = show_position_menu(*panel, MenuOpenMode::keyboard);
+        stxlib::Optional<DockPanelId> panel = focused_panel();
+        if (panel.absent()) panel = (*workspace_).active_panel();
+        if (panel.present()) handled = show_position_menu((*panel.value()), MenuOpenMode::keyboard);
     } else if (keys.matches(KeyCommand::close_document, event) && document_frames_shown()) {
         // Ctrl+F4 closes the active frame as its close button does (a
         // document stack's strip takes it in the tabs presentation).
@@ -1992,9 +2043,9 @@ void DockSite::on_key_preview(KeyEvent& event) {
 // took opens the focused or active panel's position menu (G2-1).
 void DockSite::on_context_menu_requested(ContextMenuRequest& request) {
     if (request.origin != ContextRequestOrigin::keyboard || workspace_ == nullptr) return;
-    std::optional<DockPanelId> panel = focused_panel();
-    if (!panel) panel = (*workspace_).active_panel();
-    if (panel && show_position_menu(*panel, MenuOpenMode::keyboard)) request.handled = true;
+    stxlib::Optional<DockPanelId> panel = focused_panel();
+    if (panel.absent()) panel = (*workspace_).active_panel();
+    if (panel.present() && show_position_menu((*panel.value()), MenuOpenMode::keyboard)) request.handled = true;
 }
 
 void DockSite::on_key_down(KeyEventArgs& arguments) {
@@ -2069,8 +2120,8 @@ bool DockSite::activate_relative_document(int direction) {
     if (document_steps_.empty()) return false;
     const std::size_t count = document_steps_.size();
     std::size_t next = direction >= 0 ? 0U : count - 1U;
-    const std::optional<DockPanelId>& active = (*workspace_).active_document();
-    if (active && document_steps_.front() == *active) next = direction >= 0 ? 1U % count : count - 1U;
+    const stxlib::Optional<DockPanelId>& active = (*workspace_).active_document();
+    if (active.present() && document_steps_.front() == (*active.value())) next = direction >= 0 ? 1U % count : count - 1U;
     const DockPanelId chosen = document_steps_[next];
     const bool activated = (*workspace_).activate_panel(chosen, DockActivationCause::keyboard);
     return activated;
@@ -2087,8 +2138,8 @@ bool DockSite::step_document(int direction, Modifier release) {
         collect_document_steps(document_steps_);
         if (document_steps_.empty()) return false;
         document_step_ = 0U;
-        const std::optional<DockPanelId>& active = (*workspace_).active_document();
-        const bool leads = active && document_steps_.front() == *active;
+        const stxlib::Optional<DockPanelId>& active = (*workspace_).active_document();
+        const bool leads = active.present() && document_steps_.front() == (*active.value());
         if (!leads) document_step_ = direction >= 0 ? document_steps_.size() - 1U : 0U;
         document_stepping_ = true;
         document_step_release_ = release;
@@ -2160,7 +2211,7 @@ bool DockSite::position_command_enabled(const DockPanelId& panel, DockPositionCo
             return admitted;
         }
         if (floating_panel) {
-            const bool returns = (*workspace_).dock_back_edit(DockSubject::of_panel(panel)).has_value();
+            const bool returns = (*workspace_).dock_back_edit(DockSubject::of_panel(panel)).present();
             return returns;
         }
         const bool docks = tool && in_documents && (*descriptor).allowed.docked;
@@ -2223,8 +2274,8 @@ bool DockSite::run_position_command(const DockPanelId& panel, DockPositionComman
         Rect frame{100.0, 100.0, 320.0, 240.0};
         bool remembered = false;
         for (const DockPanelRecord& record : (*workspace_).layout().state().panels) {
-            if (!(record.id == panel) || !record.floating) continue;
-            frame = (*record.floating).frame;
+            if (!(record.id == panel) || record.floating.absent()) continue;
+            frame = ((*record.floating.value())).frame;
             remembered = true;
         }
         const StackSlot* const slot = slot_for(location.stack);
@@ -2232,7 +2283,7 @@ bool DockSite::run_position_command(const DockPanelId& panel, DockPositionComman
             const stxlib::Optional<Point> corner = to_desktop(Point{(*slot).bounds.x, (*slot).bounds.y});
             if (corner.present()) frame = {((*corner.value())).x, ((*corner.value())).y, (*slot).bounds.width, (*slot).bounds.height};
         }
-        if (flyout_panel() && flyout_stack_id() == location.stack) close_flyout(DockFlyoutCause::pointer);
+        if (flyout_panel().present() && flyout_stack_id() == location.stack) close_flyout(DockFlyoutCause::pointer);
         result = (*workspace_).float_subject(DockSubject::of_panel(panel), frame);
         if (result) static_cast<void>((*workspace_).activate_panel(panel, DockActivationCause::keyboard));
         const bool applied = result.applied;
@@ -2254,7 +2305,7 @@ bool DockSite::run_position_command(const DockPanelId& panel, DockPositionComman
         const bool across = edge == DockSide::left || edge == DockSide::right;
         double extent = across ? bounds.width : bounds.height;
         if (!(extent > 0.0) || (*slot).side_tabbed) extent = flyout_default_extent(*slot);
-        if (flyout_panel() && flyout_stack_id() == location.stack) close_flyout(DockFlyoutCause::pointer);
+        if (flyout_panel().present() && flyout_stack_id() == location.stack) close_flyout(DockFlyoutCause::pointer);
         DockTransaction transaction{};
         transaction.origin = DockEditOrigin::user;
         transaction.edits.push_back(DockEdit::auto_hide(DockSubject::of_stack(location.stack), edge, extent));
@@ -2264,7 +2315,7 @@ bool DockSite::run_position_command(const DockPanelId& panel, DockPositionComman
     }
     if (command == DockPositionCommand::dock && location.placement == DockPlacementKind::auto_hidden) {
         // Back to where the stack stood; the panel stays active there.
-        if (flyout_panel() && flyout_stack_id() == location.stack) close_flyout(DockFlyoutCause::pointer);
+        if (flyout_panel().present() && flyout_stack_id() == location.stack) close_flyout(DockFlyoutCause::pointer);
         DockTransaction transaction{};
         transaction.origin = DockEditOrigin::user;
         transaction.edits.push_back(DockEdit::unpin(location.stack));
@@ -2316,7 +2367,7 @@ bool DockSite::show_position_menu(const DockPanelId& panel, MenuOpenMode mode) {
     }
     // A stack in the tree, or the stack whose flyout shows this panel.
     if (index == stacks_.size()) return false;
-    const bool from_flyout = stacks_[index].in_flyout && flyout_panel() && *flyout_panel() == panel;
+    const bool from_flyout = stacks_[index].in_flyout && flyout_panel().present() && flyout_panel().take() == panel;
     if (stacks_[index].collapsed && !from_flyout) return false;
     const StackSlot& slot = stacks_[index];
     const bool tool_panel = (*(*workspace_).layout().find_descriptor(panel)).kind == DockPanelKind::tool;
@@ -2746,22 +2797,22 @@ bool DockSite::caption_action(std::size_t index, std::string_view stable_id, Sem
     if (index >= stacks_.size() || !stacks_[index].view) return false;
     const StackSlot& slot = stacks_[index];
     const std::string prefix((*slot.view).stable_id().value());
-    const std::optional<DockPanelId> panel = selected_panel(slot);
-    if (!panel) return false;
+    const stxlib::Optional<DockPanelId> panel = selected_panel(slot);
+    if (panel.absent()) return false;
     if (stable_id == prefix + ".menu" && (action == SemanticAction::press || action == SemanticAction::show_menu)) {
-        const bool shown = show_position_menu(*panel, MenuOpenMode::keyboard);
+        const bool shown = show_position_menu((*panel.value()), MenuOpenMode::keyboard);
         return shown;
     }
     if (stable_id == prefix + ".close" && action == SemanticAction::press) {
-        const DockPositionCommand command = position_command_enabled(*panel, DockPositionCommand::hide)
+        const DockPositionCommand command = position_command_enabled((*panel.value()), DockPositionCommand::hide)
                                                 ? DockPositionCommand::hide
                                                 : DockPositionCommand::close;
-        const bool ran = run_position_command(*panel, command);
+        const bool ran = run_position_command((*panel.value()), command);
         return ran;
     }
     if (stable_id == prefix + ".pin" && action == SemanticAction::press) {
         const DockPositionCommand command = slot.auto_hidden ? DockPositionCommand::dock : DockPositionCommand::auto_hide;
-        const bool ran = run_position_command(*panel, command);
+        const bool ran = run_position_command((*panel.value()), command);
         return ran;
     }
     return false;
@@ -2947,9 +2998,9 @@ void DockSite::publish_part_geometry(std::span<PartGeometry> geometry) const {
         record.drag_stamp_label = PartGeometry::from_bounds(drag_label_bounds());
         if (drag_.picture.present()) record.drag_stamp_image = PartGeometry::from_bounds(drag_image_bounds());
     }
-    const std::optional<DockDropTarget> target = drag_target();
-    if (target) {
-        record.drop_area = PartGeometry::from_bounds((*target).highlight);
+    const stxlib::Optional<DockDropTarget> target = drag_target();
+    if (target.present()) {
+        record.drop_area = PartGeometry::from_bounds(((*target.value())).highlight);
         record.drop_area.states.insert(AnatomyState::drop_accepted);
     }
     const Rect cue = drop_cue_bounds();
@@ -2957,7 +3008,7 @@ void DockSite::publish_part_geometry(std::span<PartGeometry> geometry) const {
         record.drop_cue = PartGeometry::from_bounds(cue);
         record.drop_cue.states.insert(AnatomyState::drop_rejected);
     }
-    if (flyout_panel()) {
+    if (flyout_panel().present()) {
         const FlyoutGeometry placed = flyout_geometry();
         record.flyout_shadow = PartGeometry::from_bounds(placed.full);
         record.flyout_face = PartGeometry::from_bounds(placed.full);

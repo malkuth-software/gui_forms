@@ -577,7 +577,7 @@ Related types
 
    .. cpp:member:: DockNodeId main_root
 
-   .. cpp:member:: std::optional<DockWindowFrame> main_window
+   .. cpp:member:: stxlib::Optional<DockWindowFrame> main_window
 
    .. cpp:member:: std::vector<DockFloatingSite> floating_sites
 
@@ -713,16 +713,16 @@ Related types
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
 
-   Identities. A panel ID is the application's stable string for a panel (for example "tools.properties" or "doc:file:///a.txt"); it is what a saved layout records and what a factory is asked to build. A dock group ID names a set of panels that may share a stack (DK decision 21); the empty string is the default group. Node and site IDs are numbers the layout assigns; they are saved with the layout and stay stable across edits and restores. Zero means "none".
+   Identities. A panel ID is the application's stable string for a panel (for example "tools.properties" or "doc:file:///a.txt"); it is what a saved layout records and what a factory is asked to build. A dock group ID names a set of panels that may share a stack (DK decision 21); the empty string is the default group. Node and site IDs are numbers the layout assigns; they are saved with the layout and stay stable across edits and restores. Zero means "none". A panel ID's text is the membrane's String (UTF-8; a copy cannot throw), so stxlib::Optional<DockPanelId> copies as plain data. Text that is not well-formed UTF-8 is refused where it converts to String (std::invalid_argument).
 
 
    .. rubric:: Construction
 
    .. cpp:function:: DockPanelId() = default
 
-   .. cpp:function:: explicit DockPanelId(std::string identity)
+   .. cpp:function:: explicit DockPanelId(String identity) noexcept
 
-   .. cpp:member:: std::string value
+   .. cpp:member:: String value
 
 .. cpp:namespace:: gui_forms
 
@@ -764,7 +764,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<DockDockedMemory> docked
 
-   .. cpp:member:: std::optional<DockFloatingMemory> floating
+   .. cpp:member:: stxlib::Optional<DockFloatingMemory> floating
 
    .. cpp:member:: stxlib::Optional<DockAutoHideMemory> auto_hidden
 

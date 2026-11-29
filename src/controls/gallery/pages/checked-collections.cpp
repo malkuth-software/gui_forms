@@ -165,11 +165,12 @@ private:
     }
 
     void on_list_view_renamed(ListViewLabelEdit& edit) {
-        if (!edit.label) {
+        const String* const label = edit.label.value();
+        if (label == nullptr) {
             (*status_).text = "ListView rename of " + edit.item_id + " cancelled";
             return;
         }
-        (*status_).text = "ListView item " + edit.item_id + " renamed to " + *edit.label;
+        (*status_).text = "ListView item " + edit.item_id + " renamed to " + *label;
     }
 
     // Bound value 0/1 names the list; both lists share one handler.

@@ -508,7 +508,7 @@ public:
     // -- dragging (phase D3) --
     [[nodiscard]] DockDragPhase drag_phase() const noexcept { return drag_.phase; }
     // The subject of the drag under way (armed or dragging), or none.
-    [[nodiscard]] std::optional<DockSubject> drag_subject() const;
+    [[nodiscard]] stxlib::Optional<DockSubject> drag_subject() const;
     // While dragging, or while this site shows another site's drag (the
     // pointer over its window): the planned targets in keyboard order, the
     // panes they were planned over (the layout with the subject's place
@@ -516,7 +516,7 @@ public:
     // refused zone, outside the site, or with Ctrl held).
     [[nodiscard]] std::span<const DockDropTarget> drag_targets() const noexcept;
     [[nodiscard]] std::span<const DockDropPane> drag_panes() const noexcept;
-    [[nodiscard]] std::optional<DockDropTarget> drag_target() const;
+    [[nodiscard]] stxlib::Optional<DockDropTarget> drag_target() const;
     // The drop-cue pulse over the selected target's drop part (the effect
     // program drop_pulse, dock_site_effects.hpp), hosted by the drag
     // layer: its instance, null before the site has a drag layer (attached
@@ -570,7 +570,7 @@ public:
     // Open, or closing until its view is back in the site.
     [[nodiscard]] bool flyout_open() const noexcept { return flyout_presentation_.held_state() != nullptr; }
     // The panel the flyout shows (also while it closes), or none.
-    [[nodiscard]] std::optional<DockPanelId> flyout_panel() const noexcept;
+    [[nodiscard]] stxlib::Optional<DockPanelId> flyout_panel() const noexcept;
     // How far the flyout has slid out, from 0 to 1 (1 while closed).
     [[nodiscard]] double flyout_reveal() const noexcept { return flyout_slide_.current(); }
     // The open flyout's extent across its edge, in logical units, or 0.
@@ -769,8 +769,29 @@ private:
         DockNodeId stack{};
         DockNodeKind kind{DockNodeKind::tool_stack};
         std::shared_ptr<StackView> view{};
-        // The selected panel's title, kept for painting the caption.
+        // The selected panel's title (set_slot_title).
         std::string title{};
+        // What the caption paints, made when the slot or its layout changes
+        // and never in paint (retained mode; refresh_caption_text): the
+        // stack's item name (stack_identity), the title's width in the
+        // caption font, and, when wider than its label, the title's start
+        // ended with an ellipsis in `shown_title`. `caption_text_valid`,
+        // `caption_label_width` and `caption_text_font` are what it was made
+        // from.
+        std::string item{};
+        std::string shown_title{};
+        double title_width{};
+        double caption_label_width{};
+        FontSpec caption_text_font{};
+        bool title_cut{};
+        bool caption_text_valid{};
+        // The caption's buttons as of the last refresh_caption_state: whether
+        // the pin and close buttons are shown (pin_shown, close_shown) and
+        // whether the selected panel's commands let them act.
+        bool pin_visible{};
+        bool close_visible{};
+        bool pin_available{};
+        bool close_available{};
         bool collapsed{};
         bool auto_hidden{};
         bool side_tabbed{};
@@ -810,6 +831,8 @@ private:
     // children after the seam, where it starts, and both minimums).
     struct SeamSlot final {
         DockNodeId split{};
+        // The seam's item name (seam_identity), made with the layout pass.
+        std::string item{};
         DockAxis axis{DockAxis::horizontal};
         Rect bar{};
         Rect hit{};
@@ -856,7 +879,7 @@ private:
     // The index in stacks_ of the stack whose view is or contains `control`,
     // or stacks_.size().
     [[nodiscard]] std::size_t slot_index_of(const Control& control) const;
-    [[nodiscard]] std::optional<DockPanelId> selected_panel(const StackSlot& slot) const;
+    [[nodiscard]] stxlib::Optional<DockPanelId> selected_panel(const StackSlot& slot) const;
 
     // -- layout --
     // The stages of arrange (one layout pass), in order.
@@ -877,9 +900,21 @@ private:
     void place(DockNodeId node, Rect bounds, std::span<const DockNodeId> collapsed);
     [[nodiscard]] CaptionGeometry caption_geometry(Rect caption, bool pin, bool close) const;
     // The caption grip's box in `placed`: the label's free run after the
-    // title's measured width, a gap in, the grip's height centred on the
-    // caption; empty where the run is shorter than one dot pitch.
+    // title's measured width (the slot's title_width), a gap in, the grip's
+    // height centred on the caption; empty where the run is shorter than
+    // three dot pitches.
     [[nodiscard]] Rect caption_grip(const StackSlot& slot, const CaptionGeometry& placed) const;
+    // Sets a slot's title and remakes its caption text.
+    void set_slot_title(StackSlot& slot, std::string title);
+    // Takes a tool stack's caption buttons' shown and available flags from
+    // the workspace (each layout pass and set_slot_title), so that paint
+    // asks no command (an auto-hide check builds a trial transaction).
+    void refresh_caption_state(StackSlot& slot);
+    // Remakes a tool stack's caption text (StackSlot::shown_title and
+    // title_width) when its title, its label's width or the caption font
+    // changed since it was made; called by each layout pass, the flyout's
+    // placement and set_slot_title.
+    void refresh_caption_text(StackSlot& slot);
     [[nodiscard]] bool seams_moved() const noexcept;
     [[nodiscard]] double caption_height() const;
 
@@ -895,7 +930,7 @@ private:
     bool step_document(int direction, Modifier release);
     void end_document_steps(const KeyEvent& event) noexcept;
     bool handle_seam_key(KeyEvent& event);
-    [[nodiscard]] std::optional<DockPanelId> focused_panel() const;
+    [[nodiscard]] stxlib::Optional<DockPanelId> focused_panel() const;
     [[nodiscard]] bool focus_in_tool_stack() const;
     void focus_panel(const DockPanelId& panel);
     void refocus_if_lost(bool focus_was_inside);
@@ -960,7 +995,7 @@ private:
     void restore_focus_from_flyout();
     void on_side_tab_invoked(DockSide edge, const PageInvocation& invocation);
     void on_root_pointer(const PointerEvent& event);
-    [[nodiscard]] bool side_tab_at(Point point, std::optional<DockPanelId>& tab) const;
+    [[nodiscard]] bool side_tab_at(Point point, stxlib::Optional<DockPanelId>& tab) const;
     void close_on_outside_press(const PointerEvent& event);
     void on_flyout_pointer_preview(const PointerEvent& event);
     void on_flyout_pointer(PointerEvent& event);

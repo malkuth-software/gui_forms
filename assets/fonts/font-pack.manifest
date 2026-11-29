@@ -1,4 +1,4 @@
-# The embedded font pack's groups (cmake/FontPack.cmake; stx_fontpack/README.md
+# The embedded font pack's groups (cmake/FontPack.cmake; stx's stx_fontpack/README.md
 # describes the format). Every face of bundled-fonts.sha256 goes to the first
 # group with a pattern matching its file name. An eager group is decoded the
 # first time the application asks for any face; a lazy group the first time it

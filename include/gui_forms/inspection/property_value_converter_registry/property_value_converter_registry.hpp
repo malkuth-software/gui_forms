@@ -2,7 +2,9 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/inspection/inspection_types.hpp"
+#include "gui_forms/types/string/string.hpp"
 
+#include <stxlib/optional.hpp>
 #include <functional>
 #include <map>
 #include <memory>
@@ -54,7 +56,7 @@ public:
     bool unregister_converter(std::string_view name);
     void map_kind(BindingValueKind kind, std::string converter_name);
     void clear_kind(BindingValueKind kind);
-    [[nodiscard]] std::optional<std::string> converter_for(
+    [[nodiscard]] stxlib::Optional<gui_forms::String> converter_for(
         BindingValueKind kind) const;
     [[nodiscard]] const PropertyValueConverter* find(
         std::string_view name) const noexcept;

@@ -119,13 +119,54 @@ llvm::cl::list<std::string> surface_exports_option("surface-exports",
     llvm::cl::desc("A module interface whose `using gui_forms::Name;` lines name the consumer surface "
                    "(modules/gui_forms.cppm, tools/module_exports.py; repeatable)"),
     llvm::cl::cat(rewrite_category));
+llvm::cl::opt<std::string> optional_text_option("optional-text", llvm::cl::init(""),
+    llvm::cl::desc("V1 only (tools/refactor/optional_rewrite): rewrite std::optional<std::string> as "
+                   "stxlib::Optional of this type (gui_forms::String) instead of refusing it"),
+    llvm::cl::cat(rewrite_category));
+llvm::cl::opt<std::string> optional_text_header_option("optional-text-header",
+    llvm::cl::init("gui_forms/types/string/string.hpp"),
+    llvm::cl::desc("The quoted include that declares --optional-text"), llvm::cl::cat(rewrite_category));
+llvm::cl::opt<std::string> gui_forms_directory_option("gui-forms-dir", llvm::cl::init(""),
+    llvm::cl::desc("The gui_forms checkout relative to --source-root, when the source root is a workspace of "
+                   "several repositories (the default seeds, exclusions and the bridge move under it)"),
+    llvm::cl::cat(rewrite_category));
+llvm::cl::list<std::string> path_map_option("path-map",
+    llvm::cl::desc("FROM=TO: read headers under the absolute directory FROM (an installed package) as the "
+                   "byte-identical files under TO, relative to --source-root (repeatable)"),
+    llvm::cl::cat(rewrite_category));
+llvm::cl::opt<std::string> preview_option("preview-dir", llvm::cl::init(""),
+    llvm::cl::desc("check mode: write each file that would change under this directory, at its relative path "
+                   "(diff it against the tree for a dry run)"),
+    llvm::cl::cat(rewrite_category));
+llvm::cl::opt<bool> guarded_copy_option("guarded-copy", llvm::cl::init(false),
+    llvm::cl::desc("V1 (optional_rewrite): convert std::optional of a value whose copy may throw (stxlib::Optional's "
+                   "guarded copy)"),
+    llvm::cl::cat(rewrite_category));
+llvm::cl::opt<bool> move_only_option("move-only-values", llvm::cl::init(false),
+    llvm::cl::desc("V1 (optional_rewrite): convert std::optional of a value whose copy is deleted and whose move "
+                   "cannot throw"),
+    llvm::cl::cat(rewrite_category));
+llvm::cl::list<std::string> exclude_value_type_option("exclude-value-type",
+    llvm::cl::desc("V1 (optional_rewrite): a qualified type name (record or alias) whose optionals, and those of any "
+                   "value holding it, stay std::optional (repeatable)"),
+    llvm::cl::cat(rewrite_category));
+llvm::cl::list<std::string> exclude_value_types_option("exclude-value-types",
+    llvm::cl::desc("A file of --exclude-value-type names, one per line (# comments; repeatable)"),
+    llvm::cl::cat(rewrite_category));
+llvm::cl::list<std::string> fixed_declaration_option("fixed-declaration",
+    llvm::cl::desc("V1: a qualified function name whose parameters and return stay standard in every tree "
+                   "(repeatable)"),
+    llvm::cl::cat(rewrite_category));
+llvm::cl::list<std::string> fixed_declarations_option("fixed-declarations",
+    llvm::cl::desc("A file of --fixed-declaration names, one per line (# comments; repeatable)"),
+    llvm::cl::cat(rewrite_category));
 llvm::cl::opt<bool> quiet_option("quiet", llvm::cl::init(false),
     llvm::cl::desc("Print only the summary"), llvm::cl::cat(rewrite_category));
 
 const char* const default_scope[] = {"include", "src", "tests", "examples", "tools", "demo", "lab",
                                      "benchmarks", "fuzz", "file_manager_demoboard"};
-const char* const default_exclusions[] = {"third_party", "tools/d15_rewrite", "build", ".build",
-                                          "src/platform/stxlib_bridge.hpp"};
+const char* const default_exclusions[] = {"third_party", "tools/d15_rewrite", "tools/refactor", "build", ".build",
+                                          "src/platform/stxlib_bridge.hpp", "src/platform/optional_text_bridge.hpp"};
 
 // Names too common to search for in files no configuration compiled.
 const char* const common_names[] = {"value", "values", "text", "name", "size", "data", "items", "index", "count",
@@ -223,15 +264,19 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
     options.source_root = std::string(root.str());
     while (options.source_root.size() > 1U && options.source_root.back() == '/') options.source_root.pop_back();
 
+    // With a workspace root, the gui_forms defaults live under --gui-forms-dir.
+    options.gui_forms_directory = gui_forms_directory_option.empty() ? std::string()
+                                                                     : trimmed_directory(gui_forms_directory_option);
+    const std::string prefix = options.gui_forms_directory.empty() ? std::string() : options.gui_forms_directory + "/";
     for (const std::string& value : seed_option) options.seed_directories.push_back(trimmed_directory(value));
-    if (options.seed_directories.empty()) options.seed_directories.push_back("include/gui_forms");
+    if (options.seed_directories.empty()) options.seed_directories.push_back(prefix + "include/gui_forms");
     for (const std::string& value : seed_exclude_option) options.seed_exclusions.push_back(trimmed_directory(value));
-    if (seed_exclude_option.empty()) options.seed_exclusions.push_back("include/gui_forms/c");
+    if (seed_exclude_option.empty()) options.seed_exclusions.push_back(prefix + "include/gui_forms/c");
     for (const std::string& value : scope_option) options.scope_directories.push_back(trimmed_directory(value));
     if (options.scope_directories.empty()) {
-        for (const char* directory : default_scope) options.scope_directories.push_back(directory);
+        for (const char* directory : default_scope) options.scope_directories.push_back(prefix + directory);
     }
-    for (const char* directory : default_exclusions) options.scope_exclusions.push_back(directory);
+    for (const char* directory : default_exclusions) options.scope_exclusions.push_back(prefix + directory);
     for (const std::string& value : exclude_option) options.scope_exclusions.push_back(trimmed_directory(value));
     bool no_evidence = false;
     for (const std::string& value : evidence_option) {
@@ -313,6 +358,76 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
     if (options.surface_mode && options.surface_headers.empty() && options.surface_names.empty()) {
         error = "the consumer surface given is empty";
         return false;
+    }
+    options.optional_text = optional_text_option;
+    if (!options.optional_text.empty()) {
+        if (options.stage != d15::Stage::v1_optional) {
+            error = "--optional-text applies to stage V1 only";
+            return false;
+        }
+        options.optional_text_header = optional_text_header_option;
+        if (options.optional_text_header.empty()) {
+            error = "--optional-text needs --optional-text-header";
+            return false;
+        }
+    }
+    options.guarded_copy = guarded_copy_option;
+    options.move_only_values = move_only_option;
+    for (const std::string& value : exclude_value_type_option) options.excluded_value_types.push_back(value);
+    for (const std::string& list : exclude_value_types_option) {
+        std::string text;
+        if (!d15::read_file(list, text)) {
+            error = "cannot read --exclude-value-types " + list;
+            return false;
+        }
+        llvm::SmallVector<llvm::StringRef, 64U> lines;
+        llvm::StringRef(text).split(lines, '\n', -1, false);
+        for (const llvm::StringRef line : lines) {
+            const llvm::StringRef entry = line.split('#').first.trim();
+            if (!entry.empty()) options.excluded_value_types.push_back(std::string(entry));
+        }
+    }
+    for (const std::string& value : fixed_declaration_option) options.fixed_declarations.push_back(value);
+    for (const std::string& list : fixed_declarations_option) {
+        std::string text;
+        if (!d15::read_file(list, text)) {
+            error = "cannot read --fixed-declarations " + list;
+            return false;
+        }
+        llvm::SmallVector<llvm::StringRef, 64U> lines;
+        llvm::StringRef(text).split(lines, '\n', -1, false);
+        for (const llvm::StringRef line : lines) {
+            const llvm::StringRef entry = line.split('#').first.trim();
+            if (!entry.empty()) options.fixed_declarations.push_back(std::string(entry));
+        }
+    }
+    if ((options.guarded_copy || options.move_only_values || !options.excluded_value_types.empty() ||
+         !options.fixed_declarations.empty()) &&
+        options.stage != d15::Stage::v1_optional) {
+        error = "--guarded-copy, --move-only-values, --exclude-value-type and --fixed-declaration apply to stage V1 "
+                "only";
+        return false;
+    }
+    if (!preview_option.empty()) {
+        llvm::SmallString<512U> preview(preview_option);
+        llvm::sys::fs::make_absolute(preview);
+        llvm::sys::path::remove_dots(preview, true);
+        options.preview_directory = std::string(preview.str());
+    }
+    for (const std::string& value : path_map_option) {
+        const std::size_t equals = value.find('=');
+        if (equals == std::string::npos || equals == 0U || equals + 1U == value.size()) {
+            error = "--path-map takes FROM=TO: " + value;
+            return false;
+        }
+        llvm::SmallString<512U> from(llvm::StringRef(value).take_front(equals));
+        llvm::sys::fs::make_absolute(from);
+        llvm::sys::path::remove_dots(from, true);
+        d15::PathMap map;
+        map.from = std::string(from.str());
+        while (map.from.size() > 1U && map.from.back() == '/') map.from.pop_back();
+        map.to = trimmed_directory(llvm::StringRef(value).drop_front(equals + 1U));
+        options.path_maps.push_back(map);
     }
     return true;
 }

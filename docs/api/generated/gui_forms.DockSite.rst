@@ -108,7 +108,7 @@ gui_forms::DockSite
          Where a drag is: ``armed`` after a press on a caption, ``dragging``,
          ``settling`` while the stamp grows into its place.
 
-      **drag_subject** : ``std::optional<DockSubject>``, default none, read-only
+      **drag_subject** : ``stxlib::Optional<DockSubject>``, default none, read-only
          The stack or panel being dragged.
 
       **drag_targets** : ``std::span<const DockDropTarget>``, read-only
@@ -121,7 +121,7 @@ gui_forms::DockSite
          The panes the targets were planned over: the stacks as laid out with
          the dragged subject's place closed up, or the empty document area.
 
-      **drag_target** : ``std::optional<DockDropTarget>``, default none, read-only
+      **drag_target** : ``stxlib::Optional<DockDropTarget>``, default none, read-only
          The target a drop would use now.
 
       **drop_pulse_effect** : ``EffectInstance*``, read-only
@@ -151,7 +151,7 @@ gui_forms::DockSite
       **flyout_open** : ``bool``, read-only
          Whether a flyout is open.
 
-      **flyout_panel** : ``std::optional<DockPanelId>``, default none, read-only
+      **flyout_panel** : ``stxlib::Optional<DockPanelId>``, default none, read-only
          The panel the open flyout shows.
 
       **flyout_reveal** : ``double``, default ``1``, read-only
@@ -610,7 +610,7 @@ gui_forms::DockSite
       Where a drag is: ``armed`` after a press on a caption, ``dragging``,
       ``settling`` while the stamp grows into its place.
 
-   .. cpp:function:: std::optional<DockSubject> drag_subject() const
+   .. cpp:function:: stxlib::Optional<DockSubject> drag_subject() const
 
       The stack or panel being dragged.
 
@@ -626,7 +626,7 @@ gui_forms::DockSite
       The panes the targets were planned over: the stacks as laid out with
       the dragged subject's place closed up, or the empty document area.
 
-   .. cpp:function:: std::optional<DockDropTarget> drag_target() const
+   .. cpp:function:: stxlib::Optional<DockDropTarget> drag_target() const
 
       The target a drop would use now.
 
@@ -664,7 +664,7 @@ gui_forms::DockSite
 
       Whether a flyout is open.
 
-   .. cpp:function:: std::optional<DockPanelId> flyout_panel() const noexcept
+   .. cpp:function:: stxlib::Optional<DockPanelId> flyout_panel() const noexcept
 
       The panel the open flyout shows.
 

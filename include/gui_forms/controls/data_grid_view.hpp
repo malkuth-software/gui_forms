@@ -22,6 +22,7 @@
 #include "gui_forms/text/localizable/localizable_property.hpp"
 #include "gui_forms/theme/owner_draw/owner_draw.hpp"
 #include "gui_forms/controls/data_grid_view_capabilities.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -481,7 +482,7 @@ public:
     // push_cell_value. The provider may not change the grid from inside it.
     // The C# facade can raise Windows Forms' NewRowNeeded and
     // CellValuePushed on top of it, for compatibility.
-    [[nodiscard]] virtual std::optional<DataGridViewRowId> add_row(std::span<const BindingValue> values);
+    [[nodiscard]] virtual stxlib::Optional<DataGridViewRowId> add_row(std::span<const BindingValue> values);
 };
 
 // A grid of rows and typed columns (Windows Forms' DataGridView): text,
@@ -656,15 +657,7 @@ public:
     // Throws std::out_of_range for an unknown column.
     [[nodiscard]] DataGridViewColumnSortMode column_sort_mode(std::size_t column) const;
     void set_column_sort_mode(std::size_t column, stxlib::Optional<DataGridViewColumnSortMode> mode);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<DataGridViewColumnSortMode>")]]
-    void set_column_sort_mode(std::size_t column, std::optional<DataGridViewColumnSortMode> mode) {
-        stxlib::Optional<DataGridViewColumnSortMode> owned{};
-        if (mode.has_value()) owned.set(*mode);
-        set_column_sort_mode(column, owned);
-    }
-    // A plain mode is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<DataGridViewColumnSortMode>::of(mode).
+    // A plain mode is refused: pass stxlib::Optional<DataGridViewColumnSortMode>::of(mode).
     void set_column_sort_mode(std::size_t column, DataGridViewColumnSortMode mode) = delete;
 
     // The selection as text (Windows Forms' GetClipboardContent, its text
@@ -673,7 +666,7 @@ public:
     // cell's text (cell_text) where the cell is selected and empty
     // otherwise; the header texts the copy mode includes first. None when
     // copying is disabled or no cell is selected.
-    [[nodiscard]] std::optional<std::string> clipboard_content() const;
+    [[nodiscard]] stxlib::Optional<gui_forms::String> clipboard_content() const;
 
     // Switches to virtual rows: `order` lists the rows' IDs in presentation
     // order, and their values are asked of `provider` by ID. Unbound rows are
@@ -922,22 +915,13 @@ public:
     // it by row ID, so it stays on its row when rows move.
     [[nodiscard]] stxlib::Optional<DataGridViewCellAddress> current_cell() const;
     // The current cell's row ID, or none.
-    [[nodiscard]] std::optional<DataGridViewRowId> current_row_id() const;
+    [[nodiscard]] stxlib::Optional<DataGridViewRowId> current_row_id() const;
     // Moves the current cell, committing any edit first, and selects it alone.
     // Returns false, changing nothing, when the edit does not commit. Throws
     // std::out_of_range for a cell past the rows or columns and
     // std::logic_error for a cell in a hidden column.
     bool set_current_cell(stxlib::Optional<DataGridViewCellAddress> cell);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<DataGridViewCellAddress>")]]
-    bool set_current_cell(std::optional<DataGridViewCellAddress> cell) {
-        stxlib::Optional<DataGridViewCellAddress> owned{};
-        if (cell.has_value()) owned.set(*cell);
-        const bool moved = set_current_cell(owned);
-        return moved;
-    }
-    // A plain address is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<DataGridViewCellAddress>::of(cell).
+    // A plain address is refused: pass stxlib::Optional<DataGridViewCellAddress>::of(cell).
     bool set_current_cell(DataGridViewCellAddress cell) = delete;
     [[nodiscard]] bool is_cell_selected(DataGridViewRowPosition row, std::size_t column) const;
     [[nodiscard]] bool is_row_selected(DataGridViewRowPosition row) const;
@@ -1404,7 +1388,9 @@ private:
     // and a pressed button or image cell, which stay on their row when rows
     // move.
     struct CellKey final {
-        std::string row_id{};
+        // The membrane's String, whose copy cannot throw, so a CellKey copies
+        // as plain data and stxlib::Optional<CellKey> copies too.
+        String row_id{};
         std::size_t column{};
 
         friend bool operator==(const CellKey& left, const CellKey& right) {
@@ -1438,10 +1424,10 @@ private:
     void require_virtual_rows(const char* what) const;
     // Before a reported change: the first displayed row's ID, when held
     // without asking a source.
-    [[nodiscard]] std::optional<std::string> held_top_row() const;
+    [[nodiscard]] stxlib::Optional<gui_forms::String> held_top_row() const;
     // After a reported change: the first displayed row back on its ID, the
     // change counted, and the mode chosen again.
-    void after_reported_change(const std::optional<std::string>& top, std::size_t changed);
+    void after_reported_change(const stxlib::Optional<gui_forms::String>& top, std::size_t changed);
     // Chooses the mode by the policy and the thresholds, switching and
     // raising row_order_mode_changed when it changes. `cause` is the reason
     // reported for a switch the policy or a source made.
@@ -1835,10 +1821,10 @@ private:
     bool click_row_header(DataGridViewRowPosition row, SelectionGesture gesture);
     // Sets the current cell and raises the leave and enter events of the
     // move; `validated` says row_validating ran for a row change.
-    void apply_current(std::optional<CellKey> cell, bool validated = false);
+    void apply_current(stxlib::Optional<CellKey> cell, bool validated = false);
     // Before the current cell leaves its row for `target` (none: no cell):
     // row_validating. False when a handler kept the row.
-    [[nodiscard]] bool validate_row_change(const std::optional<CellKey>& target);
+    [[nodiscard]] bool validate_row_change(const stxlib::Optional<CellKey>& target);
     // Focus moved in the window: when it left the grid and its editor, the
     // edit ends and the current row is validated (Windows Forms' Leave).
     void on_window_focus_moved(const FocusedControlChange& change);
@@ -2005,12 +1991,12 @@ private:
     // The current cell, the anchor of an extended selection and a button or
     // image cell held by the pointer, by row ID. Each names a row in the
     // index or is empty.
-    std::optional<CellKey> current_{};
-    std::optional<CellKey> anchor_{};
-    std::optional<CellKey> pressed_content_{};
+    stxlib::Optional<CellKey> current_{};
+    stxlib::Optional<CellKey> anchor_{};
+    stxlib::Optional<CellKey> pressed_content_{};
     // The cell a press made current, and whether that press was a second
     // or later click, until the release raises cell_click.
-    std::optional<CellKey> pressed_cell_{};
+    stxlib::Optional<CellKey> pressed_cell_{};
     bool pressed_cell_double_{};
     // The cell or header under the pointer, and the one a press went down
     // on with its click count, for the cell_mouse_* events; rows by ID.
@@ -2049,7 +2035,7 @@ private:
     // shows, one per column; a row the user added that the current cell has
     // not left yet; and whether add_new_row is adding a record.
     DataGridViewRow new_row_{};
-    std::optional<std::string> added_row_{};
+    stxlib::Optional<gui_forms::String> added_row_{};
     bool adding_row_{};
     // Both on by default, as in Windows Forms (owner, 2026-11-01).
     bool allow_add_rows_{true};

@@ -65,13 +65,7 @@ public:
     // None is a standalone control. A topology is explicit authored
     // topology; layout coordinates are never consulted to infer connection.
     void set_connection_topology(stxlib::Optional<ConnectedControlTopology> topology);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<ConnectedControlTopology>")]]
-    void set_connection_topology(std::optional<ConnectedControlTopology> topology) {
-        set_connection_topology(connected_topology_from_standard(topology));
-    }
-    // A plain topology is refused rather than routed to the deprecated
-    // form: pass stxlib::Optional<ConnectedControlTopology>::of(topology).
+    // A plain topology is refused: pass stxlib::Optional<ConnectedControlTopology>::of(topology).
     void set_connection_topology(ConnectedControlTopology topology) = delete;
     void clear_image();
     [[nodiscard]] std::shared_ptr<ImageList> image_list() const noexcept {

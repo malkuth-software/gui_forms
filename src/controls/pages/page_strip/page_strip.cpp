@@ -1,4 +1,5 @@
 #include "gui_forms/controls/page_strip.hpp"
+#include "../../panel/details_columns.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
@@ -7,11 +8,14 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 #include <utility>
 
 namespace gui_forms {
@@ -274,8 +278,8 @@ void PageStrip::on_attached_to_window() {
 
 void PageStrip::on_pages_changed(const PageSetChange& change) {
     if (pages_ == nullptr) return;
-    if (keyboard_page_ && (*pages_).find(*keyboard_page_).absent()) keyboard_page_ = (*pages_).selected_page();
-    if (middle_pressed_ && (*pages_).find(*middle_pressed_).absent()) middle_pressed_.reset();
+    if (keyboard_page_.present() && (*pages_).find((*keyboard_page_.value())).absent()) keyboard_page_ = (*pages_).selected_page();
+    if (middle_pressed_.present() && (*pages_).find((*middle_pressed_.value())).absent()) middle_pressed_.reset();
     const bool hot_stale = hot_.zone != Zone::none && hot_.position >= (*pages_).count();
     if (hot_stale || change.membership || change.order) hot_ = {};
     if (change.membership || change.order) {
@@ -431,6 +435,9 @@ void PageStrip::measure_tabs() const {
         tab.collapsed = record.pinned && tab.has_icon && position != layout_.key.expanded;
         tab.settled = false;
         tab.bounds = {};
+        tab.label_width = tab.collapsed || tab.label.empty()
+                              ? 0.0
+                              : measure_text_extent_utf8(tab.label, label_font).logical_size.width;
         double natural = fixed;
         if (tab.collapsed) {
             natural = padding * 2.0 + image_size * scale;
@@ -438,7 +445,7 @@ void PageStrip::measure_tabs() const {
             double content = padding * 2.0;
             if (tab.has_icon) content += image_size * scale;
             if (tab.has_icon && !tab.label.empty()) content += image_text_gap * scale;
-            if (!tab.label.empty()) content += measure_text_extent_utf8(tab.label, label_font).logical_size.width;
+            content += tab.label_width;
             if (tab.reserves_slot) content += slot;
             natural = std::clamp(content, minimum, maximum);
         }
@@ -830,7 +837,35 @@ void PageStrip::compute_layout(const LayoutKey& key) const {
         layout_scroll(scroll_only);
     }
     layout_.hidden = count - layout_.visible.size();
+    shorten_labels();
     if (mirrored()) mirror_layout();
+}
+
+// Each laid-out tab whose label part is narrower than its label keeps the
+// label's start ended with an ellipsis, made here, when the layout changes
+// (the pages, the settings or font, the scale, the surface or the scroll),
+// so that paint builds no string (retained mode). A tab cut so narrow that
+// not even one character fits before the ellipsis shows the ellipsis
+// alone, clipped to its part: a cut tab always shows that its label goes on.
+// The label part's length is tab_parts_as's: padding, icon and gap, label,
+// slot gap and slot, padding, along the tab. Mirroring keeps every width.
+void PageStrip::shorten_labels() const {
+    const double scale = layout_.key.scale;
+    const FontSpec label_font = text_font(font.read());
+    const double padding = tab_padding * scale;
+    for (TabSlot& tab : layout_.tabs) {
+        tab.cut = false;
+        if (tab.bounds.empty() || tab.collapsed || tab.label.empty()) continue;
+        const double along = horizontal() ? tab.bounds.width : tab.bounds.height;
+        double start = padding;
+        if (tab.has_icon) start += (image_size + image_text_gap) * scale;
+        double end = along - padding;
+        if (tab.reserves_slot) end -= (slot_size + slot_gap) * scale;
+        const double room = end - start;
+        if (room <= 0.0 || tab.label_width <= room + width_tolerance) continue;
+        tab.cut = true;
+        details_detail::shorten_to_width(*this, tab.label, label_font, room, tab.shown);
+    }
 }
 
 // Mirrors the reading-order layout across the strip for a right-to-left
@@ -1021,8 +1056,8 @@ bool PageStrip::focus_cue() const noexcept {
 }
 
 stxlib::Optional<std::size_t> PageStrip::selected_position() const {
-    if (pages_ == nullptr || !(*pages_).selected_page()) return stxlib::Optional<std::size_t>::none();
-    const stxlib::Optional<PagePosition> found = (*pages_).find(*(*pages_).selected_page());
+    if (pages_ == nullptr || (*pages_).selected_page().absent()) return stxlib::Optional<std::size_t>::none();
+    const stxlib::Optional<PagePosition> found = (*pages_).find((*(*pages_).selected_page().value()));
     if (found.absent()) return stxlib::Optional<std::size_t>::none();
     const stxlib::Optional<std::size_t> result = stxlib::Optional<std::size_t>::of((*found.value()).value);
     return result;
@@ -1030,8 +1065,8 @@ stxlib::Optional<std::size_t> PageStrip::selected_position() const {
 
 stxlib::Optional<std::size_t> PageStrip::keyboard_position() const {
     if (pages_ == nullptr || !focused_) return stxlib::Optional<std::size_t>::none();
-    if (!keyboard_page_) return selected_position();
-    const stxlib::Optional<PagePosition> found = (*pages_).find(*keyboard_page_);
+    if (keyboard_page_.absent()) return selected_position();
+    const stxlib::Optional<PagePosition> found = (*pages_).find((*keyboard_page_.value()));
     if (found.absent()) return selected_position();
     const stxlib::Optional<std::size_t> result = stxlib::Optional<std::size_t>::of((*found.value()).value);
     return result;
@@ -1109,7 +1144,8 @@ AnatomyStateSet PageStrip::button_states(Zone zone) const {
 // -- paint ---------------------------------------------------------------------
 
 // Paints from the cached layout and the strip's own state: no allocation per
-// tab (a tab's label is the layout's string, borrowed for the call).
+// tab (a tab's label, whole or shortened, is the layout's string, borrowed
+// for the call).
 void PageStrip::on_paint(Painter& painter, Rect) {
     const Layout& placed = layout();
     PartPaint part{};
@@ -1254,7 +1290,12 @@ bool PageStrip::paint_tab(Painter& painter, PartPaint& part, std::size_t positio
         part.role = PartRole::label;
         part.bounds = parts.tab_label.bounds;
         part.key.set(PartKey{"tab_label", paint_stable_id_, {}});
-        part.text = lend_paint_text(placed.tabs[position].label);
+        // A tab cut to the area (the first tab of a narrow strip, or one a
+        // shrink pass narrowed) shows its label shortened with an ellipsis,
+        // made with the layout (shorten_labels), rather than clipped at both
+        // ends of the centred line (":xplore", 1.0.7-pre captures).
+        const TabSlot& tab = placed.tabs[position];
+        part.text = lend_paint_text(tab.cut ? tab.shown : tab.label);
         paint_part(painter, *this, part);
         part.text = {};
     }
@@ -1343,20 +1384,20 @@ PageStrip::Hit PageStrip::hit_at(Point window_point) const {
     return hit;
 }
 
-std::optional<PageId> PageStrip::page_at(Point window_point) const {
+stxlib::Optional<PageId> PageStrip::page_at(Point window_point) const {
     const Hit hit = hit_at(window_point);
     const bool on_tab = is_tab_zone(hit.zone);
-    if (!on_tab || pages_ == nullptr) return std::nullopt;
+    if (!on_tab || pages_ == nullptr) return stxlib::Optional<PageId>::none();
     const PageId page = (*pages_).record_at(PagePosition{hit.position}).id;
-    return page;
+    return stxlib::Optional<PageId>::of(page);
 }
 
-std::optional<PageId> PageStrip::focused_page() const {
+stxlib::Optional<PageId> PageStrip::focused_page() const {
     const stxlib::Optional<std::size_t> held = keyboard_position();
     const std::size_t* const position = held.value();
-    if (position == nullptr) return std::nullopt;
+    if (position == nullptr) return stxlib::Optional<PageId>::none();
     const PageId page = (*pages_).record_at(PagePosition{*position}).id;
-    return page;
+    return stxlib::Optional<PageId>::of(page);
 }
 
 void PageStrip::set_hot(Hit hit) {
@@ -1373,7 +1414,7 @@ bool PageStrip::choose(std::size_t position, PageSelectionCause cause) {
     if (!page_edit_succeeded(status)) return false;
     // A handler may have released the set or disposed the strip.
     if (pages_ == nullptr || !is_alive()) return false;
-    if (focused_) keyboard_page_ = page;
+    if (focused_) keyboard_page_.set(page);
     const PageInvocation invoked{page, cause};
     page_invoked_.emit(invoked);
     return true;
@@ -1412,7 +1453,7 @@ bool PageStrip::choose_from_list(std::size_t position) {
     static_cast<void>(moved);
     batch.close();
     if (!is_alive() || pages_ == nullptr) return false;
-    if (focused_) keyboard_page_ = page;
+    if (focused_) keyboard_page_.set(page);
     const PageInvocation invoked{page, PageSelectionCause::pointer};
     page_invoked_.emit(invoked);
     return true;
@@ -1572,10 +1613,10 @@ bool PageStrip::slidable(std::size_t position) const {
     return result;
 }
 
-std::optional<PageId> PageStrip::dragged_page() const {
-    if (drag_.phase != DragState::Phase::sliding) return std::nullopt;
+stxlib::Optional<PageId> PageStrip::dragged_page() const {
+    if (drag_.phase != DragState::Phase::sliding) return stxlib::Optional<PageId>::none();
     const PageId page = drag_.page;
-    return page;
+    return stxlib::Optional<PageId>::of(page);
 }
 
 bool PageStrip::cancel_drag() {
@@ -1835,7 +1876,7 @@ void PageStrip::move_keyboard(std::size_t position) {
         static_cast<void>(choose(position, PageSelectionCause::keyboard));
         return;
     }
-    keyboard_page_ = (*pages_).record_at(PagePosition{position}).id;
+    keyboard_page_.set((*pages_).record_at(PagePosition{position}).id);
     reveal(position);
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -1883,16 +1924,16 @@ void PageStrip::on_middle_button(PointerEvent& event, Hit hit) {
     if (event.action == PointerAction::down) {
         middle_pressed_.reset();
         if (!on_tab || pages_ == nullptr) return;
-        middle_pressed_ = (*pages_).record_at(PagePosition{hit.position}).id;
+        middle_pressed_.set((*pages_).record_at(PagePosition{hit.position}).id);
         event.handled = true;
         return;
     }
     if (event.action != PointerAction::up) return;
-    const std::optional<PageId> pressed = middle_pressed_;
+    const stxlib::Optional<PageId> pressed = middle_pressed_;
     middle_pressed_.reset();
-    if (!pressed || !on_tab || pages_ == nullptr) return;
+    if (pressed.absent() || !on_tab || pages_ == nullptr) return;
     const PageId page = (*pages_).record_at(PagePosition{hit.position}).id;
-    if (page != *pressed) return;
+    if (page != (*pressed.value())) return;
     event.handled = true;
     if (!(*pages_).record_at(PagePosition{hit.position}).closable) return;
     freeze_widths();
@@ -2053,8 +2094,8 @@ void PageStrip::on_key_down(KeyEventArgs& arguments) {
     } else if (keys.matches(KeyCommand::close_document, pressed)) {
         // Ctrl+F4 (Cmd+W on macOS) closes the selected closable page (owner
         // decision DK-38); Delete closes nothing.
-        const std::optional<PageId> selected = (*pages_).selected_page();
-        if (selected) static_cast<void>(request_close(*selected, PageCloseCause::keyboard));
+        const stxlib::Optional<PageId> selected = (*pages_).selected_page();
+        if (selected.present()) static_cast<void>(request_close((*selected.value()), PageCloseCause::keyboard));
     } else if (keys.matches(KeyCommand::move_tab_later, pressed)) {
         static_cast<void>(move_selected(1));
     } else if (keys.matches(KeyCommand::move_tab_earlier, pressed)) {

@@ -80,7 +80,7 @@ gui_forms::PropertyGrid
       **property_list** : ``std::shared_ptr<PropertyList>``, read-only
          The :cpp:class:`PropertyList <gui_forms::PropertyList>` that shows the rows.
 
-      **last_error** : ``std::optional<PropertyGridEditError>``, read-only
+      **last_error** : ``stxlib::Optional<PropertyGridEditError>``, read-only
          The most recent rejected edit, or no value. A successful edit and a
          rebuild clear it.
 
@@ -312,7 +312,7 @@ gui_forms::PropertyGrid
 
       The :cpp:class:`PropertyList <gui_forms::PropertyList>` that shows the rows.
 
-   .. cpp:function:: std::optional<PropertyGridEditError> last_error() const
+   .. cpp:function:: stxlib::Optional<PropertyGridEditError> last_error() const
 
       The most recent rejected edit, or no value. A successful edit and a
       rebuild clear it.

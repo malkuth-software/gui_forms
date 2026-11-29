@@ -1206,10 +1206,6 @@ gui_forms::Control
 
       The control border (active_border.hpp; the active border study's phase 2): set, validated first (an invalid border throws std::invalid_argument and changes nothing), or cleared with none. It paints after the control's content and its owned decorations, and its reach (active_border_reach) widens the visual outsets. A change repaints the control; a moving border repaints on a paint-gated timer (ADR-016) only while its pose moves, and its motion restarts lit whenever the timer starts. UI thread.
 
-   .. cpp:function:: void set_active_border(std::optional<ActiveBorder> border)
-
-      The standard form, kept for one stage (D15 Q3).
-
    .. cpp:function:: stxlib::Optional<ActiveBorderPose> active_border_pose() const noexcept
 
       The pose the border last painted with (resolve_active_border), empty before its first paint or with no border; and whether its timer runs.

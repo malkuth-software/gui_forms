@@ -467,7 +467,7 @@ bool unknown_owner_exists(const DockLayoutState& state, const DockUnknownOwner& 
     case DockUnknownOwnerKind::main_site:
         return true;
     case DockUnknownOwnerKind::window:
-        return state.main_window.has_value();
+        return state.main_window.present();
     case DockUnknownOwnerKind::floating_site:
         return find_dock_site(state, DockSiteId{owner.id}) != nullptr;
     case DockUnknownOwnerKind::auto_hidden:
@@ -484,7 +484,7 @@ bool unknown_owner_exists(const DockLayoutState& state, const DockUnknownOwner& 
         return record != nullptr && (*record).docked.present();
     case DockUnknownOwnerKind::floating_memory:
         record = find_dock_record(state, owner.panel);
-        return record != nullptr && (*record).floating.has_value();
+        return record != nullptr && (*record).floating.present();
     case DockUnknownOwnerKind::auto_hidden_memory:
         record = find_dock_record(state, owner.panel);
         return record != nullptr && (*record).auto_hidden.present();

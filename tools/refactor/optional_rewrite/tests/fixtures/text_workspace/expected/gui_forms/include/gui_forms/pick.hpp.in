@@ -1,0 +1,12 @@
+#pragma once
+
+#include <stxlib/optional.hpp>
+#include <optional>
+#include <string>
+#include "gui_forms/types/string/string.hpp"
+
+namespace gui_forms {
+
+[[nodiscard]] stxlib::Optional<gui_forms::String> pick_name(bool first);
+
+} // namespace gui_forms

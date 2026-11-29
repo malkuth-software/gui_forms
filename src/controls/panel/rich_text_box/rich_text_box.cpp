@@ -12,6 +12,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -483,10 +484,10 @@ void RichTextBox::handle_pointer(PointerEvent& event) {
         if (!is_alive() || window() == nullptr) return;
         if (command) {
             // Ctrl or Cmd with a click opens a link; the caret stays.
-            const std::optional<std::string> target = link_at(local_x, local_y);
-            if (target) {
+            const stxlib::Optional<gui_forms::String> target = link_at(local_x, local_y);
+            if (target.present()) {
                 event.handled = true;
-                publish_change(link_clicked_, *target);
+                publish_change(link_clicked_, (*target.value()));
                 return;
             }
         }
@@ -512,7 +513,7 @@ void RichTextBox::handle_pointer(PointerEvent& event) {
     if (event.action == PointerAction::move) {
         // The hand over a link while Ctrl or Cmd is held; the text cursor
         // elsewhere.
-        const bool over_link = command && link_at(local_x, local_y).has_value();
+        const bool over_link = command && link_at(local_x, local_y).present();
         const CursorKind wanted = over_link ? CursorKind::hand : CursorKind::text;
         if (cursor.read() != stxlib::Optional<CursorKind>::of(wanted)) cursor = stxlib::Optional<CursorKind>::of(wanted);
         return;

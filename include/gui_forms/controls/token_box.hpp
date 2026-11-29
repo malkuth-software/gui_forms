@@ -70,15 +70,7 @@ public:
     [[nodiscard]] stxlib::Optional<TokenId> selected_token() const noexcept { return selected_; }
     // Throws std::invalid_argument for an identity not in the box.
     void select_token(stxlib::Optional<TokenId> id);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<TokenId>")]]
-    void select_token(std::optional<TokenId> id) {
-        stxlib::Optional<TokenId> owned{};
-        if (id.has_value()) owned.set(*id);
-        select_token(owned);
-    }
-    // A plain value is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<TokenId>::of(value).
+    // A plain value is refused: pass stxlib::Optional<TokenId>::of(value).
     void select_token(TokenId id) = delete;
     [[nodiscard]] std::shared_ptr<TextBox> editor() const noexcept { return editor_; }
     // Focus on the field goes to its edit part (null without one).

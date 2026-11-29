@@ -680,8 +680,6 @@ gui_forms::Window
 
       While ``slot`` is set, every key and text event this window receives is offered first to ``popup_window_model(*slot)``, and routed here only when that leaves it unhandled; none ends the forwarding. The control whose Popup has the keyboard sets it (PopupLift does) and clears it when the Popup hides. std::out_of_range for a slot out of range. UI thread.
 
-   .. cpp:function:: void forward_input_to_popup_window(std::optional<std::size_t> slot)
-
    .. cpp:function:: stxlib::Optional<Rect> popup_work_area(Point client_point)
 
       The work area of the monitor under ``client_point`` (this window's client coordinates), in client coordinates: the region a Popup window may cover, which reaches past the client area onto the desktop. None when the run cannot say (no run, no frame, no monitors). Reads the monitor table into storage the window keeps. UI thread.

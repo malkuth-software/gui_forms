@@ -1230,6 +1230,7 @@
     _ZGVZN9gui_forms20WindowCapsuleRequest*;
     _ZGVZN9gui_forms20WindowCaptureOptions*;
     _ZGVZN9gui_forms20WorkspaceTransaction*;
+    _ZGVZN9gui_forms21AllocationMeasurement*;
     _ZGVZN9gui_forms21ApplicationColourRole*;
     _ZGVZN9gui_forms21AssembledPartMaterial*;
     _ZGVZN9gui_forms21BindingSourceSnapshot*;
@@ -1629,6 +1630,7 @@
     _ZGVZN9gui_forms6NodeId*;
     _ZGVZN9gui_forms6PageId*;
     _ZGVZN9gui_forms6Ribbon*;
+    _ZGVZN9gui_forms6String*;
     _ZGVZN9gui_forms6Window*;
     _ZGVZN9gui_forms6Wizard*;
     _ZGVZN9gui_forms6detail10PaintScope*;
@@ -2979,6 +2981,7 @@
     _ZGVZNK9gui_forms20WindowCapsuleRequest*;
     _ZGVZNK9gui_forms20WindowCaptureOptions*;
     _ZGVZNK9gui_forms20WorkspaceTransaction*;
+    _ZGVZNK9gui_forms21AllocationMeasurement*;
     _ZGVZNK9gui_forms21ApplicationColourRole*;
     _ZGVZNK9gui_forms21AssembledPartMaterial*;
     _ZGVZNK9gui_forms21BindingSourceSnapshot*;
@@ -3378,6 +3381,7 @@
     _ZGVZNK9gui_forms6NodeId*;
     _ZGVZNK9gui_forms6PageId*;
     _ZGVZNK9gui_forms6Ribbon*;
+    _ZGVZNK9gui_forms6String*;
     _ZGVZNK9gui_forms6Window*;
     _ZGVZNK9gui_forms6Wizard*;
     _ZGVZNK9gui_forms6detail10PaintScope*;
@@ -5580,6 +5584,7 @@
     _ZN9gui_forms20window_backdrop_nameE*;
     _ZN9gui_forms20write_property_entryB*;
     _ZN9gui_forms20write_property_entryE*;
+    _ZN9gui_forms21AllocationMeasurement*;
     _ZN9gui_forms21ApplicationColourRole*;
     _ZN9gui_forms21AssembledPartMaterial*;
     _ZN9gui_forms21BindingSourceSnapshot*;
@@ -5808,6 +5813,8 @@
     _ZN9gui_forms22VirtualRowsHeaderClick*;
     _ZN9gui_forms22active_border_intervalB*;
     _ZN9gui_forms22active_border_intervalE*;
+    _ZN9gui_forms22allocation_measurementB*;
+    _ZN9gui_forms22allocation_measurementE*;
     _ZN9gui_forms22append_blend_study_logB*;
     _ZN9gui_forms22append_blend_study_logE*;
     _ZN9gui_forms22band_declaration_validB*;
@@ -6005,6 +6012,8 @@
     _ZN9gui_forms23host_window_kind_traitsE*;
     _ZN9gui_forms23hosted_read_result_nameB*;
     _ZN9gui_forms23hosted_read_result_nameE*;
+    _ZN9gui_forms23initialization_finishedB*;
+    _ZN9gui_forms23initialization_finishedE*;
     _ZN9gui_forms23install_effect_registryB*;
     _ZN9gui_forms23install_effect_registryE*;
     _ZN9gui_forms23interaction_defect_nameB*;
@@ -6073,6 +6082,8 @@
     _ZN9gui_forms23validate_theme_packagesE*;
     _ZN9gui_forms23window_backdrop_refusalB*;
     _ZN9gui_forms23window_backdrop_refusalE*;
+    _ZN9gui_forms23write_allocation_reportB*;
+    _ZN9gui_forms23write_allocation_reportE*;
     _ZN9gui_forms24AnchoredOverlayPlacement*;
     _ZN9gui_forms24ApplicationWindowOptions*;
     _ZN9gui_forms24BackgroundWorkerProgress*;
@@ -6368,6 +6379,8 @@
     _ZN9gui_forms27first_frame_show_state_nameE*;
     _ZN9gui_forms27form_start_position_definedB*;
     _ZN9gui_forms27form_start_position_definedE*;
+    _ZN9gui_forms27initialization_has_finishedB*;
+    _ZN9gui_forms27initialization_has_finishedE*;
     _ZN9gui_forms27layout_diagnostic_code_nameB*;
     _ZN9gui_forms27layout_diagnostic_code_nameE*;
     _ZN9gui_forms27paint_canvas_node_selectionB*;
@@ -6759,6 +6772,7 @@
     _ZN9gui_forms6NodeId*;
     _ZN9gui_forms6PageId*;
     _ZN9gui_forms6Ribbon*;
+    _ZN9gui_forms6String*;
     _ZN9gui_forms6Window*;
     _ZN9gui_forms6Wizard*;
     _ZN9gui_forms6detail10PaintScope*;
@@ -8321,6 +8335,7 @@
     _ZNK[RO]9gui_forms20WindowCapsuleRequest*;
     _ZNK[RO]9gui_forms20WindowCaptureOptions*;
     _ZNK[RO]9gui_forms20WorkspaceTransaction*;
+    _ZNK[RO]9gui_forms21AllocationMeasurement*;
     _ZNK[RO]9gui_forms21ApplicationColourRole*;
     _ZNK[RO]9gui_forms21AssembledPartMaterial*;
     _ZNK[RO]9gui_forms21BindingSourceSnapshot*;
@@ -8720,6 +8735,7 @@
     _ZNK[RO]9gui_forms6NodeId*;
     _ZNK[RO]9gui_forms6PageId*;
     _ZNK[RO]9gui_forms6Ribbon*;
+    _ZNK[RO]9gui_forms6String*;
     _ZNK[RO]9gui_forms6Window*;
     _ZNK[RO]9gui_forms6Wizard*;
     _ZNK[RO]9gui_forms6detail10PaintScope*;
@@ -10070,6 +10086,7 @@
     _ZN[KRO]9gui_forms20WindowCapsuleRequest*;
     _ZN[KRO]9gui_forms20WindowCaptureOptions*;
     _ZN[KRO]9gui_forms20WorkspaceTransaction*;
+    _ZN[KRO]9gui_forms21AllocationMeasurement*;
     _ZN[KRO]9gui_forms21ApplicationColourRole*;
     _ZN[KRO]9gui_forms21AssembledPartMaterial*;
     _ZN[KRO]9gui_forms21BindingSourceSnapshot*;
@@ -10469,6 +10486,7 @@
     _ZN[KRO]9gui_forms6NodeId*;
     _ZN[KRO]9gui_forms6PageId*;
     _ZN[KRO]9gui_forms6Ribbon*;
+    _ZN[KRO]9gui_forms6String*;
     _ZN[KRO]9gui_forms6Window*;
     _ZN[KRO]9gui_forms6Wizard*;
     _ZN[KRO]9gui_forms6detail10PaintScope*;
@@ -11819,6 +11837,7 @@
     _ZT[VIST]N9gui_forms20WindowCapsuleRequest*E;
     _ZT[VIST]N9gui_forms20WindowCaptureOptions*E;
     _ZT[VIST]N9gui_forms20WorkspaceTransaction*E;
+    _ZT[VIST]N9gui_forms21AllocationMeasurement*E;
     _ZT[VIST]N9gui_forms21ApplicationColourRole*E;
     _ZT[VIST]N9gui_forms21AssembledPartMaterial*E;
     _ZT[VIST]N9gui_forms21BindingSourceSnapshot*E;
@@ -12218,6 +12237,7 @@
     _ZT[VIST]N9gui_forms6NodeId*E;
     _ZT[VIST]N9gui_forms6PageId*E;
     _ZT[VIST]N9gui_forms6Ribbon*E;
+    _ZT[VIST]N9gui_forms6String*E;
     _ZT[VIST]N9gui_forms6Window*E;
     _ZT[VIST]N9gui_forms6Wizard*E;
     _ZT[VIST]N9gui_forms6detail10PaintScope*E;
@@ -13568,6 +13588,7 @@
     _ZT[hvc]*9gui_forms20WindowCapsuleRequest*;
     _ZT[hvc]*9gui_forms20WindowCaptureOptions*;
     _ZT[hvc]*9gui_forms20WorkspaceTransaction*;
+    _ZT[hvc]*9gui_forms21AllocationMeasurement*;
     _ZT[hvc]*9gui_forms21ApplicationColourRole*;
     _ZT[hvc]*9gui_forms21AssembledPartMaterial*;
     _ZT[hvc]*9gui_forms21BindingSourceSnapshot*;
@@ -13967,6 +13988,7 @@
     _ZT[hvc]*9gui_forms6NodeId*;
     _ZT[hvc]*9gui_forms6PageId*;
     _ZT[hvc]*9gui_forms6Ribbon*;
+    _ZT[hvc]*9gui_forms6String*;
     _ZT[hvc]*9gui_forms6Window*;
     _ZT[hvc]*9gui_forms6Wizard*;
     _ZT[hvc]*9gui_forms6detail10PaintScope*;
@@ -15317,6 +15339,7 @@
     _ZZN9gui_forms20WindowCapsuleRequest*;
     _ZZN9gui_forms20WindowCaptureOptions*;
     _ZZN9gui_forms20WorkspaceTransaction*;
+    _ZZN9gui_forms21AllocationMeasurement*;
     _ZZN9gui_forms21ApplicationColourRole*;
     _ZZN9gui_forms21AssembledPartMaterial*;
     _ZZN9gui_forms21BindingSourceSnapshot*;
@@ -15716,6 +15739,7 @@
     _ZZN9gui_forms6NodeId*;
     _ZZN9gui_forms6PageId*;
     _ZZN9gui_forms6Ribbon*;
+    _ZZN9gui_forms6String*;
     _ZZN9gui_forms6Window*;
     _ZZN9gui_forms6Wizard*;
     _ZZN9gui_forms6detail10PaintScope*;
@@ -17066,6 +17090,7 @@
     _ZZNK9gui_forms20WindowCapsuleRequest*;
     _ZZNK9gui_forms20WindowCaptureOptions*;
     _ZZNK9gui_forms20WorkspaceTransaction*;
+    _ZZNK9gui_forms21AllocationMeasurement*;
     _ZZNK9gui_forms21ApplicationColourRole*;
     _ZZNK9gui_forms21AssembledPartMaterial*;
     _ZZNK9gui_forms21BindingSourceSnapshot*;
@@ -17465,6 +17490,7 @@
     _ZZNK9gui_forms6NodeId*;
     _ZZNK9gui_forms6PageId*;
     _ZZNK9gui_forms6Ribbon*;
+    _ZZNK9gui_forms6String*;
     _ZZNK9gui_forms6Window*;
     _ZZNK9gui_forms6Wizard*;
     _ZZNK9gui_forms6detail10PaintScope*;

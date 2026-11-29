@@ -4,6 +4,7 @@
 #include "gui_forms/detail/algorithm/binary_search.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -511,12 +512,12 @@ Utf8Offset RichTextBox::position_at(double local_x, double local_y) {
     return position;
 }
 
-std::optional<std::string> RichTextBox::link_at(double local_x, double local_y) {
+stxlib::Optional<gui_forms::String> RichTextBox::link_at(double local_x, double local_y) {
     ensure_layout();
     const Point offset = scroll_offset();
     const Rect text = text_rectangle();
     const double y = local_y - text.y + offset.y;
-    if (y < 0.0 || y >= document_height()) return std::nullopt;
+    if (y < 0.0 || y >= document_height()) return stxlib::Optional<gui_forms::String>::none();
     const Row& row = rows_[row_at_y(y)];
     const double x = local_x - text_left_ + offset.x;
     std::optional<std::size_t> found{};
@@ -528,7 +529,7 @@ std::optional<std::string> RichTextBox::link_at(double local_x, double local_y) 
             break;
         }
     }
-    if (!found) return std::nullopt;
+    if (!found) return stxlib::Optional<gui_forms::String>::none();
     // The last span starting at or before the character, stepping back over
     // the empty ones a parser places between.
     const std::span<const MarkdownSpan> spans(document_.spans);
@@ -538,11 +539,11 @@ std::optional<std::string> RichTextBox::link_at(double local_x, double local_y) 
         --index;
         const MarkdownSpan& span = spans[index];
         if (span.source.start == span.source.end) continue;
-        if (span.source.end.value() <= *found || span.link.absent()) return std::nullopt;
+        if (span.source.end.value() <= *found || span.link.absent()) return stxlib::Optional<gui_forms::String>::none();
         const std::string target = document_.links[(*span.link.value())].target;
-        return target;
+        return stxlib::Optional<gui_forms::String>::of(target);
     }
-    return std::nullopt;
+    return stxlib::Optional<gui_forms::String>::none();
 }
 
 void RichTextBox::reveal_caret() {

@@ -510,7 +510,7 @@ gui_forms::TreeListView
 
       Expands a node's ancestors and scrolls it fully into view.
 
-   .. cpp:function:: std::optional<std::string> node_id_at(Point window_point) const
+   .. cpp:function:: stxlib::Optional<gui_forms::String> node_id_at(Point window_point) const
 
       The node under a point in window coordinates, or none.
 
@@ -545,14 +545,6 @@ gui_forms::TreeListView
       -- virtual rows ------------------------------------------------------------ Shows the source's rows instead of nodes (a null source returns to an empty node model). Drops the nodes, the selection (raising selection_changed when there was one) and the scroll. Throws std::invalid_argument when the source has more than maximum_nodes rows.
 
    .. cpp:function:: void set_sort(stxlib::Optional<std::size_t> column, TreeListSortOrder order)
-
-      Orders every node's children, and the roots, by one column's text (ASCII
-      case folded, then byte order; equal texts keep the order given), or
-      returns to the order given with no column or
-      :cpp:enumerator:`TreeListSortOrder::none <gui_forms::TreeListSortOrder::none>`. The tree structure is kept and the model is
-      not reordered. Throws ``std::out_of_range`` for a column past the end.
-
-   .. cpp:function:: void set_sort(std::optional<std::size_t> column, TreeListSortOrder order)
 
       Orders every node's children, and the roots, by one column's text (ASCII
       case folded, then byte order; equal texts keep the order given), or

@@ -62,6 +62,12 @@ struct FamilyMatch final {
 // vectors copy noexcept; Unique and OperationResult do not copy).
 [[nodiscard]] bool copy_is_nothrow(clang::QualType type, clang::ASTContext& context, unsigned depth);
 
+// True when `type`'s copy is deleted: declared deleted, or the implicit one
+// deleted by a declared move or by a member (std::unique_ptr). A value with
+// no definition is not answered (false). optional_rewrite's move-only rule:
+// std::optional of such a value never copied either.
+[[nodiscard]] bool copy_is_deleted(clang::QualType type, clang::ASTContext& context, unsigned depth);
+
 // True when moving a value of `type` cannot throw, as far as the AST says:
 // a declared move constructor's specification, or, where none is declared,
 // the copy (when a declared copy operation or destructor suppresses the

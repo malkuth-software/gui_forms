@@ -761,9 +761,9 @@ private:
 
     // TreeListView
     void on_tree_list_selected(const TreeListSelectionChange& change) {
-        if (!change.current_id) return;
-        (*status_).text = "TreeListView node " + *change.current_id + " selected · " +
-                            node_path(node_index(*change.current_id));
+        const String* const current = change.current_id.value();
+        if (current == nullptr) return;
+        (*status_).text = "TreeListView node " + *current + " selected · " + node_path(node_index(*current));
     }
 
     void on_tree_list_sorted(const TreeListSortChange& change) {

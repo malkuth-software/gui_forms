@@ -555,7 +555,7 @@ Related types
    * - :cpp:class:`TreeListRowSplice <gui_forms::TreeListRowSplice>`
      - A change of a virtual tree's rows (TreeListRowSource): the ``removed`` rows at ``first`` were replaced by ``inserted`` rows.
    * - :cpp:class:`TreeListSelectionChange <gui_forms::TreeListSelectionChange>`
-     - A change of the selected node, after it happened.
+     - A change of the selected node, after it happened: each ID, or none.
    * - :cpp:class:`TreeListSortChange <gui_forms::TreeListSortChange>`
      - The sibling order after a header click, the semantic press on a header, or set_sort().
    * - :cpp:class:`TreeListView::Cell <gui_forms::TreeListView::Cell>`
@@ -2518,7 +2518,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<bool> wrap_mode
 
-   .. cpp:member:: std::optional<std::string> format
+   .. cpp:member:: stxlib::Optional<gui_forms::String> format
 
    .. cpp:member:: std::optional<BindingValue> null_value
 
@@ -2604,7 +2604,7 @@ Related types
 
       Whether the grid shows a new row for the user to add rows through add_row (with allow_user_to_add_rows). The default is false.
 
-   .. cpp:function:: virtual std::optional<DataGridViewRowId> add_row(std::span<const BindingValue> values)
+   .. cpp:function:: virtual stxlib::Optional<DataGridViewRowId> add_row(std::span<const BindingValue> values)
 
       Adds the row the user entered in the new row (owner decision, 2026-11-02), when its first value commits: ``values`` holds one value per column, in column order, empty for cells the user left. Returns the new row's ID (not empty, valid UTF-8, not a present row's), or none to refuse, which leaves the new row as it was. The default refuses. In edit mode the grid then inserts the ID after the last row; in window mode the application reports the insertion (insert_virtual_rows) as soon as add_row returns. The committed value then arrives through push_cell_value. The provider may not change the grid from inside it. The C# facade can raise Windows Forms' NewRowNeeded and CellValuePushed on top of it, for compatibility.
 
@@ -3348,7 +3348,7 @@ Related types
 
       Window mode: the position an ID had in the window held before the last reported change, or none. Edit mode: position_of.
 
-   .. cpp:function:: std::optional<std::string> held_id_at(std::size_t position) const
+   .. cpp:function:: stxlib::Optional<gui_forms::String> held_id_at(std::size_t position) const
 
       The ID at a position when it is held without asking the source (always in edit mode; inside the window in window mode), or none.
 
@@ -4573,7 +4573,7 @@ Related types
 
    ``#include <gui_forms/controls/list_view.hpp>`` (:src:`source <include/gui_forms/controls/list_view.hpp>`)
 
-   One label edit (Windows Forms' LabelEditEventArgs). In before_label_edit ``label`` is none, and a handler sets ``cancel`` to keep the item out of edit. In after_label_edit ``label`` is the edited text, or none when the edit was cancelled; a handler sets ``cancel`` to refuse the text, and the item keeps the text it had. A handler's change to ``label`` is ignored. ``index`` is the item's position when its edit began.
+   One label edit (Windows Forms' LabelEditEventArgs). In before_label_edit ``label`` is none, and a handler sets ``cancel`` to keep the item out of edit. In after_label_edit ``label`` is the edited text, or none when the edit was cancelled; a handler sets ``cancel`` to refuse the text, and the item keeps the text it had. A handler's change to ``label`` is ignored. ``index`` is the item's position when its edit began. ``label`` holds the membrane's String, whose copy cannot throw, so the record copies as plain data.
 
    .. cpp:member:: std::string list_id
 
@@ -4581,7 +4581,7 @@ Related types
 
    .. cpp:member:: std::string item_id
 
-   .. cpp:member:: std::optional<std::string> label
+   .. cpp:member:: stxlib::Optional<String> label
 
    .. cpp:member:: bool cancel
 
@@ -5515,11 +5515,11 @@ Related types
 
    ``#include <gui_forms/controls/tree_list_view.hpp>`` (:src:`source <include/gui_forms/controls/tree_list_view.hpp>`)
 
-   A change of the selected node, after it happened.
+   A change of the selected node, after it happened: each ID, or none. The IDs are the membrane's String, whose copy cannot throw, so the record copies as plain data.
 
-   .. cpp:member:: std::optional<std::string> previous_id
+   .. cpp:member:: stxlib::Optional<String> previous_id
 
-   .. cpp:member:: std::optional<std::string> current_id
+   .. cpp:member:: stxlib::Optional<String> current_id
 
 .. cpp:namespace:: gui_forms
 

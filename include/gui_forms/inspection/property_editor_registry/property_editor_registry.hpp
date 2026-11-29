@@ -2,7 +2,9 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/inspection/inspection_types.hpp"
+#include "gui_forms/types/string/string.hpp"
 
+#include <stxlib/optional.hpp>
 #include <functional>
 #include <map>
 #include <memory>
@@ -31,7 +33,7 @@ public:
     bool unregister_factory(std::string_view name);
     void map_kind(BindingValueKind kind, std::string factory_name);
     void clear_kind(BindingValueKind kind);
-    [[nodiscard]] std::optional<std::string> factory_for(
+    [[nodiscard]] stxlib::Optional<gui_forms::String> factory_for(
         BindingValueKind kind) const;
     [[nodiscard]] std::optional<PropertyEditorBinding> create(
         const PropertyEditorRequest& request) const;

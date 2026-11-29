@@ -1,0 +1,1 @@
+--stage=V1 --optional-text=gui_forms::String --guarded-copy --move-only-values --exclude-value-type=gui_forms::Excluded --exclude-value-type=gui_forms::Variant

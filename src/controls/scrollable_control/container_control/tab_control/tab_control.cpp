@@ -8,6 +8,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "tab_control_ic_checks.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -563,8 +564,8 @@ void TabControl::synchronize_tab_set() {
 void TabControl::select_in_tab_set(const std::shared_ptr<TabPage>& page) {
     if (!page) return;
     const PageId id = tab_page_id(*page);
-    const std::optional<PageId> current = tab_set_.selected_page();
-    if (current && *current == id) return;
+    const stxlib::Optional<PageId> current = tab_set_.selected_page();
+    if (current.present() && (*current.value()) == id) return;
     const TabSetEditScope editing(editing_tab_set_);
     static_cast<void>(tab_set_.select(id, PageSelectionCause::programmatic));
 }
@@ -595,10 +596,10 @@ void TabControl::on_set_selecting(PageSelectingEvent& event) {
 // change that agrees with the control's selection (its own edits, published
 // late) does nothing.
 void TabControl::on_set_selection_changed(const PageSelectionChange& change) {
-    if (editing_tab_set_ || !change.new_page || !is_alive()) return;
+    if (editing_tab_set_ || change.new_page.absent() || !is_alive()) return;
     const std::vector<std::shared_ptr<TabPage>> live = pages();
     for (std::size_t index = 0; index < live.size(); ++index) {
-        if (tab_page_id(*live[index]) != *change.new_page) continue;
+        if (tab_page_id(*live[index]) != (*change.new_page.value())) continue;
         if (live[index] == selected_page_.lock()) return;
         show_selected(index, live);
         return;

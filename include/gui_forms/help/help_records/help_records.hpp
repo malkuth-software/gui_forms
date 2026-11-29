@@ -3,6 +3,7 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/text/locale_file/locale_file.hpp"
 #include "gui_forms/xml/types/xml_types.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <cstddef>
@@ -62,16 +63,16 @@ struct GUI_FORMS_API HelpFieldLimits final {
 // value that is present hides the lower layers' value.
 struct GUI_FORMS_API HelpRecordEntry final {
     std::string stable_id{};
-    std::optional<std::string> title{};
-    std::optional<std::string> help_line{};
-    std::optional<std::string> help{};
-    std::optional<std::string> keywords{};
+    stxlib::Optional<gui_forms::String> title{};
+    stxlib::Optional<gui_forms::String> help_line{};
+    stxlib::Optional<gui_forms::String> help{};
+    stxlib::Optional<gui_forms::String> keywords{};
 };
 
 // The field of `entry` named by `field`. The reference borrows `entry`.
-[[nodiscard]] GUI_FORMS_API const std::optional<std::string>& help_entry_field(const HelpRecordEntry& entry,
+[[nodiscard]] GUI_FORMS_API const stxlib::Optional<gui_forms::String>& help_entry_field(const HelpRecordEntry& entry,
                                                                  HelpField field) noexcept;
-[[nodiscard]] GUI_FORMS_API std::optional<std::string>& help_entry_field(HelpRecordEntry& entry, HelpField field) noexcept;
+[[nodiscard]] GUI_FORMS_API stxlib::Optional<gui_forms::String>& help_entry_field(HelpRecordEntry& entry, HelpField field) noexcept;
 
 // Why one field of one record was rejected. The record's other fields, and
 // the file's other records, are kept.

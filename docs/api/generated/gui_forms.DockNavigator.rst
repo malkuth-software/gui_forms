@@ -47,7 +47,7 @@ gui_forms::DockNavigator
          The current row's index in :cpp:func:`current_list <gui_forms::DockNavigator::current_list>`; none while both lists are
          empty.
 
-      **current_panel** : ``std::optional<DockPanelId>``, default none, read-only
+      **current_panel** : ``stxlib::Optional<DockPanelId>``, default none, read-only
          The current row's panel.
 
       **parts** : ``Parts``, read-only
@@ -163,7 +163,7 @@ gui_forms::DockNavigator
       The current row's index in :cpp:func:`current_list <gui_forms::DockNavigator::current_list>`; none while both lists are
       empty.
 
-   .. cpp:function:: std::optional<DockPanelId> current_panel() const
+   .. cpp:function:: stxlib::Optional<DockPanelId> current_panel() const
 
       The current row's panel.
 

@@ -12,6 +12,7 @@
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
 #include "gui_forms/window/presentation/colour_scheme.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <array>
 #include <cstddef>
@@ -2224,7 +2225,7 @@ private:
         stxlib::Optional<PartBlend> blend{};
         stxlib::Optional<FontDeclaration> font{};
         // The rule's effect name (effect_property); empty for `none`.
-        std::optional<std::string> effect{};
+        stxlib::Optional<gui_forms::String> effect{};
         // The rule's effect colours.
         stxlib::Optional<EffectColourDeclaration> effect_primary{};
         stxlib::Optional<EffectColourDeclaration> effect_secondary{};

@@ -48,7 +48,9 @@ if(EMSCRIPTEN)
     set(GUI_FORMS_EFFECT_VERIFY OFF CACHE BOOL "Verify effect programs with the Clang plugin's effect pass")
 endif()
 if(APPLE)
-    add_compile_options(-Werror=unguarded-availability -Werror=unguarded-availability-new)
+    # This build's only, like every warning option (cmake/Module.cmake).
+    add_compile_options($<BUILD_INTERFACE:-Werror=unguarded-availability>
+                        $<BUILD_INTERFACE:-Werror=unguarded-availability-new>)
 endif()
 if(WIN32)
     # NOMINMAX: the Windows SDK's minwindef.h defines min and max as macros
@@ -262,14 +264,6 @@ include(CMakePackageConfigHelpers)
 # commit (stxlib::algorithms; the controls' row height index adapts its
 # RowHeightIndex), so stx.lock is the only pin for both.
 include(cmake/Stx.cmake)
-# stx_fontpack, the font pack codec (stx_fontpack/README.md): its loader, its
-# build-time packer and tool, and its tests, which also pack every bundled
-# face of assets/fonts. It is written beside the stx package until it moves
-# to malkuth-software/stx, links the package's stx_zlib, and installs nothing
-# from this build.
-set(STX_FONTPACK_TEST_FONT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts")
-set(STX_FONTPACK_INSTALL OFF)
-add_subdirectory(stx_fontpack)
 
 if(GUI_FORMS_ENABLE_MACOS_HOST AND NOT APPLE)
     message(FATAL_ERROR "GUI_FORMS_ENABLE_MACOS_HOST requires Apple AppKit")
@@ -328,8 +322,19 @@ endif()
 # Windows and default visibility on ELF and Mach-O, where the C ABI
 # library's export list keeps them local.
 add_library(gui_forms_memory STATIC
-    src/core/allocation/library_memory/library_memory.cpp)
+    src/core/allocation/library_memory/library_memory.cpp
+    src/core/allocation/allocation_sites/allocation_sites.cpp)
 add_library(GUIForms::Memory ALIAS gui_forms_memory)
+# The post-start-up allocation measurement (STXC G2; include/gui_forms/
+# allocation/allocation_sites/allocation_sites.hpp): a diagnostic build that
+# records every library allocation's call site after initialization_finished
+# and writes them, with the peak of live library bytes, at exit. The work
+# list for strict forms and the size of the hardened fixed block.
+option(GUI_FORMS_ALLOCATION_SITES "Record library allocation sites after start-up and report them at exit" OFF)
+target_include_directories(gui_forms_memory PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+if(GUI_FORMS_ALLOCATION_SITES)
+    target_compile_definitions(gui_forms_memory PRIVATE GUI_FORMS_ALLOCATION_SITES=1)
+endif()
 set_target_properties(gui_forms_memory PROPERTIES
     EXPORT_NAME Memory OUTPUT_NAME gui_forms_memory POSITION_INDEPENDENT_CODE ON VISIBILITY_INLINES_HIDDEN YES)
 target_include_directories(gui_forms_memory PUBLIC
@@ -600,6 +605,7 @@ add_library(gui_forms_core STATIC
     src/core/scene/scene_view/scene_view.cpp
     src/core/types/paint_recipes/paint_recipes.cpp
     src/core/types/rect/rect.cpp
+    src/core/types/string/string.cpp
     src/core/types/linear_light/linear_light.cpp
     src/core/theme/theme/theme.cpp
     src/core/theme/contrast/theme_contrast.cpp
@@ -898,11 +904,9 @@ if(WIN32)
 else()
     target_sources(gui_forms_core PRIVATE src/surface/posix/hosted/hosted_content_posix.cpp)
 endif()
-# stx_fontpack's loader (stx_fontpack/README.md), which opens the embedded font pack
-# (cmake/FontPack.cmake). Its objects are part of Core, so no target joins the
-# exports; its headers stay private to the font set.
-target_sources(gui_forms_core PRIVATE $<TARGET_OBJECTS:stx_fontpack_objects>)
-target_include_directories(gui_forms_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stx_fontpack/include)
+# stx_fontpack's loader, from the stx package (stx's stx_fontpack/README.md), which
+# opens the embedded font pack (cmake/FontPack.cmake); no stx_fontpack type is public.
+target_link_libraries(gui_forms_core PRIVATE stx_fontpack::stx_fontpack)
 if(GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY)
     # The checkout's own faces: development_source_font_directory, offered after GUI_FORMS_FONT_DIR.
     target_compile_definitions(gui_forms_core PRIVATE
@@ -2431,6 +2435,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/css-layout-panels.cpp
         src/controls/gallery/pages/dock-and-anchor.cpp
         src/controls/gallery/pages/docking-workspace.cpp
+        src/controls/gallery/pages/docking-panels.cpp
         src/controls/gallery/pages/commands-and-menus.cpp
         src/controls/gallery/pages/tree-and-object-views.cpp
         src/controls/gallery/pages/choices-and-sections.cpp
@@ -2618,6 +2623,9 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     gui_forms_add_form(gui_forms_gallery_model demo/pages/docking-workspace.form
         CLASS DockingWorkspaceDocument NAMESPACE gui_forms::gallery::pages
         USED_BY src/controls/gallery/pages/docking-workspace.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/docking-panels.form
+        CLASS DockingPanelsDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/docking-panels.cpp)
     gui_forms_add_form(gui_forms_gallery_model demo/pages/containers-and-focus.form
         CLASS ContainersDocument NAMESPACE gui_forms::gallery::pages
         USED_BY src/controls/gallery/pages/containers-and-focus.cpp)
@@ -2685,7 +2693,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
             demo/pages/states-and-diagnostics.form demo/pages/timing-and-tooltips.form
             demo/pages/dates-and-calendar.form demo/pages/values-and-spinners.form
             demo/pages/value-editors.form demo/pages/dialogs-and-host-services.form
-            demo/pages/dock-and-anchor.form demo/pages/docking-workspace.form
+            demo/pages/dock-and-anchor.form demo/pages/docking-workspace.form demo/pages/docking-panels.form
             demo/pages/containers-and-focus.form demo/pages/tabs-and-pages.form
             demo/pages/anchored-overlays.form demo/pages/commands-and-menus.form
             demo/pages/live-surfaces.form demo/pages/industrial-surfaces.form
@@ -2854,6 +2862,12 @@ if(NOT EMSCRIPTEN)
     target_compile_definitions(gui_forms_allocator_probe_control PRIVATE GUI_FORMS_PROBE_OPTED_IN=0)
     gui_forms_use_library_allocator(gui_forms_allocator_probe)
 endif()
+# The post-start-up measurement's probe (tools/allocation_sites_probe):
+# only in the measurement build (GUI_FORMS_ALLOCATION_SITES).
+if(GUI_FORMS_ALLOCATION_SITES AND NOT EMSCRIPTEN)
+    add_executable(gui_forms_allocation_sites_probe tools/allocation_sites_probe/allocation_sites_probe.cpp)
+    target_link_libraries(gui_forms_allocation_sites_probe PRIVATE GUIForms::Memory stxlib::boundary stxlib::state)
+endif()
 
 # The text masks join the Application library's archives
 # (GUI_FORMS_APPLICATION_ARCHIVES) before the package reads them, so the
@@ -2878,6 +2892,8 @@ install(FILES ${gui_forms_stx_licenses}/stx_zlib/PROVENANCE.md DESTINATION ${CMA
 install(FILES ${gui_forms_stx_licenses}/stx_png/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_png-LICENSE.txt)
 install(FILES ${gui_forms_stx_licenses}/stx_rtf2md/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_rtf2md-LICENSE.txt)
 install(FILES ${gui_forms_stx_licenses}/stx_rtf2md/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_rtf2md-PROVENANCE.md)
+install(FILES ${gui_forms_stx_licenses}/stx_fontpack/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_fontpack-LICENSE.txt)
+install(FILES ${gui_forms_stx_licenses}/stx_fontpack/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_fontpack-PROVENANCE.md)
 install(FILES ${gui_forms_stx_licenses}/stx_png/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_png-PROVENANCE.md)
 install(FILES ${gui_forms_stx_licenses}/stx_conv/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_conv-LICENSE.txt)
 install(FILES ${gui_forms_stx_licenses}/stx_conv/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_conv-PROVENANCE.md)
@@ -3019,21 +3035,31 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
         get_target_property(gui_forms_target_type ${gui_forms_first_party_target} TYPE)
         if(gui_forms_target_type MATCHES "^(STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY|EXECUTABLE)$")
             if(GUI_FORMS_REFERENCE_ARITHMETIC)
+                # The library's own arithmetic: kept out of the module's
+                # export (cmake/Module.cmake), as the hardening is.
                 target_compile_options(${gui_forms_first_party_target} PRIVATE
-                    $<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-ffp-contract=off>)
+                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-ffp-contract=off>>)
                 target_compile_definitions(${gui_forms_first_party_target} PRIVATE
                     GUI_FORMS_REFERENCE_ARITHMETIC=1)
             endif()
             # Hardening and the warning level (cmake/Hardening.cmake, D11).
             gui_forms_harden_target(${gui_forms_first_party_target} ${gui_forms_target_type})
             # Warnings are failures (owner, 2026-11-17) for the library and its
-            # programs; gui_forms_tests turns them on for the tests.
+            # programs; gui_forms_tests turns them on for the tests. Only in
+            # this build ($<BUILD_INTERFACE:>): the install export copies a
+            # module target's own compile options, private ones included,
+            # into IMPORTED_CXX_MODULES_COMPILE_OPTIONS, and a consumer
+            # compiles the interface unit of `import gui_forms;` with them
+            # (cmake/Module.cmake). An exported -Werror made CMake's own
+            # flags fatal there: CMake 3.28 to 3.x adds --precompile to its
+            # `-c` compile rule for the BMI, and Clang reports the `-c` as
+            # unused (STXC audit J5).
             if(GUI_FORMS_WARNINGS_AS_ERRORS)
                 # A #warning is a deliberate notice (the unverified effect
                 # programs say so on purpose): it stays a warning.
                 target_compile_options(${gui_forms_first_party_target} PRIVATE
-                    $<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Werror>
-                    $<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Wno-error=\#warnings>)
+                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Werror>>
+                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Wno-error=\#warnings>>)
             endif()
             # A view (std::string_view, std::span) bound or assigned to a
             # temporary dangles: PartPaint::text twice held a temporary
@@ -3046,8 +3072,8 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
             # default; here it fails the build.
             if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
                 target_compile_options(${gui_forms_first_party_target} PRIVATE
-                    $<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Werror=dangling-assignment-gsl -Werror=dangling-gsl
-                        -Werror=self-assign -Werror=self-assign-field>)
+                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Werror=dangling-assignment-gsl -Werror=dangling-gsl
+                        -Werror=self-assign -Werror=self-assign-field>>)
             endif()
         endif()
     endforeach()

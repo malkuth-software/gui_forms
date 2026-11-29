@@ -1,0 +1,18 @@
+# The value types whose optionals stay std::optional until the owner's
+# careful pass (owner, 2026-11-28: "we fix up the rule and the 9, and then we
+# think carefully about the 13 because they do cross the ABI and need correct
+# handling"). THE_13.md describes each. Passed to the rewriter as
+# --exclude-value-types; a value type holding one of these stays too.
+gui_forms::BindingValue
+gui_forms::WindowCapture
+gui_forms::SurfaceMaterial
+gui_forms::HostImage
+gui_forms::PropertyDescriptor
+gui_forms::MaterialClipPath
+gui_forms::ControlStateRecipes
+gui_forms::ControlVisualRecipe
+gui_forms::ResolvedTextLayout
+gui_forms::MaterialFillLayer
+gui_forms::DockWorkspace::CloseRequest
+gui_forms::BindingRow
+gui_forms::MaskedTextProvider

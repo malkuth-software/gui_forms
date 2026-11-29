@@ -204,10 +204,10 @@ bool has_stock_icon(const StockIcon& icon) noexcept {
     return variant_index(icon).has_value();
 }
 
-std::optional<StockIcon> nearest_stock_icon(std::string_view name, StockIconStyle style, double logical_side) {
-    if (!std::isfinite(logical_side) || logical_side <= 0.0) return std::nullopt;
+stxlib::Optional<StockIcon> nearest_stock_icon(std::string_view name, StockIconStyle style, double logical_side) {
+    if (!std::isfinite(logical_side) || logical_side <= 0.0) return stxlib::Optional<StockIcon>::none();
     const std::optional<std::size_t> index = name_index(name);
-    if (!index) return std::nullopt;
+    if (!index) return stxlib::Optional<StockIcon>::none();
     std::optional<StockIconSize> chosen;
     double chosen_distance = 0.0;
     for (const StockIconSize size : authored_sizes) {
@@ -219,9 +219,9 @@ std::optional<StockIcon> nearest_stock_icon(std::string_view name, StockIconStyl
             chosen_distance = distance;
         }
     }
-    if (!chosen) return std::nullopt;
+    if (!chosen) return stxlib::Optional<StockIcon>::none();
     StockIcon icon{std::string(name), style, *chosen};
-    return icon;
+    return stxlib::Optional<StockIcon>::of(icon);
 }
 
 std::shared_ptr<const StockIconVectors> stock_icon_vectors(const StockIcon& icon) {
@@ -275,13 +275,13 @@ stxlib::Optional<StockIconImage> stock_icon_image_parts(ImageId image) noexcept 
     return stxlib::Optional<StockIconImage>::of(parts);
 }
 
-std::optional<StockIcon> stock_icon_for_image(ImageId image, double logical_side) {
+stxlib::Optional<StockIcon> stock_icon_for_image(ImageId image, double logical_side) {
     const stxlib::Optional<StockIconImage> parts = stock_icon_image_parts(image);
-    if (parts.absent()) return std::nullopt;
+    if (parts.absent()) return stxlib::Optional<StockIcon>::none();
     if (((*parts.value())).size.present()) {
         StockIcon fixed{std::string(((*parts.value())).name), ((*parts.value())).style, (*((*parts.value())).size.value())};
-        if (!has_stock_icon(fixed)) return std::nullopt;
-        return fixed;
+        if (!has_stock_icon(fixed)) return stxlib::Optional<StockIcon>::none();
+        return stxlib::Optional<StockIcon>::of(fixed);
     }
     return nearest_stock_icon(((*parts.value())).name, ((*parts.value())).style, logical_side);
 }

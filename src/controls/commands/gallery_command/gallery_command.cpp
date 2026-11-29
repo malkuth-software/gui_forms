@@ -2,7 +2,10 @@
 #include "gui_forms/window.hpp"
 
 #include "gui_forms/text.hpp"
+#include "gui_forms/types/string/string.hpp"
+#include "../../../platform/optional_text_bridge.hpp"
 
+#include <stxlib/optional.hpp>
 #include <array>
 #include <stdexcept>
 #include <utility>
@@ -21,13 +24,13 @@ GalleryCommand::GalleryCommand(std::shared_ptr<Command> command) : command_(std:
     if (!command_) throw std::invalid_argument("GalleryCommand requires a Command");
 }
 
-void GalleryCommand::set_value(std::optional<std::string> item_id) {
-    if (item_id && !valid_item_id(*item_id)) {
+void GalleryCommand::set_value(stxlib::Optional<gui_forms::String> item_id) {
+    if (item_id.present() && !valid_item_id((*item_id.value()))) {
         throw std::invalid_argument("GalleryCommand values are non-empty, valid UTF-8 item IDs");
     }
     if (value_ == item_id) return;
     value_ = std::move(item_id);
-    value_changed_.emit(value_);
+    value_changed_.emit(platform::standard_optional_text(value_));
 }
 
 bool GalleryCommand::commit(std::string item_id, std::string_view source_id) {
@@ -44,9 +47,9 @@ bool GalleryCommand::commit_into(std::string item_id, Window* window, std::strin
     if (!is_alive() || !(*command_).state().enabled || !valid_item_id(item_id)) return false;
     // The committed value replaces the preview: no cancellation is raised.
     previewing_.reset();
-    if (!(value_ && *value_ == item_id)) {
-        value_ = std::move(item_id);
-        value_changed_.emit(value_);
+    if (!(value_.present() && (*value_.value()) == item_id)) {
+        value_.set(std::move(item_id));
+        value_changed_.emit(platform::standard_optional_text(value_));
     }
     // The Command is shared and may outlive a handler's changes; hold it.
     const std::shared_ptr<Command> command = command_;
@@ -60,16 +63,16 @@ bool GalleryCommand::commit_into(std::string item_id, Window* window, std::strin
 
 bool GalleryCommand::preview(std::string item_id, std::string_view source_id) {
     if (!is_alive() || !(*command_).state().enabled || !valid_item_id(item_id)) return false;
-    if (previewing_ && *previewing_ == item_id) return false;
-    previewing_ = item_id;
+    if (previewing_.present() && (*previewing_.value()) == item_id) return false;
+    previewing_.set(item_id);
     const GalleryPreview requested{std::move(item_id), std::string(source_id)};
     preview_requested_.emit(requested);
     return true;
 }
 
 void GalleryCommand::cancel_preview(std::string_view source_id) {
-    if (!previewing_) return;
-    const GalleryPreview cancelled{std::move(*previewing_), std::string(source_id)};
+    if (previewing_.absent()) return;
+    const GalleryPreview cancelled{std::move((*previewing_.value())), std::string(source_id)};
     previewing_.reset();
     preview_cancelled_.emit(cancelled);
 }

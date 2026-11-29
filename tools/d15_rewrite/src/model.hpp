@@ -133,6 +133,8 @@ enum IncludeNeed : std::uint32_t {
     include_result = 1U << 7U,
     include_fail_fast = 1U << 8U,
     include_bridge = 1U << 9U,
+    include_membrane_text = 1U << 10U,   // Options::optional_text_header (optional_rewrite)
+    include_text_bridge = 1U << 11U,     // src/platform/optional_text_bridge.hpp (optional_rewrite)
 };
 
 // Everything one translation unit's analysis produced. Owned by the task
@@ -147,6 +149,16 @@ struct TranslationUnitHarvest final {
     std::set<std::string> files_seen;                        // relative paths holding a visited declaration
     unsigned errors{0U};
     std::string first_error;
+};
+
+// An installed copy of first-party headers read as the checkout's own
+// (--path-map): a unit compiled against an installed package sees the
+// declarations at the checkout's relative paths, so its facts and edits
+// merge with the checkout's. `from` is absolute; `to` is relative to the
+// source root. A mapped file must be byte-identical to its checkout file.
+struct PathMap final {
+    std::string from;
+    std::string to;
 };
 
 // The command line, read once by main and then only read.
@@ -170,6 +182,38 @@ struct Options final {
     bool surface_mode{false};
     std::vector<std::string> surface_headers;   // relative paths (files or directories)
     std::set<std::string> surface_names;        // qualified names a module exports (gui_forms::Name)
+    // optional_rewrite (tools/refactor/optional_rewrite, owner 2026-11-28):
+    // with V1, std::optional<std::string> becomes stxlib::Optional<this
+    // type> (gui_forms::String) instead of being refused for its throwing
+    // copy. Empty: plain D15 V1.
+    std::string optional_text;
+    std::string optional_text_header;           // its include, quoted ("gui_forms/types/string/string.hpp")
+    // The gui_forms checkout relative to the source root, when the source
+    // root is a workspace holding several repositories side by side (empty:
+    // the source root is the gui_forms checkout). The bridge header and the
+    // public include directory are found under it.
+    std::string gui_forms_directory;
+    std::vector<PathMap> path_maps;
+    // check mode: write each file that would change here, at its relative
+    // path, instead of nowhere (a dry run's diff). Empty: no preview.
+    std::string preview_directory;
+    // optional_rewrite, owner 2026-11-28 ("we can do (b) for now,
+    // temporarily"): with V1, a value type whose copy may throw converts,
+    // since stxlib::Optional's guarded copy (one behaviour with and without
+    // exceptions) fails fast and clone() reports; a value type whose copy is deleted
+    // converts when its move and destructor cannot throw (std::optional of
+    // it was move-only too). Value types holding an excluded type (by
+    // qualified name, an alias or a record, anywhere in its fields, bases or
+    // template arguments) stay std::optional (THE_13.md).
+    bool guarded_copy{false};
+    bool move_only_values{false};
+    std::vector<std::string> excluded_value_types;
+    // V1: functions (qualified names, every overload) whose parameters and
+    // return stay standard in every tree: what keeps them standard (a
+    // Delegate bind in a source file) is not compiled by every tree, and a
+    // declaration's eligibility must not depend on which units a tree
+    // compiles (fixed_boundaries.txt, the 2026-11-29 idempotence run).
+    std::vector<std::string> fixed_declarations;
 };
 
 [[nodiscard]] const char* stage_name(Stage stage) noexcept;

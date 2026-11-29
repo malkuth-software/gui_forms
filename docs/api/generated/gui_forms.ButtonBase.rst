@@ -367,10 +367,6 @@ gui_forms::ButtonBase
 
       Sets :cpp:func:`connection_topology <gui_forms::ButtonBase::connection_topology>`; see the property's description above.
 
-   .. cpp:function:: void set_connection_topology(std::optional<ConnectedControlTopology> topology)
-
-      Sets :cpp:func:`connection_topology <gui_forms::ButtonBase::connection_topology>`; see the property's description above.
-
    .. cpp:function:: std::shared_ptr<ImageList> image_list() const noexcept
 
       An :cpp:class:`ImageList <gui_forms::ImageList>` from which :cpp:func:`image_index <gui_forms::ButtonBase::image_index>` or :cpp:func:`image_key <gui_forms::ButtonBase::image_key>` picks the image.

@@ -67,6 +67,27 @@ Eligibility, by rule (each refusal is a residue line):
   gives the stxlib type, a plain value in every one is wrapped, anything
   else is residue, and a template never instantiated in the unit is left
   to the units that do;
+- V1, from the 2026-11-28 rebuild: a function whose address is taken (a
+  Delegate's template argument, a callback) keeps its parameters and its
+  return; a function a template reaches only through its instantiations
+  (`control.read_view(cell)` in a capability template) stays standard where
+  its value lands in, or comes from, a non-dependent standard declaration
+  of the template; the elements of a braced standard list (`std::array`, a
+  C array, an initializer list) are standard destinations, bridged in a
+  source file and refusing their converted source in a public header; and
+  a parameter of a class template's member (`Event<T>::emit`, a vector's
+  `push_back`) has the type the class's arguments fix, so a converted
+  argument is bridged there, where it used to be skipped as dependent;
+- V1, from the 2026-11-29 idempotence run: a property view's hook (a
+  function taking a reference to a `PropertyView` or `ChildPropertyView`,
+  property_codemod's `write_view`, `read_view`, `prepare_write`) keeps its
+  signature, and a function between `std::optional<std::string>` and
+  `stxlib::Optional<gui_forms::String>` either way is a bridge, like the
+  vocabulary bridges (src/platform/optional_text_bridge.hpp is also
+  excluded by path, as stxlib_bridge.hpp is); and a function named by
+  `--fixed-declaration`/`--fixed-declarations` (qualified, every overload)
+  keeps its signature in every tree, for a Delegate target whose bind only
+  some trees compile (optional_rewrite's fixed_boundaries.txt);
 - a converted variable declared in a condition becomes an init-statement
   and a test, `if (stxlib::Optional<T> x = f(); x.present())`; a `while`,
   `switch` or `for` condition, or an `if` with an init-statement already,
@@ -198,6 +219,20 @@ turned into the cc1 form, so the driver does not pick that up either.
 - `--jobs N`, `--report FILE.json`, `--residue FILE`, `--quiet`.
 - `--plan-output`, `--plan-input` (repeatable), `--edits-output`,
   `--edits-input` (repeatable): the several-configuration workflow below.
+- `--preview-dir DIR`: in check mode, write each file that would change
+  under DIR at its relative path (a dry run to diff).
+- For `tools/refactor/optional_rewrite` (its README): `--optional-text
+  TYPE` with `--optional-text-header HEADER` (V1: `std::optional<std::string>`
+  becomes `stxlib::Optional<TYPE>`, and uses of the text that `TYPE` does
+  not support are residue); `--gui-forms-dir DIR` (the source root is a
+  workspace of checkouts; the gui_forms defaults and the bridge move under
+  DIR); `--path-map FROM=TO` (an installed copy of headers read as the
+  byte-identical checkout files); `--guarded-copy` (a value type whose
+  copy can throw is eligible, copied through STXlib's guarded copy);
+  `--move-only-values` (a value type whose copy is deleted is eligible);
+  `--exclude-value-type NAME` and `--exclude-value-types FILE` (an optional
+  of these types, or of a type holding one, stays standard). All V1 only
+  and off by default: plain D15 is unchanged.
 
 ## Consumer surface
 
@@ -250,7 +285,8 @@ m4ws integration sh -c 'python3 -B tools/d15_rewrite/tests/run_fixtures.py \
 ```
 
 Each fixture prints `ok` or `FAIL` with a diff; `--keep` keeps the rewritten
-trees, `--only NAME` runs one.
+trees, `--only NAME` runs one, `--fixtures DIR` runs another directory's
+fixtures (`tools/refactor/optional_rewrite/tests/fixtures`).
 
 ### compile_commands.json per configuration
 

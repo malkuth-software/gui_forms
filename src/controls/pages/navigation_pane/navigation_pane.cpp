@@ -7,6 +7,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -582,9 +583,9 @@ void NavigationPane::refresh_content() {
 }
 
 stxlib::Optional<std::size_t> NavigationPane::selected_position() const {
-    const std::optional<PageId>& selected = pages_.selected_page();
-    if (!selected) return stxlib::Optional<std::size_t>::none();
-    const stxlib::Optional<PagePosition> position = pages_.find(*selected);
+    const stxlib::Optional<PageId>& selected = pages_.selected_page();
+    if (selected.absent()) return stxlib::Optional<std::size_t>::none();
+    const stxlib::Optional<PagePosition> position = pages_.find((*selected.value()));
     if (position.absent()) return stxlib::Optional<std::size_t>::none();
     const stxlib::Optional<std::size_t> result = stxlib::Optional<std::size_t>::of((*position.value()).value);
     return result;

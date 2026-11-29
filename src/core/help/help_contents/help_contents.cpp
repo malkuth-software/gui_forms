@@ -2,7 +2,9 @@
 
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "gui_forms/types/string/string.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
@@ -136,10 +138,10 @@ void put_declared_topics(HelpRecordLayer& layer) {
     for (const HelpTopic* topic = HelpTopic::first(); topic != nullptr; topic = (*topic).next()) {
         HelpRecordEntry entry{};
         entry.stable_id = std::string((*topic).stable_id().value());
-        entry.title = (*topic).title();
-        entry.help = (*topic).body();
-        if (!(*topic).help_line().empty()) entry.help_line = (*topic).help_line();
-        if (!(*topic).keywords().empty()) entry.keywords = (*topic).keywords();
+        entry.title.set((*topic).title());
+        entry.help.set((*topic).body());
+        if (!(*topic).help_line().empty()) entry.help_line.set((*topic).help_line());
+        if (!(*topic).keywords().empty()) entry.keywords.set((*topic).keywords());
         layer.put(std::move(entry));
     }
 }
@@ -148,10 +150,10 @@ void put_declared_topics(LocaleLayer& layer) {
     for (const HelpTopic* topic = HelpTopic::first(); topic != nullptr; topic = (*topic).next()) {
         LocaleRecord record{};
         record.stable_id = std::string((*topic).stable_id().value());
-        locale_record_field(record, LocaleField::text) = (*topic).title();
-        locale_record_field(record, LocaleField::help) = (*topic).body();
-        if (!(*topic).help_line().empty()) locale_record_field(record, LocaleField::help_line) = (*topic).help_line();
-        if (!(*topic).keywords().empty()) locale_record_field(record, LocaleField::keywords) = (*topic).keywords();
+        locale_record_field(record, LocaleField::text).set((*topic).title());
+        locale_record_field(record, LocaleField::help).set((*topic).body());
+        if (!(*topic).help_line().empty()) locale_record_field(record, LocaleField::help_line).set((*topic).help_line());
+        if (!(*topic).keywords().empty()) locale_record_field(record, LocaleField::keywords).set((*topic).keywords());
         layer.put(std::move(record));
     }
 }
@@ -170,9 +172,9 @@ void append_control_help_fields(const SurfaceRoot& window, LocaleLayer& layer) {
         std::string line = control.help_line.read();
         std::string body = control.help.read();
         std::string keywords = control.keywords.read();
-        if (!line.empty()) locale_record_field(record, LocaleField::help_line) = std::move(line);
-        if (!body.empty()) locale_record_field(record, LocaleField::help) = std::move(body);
-        if (!keywords.empty()) locale_record_field(record, LocaleField::keywords) = std::move(keywords);
+        if (!line.empty()) locale_record_field(record, LocaleField::help_line).set(std::move(line));
+        if (!body.empty()) locale_record_field(record, LocaleField::help).set(std::move(body));
+        if (!keywords.empty()) locale_record_field(record, LocaleField::keywords).set(std::move(keywords));
         if (!locale_record_empty(record)) {
             record.stable_id = std::string(control.stable_id().value());
             found.push_back(std::move(record));

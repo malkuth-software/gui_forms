@@ -64,11 +64,21 @@ if(GUI_FORMS_WARNINGS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
 endif()
 
 # Gives `target` (a first-party target of type `type`) the hardening and
-# warning options; the link options go to linked images only.
+# warning options; the link options go to linked images only. Both are this
+# build's only ($<BUILD_INTERFACE:>): the install export copies the module
+# target's own options into IMPORTED_CXX_MODULES_COMPILE_OPTIONS
+# (cmake/Module.cmake), and a consumer compiles the module's interface unit
+# with them. Clang records the stack protector and control-flow protection
+# (-fcf-protection, -mbranch-protection) in the BMI and refuses an
+# importing unit compiled otherwise ("stack protector mode differs in
+# precompiled file"), so the consumer's BMI is compiled with the
+# consumer's own hardening, as its importing units are; the warning level
+# is the consumer's too. The shipped archives keep GUI.Forms' hardening.
 function(gui_forms_harden_target target type)
     set(options ${GUI_FORMS_HARDENING_COMPILE_OPTIONS} ${GUI_FORMS_WARNING_OPTIONS})
     if(options)
-        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:${options}>")
+        target_compile_options(${target} PRIVATE
+            "$<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:${options}>>")
     endif()
     if(type MATCHES "^(SHARED_LIBRARY|MODULE_LIBRARY|EXECUTABLE)$")
         target_link_options(${target} PRIVATE ${GUI_FORMS_HARDENING_LINK_OPTIONS})

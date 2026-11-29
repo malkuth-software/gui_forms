@@ -114,7 +114,7 @@ gui_forms::RibbonGallery
       **more_gallery** : ``std::shared_ptr<RibbonGallery>``, read-only
          In the ribbon: the full gallery the more button opens, made on first use.
 
-      **focused_id** : ``std::optional<std::string>``, read-only
+      **focused_id** : ``stxlib::Optional<gui_forms::String>``, read-only
          The item keyboard focus is on, or none.
 
       **parts** : ``Parts``, read-only
@@ -328,7 +328,7 @@ gui_forms::RibbonGallery
 
       In the ribbon: the full gallery the more button opens, made on first use.
 
-   .. cpp:function:: std::optional<std::string> focused_id() const
+   .. cpp:function:: stxlib::Optional<gui_forms::String> focused_id() const
 
       The item keyboard focus is on, or none.
 

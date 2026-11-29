@@ -20,6 +20,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/window/native_popup/popup_lift.hpp"
 #include "gui_forms/controls/ribbon_capabilities.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -556,7 +557,7 @@ public:
     // Closes the group overlay; focus returns to the group's button.
     void close_group_overlay() noexcept;
     // The open overlay's group ID, or none.
-    [[nodiscard]] std::optional<std::string> overlay_group() const;
+    [[nodiscard]] stxlib::Optional<gui_forms::String> overlay_group() const;
     // The overlay's content control (its parts are in its local coordinates),
     // null before the first overlay.
     [[nodiscard]] Control::Ptr group_overlay() const noexcept;

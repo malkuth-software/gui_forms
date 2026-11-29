@@ -1,4 +1,5 @@
 #include "gui_forms/binding/number_format/number_format.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -379,11 +380,11 @@ void append_formatted_number(std::string& output, std::uint64_t value, const Num
     append_integer(output, false, value, format);
 }
 
-std::optional<std::string> plain_number_text(std::string_view text, const NumberFormat& format) {
+stxlib::Optional<gui_forms::String> plain_number_text(std::string_view text, const NumberFormat& format) {
     std::string_view rest = trimmed_spaces(text);
-    if (rest == "NaN") return std::string("nan");
-    if (rest == "Infinity") return std::string("inf");
-    if (rest == "-Infinity") return std::string("-inf");
+    if (rest == "NaN") return stxlib::Optional<gui_forms::String>::of(std::string("nan"));
+    if (rest == "Infinity") return stxlib::Optional<gui_forms::String>::of(std::string("inf"));
+    if (rest == "-Infinity") return stxlib::Optional<gui_forms::String>::of(std::string("-inf"));
     const NumberFormatKind kind = format.kind;
     bool negative = false;
     if (kind == NumberFormatKind::currency && rest.size() >= 2U && rest.front() == '(' && rest.back() == ')') {
@@ -391,7 +392,7 @@ std::optional<std::string> plain_number_text(std::string_view text, const Number
         rest = trimmed_spaces(rest.substr(1U, rest.size() - 2U));
     }
     if (!rest.empty() && rest.front() == '-') {
-        if (negative) return std::nullopt;
+        if (negative) return stxlib::Optional<gui_forms::String>::none();
         negative = true;
         rest.remove_prefix(1U);
     }
@@ -402,7 +403,7 @@ std::optional<std::string> plain_number_text(std::string_view text, const Number
         rest.remove_suffix(1U);
         rest = trimmed_spaces(rest);
     }
-    if (rest.empty() || !(is_digit(rest.front()) || rest.front() == '.')) return std::nullopt;
+    if (rest.empty() || !(is_digit(rest.front()) || rest.front() == '.')) return stxlib::Optional<gui_forms::String>::none();
     std::string result{};
     result.reserve(rest.size() + 4U);
     if (negative) result.push_back('-');
@@ -415,7 +416,7 @@ std::optional<std::string> plain_number_text(std::string_view text, const Number
             // A group separator stands between two integer digits.
             const bool between_digits = in_integer_part && index > 0U && index + 1U < rest.size() &&
                                         is_digit(rest[index - 1U]) && is_digit(rest[index + 1U]);
-            if (!between_digits) return std::nullopt;
+            if (!between_digits) return stxlib::Optional<gui_forms::String>::none();
             continue;
         }
         if (character == '.') in_integer_part = false;
@@ -426,13 +427,13 @@ std::optional<std::string> plain_number_text(std::string_view text, const Number
         if (is_digit(character) && !has_exponent) has_digit = true;
         result.push_back(character);
     }
-    if (!has_digit) return std::nullopt;
+    if (!has_digit) return stxlib::Optional<gui_forms::String>::none();
     if (kind == NumberFormatKind::percent) {
         // The text is the value times 100; a percent text has no exponent.
-        if (has_exponent) return std::nullopt;
+        if (has_exponent) return stxlib::Optional<gui_forms::String>::none();
         result.append("e-2");
     }
-    return result;
+    return stxlib::Optional<gui_forms::String>::of(result);
 }
 
 } // namespace gui_forms

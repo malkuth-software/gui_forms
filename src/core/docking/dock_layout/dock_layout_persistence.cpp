@@ -300,8 +300,8 @@ void add_unknown_fields(const DockLayoutState& state, const DockUnknownOwner& ow
         add_unknown_fields(state, owner_of(DockUnknownOwnerKind::docked_memory, 0, record.id), docked);
         element.children.push_back(std::move(docked));
     }
-    if (record.floating.has_value()) {
-        const DockFloatingMemory& memory = *record.floating;
+    if (record.floating.present()) {
+        const DockFloatingMemory& memory = (*record.floating.value());
         XmlElement floating = element_named("floating");
         add_number(floating, "site", memory.site.value);
         add_frame(floating, memory.frame);
@@ -339,8 +339,8 @@ void add_unknown_fields(const DockLayoutState& state, const DockUnknownOwner& ow
     add_number(root, "next_id", state.next_id);
 
     XmlElement main_site = element_named("main_site");
-    if (state.main_window.has_value()) {
-        const DockWindowFrame& window = *state.main_window;
+    if (state.main_window.present()) {
+        const DockWindowFrame& window = (*state.main_window.value());
         XmlElement window_element = element_named("window");
         add_frame(window_element, window.frame);
         add_attribute(window_element, "monitor", window.monitor_id);
@@ -814,7 +814,7 @@ private:
                 if (!read_frame(child, window.frame)) return false;
                 window.monitor_id = monitor_of(child);
                 if (!read_boolean(child, "maximized", window.maximized)) return false;
-                state_.main_window = std::move(window);
+                state_.main_window.set(std::move(window));
                 ++known;
                 continue;
             }
@@ -955,7 +955,7 @@ private:
                 memory.site = DockSiteId{site.value};
                 if (!read_frame(child, memory.frame)) return false;
                 memory.monitor_id = monitor_of(child);
-                record.floating = std::move(memory);
+                record.floating.set(std::move(memory));
             } else if (child.name == "frame") {
                 check_attributes(child, {"x", "y", "width", "height", "state", "icon_slot", "order"}, memory_owner);
                 DockFrameMemory memory{};
@@ -1237,8 +1237,8 @@ DockRestoreResult DockLayout::restore_xml(std::string_view xml, const DockRestor
 
     // 5. Monitors: the same ID, else the most overlap, else the primary;
     // clamped so the caption is reachable.
-    if (state.main_window.has_value()) {
-        DockWindowFrame& window = *state.main_window;
+    if (state.main_window.present()) {
+        DockWindowFrame& window = (*state.main_window.value());
         place_frame(window.frame, window.monitor_id, "main window", options, diagnostics);
     }
     for (DockFloatingSite& site : state.floating_sites) {
@@ -1246,8 +1246,8 @@ DockRestoreResult DockLayout::restore_xml(std::string_view xml, const DockRestor
                     diagnostics);
     }
     for (DockPanelRecord& record : state.panels) {
-        if (!record.floating.has_value()) continue;
-        DockFloatingMemory& memory = *record.floating;
+        if (record.floating.absent()) continue;
+        DockFloatingMemory& memory = (*record.floating.value());
         place_frame(memory.frame, memory.monitor_id, "remembered floating frame of " + record.id.value, options,
                     diagnostics);
     }

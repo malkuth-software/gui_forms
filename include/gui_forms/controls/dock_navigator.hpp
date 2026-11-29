@@ -67,7 +67,7 @@ public:
     // are empty.
     [[nodiscard]] stxlib::Optional<std::size_t> current_index() const noexcept { return current_; }
     // The current row's panel, or none.
-    [[nodiscard]] std::optional<DockPanelId> current_panel() const;
+    [[nodiscard]] stxlib::Optional<DockPanelId> current_panel() const;
     // Makes a row current. False, changing nothing, for an index past the
     // list's end.
     bool select(DockNavigatorList list, std::size_t index);

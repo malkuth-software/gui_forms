@@ -1,0 +1,15 @@
+#include <gui_forms/record.hpp>
+
+namespace gui_forms {
+
+std::optional<std::string> Catalog::find(const int key) const {
+    if (key < 0) return std::nullopt;
+    if (key == 0) return "zero";
+    return title_;
+}
+
+void Catalog::set_title(const std::optional<std::string> title) {
+    title_ = title;
+}
+
+} // namespace gui_forms

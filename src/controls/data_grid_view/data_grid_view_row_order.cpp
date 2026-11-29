@@ -2,7 +2,9 @@
 
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/text.hpp"
+#include "gui_forms/types/string/string.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <stdexcept>
@@ -264,14 +266,14 @@ stxlib::Optional<std::size_t> DataGridViewRowOrder::held_position(std::string_vi
     return stxlib::Optional<std::size_t>::none();
 }
 
-std::optional<std::string> DataGridViewRowOrder::held_id_at(std::size_t position) const {
-    if (position >= count()) return std::nullopt;
+stxlib::Optional<gui_forms::String> DataGridViewRowOrder::held_id_at(std::size_t position) const {
+    if (position >= count()) return stxlib::Optional<gui_forms::String>::none();
     if (mode_ == DataGridViewRowOrderMode::edit) {
-        std::optional<std::string> id = id_at(position);
+        stxlib::Optional<gui_forms::String> id = stxlib::Optional<gui_forms::String>::of(id_at(position));
         return id;
     }
-    if (position < window_first_ || position >= window_end()) return std::nullopt;
-    std::optional<std::string> id = window_ids_[position - window_first_].value;
+    if (position < window_first_ || position >= window_end()) return stxlib::Optional<gui_forms::String>::none();
+    stxlib::Optional<gui_forms::String> id = stxlib::Optional<gui_forms::String>::of(window_ids_[position - window_first_].value);
     return id;
 }
 

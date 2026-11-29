@@ -468,6 +468,42 @@ bool copy_is_nothrow(const clang::QualType type, clang::ASTContext& context, con
     return true;
 }
 
+bool copy_is_deleted(const clang::QualType type, clang::ASTContext& context, const unsigned depth) {
+    if (type.isNull() || depth > 8U) return false;
+    const clang::QualType canonical = type.getCanonicalType().getUnqualifiedType();
+    if ((*canonical).isReferenceType() || (*canonical).isScalarType()) return false;
+    const clang::ConstantArrayType* const array = context.getAsConstantArrayType(canonical);
+    if (array != nullptr) {
+        const bool result = copy_is_deleted((*array).getElementType(), context, depth + 1U);
+        return result;
+    }
+    const clang::CXXRecordDecl* const declared = (*canonical).getAsCXXRecordDecl();
+    if (declared == nullptr || !(*declared).hasDefinition()) return false;
+    const clang::CXXRecordDecl* const record = (*declared).getDefinition();
+    if (owned_record(canonical) != nullptr) {
+        const llvm::StringRef name = (*record).getName();
+        if (name == "Unique") return true;
+        const clang::ClassTemplateSpecializationDecl* const owned =
+            llvm::dyn_cast<clang::ClassTemplateSpecializationDecl>(record);
+        if ((name == "Optional" || name == "Vector") && owned != nullptr) {
+            const clang::TemplateArgumentList& arguments = (*owned).getTemplateArgs();
+            if (arguments.size() > 0U && arguments[0].getKind() == clang::TemplateArgument::Type) {
+                const bool result = copy_is_deleted(arguments[0].getAsType(), context, depth + 1U);
+                return result;
+            }
+        }
+        return false;
+    }
+    for (const clang::CXXConstructorDecl* constructor : (*record).ctors()) {
+        if ((*constructor).isCopyConstructor() && (*constructor).isDeleted()) return true;
+    }
+    if (!(*record).hasUserDeclaredCopyConstructor()) {
+        if ((*record).hasUserDeclaredMoveConstructor() || (*record).hasUserDeclaredMoveAssignment()) return true;
+        if ((*record).defaultedCopyConstructorIsDeleted()) return true;
+    }
+    return false;
+}
+
 bool move_is_nothrow(const clang::QualType type, clang::ASTContext& context, const unsigned depth) {
     if (type.isNull() || depth > 8U) return false;
     const clang::QualType canonical = type.getCanonicalType().getUnqualifiedType();

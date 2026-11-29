@@ -12,7 +12,9 @@ reason) when the expected result keeps residue that cannot compile, a
 files), so a second run would apply them again. In `args` and
 `database-args`, `{root}` names the fixture's scratch root. For each fixture the runner copies
 input/ into a fresh gui_forms-shaped root with the `.in` suffix removed,
-adds the real src/platform/stxlib_bridge.hpp, writes compile_commands.json
+adds the real src/platform/stxlib_bridge.hpp and optional_text_bridge.hpp
+(which includes gui_forms/types/string/string.hpp: a fixture that writes its
+text forms brings a stand-in String), writes compile_commands.json
 for every .cpp, runs the tool in apply mode, compares every file with
 expected/, checks the residue, and runs the tool again in check mode, which
 must find nothing to change (idempotence). With --compile-results it also
@@ -31,7 +33,8 @@ import tempfile
 TOOL_DIRECTORY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GUI_FORMS_ROOT = os.path.dirname(os.path.dirname(TOOL_DIRECTORY))
 FIXTURE_ROOT = os.path.join(TOOL_DIRECTORY, 'tests', 'fixtures')
-BRIDGE = os.path.join('src', 'platform', 'stxlib_bridge.hpp')
+BRIDGES = (os.path.join('src', 'platform', 'stxlib_bridge.hpp'),
+           os.path.join('src', 'platform', 'optional_text_bridge.hpp'))
 
 
 def copy_stripped(source_tree, target_tree):
@@ -139,12 +142,13 @@ def compile_results(options, root, units, name):
 
 
 def run_fixture(options, name, scratch):
-    fixture = os.path.join(FIXTURE_ROOT, name)
+    fixture = os.path.join(options.fixtures, name)
     root = os.path.join(scratch, name)
     os.makedirs(root)
     copy_stripped(os.path.join(fixture, 'input'), root)
     os.makedirs(os.path.join(root, 'src', 'platform'), exist_ok=True)
-    shutil.copyfile(os.path.join(GUI_FORMS_ROOT, BRIDGE), os.path.join(root, BRIDGE))
+    for bridge in BRIDGES:
+        shutil.copyfile(os.path.join(GUI_FORMS_ROOT, bridge), os.path.join(root, bridge))
     units = write_database(root, options, read_arguments(fixture, 'database-args', root))
     arguments = read_arguments(fixture, 'args', root)
     residue_path = os.path.join(scratch, name + '.residue')
@@ -176,10 +180,13 @@ def main():
     parser.add_argument('--compile-results', action='store_true',
                         help='also syntax-check the rewritten units (M4 only)')
     parser.add_argument('--keep', action='store_true', help='keep the scratch roots and print where')
+    parser.add_argument('--fixtures', default=FIXTURE_ROOT,
+                        help='the directory of fixtures (default: these; tools/refactor/optional_rewrite/tests/fixtures '
+                             'holds the optional_rewrite ones)')
     options = parser.parse_args()
 
-    names = sorted(entry for entry in os.listdir(FIXTURE_ROOT)
-                   if os.path.isdir(os.path.join(FIXTURE_ROOT, entry)))
+    names = sorted(entry for entry in os.listdir(options.fixtures)
+                   if os.path.isdir(os.path.join(options.fixtures, entry)))
     if options.only:
         names = [name for name in names if name in options.only]
     scratch = tempfile.mkdtemp(prefix='d15-fixtures-')

@@ -1,0 +1,22 @@
+#pragma once
+
+#include <optional>
+#include <string>
+
+namespace gui_forms {
+
+struct Rename final {
+    std::optional<std::string> label;
+    std::optional<int> row;
+};
+
+class Catalog final {
+public:
+    [[nodiscard]] std::optional<std::string> find(int key) const;
+    void set_title(std::optional<std::string> title);
+
+private:
+    std::optional<std::string> title_;
+};
+
+} // namespace gui_forms

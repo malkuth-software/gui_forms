@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/types/string/string.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -202,7 +203,7 @@ public:
     [[nodiscard]] stxlib::Optional<std::size_t> held_position(std::string_view id) const;
     // The ID at a position when it is held without asking the source (always
     // in edit mode; inside the window in window mode), or none.
-    [[nodiscard]] std::optional<std::string> held_id_at(std::size_t position) const;
+    [[nodiscard]] stxlib::Optional<gui_forms::String> held_id_at(std::size_t position) const;
     // Edit mode: whether an ID is in the order. Window mode: false.
     [[nodiscard]] bool contains(std::string_view id) const;
     // Window mode: makes the window hold [first, end) widened by `margin`

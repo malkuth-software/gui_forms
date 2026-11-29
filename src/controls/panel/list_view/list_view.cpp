@@ -13,7 +13,9 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/types/string/string.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -2812,12 +2814,13 @@ void ListView::create_label_editor() {
         *this, Delegate<bool>::bind<ListView, &ListView::on_label_editor_focus>(*this));
 }
 
-ListViewLabelEdit ListView::label_edit_event(std::optional<std::string> label) const {
+ListViewLabelEdit ListView::label_edit_event(stxlib::Optional<gui_forms::String> label) const {
     ListViewLabelEdit event;
     event.list_id = std::string(stable_id().value());
     event.index = label_edit_index_.value_or(0U);
     event.item_id = label_edit_item_id_;
-    event.label = std::move(label);
+    // The editor's text is well-formed UTF-8 (TextBox holds UTF-8 only).
+    if (label.present()) event.label.set(String((*label.value())));
     return event;
 }
 
@@ -2871,7 +2874,7 @@ void ListView::end_label_edit() {
     const Control::Ptr lifetime = shared_from_this();
     const std::string label((*label_editor_).text.read());
     const std::string item_id = label_edit_item_id_;
-    ListViewLabelEdit ended = label_edit_event(label);
+    ListViewLabelEdit ended = label_edit_event(stxlib::Optional<gui_forms::String>::of(label));
     close_label_editor();
     if (!is_alive()) return;
     after_label_edit_.emit(ended);
@@ -2893,7 +2896,7 @@ void ListView::end_label_edit() {
 void ListView::cancel_label_edit() {
     if (label_edit_index_.absent() || closing_label_editor_) return;
     const Control::Ptr lifetime = shared_from_this();
-    ListViewLabelEdit ended = label_edit_event(std::nullopt);
+    ListViewLabelEdit ended = label_edit_event(stxlib::Optional<gui_forms::String>::none());
     close_label_editor();
     if (!is_alive()) return;
     after_label_edit_.emit(ended);

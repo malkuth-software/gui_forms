@@ -373,7 +373,7 @@ gui_forms::PropertyList
       Whether a row's child rows are shown, or no value when the row is
       unknown or not expandable.
 
-   .. cpp:function:: std::optional<std::string> value(std::string_view row_id) const
+   .. cpp:function:: stxlib::Optional<gui_forms::String> value(std::string_view row_id) const
 
       Returns the current text of a row, including text the user is typing
       and has not committed, or no value for an unknown row ID.

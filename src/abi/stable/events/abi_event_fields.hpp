@@ -48,6 +48,7 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/text/types/text_types.hpp"
+#include "gui_forms/types/string/string.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <array>
@@ -314,6 +315,9 @@ std::string_view enumeration_name(EventFields& fields, std::span<const Enumerati
 void append_field(EventFields& fields, std::string_view name, bool value);
 void append_field(EventFields& fields, std::string_view name, const std::string& value);
 void append_field(EventFields& fields, std::string_view name, std::string_view value);
+// The membrane's text lends the field std::string lends (writable text), so
+// a record that moved from std::string to String keeps its C ABI fields.
+void append_field(EventFields& fields, std::string_view name, const String& value);
 void append_field(EventFields& fields, std::string_view name, Point value);
 void append_field(EventFields& fields, std::string_view name, Size value);
 void append_field(EventFields& fields, std::string_view name, const Rect& value);
@@ -578,6 +582,9 @@ void append_field(EventFields& fields, std::string_view name, const stxlib::Opti
 void read_field(EventFields& fields, std::string_view name, bool& value);
 void read_field(EventFields& fields, std::string_view name, std::string& value);
 void read_field(EventFields& fields, std::string_view name, std::string_view& value);
+// Written text that is not well-formed UTF-8 leaves value unchanged (String
+// holds UTF-8 only); std::string's reader took any bytes.
+void read_field(EventFields& fields, std::string_view name, String& value);
 void read_field(EventFields& fields, std::string_view name, Point& value);
 void read_field(EventFields& fields, std::string_view name, Size& value);
 void read_field(EventFields& fields, std::string_view name, Rect& value);

@@ -6,6 +6,7 @@
 #include "gui_forms/scheduler.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/controls/rich_text_box_capabilities.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -365,7 +366,7 @@ private:
     [[nodiscard]] double boundary_x(const Row& row, Utf8Offset offset) const;
     [[nodiscard]] Utf8Offset position_in_row(std::size_t row, double x) const;
     [[nodiscard]] Utf8Offset position_at(double local_x, double local_y);
-    [[nodiscard]] std::optional<std::string> link_at(double local_x, double local_y);
+    [[nodiscard]] stxlib::Optional<gui_forms::String> link_at(double local_x, double local_y);
     [[nodiscard]] stxlib::Optional<Rect> selection_band(const Row& row) const;
     // Paints the visible rows and returns the caret's box (empty without one).
     [[nodiscard]] Rect paint_rows(Painter& painter);

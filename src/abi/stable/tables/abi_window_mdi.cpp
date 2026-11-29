@@ -187,7 +187,8 @@ gf_status windows_active_mdi_child_body(gf_object window_or_root, char* buffer, 
         return found;
     }
     const stxlib::Optional<DockPanelId> active = (*window).active_mdi_child();
-    const std::string id = active.present() ? (*active.value()).value : std::string{};
+    const DockPanelId* const present = active.value();
+    const std::string id = present != nullptr ? (*present).value.to_std_string() : std::string{};
     return write_text(id, buffer, capacity, required, active_mdi_child_slot);
 }
 

@@ -116,8 +116,15 @@ def main() -> None:
             emulator_value: str = ";".join(emulator_arguments)
             package_arguments.append("-DCMAKE_CROSSCOMPILING_EMULATOR=" + emulator_value)
         check_one_module_sdk(prefix)
+        # The paint contract consumer is a test of gui_forms_tests
+        # (tests/paint_contract_consumer; it was examples/paint_contract
+        # here until STXC audit J5).
+        paint_contract: Path = tests / "tests" / "paint_contract_consumer"
+        if not paint_contract.is_dir():
+            raise RuntimeError("the paint contract consumer is in the gui_forms_tests checkout "
+                               "(tests/paint_contract_consumer); none was found (tools/tests_checkout.py)")
         consumer: Path = scratch_path / "consumer"
-        shutil.copytree(project / "examples" / "paint_contract", consumer)
+        shutil.copytree(paint_contract, consumer)
         build: Path = scratch_path / "build"
         configure: list[str] = ["cmake", "-S", str(consumer), "-B", str(build)] + package_arguments
         if args.native:

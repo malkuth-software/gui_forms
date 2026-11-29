@@ -14,6 +14,7 @@
 #include <string>
 #include <string_view>
 #include <stxlib/threads.hpp>
+#include <stxlib/optional.hpp>
 #include <utility>
 #include <vector>
 
@@ -190,10 +191,10 @@ void paint_stock_icon(Painter& painter, const Control& control, ImageId image, R
                       double opacity) {
     const Rect square = centred_square(destination);
     if (!std::isfinite(square.width) || square.width <= 0.0 || !std::isfinite(opacity) || opacity <= 0.0) return;
-    const std::optional<StockIcon> icon = stock_icon_for_image(image, square.width);
-    if (!icon) return;
-    std::shared_ptr<const StockIconVectors> vectors = control.effective_theme().stock_icon_replacement(*icon);
-    if (!vectors) vectors = stock_icon_vectors(*icon);
+    const stxlib::Optional<StockIcon> icon = stock_icon_for_image(image, square.width);
+    if (icon.absent()) return;
+    std::shared_ptr<const StockIconVectors> vectors = control.effective_theme().stock_icon_replacement((*icon.value()));
+    if (!vectors) vectors = stock_icon_vectors((*icon.value()));
     if (!vectors) return;
     const Window* const window = control.attached_window();
     if (window == nullptr) {
@@ -248,10 +249,10 @@ std::optional<HostImage> stock_alert_icon_image(const Window& window, HostMessag
     const Control::Ptr root = window.root();
     if (!root) return std::nullopt;
     constexpr double alert_icon_side = 32.0;
-    const std::optional<StockIcon> chosen = nearest_stock_icon(name, StockIconStyle::solid, alert_icon_side);
-    if (!chosen) return std::nullopt;
-    std::shared_ptr<const StockIconVectors> vectors = (*root).effective_theme().stock_icon_replacement(*chosen);
-    if (!vectors) vectors = stock_icon_vectors(*chosen);
+    const stxlib::Optional<StockIcon> chosen = nearest_stock_icon(name, StockIconStyle::solid, alert_icon_side);
+    if (chosen.absent()) return std::nullopt;
+    std::shared_ptr<const StockIconVectors> vectors = (*root).effective_theme().stock_icon_replacement((*chosen.value()));
+    if (!vectors) vectors = stock_icon_vectors((*chosen.value()));
     ControlVisualContext context = (*root).visual_context();
     context.surface = surface;
     const Color colour = (*root).effective_theme().resolve(ControlVisualRole::panel, context).glyph;

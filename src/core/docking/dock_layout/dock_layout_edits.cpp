@@ -255,7 +255,7 @@ private:
             for (const DockPanelId& panel : stack.panels) {
                 DockPanelRecord* record = find_dock_record(state_, panel);
                 if (record == nullptr) continue;
-                (*record).floating = memory;
+                (*record).floating.set(memory);
                 (*record).last_placement = DockPlacementKind::floating;
             }
             return;
@@ -906,8 +906,8 @@ private:
                 }
             }
         }
-        if (record.last_placement == DockPlacementKind::floating && record.floating.has_value()) {
-            const DockFloatingMemory& memory = *record.floating;
+        if (record.last_placement == DockPlacementKind::floating && record.floating.present()) {
+            const DockFloatingMemory& memory = (*record.floating.value());
             const DockFloatingSite* site = find_dock_site(state_, memory.site);
             if (site != nullptr) {
                 const DockNodeId stack = first_stack_in((*site).root);

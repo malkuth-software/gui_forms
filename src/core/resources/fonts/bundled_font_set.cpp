@@ -113,7 +113,7 @@ std::string& font_pack_refusal() {
 
 // Records a pack refusal (bundled_font_pack_refusal); the process's first is also written to
 // stderr. In a high-integrity build (cmake/HighIntegrity.cmake) a refused pack ends the process
-// instead: a pack that does not open, or a group whose bytes fail their CRC-32 or do not decode,
+// instead: a pack that does not open, or a group whose bytes fail their CRC-32C or do not decode,
 // means the program's own bytes are not the ones it was built with, and it must not draw with
 // missing faces. The set decodes every group when it is made there, so this happens at start.
 void record_pack_refusal(const std::string& text) {
@@ -599,6 +599,11 @@ BundledFontSet::BundledFontSet(std::span<const std::byte> pack, std::span<const 
     group_decoded_.assign(stx_fontpack::kMaxGroups, std::uint8_t{0});
     pack_opened_ = stx_fontpack::pack_open(pack_, *index_);
     if (!pack_opened_) {
+        if (stx_fontpack::pack_format(pack_) == stx_fontpack::kPackOtherVersion) {
+            record_pack_refusal("GUI.Forms: the font pack was written by another version of the packer (this "
+                                "loader reads format 3, FPK3), so no bundled face is drawn. Rebuild the pack.");
+            return;
+        }
         record_pack_refusal("GUI.Forms: the font pack does not open (it is damaged or truncated), so no bundled "
                             "face is drawn.");
         return;
@@ -614,7 +619,7 @@ BundledFontSet::BundledFontSet(std::span<const std::byte> pack, std::span<const 
         }
     }
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
-    // The start-up check: every group is decoded now, so each face's CRC-32 is checked before
+    // The start-up check: every group is decoded now, so each face's CRC-32C is checked before
     // the first window draws, and a refusal fails fast (record_pack_refusal). The decoded faces
     // are kept, as a later request would keep them.
     for (std::uint32_t group = 0U; group < (*index_).group_count; ++group) {
@@ -753,7 +758,7 @@ void BundledFontSet::refuse_group(std::uint32_t group, std::string_view reason) 
 }
 
 // Copies one decoded face into sealed pages, once its size matches the manifest's (its bytes
-// already matched the pack's CRC-32). The pages are released on every failure.
+// already matched the pack's CRC-32C). The pages are released on every failure.
 FontFaceLoad BundledFontSet::seal_copy(std::size_t index, const std::uint8_t* data, std::size_t size_bytes) const {
     const BundledFaceRecord& record = manifest_[index];
     if (size_bytes != record.size_bytes) return FontFaceLoad::failed(FontSetError::size_mismatch);

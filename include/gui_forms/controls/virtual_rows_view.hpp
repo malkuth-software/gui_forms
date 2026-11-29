@@ -406,15 +406,7 @@ public:
     // default, keeps every measured row. Takes effect at the next settle,
     // which a call starts.
     void set_measured_row_budget(stxlib::Optional<std::size_t> rows);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<std::size_t>")]]
-    void set_measured_row_budget(std::optional<std::size_t> rows) {
-        stxlib::Optional<std::size_t> owned{};
-        if (rows.has_value()) owned.set(*rows);
-        set_measured_row_budget(owned);
-    }
-    // A plain value is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<std::size_t>::of(value).
+    // A plain value is refused: pass stxlib::Optional<std::size_t>::of(value).
     void set_measured_row_budget(std::size_t rows) = delete;
     [[nodiscard]] stxlib::Optional<std::size_t> measured_row_budget() const noexcept { return measured_budget_; }
 
@@ -485,15 +477,7 @@ public:
     // that changes anything; does not scroll. Throws std::out_of_range for
     // a row past the end.
     void set_selected_row(stxlib::Optional<VirtualRowIndex> row);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<VirtualRowIndex>")]]
-    void set_selected_row(std::optional<VirtualRowIndex> row) {
-        stxlib::Optional<VirtualRowIndex> owned{};
-        if (row.has_value()) owned.set(*row);
-        set_selected_row(owned);
-    }
-    // A plain value is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<VirtualRowIndex>::of(value).
+    // A plain value is refused: pass stxlib::Optional<VirtualRowIndex>::of(value).
     void set_selected_row(VirtualRowIndex row) = delete;
     // The selected rows, sorted, disjoint and non-adjacent; valid until the
     // next change of the rows or the selection.
@@ -542,15 +526,7 @@ public:
     // The sort indicator: `column` sorted in `direction` (none, or column
     // none, clears it). Throws std::out_of_range for a column past the end.
     void set_sort(stxlib::Optional<std::size_t> column, VirtualRowsSort direction);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<std::size_t>")]]
-    void set_sort(std::optional<std::size_t> column, VirtualRowsSort direction) {
-        stxlib::Optional<std::size_t> owned{};
-        if (column.has_value()) owned.set(*column);
-        set_sort(owned, direction);
-    }
-    // A plain value is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<std::size_t>::of(value).
+    // A plain value is refused: pass stxlib::Optional<std::size_t>::of(value).
     void set_sort(std::size_t column, VirtualRowsSort direction) = delete;
     [[nodiscard]] stxlib::Optional<std::size_t> sort_column() const noexcept { return sort_column_; }
     [[nodiscard]] VirtualRowsSort sort_direction() const noexcept { return sort_direction_; }

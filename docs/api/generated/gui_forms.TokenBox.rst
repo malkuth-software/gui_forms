@@ -282,10 +282,6 @@ gui_forms::TokenBox
 
       Throws std::invalid_argument for an identity not in the box.
 
-   .. cpp:function:: void select_token(std::optional<TokenId> id)
-
-      The standard form, kept for one stage (D15 Q3).
-
 
    .. rubric:: Extension points
 

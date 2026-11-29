@@ -25,6 +25,7 @@
 #include "llvm/ADT/SmallString.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/Support/Casting.h"
+#include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/Path.h"
 #include "llvm/Support/Regex.h"
 
@@ -495,10 +496,41 @@ private:
             if (absolute.size() > root.size() + 1U && absolute.starts_with(root) && absolute[root.size()] == '/') {
                 result = std::string(absolute.drop_front(root.size() + 1U));
             }
+            const std::string mapped = mapped_path(file, absolute);
+            if (!mapped.empty()) result = mapped;
         }
         paths_.emplace(hash, result);
         relative = result;
         return !relative.empty();
+    }
+
+    // A header of an installed copy (--path-map) as the checkout's file at
+    // the same relative path, when the two are byte-identical (the edits
+    // are byte offsets). A copy that differs is reported and not mapped, so
+    // nothing is planned or rewritten from it. Empty: not mapped.
+    [[nodiscard]] std::string mapped_path(const clang::FileID file, const llvm::StringRef absolute) {
+        for (const PathMap& map : options_.path_maps) {
+            const std::string& from = map.from;
+            if (absolute.size() <= from.size() + 1U || !absolute.starts_with(from) || absolute[from.size()] != '/') {
+                continue;
+            }
+            const std::string relative = map.to + "/" + std::string(absolute.drop_front(from.size() + 1U));
+            llvm::SmallString<512U> checkout(options_.source_root);
+            llvm::sys::path::append(checkout, relative);
+            llvm::ErrorOr<std::unique_ptr<llvm::MemoryBuffer>> original = llvm::MemoryBuffer::getFile(checkout.str());
+            if (!original) return std::string();   // installed only (generated): not first-party source
+            const llvm::StringRef installed = sources_.getBufferData(file);
+            if ((*(*original)).getBuffer() != installed) {
+                Residue item;
+                item.path = relative;
+                item.reason = "the installed copy " + absolute.str() + " differs from the checkout: reinstall from "
+                              "this checkout and run again (nothing was planned from it)";
+                harvest_.residue.push_back(item);
+                return std::string();
+            }
+            return relative;
+        }
+        return std::string();
     }
 
     [[nodiscard]] bool in_scope(const std::string& relative) const {
@@ -543,9 +575,13 @@ private:
     }
 
     // The private bridge (src/platform/stxlib_bridge.hpp) may be included
-    // anywhere first-party except the public headers.
+    // anywhere first-party except the public headers; with --gui-forms-dir,
+    // only inside that checkout (the other repositories cannot reach it).
     [[nodiscard]] bool bridge_allowed(const std::string& relative) const {
-        const bool result = in_scope(relative) && !directory_contains(relative, "include");
+        const std::string& gui_forms = options_.gui_forms_directory;
+        if (!gui_forms.empty() && !directory_contains(relative, gui_forms)) return false;
+        const std::string public_headers = gui_forms.empty() ? std::string("include") : gui_forms + "/include";
+        const bool result = in_scope(relative) && !directory_contains(relative, public_headers);
         return result;
     }
 
@@ -814,8 +850,173 @@ private:
         return result;
     }
 
+    // -- optional_rewrite: std::optional<std::string> ------------------------
+
+    // True when `value_type` is the text that --optional-text replaces inside
+    // a converted optional (std::string, V1 only).
+    [[nodiscard]] bool membrane_text(const clang::QualType value_type) const {
+        if (stage_ != Stage::v1_optional || options_.optional_text.empty() || value_type.isNull()) return false;
+        const bool result = is_standard_string(value_type);
+        return result;
+    }
+
+    // The stage's match, with std::optional<std::string> made eligible under
+    // --optional-text: its value becomes the membrane's text, whose copy is
+    // noexcept, so the refusal for std::string's throwing copy no longer
+    // holds. Any other value type keeps D15's rules.
+    //
+    // The guarded copy and move-only rules (Options::guarded_copy,
+    // move_only_values) admit a value type D15 refuses for its copy, when
+    // its move and destructor cannot throw; an excluded value type (or one
+    // holding it) is refused whatever its copy, with THE_13.md as the reason.
+    [[nodiscard]] FamilyMatch stage_match(const clang::QualType type, const EntityKind kind) {
+        FamilyMatch match = match_family(type, kind, stage_, context_);
+        if (match.family != Family::optional || match.value_type.isNull() || stage_ != Stage::v1_optional) {
+            return match;
+        }
+        if (membrane_text(match.value_type)) {
+            match.unsupported.clear();
+            return match;
+        }
+        const std::string excluded = excluded_holding(match.value_type);
+        if (!excluded.empty()) {
+            match.unsupported = "excluded until the owner's careful pass (tools/refactor/optional_rewrite/THE_13.md): "
+                                "the value type is or holds " + excluded;
+            return match;
+        }
+        if (match.unsupported.empty()) return match;
+        if (!options_.guarded_copy && !options_.move_only_values) return match;
+        if (!move_is_nothrow(match.value_type, context_, 0U) || !destruction_is_nothrow(match.value_type)) {
+            return match;
+        }
+        const clang::CXXRecordDecl* const record = (*match.value_type.getCanonicalType()).getAsCXXRecordDecl();
+        const bool defined = record == nullptr || (*record).hasDefinition();
+        if (!defined) return match;
+        const bool deleted = copy_is_deleted(match.value_type, context_, 0U);
+        if (deleted && options_.move_only_values) match.unsupported.clear();
+        if (!deleted && options_.guarded_copy) match.unsupported.clear();
+        return match;
+    }
+
+    // The excluded type names (--exclude-value-type) resolved in this unit,
+    // as canonical types. Names the unit does not declare are skipped.
+    void resolve_exclusions() {
+        if (exclusions_resolved_) return;
+        exclusions_resolved_ = true;
+        for (const std::string& name : options_.excluded_value_types) {
+            llvm::SmallVector<llvm::StringRef, 8U> parts;
+            llvm::StringRef(name).split(parts, "::", -1, false);
+            if (parts.empty()) continue;
+            const clang::DeclContext* scope = context_.getTranslationUnitDecl();
+            bool found = true;
+            for (std::size_t index = 0U; index + 1U < parts.size() && found; ++index) {
+                found = false;
+                const clang::DeclContextLookupResult result =
+                    (*scope).lookup(clang::DeclarationName(&context_.Idents.get(parts[index])));
+                for (const clang::NamedDecl* candidate : result) {
+                    const clang::DeclContext* const inner = llvm::dyn_cast<clang::DeclContext>(candidate);
+                    if (inner == nullptr) continue;
+                    scope = inner;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) continue;
+            const clang::DeclContextLookupResult result =
+                (*scope).lookup(clang::DeclarationName(&context_.Idents.get(parts.back())));
+            for (const clang::NamedDecl* candidate : result) {
+                clang::QualType declared;
+                const clang::TypedefNameDecl* const alias = llvm::dyn_cast<clang::TypedefNameDecl>(candidate);
+                const clang::TypeDecl* const type_declaration = llvm::dyn_cast<clang::TypeDecl>(candidate);
+                if (alias != nullptr) {
+                    declared = (*alias).getUnderlyingType();
+                } else if (type_declaration != nullptr) {
+                    declared = context_.getTypeDeclType(type_declaration);
+                }
+                if (declared.isNull()) continue;
+                exclusions_.push_back(Exclusion{declared.getCanonicalType().getUnqualifiedType(), name});
+                break;
+            }
+        }
+    }
+
+    // The excluded name `type` is, or holds in a field, base, array element
+    // or template argument (recursively); empty when none.
+    [[nodiscard]] std::string excluded_holding(const clang::QualType type) {
+        if (options_.excluded_value_types.empty()) return std::string();
+        resolve_exclusions();
+        if (exclusions_.empty()) return std::string();
+        std::vector<const clang::Type*> seen;
+        const std::string result = excluded_within(type, seen, 0U);
+        return result;
+    }
+
+    [[nodiscard]] std::string excluded_within(const clang::QualType type, std::vector<const clang::Type*>& seen,
+                                              const unsigned depth) {
+        if (type.isNull() || depth > 8U) return std::string();
+        const clang::QualType canonical = type.getNonReferenceType().getCanonicalType().getUnqualifiedType();
+        for (const Exclusion& exclusion : exclusions_) {
+            if (exclusion.type == canonical) return exclusion.name;
+        }
+        const clang::Type* const plain = canonical.getTypePtr();
+        if (std::find(seen.begin(), seen.end(), plain) != seen.end()) return std::string();
+        seen.push_back(plain);
+        const clang::ArrayType* const array = context_.getAsArrayType(canonical);
+        if (array != nullptr) return excluded_within((*array).getElementType(), seen, depth + 1U);
+        const clang::CXXRecordDecl* const declared = (*canonical).getAsCXXRecordDecl();
+        if (declared == nullptr || !(*declared).hasDefinition()) return std::string();
+        const clang::CXXRecordDecl* const record = (*declared).getDefinition();
+        const clang::ClassTemplateSpecializationDecl* const specialization =
+            llvm::dyn_cast<clang::ClassTemplateSpecializationDecl>(record);
+        if (specialization != nullptr) {
+            const clang::TemplateArgumentList& arguments = (*specialization).getTemplateArgs();
+            for (unsigned index = 0U; index < arguments.size(); ++index) {
+                if (arguments[index].getKind() != clang::TemplateArgument::Type) continue;
+                const std::string inner = excluded_within(arguments[index].getAsType(), seen, depth + 1U);
+                if (!inner.empty()) return inner;
+            }
+        }
+        // The standard library's own members (a vector's pointers) hold
+        // nothing of ours beyond the template arguments above.
+        if ((*record).isInStdNamespace()) return std::string();
+        for (const clang::CXXBaseSpecifier& base : (*record).bases()) {
+            const std::string inner = excluded_within(base.getType(), seen, depth + 1U);
+            if (!inner.empty()) return inner;
+        }
+        for (const clang::FieldDecl* field : (*record).fields()) {
+            const std::string inner = excluded_within((*field).getType(), seen, depth + 1U);
+            if (!inner.empty()) return inner;
+        }
+        return std::string();
+    }
+
+    // True under --optional-text when `type` is std::optional<std::string>
+    // (references looked through): the standard side of a boundary that
+    // stxlib_optional/standard_optional cannot cross, since they keep the
+    // value type; only the text forms do (text_bridge).
+    [[nodiscard]] bool standard_optional_text(const clang::QualType type) {
+        if (stage_ != Stage::v1_optional || options_.optional_text.empty()) return false;
+        const FamilyMatch match = match_family(type, EntityKind::field, stage_, context_);
+        const bool result = match.family == Family::optional && membrane_text(match.value_type);
+        return result;
+    }
+
+    // The private text bridge (src/platform/optional_text_bridge.hpp)
+    // copies std::optional<std::string> to and from
+    // stxlib::Optional<gui_forms::String> (standard_optional_text,
+    // membrane_optional_text); another text type has no bridge form.
+    [[nodiscard]] bool text_bridge() const { return options_.optional_text == "gui_forms::String"; }
+
+    // `stxlib::Optional<gui_forms::String>`, as written everywhere (fully
+    // qualified: an application's own `String` must not capture it).
+    [[nodiscard]] std::string membrane_optional() const {
+        const std::string result = "stxlib::Optional<" + options_.optional_text + ">";
+        return result;
+    }
+
     [[nodiscard]] std::string owned_type(const Family family, const clang::QualType value_type,
                                          const clang::DeclContext* use) const {
+        if (family == Family::optional && membrane_text(value_type)) return membrane_optional();
         switch (family) {
         case Family::text_view:
         case Family::text_reference:
@@ -857,7 +1058,14 @@ private:
             if (parents[0].get<clang::LambdaExpr>() != nullptr) return nullptr;
             const clang::FunctionDecl* const function = parents[0].get<clang::FunctionDecl>();
             if (function != nullptr) return function;
-            if (parents[0].get<clang::Decl>() != nullptr) return nullptr;
+            // A local's initialiser reaches its function through the
+            // declaration and its DeclStmt (`std::optional<std::string>
+            // current = control.read_view(cell);` in a capability template:
+            // without this, its instantiations were never found).
+            const clang::VarDecl* const local = parents[0].get<clang::VarDecl>();
+            const bool through = local != nullptr && (*local).isLocalVarDecl() &&
+                !llvm::isa<clang::ParmVarDecl>(local);
+            if (!through && parents[0].get<clang::Decl>() != nullptr) return nullptr;
             node = parents[0];
         }
         return nullptr;
@@ -918,6 +1126,12 @@ private:
                 if (owned == nullptr || (*owned).getTemplateArgs().size() == 0U) continue;
                 const clang::TemplateArgument& argument = (*owned).getTemplateArgs()[0];
                 if (argument.getKind() != clang::TemplateArgument::Type) continue;
+                if (membrane_text(match.value_type)) {
+                    // std::optional<std::string> would become Optional<String>.
+                    const clang::CXXRecordDecl* const text = (*argument.getAsType()).getAsCXXRecordDecl();
+                    same = text != nullptr && (*text).getQualifiedNameAsString() == options_.optional_text;
+                    continue;
+                }
                 same = argument.getAsType().getCanonicalType().getUnqualifiedType() ==
                     match.value_type.getCanonicalType().getUnqualifiedType();
             }
@@ -936,6 +1150,7 @@ private:
         for (const clang::AnnotateAttr* annotation : function.specific_attrs<clang::AnnotateAttr>()) {
             if ((*annotation).getAnnotation() == "gui_forms::d15_bridge") return true;
         }
+        if (is_text_bridge(function)) return true;
         const clang::QualType returned = function.getReturnType();
         const Family returned_standard = expression_family(returned, stage_);
         const Family returned_owned = owned_family(returned);
@@ -948,6 +1163,67 @@ private:
                 returned_standard == owned_family(taken);
             if (!into_owned && !into_standard) continue;
             if (same_value_type(returned, taken)) return true;
+        }
+        return false;
+    }
+
+    // V1 with the text bridge: a function between std::optional<std::string>
+    // and stxlib::Optional<gui_forms::String> either way
+    // (optional_text_bridge.hpp's standard_optional_text and
+    // membrane_optional_text, or one like them), which a second pass must
+    // not convert (the 2026-11-29 idempotence run double-wrapped them).
+    [[nodiscard]] bool is_text_bridge(const clang::FunctionDecl& function) {
+        if (!text_bridge() || function.getNumParams() != 1U) return false;
+        const clang::QualType returned = function.getReturnType();
+        const clang::QualType taken = (*function.getParamDecl(0U)).getType();
+        const bool out = standard_optional_text(returned) && optional_of_membrane_text(taken);
+        const bool in = optional_of_membrane_text(returned) && standard_optional_text(taken);
+        return out || in;
+    }
+
+    // stxlib::Optional<gui_forms::String> (references looked through).
+    [[nodiscard]] bool optional_of_membrane_text(const clang::QualType type) {
+        const clang::QualType held = type.getNonReferenceType();
+        if (owned_family(held) != Family::optional) return false;
+        const clang::CXXRecordDecl* const record = (*held.getCanonicalType()).getAsCXXRecordDecl();
+        const clang::ClassTemplateSpecializationDecl* const specialization =
+            llvm::dyn_cast_or_null<clang::ClassTemplateSpecializationDecl>(record);
+        if (specialization == nullptr || (*specialization).getTemplateArgs().size() == 0U) return false;
+        const clang::TemplateArgument& argument = (*specialization).getTemplateArgs()[0];
+        if (argument.getKind() != clang::TemplateArgument::Type) return false;
+        const clang::CXXRecordDecl* const text = (*argument.getAsType().getCanonicalType()).getAsCXXRecordDecl();
+        return text != nullptr && (*text).getQualifiedNameAsString() == options_.optional_text;
+    }
+
+    // Named by --fixed-declarations (qualified, every overload).
+    [[nodiscard]] bool fixed_declaration(const clang::FunctionDecl& function) const {
+        if (options_.fixed_declarations.empty()) return false;
+        const std::string qualified = function.getQualifiedNameAsString();
+        for (const std::string& name : options_.fixed_declarations) {
+            if (name == qualified) return true;
+        }
+        return false;
+    }
+
+    // A hook a property view calls with its own cell (property_codemod's
+    // `write_view(const decltype(selected_id)& cell, T incoming)`,
+    // read_view, prepare_write): a parameter is a reference to a
+    // PropertyView or ChildPropertyView, whose value type fixes the rest of
+    // the signature (RibbonGallery's and TreeListView's selected_id, the
+    // 2026-11-29 idempotence run).
+    [[nodiscard]] static bool is_property_view_hook(const clang::FunctionDecl& function) {
+        for (const clang::ParmVarDecl* parameter : function.parameters()) {
+            const clang::QualType type = (*parameter).getType();
+            if (!(*type).isReferenceType()) continue;
+            const clang::CXXRecordDecl* const record =
+                (*type.getNonReferenceType().getCanonicalType()).getAsCXXRecordDecl();
+            const clang::ClassTemplateSpecializationDecl* const specialization =
+                llvm::dyn_cast_or_null<clang::ClassTemplateSpecializationDecl>(record);
+            if (specialization == nullptr) continue;
+            const clang::ClassTemplateDecl* const pattern = (*specialization).getSpecializedTemplate();
+            if (pattern == nullptr || !(*pattern).getDeclName().isIdentifier()) continue;
+            const llvm::StringRef name = (*pattern).getName();
+            if (name == "PropertyView" || name == "ChildPropertyView") return true;
         }
         return false;
     }
@@ -1019,7 +1295,7 @@ private:
                          const clang::FunctionDecl* function, const unsigned index) {
         // Evidence declarations are never rewritten, so they are no entities.
         if (key.empty() || declaration.isImplicit() || evidence_) return;
-        const FamilyMatch match = match_family(type, kind, stage_, context_);
+        const FamilyMatch match = stage_match(type, kind);
         if (match.family == Family::none) return;
         const Span name_span = token_span(name);
 
@@ -1059,6 +1335,12 @@ private:
                 fact.ineligible = "a lambda's parameter or return";
             } else if (is_vocabulary_bridge(*function)) {
                 fact.ineligible = "a D15 bridge between the standard and stxlib vocabularies (Q3): left as written";
+            } else if (fixed_declaration(*function)) {
+                fact.ineligible = "a fixed standard boundary (--fixed-declarations): a Delegate or callback in "
+                                  "a unit this tree may not compile fixes its signature";
+            } else if (is_property_view_hook(*function)) {
+                fact.ineligible = "a property view's hook (read_view, write_view, prepare_write): the view's value "
+                                  "type fixes its signature";
             } else if ((*function).hasAttr<clang::DeprecatedAttr>() && has_sibling_overload(*function)) {
                 fact.ineligible = "a deprecated D15 compatibility overload (Q3), removed at V6";
             } else if (kind == EntityKind::parameter && would_collide(*function, index, match)) {
@@ -1212,6 +1494,14 @@ private:
             result.text = owned_name(match.family);
             break;
         default:
+            if (match.family == Family::optional && membrane_text(match.value_type)) {
+                // The argument is respelled too: std::optional<std::string>
+                // becomes stxlib::Optional<gui_forms::String>.
+                result.end = closing.end;
+                result.text = membrane_optional();
+                result.headers |= include_membrane_text;
+                break;
+            }
             result.end = name.end;
             result.text = owned_name(match.family);
             break;
@@ -1317,7 +1607,7 @@ private:
         destination.known = true;
         destination.key = key;
         destination.type = type;
-        const FamilyMatch match = match_family(type, kind, stage_, context_);
+        const FamilyMatch match = stage_match(type, kind);
         destination.family = match.family;
         destination.value_type = match.value_type;
         destination.converted = is_converted(key);
@@ -1355,7 +1645,14 @@ private:
         const clang::FunctionDecl* const pattern = callee.getTemplateInstantiationPattern();
         if (pattern != nullptr && index < (*pattern).getNumParams() &&
             (*(*(*pattern).getParamDecl(index)).getType()).isDependentType()) {
-            destination.dependent = true;
+            // V1: a member of a class template that is not itself a
+            // function template takes the type its class's arguments fix
+            // (Event<const std::optional<std::string>&>::emit, a
+            // std::vector's push_back), not one deduced from the argument,
+            // so a converted argument is bridged there (the emits of the
+            // 2026-11-28 rebuild, which this skipped without residue).
+            const bool fixed = stage_ == Stage::v1_optional && callee.getPrimaryTemplate() == nullptr;
+            if (!fixed) destination.dependent = true;
         }
         destination.ambiguous_braces = has_sibling_overload(callee);
         if (destination.candidate && !first_party_function(callee)) destination.candidate = false;
@@ -1567,7 +1864,12 @@ private:
         }
         if (plan_) {
             if (stage_ == Stage::v2_text_view) plan_text_flow(*source, destination);
+            if (stage_ == Stage::v1_optional && (*source).isTypeDependent()) {
+                plan_dependent_optional(*source, destination);
+                return;
+            }
             const Denoted from = denoted(source);
+            if (!from.found && stage_ == Stage::v1_optional) plan_unconverted_optional(*source, destination);
             if (!from.found || !wants_edge(destination.key, from.key)) return;
             const bool strict = stage_ == Stage::v5_ownership || destination.key.compare(0U, 2U, "L:") == 0;
             edge(destination.key, from.key, strict, true);
@@ -1854,18 +2156,29 @@ private:
             break;
         }
         case SourceKind::standard:
+            if (standard_optional_text((*shape.expression).getType()) && !text_bridge()) {
+                residue_at(where, "a std::optional<std::string> flows into a converted "
+                                  "stxlib::Optional<" + options_.optional_text + ">: convert it by hand "
+                                  "(the bridge has no text form)");
+                return;
+            }
             if (!bridge_allowed(span.path)) {
                 residue_at(where, "a std::optional flows into a converted declaration in a public header (no bridge)");
                 return;
             }
-            wrap(span, "gui_forms::platform::stxlib_optional(", ")");
-            need(span.path, include_bridge);
+            if (standard_optional_text((*shape.expression).getType())) {
+                wrap(span, "gui_forms::platform::membrane_optional_text(", ")");
+                need(span.path, include_text_bridge);
+            } else {
+                wrap(span, "gui_forms::platform::stxlib_optional(", ")");
+                need(span.path, include_bridge);
+            }
             break;
         default:
             residue_at(where, "this initialiser has no stxlib::Optional form (in-place or braced list)");
             return;
         }
-        need(span.path, include_optional);
+        need(span.path, include_optional | (membrane_text(destination.value_type) ? include_membrane_text : 0U));
     }
 
     void into_text_view(const SourceShape& shape, const Span& span, const clang::SourceLocation where) {
@@ -2039,6 +2352,18 @@ private:
         switch (source_family) {
         case Family::optional:
             if (expression_family(target, stage_) != Family::optional) break;
+            if (standard_optional_text(target)) {
+                if (!text_bridge()) {
+                    residue_at(where, "a converted stxlib::Optional<" + options_.optional_text + "> flows into a "
+                                      "std::optional<std::string>: convert it by hand (the bridge has no text form)");
+                    return;
+                }
+                // An event payload, a Delegate's argument or a property
+                // view's value stays standard (the 2026-11-28 rebuild).
+                wrap(span, "gui_forms::platform::standard_optional_text(", ")");
+                need(span.path, include_text_bridge);
+                return;
+            }
             wrap(span, "gui_forms::platform::standard_optional(", ")");
             need(span.path, include_bridge);
             return;
@@ -2161,13 +2486,172 @@ private:
             residue_at(where, reason);
             return;
         }
-        const std::string located = "V2: " + reason + " (" + location_text(where) + ")";
+        const std::string located = std::string(stage_ == Stage::v1_optional ? "V1: " : "V2: ") + reason + " (" +
+            location_text(where) + ")";
         std::map<std::string, std::string>::iterator found = refusals_.find(key);
         if (found == refusals_.end()) {
             refusals_.emplace(key, located);
             return;
         }
         if (located < (*found).second) (*found).second = located;
+    }
+
+    // V1: a std::optional that no entity holds (an element of a std::array,
+    // a C array or another standard container of optionals, a template
+    // argument's optional reached through the standard library) flows into
+    // a destination the stage could convert. The rewrite can only bridge
+    // such a source, by copy, so the destination stays standard with it
+    // where no bridge works: a reference (LocaleRecord::fields and
+    // locale_record_field's reference return, the 2026-11-28 sweep), text
+    // (the bridge has no text form) or a public header (no bridge there).
+    // Otherwise the destination converted and its source did not.
+    void plan_unconverted_optional(const clang::Expr& source, const Destination& destination) {
+        if (!destination.known || destination.key.empty() || destination.family != Family::optional) return;
+        if (source.isTypeDependent()) return;
+        // Only an element of an untracked container: every other source is
+        // an entity, a literal or a call the flows already handle. No
+        // classify() here: the plan phase has no decided set to read.
+        const clang::Expr* const element = strip_value(&source, stage_);
+        if (element == nullptr) return;
+        const std::string holder = optional_holder(*element);
+        if (holder.empty()) return;
+        const clang::QualType held = (*element).getType();
+        if (expression_family(held, stage_) != Family::optional) return;
+        const bool reference = !destination.type.isNull() && (*destination.type).isReferenceType();
+        const bool text = standard_optional_text(held) && !text_bridge();
+        const Span span = span_of(element);
+        const bool bridged = span.valid && bridge_allowed(span.path);
+        if (!reference && !text && bridged) return;
+        std::string reason = "receives a std::optional that is not converted with it (an element of " + holder + ")";
+        if (reference) {
+            reason += ": a reference cannot be bridged";
+        } else if (text) {
+            reason += ": the bridge has no text form";
+        } else {
+            reason += ": no bridge in a public header";
+        }
+        reason += "; convert the holder's element type by hand, then run again";
+        refuse(destination.key, source.getBeginLoc(), reason);
+    }
+
+    // The container an optional expression is an element of, as written in
+    // the source's type (`std::array<std::optional<std::string>, 6>`), or
+    // empty: a subscript of a C array or a standard container, or its at(),
+    // front() or back().
+    [[nodiscard]] std::string optional_holder(const clang::Expr& raw) {
+        const clang::Expr* const expression = raw.IgnoreParenImpCasts();
+        const clang::ArraySubscriptExpr* const subscript = llvm::dyn_cast<clang::ArraySubscriptExpr>(expression);
+        if (subscript != nullptr) return (*(*(*subscript).getBase()).IgnoreParenImpCasts()).getType().getAsString();
+        const clang::CXXOperatorCallExpr* const operation = llvm::dyn_cast<clang::CXXOperatorCallExpr>(expression);
+        if (operation != nullptr && (*operation).getOperator() == clang::OO_Subscript && (*operation).getNumArgs() > 0U) {
+            return (*(*(*operation).getArg(0U)).IgnoreParenImpCasts()).getType().getAsString();
+        }
+        const clang::CXXMemberCallExpr* const member_call = llvm::dyn_cast<clang::CXXMemberCallExpr>(expression);
+        if (member_call != nullptr) {
+            const clang::CXXMethodDecl* const method = (*member_call).getMethodDecl();
+            const clang::Expr* const object = (*member_call).getImplicitObjectArgument();
+            if (method != nullptr && object != nullptr && (*(*method).getParent()).isInStdNamespace() &&
+                (*method).getDeclName().isIdentifier()) {
+                const llvm::StringRef name = (*method).getName();
+                if (name == "at" || name == "front" || name == "back") {
+                    return (*(*object).IgnoreParenImpCasts()).getType().getAsString();
+                }
+            }
+        }
+        return std::string();
+    }
+
+    // V1: a template-dependent source (a call through the template's own
+    // parameter, `control.read_view(capability.selected_id)` in a
+    // capability template) names its callee only in the instantiations.
+    // A converted callee would hand the template's standard declaration a
+    // stxlib::Optional, and one template cannot be rewritten per
+    // instantiation, so the callee stays standard (RibbonGallery::read_view,
+    // the 2026-11-28 rebuild). A dependent destination takes whatever the
+    // instantiation gives, so it refuses nothing.
+    void plan_dependent_optional(const clang::Expr& source, const Destination& destination) {
+        if (!destination.known || destination.dependent || destination.converted || destination.type.isNull()) return;
+        if ((*destination.type).isDependentType()) return;
+        if (expression_family(destination.type, stage_) != Family::optional) return;
+        std::vector<const clang::Expr*> instances;
+        instantiated_counterparts(source, instances);
+        for (const clang::Expr* instance : instances) {
+            const Denoted from = denoted(instance);
+            if (!from.found || from.key == destination.key) continue;
+            refuse(from.key, source.getBeginLoc(),
+                   "reaches the standard " + destination.type.getAsString() + " of a template through its "
+                   "instantiation: the template cannot be rewritten per instantiation");
+        }
+    }
+
+    // V1: the arguments of a call a template leaves unresolved
+    // (`control.write_view(cell, std::move(incoming))`). Where an argument
+    // is not dependent, every instantiation passes the same standard type,
+    // so a candidate parameter of the callee each instantiation picks
+    // stays standard (RibbonGallery::write_view, the 2026-11-28 rebuild).
+    void plan_dependent_call(const clang::CallExpr& call) {
+        std::vector<const clang::Expr*> instances;
+        instantiated_counterparts(call, instances);
+        for (const clang::Expr* instance : instances) {
+            const clang::CallExpr* const resolved = llvm::dyn_cast<clang::CallExpr>((*instance).IgnoreImplicit());
+            if (resolved == nullptr || llvm::isa<clang::CXXOperatorCallExpr>(resolved)) continue;
+            const clang::FunctionDecl* const callee = (*resolved).getDirectCallee();
+            if (callee == nullptr || (*callee).isInStdNamespace()) continue;
+            const unsigned count = std::min(call.getNumArgs(), (*callee).getNumParams());
+            for (unsigned index = 0U; index < count; ++index) {
+                const clang::Expr* const argument = call.getArg(index);
+                if (argument == nullptr || (*argument).isTypeDependent()) continue;
+                const clang::ParmVarDecl* const parameter = (*callee).getParamDecl(index);
+                const FamilyMatch match = match_family((*parameter).getType(), EntityKind::parameter, stage_, context_);
+                if (match.family != Family::optional) continue;
+                refuse(parameter_key(parameter), (*argument).getBeginLoc(),
+                       "receives a standard value from a template through its instantiation: the template cannot "
+                       "be rewritten per instantiation");
+            }
+        }
+    }
+
+    // V1: the elements of a braced list of a standard type (a std::array,
+    // a C array, a std::vector's initializer list) are standard
+    // declarations no entity holds, so a converted value flowing into one
+    // is bridged like any other standard destination (dock_site's
+    // active-panel candidates, the 2026-11-28 rebuild). A public header has
+    // no bridge, so there the source stays standard instead.
+    void standard_braced_elements(const clang::InitListExpr& semantic, const unsigned depth) {
+        if (depth > 4U) return;
+        for (const clang::Expr* initializer : semantic.inits()) {
+            if (initializer == nullptr) continue;
+            if (llvm::isa<clang::ImplicitValueInitExpr>(initializer) || llvm::isa<clang::NoInitExpr>(initializer) ||
+                llvm::isa<clang::CXXDefaultInitExpr>(initializer)) {
+                continue;
+            }
+            const clang::InitListExpr* const nested = llvm::dyn_cast<clang::InitListExpr>(initializer);
+            if (nested != nullptr) {
+                if (braced_standard(*nested)) standard_braced_elements(*nested, depth + 1U);
+                continue;
+            }
+            const clang::QualType type = (*initializer).getType();
+            if (expression_family(type, stage_) != Family::optional) continue;
+            if (plan_) {
+                const Denoted from = denoted(initializer);
+                std::string reason;
+                if (from.found && !bridge_site(*initializer, reason)) {
+                    refuse(from.key, (*initializer).getBeginLoc(),
+                           "flows into an element of a braced " + semantic.getType().getAsString() + " " + reason);
+                }
+                continue;
+            }
+            flow(initializer, destination_for(type, std::string(), EntityKind::local), nullptr);
+        }
+    }
+
+    // True for the semantic form of a braced list whose elements no entity
+    // holds: an array, or a standard record (std::array, std::pair).
+    [[nodiscard]] static bool braced_standard(const clang::InitListExpr& semantic) {
+        const clang::QualType type = semantic.getType().getCanonicalType();
+        if ((*type).isArrayType()) return true;
+        const clang::CXXRecordDecl* const record = (*type).getAsCXXRecordDecl();
+        return record != nullptr && (*record).isInStdNamespace();
     }
 
     // The plan's refusals become the ineligibility of this unit's facts
@@ -2292,12 +2776,21 @@ private:
                       const clang::CXXOperatorCallExpr& operation);
     void use_comparison(const clang::Expr& top, const Denoted& entity, const clang::CXXOperatorCallExpr& operation);
     void use_fallback(const clang::Expr& top, const Denoted& entity, const char* what);
+    void membrane_value_use(const clang::Expr& held);
+
+    // An excluded value type (--exclude-value-type), resolved in this unit.
+    struct Exclusion final {
+        clang::QualType type;
+        std::string name;
+    };
 
     clang::ASTContext& context_;
     clang::SourceManager& sources_;
     const clang::LangOptions& language_;
     const AnalysisInput& input_;
     const Options& options_;
+    std::vector<Exclusion> exclusions_;
+    bool exclusions_resolved_{false};
     TranslationUnitHarvest& harvest_;
     const bool plan_;
     const Stage stage_;
@@ -2487,6 +2980,7 @@ bool Analysis::VisitCallExpr(clang::CallExpr* call) {
             }
         }
         if (plan_ && stage_ == Stage::v2_text_view) unresolved_text_call(*call);
+        if (plan_ && stage_ == Stage::v1_optional) plan_dependent_call(*call);
         return true;
     }
     if (is_standard_entity(callee, "move") || is_standard_entity(callee, "forward") ||
@@ -2551,6 +3045,15 @@ bool Analysis::VisitInitListExpr(clang::InitListExpr* list) {
     if (list == nullptr) return true;
     const clang::InitListExpr* semantic = list;
     if ((*list).isSyntacticForm() && (*list).getSemanticForm() != nullptr) semantic = (*list).getSemanticForm();
+    if (stage_ == Stage::v1_optional && !(*semantic).isTypeDependent() && braced_standard(*semantic)) {
+        // The outermost list walks the nested ones (brace elision leaves
+        // std::array's inner list unwritten), so a written inner list
+        // waits for it.
+        bool found = false;
+        const clang::DynTypedNode parent = parent_of(clang::DynTypedNode::create(*list), found);
+        if (!found || parent.get<clang::InitListExpr>() == nullptr) standard_braced_elements(*semantic, 0U);
+        return true;
+    }
     const clang::CXXRecordDecl* const record = (*(*semantic).getType().getCanonicalType()).getAsCXXRecordDecl();
     if (record == nullptr || !(*record).hasDefinition() || (*record).isUnion()) return true;
     if ((*record).isInStdNamespace()) return true;
@@ -2575,7 +3078,9 @@ bool Analysis::VisitInitListExpr(clang::InitListExpr* list) {
 bool Analysis::VisitDeclRefExpr(clang::DeclRefExpr* reference) {
     if (reference == nullptr) return true;
     const clang::FunctionDecl* const function = llvm::dyn_cast<clang::FunctionDecl>((*reference).getDecl());
-    if (function != nullptr && plan_ && stage_ == Stage::v2_text_view) function_reference(*reference, *function);
+    if (function != nullptr && plan_ && (stage_ == Stage::v2_text_view || stage_ == Stage::v1_optional)) {
+        function_reference(*reference, *function);
+    }
     if (!llvm::isa<clang::VarDecl>((*reference).getDecl())) return true;
     const Denoted entity = denoted(reference);
     if (!entity.found) return true;
@@ -2795,9 +3300,13 @@ void Analysis::function_reference(const clang::DeclRefExpr& reference, const cla
         if (call != nullptr && (*call).getCallee() == node) return;
         break;
     }
-    refuse_parameters(function, reference.getBeginLoc(),
-                      "the function's address is taken (a callback or event handler): its signature must keep "
-                      "matching");
+    const std::string reason = "the function's address is taken (a callback, an event handler or a Delegate's "
+                               "template argument): its signature must keep matching";
+    refuse_parameters(function, reference.getBeginLoc(), reason);
+    // V1 converts returns too (V2 converts parameters only).
+    if (stage_ != Stage::v1_optional) return;
+    const FamilyMatch match = match_family(function.getReturnType(), EntityKind::function_return, stage_, context_);
+    if (match.family != Family::none) refuse(return_key(&function), reference.getBeginLoc(), reason);
 }
 //
 // One use of a converted text parameter (only parameters convert in V2).
@@ -3176,6 +3685,117 @@ void Analysis::use_conversion(const clang::Expr& top, const clang::MemberExpr& m
     close_at(span, ".present()");
 }
 
+// optional_rewrite: a use of the text a converted std::optional<std::string>
+// holds (`held` is the `*x`, `x.value()`, `x.value_or(...)` or `x->` that
+// yields it), which becomes a gui_forms::String. String keeps empty(),
+// size(), data() and c_str(), converts implicitly to std::string and
+// std::string_view, compares with standard text and joins with `+`
+// (docs/user/membrane-string.md). A use that edits the text in place,
+// names another std::string method, binds it to a non-const std::string&,
+// streams it, or meets std::string in a conditional would not compile, and
+// is residue for a hand fix; the declarations are still rewritten.
+void Analysis::membrane_value_use(const clang::Expr& held) {
+    if (plan_ || options_.optional_text.empty() || stage_ != Stage::v1_optional) return;
+    clang::QualType text = held.getType();
+    if ((*text).isPointerType()) text = (*text).getPointeeType();   // operator->
+    if (!is_standard_string(text)) return;
+    const clang::SourceLocation where = held.getBeginLoc();
+    const std::string type = options_.optional_text;
+    const clang::Expr* child = &held;
+    bool found = false;
+    clang::DynTypedNode node = parent_of(clang::DynTypedNode::create(held), found);
+    const clang::Expr* above = nullptr;
+    for (unsigned guard = 0U; guard < 8U && found; ++guard) {
+        above = node.get<clang::Expr>();
+        if (above == nullptr) break;
+        // Parentheses, qualification casts, temporaries and the copy a
+        // value use makes lie between the text and what uses it.
+        const clang::ImplicitCastExpr* const cast = llvm::dyn_cast<clang::ImplicitCastExpr>(above);
+        const clang::CXXConstructExpr* const construction = llvm::dyn_cast<clang::CXXConstructExpr>(above);
+        const bool copied = construction != nullptr && (*construction).getNumArgs() == 1U &&
+            (*construction).getConstructor() != nullptr &&
+            (*(*construction).getConstructor()).isCopyOrMoveConstructor();
+        const bool transparent = llvm::isa<clang::ParenExpr>(above) || copied ||
+            llvm::isa<clang::MaterializeTemporaryExpr>(above) || llvm::isa<clang::CXXBindTemporaryExpr>(above) ||
+            (cast != nullptr && ((*cast).getCastKind() == clang::CK_NoOp ||
+                                 (*cast).getCastKind() == clang::CK_LValueToRValue));
+        if (!transparent) break;
+        child = above;
+        node = parent_of(clang::DynTypedNode::create(*above), found);
+        above = nullptr;
+    }
+    if (!found) return;
+    if (above == nullptr) {
+        const clang::VarDecl* const variable = node.get<clang::VarDecl>();
+        if (variable == nullptr) return;
+        const clang::QualType declared = (*variable).getType();
+        if ((*declared).isLValueReferenceType() && !declared.getNonReferenceType().isConstQualified() &&
+            is_standard_string(declared)) {
+            residue_at(where, "the optional's text is bound to a non-const std::string&, but it becomes a " + type +
+                                  ", which is not edited in place");
+        }
+        return;
+    }
+    const clang::MemberExpr* const member = llvm::dyn_cast<clang::MemberExpr>(above);
+    if (member != nullptr && (*member).getBase() == child) {
+        const clang::CXXMethodDecl* const method = llvm::dyn_cast<clang::CXXMethodDecl>((*member).getMemberDecl());
+        if (method == nullptr || !(*method).getDeclName().isIdentifier()) return;
+        const llvm::StringRef name = (*method).getName();
+        if (name == "empty" || name == "size" || name == "data" || name == "c_str") return;
+        if (name == "length") {
+            residue_at(where, "std::string::length() on the optional's text: " + type + " has size()");
+            return;
+        }
+        residue_at(where, "std::string::" + name.str() + "() on the optional's text: " + type +
+                              " has no such member (use view() or to_std_string())");
+        return;
+    }
+    const clang::CXXOperatorCallExpr* const operation = llvm::dyn_cast<clang::CXXOperatorCallExpr>(above);
+    if (operation != nullptr) {
+        const clang::OverloadedOperatorKind kind = (*operation).getOperator();
+        const bool left = (*operation).getNumArgs() > 0U && (*operation).getArg(0U) == child;
+        if (left && (kind == clang::OO_PlusEqual || kind == clang::OO_Subscript)) {
+            residue_at(where, "the optional's text is edited or indexed in place, but " + type +
+                                  " has no += or []: build a std::string and assign it");
+            return;
+        }
+        const bool right = (*operation).getNumArgs() > 1U && (*operation).getArg(1U) == child;
+        if (right && kind == clang::OO_LessLess) {
+            residue_at(where, "the optional's text is streamed with <<, which takes no " + type +
+                                  ": stream its view()");
+        }
+        return;
+    }
+    const clang::ConditionalOperator* const conditional = llvm::dyn_cast<clang::ConditionalOperator>(above);
+    if (conditional != nullptr) {
+        const clang::Expr* const other =
+            (*conditional).getTrueExpr() == child ? (*conditional).getFalseExpr() : (*conditional).getTrueExpr();
+        if (other != nullptr && is_standard_string((*other).getType())) {
+            residue_at(where, "a conditional mixes the optional's text with std::string, which is ambiguous once it "
+                              "is a " + type + ": convert one side (to_std_string())");
+        }
+        return;
+    }
+    const clang::CallExpr* const call = llvm::dyn_cast<clang::CallExpr>(above);
+    if (call != nullptr) {
+        const clang::FunctionDecl* const callee = (*call).getDirectCallee();
+        if (callee == nullptr) return;
+        // A member call's arguments exclude the object, so they line up
+        // with the parameters as a free call's do.
+        for (unsigned index = 0U; index < (*call).getNumArgs(); ++index) {
+            if ((*call).getArg(index) != child) continue;
+            if (index >= (*callee).getNumParams()) return;
+            const clang::QualType parameter = (*(*callee).getParamDecl(index)).getType();
+            if ((*parameter).isLValueReferenceType() && !parameter.getNonReferenceType().isConstQualified() &&
+                is_standard_string(parameter)) {
+                residue_at(where, "the optional's text is passed to a non-const std::string& parameter, but it "
+                                  "becomes a " + type);
+            }
+            return;
+        }
+    }
+}
+
 void Analysis::use_member(const clang::Expr& top, const Denoted& entity, const bool xvalue,
                           const clang::MemberExpr& member) {
     const clang::ValueDecl* const target = member.getMemberDecl();
@@ -3228,6 +3848,7 @@ void Analysis::use_member(const clang::Expr& top, const Denoted& entity, const b
             return;
         }
         if (name == "value") {
+            membrane_value_use(*call);
             if (xvalue) {
                 residue_at(top.getBeginLoc(), "value() on a moved std::optional: use take() by hand");
                 return;
@@ -3240,12 +3861,16 @@ void Analysis::use_member(const clang::Expr& top, const Denoted& entity, const b
             close_at(whole, ")");
             return;
         }
-        if (name == "value_or" || name == "reset") return;
+        if (name == "value_or") {
+            membrane_value_use(*call);
+            return;
+        }
+        if (name == "reset") return;
         if (name == "emplace") {
             replace_span(name_token, "set");
             if (arguments == 1U) return;
             const clang::DeclContext* const use = context_of(top);
-            const FamilyMatch match = match_family(top.getType(), EntityKind::field, stage_, context_);
+            const FamilyMatch match = stage_match(top.getType(), EntityKind::field);
             const std::string value_type = spell_type(match.value_type, use);
             if (arguments == 0U) {
                 replace_bytes(whole, name_token.end, whole.end, "(" + value_type + "{})");
@@ -3372,6 +3997,7 @@ void Analysis::use_operator(const clang::Expr& top, const Denoted& entity, const
         Span opened = object;
         opened.end = operator_span.end;
         if (family == Family::optional) {
+            membrane_value_use(operation);
             if (xvalue) {
                 residue_at(top.getBeginLoc(), "-> on a moved std::optional");
                 return;
@@ -3392,6 +4018,7 @@ void Analysis::use_operator(const clang::Expr& top, const Denoted& entity, const
     }
     if (kind == clang::OO_Star && operation.getNumArgs() == 1U) {
         if (family != Family::optional) return;
+        membrane_value_use(operation);
         if (!operator_span.valid || operator_span.path != object.path) {
             residue_at(top.getBeginLoc(), "the dereference is spelled through a macro");
             return;
@@ -3525,10 +4152,10 @@ void Analysis::use_comparison(const clang::Expr& top, const Denoted& entity,
             need(other_span.path, include_bridge);
             return;
         }
-        const FamilyMatch match = match_family(top.getType(), EntityKind::field, stage_, context_);
+        const FamilyMatch match = stage_match(top.getType(), EntityKind::field);
         const std::string type = owned_type(Family::optional, match.value_type, context_of(top));
         wrap(other_span, type + "::of(", ")");
-        need(other_span.path, include_optional);
+        need(other_span.path, include_optional | (membrane_text(match.value_type) ? include_membrane_text : 0U));
         return;
     }
     case Family::text_view:

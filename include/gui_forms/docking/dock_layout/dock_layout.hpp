@@ -239,7 +239,7 @@ public:
 private:
     [[nodiscard]] DockTransactionResult run(const DockTransaction& transaction,
                                             DockLayoutState& scratch) const;
-    [[nodiscard]] std::optional<DockPanelId> side_refusal(const DockLayoutState& after) const;
+    [[nodiscard]] stxlib::Optional<DockPanelId> side_refusal(const DockLayoutState& after) const;
     void commit(DockLayoutState&& replacement, DockEditOrigin origin, std::size_t edit_count,
                 bool restored, bool frames_only);
 

@@ -58,8 +58,30 @@ option(GUI_FORMS_HIGH_INTEGRITY
 option(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT
        "With GUI_FORMS_HIGH_INTEGRITY: keep the host's clipboard text services" OFF)
 option(GUI_FORMS_BUILD_C_ABI "Build the C ABI library (cmake/CAbi.cmake)" ON)
+# Bounded memory (STXC G1; ledger B3 F1): STXlib's allocator serves every
+# allocation from one block of GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES and
+# refuses once it is full (stxlib src/hosted/fixed_region/
+# minmallocpp_os_fixed.cpp). The value picks where the block lives: static
+# (the program image), main (main's frame, handed over with
+# stxlib::give_fixed_region before the first allocation) or reserved (one
+# host reservation at start-up, never another). OFF keeps the host's address
+# space. Nothing in GUI.Forms' code changes; its own structures stop through
+# fail_fast when the block is full, content allocations fail with their
+# named failure. static and main need STXlib's compact regions on 64-bit
+# hosts (not yet; see the fixed-region backend's comment), so 64-bit builds
+# use reserved today. Size the block from the post-start-up measurement
+# (library_memory.cpp, GUI_FORMS_ALLOCATION_SITES).
+set(GUI_FORMS_HIGH_INTEGRITY_MEMORY OFF CACHE STRING
+    "With GUI_FORMS_HIGH_INTEGRITY: one fixed memory block (OFF, static, main or reserved)")
+set_property(CACHE GUI_FORMS_HIGH_INTEGRITY_MEMORY PROPERTY STRINGS OFF static main reserved)
+set(GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES 268435456 CACHE STRING
+    "With GUI_FORMS_HIGH_INTEGRITY_MEMORY: the block's size in bytes")
 
 if(NOT GUI_FORMS_HIGH_INTEGRITY)
+    if(NOT GUI_FORMS_HIGH_INTEGRITY_MEMORY STREQUAL "OFF")
+        message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY_MEMORY is part of the high-integrity configuration; "
+                            "it needs GUI_FORMS_HIGH_INTEGRITY=ON")
+    endif()
     if(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT)
         message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT is an allowance of the "
                             "high-integrity configuration; it needs GUI_FORMS_HIGH_INTEGRITY=ON")
@@ -90,6 +112,7 @@ set(_gf_high_integrity_settings
     "GUI_FORMS_BUILD_GALLERY_MODEL|OFF|BOOL|the Gallery model calls entries this configuration removes"
     "GUI_FORMS_INSTALL_GALLERY_MODEL|OFF|BOOL|the Gallery model calls entries this configuration removes"
     "STXLIB_MATH_DISPATCH|OFF|BOOL|STXlib's math takes one code path, chosen at build time"
+    "STXLIB_CRC32C_DISPATCH|OFF|BOOL|STXlib's CRC-32C takes one code path, chosen at build time"
     "GUI_FORMS_LTO|ON|BOOL|link-time optimisation prunes across modules where the toolchain allows")
 if(NOT _gf_high_integrity_sanitized)
     list(APPEND _gf_high_integrity_settings
@@ -144,9 +167,22 @@ endif()
 
 # What cmake/Stx.cmake passes to the stx package build, and records in its
 # stamp.
-set(GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS -DSTXLIB_MATH_DISPATCH=OFF)
+set(GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS -DSTXLIB_MATH_DISPATCH=OFF -DSTXLIB_CRC32C_DISPATCH=OFF)
+if(NOT GUI_FORMS_HIGH_INTEGRITY_MEMORY MATCHES "^(OFF|static|main|reserved)$")
+    message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY_MEMORY must be OFF, static, main or reserved")
+endif()
+if(NOT GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES MATCHES "^[0-9]+$")
+    message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES must be a decimal byte count")
+endif()
 if(NOT _gf_high_integrity_sanitized)
     list(APPEND GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS -DSTXLIB_ALLOCATOR=stx_minmallocpp)
+    if(NOT GUI_FORMS_HIGH_INTEGRITY_MEMORY STREQUAL "OFF")
+        list(APPEND GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS
+             -DSTXLIB_MINMALLOCPP_FIXED_REGION=${GUI_FORMS_HIGH_INTEGRITY_MEMORY}
+             -DSTXLIB_MINMALLOCPP_FIXED_BYTES=${GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES})
+        message(STATUS "GUI.Forms high integrity: memory from one ${GUI_FORMS_HIGH_INTEGRITY_MEMORY} block of "
+                       "${GUI_FORMS_HIGH_INTEGRITY_MEMORY_BYTES} bytes")
+    endif()
 else()
     message(STATUS "GUI.Forms high integrity: sanitized tree, so STXlib keeps the host allocator "
                    "the sanitizers intercept")

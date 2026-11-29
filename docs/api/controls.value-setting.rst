@@ -1581,7 +1581,7 @@ Related types
 
       Removes the default factory mapping for one value kind.
 
-   .. cpp:function:: std::optional<std::string> factory_for(BindingValueKind kind) const
+   .. cpp:function:: stxlib::Optional<gui_forms::String> factory_for(BindingValueKind kind) const
 
       Returns the canonical default factory name for a value kind.
 
@@ -2088,7 +2088,7 @@ Related types
 
       Removes the default converter mapping for one value kind.
 
-   .. cpp:function:: std::optional<std::string> converter_for(BindingValueKind kind) const
+   .. cpp:function:: stxlib::Optional<gui_forms::String> converter_for(BindingValueKind kind) const
 
       Returns the canonical default converter name for a value kind.
 

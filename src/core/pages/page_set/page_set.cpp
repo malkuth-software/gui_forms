@@ -3,6 +3,7 @@
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
@@ -196,23 +197,23 @@ void PageSet::erase_history(const PageId& id) {
 
 // Called after the selected page was extracted from `vacated`; the history no
 // longer holds it, so its front is the most recent page still in the set.
-std::optional<PageId> PageSet::fallback_selection(std::size_t vacated) const {
+stxlib::Optional<PageId> PageSet::fallback_selection(std::size_t vacated) const {
     if (entries_.empty()) {
-        return std::nullopt;
+        return stxlib::Optional<PageId>::none();
     }
     if (options_.fallback == PageSelectionFallback::most_recent && !history_.empty()) {
-        const std::optional<PageId> recent = history_.front();
+        const stxlib::Optional<PageId> recent = stxlib::Optional<PageId>::of(history_.front());
         return recent;
     }
     if (vacated < entries_.size()) {
-        const std::optional<PageId> next = entries_[vacated].record.id;
+        const stxlib::Optional<PageId> next = stxlib::Optional<PageId>::of(entries_[vacated].record.id);
         return next;
     }
-    const std::optional<PageId> previous = entries_.back().record.id;
+    const stxlib::Optional<PageId> previous = stxlib::Optional<PageId>::of(entries_.back().record.id);
     return previous;
 }
 
-void PageSet::change_selection(const std::optional<PageId>& selected,
+void PageSet::change_selection(const stxlib::Optional<PageId>& selected,
                                PageSelectionCause cause) {
     if (!pending_.selection_changed) {
         pending_.selection_changed = true;
@@ -220,8 +221,8 @@ void PageSet::change_selection(const std::optional<PageId>& selected,
     }
     pending_.selection_cause = cause;
     selected_ = selected;
-    if (selected.has_value()) {
-        push_history(*selected);
+    if (selected.present()) {
+        push_history((*selected.value()));
     }
 }
 
@@ -245,8 +246,8 @@ PageEditStatus PageSet::insert(const PageRecord& record, PagePlacement placement
     const std::size_t position = placement_position(record, placement);
     StoredPage entry{record, nullptr};
     insert_entry(std::move(entry), position);
-    if (!selected_.has_value()) {
-        change_selection(record.id, PageSelectionCause::first_page);
+    if (selected_.absent()) {
+        change_selection(stxlib::Optional<PageId>::of(record.id), PageSelectionCause::first_page);
     }
     ++revision_;
     note_pages(true, true, false, false);
@@ -269,8 +270,8 @@ PageEditStatus PageSet::put(TakenPage& page, PagePlacement placement) {
     page.record = PageRecord{};
     page.content.reset();
     insert_entry(std::move(entry), position);
-    if (!selected_.has_value()) {
-        change_selection(id, PageSelectionCause::first_page);
+    if (selected_.absent()) {
+        change_selection(stxlib::Optional<PageId>::of(id), PageSelectionCause::first_page);
     }
     ++revision_;
     note_pages(true, true, false, false);
@@ -289,7 +290,7 @@ PageEditStatus PageSet::extract_page(const PageId& id, StoredPage& out) {
         return PageEditStatus::unknown_page;
     }
     const std::size_t position = (*found.value()).value;
-    const bool was_selected = selected_ == id;
+    const bool was_selected = selected_ == stxlib::Optional<PageId>::of(id);
     if (was_selected && !pending_.selection_changed) {
         // The origin the report names is copied before the page leaves, and
         // the selection is dropped with it (neither step throws): an
@@ -301,7 +302,7 @@ PageEditStatus PageSet::extract_page(const PageId& id, StoredPage& out) {
     out = extract_entry(position);
     if (was_selected) {
         selected_.reset();
-        const std::optional<PageId> fallback = fallback_selection(position);
+        const stxlib::Optional<PageId> fallback = fallback_selection(position);
         change_selection(fallback, PageSelectionCause::fallback);
     }
     ++revision_;
@@ -504,7 +505,7 @@ PageEditStatus PageSet::select(const PageId& id, PageSelectionCause cause) {
     if (found.absent()) {
         return PageEditStatus::unknown_page;
     }
-    if (selected_ == id) {
+    if (selected_ == stxlib::Optional<PageId>::of(id)) {
         return PageEditStatus::unchanged;
     }
     PageSelectingEvent selecting{};
@@ -520,7 +521,7 @@ PageEditStatus PageSet::select(const PageId& id, PageSelectionCause cause) {
         return PageEditStatus::selection_cancelled;
     }
     // `selecting` handlers cannot edit the set, so `id` is still present.
-    change_selection(id, cause);
+    change_selection(stxlib::Optional<PageId>::of(id), cause);
     ++revision_;
     publish_pending();
     return PageEditStatus::applied;

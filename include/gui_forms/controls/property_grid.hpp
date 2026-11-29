@@ -51,7 +51,7 @@ public:
                                 std::size_t index);
     bool move_collection_item(std::string_view property_name,
                               std::size_t from, std::size_t to);
-    [[nodiscard]] std::optional<PropertyGridEditError> last_error() const;
+    [[nodiscard]] stxlib::Optional<PropertyGridEditError> last_error() const;
 
     [[nodiscard]] Event<Control::Ptr>& selected_object_changed() noexcept {
         return selected_object_changed_;

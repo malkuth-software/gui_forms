@@ -27,6 +27,7 @@
 #include "gui_forms/controls/pie_chart_values.hpp"
 #include "gui_forms/controls/pie_chart_capabilities.hpp"
 #include "gui_forms/text/localizable/localizable_property.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <array>
 #include <cstddef>
@@ -54,33 +55,13 @@ struct GUI_FORMS_API PieSlice final {
     stxlib::Optional<Color> color{};
 };
 
-// A change of the selected slice, after it happened.
+// A change of the selected slice, after it happened: each ID, or none.
+// String's copy cannot throw (gui_forms/types/string/string.hpp), so the
+// record copies as plain data (Control::publish_change keeps a copy of the
+// payload for a selection changed during BeginInit/EndInit).
 struct GUI_FORMS_API PieSliceSelection final {
-    stxlib::Optional<std::string> previous_id{};
-    stxlib::Optional<std::string> current_id{};
-
-    PieSliceSelection() noexcept {}
-    // Spelt out because stxlib::Optional of a string is move-only (the
-    // string's copy may throw), while Control::publish_change keeps a copy
-    // of the payload for a selection changed during BeginInit/EndInit.
-    PieSliceSelection(const PieSliceSelection& other) {
-        if (other.previous_id.present()) previous_id.set(*other.previous_id.value());
-        if (other.current_id.present()) current_id.set(*other.current_id.value());
-    }
-    PieSliceSelection(PieSliceSelection&& other) noexcept
-        : previous_id(std::move(other.previous_id)), current_id(std::move(other.current_id)) {}
-    PieSliceSelection& operator=(const PieSliceSelection& other) {
-        if (this == &other) return *this;
-        PieSliceSelection copy(other);
-        previous_id = std::move(copy.previous_id);
-        current_id = std::move(copy.current_id);
-        return *this;
-    }
-    PieSliceSelection& operator=(PieSliceSelection&& other) noexcept {
-        previous_id = std::move(other.previous_id);
-        current_id = std::move(other.current_id);
-        return *this;
-    }
+    stxlib::Optional<String> previous_id{};
+    stxlib::Optional<String> current_id{};
 };
 
 // A slice activated by a double click, Enter or the semantic press.

@@ -1,0 +1,26 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace gui_forms {
+
+// Containers of optionals: the stage converts no container's element, so
+// what reads their elements stays standard with them.
+struct Fields final {
+    std::array<std::optional<std::string>, 2> texts{};
+    std::vector<std::optional<int>> numbers{};
+};
+
+// A reference into the array cannot be bridged.
+const std::optional<std::string>& text_at(const Fields& fields, std::size_t index) noexcept;
+
+// A copy of a vector element in a public header has no bridge.
+inline std::optional<int> number_at(const Fields& fields, std::size_t index) {
+    return fields.numbers.at(index);
+}
+
+} // namespace gui_forms

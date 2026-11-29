@@ -1,0 +1,15 @@
+#include <gui_forms/record.hpp>
+
+namespace gui_forms {
+
+int use_record(Record& record) {
+    record.note = Note{"first", {1}};
+    if (!record.note.has_value()) return 1;
+    const std::size_t count = record.note->marks.size();
+    record.handle = Handle{std::make_unique<int>(3)};
+    const int owned = *record.handle->owned;
+    record.excluded = Excluded{{4}};
+    return static_cast<int>(count) + owned + (record.excluded.has_value() ? 1 : 0);
+}
+
+} // namespace gui_forms

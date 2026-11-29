@@ -1,0 +1,22 @@
+#include <gui_forms/record.hpp>
+#include "gui_forms/types/string/string.hpp"
+#include <stxlib/optional.hpp>
+
+int main() {
+    gui_forms::Rename rename;
+    rename.label.set("renamed");
+    rename.row.set(2);
+    if (rename.label.absent()) return 1;
+    if ((*rename.label.value()).empty()) return 2;
+    const std::size_t length = (*rename.label.value()).size();
+    const bool same = rename.label == stxlib::Optional<gui_forms::String>::of("renamed");
+    const std::string copied = (*rename.label.value());
+    const std::string fallback = rename.label.value_or("none");
+    rename.label.reset();
+    if (rename.label.present()) return 3;
+    gui_forms::Catalog catalog;
+    catalog.set_title(stxlib::Optional<gui_forms::String>::of("title"));
+    catalog.set_title(stxlib::Optional<gui_forms::String>::none());
+    const stxlib::Optional<gui_forms::String> found = catalog.find(1);
+    return found.present() && length == 7U && same && copied == "renamed" && fallback == "none" ? 0 : 4;
+}

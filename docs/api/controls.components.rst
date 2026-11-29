@@ -247,9 +247,9 @@ Related types
 
       Default: ``{DockActivationTrack::panel}``.
 
-   .. cpp:member:: std::optional<DockPanelId> old_panel
+   .. cpp:member:: stxlib::Optional<DockPanelId> old_panel
 
-   .. cpp:member:: std::optional<DockPanelId> new_panel
+   .. cpp:member:: stxlib::Optional<DockPanelId> new_panel
 
    .. cpp:member:: DockActivationCause cause
 

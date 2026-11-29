@@ -242,6 +242,7 @@ files reaches it, and it exports no macro to you:
 
 ```cmake
 cmake_minimum_required(VERSION 3.28)
+set(CMAKE_CXX_EXTENSIONS OFF)   # ISO C++20, as the module is compiled
 find_package(GUIForms CONFIG REQUIRED COMPONENTS Application)
 add_executable(my_forms main.cpp)
 target_link_libraries(my_forms PRIVATE GUIForms::Module)
@@ -253,7 +254,14 @@ import gui_forms;
 ```
 
 It needs CMake 3.28 or later with Ninja or Visual Studio, and Clang 17+, GCC
-14+ or MSVC 17.4+. The `GF_` macros of the C ABI are not exported: include
+14+ or MSVC 17.4+. A target that imports the module compiles without GNU
+extensions (`CXX_EXTENSIONS OFF`): its interface unit is compiled as
+`-std=c++20`, and Clang will not import it into a `gnu++20` unit, CMake's
+default. The interface unit is compiled with your build's flags and none of
+GUI.Forms' hardening or warning options, as your importing files are; Clang
+refuses a module whose stack protector or control-flow protection differs
+from the importer's, so pass such flags project-wide (`CMAKE_CXX_FLAGS`),
+not on the importing target alone. The `GF_` macros of the C ABI are not exported: include
 `gui_forms/c/gf_abi.h` for them.
 
 ### Without modules: the shield

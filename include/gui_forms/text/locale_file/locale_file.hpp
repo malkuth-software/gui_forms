@@ -2,6 +2,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/xml/types/xml_types.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -102,7 +103,7 @@ struct GUI_FORMS_API LocaleLimits final {
 struct GUI_FORMS_API LocaleRecord final {
     std::string stable_id{};
     // Indexed by LocaleField.
-    std::array<std::optional<std::string>, locale_field_count> fields{};
+    std::array<stxlib::Optional<gui_forms::String>, locale_field_count> fields{};
 
     friend bool operator==(const LocaleRecord& left, const LocaleRecord& right) noexcept {
         return left.stable_id == right.stable_id && left.fields == right.fields;
@@ -110,10 +111,10 @@ struct GUI_FORMS_API LocaleRecord final {
 };
 
 // The field of `record` named by `field`. The reference borrows `record`.
-[[nodiscard]] GUI_FORMS_API const std::optional<std::string>& locale_record_field(const LocaleRecord& record,
+[[nodiscard]] GUI_FORMS_API const stxlib::Optional<gui_forms::String>& locale_record_field(const LocaleRecord& record,
                                                                     LocaleField field) noexcept;
-const std::optional<std::string>& locale_record_field(const LocaleRecord&& record, LocaleField field) = delete;
-[[nodiscard]] GUI_FORMS_API std::optional<std::string>& locale_record_field(LocaleRecord& record, LocaleField field) noexcept;
+const stxlib::Optional<gui_forms::String>& locale_record_field(const LocaleRecord&& record, LocaleField field) = delete;
+[[nodiscard]] GUI_FORMS_API stxlib::Optional<gui_forms::String>& locale_record_field(LocaleRecord& record, LocaleField field) noexcept;
 // Whether no field is present.
 [[nodiscard]] GUI_FORMS_API bool locale_record_empty(const LocaleRecord& record) noexcept;
 

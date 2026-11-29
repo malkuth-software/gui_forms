@@ -1,0 +1,13 @@
+#include <gui_forms/fields.hpp>
+
+namespace gui_forms {
+
+const std::optional<std::string>& text_at(const Fields& fields, std::size_t index) noexcept {
+    return fields.texts[index % 2U];
+}
+
+bool any_present(const Fields& fields) {
+    return text_at(fields, 0U).has_value() || number_at(fields, 0U).has_value();
+}
+
+} // namespace gui_forms

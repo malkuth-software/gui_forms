@@ -69,7 +69,7 @@ public:
     [[nodiscard]] std::size_t pinned_count() const noexcept { return pinned_count_; }
     // Increases by one for every applied edit, including selections.
     [[nodiscard]] std::uint64_t revision() const noexcept { return revision_; }
-    [[nodiscard]] const std::optional<PageId>& selected_page() const noexcept {
+    [[nodiscard]] const stxlib::Optional<PageId>& selected_page() const noexcept {
         return selected_;
     }
     // Most recent first. The span is valid until the next edit.
@@ -169,7 +169,7 @@ private:
     struct PendingChange final {
         PageSetChange pages{};
         bool selection_changed{};
-        std::optional<PageId> selection_origin{};
+        stxlib::Optional<PageId> selection_origin{};
         PageSelectionCause selection_cause{PageSelectionCause::programmatic};
     };
 
@@ -188,11 +188,11 @@ private:
     [[nodiscard]] PageEditStatus extract_page(const PageId& id, StoredPage& out);
     // Moves the entry at `from` to `to`, shifting the ones between by one.
     void relocate(std::size_t from, std::size_t to);
-    void change_selection(const std::optional<PageId>& selected,
+    void change_selection(const stxlib::Optional<PageId>& selected,
                           PageSelectionCause cause);
     void push_history(const PageId& id);
     void erase_history(const PageId& id);
-    [[nodiscard]] std::optional<PageId> fallback_selection(std::size_t vacated) const;
+    [[nodiscard]] stxlib::Optional<PageId> fallback_selection(std::size_t vacated) const;
     void note_pages(bool membership, bool order, bool records, bool content);
     void begin_batch() noexcept;
     void end_batch();
@@ -203,7 +203,7 @@ private:
     // Live pages in order: the pinned group, then the ordinary pages.
     std::vector<StoredPage> entries_{};
     std::size_t pinned_count_{};
-    std::optional<PageId> selected_{};
+    stxlib::Optional<PageId> selected_{};
     // Most recent first.
     std::vector<PageId> history_{};
     std::uint64_t revision_{};

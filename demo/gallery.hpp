@@ -39,6 +39,20 @@ inline constexpr std::string_view gallery_program_name = "GUI.Forms Gallery";
 // compiles the Gallery theme into its own resources.
 [[nodiscard]] std::unique_ptr<Window> make_gallery();
 
+// Hands the Gallery the run's handle to its window when the program runs
+// it as an application (Application::run): call it from the window's
+// ApplicationWindowOptions::ready with the window make_gallery made, the
+// handle, and the ApplicationWindow::stable_id the run gave the window
+// ("main" for Application::run(window, options)). Pages that open windows
+// of their own attach to it: docking-panels' workspace attaches its
+// floating windows (DockWorkspace::attach_windows), so Float opens a
+// floating window. A single-window run (run_macos and the other
+// single-window hosts) has no handle and never calls it; those pages then
+// keep their window-less behaviour. Returns false, changing nothing, when
+// `window` is not a Gallery, the handle is inactive, the id is empty, or a
+// window was attached already. UI thread.
+bool attach_gallery_window(Window& window, const ApplicationWindowHandle& handle, std::string_view stable_id);
+
 // Selects a page by its stable id (see demo/gallery_pages.hpp), exactly as the
 // navigation row "gallery.page.<id>" does. Returns false for an unknown id.
 bool select_gallery_page(Window& window, std::string_view page_id);

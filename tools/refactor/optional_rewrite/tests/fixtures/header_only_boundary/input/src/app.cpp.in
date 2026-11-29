@@ -1,0 +1,9 @@
+#include <gui_forms/target.hpp>
+
+#include <optional>
+#include <string>
+
+int run_target(gui_forms::Target& target) {
+    target.on_value(std::optional<std::string>("x"));
+    return 0;
+}

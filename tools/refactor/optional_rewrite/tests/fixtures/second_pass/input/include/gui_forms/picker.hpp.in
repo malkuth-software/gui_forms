@@ -1,0 +1,55 @@
+#pragma once
+
+#include <stxlib/optional.hpp>
+#include <optional>
+#include <string>
+#include <utility>
+#include "gui_forms/types/string/string.hpp"
+
+namespace gui_forms {
+
+// Stand-ins for GUI.Forms' PropertyView and Event.
+template <typename Value, typename Capability>
+struct PropertyView final {
+    Value cached{};
+};
+
+template <typename Argument>
+class Event final {
+public:
+    void emit(Argument argument) const { (void)argument; }
+};
+
+// A capability over a standard optional of text, as property_codemod
+// writes it; no unit instantiates it, so only the hooks' own shape keeps
+// them standard.
+template <typename Declaring>
+struct PickerSelectedIdCapability {
+    PropertyView<std::optional<std::string>, PickerSelectedIdCapability<Declaring>> selected_id;
+
+    static void assign(PickerSelectedIdCapability& capability, std::optional<std::string> incoming) {
+        Declaring& control = static_cast<Declaring&>(capability);
+        control.write_view(capability.selected_id, std::move(incoming));
+    }
+
+    static std::optional<std::string> read(const PickerSelectedIdCapability& capability) {
+        const Declaring& control = static_cast<const Declaring&>(capability);
+        std::optional<std::string> current = control.read_view(capability.selected_id);
+        return current;
+    }
+};
+
+// An already swept control: the view's hooks keep the standard optional
+// text and the control holds the membrane's.
+class Picker final : public PickerSelectedIdCapability<Picker> {
+public:
+    void write_view(const decltype(selected_id)& cell, std::optional<std::string> incoming);
+    [[nodiscard]] std::optional<std::string> read_view(const decltype(selected_id)& cell) const;
+    [[nodiscard]] const stxlib::Optional<gui_forms::String>& selection() const noexcept { return selection_; }
+
+private:
+    stxlib::Optional<gui_forms::String> selection_;
+    Event<const std::optional<std::string>&> changed_;
+};
+
+} // namespace gui_forms

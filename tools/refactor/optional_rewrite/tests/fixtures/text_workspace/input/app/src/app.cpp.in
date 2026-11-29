@@ -1,0 +1,6 @@
+#include <gui_forms/pick.hpp>
+
+int main() {
+    const std::optional<std::string> name = gui_forms::pick_name(true);
+    return name.has_value() ? 0 : 1;
+}

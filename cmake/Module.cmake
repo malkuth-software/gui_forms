@@ -8,6 +8,32 @@
 # and a compiler CMake can scan: Clang 17+ (with clang-scan-deps beside it),
 # GCC 14+ or MSVC 17.4+. A consumer's build compiles the installed interface
 # unit with its own compiler and flags; the BMI itself is never installed.
+# CMake's install export hands that compile the module target's own
+# options (IMPORTED_CXX_MODULES_COMPILE_OPTIONS), so GUI.Forms' build
+# policy is $<BUILD_INTERFACE:> only (CMakeLists.txt, cmake/Hardening.cmake;
+# gui_forms_tests' gui_forms_module_export_options):
+# - the warning level and every -Werror, which made CMake's own flags fatal
+#   in the consumer's BMI compile;
+# - the hardening (-fstack-protector-strong, _FORTIFY_SOURCE,
+#   -fcf-protection, -mbranch-protection, Control Flow Guard) and
+#   -ffp-contract=off. Clang records the stack protector and control-flow
+#   protection in the BMI and refuses an importing unit compiled otherwise
+#   ("stack protector mode differs in precompiled file"); exported, they
+#   reached the BMI and not the importer's own units.
+# The consumer's BMI and its importing units are thus compiled with the
+# same flags, the consumer's: a project that hardens its code passes those
+# flags project-wide (CMAKE_CXX_FLAGS, which the BMI compile reads too),
+# not on its importing targets alone. The exported compile definitions
+# (GUI_FORMS_CHECKED_BORROWS and the like) stay: they decide what the
+# interface unit declares. The shipped archives keep GUI.Forms' hardening.
+#
+# An importing target compiles as ISO C++20 without GNU extensions
+# (CXX_EXTENSIONS OFF, or CMAKE_CXX_EXTENSIONS OFF before its targets), as
+# GUI.Forms itself does: the interface unit's BMI is compiled as -std=c++20,
+# and Clang refuses to import a BMI built with a different GNU-extensions
+# setting ("GNU extensions was disabled in precompiled file ... but is
+# currently enabled"), so a target left at CMake's default (gnu++20) fails
+# at `import gui_forms;`.
 #
 # Included from CMakeLists.txt after the GUIFormsTargets export.
 option(GUI_FORMS_BUILD_MODULE "Build and install the gui_forms C++20 module (import gui_forms;)" OFF)

@@ -5,6 +5,7 @@
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/xml/xml_reader/xml_reader.hpp"
 #include "gui_forms/xml/xml_writer/xml_writer.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -182,7 +183,7 @@ void accept_field(LocaleWalk& walk, LocaleRecord& record, LocaleField field, std
         reject(walk, field, (*refusal.value()), show_value ? std::string_view(value) : std::string_view{});
         return;
     }
-    locale_record_field(record, field) = std::move(value);
+    locale_record_field(record, field).set(std::move(value));
 }
 
 // Attributes a `<control>` may carry that are not fields: its segment and
@@ -391,17 +392,17 @@ XmlLimits locale_xml_limits() noexcept {
     return limits;
 }
 
-const std::optional<std::string>& locale_record_field(const LocaleRecord& record, LocaleField field) noexcept {
+const stxlib::Optional<gui_forms::String>& locale_record_field(const LocaleRecord& record, LocaleField field) noexcept {
     return record.fields[field_index(field) % locale_field_count];
 }
 
-std::optional<std::string>& locale_record_field(LocaleRecord& record, LocaleField field) noexcept {
+stxlib::Optional<gui_forms::String>& locale_record_field(LocaleRecord& record, LocaleField field) noexcept {
     return record.fields[field_index(field) % locale_field_count];
 }
 
 bool locale_record_empty(const LocaleRecord& record) noexcept {
-    for (const std::optional<std::string>& value : record.fields) {
-        if (value.has_value()) return false;
+    for (const stxlib::Optional<gui_forms::String>& value : record.fields) {
+        if (value.present()) return false;
     }
     return true;
 }
@@ -474,12 +475,12 @@ void LocaleLayer::set(std::string_view stable_id, LocaleField field, std::string
     }
     const std::size_t position = lower_bound(stable_id);
     if (position < records_.size() && records_[position].stable_id == stable_id) {
-        locale_record_field(records_[position], field) = std::move(value);
+        locale_record_field(records_[position], field).set(std::move(value));
         return;
     }
     LocaleRecord record{};
     record.stable_id = std::string(stable_id);
-    locale_record_field(record, field) = std::move(value);
+    locale_record_field(record, field).set(std::move(value));
     records_.insert(records_.begin() + static_cast<std::ptrdiff_t>(position), std::move(record));
 }
 
@@ -487,8 +488,8 @@ bool LocaleLayer::reset(std::string_view stable_id, LocaleField field) {
     const std::size_t position = lower_bound(stable_id);
     if (position >= records_.size() || records_[position].stable_id != stable_id) return false;
     LocaleRecord& record = records_[position];
-    std::optional<std::string>& value = locale_record_field(record, field);
-    if (!value.has_value()) return false;
+    stxlib::Optional<gui_forms::String>& value = locale_record_field(record, field);
+    if (value.absent()) return false;
     value.reset();
     if (locale_record_empty(record)) records_.erase(records_.begin() + static_cast<std::ptrdiff_t>(position));
     return true;
@@ -547,7 +548,7 @@ void LocaleLayer::merge_over(const LocaleLayer& over) {
         }
         LocaleRecord combined = std::move(records_[mine]);
         for (std::size_t index = 0U; index < locale_field_count; ++index) {
-            if (incoming.fields[index].has_value()) combined.fields[index] = incoming.fields[index];
+            if (incoming.fields[index].present()) combined.fields[index] = incoming.fields[index];
         }
         merged.push_back(std::move(combined));
         ++mine;
@@ -739,21 +740,21 @@ XmlWriteResult write_locale(const LocaleLayer& records, const LocaleFileInfo& in
         target_path.insert(target_path.end(), open_indices.begin(), open_indices.end());
         XmlElement& target = element_at(root, target_path);
         for (const LocaleField field : attribute_fields) {
-            const std::optional<std::string>& value = locale_record_field(*record, field);
-            if (value.has_value()) {
-                target.attributes.push_back(XmlAttribute{std::string(locale_field_name(field)), *value});
+            const stxlib::Optional<gui_forms::String>& value = locale_record_field(*record, field);
+            if (value.present()) {
+                target.attributes.push_back(XmlAttribute{std::string(locale_field_name(field)), (*value.value())});
             }
         }
-        const std::optional<std::string>& body = locale_record_field(*record, LocaleField::help);
-        const std::optional<std::string>& keywords = locale_record_field(*record, LocaleField::keywords);
-        const bool has_body = body.has_value() && !(*body).empty();
-        if (has_body || keywords.has_value()) {
+        const stxlib::Optional<gui_forms::String>& body = locale_record_field(*record, LocaleField::help);
+        const stxlib::Optional<gui_forms::String>& keywords = locale_record_field(*record, LocaleField::keywords);
+        const bool has_body = body.present() && !((*body.value())).empty();
+        if (has_body || keywords.present()) {
             // The record's element is new, so the help element is its first
             // child and every nested control follows it.
             XmlElement help{};
             help.name = "help";
-            if (keywords.has_value()) help.attributes.push_back(XmlAttribute{"keywords", *keywords});
-            if (has_body) help.text = *body;
+            if (keywords.present()) help.attributes.push_back(XmlAttribute{"keywords", (*keywords.value())});
+            if (has_body) help.text = (*body.value());
             target.children.push_back(std::move(help));
         }
     }
@@ -860,17 +861,17 @@ LocaleResolvedField LocaleCatalog::resolve(std::string_view stable_id, LocaleFie
     LocaleResolvedField resolved{};
     if (!built_in_only_) {
         if (const LocaleRecord* record = user_.find(stable_id)) {
-            const std::optional<std::string>& value = locale_record_field(*record, field);
-            if (value.has_value()) {
-                resolved.text = *value;
+            const stxlib::Optional<gui_forms::String>& value = locale_record_field(*record, field);
+            if (value.present()) {
+                resolved.text = (*value.value());
                 resolved.origin.set(LocaleLayerKind::user);
                 return resolved;
             }
         }
         if (const LocaleRecord* record = translation_.find(stable_id)) {
-            const std::optional<std::string>& value = locale_record_field(*record, field);
-            if (value.has_value()) {
-                resolved.text = *value;
+            const stxlib::Optional<gui_forms::String>& value = locale_record_field(*record, field);
+            if (value.present()) {
+                resolved.text = (*value.value());
                 resolved.origin.set(LocaleLayerKind::translation);
                 return resolved;
             }
@@ -878,18 +879,18 @@ LocaleResolvedField LocaleCatalog::resolve(std::string_view stable_id, LocaleFie
     }
     const bool translated = !built_in_only_ && !translation_info_.language.empty();
     if (const LocaleRecord* record = program_.find(stable_id)) {
-        const std::optional<std::string>& value = locale_record_field(*record, field);
-        if (value.has_value()) {
-            resolved.text = *value;
+        const stxlib::Optional<gui_forms::String>& value = locale_record_field(*record, field);
+        if (value.present()) {
+            resolved.text = (*value.value());
             resolved.origin.set(LocaleLayerKind::program);
             resolved.fallback = translated;
             return resolved;
         }
     }
     if (const LocaleRecord* record = built_in_.find(stable_id)) {
-        const std::optional<std::string>& value = locale_record_field(*record, field);
-        if (value.has_value()) {
-            resolved.text = *value;
+        const stxlib::Optional<gui_forms::String>& value = locale_record_field(*record, field);
+        if (value.present()) {
+            resolved.text = (*value.value());
             resolved.origin.set(LocaleLayerKind::built_in);
             resolved.fallback = translated;
         }

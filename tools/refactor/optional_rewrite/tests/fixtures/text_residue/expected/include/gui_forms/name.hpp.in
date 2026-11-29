@@ -1,0 +1,14 @@
+#pragma once
+
+#include <stxlib/optional.hpp>
+#include <optional>
+#include <string>
+#include "gui_forms/types/string/string.hpp"
+
+namespace gui_forms {
+
+struct Named final {
+    stxlib::Optional<gui_forms::String> name;
+};
+
+} // namespace gui_forms

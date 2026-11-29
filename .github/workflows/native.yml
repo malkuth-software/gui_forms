@@ -177,7 +177,7 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_docs_numbers.py
           python3 -B -m unittest discover -s tools -p test_capture_previews.py
           python3 -B tools/readme_numbers.py --check
-          python3 -B ../template_harness/harness/check_house_style.py include src lab demo examples tools stx_fontpack
+          python3 -B ../template_harness/harness/check_house_style.py include src lab demo examples tools
           python3 -B -m unittest discover -s tools -p test_ci_build.py
           python3 -B -m unittest discover -s tools -p test_ci_docs_only.py
           python3 -B -m unittest discover -s tools -p test_ninja_phases.py
@@ -190,11 +190,14 @@ jobs:
           # The state-agreement candidates (hunt 2026-11-23): report-only, never fails.
           python3 -B -m unittest discover -s tools -p test_check_state_agreement.py
           python3 -B tools/check_state_agreement.py src | tail -n 1
-          python3 -B tools/check_lifetime_rules.py include src lab demo examples tools stx_fontpack
+          python3 -B tools/check_lifetime_rules.py include src lab demo examples tools
           # D15 (decision 6a): the standard-library rules, STXlib's check_std_rules
           # copied at 60dea8f; tools/std_rules_allowance.txt only shrinks.
           python3 -B -m unittest discover -s tools -p test_check_std_rules.py
           python3 -I tools/check_std_rules.py --config tools/std_rules.toml
+          # STXC F4: the globals gate, STXlib's tools/check_globals.py copied;
+          # tools/globals_allowance.txt only shrinks.
+          python3 -I tools/check_globals.py --root . --allowance tools/globals_allowance.txt src include
           # The std:: census of the C++ surface (manifests/std_surface_census.json)
           # is a change report: std types in public signatures are fine (owner,
           # 2026-11-17, restated 2026-11-24; D15 V2 to V6 dropped), so it reports

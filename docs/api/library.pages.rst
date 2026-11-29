@@ -67,9 +67,9 @@ Related types
 
    ``#include <gui_forms/pages/types/page_set_types.hpp>`` (:src:`source <include/gui_forms/pages/types/page_set_types.hpp>`)
 
-   A page's stable identity: the application's string, unique within one set (docking uses the panel's identity). It is never a position; positions are :cpp:class:`PagePosition <gui_forms::PagePosition>` values in the current order and change on every reorder.
+   A page's stable identity: the application's string, unique within one set (docking uses the panel's identity). It is never a position; positions are :cpp:class:`PagePosition <gui_forms::PagePosition>` values in the current order and change on every reorder. The text is the membrane's String (UTF-8; a copy cannot throw), so stxlib::Optional<PageId> copies as plain data.
 
-   .. cpp:member:: std::string value
+   .. cpp:member:: String value
 
 .. cpp:namespace:: gui_forms
 
@@ -136,7 +136,7 @@ Related types
 
    Raised before a requested selection changes. Setting ``cancel`` keeps the current selection; later handlers still run and see the flag.
 
-   .. cpp:member:: std::optional<PageId> old_page
+   .. cpp:member:: stxlib::Optional<PageId> old_page
 
    .. cpp:member:: PageId new_page
 
@@ -154,9 +154,9 @@ Related types
 
    Raised after the selected page changed. Inside a batch, ``old_page`` is the selection when the batch began and ``cause`` the cause of its last change.
 
-   .. cpp:member:: std::optional<PageId> old_page
+   .. cpp:member:: stxlib::Optional<PageId> old_page
 
-   .. cpp:member:: std::optional<PageId> new_page
+   .. cpp:member:: stxlib::Optional<PageId> new_page
 
    .. cpp:member:: PageSelectionCause cause
 

@@ -10,6 +10,7 @@
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/allocation/allocation_sites/allocation_sites.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -213,6 +214,9 @@ void attach_application_window(SurfaceRoot& model, const std::shared_ptr<Applica
     // The first window of the run is ready: a splashscreen shown before
     // Application::create hands over to it (its later windows find none).
     hand_over_splashscreen();
+    // Start-up ends with the first window: allocations after it are the
+    // post-start-up measurement's (allocation_sites.hpp; idempotent).
+    initialization_finished();
     // The automation joins the window (session_directory.hpp), when a run
     // installed its hook; nothing otherwise.
     if (state) {

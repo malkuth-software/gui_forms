@@ -14,6 +14,7 @@
 #include "stxlib/math.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -645,9 +646,9 @@ private:
     void on_customer_double_click(const DataGridViewCellEvent& event) { choose_customer(event.row_id); }
 
     void on_customer_choose() {
-        const std::optional<DataGridViewRowId> row = (*customer_grid_).current_row_id();
-        if (!row.has_value()) return;
-        choose_customer(*row);
+        const stxlib::Optional<DataGridViewRowId> row = (*customer_grid_).current_row_id();
+        if (row.absent()) return;
+        choose_customer((*row.value()));
     }
 
     void choose_customer(const DataGridViewRowId& row) {

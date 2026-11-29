@@ -89,10 +89,10 @@ std::span<const DockNavigatorEntry> DockNavigator::entries(DockNavigatorList lis
     return view;
 }
 
-std::optional<DockPanelId> DockNavigator::current_panel() const {
-    if (current_.absent()) return std::nullopt;
+stxlib::Optional<DockPanelId> DockNavigator::current_panel() const {
+    if (current_.absent()) return stxlib::Optional<DockPanelId>::none();
     const DockPanelId panel = list_entries(list_)[(*current_.value())].panel;
-    return panel;
+    return stxlib::Optional<DockPanelId>::of(panel);
 }
 
 bool DockNavigator::select(DockNavigatorList list, std::size_t index) {
@@ -124,9 +124,9 @@ bool DockNavigator::switch_list() {
 }
 
 bool DockNavigator::choose() {
-    const std::optional<DockPanelId> panel = current_panel();
-    if (!panel) return false;
-    const DockNavigatorChoice choice{*panel, list_};
+    const stxlib::Optional<DockPanelId> panel = current_panel();
+    if (panel.absent()) return false;
+    const DockNavigatorChoice choice{(*panel.value()), list_};
     const Control::Ptr keep = shared_from_this();
     chosen_.emit(choice);
     return true;
@@ -366,8 +366,8 @@ SemanticDescriptor DockNavigator::semantic_descriptor() const {
     descriptor.role = SemanticRole::group;
     descriptor.name = accessible_name.read().empty() ? "Active windows" : accessible_name.read();
     descriptor.description = accessible_description.read();
-    const std::optional<DockPanelId> panel = current_panel();
-    if (panel) {
+    const stxlib::Optional<DockPanelId> panel = current_panel();
+    if (panel.present()) {
         const std::vector<DockNavigatorEntry>& held = list_entries(list_);
         descriptor.value = held[(*current_.value())].title;
     }

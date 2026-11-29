@@ -239,10 +239,6 @@ gui_forms::VirtualRowsView
 
       Sets :cpp:func:`measured_row_budget <gui_forms::VirtualRowsView::measured_row_budget>`; see the property's description above.
 
-   .. cpp:function:: void set_measured_row_budget(std::optional<std::size_t> rows)
-
-      Sets :cpp:func:`measured_row_budget <gui_forms::VirtualRowsView::measured_row_budget>`; see the property's description above.
-
    .. cpp:function:: double estimated_row_height() const noexcept
 
       The height rows take until measured. Changing it forgets every measured
@@ -313,10 +309,6 @@ gui_forms::VirtualRowsView
    .. cpp:function:: void set_selected_row(stxlib::Optional<VirtualRowIndex> row)
 
       Makes a row current and selects it alone (none: clears the selection), setting the anchor, and raises selection_changed when that changes anything; does not scroll. Throws std::out_of_range for a row past the end.
-
-   .. cpp:function:: void set_selected_row(std::optional<VirtualRowIndex> row)
-
-      The standard form, kept for one stage (D15 Q3).
 
    .. cpp:function:: std::span<const VirtualRowRange> selected_ranges() const& noexcept
 
@@ -461,10 +453,6 @@ gui_forms::VirtualRowsView
    .. cpp:function:: void set_sort(stxlib::Optional<std::size_t> column, VirtualRowsSort direction)
 
       The sort indicator: ``column`` sorted in ``direction`` (none, or column none, clears it). Throws std::out_of_range for a column past the end.
-
-   .. cpp:function:: void set_sort(std::optional<std::size_t> column, VirtualRowsSort direction)
-
-      The standard form, kept for one stage (D15 Q3).
 
 
    .. rubric:: Extension points

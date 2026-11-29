@@ -1,0 +1,8 @@
+#pragma once
+
+#include <optional>
+#include <string>
+
+[[nodiscard]] inline std::optional<std::string> legacy_name() {
+    return std::string("legacy");
+}

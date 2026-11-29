@@ -122,7 +122,7 @@ gui_forms::PageStrip
       **hidden_count** : ``std::size_t``, read-only
          How many pages have no tab laid out.
 
-      **focused_page** : ``std::optional<PageId>``, read-only
+      **focused_page** : ``stxlib::Optional<PageId>``, read-only
          The page the keyboard is on while the strip has focus, or none.
 
       **widths_frozen** : ``bool``, read-only
@@ -135,7 +135,7 @@ gui_forms::PageStrip
          The list's rows while it is open, one per page in order; the rows of
          pages without a tab are italic.
 
-      **dragged_page** : ``std::optional<PageId>``, read-only
+      **dragged_page** : ``stxlib::Optional<PageId>``, read-only
          The page whose tab is being slid in a live reorder, or none.
 
       **insertion_mark** : ``stxlib::Optional<PagePosition>``, read-only
@@ -454,7 +454,7 @@ gui_forms::PageStrip
 
       How many pages have no tab laid out.
 
-   .. cpp:function:: std::optional<PageId> focused_page() const
+   .. cpp:function:: stxlib::Optional<PageId> focused_page() const
 
       The page the keyboard is on while the strip has focus, or none.
 
@@ -471,7 +471,7 @@ gui_forms::PageStrip
       The list's rows while it is open, one per page in order; the rows of
       pages without a tab are italic.
 
-   .. cpp:function:: std::optional<PageId> dragged_page() const
+   .. cpp:function:: stxlib::Optional<PageId> dragged_page() const
 
       The page whose tab is being slid in a live reorder, or none.
 
@@ -567,7 +567,7 @@ gui_forms::PageStrip
       Scrolls the row one tab towards the end; false when the last tab already
       ends the row.
 
-   .. cpp:function:: std::optional<PageId> page_at(Point window_point) const
+   .. cpp:function:: stxlib::Optional<PageId> page_at(Point window_point) const
 
       The page whose tab is under a point in window coordinates, or none.
 

@@ -11,6 +11,7 @@
 #include "gui_forms/text/localizable/localizable_property.hpp"
 #include "gui_forms/theme/owner_draw/owner_draw.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <array>
 #include <chrono>
@@ -161,12 +162,13 @@ struct GUI_FORMS_API ListViewInsertionMark final {
 // In after_label_edit `label` is the edited text, or none when the edit was
 // cancelled; a handler sets `cancel` to refuse the text, and the item keeps
 // the text it had. A handler's change to `label` is ignored. `index` is the
-// item's position when its edit began.
+// item's position when its edit began. `label` holds the membrane's String,
+// whose copy cannot throw, so the record copies as plain data.
 struct GUI_FORMS_API ListViewLabelEdit final {
     std::string list_id{};
     std::size_t index{};
     std::string item_id{};
-    std::optional<std::string> label{};
+    stxlib::Optional<String> label{};
     bool cancel{};
 };
 
@@ -293,15 +295,7 @@ public:
     [[nodiscard]] stxlib::Optional<std::size_t> focused_index() const noexcept { return focused_index_; }
     // Throws std::out_of_range for an index past the end.
     void set_focused_index(stxlib::Optional<std::size_t> index);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<std::size_t>")]]
-    void set_focused_index(std::optional<std::size_t> index) {
-        stxlib::Optional<std::size_t> owned{};
-        if (index.has_value()) owned.set(*index);
-        set_focused_index(owned);
-    }
-    // A plain value is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<std::size_t>::of(value).
+    // A plain value is refused: pass stxlib::Optional<std::size_t>::of(value).
     void set_focused_index(std::size_t index) = delete;
 
     // The first item laid out in the visible area.
@@ -317,15 +311,7 @@ public:
     [[nodiscard]] stxlib::Optional<std::size_t> sort_column() const noexcept { return sort_column_; }
     [[nodiscard]] ListViewSortOrder sort_order() const noexcept { return sort_order_; }
     void set_sort_indicator(stxlib::Optional<std::size_t> column, ListViewSortOrder order);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<std::size_t>")]]
-    void set_sort_indicator(std::optional<std::size_t> column, ListViewSortOrder order) {
-        stxlib::Optional<std::size_t> owned{};
-        if (column.has_value()) owned.set(*column);
-        set_sort_indicator(owned, order);
-    }
-    // A plain value is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<std::size_t>::of(value).
+    // A plain value is refused: pass stxlib::Optional<std::size_t>::of(value).
     void set_sort_indicator(std::size_t column, ListViewSortOrder order) = delete;
     // A helper the application may call from column_click: stable-sorts an
     // ordinary view's items by one column's text (ASCII case folded, then
@@ -721,7 +707,7 @@ private:
     [[nodiscard]] Rect label_editor_bounds(const Layout& placed) const;
     void place_label_editor(const Layout& placed);
     void create_label_editor();
-    [[nodiscard]] ListViewLabelEdit label_edit_event(std::optional<std::string> label) const;
+    [[nodiscard]] ListViewLabelEdit label_edit_event(stxlib::Optional<gui_forms::String> label) const;
     // Hides the editor and leaves edit, returning focus to the view when the
     // editor held it. Raises no label event.
     void close_label_editor();

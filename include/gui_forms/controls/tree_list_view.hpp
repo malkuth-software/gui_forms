@@ -8,6 +8,7 @@
 #include "gui_forms/text/localizable/localizable_property.hpp"
 #include "gui_forms/controls/tree_list_view_capabilities.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <array>
 #include <chrono>
@@ -69,10 +70,12 @@ struct GUI_FORMS_API TreeListNode final {
     CheckState check_state{CheckState::unchecked};
 };
 
-// A change of the selected node, after it happened.
+// A change of the selected node, after it happened: each ID, or none. The
+// IDs are the membrane's String, whose copy cannot throw, so the record
+// copies as plain data.
 struct GUI_FORMS_API TreeListSelectionChange final {
-    std::optional<std::string> previous_id{};
-    std::optional<std::string> current_id{};
+    stxlib::Optional<String> previous_id{};
+    stxlib::Optional<String> current_id{};
 };
 
 // A node expanded or collapsed, by the user or the program.
@@ -355,19 +358,11 @@ public:
     // header shows the order with a sort glyph. Raises sort_changed when the
     // sort changes. Throws std::out_of_range for a column past the end.
     void set_sort(stxlib::Optional<std::size_t> column, TreeListSortOrder order);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<std::size_t>")]]
-    void set_sort(std::optional<std::size_t> column, TreeListSortOrder order) {
-        stxlib::Optional<std::size_t> owned{};
-        if (column.has_value()) owned.set(*column);
-        set_sort(owned, order);
-    }
-    // A plain value is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<std::size_t>::of(value).
+    // A plain value is refused: pass stxlib::Optional<std::size_t>::of(value).
     void set_sort(std::size_t column, TreeListSortOrder order) = delete;
 
     // The node under a point in window coordinates, if any.
-    [[nodiscard]] std::optional<std::string> node_id_at(Point window_point) const;
+    [[nodiscard]] stxlib::Optional<gui_forms::String> node_id_at(Point window_point) const;
 
     [[nodiscard]] Event<const TreeListSelectionChange&>& selection_changed() noexcept {
         return selection_changed_;
@@ -589,8 +584,9 @@ private:
     // moved.
     [[nodiscard]] bool lift_hidden_selection();
     // The selected node's ID as an owned string, or none.
-    [[nodiscard]] std::optional<std::string> selected_copy() const;
-    void publish_selection(std::optional<std::string> previous);
+    [[nodiscard]] stxlib::Optional<gui_forms::String> selected_copy() const;
+    void publish_selection(stxlib::Optional<gui_forms::String> previous);
+    [[nodiscard]] static stxlib::Optional<String> record_id(const stxlib::Optional<gui_forms::String>& id);
 
     // The layout at the current key, kept (S5): made again only when the
     // key (Control::LayoutKey, and the model revision where one is read)

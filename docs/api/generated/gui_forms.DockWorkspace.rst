@@ -88,10 +88,10 @@ gui_forms::DockWorkspace
       **created_panel_count** : ``std::size_t``, read-only
          The number of factory runs that produced content.
 
-      **active_panel** : ``std::optional<DockPanelId>``, default none, read-only
+      **active_panel** : ``stxlib::Optional<DockPanelId>``, default none, read-only
          The active panel.
 
-      **active_document** : ``std::optional<DockPanelId>``, default none, read-only
+      **active_document** : ``stxlib::Optional<DockPanelId>``, default none, read-only
          The active document. Activating a tool panel leaves it unchanged.
 
       **tool_history** : ``std::span<const DockPanelId>``, read-only
@@ -433,10 +433,6 @@ gui_forms::DockWorkspace
 
       The colour the sites paint their document area with in place of the theme's well (DockPanel Suite's DockBackColor); none: the theme's.
 
-   .. cpp:function:: void set_area_background(std::optional<Color> colour)
-
-      The standard form, kept for one stage (D15 Q3).
-
    .. cpp:function:: std::vector<DockPanelId> closable_documents() const
 
       The placed documents that may close, the main site's in tree and tab
@@ -474,11 +470,11 @@ gui_forms::DockWorkspace
 
       The number of factory runs that produced content.
 
-   .. cpp:function:: const std::optional<DockPanelId>& active_panel() const noexcept
+   .. cpp:function:: const stxlib::Optional<DockPanelId>& active_panel() const noexcept
 
       The active panel.
 
-   .. cpp:function:: const std::optional<DockPanelId>& active_document() const noexcept
+   .. cpp:function:: const stxlib::Optional<DockPanelId>& active_document() const noexcept
 
       The active document. Activating a tool panel leaves it unchanged.
 
@@ -745,7 +741,7 @@ gui_forms::DockWorkspace
       Floats a subject into a new floating window with the given client area
       in desktop units, recording the monitor it is on.
 
-   .. cpp:function:: std::optional<DockEdit> dock_back_edit(const DockSubject& subject, DockEditOrigin origin = DockEditOrigin::user) const
+   .. cpp:function:: stxlib::Optional<DockEdit> dock_back_edit(const DockSubject& subject, DockEditOrigin origin = DockEditOrigin::user) const
 
       The edit that docks a subject back: into the stack its panel was docked
       in last, else beside the neighbour remembered there, else a document

@@ -5,6 +5,7 @@
 #include "gui_forms/window.hpp"
 
 #include "../support/binding_support.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -274,9 +275,9 @@ bool Binding::update_source(bool automatic) {
                                      desired == BindingValueKind::unsigned_integer;
             if (!handled && shown != nullptr && number_kind && !options_.format_string.empty()) {
                 const stxlib::Optional<NumberFormat> format = parse_number_format(options_.format_string);
-                const std::optional<std::string> plain =
-                    format.present() ? plain_number_text(*shown, (*format.value())) : std::optional<std::string>{};
-                if (plain) proposed = *plain;
+                const stxlib::Optional<gui_forms::String> plain =
+                    format.present() ? plain_number_text(*shown, (*format.value())) : stxlib::Optional<gui_forms::String>::none();
+                if (plain.present()) proposed = (*plain.value());
             }
         }
         const std::optional<BindingValue> converted = convert_binding_value(proposed, desired);

@@ -3,6 +3,7 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/document_view/types/document_view_types.hpp"
 
+#include <stxlib/optional.hpp>
 #include <array>
 
 namespace gui_forms {
@@ -32,7 +33,7 @@ public:
     // Release producer source/scratch before successful publication.
     [[nodiscard]] DocumentViewStatus publish(DocumentPage&& incoming) noexcept;
     // Borrow ends on publication, changed bind or destruction, never dispatch.
-    [[nodiscard]] const std::optional<DocumentPage>& page() const noexcept { return page_; }
+    [[nodiscard]] const stxlib::Optional<DocumentPage>& page() const noexcept { return page_; }
     [[nodiscard]] DocumentViewport viewport() const noexcept { return viewport_; }
     [[nodiscard]] std::size_t pending_count() const noexcept;
     // Exact scalar/token mapping only. Retain the supplied page token alongside
@@ -50,7 +51,7 @@ private:
     std::uint64_t serial_{};
     std::uint64_t authorized_serial_{};
     std::array<std::optional<DocumentPageRequest>, DocumentViewLimits::producer_slots> slots_{};
-    std::optional<DocumentPage> page_{};
+    stxlib::Optional<DocumentPage> page_{};
 };
 
 } // namespace gui_forms

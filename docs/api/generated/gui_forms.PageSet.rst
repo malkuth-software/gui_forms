@@ -44,7 +44,7 @@ gui_forms::PageSet
       **revision** : ``std::uint64_t``, read-only
          Increases by one for every applied edit, selections included.
 
-      **selected_page** : ``std::optional<PageId>``, read-only
+      **selected_page** : ``stxlib::Optional<PageId>``, read-only
          The selected page. A non-empty set always has one; an empty set has none.
 
       **activation_history** : ``std::span<const PageId>``, read-only
@@ -176,7 +176,7 @@ gui_forms::PageSet
       status = pages.select(gf::PageId{"view"}, gf::PageSelectionCause::programmatic);
       status = pages.remove(gf::PageId{"view"});
       // The selection fell back to "help", the page that took its position.
-      bool fell_back = *pages.selected_page() == gf::PageId{"help"};
+      bool fell_back = (*pages.selected_page().value()) == gf::PageId{"help"};
       static_cast<void>(status);
       static_cast<void>(fell_back);
 
@@ -226,7 +226,7 @@ gui_forms::PageSet
 
       Increases by one for every applied edit, selections included.
 
-   .. cpp:function:: const std::optional<PageId>& selected_page() const noexcept
+   .. cpp:function:: const stxlib::Optional<PageId>& selected_page() const noexcept
 
       The selected page. A non-empty set always has one; an empty set has none.
 

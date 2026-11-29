@@ -9,6 +9,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "object_view_ic_checks.hpp"
 
+#include <stxlib/optional.hpp>
 #include <vector>
 #include <string>
 #include <algorithm>
@@ -269,18 +270,18 @@ void ObjectView::set_items(std::vector<ObjectViewItem> items) {
 
 void ObjectView::set_details_model(std::vector<ObjectDetailsColumn> next_columns,
                                   std::vector<ObjectViewItem> items) {
-    replace_details_model(std::move(next_columns), std::move(items), std::nullopt);
+    replace_details_model(std::move(next_columns), std::move(items), stxlib::Optional<ObjectDetailsSort>::none());
 }
 
 void ObjectView::set_details_model(std::vector<ObjectDetailsColumn> next_columns,
                                   std::vector<ObjectViewItem> items,
                                   ObjectDetailsSort accepted_sort) {
-    replace_details_model(std::move(next_columns), std::move(items), std::move(accepted_sort));
+    replace_details_model(std::move(next_columns), std::move(items), stxlib::Optional<ObjectDetailsSort>::of(std::move(accepted_sort)));
 }
 
 void ObjectView::replace_details_model(std::vector<ObjectDetailsColumn> next_columns,
                                       std::vector<ObjectViewItem> items,
-                                      std::optional<ObjectDetailsSort> accepted_sort) {
+                                      stxlib::Optional<ObjectDetailsSort> accepted_sort) {
     require_mutable();
     if (next_columns.size() > 64U || items.size() > 1'000'000U) {
         throw std::invalid_argument("ObjectView model exceeds development bounds");
@@ -305,8 +306,8 @@ void ObjectView::replace_details_model(std::vector<ObjectDetailsColumn> next_col
             column_indices.emplace(column.id.value, index);
         if (!inserted.second) throw std::invalid_argument("ObjectView duplicate column identity");
     }
-    if (accepted_sort) {
-        const ObjectDetailsSort& requested = *accepted_sort;
+    if (accepted_sort.present()) {
+        const ObjectDetailsSort& requested = (*accepted_sort.value());
         if (requested.direction != ObjectSortDirection::ascending &&
             requested.direction != ObjectSortDirection::descending) {
             throw std::invalid_argument("ObjectView accepted sort direction is invalid");
@@ -379,8 +380,8 @@ void ObjectView::replace_details_model(std::vector<ObjectDetailsColumn> next_col
         if (top != next_indices.end()) next_top = (*top).second / columns();
     }
     ObjectDetailsSort next_sort{};
-    if (accepted_sort) {
-        next_sort = std::move(*accepted_sort);
+    if (accepted_sort.present()) {
+        next_sort = std::move((*accepted_sort.value()));
     } else {
         next_sort = details_sort_;
         const std::unordered_map<std::string, std::size_t>::const_iterator sorted_column =

@@ -7,6 +7,8 @@
 #include "gui_forms/allocation/library_memory/library_teardown.hpp"
 #include "gui_forms/allocation/library_memory/program_allocator.hpp"
 
+#include "core/allocation/allocation_sites/allocation_sites_seam.hpp"
+
 #include <stxlib/error.hpp>
 #include <stxlib/fail_fast.hpp>
 #include <stxlib/memory.hpp>
@@ -129,6 +131,9 @@ void* library_allocate(const std::size_t size, const std::size_t alignment) noex
     if (admitted) {
         block = stxlib::memory::allocate(size, alignment);
     }
+    if constexpr (allocation_sites_measured) {
+        if (block != nullptr) note_allocation(block, size);
+    }
     if (block == nullptr) {
         // Refused: exhaustion for the caller, unless the module's teardown
         // began, when a static destructor must not see it.
@@ -146,6 +151,7 @@ void library_release(void* const block) noexcept {
         return;
     }
     if (!teardown_reserve_owns(block)) {
+        if constexpr (allocation_sites_measured) note_release(block);
         stxlib::memory::release(block);
     }
     thread_released = thread_released + 1U;

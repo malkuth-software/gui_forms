@@ -72,7 +72,7 @@ gui_forms::TaskDialog
       **shown** : ``bool``, read-only
          Whether the dialog is over its owner's window.
 
-      **result** : ``std::optional<TaskDialogResult>``, read-only
+      **result** : ``stxlib::Optional<TaskDialogResult>``, read-only
          How the dialog last closed: the button, the verification check box and
          the checked radio button. None before the first close.
 
@@ -257,7 +257,7 @@ gui_forms::TaskDialog
 
       Whether the dialog is over its owner's window.
 
-   .. cpp:function:: const std::optional<TaskDialogResult>& result() const noexcept
+   .. cpp:function:: const stxlib::Optional<TaskDialogResult>& result() const noexcept
 
       How the dialog last closed: the button, the verification check box and
       the checked radio button. None before the first close.

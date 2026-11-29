@@ -1,0 +1,44 @@
+#pragma once
+
+// A stand-in for gui_forms::String (include/gui_forms/types/string/string.hpp)
+// with the members the rewritten fixtures use.
+
+#include <cstddef>
+#include <string>
+#include <string_view>
+
+namespace gui_forms {
+
+class String final {
+public:
+    String() noexcept = default;
+    String(const char* text) : text_(text) {}
+    String(std::string_view text) : text_(text) {}
+    String(const std::string& text) : text_(text) {}
+    String(const String& other) noexcept = default;
+    String(String&& other) noexcept = default;
+    String& operator=(const String& other) noexcept = default;
+    String& operator=(String&& other) noexcept = default;
+    ~String() = default;
+
+    [[nodiscard]] std::size_t size() const noexcept { return text_.size(); }
+    [[nodiscard]] bool empty() const noexcept { return text_.empty(); }
+    [[nodiscard]] std::string_view view() const& noexcept { return text_; }
+    operator std::string_view() const& noexcept { return text_; }
+    operator std::string() const { return text_; }
+
+    [[nodiscard]] friend bool operator==(const String& left, const String& right) noexcept {
+        return left.text_ == right.text_;
+    }
+    [[nodiscard]] friend bool operator==(const String& left, std::string_view right) noexcept {
+        return std::string_view(left.text_) == right;
+    }
+    [[nodiscard]] friend bool operator==(const String& left, const char* right) noexcept {
+        return std::string_view(left.text_) == std::string_view(right);
+    }
+
+private:
+    std::string text_;
+};
+
+} // namespace gui_forms

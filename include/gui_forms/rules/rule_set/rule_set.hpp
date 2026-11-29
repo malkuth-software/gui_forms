@@ -35,6 +35,7 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/rules/rule/rule.hpp"
 
+#include <stxlib/optional.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -178,7 +179,7 @@ private:
     // The input state, copied once for the occurrence the first time a
     // condition or a firing needs it.
     struct OccurrenceState final {
-        std::optional<InteractionSnapshot> snapshot{};
+        stxlib::Optional<InteractionSnapshot> snapshot{};
     };
 
     [[nodiscard]] RuleRefusal validate(const Rule& rule) const;

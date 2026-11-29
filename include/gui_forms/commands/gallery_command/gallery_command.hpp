@@ -4,7 +4,9 @@
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/component/component/component.hpp"
 #include "gui_forms/event.hpp"
+#include "gui_forms/types/string/string.hpp"
 
+#include <stxlib/optional.hpp>
 #include <memory>
 #include <optional>
 #include <string>
@@ -53,11 +55,11 @@ public:
     [[nodiscard]] const CommandState& state() const noexcept { return (*command_).state(); }
 
     // The chosen item's stable ID, or none.
-    [[nodiscard]] const std::optional<std::string>& value() const noexcept { return value_; }
+    [[nodiscard]] const stxlib::Optional<gui_forms::String>& value() const noexcept { return value_; }
     // The program sets the value: value_changed when it differs, no
     // invocation. Throws std::invalid_argument for an empty or invalid UTF-8
     // ID.
-    void set_value(std::optional<std::string> item_id);
+    void set_value(stxlib::Optional<gui_forms::String> item_id);
     // The user chose an item: ends any preview without a cancellation, sets
     // the value (value_changed when it differs), then executes the Command
     // with `source_id`. Returns false, changing nothing, while the Command is
@@ -69,7 +71,7 @@ public:
     bool commit_routed(std::string item_id, Window& window, std::string_view source_id);
 
     // The outstanding preview's item, or none.
-    [[nodiscard]] const std::optional<std::string>& previewing() const noexcept { return previewing_; }
+    [[nodiscard]] const stxlib::Optional<gui_forms::String>& previewing() const noexcept { return previewing_; }
     // Asks for a preview of an item. Returns false, raising nothing, while
     // the Command is disabled, for an empty or invalid ID, or when that item
     // is already previewed.
@@ -89,8 +91,8 @@ private:
     bool commit_into(std::string item_id, Window* window, std::string_view source_id);
 
     std::shared_ptr<Command> command_;
-    std::optional<std::string> value_{};
-    std::optional<std::string> previewing_{};
+    stxlib::Optional<gui_forms::String> value_{};
+    stxlib::Optional<gui_forms::String> previewing_{};
     Event<const std::optional<std::string>&> value_changed_{};
     Event<const GalleryPreview&> preview_requested_{};
     Event<const GalleryPreview&> preview_cancelled_{};

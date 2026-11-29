@@ -18,6 +18,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/drag_engine/drag_engine.hpp"
 
+#include <stxlib/optional.hpp>
 #include <array>
 #include <utility>
 
@@ -620,8 +621,8 @@ bool RuleSet::matches(const detail::RuleEntry& entry, const detail::RuleTap* tap
 }
 
 const InteractionSnapshot& RuleSet::snapshot(OccurrenceState& state) {
-    if (!state.snapshot) state.snapshot = (*window_).interaction_snapshot();
-    return *state.snapshot;
+    if (state.snapshot.absent()) state.snapshot.set((*window_).interaction_snapshot());
+    return (*state.snapshot.value());
 }
 
 bool RuleSet::holds(const RuleCondition& condition, OccurrenceState& state) {

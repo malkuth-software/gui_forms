@@ -9,6 +9,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "docking-workspace_form.hpp"
+#include <stxlib/optional.hpp>
 #include <optional>
 
 namespace gui_forms::gallery::pages {
@@ -128,11 +129,11 @@ private:
 
     void on_activation(const DockActivationChange&) {
         std::string text = "Active: ";
-        const std::optional<DockPanelId>& panel = (*workspace_).active_panel();
-        text += panel ? (*workspace_).panel_title(*panel) : std::string("none");
+        const stxlib::Optional<DockPanelId>& panel = (*workspace_).active_panel();
+        text += panel.present() ? (*workspace_).panel_title((*panel.value())) : std::string("none");
         text += " · document: ";
-        const std::optional<DockPanelId>& document = (*workspace_).active_document();
-        text += document ? (*workspace_).panel_title(*document) : std::string("none");
+        const stxlib::Optional<DockPanelId>& document = (*workspace_).active_document();
+        text += document.present() ? (*workspace_).panel_title((*document.value())) : std::string("none");
         (*document_.gallery_docking_status).text = text;
     }
 
