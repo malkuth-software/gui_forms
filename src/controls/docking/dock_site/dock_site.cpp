@@ -3,6 +3,7 @@
 
 #include "dock_site_internal.hpp"
 #include "../../drag_gesture/drag_gesture.hpp"
+#include "../../panel/details_columns.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
@@ -44,9 +45,11 @@ constexpr double label_gap = 4.0;
 // The active caption's accent line (DK-41, T4-3).
 constexpr double accent_height = 2.0;
 // The caption grip (cp29): two rows of the grip mark's two-unit dots on its
-// four-unit pitch, and no grip shorter than one pitch.
+// four-unit pitch, and no grip shorter than three pitches: a single column
+// of two dots beside the title read as a stray colon ("Properties :",
+// 1.0.7-pre captures).
 constexpr double caption_grip_height = 7.0;
-constexpr double caption_grip_minimum = 4.0;
+constexpr double caption_grip_minimum = 12.0;
 constexpr double extent_tolerance = 1e-9;
 // The drag's motions, run on the window's motion clock: the stamp's is the
 // shared drag curve (drag_gesture.hpp, 220 ms, D1 as corrected); the tiles
@@ -1518,7 +1521,17 @@ void DockSite::paint_caption(Painter& painter, const Control& surface, const Sta
     part.role = PartRole::caption;
     part.bounds = moved(placed.label, offset);
     part.key.set(PartKey{"caption_label", item, {}});
-    part.text = lend_paint_text(slot.title);
+    // A title wider than its label ends with an ellipsis, as the
+    // navigator's rows do, rather than cut mid-letter ("Explo", 1.0.7-pre
+    // captures); the buffer is made only then.
+    std::string shortened{};
+    const double title_width = resolve_text_layout_utf8(slot.title, part.font).logical_size.width;
+    if (title_width > placed.label.width) {
+        details_detail::elide_to_width(painter, slot.title, part.font, placed.label.width, shortened);
+        part.text = lend_paint_text(shortened);
+    } else {
+        part.text = lend_paint_text(slot.title);
+    }
     paint_part(painter, surface, part);
     part.text = {};
     // The grip (cp29: SDR#'s dotted caption grip), in every theme: the grip

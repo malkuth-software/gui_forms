@@ -1,4 +1,5 @@
 #include "gui_forms/controls/page_strip.hpp"
+#include "../../panel/details_columns.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
@@ -12,6 +13,7 @@
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace gui_forms {
@@ -431,6 +433,9 @@ void PageStrip::measure_tabs() const {
         tab.collapsed = record.pinned && tab.has_icon && position != layout_.key.expanded;
         tab.settled = false;
         tab.bounds = {};
+        tab.label_width = tab.collapsed || tab.label.empty()
+                              ? 0.0
+                              : measure_text_extent_utf8(tab.label, label_font).logical_size.width;
         double natural = fixed;
         if (tab.collapsed) {
             natural = padding * 2.0 + image_size * scale;
@@ -438,7 +443,7 @@ void PageStrip::measure_tabs() const {
             double content = padding * 2.0;
             if (tab.has_icon) content += image_size * scale;
             if (tab.has_icon && !tab.label.empty()) content += image_text_gap * scale;
-            if (!tab.label.empty()) content += measure_text_extent_utf8(tab.label, label_font).logical_size.width;
+            content += tab.label_width;
             if (tab.reserves_slot) content += slot;
             natural = std::clamp(content, minimum, maximum);
         }
@@ -1109,7 +1114,8 @@ AnatomyStateSet PageStrip::button_states(Zone zone) const {
 // -- paint ---------------------------------------------------------------------
 
 // Paints from the cached layout and the strip's own state: no allocation per
-// tab (a tab's label is the layout's string, borrowed for the call).
+// tab (a tab's label is the layout's string, borrowed for the call), but for
+// a tab cut too narrow for its label, which draws it shortened.
 void PageStrip::on_paint(Painter& painter, Rect) {
     const Layout& placed = layout();
     PartPaint part{};
@@ -1254,7 +1260,22 @@ bool PageStrip::paint_tab(Painter& painter, PartPaint& part, std::size_t positio
         part.role = PartRole::label;
         part.bounds = parts.tab_label.bounds;
         part.key.set(PartKey{"tab_label", paint_stable_id_, {}});
-        part.text = lend_paint_text(placed.tabs[position].label);
+        // A tab cut to the area (the first tab of a narrow strip, or one a
+        // shrink pass narrowed) ends its label with an ellipsis rather than
+        // clipping it at both ends of the centred line (":xplore", 1.0.7-pre
+        // captures). A side strip's label runs along the part's height.
+        const TabSlot& tab = placed.tabs[position];
+        const bool turned = placement.read() == PageStripPlacement::left || placement.read() == PageStripPlacement::right;
+        const double along = turned ? parts.tab_label.bounds.height : parts.tab_label.bounds.width;
+        // Only a cut tab allocates its shortened label; a tab with room
+        // borrows the layout's.
+        std::string shortened{};
+        if (tab.label_width > along) {
+            details_detail::elide_to_width(painter, tab.label, part.font, along, shortened);
+            part.text = lend_paint_text(shortened);
+        } else {
+            part.text = lend_paint_text(tab.label);
+        }
         paint_part(painter, *this, part);
         part.text = {};
     }

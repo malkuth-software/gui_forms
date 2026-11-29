@@ -406,6 +406,9 @@ private:
         double measured{};
         Rect bounds{};
         std::string label{};
+        // The label's measured width (measure_tabs); paint ends a label wider
+        // than its part with an ellipsis.
+        double label_width{};
         bool has_icon{};
         // The close, pin or modified slot is reserved after the label.
         bool reserves_slot{};
