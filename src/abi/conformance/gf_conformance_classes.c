@@ -115,30 +115,37 @@ static void class_run_mode(gf_kit* kit, const gf_class_header* table, const char
         /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
         (void)snprintf(name, sizeof(name), "%s: the write", label);
         gf_kit_status(kit, written, GF_STATUS_OK, name);
+        /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
         (void)snprintf(name, sizeof(name), "%s: base", label);
         gf_kit_status(kit, trace.base_status, GF_STATUS_OK, name);
     } else if (mode == CLASS_MODE_SUPPRESS) {
         expected = "B";
     } else {
         expected = "B";
+        /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
         (void)snprintf(name, sizeof(name), "%s: base after disposal", label);
         gf_kit_status(kit, trace.base_status, GF_STATUS_STALE_HANDLE, name);
         const uint32_t entries = trace.entries;
         (void)(*kit).properties.set(object, gf_kit_text(property), first);
+        /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
         (void)snprintf(name, sizeof(name), "%s: no entry after disposal", label);
         gf_kit_check(kit, trace.entries == entries, name);
     }
+    /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
     (void)snprintf(name, sizeof(name), "%s: one entry", label);
     gf_kit_check(kit, mode == CLASS_MODE_DISPOSE || trace.entries == 1u, name);
+    /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
     (void)snprintf(name, sizeof(name), "%s: order %s (got %s)", label, expected, trace.marks);
     gf_kit_check(kit, strcmp(trace.marks, expected) == 0, name);
     if (subscription != 0u && mode != CLASS_MODE_DISPOSE) {
         (void)(*kit).events.disconnect(subscription);
     }
+    /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
     (void)snprintf(name, sizeof(name), "%s: release", label);
     gf_kit_status(kit, (*kit).objects.release(object), GF_STATUS_OK, name);
     uint64_t invoked = 0u;
     (void)(*kit).dispatch.run_pending(&invoked);
+    /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
     (void)snprintf(name, sizeof(name), "%s: release(instance) once", label);
     gf_kit_check(kit, trace.releases == 1u, name);
 }
@@ -219,16 +226,19 @@ static void class_run_direct(gf_kit* kit, const gf_class_header* table, const ch
     (void)snprintf(name, sizeof(name), "%s: a direct base", label);
     gf_kit_status(kit, raiser(object, &event), expected, name);
     const char* marks = expected == GF_STATUS_OK && interaction != NULL ? "S" : "";
+    /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
     (void)snprintf(name, sizeof(name), "%s: a direct base runs %s and no entry (got %s)", label,
                    marks[0] != '\0' ? "the subscribers" : "no subscriber", trace.marks);
     gf_kit_check(kit, trace.entries == 0u && strcmp(trace.marks, marks) == 0, name);
     if (subscription != 0u) {
         (void)(*kit).events.disconnect(subscription);
     }
+    /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
     (void)snprintf(name, sizeof(name), "%s: release", label);
     gf_kit_status(kit, (*kit).objects.release(object), GF_STATUS_OK, name);
     uint64_t invoked = 0u;
     (void)(*kit).dispatch.run_pending(&invoked);
+    /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
     (void)snprintf(name, sizeof(name), "%s: release(instance) once", label);
     gf_kit_check(kit, trace.releases == 1u, name);
 }
