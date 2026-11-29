@@ -5060,6 +5060,7 @@
       {"kind": "event", "winforms": null, "gui_forms": "bookmarks_changed", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},
       {"kind": "event", "winforms": null, "gui_forms": "external_link", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},
       {"kind": "event", "winforms": null, "gui_forms": "print_requested", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},
+      {"kind": "method", "winforms": null, "gui_forms": "add_topics", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "attach", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "attach_ribbon", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/help_system_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "attach_ribbon_tool_tip", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},

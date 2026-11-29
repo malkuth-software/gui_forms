@@ -485,6 +485,7 @@ __ZGVZN9gui_forms14HelpBookWindow*
 __ZGVZN9gui_forms14HelpLinkTarget*
 __ZGVZN9gui_forms14HelpPrintSheet*
 __ZGVZN9gui_forms14HelpSearchTerm*
+__ZGVZN9gui_forms14HelpTopicPlace*
 __ZGVZN9gui_forms14HostEventClock*
 __ZGVZN9gui_forms14HostHoverEvent*
 __ZGVZN9gui_forms14HostScaleEvent*
@@ -607,6 +608,7 @@ __ZGVZN9gui_forms15HelpPageSection*
 __ZGVZN9gui_forms15HelpRecordEntry*
 __ZGVZN9gui_forms15HelpRecordLayer*
 __ZGVZN9gui_forms15HelpSearchQuery*
+__ZGVZN9gui_forms15HelpTopicRecord*
 __ZGVZN9gui_forms15HostAttachEvent*
 __ZGVZN9gui_forms15HostClosedEvent*
 __ZGVZN9gui_forms15HostResizeEvent*
@@ -2236,6 +2238,7 @@ __ZGVZNK9gui_forms14HelpBookWindow*
 __ZGVZNK9gui_forms14HelpLinkTarget*
 __ZGVZNK9gui_forms14HelpPrintSheet*
 __ZGVZNK9gui_forms14HelpSearchTerm*
+__ZGVZNK9gui_forms14HelpTopicPlace*
 __ZGVZNK9gui_forms14HostEventClock*
 __ZGVZNK9gui_forms14HostHoverEvent*
 __ZGVZNK9gui_forms14HostScaleEvent*
@@ -2358,6 +2361,7 @@ __ZGVZNK9gui_forms15HelpPageSection*
 __ZGVZNK9gui_forms15HelpRecordEntry*
 __ZGVZNK9gui_forms15HelpRecordLayer*
 __ZGVZNK9gui_forms15HelpSearchQuery*
+__ZGVZNK9gui_forms15HelpTopicRecord*
 __ZGVZNK9gui_forms15HostAttachEvent*
 __ZGVZNK9gui_forms15HostClosedEvent*
 __ZGVZNK9gui_forms15HostResizeEvent*
@@ -4209,6 +4213,7 @@ __ZN9gui_forms14HelpBookWindow*
 __ZN9gui_forms14HelpLinkTarget*
 __ZN9gui_forms14HelpPrintSheet*
 __ZN9gui_forms14HelpSearchTerm*
+__ZN9gui_forms14HelpTopicPlace*
 __ZN9gui_forms14HostEventClock*
 __ZN9gui_forms14HostHoverEvent*
 __ZN9gui_forms14HostScaleEvent*
@@ -4389,6 +4394,7 @@ __ZN9gui_forms15HelpPageSection*
 __ZN9gui_forms15HelpRecordEntry*
 __ZN9gui_forms15HelpRecordLayer*
 __ZN9gui_forms15HelpSearchQuery*
+__ZN9gui_forms15HelpTopicRecord*
 __ZN9gui_forms15HostAttachEvent*
 __ZN9gui_forms15HostClosedEvent*
 __ZN9gui_forms15HostResizeEvent*
@@ -4906,6 +4912,8 @@ __ZN9gui_forms17process_argumentsB*
 __ZN9gui_forms17process_argumentsE*
 __ZN9gui_forms17program_argumentsB*
 __ZN9gui_forms17program_argumentsE*
+__ZN9gui_forms17put_topic_recordsB*
+__ZN9gui_forms17put_topic_recordsE*
 __ZN9gui_forms17recipe_field_nameB*
 __ZN9gui_forms17recipe_field_nameE*
 __ZN9gui_forms17rename_dock_panelB*
@@ -5486,6 +5494,8 @@ __ZN9gui_forms20WindowCaptureOptions*
 __ZN9gui_forms20WorkspaceTransaction*
 __ZN9gui_forms20append_help_skeletonB*
 __ZN9gui_forms20append_help_skeletonE*
+__ZN9gui_forms20append_topic_recordsB*
+__ZN9gui_forms20append_topic_recordsE*
 __ZN9gui_forms20backdrop_chain_solidB*
 __ZN9gui_forms20backdrop_chain_solidE*
 __ZN9gui_forms20backdrop_chain_validB*
@@ -7590,6 +7600,7 @@ __ZNK[RO]9gui_forms14HelpBookWindow*
 __ZNK[RO]9gui_forms14HelpLinkTarget*
 __ZNK[RO]9gui_forms14HelpPrintSheet*
 __ZNK[RO]9gui_forms14HelpSearchTerm*
+__ZNK[RO]9gui_forms14HelpTopicPlace*
 __ZNK[RO]9gui_forms14HostEventClock*
 __ZNK[RO]9gui_forms14HostHoverEvent*
 __ZNK[RO]9gui_forms14HostScaleEvent*
@@ -7712,6 +7723,7 @@ __ZNK[RO]9gui_forms15HelpPageSection*
 __ZNK[RO]9gui_forms15HelpRecordEntry*
 __ZNK[RO]9gui_forms15HelpRecordLayer*
 __ZNK[RO]9gui_forms15HelpSearchQuery*
+__ZNK[RO]9gui_forms15HelpTopicRecord*
 __ZNK[RO]9gui_forms15HostAttachEvent*
 __ZNK[RO]9gui_forms15HostClosedEvent*
 __ZNK[RO]9gui_forms15HostResizeEvent*
@@ -9341,6 +9353,7 @@ __ZN[KRO]9gui_forms14HelpBookWindow*
 __ZN[KRO]9gui_forms14HelpLinkTarget*
 __ZN[KRO]9gui_forms14HelpPrintSheet*
 __ZN[KRO]9gui_forms14HelpSearchTerm*
+__ZN[KRO]9gui_forms14HelpTopicPlace*
 __ZN[KRO]9gui_forms14HostEventClock*
 __ZN[KRO]9gui_forms14HostHoverEvent*
 __ZN[KRO]9gui_forms14HostScaleEvent*
@@ -9463,6 +9476,7 @@ __ZN[KRO]9gui_forms15HelpPageSection*
 __ZN[KRO]9gui_forms15HelpRecordEntry*
 __ZN[KRO]9gui_forms15HelpRecordLayer*
 __ZN[KRO]9gui_forms15HelpSearchQuery*
+__ZN[KRO]9gui_forms15HelpTopicRecord*
 __ZN[KRO]9gui_forms15HostAttachEvent*
 __ZN[KRO]9gui_forms15HostClosedEvent*
 __ZN[KRO]9gui_forms15HostResizeEvent*
@@ -11092,6 +11106,7 @@ __ZT[VIST]N9gui_forms14HelpBookWindow*E
 __ZT[VIST]N9gui_forms14HelpLinkTarget*E
 __ZT[VIST]N9gui_forms14HelpPrintSheet*E
 __ZT[VIST]N9gui_forms14HelpSearchTerm*E
+__ZT[VIST]N9gui_forms14HelpTopicPlace*E
 __ZT[VIST]N9gui_forms14HostEventClock*E
 __ZT[VIST]N9gui_forms14HostHoverEvent*E
 __ZT[VIST]N9gui_forms14HostScaleEvent*E
@@ -11214,6 +11229,7 @@ __ZT[VIST]N9gui_forms15HelpPageSection*E
 __ZT[VIST]N9gui_forms15HelpRecordEntry*E
 __ZT[VIST]N9gui_forms15HelpRecordLayer*E
 __ZT[VIST]N9gui_forms15HelpSearchQuery*E
+__ZT[VIST]N9gui_forms15HelpTopicRecord*E
 __ZT[VIST]N9gui_forms15HostAttachEvent*E
 __ZT[VIST]N9gui_forms15HostClosedEvent*E
 __ZT[VIST]N9gui_forms15HostResizeEvent*E
@@ -12843,6 +12859,7 @@ __ZT[hvc]*9gui_forms14HelpBookWindow*
 __ZT[hvc]*9gui_forms14HelpLinkTarget*
 __ZT[hvc]*9gui_forms14HelpPrintSheet*
 __ZT[hvc]*9gui_forms14HelpSearchTerm*
+__ZT[hvc]*9gui_forms14HelpTopicPlace*
 __ZT[hvc]*9gui_forms14HostEventClock*
 __ZT[hvc]*9gui_forms14HostHoverEvent*
 __ZT[hvc]*9gui_forms14HostScaleEvent*
@@ -12965,6 +12982,7 @@ __ZT[hvc]*9gui_forms15HelpPageSection*
 __ZT[hvc]*9gui_forms15HelpRecordEntry*
 __ZT[hvc]*9gui_forms15HelpRecordLayer*
 __ZT[hvc]*9gui_forms15HelpSearchQuery*
+__ZT[hvc]*9gui_forms15HelpTopicRecord*
 __ZT[hvc]*9gui_forms15HostAttachEvent*
 __ZT[hvc]*9gui_forms15HostClosedEvent*
 __ZT[hvc]*9gui_forms15HostResizeEvent*
@@ -14594,6 +14612,7 @@ __ZZN9gui_forms14HelpBookWindow*
 __ZZN9gui_forms14HelpLinkTarget*
 __ZZN9gui_forms14HelpPrintSheet*
 __ZZN9gui_forms14HelpSearchTerm*
+__ZZN9gui_forms14HelpTopicPlace*
 __ZZN9gui_forms14HostEventClock*
 __ZZN9gui_forms14HostHoverEvent*
 __ZZN9gui_forms14HostScaleEvent*
@@ -14716,6 +14735,7 @@ __ZZN9gui_forms15HelpPageSection*
 __ZZN9gui_forms15HelpRecordEntry*
 __ZZN9gui_forms15HelpRecordLayer*
 __ZZN9gui_forms15HelpSearchQuery*
+__ZZN9gui_forms15HelpTopicRecord*
 __ZZN9gui_forms15HostAttachEvent*
 __ZZN9gui_forms15HostClosedEvent*
 __ZZN9gui_forms15HostResizeEvent*
@@ -16345,6 +16365,7 @@ __ZZNK9gui_forms14HelpBookWindow*
 __ZZNK9gui_forms14HelpLinkTarget*
 __ZZNK9gui_forms14HelpPrintSheet*
 __ZZNK9gui_forms14HelpSearchTerm*
+__ZZNK9gui_forms14HelpTopicPlace*
 __ZZNK9gui_forms14HostEventClock*
 __ZZNK9gui_forms14HostHoverEvent*
 __ZZNK9gui_forms14HostScaleEvent*
@@ -16467,6 +16488,7 @@ __ZZNK9gui_forms15HelpPageSection*
 __ZZNK9gui_forms15HelpRecordEntry*
 __ZZNK9gui_forms15HelpRecordLayer*
 __ZZNK9gui_forms15HelpSearchQuery*
+__ZZNK9gui_forms15HelpTopicRecord*
 __ZZNK9gui_forms15HostAttachEvent*
 __ZZNK9gui_forms15HostClosedEvent*
 __ZZNK9gui_forms15HostResizeEvent*

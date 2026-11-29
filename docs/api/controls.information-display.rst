@@ -237,8 +237,12 @@ Related types
      - One node of the program's structure, in the order the skeleton walk enumerates it (depth first, children in order).
    * - :cpp:class:`HelpTopic <gui_forms::HelpTopic>`
      - A stand-alone topic ("Make your first picture"): an ordinary help record that no control holds, declared like a message, inline const gui_forms::HelpTopic first_picture{ gui_forms::StableId("help.first-picture"), "Make your first picture", first_picture_body, gui_forms::HelpPlace::after("main")}; Its title is the record's ``text``, its body the record's ``help``.
+   * - :cpp:class:`HelpTopicPlace <gui_forms::HelpTopicPlace>`
+     - Where a topic of a constant table goes (HelpTopicRecord): the same places as HelpPlace, made when the program is compiled, so the anchor is checked then and the table needs nothing at run time.
    * - :cpp:class:`HelpTopicPlacement <gui_forms::HelpTopicPlacement>`
      - A topic's place in the contents, as the contents generator reads it: from a HelpTopic or from a run-time declaration (HelpBookSystem::declare_topic).
+   * - :cpp:class:`HelpTopicRecord <gui_forms::HelpTopicRecord>`
+     - A stand-alone topic as constant data: a HelpTopic's fields, held as views of text that lives for the whole run (string literals).
    * - :cpp:class:`IndicatorLamp::Parts <gui_forms::IndicatorLamp::Parts>`
      - Stage T1 anatomy, as dot members (see Control::Parts).
    * - :cpp:class:`IndicatorLampCapabilities <gui_forms::IndicatorLampCapabilities>`
@@ -2013,6 +2017,35 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: HelpTopicPlace final
+
+   ``#include <gui_forms/help/help_contents/help_contents.hpp>`` (:src:`source <include/gui_forms/help/help_contents/help_contents.hpp>`)
+
+   Where a topic of a constant table goes (HelpTopicRecord): the same places as HelpPlace, made when the program is compiled, so the anchor is checked then and the table needs nothing at run time.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static consteval HelpTopicPlace after(StableIdLiteral anchor)
+
+      After ``anchor``.
+
+   .. cpp:function:: static consteval HelpTopicPlace under(StableIdLiteral anchor)
+
+      The last child of ``anchor``.
+
+   .. cpp:function:: static consteval HelpTopicPlace top()
+
+      The start of the top level.
+
+   .. cpp:member:: HelpPlaceKind kind
+
+      Default: ``{HelpPlaceKind::top}``.
+
+   .. cpp:member:: std::string_view anchor
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: HelpTopicPlacement final
 
    ``#include <gui_forms/help/help_contents/help_contents.hpp>`` (:src:`source <include/gui_forms/help/help_contents/help_contents.hpp>`)
@@ -2026,6 +2059,26 @@ Related types
       Default: ``{HelpPlaceKind::top}``.
 
    .. cpp:member:: std::string anchor
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HelpTopicRecord final
+
+   ``#include <gui_forms/help/help_contents/help_contents.hpp>`` (:src:`source <include/gui_forms/help/help_contents/help_contents.hpp>`)
+
+   A stand-alone topic as constant data: a HelpTopic's fields, held as views of text that lives for the whole run (string literals). A table of them is constant-initialized, so nothing runs or allocates before main: constexpr gui_forms::HelpTopicRecord topics[] = { {gui_forms::StableIdLiteral("help.first-picture"), "Make your first picture", first_picture_body, gui_forms::HelpTopicPlace::after("main")}, }; help.add_topics(topics); // a HelpBookSystem, at run time The table's topics join that system's contents and template export after the declared HelpTopics, in table order; the text is the built-in language's, translated by stable ID like a HelpTopic's.
+
+   .. cpp:member:: StableIdLiteral stable_id
+
+   .. cpp:member:: std::string_view title
+
+   .. cpp:member:: std::string_view body
+
+   .. cpp:member:: HelpTopicPlace place
+
+   .. cpp:member:: std::string_view help_line
+
+   .. cpp:member:: std::string_view keywords
 
 .. cpp:namespace:: gui_forms
 
@@ -5496,6 +5549,18 @@ Functions, constants and aliases
 .. cpp:function:: void put_declared_topics(LocaleLayer& layer)
 
    The same, as language-file records (text, help, help-line, keywords), for the template export.
+
+.. cpp:function:: void append_topic_records(std::span<const HelpTopicRecord> records, std::vector<HelpTopicPlacement>& placements)
+
+   Appends the places of ``records``' topics to ``placements``, in order.
+
+.. cpp:function:: void put_topic_records(std::span<const HelpTopicRecord> records, HelpRecordLayer& layer)
+
+   Writes ``records``' text into ``layer`` (the built-in layer), as put_declared_topics does for the declared topics.
+
+.. cpp:function:: void put_topic_records(std::span<const HelpTopicRecord> records, LocaleLayer& layer)
+
+   The same, as language-file records, for the template export.
 
 .. cpp:function:: void append_help_skeleton(const SurfaceRoot& window, std::vector<HelpSkeletonNode>& nodes)
 

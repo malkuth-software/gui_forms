@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -114,7 +115,8 @@ struct GUI_FORMS_API HelpBookSystemSnapshot final {
 // locale file, the help fields the attached windows' controls hold in code,
 // a translation and the user's overrides) and its help view (HelpCatalog),
 // compiles the helpbook section from that view, the attached windows'
-// structure and the declared HelpTopics, and presents it:
+// structure, the declared HelpTopics and the topic tables given to
+// add_topics, and presents it:
 //
 // - F1 shows the focused control's page, walking up to the window's page
 //   and then home when the control has none (resolve);
@@ -174,6 +176,12 @@ public:
     // One field of a record as it shows now, with the layer it came from:
     // the attached windows' program values are read first.
     [[nodiscard]] LocaleResolvedField resolve_field(std::string_view stable_id, LocaleField field);
+
+    // Adds a constant table of stand-alone topics (HelpTopicRecord): they
+    // join the contents and the template export after the declared
+    // HelpTopics, from the next compile. The table is not copied; it must
+    // outlive the system (a constexpr table at namespace scope does).
+    void add_topics(std::span<const HelpTopicRecord> topics);
 
     // Compiles the section from the catalog, the attached windows' structure
     // and the declared topics, and shows it in the viewers. The result keeps
@@ -293,6 +301,8 @@ private:
     bool compiled_once_{};
     std::vector<Attachment> attachments_{};
     std::vector<std::string> bookmarks_{};
+    // The tables given to add_topics, in order; each is the caller's.
+    std::vector<std::span<const HelpTopicRecord>> topic_tables_{};
     std::shared_ptr<HelpBookViewer> embedded_viewer_{};
     HelpBookWindow window_;
     // The paper popup while shown: its layer, its book and the overlay

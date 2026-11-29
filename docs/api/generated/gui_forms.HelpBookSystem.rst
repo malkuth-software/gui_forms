@@ -119,6 +119,8 @@ gui_forms::HelpBookSystem
         - Exports the template translators work from: the declared topics, the built-in file and the attached windows' program values, with the built-in text as values and, for the translation's language, its translations over them; never the user's overrides.
       * - :cpp:func:`resolve_field <gui_forms::HelpBookSystem::resolve_field>`
         - One field of a record as it shows now, with the layer it came from.
+      * - :cpp:func:`add_topics <gui_forms::HelpBookSystem::add_topics>`
+        - Adds a constant table of stand-alone topics (HelpTopicRecord): they join the contents and the template export after the declared HelpTopics, from the next compile.
       * - :cpp:func:`compile <gui_forms::HelpBookSystem::compile>`
         - Compiles the section and shows it in the viewers.
       * - :cpp:func:`section <gui_forms::HelpBookSystem::section>`
@@ -300,6 +302,10 @@ gui_forms::HelpBookSystem
    .. cpp:function:: LocaleResolvedField resolve_field(std::string_view stable_id, LocaleField field)
 
       One field of a record as it shows now, with the layer it came from.
+
+   .. cpp:function:: void add_topics(std::span<const HelpTopicRecord> topics)
+
+      Adds a constant table of stand-alone topics (HelpTopicRecord): they join the contents and the template export after the declared HelpTopics, from the next compile. The table is not copied; it must outlive the system (a constexpr table at namespace scope does).
 
    .. cpp:function:: const HelpBookCompileResult& compile()
 
