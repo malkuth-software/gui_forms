@@ -1777,6 +1777,7 @@ private:
         if (plan_) {
             if (stage_ == Stage::v2_text_view) plan_text_flow(*source, destination);
             const Denoted from = denoted(source);
+            if (!from.found && stage_ == Stage::v1_optional) plan_unconverted_optional(*source, destination);
             if (!from.found || !wants_edge(destination.key, from.key)) return;
             const bool strict = stage_ == Stage::v5_ownership || destination.key.compare(0U, 2U, "L:") == 0;
             edge(destination.key, from.key, strict, true);
@@ -2381,13 +2382,75 @@ private:
             residue_at(where, reason);
             return;
         }
-        const std::string located = "V2: " + reason + " (" + location_text(where) + ")";
+        const std::string located = std::string(stage_ == Stage::v1_optional ? "V1: " : "V2: ") + reason + " (" +
+            location_text(where) + ")";
         std::map<std::string, std::string>::iterator found = refusals_.find(key);
         if (found == refusals_.end()) {
             refusals_.emplace(key, located);
             return;
         }
         if (located < (*found).second) (*found).second = located;
+    }
+
+    // V1: a std::optional that no entity holds (an element of a std::array,
+    // a C array or another standard container of optionals, a template
+    // argument's optional reached through the standard library) flows into
+    // a destination the stage could convert. The rewrite can only bridge
+    // such a source, by copy, so the destination stays standard with it
+    // where no bridge works: a reference (LocaleRecord::fields and
+    // locale_record_field's reference return, the 2026-11-28 sweep), text
+    // (the bridge has no text form) or a public header (no bridge there).
+    // Otherwise the destination converted and its source did not.
+    void plan_unconverted_optional(const clang::Expr& source, const Destination& destination) {
+        if (!destination.known || destination.key.empty() || destination.family != Family::optional) return;
+        if (source.isTypeDependent()) return;
+        const SourceShape shape = classify(&source);
+        if (shape.kind != SourceKind::standard || shape.expression == nullptr) return;
+        const clang::QualType held = (*shape.expression).getType();
+        const bool reference = !destination.type.isNull() && (*destination.type).isReferenceType();
+        const bool text = standard_optional_text(held);
+        const Span span = span_of(shape.expression);
+        const bool bridged = span.valid && bridge_allowed(span.path);
+        if (!reference && !text && bridged) return;
+        std::string reason = "receives a std::optional that is not converted with it";
+        const std::string holder = optional_holder(*shape.expression);
+        if (!holder.empty()) reason += " (an element of " + holder + ")";
+        if (reference) {
+            reason += ": a reference cannot be bridged";
+        } else if (text) {
+            reason += ": the bridge has no text form";
+        } else {
+            reason += ": no bridge in a public header";
+        }
+        reason += "; convert the holder's element type by hand, then run again";
+        refuse(destination.key, source.getBeginLoc(), reason);
+    }
+
+    // The container an optional expression is an element of, as written in
+    // the source's type (`std::array<std::optional<std::string>, 6>`), or
+    // empty: a subscript of a C array or a standard container, or its at(),
+    // front() or back().
+    [[nodiscard]] std::string optional_holder(const clang::Expr& raw) {
+        const clang::Expr* const expression = raw.IgnoreParenImpCasts();
+        const clang::ArraySubscriptExpr* const subscript = llvm::dyn_cast<clang::ArraySubscriptExpr>(expression);
+        if (subscript != nullptr) return (*(*(*subscript).getBase()).IgnoreParenImpCasts()).getType().getAsString();
+        const clang::CXXOperatorCallExpr* const operation = llvm::dyn_cast<clang::CXXOperatorCallExpr>(expression);
+        if (operation != nullptr && (*operation).getOperator() == clang::OO_Subscript && (*operation).getNumArgs() > 0U) {
+            return (*(*(*operation).getArg(0U)).IgnoreParenImpCasts()).getType().getAsString();
+        }
+        const clang::CXXMemberCallExpr* const member_call = llvm::dyn_cast<clang::CXXMemberCallExpr>(expression);
+        if (member_call != nullptr) {
+            const clang::CXXMethodDecl* const method = (*member_call).getMethodDecl();
+            const clang::Expr* const object = (*member_call).getImplicitObjectArgument();
+            if (method != nullptr && object != nullptr && (*(*method).getParent()).isInStdNamespace() &&
+                (*method).getDeclName().isIdentifier()) {
+                const llvm::StringRef name = (*method).getName();
+                if (name == "at" || name == "front" || name == "back") {
+                    return (*(*object).IgnoreParenImpCasts()).getType().getAsString();
+                }
+            }
+        }
+        return std::string();
     }
 
     // The plan's refusals become the ineligibility of this unit's facts

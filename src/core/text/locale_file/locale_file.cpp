@@ -401,8 +401,8 @@ stxlib::Optional<gui_forms::String>& locale_record_field(LocaleRecord& record, L
 }
 
 bool locale_record_empty(const LocaleRecord& record) noexcept {
-    for (const std::optional<std::string>& value : record.fields) {
-        if (value.has_value()) return false;
+    for (const stxlib::Optional<gui_forms::String>& value : record.fields) {
+        if (value.present()) return false;
     }
     return true;
 }
@@ -548,7 +548,7 @@ void LocaleLayer::merge_over(const LocaleLayer& over) {
         }
         LocaleRecord combined = std::move(records_[mine]);
         for (std::size_t index = 0U; index < locale_field_count; ++index) {
-            if (incoming.fields[index].has_value()) combined.fields[index] = incoming.fields[index];
+            if (incoming.fields[index].present()) combined.fields[index] = incoming.fields[index];
         }
         merged.push_back(std::move(combined));
         ++mine;

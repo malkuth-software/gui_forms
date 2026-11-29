@@ -227,6 +227,7 @@ m4ws integration sh -c 'python3 -B tools/d15_rewrite/tests/run_fixtures.py \
 | `text_basics` | `std::optional<std::string>` fields, returns, parameters and locals becoming `stxlib::Optional<gui_forms::String>`; `std::optional<int>` beside them; `present`/`absent`, `->`, `*`, `value_or`, `set`, `reset`, `::of`/`::none()` with literals; both includes; idempotence; the result compiles |
 | `text_residue` | the text-use residue (a `std::string` method, `+=`, a non-const reference, a conditional, `<<`, `length()`) and a standard optional of text flowing in from vendored code |
 | `guarded_and_excluded` | `--guarded-copy`, `--move-only-values` and `--exclude-value-type`: a record with a string and a vector and a record with a `unique_ptr` become `stxlib::Optional`; an excluded record, a record holding it and an excluded variant alias stay standard, with their residue lines |
+| `optional_elements` | a `std::array` and a `std::vector` of optionals: a function returning a reference into the array, and an inline header function copying a vector element, stay standard with their holders, each with a "receives a std::optional that is not converted with it" residue line (the 2026-11-28 sweep's `LocaleRecord::fields`) |
 | `text_workspace` | a workspace root (`--gui-forms-dir`) with an application compiled against an installed copy (`--path-map`): the checkout is rewritten, and the installed copy is not |
 
 The fixtures include a stand-in `gui_forms::String`, so they do not depend

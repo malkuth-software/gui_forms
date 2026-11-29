@@ -103,7 +103,7 @@ struct GUI_FORMS_API LocaleLimits final {
 struct GUI_FORMS_API LocaleRecord final {
     std::string stable_id{};
     // Indexed by LocaleField.
-    std::array<std::optional<std::string>, locale_field_count> fields{};
+    std::array<stxlib::Optional<gui_forms::String>, locale_field_count> fields{};
 
     friend bool operator==(const LocaleRecord& left, const LocaleRecord& right) noexcept {
         return left.stable_id == right.stable_id && left.fields == right.fields;
