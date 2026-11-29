@@ -591,6 +591,39 @@ void check_perceptual_relations(const PerceptualPalette& palette, std::vector<Re
             1.0, 180.0);
 }
 
+OklchColour oklch_of(Color colour) noexcept {
+    const Lab lab = lab_of(colour);
+    OklchColour result{};
+    result.lightness = lab.lightness;
+    result.chroma = chroma_of(lab);
+    result.hue_degrees = hue_of(lab);
+    return result;
+}
+
+Color colour_from_oklch(const OklchColour& colour) noexcept {
+    const Color result = colour_at(std::clamp(colour.lightness, 0.0, 1.0), std::max(0.0, colour.chroma),
+                                   colour.hue_degrees);
+    return result;
+}
+
+Color mix_in_oklab(Color first, Color second, double amount) noexcept {
+    const Lab one = lab_of(first);
+    const Lab two = lab_of(second);
+    const double share = std::clamp(amount, 0.0, 1.0);
+    Lab mixed{};
+    mixed.lightness = one.lightness + (two.lightness - one.lightness) * share;
+    mixed.a = one.a + (two.a - one.a) * share;
+    mixed.b = one.b + (two.b - one.b) * share;
+    const Color result = colour_at(std::clamp(mixed.lightness, 0.0, 1.0), chroma_of(mixed), hue_of(mixed));
+    return result;
+}
+
+Color with_contrast(Color colour, Color against, double ratio, bool darken) noexcept {
+    const std::vector<Color> grounds{against};
+    const Color result = with_contrast_against(colour, grounds, ratio, darken);
+    return result;
+}
+
 std::string colour_hex(Color colour) {
     char text[8]{};
     std::snprintf(text, sizeof(text), "#%02x%02x%02x", colour.red, colour.green, colour.blue);

@@ -205,6 +205,7 @@
     _ZGVZN9gui_forms11MotionClock*;
     _ZGVZN9gui_forms11MotionCurve*;
     _ZGVZN9gui_forms11MotionValue*;
+    _ZGVZN9gui_forms11OklchColour*;
     _ZGVZN9gui_forms11OpenTypeTag*;
     _ZGVZN9gui_forms11PageContent*;
     _ZGVZN9gui_forms11PartProfile*;
@@ -1710,6 +1711,7 @@
     _ZGVZN9gui_forms8ValueBar*;
     _ZGVZN9gui_forms9AboutInfo*;
     _ZGVZN9gui_forms9BoxLength*;
+    _ZGVZN9gui_forms9CandySeed*;
     _ZGVZN9gui_forms9Component*;
     _ZGVZN9gui_forms9DragEvent*;
     _ZGVZN9gui_forms9DragStart*;
@@ -1959,6 +1961,7 @@
     _ZGVZNK9gui_forms11MotionClock*;
     _ZGVZNK9gui_forms11MotionCurve*;
     _ZGVZNK9gui_forms11MotionValue*;
+    _ZGVZNK9gui_forms11OklchColour*;
     _ZGVZNK9gui_forms11OpenTypeTag*;
     _ZGVZNK9gui_forms11PageContent*;
     _ZGVZNK9gui_forms11PartProfile*;
@@ -3464,6 +3467,7 @@
     _ZGVZNK9gui_forms8ValueBar*;
     _ZGVZNK9gui_forms9AboutInfo*;
     _ZGVZNK9gui_forms9BoxLength*;
+    _ZGVZNK9gui_forms9CandySeed*;
     _ZGVZNK9gui_forms9Component*;
     _ZGVZNK9gui_forms9DragEvent*;
     _ZGVZNK9gui_forms9DragStart*;
@@ -3843,6 +3847,7 @@
     _ZN9gui_forms11MotionClock*;
     _ZN9gui_forms11MotionCurve*;
     _ZN9gui_forms11MotionValue*;
+    _ZN9gui_forms11OklchColour*;
     _ZN9gui_forms11OpenTypeTag*;
     _ZN9gui_forms11PageContent*;
     _ZN9gui_forms11PartProfile*;
@@ -4034,6 +4039,8 @@
     _ZN9gui_forms12marker_linesE*;
     _ZN9gui_forms12merge_stripsB*;
     _ZN9gui_forms12merge_stripsE*;
+    _ZN9gui_forms12mix_in_oklabB*;
+    _ZN9gui_forms12mix_in_oklabE*;
     _ZN9gui_forms12next_on_gridB*;
     _ZN9gui_forms12next_on_gridE*;
     _ZN9gui_forms12revert_mergeB*;
@@ -4175,6 +4182,8 @@
     _ZN9gui_forms13motion_easingE*;
     _ZN9gui_forms13validate_utf8B*;
     _ZN9gui_forms13validate_utf8E*;
+    _ZN9gui_forms13with_contrastB*;
+    _ZN9gui_forms13with_contrastE*;
     _ZN9gui_forms14AnimationTimer*;
     _ZN9gui_forms14BindingContext*;
     _ZN9gui_forms14BindingOptions*;
@@ -4854,8 +4863,12 @@
     _ZN9gui_forms17XmlSourcePosition*;
     _ZN9gui_forms17assemble_materialB*;
     _ZN9gui_forms17assemble_materialE*;
+    _ZN9gui_forms17build_candy_themeB*;
+    _ZN9gui_forms17build_candy_themeE*;
     _ZN9gui_forms17build_static_treeB*;
     _ZN9gui_forms17build_static_treeE*;
+    _ZN9gui_forms17colour_from_oklchB*;
+    _ZN9gui_forms17colour_from_oklchE*;
     _ZN9gui_forms17decode_hosted_keyB*;
     _ZN9gui_forms17decode_hosted_keyE*;
     _ZN9gui_forms17effect_name_validB*;
@@ -7012,12 +7025,15 @@
     _ZN9gui_forms8ValueBar*;
     _ZN9gui_forms8add_daysB*;
     _ZN9gui_forms8add_daysE*;
+    _ZN9gui_forms8oklch_ofB*;
+    _ZN9gui_forms8oklch_ofE*;
     _ZN9gui_forms8part_hitB*;
     _ZN9gui_forms8part_hitE*;
     _ZN9gui_forms8read_xmlB*;
     _ZN9gui_forms8read_xmlE*;
     _ZN9gui_forms9AboutInfo*;
     _ZN9gui_forms9BoxLength*;
+    _ZN9gui_forms9CandySeed*;
     _ZN9gui_forms9Component*;
     _ZN9gui_forms9DragEvent*;
     _ZN9gui_forms9DragStart*;
@@ -7325,6 +7341,7 @@
     _ZNK[RO]9gui_forms11MotionClock*;
     _ZNK[RO]9gui_forms11MotionCurve*;
     _ZNK[RO]9gui_forms11MotionValue*;
+    _ZNK[RO]9gui_forms11OklchColour*;
     _ZNK[RO]9gui_forms11OpenTypeTag*;
     _ZNK[RO]9gui_forms11PageContent*;
     _ZNK[RO]9gui_forms11PartProfile*;
@@ -8830,6 +8847,7 @@
     _ZNK[RO]9gui_forms8ValueBar*;
     _ZNK[RO]9gui_forms9AboutInfo*;
     _ZNK[RO]9gui_forms9BoxLength*;
+    _ZNK[RO]9gui_forms9CandySeed*;
     _ZNK[RO]9gui_forms9Component*;
     _ZNK[RO]9gui_forms9DragEvent*;
     _ZNK[RO]9gui_forms9DragStart*;
@@ -9079,6 +9097,7 @@
     _ZN[KRO]9gui_forms11MotionClock*;
     _ZN[KRO]9gui_forms11MotionCurve*;
     _ZN[KRO]9gui_forms11MotionValue*;
+    _ZN[KRO]9gui_forms11OklchColour*;
     _ZN[KRO]9gui_forms11OpenTypeTag*;
     _ZN[KRO]9gui_forms11PageContent*;
     _ZN[KRO]9gui_forms11PartProfile*;
@@ -10584,6 +10603,7 @@
     _ZN[KRO]9gui_forms8ValueBar*;
     _ZN[KRO]9gui_forms9AboutInfo*;
     _ZN[KRO]9gui_forms9BoxLength*;
+    _ZN[KRO]9gui_forms9CandySeed*;
     _ZN[KRO]9gui_forms9Component*;
     _ZN[KRO]9gui_forms9DragEvent*;
     _ZN[KRO]9gui_forms9DragStart*;
@@ -10833,6 +10853,7 @@
     _ZT[VIST]N9gui_forms11MotionClock*E;
     _ZT[VIST]N9gui_forms11MotionCurve*E;
     _ZT[VIST]N9gui_forms11MotionValue*E;
+    _ZT[VIST]N9gui_forms11OklchColour*E;
     _ZT[VIST]N9gui_forms11OpenTypeTag*E;
     _ZT[VIST]N9gui_forms11PageContent*E;
     _ZT[VIST]N9gui_forms11PartProfile*E;
@@ -12338,6 +12359,7 @@
     _ZT[VIST]N9gui_forms8ValueBar*E;
     _ZT[VIST]N9gui_forms9AboutInfo*E;
     _ZT[VIST]N9gui_forms9BoxLength*E;
+    _ZT[VIST]N9gui_forms9CandySeed*E;
     _ZT[VIST]N9gui_forms9Component*E;
     _ZT[VIST]N9gui_forms9DragEvent*E;
     _ZT[VIST]N9gui_forms9DragStart*E;
@@ -12587,6 +12609,7 @@
     _ZT[hvc]*9gui_forms11MotionClock*;
     _ZT[hvc]*9gui_forms11MotionCurve*;
     _ZT[hvc]*9gui_forms11MotionValue*;
+    _ZT[hvc]*9gui_forms11OklchColour*;
     _ZT[hvc]*9gui_forms11OpenTypeTag*;
     _ZT[hvc]*9gui_forms11PageContent*;
     _ZT[hvc]*9gui_forms11PartProfile*;
@@ -14092,6 +14115,7 @@
     _ZT[hvc]*9gui_forms8ValueBar*;
     _ZT[hvc]*9gui_forms9AboutInfo*;
     _ZT[hvc]*9gui_forms9BoxLength*;
+    _ZT[hvc]*9gui_forms9CandySeed*;
     _ZT[hvc]*9gui_forms9Component*;
     _ZT[hvc]*9gui_forms9DragEvent*;
     _ZT[hvc]*9gui_forms9DragStart*;
@@ -14341,6 +14365,7 @@
     _ZZN9gui_forms11MotionClock*;
     _ZZN9gui_forms11MotionCurve*;
     _ZZN9gui_forms11MotionValue*;
+    _ZZN9gui_forms11OklchColour*;
     _ZZN9gui_forms11OpenTypeTag*;
     _ZZN9gui_forms11PageContent*;
     _ZZN9gui_forms11PartProfile*;
@@ -15846,6 +15871,7 @@
     _ZZN9gui_forms8ValueBar*;
     _ZZN9gui_forms9AboutInfo*;
     _ZZN9gui_forms9BoxLength*;
+    _ZZN9gui_forms9CandySeed*;
     _ZZN9gui_forms9Component*;
     _ZZN9gui_forms9DragEvent*;
     _ZZN9gui_forms9DragStart*;
@@ -16095,6 +16121,7 @@
     _ZZNK9gui_forms11MotionClock*;
     _ZZNK9gui_forms11MotionCurve*;
     _ZZNK9gui_forms11MotionValue*;
+    _ZZNK9gui_forms11OklchColour*;
     _ZZNK9gui_forms11OpenTypeTag*;
     _ZZNK9gui_forms11PageContent*;
     _ZZNK9gui_forms11PartProfile*;
@@ -17600,6 +17627,7 @@
     _ZZNK9gui_forms8ValueBar*;
     _ZZNK9gui_forms9AboutInfo*;
     _ZZNK9gui_forms9BoxLength*;
+    _ZZNK9gui_forms9CandySeed*;
     _ZZNK9gui_forms9Component*;
     _ZZNK9gui_forms9DragEvent*;
     _ZZNK9gui_forms9DragStart*;

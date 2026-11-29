@@ -3,6 +3,7 @@
 
 #include "../theme_compiler/built_in_theme.hpp"
 #include "../theme_compiler/content_parts_sheet.hpp"
+#include "candy_sheets.hpp"
 #include "glossy_messenger_sheets.hpp"
 #include "perceptual_sheets.hpp"
 #include "windows_professional_floor.hpp"
@@ -1966,6 +1967,9 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
     // when it is built (build_perceptual_theme), so its entry holds only
     // its id; familiar_theme_build and the sheet accessors read its build.
     {.id = "lodestone"},
+    // candy (owner, 2026-11-29): written from its flavour when built
+    // (build_candy_theme), as lodestone is.
+    {.id = "candy"},
 }};
 
 // The recipe the sheet's fields are evaluated onto: the theme's focus
@@ -2167,7 +2171,50 @@ const PerceptualThemeBuild& lodestone_build() {
     return *build;
 }
 
+// candy at its default flavour, built on first use and never changed.
+const PerceptualThemeBuild& candy_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const PerceptualThemeBuild* const build = new const PerceptualThemeBuild(build_candy_theme(CandySeed{}));
+    return *build;
+}
+
+// The structure candy's recipes are evaluated over.
+FamiliarStructure candy_structure(const detail::CandyPalette& palette) noexcept {
+    FamiliarStructure result = perceptual_structure(palette.text);
+    result.dotted_focus = true;
+    result.focus_width = 1.0;
+    result.face = palette.back;
+    result.face_light = palette.face[0];
+    result.paper = Color::rgba(255, 255, 255);
+    result.border = palette.frame;
+    result.text = palette.ink;
+    result.disabled_text = palette.disabled_ink;
+    return result;
+}
+
 } // namespace
+
+PerceptualThemeBuild build_candy_theme(const CandySeed& seed) {
+    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+    PerceptualThemeBuild result{};
+    const detail::CandyPalette palette = detail::derive_candy_palette(seed);
+    result.light = palette.text;
+    result.dark = palette.text;
+    detail::check_candy_relations(palette, result.relations);
+    result.floor_sheet = detail::candy_floor_sheet(palette);
+    result.parts_sheet = detail::candy_parts_sheet(palette);
+    result.report = detail::candy_report(seed, palette, result.relations);
+    FamiliarDescription description{};
+    description.id = "candy";
+    description.sheet = result.floor_sheet;
+    description.file = "candy/floor.css";
+    description.parts_sheet = result.parts_sheet;
+    description.parts_file = "candy/parts.css";
+    description.structure = candy_structure(palette);
+    const FamiliarFloor floor = evaluate_familiar_floor(description);
+    result.build = build_from_floor(description, floor, start);
+    return result;
+}
 
 PerceptualThemeBuild build_perceptual_theme(const PerceptualSeed& seed) {
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
@@ -2211,6 +2258,7 @@ std::string_view familiar_theme_floor_sheet(FamiliarTheme theme) noexcept {
     const std::size_t index = static_cast<std::size_t>(theme);
     if (index >= familiar_theme_count) return {};
     if (theme == FamiliarTheme::lodestone) return lodestone_build().floor_sheet;
+    if (theme == FamiliarTheme::candy) return candy_build().floor_sheet;
     return descriptions[index].sheet;
 }
 
@@ -2218,6 +2266,7 @@ std::string_view familiar_theme_dark_floor_sheet(FamiliarTheme theme) noexcept {
     const std::size_t index = static_cast<std::size_t>(theme);
     if (index >= familiar_theme_count) return {};
     if (theme == FamiliarTheme::lodestone) return lodestone_build().dark_floor_sheet;
+    if (theme == FamiliarTheme::candy) return candy_build().dark_floor_sheet;
     return descriptions[index].dark_sheet;
 }
 
@@ -2230,6 +2279,7 @@ const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme) {
     case FamiliarTheme::windows_professional: return windows_professional_build();
     case FamiliarTheme::glossy_messenger: return glossy_messenger_build();
     case FamiliarTheme::lodestone: return lodestone_build().build;
+    case FamiliarTheme::candy: return candy_build().build;
     case FamiliarTheme::classic:
     case FamiliarTheme::count:
     // A value outside the themes (a caller's error, the header) is the

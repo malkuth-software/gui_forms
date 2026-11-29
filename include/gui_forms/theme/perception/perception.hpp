@@ -146,6 +146,25 @@ GUI_FORMS_API void check_perceptual_relations(const PerceptualPalette& palette, 
                                                                const PerceptualPalette& dark,
                                                                const std::vector<RelationRow>& rows);
 
+// OKLCh (Ottosson's OKLab in polar form): lightness 0 to 1, chroma, hue
+// in degrees.
+struct GUI_FORMS_API OklchColour final {
+    double lightness{};
+    double chroma{};
+    double hue_degrees{};
+};
+
+[[nodiscard]] GUI_FORMS_API OklchColour oklch_of(Color colour) noexcept;
+// The sRGB colour nearest `colour` at its lightness and hue: its chroma,
+// or as much as sRGB holds there.
+[[nodiscard]] GUI_FORMS_API Color colour_from_oklch(const OklchColour& colour) noexcept;
+// `first` mixed toward `second` by `amount` (0 to 1) in OKLab, chroma
+// reduced into sRGB.
+[[nodiscard]] GUI_FORMS_API Color mix_in_oklab(Color first, Color second, double amount) noexcept;
+// `colour` moved in OKLab lightness (darker when `darken`) until its
+// contrast with `against` reaches `ratio`; the extreme when none does.
+[[nodiscard]] GUI_FORMS_API Color with_contrast(Color colour, Color against, double ratio, bool darken) noexcept;
+
 // The colour as `#rrggbb` (alpha not written).
 [[nodiscard]] GUI_FORMS_API std::string colour_hex(Color colour);
 

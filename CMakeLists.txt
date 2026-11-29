@@ -604,6 +604,7 @@ add_library(gui_forms_core STATIC
     src/core/theme/theme/theme.cpp
     src/core/theme/contrast/theme_contrast.cpp
     src/core/theme/dark_variant/dark_variant.cpp
+    src/core/theme/familiar_themes/candy_sheets.cpp
     src/core/theme/familiar_themes/familiar_themes.cpp
     src/core/theme/familiar_themes/perceptual_sheets.cpp
     src/core/theme/perception/perception.cpp

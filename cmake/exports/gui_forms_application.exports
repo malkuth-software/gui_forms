@@ -203,6 +203,7 @@ __ZGVZN9gui_forms11MetricsView*
 __ZGVZN9gui_forms11MotionClock*
 __ZGVZN9gui_forms11MotionCurve*
 __ZGVZN9gui_forms11MotionValue*
+__ZGVZN9gui_forms11OklchColour*
 __ZGVZN9gui_forms11OpenTypeTag*
 __ZGVZN9gui_forms11PageContent*
 __ZGVZN9gui_forms11PartProfile*
@@ -1708,6 +1709,7 @@ __ZGVZN9gui_forms8TreeView*
 __ZGVZN9gui_forms8ValueBar*
 __ZGVZN9gui_forms9AboutInfo*
 __ZGVZN9gui_forms9BoxLength*
+__ZGVZN9gui_forms9CandySeed*
 __ZGVZN9gui_forms9Component*
 __ZGVZN9gui_forms9DragEvent*
 __ZGVZN9gui_forms9DragStart*
@@ -1957,6 +1959,7 @@ __ZGVZNK9gui_forms11MetricsView*
 __ZGVZNK9gui_forms11MotionClock*
 __ZGVZNK9gui_forms11MotionCurve*
 __ZGVZNK9gui_forms11MotionValue*
+__ZGVZNK9gui_forms11OklchColour*
 __ZGVZNK9gui_forms11OpenTypeTag*
 __ZGVZNK9gui_forms11PageContent*
 __ZGVZNK9gui_forms11PartProfile*
@@ -3462,6 +3465,7 @@ __ZGVZNK9gui_forms8TreeView*
 __ZGVZNK9gui_forms8ValueBar*
 __ZGVZNK9gui_forms9AboutInfo*
 __ZGVZNK9gui_forms9BoxLength*
+__ZGVZNK9gui_forms9CandySeed*
 __ZGVZNK9gui_forms9Component*
 __ZGVZNK9gui_forms9DragEvent*
 __ZGVZNK9gui_forms9DragStart*
@@ -3841,6 +3845,7 @@ __ZN9gui_forms11MetricsView*
 __ZN9gui_forms11MotionClock*
 __ZN9gui_forms11MotionCurve*
 __ZN9gui_forms11MotionValue*
+__ZN9gui_forms11OklchColour*
 __ZN9gui_forms11OpenTypeTag*
 __ZN9gui_forms11PageContent*
 __ZN9gui_forms11PartProfile*
@@ -4032,6 +4037,8 @@ __ZN9gui_forms12marker_linesB*
 __ZN9gui_forms12marker_linesE*
 __ZN9gui_forms12merge_stripsB*
 __ZN9gui_forms12merge_stripsE*
+__ZN9gui_forms12mix_in_oklabB*
+__ZN9gui_forms12mix_in_oklabE*
 __ZN9gui_forms12next_on_gridB*
 __ZN9gui_forms12next_on_gridE*
 __ZN9gui_forms12revert_mergeB*
@@ -4173,6 +4180,8 @@ __ZN9gui_forms13motion_easingB*
 __ZN9gui_forms13motion_easingE*
 __ZN9gui_forms13validate_utf8B*
 __ZN9gui_forms13validate_utf8E*
+__ZN9gui_forms13with_contrastB*
+__ZN9gui_forms13with_contrastE*
 __ZN9gui_forms14AnimationTimer*
 __ZN9gui_forms14BindingContext*
 __ZN9gui_forms14BindingOptions*
@@ -4852,8 +4861,12 @@ __ZN9gui_forms17WindowCapsuleLook*
 __ZN9gui_forms17XmlSourcePosition*
 __ZN9gui_forms17assemble_materialB*
 __ZN9gui_forms17assemble_materialE*
+__ZN9gui_forms17build_candy_themeB*
+__ZN9gui_forms17build_candy_themeE*
 __ZN9gui_forms17build_static_treeB*
 __ZN9gui_forms17build_static_treeE*
+__ZN9gui_forms17colour_from_oklchB*
+__ZN9gui_forms17colour_from_oklchE*
 __ZN9gui_forms17decode_hosted_keyB*
 __ZN9gui_forms17decode_hosted_keyE*
 __ZN9gui_forms17effect_name_validB*
@@ -7010,12 +7023,15 @@ __ZN9gui_forms8TreeView*
 __ZN9gui_forms8ValueBar*
 __ZN9gui_forms8add_daysB*
 __ZN9gui_forms8add_daysE*
+__ZN9gui_forms8oklch_ofB*
+__ZN9gui_forms8oklch_ofE*
 __ZN9gui_forms8part_hitB*
 __ZN9gui_forms8part_hitE*
 __ZN9gui_forms8read_xmlB*
 __ZN9gui_forms8read_xmlE*
 __ZN9gui_forms9AboutInfo*
 __ZN9gui_forms9BoxLength*
+__ZN9gui_forms9CandySeed*
 __ZN9gui_forms9Component*
 __ZN9gui_forms9DragEvent*
 __ZN9gui_forms9DragStart*
@@ -7323,6 +7339,7 @@ __ZNK[RO]9gui_forms11MetricsView*
 __ZNK[RO]9gui_forms11MotionClock*
 __ZNK[RO]9gui_forms11MotionCurve*
 __ZNK[RO]9gui_forms11MotionValue*
+__ZNK[RO]9gui_forms11OklchColour*
 __ZNK[RO]9gui_forms11OpenTypeTag*
 __ZNK[RO]9gui_forms11PageContent*
 __ZNK[RO]9gui_forms11PartProfile*
@@ -8828,6 +8845,7 @@ __ZNK[RO]9gui_forms8TreeView*
 __ZNK[RO]9gui_forms8ValueBar*
 __ZNK[RO]9gui_forms9AboutInfo*
 __ZNK[RO]9gui_forms9BoxLength*
+__ZNK[RO]9gui_forms9CandySeed*
 __ZNK[RO]9gui_forms9Component*
 __ZNK[RO]9gui_forms9DragEvent*
 __ZNK[RO]9gui_forms9DragStart*
@@ -9077,6 +9095,7 @@ __ZN[KRO]9gui_forms11MetricsView*
 __ZN[KRO]9gui_forms11MotionClock*
 __ZN[KRO]9gui_forms11MotionCurve*
 __ZN[KRO]9gui_forms11MotionValue*
+__ZN[KRO]9gui_forms11OklchColour*
 __ZN[KRO]9gui_forms11OpenTypeTag*
 __ZN[KRO]9gui_forms11PageContent*
 __ZN[KRO]9gui_forms11PartProfile*
@@ -10582,6 +10601,7 @@ __ZN[KRO]9gui_forms8TreeView*
 __ZN[KRO]9gui_forms8ValueBar*
 __ZN[KRO]9gui_forms9AboutInfo*
 __ZN[KRO]9gui_forms9BoxLength*
+__ZN[KRO]9gui_forms9CandySeed*
 __ZN[KRO]9gui_forms9Component*
 __ZN[KRO]9gui_forms9DragEvent*
 __ZN[KRO]9gui_forms9DragStart*
@@ -10831,6 +10851,7 @@ __ZT[VIST]N9gui_forms11MetricsView*E
 __ZT[VIST]N9gui_forms11MotionClock*E
 __ZT[VIST]N9gui_forms11MotionCurve*E
 __ZT[VIST]N9gui_forms11MotionValue*E
+__ZT[VIST]N9gui_forms11OklchColour*E
 __ZT[VIST]N9gui_forms11OpenTypeTag*E
 __ZT[VIST]N9gui_forms11PageContent*E
 __ZT[VIST]N9gui_forms11PartProfile*E
@@ -12336,6 +12357,7 @@ __ZT[VIST]N9gui_forms8TreeView*E
 __ZT[VIST]N9gui_forms8ValueBar*E
 __ZT[VIST]N9gui_forms9AboutInfo*E
 __ZT[VIST]N9gui_forms9BoxLength*E
+__ZT[VIST]N9gui_forms9CandySeed*E
 __ZT[VIST]N9gui_forms9Component*E
 __ZT[VIST]N9gui_forms9DragEvent*E
 __ZT[VIST]N9gui_forms9DragStart*E
@@ -12585,6 +12607,7 @@ __ZT[hvc]*9gui_forms11MetricsView*
 __ZT[hvc]*9gui_forms11MotionClock*
 __ZT[hvc]*9gui_forms11MotionCurve*
 __ZT[hvc]*9gui_forms11MotionValue*
+__ZT[hvc]*9gui_forms11OklchColour*
 __ZT[hvc]*9gui_forms11OpenTypeTag*
 __ZT[hvc]*9gui_forms11PageContent*
 __ZT[hvc]*9gui_forms11PartProfile*
@@ -14090,6 +14113,7 @@ __ZT[hvc]*9gui_forms8TreeView*
 __ZT[hvc]*9gui_forms8ValueBar*
 __ZT[hvc]*9gui_forms9AboutInfo*
 __ZT[hvc]*9gui_forms9BoxLength*
+__ZT[hvc]*9gui_forms9CandySeed*
 __ZT[hvc]*9gui_forms9Component*
 __ZT[hvc]*9gui_forms9DragEvent*
 __ZT[hvc]*9gui_forms9DragStart*
@@ -14339,6 +14363,7 @@ __ZZN9gui_forms11MetricsView*
 __ZZN9gui_forms11MotionClock*
 __ZZN9gui_forms11MotionCurve*
 __ZZN9gui_forms11MotionValue*
+__ZZN9gui_forms11OklchColour*
 __ZZN9gui_forms11OpenTypeTag*
 __ZZN9gui_forms11PageContent*
 __ZZN9gui_forms11PartProfile*
@@ -15844,6 +15869,7 @@ __ZZN9gui_forms8TreeView*
 __ZZN9gui_forms8ValueBar*
 __ZZN9gui_forms9AboutInfo*
 __ZZN9gui_forms9BoxLength*
+__ZZN9gui_forms9CandySeed*
 __ZZN9gui_forms9Component*
 __ZZN9gui_forms9DragEvent*
 __ZZN9gui_forms9DragStart*
@@ -16093,6 +16119,7 @@ __ZZNK9gui_forms11MetricsView*
 __ZZNK9gui_forms11MotionClock*
 __ZZNK9gui_forms11MotionCurve*
 __ZZNK9gui_forms11MotionValue*
+__ZZNK9gui_forms11OklchColour*
 __ZZNK9gui_forms11OpenTypeTag*
 __ZZNK9gui_forms11PageContent*
 __ZZNK9gui_forms11PartProfile*
@@ -17598,6 +17625,7 @@ __ZZNK9gui_forms8TreeView*
 __ZZNK9gui_forms8ValueBar*
 __ZZNK9gui_forms9AboutInfo*
 __ZZNK9gui_forms9BoxLength*
+__ZZNK9gui_forms9CandySeed*
 __ZZNK9gui_forms9Component*
 __ZZNK9gui_forms9DragEvent*
 __ZZNK9gui_forms9DragStart*

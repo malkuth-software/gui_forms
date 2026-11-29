@@ -69,14 +69,21 @@ enum class FamiliarTheme : std::uint8_t {
     // and dark, correct by construction. This entry is its default seed;
     // build_perceptual_theme builds it from any colour.
     lodestone,
+    // `candy`: an accent-colour template (owner, 2026-11-29) fitted to the
+    // glass look of a 2004 desktop messenger's two stock skins: one accent
+    // and a tint strength (0, neutral controls with the accent in the
+    // glass; 1, every control tinted). This entry is its default (a
+    // lavender accent, tint 0); build_candy_theme builds any flavour.
+    // Light only, as the skins are.
+    candy,
     count,
 };
 
 inline constexpr std::size_t familiar_theme_count = static_cast<std::size_t>(FamiliarTheme::count);
 
 // The theme's id (`classic`, `modern-flat`, `xp-style`, `windows7-style`,
-// `macos-style`, `windows-professional`, `glossy-messenger`, `lodestone`);
-// empty for `count`.
+// `macos-style`, `windows-professional`, `glossy-messenger`, `lodestone`,
+// `candy`); empty for `count`.
 [[nodiscard]] GUI_FORMS_API std::string_view familiar_theme_id(FamiliarTheme theme) noexcept;
 
 // The theme `id` names, or none.
@@ -127,6 +134,19 @@ struct GUI_FORMS_API PerceptualThemeBuild final {
 // perception_tests); a broken one is reported in `relations` and `report`
 // and does not refuse the theme.
 [[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_perceptual_theme(const PerceptualSeed& seed);
+
+// A candy flavour: its accent and how far the accent tints the controls
+// (0 neutral, as the first skin; 1 fully tinted, as the second).
+struct GUI_FORMS_API CandySeed final {
+    Color accent{Color::rgba(0x77, 0x75, 0xc2)};
+    double tint_strength{0.0};
+};
+
+// The `candy` theme of `seed` (light only): derived, written as sheets,
+// built as the familiar themes are, and checked (`relations`, `report`;
+// `light` holds the accent's perceptual palette, `dark` a copy of it).
+// Built when the flavour changes, never per frame.
+[[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_candy_theme(const CandySeed& seed);
 
 // The theme, built on its first call (thread-safe; later calls return the
 // same build) and kept for the life of the program. `theme` is below

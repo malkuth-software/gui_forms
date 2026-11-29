@@ -32,6 +32,7 @@ enum class ThemeChoice : std::uint8_t {
     macos_style,
     glossy_messenger,
     lodestone,
+    candy,
     count,
 };
 
@@ -61,6 +62,7 @@ std::string_view theme_choice_id(const ThemeChoice choice) noexcept {
     case ThemeChoice::macos_style: return "macos-style";
     case ThemeChoice::glossy_messenger: return "glossy-messenger";
     case ThemeChoice::lodestone: return "lodestone";
+    case ThemeChoice::candy: return "candy";
     case ThemeChoice::count: return {};
     default: return {};
     }
@@ -76,6 +78,7 @@ std::optional<FamiliarTheme> familiar_for(const ThemeChoice choice) noexcept {
     case ThemeChoice::macos_style: return FamiliarTheme::macos_style;
     case ThemeChoice::glossy_messenger: return FamiliarTheme::glossy_messenger;
     case ThemeChoice::lodestone: return FamiliarTheme::lodestone;
+    case ThemeChoice::candy: return FamiliarTheme::candy;
     case ThemeChoice::gui_forms:
     case ThemeChoice::windows_professional:
     case ThemeChoice::count:
@@ -130,6 +133,8 @@ private:
     void on_follow_host(bool follow);
     void on_restore();
     void on_seed_changed(Color seed);
+    void on_tint_changed(double tint);
+    void rebuild_seeded();
 
     // The shell's page context, which owns this page (its components): an
     // observation, so no cycle. Its `compiled` GalleryContext shows a
@@ -137,6 +142,8 @@ private:
     std::weak_ptr<PageContext> context_{};
     Command restore_{"gallery.theme-settings.restore.command", "Restore the Gallery theme"};
     Value<bool> follow_host_{false};
+    // candy's tint strength, 0 to 100 (the tint track bar binds it).
+    Value<double> tint_{50.0};
     // Declared after the Command and the Value its controls bind, so it is
     // released first.
     ThemeSettingsDocument<ThemeSettingsPage> document_{};
@@ -144,6 +151,7 @@ private:
     // (the build owns them); null until the seed is first changed, when
     // the default seed's build (FamiliarTheme::lodestone) stands.
     std::unique_ptr<PerceptualThemeBuild> seeded_{};
+    std::unique_ptr<PerceptualThemeBuild> candied_{};
     // Built themes by ThemeChoice, null until first chosen.
     std::array<std::shared_ptr<const Theme>, theme_choice_count> themes_{};
     // The resources' theme before the page first changed it, for Restore.
@@ -180,6 +188,7 @@ ThemeSettingsPage::ThemeSettingsPage(const std::shared_ptr<Surface>& body,
     ColorValueEditor& seed = *document_.gallery_theme_settings_preview_seed;
     seed.value = PerceptualSeed{}.accent;
     on(seed.value_changed(), *this, &ThemeSettingsPage::on_seed_changed);
+    on(tint_.changed(), *this, &ThemeSettingsPage::on_tint_changed);
 }
 
 void ThemeSettingsPage::mount_document(const std::shared_ptr<Surface>& body) {
@@ -433,24 +442,44 @@ void ThemeSettingsPage::on_restore() {
     refresh_state();
 }
 
-// A new seed rebuilds lodestone (once per change, never per frame) and
-// shows it if it is the selected theme; the preview's caption says what
-// the derivation did.
+// A new seed or tint rebuilds the seeded themes, lodestone from the seed
+// and candy from the seed and tint (once per change, never per frame),
+// shows the selected one, and says on the preview caption what the
+// derivation did.
 void ThemeSettingsPage::on_seed_changed(const Color seed) {
+    static_cast<void>(seed);
+    rebuild_seeded();
+}
+
+void ThemeSettingsPage::on_tint_changed(const double tint) {
+    static_cast<void>(tint);
+    rebuild_seeded();
+}
+
+void ThemeSettingsPage::rebuild_seeded() {
+    const Color seed = (*document_.gallery_theme_settings_preview_seed).value.read();
     PerceptualSeed request{};
     request.accent = seed;
     seeded_ = std::make_unique<PerceptualThemeBuild>(build_perceptual_theme(request));
+    CandySeed flavour{};
+    flavour.accent = seed;
+    flavour.tint_strength = tint_.get() / 100.0;
+    candied_ = std::make_unique<PerceptualThemeBuild>(build_candy_theme(flavour));
     std::size_t broken = 0U;
     for (const RelationRow& row : (*seeded_).relations) {
         if (row.verdict == RelationVerdict::fail) ++broken;
     }
-    std::string caption = "lodestone from " + colour_hex(seed) + ": accent " + colour_hex((*seeded_).light.accent);
+    for (const RelationRow& row : (*candied_).relations) {
+        if (row.verdict == RelationVerdict::fail) ++broken;
+    }
+    std::string caption = "seed " + colour_hex(seed) + ", tint " + std::to_string(static_cast<int>(tint_.get())) +
+                          "%: accent " + colour_hex((*seeded_).light.accent);
     if ((*seeded_).light.accent_moved_off_gold || (*seeded_).dark.accent_moved_off_gold) caption += ", moved off the gold";
     caption += broken == 0U ? "; every relation holds" : "; " + std::to_string(broken) + " relations broken";
     (*document_.gallery_theme_settings_preview_caption).text = std::move(caption);
-    const std::size_t slot = static_cast<std::size_t>(ThemeChoice::lodestone);
-    themes_[slot] = (*seeded_).build.theme;
-    if (selected_ && *selected_ == ThemeChoice::lodestone) apply_theme();
+    themes_[static_cast<std::size_t>(ThemeChoice::lodestone)] = (*seeded_).build.theme;
+    themes_[static_cast<std::size_t>(ThemeChoice::candy)] = (*candied_).build.theme;
+    if (selected_ && (*selected_ == ThemeChoice::lodestone || *selected_ == ThemeChoice::candy)) apply_theme();
 }
 
 void add_theme_settings(const std::shared_ptr<Surface>& page,

@@ -33,7 +33,7 @@
       bounds="24 92 300 360">
     <list-box id="gallery.theme-settings.themes"
         accessible-name="Themes"
-        items="gui-forms windows-professional classic modern-flat xp-style windows7-style macos-style glossy-messenger lodestone"
+        items="gui-forms windows-professional classic modern-flat xp-style windows7-style macos-style glossy-messenger lodestone candy"
         bounds="16 36 268 200"/>
     <label id="gallery.theme-settings.themes.note"
         text="gui-forms and windows-professional carry the Gallery's own sheet; the familiar themes show their own look alone."
@@ -134,14 +134,22 @@
         items="'First choice' 'Second choice' 'Third choice'"
         bounds="284 88 200 30"/>
     <color-value-editor id="gallery.theme-settings.preview.seed"
-        accessible-name="Lodestone seed colour"
+        accessible-name="Seed colour for lodestone and candy"
         bounds="496 88 118 30"/>
+    <track-bar id="gallery.theme-settings.preview.tint"
+        accessible-name="Candy tint strength in percent"
+        maximum="100"
+        minimum="0"
+        tick-frequency="25"
+        bounds="496 122 118 34">
+      <bind property="value" to="tint_"/>
+    </track-bar>
     <label id="gallery.theme-settings.preview.caption"
         text="Every stock control here takes the theme the scope selects."
         classes="muted body"
         text-wrapping="word"
         vertical-alignment="start"
-        bounds="16 130 598 24"/>
+        bounds="16 130 470 24"/>
   </scaled-group-box>
 
   <scaled-group-box id="gallery.theme-settings.state-group"
