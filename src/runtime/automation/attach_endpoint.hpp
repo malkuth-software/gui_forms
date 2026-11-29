@@ -156,7 +156,10 @@ private:
 
 // Ends a blocking read or write on a connection's socket (`handle`, from
 // AttachStreams::input.native_handle()) from another thread, so a peer
-// that stalls cannot hold a stopping program: shutdown of both directions.
+// that stalls cannot hold a stopping program: shutdown of both directions,
+// after which every read or write on it ends at once. On Windows, whose
+// socket handles serialise their I/O, the blocked read or write is
+// cancelled first and again until the shutdown is done. Returns once it is.
 // The handle stays open; its owner closes it.
 void abort_attach_connection(std::int64_t handle) noexcept;
 

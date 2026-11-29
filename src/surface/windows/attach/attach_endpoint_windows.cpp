@@ -13,11 +13,23 @@
 // - The sockets are made without WSA_FLAG_OVERLAPPED, so their handles take
 //   STXlib's synchronous ReadFile and WriteFile, as a pipe's do (AF_UNIX's
 //   provider is a kernel one, whose socket handles are file handles).
+//   Such a handle's I/O is serialised: a read blocked on the socket holds
+//   every other call that goes to the driver through that handle (a write
+//   on its duplicate, a shutdown, setsockopt) until it ends.
+// - abort_attach_connection therefore cancels first (CancelIoEx, which
+//   ends another thread's blocked read or write on the handle with
+//   ERROR_OPERATION_ABORTED) and shuts the socket down on a helper thread,
+//   cancelling again while that shutdown waits, since a read issued after
+//   the first cancel takes the socket again. Once the shutdown is done,
+//   every later read or write ends at once, so a stalled peer cannot hold
+//   a stopping program, and the owner's close finds nothing pending.
 // - Each accepted peer is checked before anything is read: its process
 //   (SIO_AF_UNIX_GETPEERPID) must have the server's token user
 //   (attach_peer_allowed over the two SIDs' equality); another user's
 //   connection, or one whose user cannot be read, is closed unread.
-// - interrupt() sets the flag and connects once, which ends the wait.
+// - interrupt() sets the flag, connects once, which ends the wait, and
+//   cancels any I/O pending on the listener, in case the wait is one the
+//   host issued on it; the accept loop reads the flag before any failure.
 // - The command folder (CommandDoor, attach_endpoint.hpp): the pipes
 //   \\.\pipe\<id>\in and \out, one instance each, made with
 //   FILE_FLAG_FIRST_PIPE_INSTANCE (no one else's pipe of that name) and a
@@ -81,6 +93,10 @@ constexpr std::string_view socket_suffix = ".sock";
 constexpr std::string_view info_suffix = ".info";
 constexpr int listen_backlog = 8;
 constexpr int peek_slice_milliseconds = 10;
+// How often an abort cancels again while its shutdown waits for the socket:
+// a cadence for cancelling a read issued after the last cancel, not a limit
+// on the abort, which ends only once the shutdown is done.
+constexpr DWORD abort_recancel_milliseconds = 10U;
 
 std::string host_message(DWORD code) {
     const std::string message = std::system_category().message(static_cast<int>(code));
@@ -447,15 +463,17 @@ AttachWait AttachEndpoint::accept(AttachStreams& streams, std::string& refused, 
         watched.fd = state.listener;
         watched.events = POLLRDNORM;
         const int ready = WSAPoll(&watched, 1U, wait);
+        // An interrupt's cancel can fail the wait: the flag decides first.
+        if (state.interrupted.load()) return AttachWait::interrupted;
         if (ready == SOCKET_ERROR) {
             refused = "the attach endpoint stopped: " + host_message(static_cast<DWORD>(WSAGetLastError()));
             return AttachWait::failed;
         }
-        if (state.interrupted.load()) return AttachWait::interrupted;
         if (ready == 0) continue;
         const SOCKET connection = ::accept(state.listener, nullptr, nullptr);
         if (connection == INVALID_SOCKET) {
             const int code = WSAGetLastError();
+            if (state.interrupted.load()) return AttachWait::interrupted;
             if (code == WSAEWOULDBLOCK || code == WSAECONNRESET || code == WSAEINTR) continue;
             refused = "the attach endpoint stopped: " + host_message(static_cast<DWORD>(code));
             return AttachWait::failed;
@@ -496,6 +514,12 @@ void AttachEndpoint::interrupt() noexcept {
     if (poke == INVALID_SOCKET) return;
     static_cast<void>(connect(poke, reinterpret_cast<const SOCKADDR*>(&address), sizeof(address)));
     close_socket(poke);
+    // A wait the host issued on the listener's own handle ends here even if
+    // the connection was refused (a full backlog); the flag is already set,
+    // so accept answers interrupted.
+    if (state.listener != INVALID_SOCKET) {
+        static_cast<void>(CancelIoEx(reinterpret_cast<HANDLE>(state.listener), nullptr));
+    }
 }
 
 const std::string& AttachEndpoint::address() const noexcept {
@@ -551,11 +575,56 @@ std::vector<AttachListing> list_attach_endpoints() {
     return listings;
 }
 
+namespace {
+
+// An abort's shutdown, run on a helper thread so the aborting thread can
+// cancel again while the shutdown waits behind a read for the socket.
+// Borrowed from abort_attach_connection's frame, which joins the helper
+// before it returns; the helper touches it last in SetEvent(done).
+struct AbortShutdown final {
+    SOCKET socket_handle{INVALID_SOCKET};
+    // Manual-reset: set once the shutdown returned.
+    HANDLE done{};
+};
+
+void abort_shutdown_main(const stxlib::StopSignal&, void* argument) noexcept {
+    AbortShutdown& aborting = *static_cast<AbortShutdown*>(argument);
+    static_cast<void>(shutdown(aborting.socket_handle, SD_BOTH));
+    static_cast<void>(SetEvent(aborting.done));
+}
+
+} // namespace
+
+// The socket is synchronous, so a shutdown issued while another thread's
+// read is blocked on it would wait behind that read for ever, and never
+// reach a cancel issued after it. The order is therefore: cancel the
+// blocked read or write, then shut down on a helper thread while this
+// thread cancels whatever takes the socket before the shutdown does.
 void abort_attach_connection(std::int64_t handle) noexcept {
     if (handle == 0 || handle == -1) return;
     const SOCKET socket_handle = static_cast<SOCKET>(static_cast<std::uintptr_t>(handle));
-    static_cast<void>(shutdown(socket_handle, SD_BOTH));
-    static_cast<void>(CancelIoEx(reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(handle)), nullptr));
+    const HANDLE file = reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(handle));
+    static_cast<void>(CancelIoEx(file, nullptr));
+    const OwnedHandle done(CreateEventW(nullptr, TRUE, FALSE, nullptr));
+    if (!done.valid()) {
+        // No helper without its event: the shutdown runs here, after the
+        // cancel, which ends a read blocked when the abort began.
+        static_cast<void>(shutdown(socket_handle, SD_BOTH));
+        return;
+    }
+    AbortShutdown aborting{};
+    aborting.socket_handle = socket_handle;
+    aborting.done = done.get();
+    stxlib::OperationResult<stxlib::Thread> started = stxlib::Thread::start(&abort_shutdown_main, &aborting);
+    if (started.failed()) {
+        static_cast<void>(shutdown(socket_handle, SD_BOTH));
+        return;
+    }
+    stxlib::Thread helper = std::move(*started.value());
+    while (WaitForSingleObject(done.get(), abort_recancel_milliseconds) == WAIT_TIMEOUT) {
+        static_cast<void>(CancelIoEx(file, nullptr));
+    }
+    static_cast<void>(helper.join());
 }
 
 bool peek_attach_line(const AttachStreams& streams, std::string& line, std::int64_t timeout_milliseconds) {
