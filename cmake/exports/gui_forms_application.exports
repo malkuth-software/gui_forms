@@ -1228,6 +1228,7 @@ __ZGVZN9gui_forms20WindowCapsuleOutcome*
 __ZGVZN9gui_forms20WindowCapsuleRequest*
 __ZGVZN9gui_forms20WindowCaptureOptions*
 __ZGVZN9gui_forms20WorkspaceTransaction*
+__ZGVZN9gui_forms21AllocationMeasurement*
 __ZGVZN9gui_forms21ApplicationColourRole*
 __ZGVZN9gui_forms21AssembledPartMaterial*
 __ZGVZN9gui_forms21BindingSourceSnapshot*
@@ -2977,6 +2978,7 @@ __ZGVZNK9gui_forms20WindowCapsuleOutcome*
 __ZGVZNK9gui_forms20WindowCapsuleRequest*
 __ZGVZNK9gui_forms20WindowCaptureOptions*
 __ZGVZNK9gui_forms20WorkspaceTransaction*
+__ZGVZNK9gui_forms21AllocationMeasurement*
 __ZGVZNK9gui_forms21ApplicationColourRole*
 __ZGVZNK9gui_forms21AssembledPartMaterial*
 __ZGVZNK9gui_forms21BindingSourceSnapshot*
@@ -5578,6 +5580,7 @@ __ZN9gui_forms20window_backdrop_nameB*
 __ZN9gui_forms20window_backdrop_nameE*
 __ZN9gui_forms20write_property_entryB*
 __ZN9gui_forms20write_property_entryE*
+__ZN9gui_forms21AllocationMeasurement*
 __ZN9gui_forms21ApplicationColourRole*
 __ZN9gui_forms21AssembledPartMaterial*
 __ZN9gui_forms21BindingSourceSnapshot*
@@ -5806,6 +5809,8 @@ __ZN9gui_forms22ThemeCompileDiagnostic*
 __ZN9gui_forms22VirtualRowsHeaderClick*
 __ZN9gui_forms22active_border_intervalB*
 __ZN9gui_forms22active_border_intervalE*
+__ZN9gui_forms22allocation_measurementB*
+__ZN9gui_forms22allocation_measurementE*
 __ZN9gui_forms22append_blend_study_logB*
 __ZN9gui_forms22append_blend_study_logE*
 __ZN9gui_forms22band_declaration_validB*
@@ -6003,6 +6008,8 @@ __ZN9gui_forms23host_window_kind_traitsB*
 __ZN9gui_forms23host_window_kind_traitsE*
 __ZN9gui_forms23hosted_read_result_nameB*
 __ZN9gui_forms23hosted_read_result_nameE*
+__ZN9gui_forms23initialization_finishedB*
+__ZN9gui_forms23initialization_finishedE*
 __ZN9gui_forms23install_effect_registryB*
 __ZN9gui_forms23install_effect_registryE*
 __ZN9gui_forms23interaction_defect_nameB*
@@ -6071,6 +6078,8 @@ __ZN9gui_forms23validate_theme_packagesB*
 __ZN9gui_forms23validate_theme_packagesE*
 __ZN9gui_forms23window_backdrop_refusalB*
 __ZN9gui_forms23window_backdrop_refusalE*
+__ZN9gui_forms23write_allocation_reportB*
+__ZN9gui_forms23write_allocation_reportE*
 __ZN9gui_forms24AnchoredOverlayPlacement*
 __ZN9gui_forms24ApplicationWindowOptions*
 __ZN9gui_forms24BackgroundWorkerProgress*
@@ -6366,6 +6375,8 @@ __ZN9gui_forms27first_frame_show_state_nameB*
 __ZN9gui_forms27first_frame_show_state_nameE*
 __ZN9gui_forms27form_start_position_definedB*
 __ZN9gui_forms27form_start_position_definedE*
+__ZN9gui_forms27initialization_has_finishedB*
+__ZN9gui_forms27initialization_has_finishedE*
 __ZN9gui_forms27layout_diagnostic_code_nameB*
 __ZN9gui_forms27layout_diagnostic_code_nameE*
 __ZN9gui_forms27paint_canvas_node_selectionB*
@@ -8319,6 +8330,7 @@ __ZNK[RO]9gui_forms20WindowCapsuleOutcome*
 __ZNK[RO]9gui_forms20WindowCapsuleRequest*
 __ZNK[RO]9gui_forms20WindowCaptureOptions*
 __ZNK[RO]9gui_forms20WorkspaceTransaction*
+__ZNK[RO]9gui_forms21AllocationMeasurement*
 __ZNK[RO]9gui_forms21ApplicationColourRole*
 __ZNK[RO]9gui_forms21AssembledPartMaterial*
 __ZNK[RO]9gui_forms21BindingSourceSnapshot*
@@ -10068,6 +10080,7 @@ __ZN[KRO]9gui_forms20WindowCapsuleOutcome*
 __ZN[KRO]9gui_forms20WindowCapsuleRequest*
 __ZN[KRO]9gui_forms20WindowCaptureOptions*
 __ZN[KRO]9gui_forms20WorkspaceTransaction*
+__ZN[KRO]9gui_forms21AllocationMeasurement*
 __ZN[KRO]9gui_forms21ApplicationColourRole*
 __ZN[KRO]9gui_forms21AssembledPartMaterial*
 __ZN[KRO]9gui_forms21BindingSourceSnapshot*
@@ -11817,6 +11830,7 @@ __ZT[VIST]N9gui_forms20WindowCapsuleOutcome*E
 __ZT[VIST]N9gui_forms20WindowCapsuleRequest*E
 __ZT[VIST]N9gui_forms20WindowCaptureOptions*E
 __ZT[VIST]N9gui_forms20WorkspaceTransaction*E
+__ZT[VIST]N9gui_forms21AllocationMeasurement*E
 __ZT[VIST]N9gui_forms21ApplicationColourRole*E
 __ZT[VIST]N9gui_forms21AssembledPartMaterial*E
 __ZT[VIST]N9gui_forms21BindingSourceSnapshot*E
@@ -13566,6 +13580,7 @@ __ZT[hvc]*9gui_forms20WindowCapsuleOutcome*
 __ZT[hvc]*9gui_forms20WindowCapsuleRequest*
 __ZT[hvc]*9gui_forms20WindowCaptureOptions*
 __ZT[hvc]*9gui_forms20WorkspaceTransaction*
+__ZT[hvc]*9gui_forms21AllocationMeasurement*
 __ZT[hvc]*9gui_forms21ApplicationColourRole*
 __ZT[hvc]*9gui_forms21AssembledPartMaterial*
 __ZT[hvc]*9gui_forms21BindingSourceSnapshot*
@@ -15315,6 +15330,7 @@ __ZZN9gui_forms20WindowCapsuleOutcome*
 __ZZN9gui_forms20WindowCapsuleRequest*
 __ZZN9gui_forms20WindowCaptureOptions*
 __ZZN9gui_forms20WorkspaceTransaction*
+__ZZN9gui_forms21AllocationMeasurement*
 __ZZN9gui_forms21ApplicationColourRole*
 __ZZN9gui_forms21AssembledPartMaterial*
 __ZZN9gui_forms21BindingSourceSnapshot*
@@ -17064,6 +17080,7 @@ __ZZNK9gui_forms20WindowCapsuleOutcome*
 __ZZNK9gui_forms20WindowCapsuleRequest*
 __ZZNK9gui_forms20WindowCaptureOptions*
 __ZZNK9gui_forms20WorkspaceTransaction*
+__ZZNK9gui_forms21AllocationMeasurement*
 __ZZNK9gui_forms21ApplicationColourRole*
 __ZZNK9gui_forms21AssembledPartMaterial*
 __ZZNK9gui_forms21BindingSourceSnapshot*
