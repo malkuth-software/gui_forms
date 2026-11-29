@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 import fnmatch
 import gzip
@@ -85,6 +86,9 @@ class Edge:
     path: str
     function: re.Pattern[str]
     kind: str
+    # When set, the function's declaration must also contain a match (a
+    # mark only entry points carry, such as GF_CALL).
+    signature: re.Pattern[str] | None = None
 
 
 @dataclass
@@ -97,7 +101,9 @@ class Config:
 
 def load_config(path: Path) -> Config:
     data = tomllib.loads(path.read_text())
-    edges = [Edge(entry['path'], re.compile(entry['function']), entry['kind']) for entry in data.get('edge', [])]
+    edges = [Edge(entry['path'], re.compile(entry['function']), entry['kind'],
+                  re.compile(entry['signature']) if 'signature' in entry else None)
+             for entry in data.get('edge', [])]
     exempt = [Edge(entry['path'], re.compile(entry['function']), entry.get('reason', 'exempt'))
               for entry in data.get('exempt', [])]
     endings = [re.compile(pattern) for pattern in data.get('endings', {}).get('patterns', [])]
@@ -111,14 +117,50 @@ def path_matches(path: str, pattern: str) -> bool:
     return fnmatch.fnmatchcase(path, pattern)
 
 
-def function_matches(entries: list[Edge], path: str, name: str) -> Edge | None:
+def function_matches(entries: list[Edge], path: str, name: str, heads: Iterable[str] = ()) -> Edge | None:
     """The entry declaring `name` in `path`: its pattern matches the qualified
-    name or its last component."""
+    name or its last component, and, for an entry with a signature, one of
+    the function's declarations (`heads`) contains a match."""
     last = name.split('::')[-1]
     for entry in entries:
-        if path_matches(path, entry.path) and (entry.function.fullmatch(name) or entry.function.fullmatch(last)):
-            return entry
+        if not path_matches(path, entry.path):
+            continue
+        if not (entry.function.fullmatch(name) or entry.function.fullmatch(last)):
+            continue
+        if entry.signature is not None and not any(entry.signature.search(head) for head in heads):
+            continue
+        return entry
     return None
+
+
+class LazyHeads:
+    """A function's declarations, read only when an edge with a signature asks."""
+
+    def __init__(self, index: 'HeadIndex', path: str, name: str) -> None:
+        self.index, self.path, self.name = index, path, name
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.index.heads(self.path, self.name))
+
+
+class HeadIndex:
+    """The declarations of each function in a source file, read lexically on
+    first use, for edges declared by a signature (the graph's facts carry
+    names, not the macros a declaration was spelled with)."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.files: dict[str, dict[str, list[str]]] = {}
+
+    def heads(self, path: str, name: str) -> list[str]:
+        if path not in self.files:
+            by_name: dict[str, list[str]] = defaultdict(list)
+            source = self.root / path
+            if source.is_file():
+                for function in exception_scan.scan(source.read_text(errors='replace')).functions:
+                    by_name[function.name.split('::')[-1]].append(function.head)
+            self.files[path] = by_name
+        return self.files[path].get(name.split('::')[-1], [])
 
 
 # -- baselines ---------------------------------------------------------------
@@ -213,7 +255,8 @@ def catch_all_findings(root: Path, targets: list[str], config: Config) -> list[t
             name = handler.function.name if handler.function is not None else '<namespace>'
             if function_matches(config.exempt, relative, name):
                 continue
-            if handler.function is not None and function_matches(config.edges, relative, name):
+            if handler.function is not None and function_matches(config.edges, relative, name,
+                                                                 [handler.function.head]):
                 continue
             empty = not handler_body(scan, handler).strip()
             detail = f'line {handler.line}: catch (...) outside a declared edge' + (', empty' if empty else '')
@@ -228,7 +271,7 @@ def handler_findings(root: Path, targets: list[str], config: Config) -> list[tup
         for handler in scan.handlers:
             if handler.function is None:
                 continue
-            edge = function_matches(config.edges, relative, handler.function.name)
+            edge = function_matches(config.edges, relative, handler.function.name, [handler.function.head])
             if edge is None or function_matches(config.exempt, relative, handler.function.name):
                 continue
             body = handler_body(scan, handler)
@@ -378,15 +421,16 @@ def escapes(graph: Graph) -> dict[str, set[str]]:
     return leaving
 
 
-def graph_findings(graph: Graph, config: Config) -> list[tuple[str, str, str]]:
+def graph_findings(graph: Graph, config: Config, root: Path | None = None) -> list[tuple[str, str, str]]:
     leaving = escapes(graph)
+    index = HeadIndex(root if root is not None else Path('.'))
     findings: list[tuple[str, str, str]] = []
     for function, (name, path, line) in sorted(graph.names.items(), key=lambda item: item[1]):
         if not path or path.startswith('/') or any(path_matches(path, pattern) for pattern in config.exclude):
             continue  # not first-party
         if function_matches(config.exempt, path, name):
             continue
-        edge = function_matches(config.edges, path, name)
+        edge = function_matches(config.edges, path, name, LazyHeads(index, path, name))
         types = sorted(leaving.get(function, set()))
         if types and (is_noexcept(graph, function) or edge is not None):
             where = f'{edge.kind} edge' if edge is not None else 'noexcept function'
@@ -425,7 +469,7 @@ def main(argv: list[str] | None = None) -> int:
         if not any(facts.glob('*.facts*')):
             print(f'check_exception_edges: no facts in {facts}', file=sys.stderr)
             return 2
-        findings = graph_findings(read_facts(facts), config)
+        findings = graph_findings(read_facts(facts), config, root)
     else:
         if not arguments.paths:
             parser.error(f'{arguments.check} needs at least one path')

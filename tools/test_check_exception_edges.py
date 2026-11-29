@@ -32,6 +32,12 @@ path = "src/worker.cpp"
 function = "thread_main|Loop::run"
 kind = "thread"
 
+[[edge]]
+path = "src/abi/**"
+function = ".*"
+signature = '\\bGF_CALL\\b'
+kind = "c_abi"
+
 [[exempt]]
 path = "src/host/**"
 function = ".*"
@@ -108,6 +114,7 @@ class LexicalCheckTests(unittest.TestCase):
         self.directory.cleanup()
 
     def write(self, relative: str, text: str) -> None:
+        (self.root / relative).parent.mkdir(parents=True, exist_ok=True)
         (self.root / relative).write_text(text)
 
     def run_check(self, *arguments: str) -> tuple[int, str]:
@@ -142,6 +149,22 @@ class LexicalCheckTests(unittest.TestCase):
         status, out = self.run_check('catch-all', 'src')
         self.assertEqual(status, 1)
         self.assertEqual(out.count('FINDING'), 1)
+
+    def test_a_signature_edge_covers_entries_not_their_directory(self) -> None:
+        self.write('src/abi/table.cpp', '''
+gf_status GF_CALL controls_close(gf_object object) noexcept {
+    try { return close_body(object); } catch (...) { return failed(object); }
+}
+gf_status close_body(gf_object object) { try { end(object); } catch (...) { return 0; } }
+// GF_CALL in a comment is not a mark.
+gf_status helper() { try { a(); } catch (...) { return 1; } }
+''')
+        status, out = self.run_check('catch-all', 'src')
+        self.assertEqual(status, 1)
+        self.assertIn('FINDING catch-all src/abi/table.cpp close_body: line 5', out)
+        self.assertIn('FINDING catch-all src/abi/table.cpp helper: line 7', out)
+        self.assertNotIn('controls_close', out)
+        self.assertEqual(out.count('FINDING'), 2)
 
     def test_edge_handlers_must_end_in_a_failure(self) -> None:
         self.write('src/worker.cpp', '''
@@ -194,6 +217,25 @@ class GraphTests(unittest.TestCase):
         found = self.findings()
         self.assertEqual([(path, name) for path, name, _ in found], [('src/a.cpp', 'Control::close')])
         self.assertIn('std::length_error may leave this noexcept function', found[0][2])
+
+    def test_a_signature_edge_reads_the_declaration_from_the_source(self) -> None:
+        source = self.facts / 'src' / 'abi'
+        source.mkdir(parents=True)
+        (source / 't.cpp').write_text('gf_status GF_CALL controls_close(gf_object o) noexcept { return body(o); }\n'
+                                      'gf_status body(gf_object o) { return inner(o); }\n')
+        facts(self.facts, '1', [
+            'N\tc:@F@inner\t0\tsrc/abi/t.cpp\t2\tinner',
+            'T\tc:@F@inner\t0\tstd::__1::bad_alloc',
+            'N\tc:@F@body\t0\tsrc/abi/t.cpp\t2\tgui_forms::abi1::body',
+            'C\tc:@F@body\t0\tc:@F@inner',
+            'N\tc:@F@close\t0\tsrc/abi/t.cpp\t1\tgui_forms::abi1::controls_close',
+            'C\tc:@F@close\t0\tc:@F@body',
+        ])
+        found = check_exception_edges.graph_findings(check_exception_edges.read_facts(self.facts), self.config,
+                                                     self.facts)
+        self.assertEqual([(path, name) for path, name, _ in found],
+                         [('src/abi/t.cpp', 'gui_forms::abi1::controls_close')])
+        self.assertIn('std::bad_alloc may leave this c_abi edge', found[0][2])
 
     def test_handlers_rethrow_overrides_and_names_taken(self) -> None:
         facts(self.facts, '1', [

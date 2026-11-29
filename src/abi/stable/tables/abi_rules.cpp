@@ -28,6 +28,7 @@
 
 #include <stxlib/optional.hpp>
 #include <cstdint>
+#include <exception>
 #include <memory>
 #include <optional>
 #include <string>
@@ -232,10 +233,11 @@ void run_property(PropertyAction& property_action, const RuleFiring&) {
         }
         const bool toggled = !(*held.value());
         (*control).set_property_value(property_action.property, BindingValue{toggled});
-    } catch (...) {
+    } catch (const std::exception&) {
         // A property the target refuses ends this action only. It is not
         // recorded: the firing's caller returns its own status, and a RULES
-        // failure there would name a call that did not fail (N30).
+        // failure there would name a call that did not fail (N30). Anything
+        // else reaches the firing's entry (fired, a C ABI edge).
     }
 }
 

@@ -112,6 +112,10 @@ class Function:
     start: int
     end: int = -1
     noexcept: bool = False
+    # The declaration before the body, comments and strings removed, on one
+    # line (an edge may be declared by a mark in it, such as a calling
+    # convention macro).
+    head: str = ''
 
 
 @dataclass
@@ -258,7 +262,8 @@ def scan(text: str) -> Scan:
             if kind == 'function':
                 owners = [scope[2] for scope in stack if scope[0] == 'class']
                 qualified = name if '::' in name or not owners else '::'.join(owners) + '::' + name
-                function = Function(qualified, line_of(index), index, noexcept=noexcept)
+                head = ' '.join(masked[head_start:index][-2000:].split())
+                function = Function(qualified, line_of(index), index, noexcept=noexcept, head=head)
                 result.functions.append(function)
             elif kind == 'handler':
                 enclosing = next((scope[3] for scope in reversed(stack) if scope[3] is not None), None)

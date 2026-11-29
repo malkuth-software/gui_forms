@@ -1,5 +1,21 @@
 # The catch-all gate's baseline (tools/check_exception_edges.py catch-all).
 # <path> <function> <count>. This list may only shrink.
+src/abi/stable/classes/abi_class_bridge.cpp ClassBridge::enter_class_frame 1
+src/abi/stable/classes/abi_class_bridge.cpp run_class_base_body 1
+src/abi/stable/custom/abi_composite.cpp CompositeEventForwarder::operator() 1
+src/abi/stable/custom/abi_custom_control.cpp BoundSurfaceWakeCallback::operator() 1
+src/abi/stable/events/abi_event_fields.hpp EventForwarder::forward 1
+src/abi/stable/tables/abi_bindings.cpp bindings_add_records_body 1
+src/abi/stable/tables/abi_custom_controls.cpp load_definition 1
+src/abi/stable/tables/abi_dispatch.cpp dispatch_begin_invoke_body 1
+src/abi/stable/tables/abi_events.cpp subscribe_to 1
+src/abi/stable/tables/abi_overlays.cpp open_anchored_overlay 1
+src/abi/stable/tables/abi_subsurfaces.cpp subsurfaces_set_content_body 1
+src/abi/stable/tables/abi_windows.cpp prepare_owned 1
+src/abi/stable/tables/abi_windows.cpp refused_window 1
+src/abi/stable/tables/abi_windows.cpp run_window 2
+src/abi/stable/tables/abi_windows.cpp show_modal_window 1
+src/abi/stable/tables/abi_windows.cpp show_owned_window 1
 src/controls/about_dialog/about_dialog.cpp AboutDialog::release_task_dialog 1
 src/controls/automation/console/console_overlay.cpp ConsoleGlyphs::prepare 1
 src/controls/automation/console/console_overlay.cpp ConsoleOverlay::close_console 1
