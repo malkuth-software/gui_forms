@@ -101,7 +101,7 @@ done
 ```
 
 Outcome: every fixture prints `ok`. The d15 fixtures must pass unchanged,
-because the new options are off by default. The four optional_rewrite
+because the new options are off by default. The five optional_rewrite
 fixtures were written without running the tool. If one fails on include
 placement or spacing alone, correct its `expected/` tree and note it.
 Anything else goes to the coordinator.
@@ -216,6 +216,34 @@ Work through `$OUT/residue.txt`, using the remedies in README.md:
   optional-bearing sites.
 
 Outcome: no boundary or text-use line is left unfixed.
+
+### Lines "not compiled in any configuration given"
+
+These come from the textual scan of files no configuration compiled
+(Windows, Linux and web hosts, vendored code, test caches and SDK copies).
+It lists every identifier that shares a name with a converted entity, so
+most are name collisions (`format`, `page`, `help`, `snapshot`, `title`).
+The 2026-11-28 sweep's 1,234 platform lines were checked by hand against
+the converted entities' qualified names (report.json `converted`): no
+Windows, Linux or web source of gui_forms or gui_forms_tests uses a
+converted field, return or parameter, overrides a converted virtual, or
+uses the String pilot types; the app lines (plan-paint, swiftedit, the
+devkit's file manager, the games' stb_truetype.h) are collisions too.
+
+To check by type instead, on the Linux guest (step 2): configure and build
+`.build/native-linux-arm64/gui-forms` (and gui_forms_tests' Linux tree)
+with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` over the swept checkouts, then
+run the tool in check mode on it with the same arguments:
+
+```sh
+$S plan  $W/gui_forms/.build/native-linux-arm64/gui-forms linux
+$S edits $W/gui_forms/.build/native-linux-arm64/gui-forms linux
+$S dry-run $W/gui_forms/.build/native-linux-arm64/gui-forms
+```
+
+Outcome: `$OUT/dry-run.diff` is empty or touches only Linux sources; any
+Linux residue that is not "excluded until" is a real site. Windows has no
+local toolchain: its sources are proven by the checkpoint's CI only.
 
 ## 7. Regenerate and check gui_forms' generated outputs
 
