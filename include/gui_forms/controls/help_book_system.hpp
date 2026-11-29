@@ -64,6 +64,10 @@ public:
     [[nodiscard]] Event<HelpBookViewer&>& created() noexcept { return created_; }
 
 private:
+    // The system keeps its topic tables in the window's state block, so its
+    // own layout stays as released (see HelpBookSystem::add_topics).
+    friend class HelpBookSystem;
+
     std::string stable_id_;
     std::shared_ptr<detail::HelpBookWindowState> state_;
     Event<HelpBookViewer&> created_;
@@ -301,8 +305,6 @@ private:
     bool compiled_once_{};
     std::vector<Attachment> attachments_{};
     std::vector<std::string> bookmarks_{};
-    // The tables given to add_topics, in order; each is the caller's.
-    std::vector<std::span<const HelpTopicRecord>> topic_tables_{};
     std::shared_ptr<HelpBookViewer> embedded_viewer_{};
     HelpBookWindow window_;
     // The paper popup while shown: its layer, its book and the overlay

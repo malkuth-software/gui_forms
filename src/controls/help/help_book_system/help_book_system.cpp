@@ -24,6 +24,10 @@ struct HelpBookWindowState final {
     std::shared_ptr<HelpBookViewer> viewer{};
     ApplicationWindowHandle handle{};
     bool open{};
+    // The owning HelpBookSystem's topic tables (add_topics), in order; each
+    // is the caller's. Held here, behind the window's pointer, so that
+    // HelpBookSystem, an exported class, keeps its released size and layout.
+    std::vector<std::span<const HelpTopicRecord>> topic_tables{};
 };
 
 // What Shift+F1 lays over the window: an input layer the size of the client
@@ -233,7 +237,9 @@ XmlWriteResult HelpBookSystem::export_template(std::string_view language) {
     static_cast<void>(refresh_program_values());
     LocaleLayer records;
     put_declared_topics(records);
-    for (const std::span<const HelpTopicRecord> table : topic_tables_) put_topic_records(table, records);
+    for (const std::span<const HelpTopicRecord> table : (*window_.state_).topic_tables) {
+        put_topic_records(table, records);
+    }
     LocaleLayer authored;
     locale_template_records(locale_, language, authored);
     records.merge_over(authored);
@@ -255,7 +261,7 @@ LocaleResolvedField HelpBookSystem::resolve_field(std::string_view stable_id, Lo
 }
 
 void HelpBookSystem::add_topics(std::span<const HelpTopicRecord> topics) {
-    topic_tables_.push_back(topics);
+    (*window_.state_).topic_tables.push_back(topics);
     // The next section() compiles them in.
     compiled_once_ = false;
 }
@@ -267,7 +273,7 @@ const HelpBookCompileResult& HelpBookSystem::compile() {
     std::vector<HelpTopicPlacement> topics;
     collect_declared_topics(topics);
     put_declared_topics(catalog_.built_in());
-    for (const std::span<const HelpTopicRecord> table : topic_tables_) {
+    for (const std::span<const HelpTopicRecord> table : (*window_.state_).topic_tables) {
         append_topic_records(table, topics);
         put_topic_records(table, catalog_.built_in());
     }
