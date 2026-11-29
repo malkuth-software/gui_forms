@@ -406,9 +406,13 @@ private:
         double measured{};
         Rect bounds{};
         std::string label{};
-        // The label's measured width (measure_tabs); paint ends a label wider
-        // than its part with an ellipsis.
+        // The label's measured width (measure_tabs).
         double label_width{};
+        // A tab cut too narrow for its label (shorten_labels, at each layout)
+        // shows `shown`: the label's start ended with an ellipsis. Paint
+        // borrows `shown` or `label` and builds no string.
+        std::string shown{};
+        bool cut{};
         bool has_icon{};
         // The close, pin or modified slot is reserved after the label.
         bool reserves_slot{};
@@ -490,6 +494,7 @@ private:
     [[nodiscard]] const Layout& layout() const;
     void compute_layout(const LayoutKey& key) const;
     void measure_tabs() const;
+    void shorten_labels() const;
     [[nodiscard]] bool measured_widths_current(const LayoutKey& previous, const LayoutKey& key) const;
     void restore_measured_widths() const;
     void apply_frozen_widths() const;

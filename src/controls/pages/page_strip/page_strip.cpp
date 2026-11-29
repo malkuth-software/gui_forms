@@ -1,5 +1,4 @@
 #include "gui_forms/controls/page_strip.hpp"
-#include "../../panel/details_columns.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
@@ -14,6 +13,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace gui_forms {
@@ -78,6 +78,15 @@ bool valid_widths(const PageItemWidths& widths) noexcept {
 // The page item system's custom states, in declaration order.
 constexpr CustomStateIndex pinned_state{0U};
 constexpr CustomStateIndex modified_state{1U};
+
+// The byte length of `label`'s first `graphemes` graphemes, without the
+// spaces before where an ellipsis follows, as Painter's ellipsis cut drops
+// them.
+std::size_t label_prefix(const TextStore& store, std::string_view label, std::size_t graphemes) {
+    std::size_t bytes = store.utf8_offset(GraphemeIndex(graphemes)).value();
+    while (bytes > 0U && label[bytes - 1U] == ' ') --bytes;
+    return bytes;
+}
 
 } // namespace
 
@@ -835,7 +844,51 @@ void PageStrip::compute_layout(const LayoutKey& key) const {
         layout_scroll(scroll_only);
     }
     layout_.hidden = count - layout_.visible.size();
+    shorten_labels();
     if (mirrored()) mirror_layout();
+}
+
+// Each laid-out tab whose label part is narrower than its label keeps the
+// label's start ended with an ellipsis, made here, when the layout changes
+// (the pages, the settings or font, the scale, the surface or the scroll),
+// so that paint builds no string (retained mode). A tab cut so narrow that
+// not even one character fits before the ellipsis shows the ellipsis
+// alone, clipped to its part: a cut tab always shows that its label goes on.
+// The label part's length is tab_parts_as's: padding, icon and gap, label,
+// slot gap and slot, padding, along the tab. Mirroring keeps every width.
+void PageStrip::shorten_labels() const {
+    const double scale = layout_.key.scale;
+    const FontSpec label_font = text_font(font.read());
+    const double padding = tab_padding * scale;
+    constexpr std::string_view ellipsis = "\u2026";
+    for (TabSlot& tab : layout_.tabs) {
+        tab.cut = false;
+        if (tab.bounds.empty() || tab.collapsed || tab.label.empty()) continue;
+        const double along = horizontal() ? tab.bounds.width : tab.bounds.height;
+        double start = padding;
+        if (tab.has_icon) start += (image_size + image_text_gap) * scale;
+        double end = along - padding;
+        if (tab.reserves_slot) end -= (slot_size + slot_gap) * scale;
+        const double room = end - start;
+        if (room <= 0.0 || tab.label_width <= room + width_tolerance) continue;
+        tab.cut = true;
+        // The longest grapheme prefix that, ended with the ellipsis, fits.
+        const TextStore store(tab.label);
+        std::size_t lower = 0U;
+        std::size_t upper = store.grapheme_count().value();
+        while (lower < upper) {
+            const std::size_t middle = lower + (upper - lower + 1U) / 2U;
+            tab.shown.assign(tab.label, 0U, label_prefix(store, tab.label, middle));
+            tab.shown.append(ellipsis);
+            if (measure_text_extent_utf8(tab.shown, label_font).logical_size.width <= room) {
+                lower = middle;
+            } else {
+                upper = middle - 1U;
+            }
+        }
+        tab.shown.assign(tab.label, 0U, label_prefix(store, tab.label, lower));
+        tab.shown.append(ellipsis);
+    }
 }
 
 // Mirrors the reading-order layout across the strip for a right-to-left
@@ -1114,8 +1167,8 @@ AnatomyStateSet PageStrip::button_states(Zone zone) const {
 // -- paint ---------------------------------------------------------------------
 
 // Paints from the cached layout and the strip's own state: no allocation per
-// tab (a tab's label is the layout's string, borrowed for the call), but for
-// a tab cut too narrow for its label, which draws it shortened.
+// tab (a tab's label, whole or shortened, is the layout's string, borrowed
+// for the call).
 void PageStrip::on_paint(Painter& painter, Rect) {
     const Layout& placed = layout();
     PartPaint part{};
@@ -1261,21 +1314,11 @@ bool PageStrip::paint_tab(Painter& painter, PartPaint& part, std::size_t positio
         part.bounds = parts.tab_label.bounds;
         part.key.set(PartKey{"tab_label", paint_stable_id_, {}});
         // A tab cut to the area (the first tab of a narrow strip, or one a
-        // shrink pass narrowed) ends its label with an ellipsis rather than
-        // clipping it at both ends of the centred line (":xplore", 1.0.7-pre
-        // captures). A side strip's label runs along the part's height.
+        // shrink pass narrowed) shows its label shortened with an ellipsis,
+        // made with the layout (shorten_labels), rather than clipped at both
+        // ends of the centred line (":xplore", 1.0.7-pre captures).
         const TabSlot& tab = placed.tabs[position];
-        const bool turned = placement.read() == PageStripPlacement::left || placement.read() == PageStripPlacement::right;
-        const double along = turned ? parts.tab_label.bounds.height : parts.tab_label.bounds.width;
-        // Only a cut tab allocates its shortened label; a tab with room
-        // borrows the layout's.
-        std::string shortened{};
-        if (tab.label_width > along) {
-            details_detail::elide_to_width(painter, tab.label, part.font, along, shortened);
-            part.text = lend_paint_text(shortened);
-        } else {
-            part.text = lend_paint_text(tab.label);
-        }
+        part.text = lend_paint_text(tab.cut ? tab.shown : tab.label);
         paint_part(painter, *this, part);
         part.text = {};
     }
