@@ -1,4 +1,3 @@
-flows into a converted stxlib::Optional<gui_forms::String>
 std::string::append() on the optional's text
 edited or indexed in place
 bound to a non-const std::string&

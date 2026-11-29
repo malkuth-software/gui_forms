@@ -1,0 +1,71 @@
+#pragma once
+
+#include <stxlib/optional.hpp>
+#include <array>
+#include <optional>
+#include <string>
+#include <utility>
+#include "gui_forms/types/string/string.hpp"
+
+namespace gui_forms {
+
+// Stand-ins for GUI.Forms' Event and Delegate: their payloads stay standard.
+template <typename Argument>
+class Event final {
+public:
+    void emit(Argument argument) const { (void)argument; }
+};
+
+template <typename Argument>
+class Delegate final {
+public:
+    template <typename Target, void (Target::*Method)(Argument)>
+    [[nodiscard]] static Delegate bind(Target& target) noexcept {
+        (void)target;
+        return Delegate{};
+    }
+};
+
+class Gallery final {
+public:
+    [[nodiscard]] stxlib::Optional<gui_forms::String> selection() const;
+    [[nodiscard]] stxlib::Optional<int> active_panel() const;
+    [[nodiscard]] stxlib::Optional<int> active_document() const;
+    [[nodiscard]] std::optional<int> fallback() const;
+    void on_value(const std::optional<std::string>& value);
+    [[nodiscard]] std::optional<std::string> read_view() const;
+    void write_view(std::optional<std::string> incoming);
+    [[nodiscard]] int refocus() const;
+    [[nodiscard]] Delegate<const std::optional<std::string>&> subscribe();
+
+private:
+    stxlib::Optional<gui_forms::String> selection_;
+    stxlib::Optional<int> panel_;
+    stxlib::Optional<int> document_;
+    Event<const std::optional<std::string>&> changed_;
+};
+
+// A capability template reads and writes through its declaring class: the
+// functions it reaches stay standard (read_view, write_view).
+template <typename Declaring>
+struct SelectionCapability final {
+    static std::optional<std::string> read(const Declaring& control) {
+        std::optional<std::string> current = control.read_view();
+        return current;
+    }
+
+    static void assign(Declaring& control, std::optional<std::string> incoming) {
+        control.write_view(std::move(incoming));
+    }
+};
+
+// A braced standard array in a public header has no bridge: what fills it
+// stays standard (fallback).
+inline bool fallback_present(const Gallery& gallery) {
+    const std::array<std::optional<int>, 1> held{gallery.fallback()};
+    return held[0].has_value();
+}
+
+bool round_trip(Gallery& gallery);
+
+} // namespace gui_forms

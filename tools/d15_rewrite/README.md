@@ -67,6 +67,17 @@ Eligibility, by rule (each refusal is a residue line):
   gives the stxlib type, a plain value in every one is wrapped, anything
   else is residue, and a template never instantiated in the unit is left
   to the units that do;
+- V1, from the 2026-11-28 rebuild: a function whose address is taken (a
+  Delegate's template argument, a callback) keeps its parameters and its
+  return; a function a template reaches only through its instantiations
+  (`control.read_view(cell)` in a capability template) stays standard where
+  its value lands in, or comes from, a non-dependent standard declaration
+  of the template; the elements of a braced standard list (`std::array`, a
+  C array, an initializer list) are standard destinations, bridged in a
+  source file and refusing their converted source in a public header; and
+  a parameter of a class template's member (`Event<T>::emit`, a vector's
+  `push_back`) has the type the class's arguments fix, so a converted
+  argument is bridged there, where it used to be skipped as dependent;
 - a converted variable declared in a condition becomes an init-statement
   and a test, `if (stxlib::Optional<T> x = f(); x.present())`; a `while`,
   `switch` or `for` condition, or an `if` with an init-statement already,

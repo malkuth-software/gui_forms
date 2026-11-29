@@ -100,9 +100,11 @@ for fixtures in tools/d15_rewrite/tests/fixtures tools/refactor/optional_rewrite
 done
 ```
 
-Outcome: every fixture prints `ok`. The d15 fixtures must pass unchanged,
-because the new options are off by default. The five optional_rewrite
-fixtures were written without running the tool. If one fails on include
+Outcome: every fixture prints `ok`. The d15 fixtures must pass unchanged:
+the new options are off by default, and the V1 rules added after the
+2026-11-28 rebuild (function addresses, template instantiations, braced
+standard lists, class-template members' parameters) touch no d15 fixture.
+The six optional_rewrite fixtures were written without running the tool. If one fails on include
 placement or spacing alone, correct its `expected/` tree and note it.
 Anything else goes to the coordinator.
 

@@ -143,12 +143,18 @@ the public surface:
 
 **Boundaries.** Each is one statement to fix by hand:
 
-- `a std::optional<std::string> flows into a converted
-  stxlib::Optional<gui_forms::String>` (or out of one): a standard optional
-  of text meets a converted one, typically from vendored code or a
-  template. The bridge has no text form. Write
-  `x.present() ? stxlib::Optional<gui_forms::String>::of(*x) : ...::none()`,
-  or convert the other side.
+- Outside the public headers a standard optional of text and a converted
+  one meet through `src/platform/optional_text_bridge.hpp`
+  (`standard_optional_text`, `membrane_optional_text`), which the tool
+  writes and includes: an event's payload, a Delegate's argument and a
+  property view's value stay `std::optional<std::string>`. In a public
+  header there is no bridge, so the line reads `(no bridge)`: convert the
+  other side, or move the code into a source file.
+- `the function's address is taken`, `reaches the standard ... of a template
+  through its instantiation`, `receives a standard value from a template
+  through its instantiation`, `flows into an element of a braced ...`: the
+  declaration stays standard because a Delegate, a capability template or a
+  braced standard list in a public header fixes its type. Nothing to fix.
 - `a converted value flows into a standard declaration in a public header
   (no bridge)` and the other D15 boundary lines.
 
@@ -225,9 +231,10 @@ m4ws integration sh -c 'python3 -B tools/d15_rewrite/tests/run_fixtures.py \
 | fixture | covers |
 |---|---|
 | `text_basics` | `std::optional<std::string>` fields, returns, parameters and locals becoming `stxlib::Optional<gui_forms::String>`; `std::optional<int>` beside them; `present`/`absent`, `->`, `*`, `value_or`, `set`, `reset`, `::of`/`::none()` with literals; both includes; idempotence; the result compiles |
-| `text_residue` | the text-use residue (a `std::string` method, `+=`, a non-const reference, a conditional, `<<`, `length()`) and a standard optional of text flowing in from vendored code |
+| `text_residue` | the text-use residue (a `std::string` method, `+=`, a non-const reference, a conditional, `<<`, `length()`); a standard optional of text flowing in from vendored code is bridged |
 | `guarded_and_excluded` | `--guarded-copy`, `--move-only-values` and `--exclude-value-type`: a record with a string and a vector and a record with a `unique_ptr` become `stxlib::Optional`; an excluded record, a record holding it and an excluded variant alias stay standard, with their residue lines |
 | `optional_elements` | a `std::array` and a `std::vector` of optionals: a function returning a reference into the array, and an inline header function copying a vector element, stay standard with their holders, each with a "receives a std::optional that is not converted with it" residue line (the 2026-11-28 sweep's `LocaleRecord::fields`) |
+| `converted_boundaries` | the 2026-11-28 rebuild's gaps: an event's payload and a refused function's text cross through `optional_text_bridge.hpp` (`standard_optional_text`, `membrane_optional_text`); a Delegate's target keeps its signature; functions a capability template reads and writes through its declaring class stay standard; the elements of a braced `std::array` are bridged in a source file, and keep their source standard in a public header |
 | `text_workspace` | a workspace root (`--gui-forms-dir`) with an application compiled against an installed copy (`--path-map`): the checkout is rewritten, and the installed copy is not |
 
 The fixtures include a stand-in `gui_forms::String`, so they do not depend

@@ -134,6 +134,7 @@ enum IncludeNeed : std::uint32_t {
     include_fail_fast = 1U << 8U,
     include_bridge = 1U << 9U,
     include_membrane_text = 1U << 10U,   // Options::optional_text_header (optional_rewrite)
+    include_text_bridge = 1U << 11U,     // src/platform/optional_text_bridge.hpp (optional_rewrite)
 };
 
 // Everything one translation unit's analysis produced. Owned by the task

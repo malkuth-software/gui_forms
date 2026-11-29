@@ -62,11 +62,12 @@ namespace {
     return result;
 }
 
-// The include spelling of the private bridge from a file at `relative`
-// (both relative to the source root, the bridge under `gui_forms`, the
-// checkout's directory, empty when the root is the checkout), as
-// GUI.Forms' sources write it.
-[[nodiscard]] std::string bridge_include(const std::string& relative, const std::string& gui_forms) {
+// The include spelling of the private bridge `header` (in src/platform)
+// from a file at `relative` (both relative to the source root, the bridge
+// under `gui_forms`, the checkout's directory, empty when the root is the
+// checkout), as GUI.Forms' sources write it.
+[[nodiscard]] std::string bridge_include(const std::string& relative, const std::string& gui_forms,
+                                         const char* const header) {
     std::vector<std::string> from;
     for (llvm::sys::path::const_iterator part = llvm::sys::path::begin(relative);
          part != llvm::sys::path::end(relative); ++part) {
@@ -80,7 +81,7 @@ namespace {
     }
     to.push_back("src");
     to.push_back("platform");
-    to.push_back("stxlib_bridge.hpp");
+    to.push_back(header);
     std::size_t common = 0U;
     while (common < from.size() && common + 1U < to.size() && from[common] == to[common]) ++common;
     std::string spelled;
@@ -684,7 +685,18 @@ void EditPlan::apply(const Options& options, const bool write, std::vector<FileO
         if ((needs & include_bridge) != 0U && original.find("platform/stxlib_bridge.hpp") == std::string::npos) {
             Edit insertion;
             insertion.offset = quoted_include_position(original);
-            insertion.text = bridge_include(file.first, options.gui_forms_directory);
+            insertion.text = bridge_include(file.first, options.gui_forms_directory, "stxlib_bridge.hpp");
+            insertion.role = EditRole::open;
+            edits.push_back(insertion);
+        }
+        // optional_rewrite: the optional text forms (standard_optional_text,
+        // membrane_optional_text), apart so the general bridge stays free of
+        // gui_forms::String.
+        if ((needs & include_text_bridge) != 0U &&
+            original.find("platform/optional_text_bridge.hpp") == std::string::npos) {
+            Edit insertion;
+            insertion.offset = quoted_include_position(original);
+            insertion.text = bridge_include(file.first, options.gui_forms_directory, "optional_text_bridge.hpp");
             insertion.role = EditRole::open;
             edits.push_back(insertion);
         }

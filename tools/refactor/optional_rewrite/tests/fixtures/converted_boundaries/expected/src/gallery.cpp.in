@@ -1,0 +1,64 @@
+#include <gui_forms/gallery.hpp>
+
+#include <stxlib/optional.hpp>
+
+#include <array>
+#include <optional>
+#include <string>
+#include "gui_forms/types/string/string.hpp"
+#include "platform/optional_text_bridge.hpp"
+#include "platform/stxlib_bridge.hpp"
+
+namespace gui_forms {
+
+stxlib::Optional<gui_forms::String> Gallery::selection() const {
+    return selection_;
+}
+
+stxlib::Optional<int> Gallery::active_panel() const {
+    return panel_;
+}
+
+stxlib::Optional<int> Gallery::active_document() const {
+    return document_;
+}
+
+std::optional<int> Gallery::fallback() const {
+    return gui_forms::platform::standard_optional(document_);
+}
+
+// A Delegate's target keeps the Delegate's signature; the event's payload
+// is bridged.
+void Gallery::on_value(const std::optional<std::string>& value) {
+    selection_ = gui_forms::platform::membrane_optional_text(value);
+    changed_.emit(gui_forms::platform::standard_optional_text(selection_));
+}
+
+std::optional<std::string> Gallery::read_view() const {
+    return gui_forms::platform::standard_optional_text(selection_);
+}
+
+void Gallery::write_view(const std::optional<std::string> incoming) {
+    selection_ = gui_forms::platform::membrane_optional_text(incoming);
+}
+
+Delegate<const std::optional<std::string>&> Gallery::subscribe() {
+    return Delegate<const std::optional<std::string>&>::bind<Gallery, &Gallery::on_value>(*this);
+}
+
+// The elements of a braced standard array are bridged.
+int Gallery::refocus() const {
+    const std::array<std::optional<int>, 2> candidates{gui_forms::platform::standard_optional(active_panel()), gui_forms::platform::standard_optional(active_document())};
+    int found = 0;
+    for (const std::optional<int>& held : candidates) {
+        if (held.has_value()) found += *held;
+    }
+    return found;
+}
+
+bool round_trip(Gallery& gallery) {
+    SelectionCapability<Gallery>::assign(gallery, std::optional<std::string>("a"));
+    return SelectionCapability<Gallery>::read(gallery).has_value();
+}
+
+} // namespace gui_forms

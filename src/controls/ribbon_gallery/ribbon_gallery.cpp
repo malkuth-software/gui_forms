@@ -6,7 +6,7 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/types/string/string.hpp"
-#include "../../platform/stxlib_bridge.hpp"
+#include "../../platform/optional_text_bridge.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
