@@ -43,6 +43,8 @@ Related types
      - One alert: a message the user acknowledges by choosing one of its buttons, its content as data.
    * - :cpp:class:`AllocationCounts <gui_forms::AllocationCounts>`
      - One subsystem's counts.
+   * - :cpp:class:`AllocationMeasurement <gui_forms::AllocationMeasurement>`
+     - What the measurement saw so far (zeros outside the measurement build).
    * - :cpp:class:`AllocationStatistics <gui_forms::AllocationStatistics>`
      -  
    * - :cpp:class:`BackdropChain <gui_forms::BackdropChain>`
@@ -356,6 +358,38 @@ Related types
    .. cpp:member:: std::uint64_t allocated_bytes
 
    .. cpp:member:: std::uint64_t released_bytes
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: AllocationMeasurement final
+
+   ``#include <gui_forms/allocation/allocation_sites/allocation_sites.hpp>`` (:src:`source <include/gui_forms/allocation/allocation_sites/allocation_sites.hpp>`)
+
+   What the measurement saw so far (zeros outside the measurement build).
+
+   .. cpp:member:: std::uint64_t allocations_before
+
+      library allocations during start-up Default: ``{0}``.
+
+   .. cpp:member:: std::uint64_t allocations_after
+
+      library allocations after initialization_finished Default: ``{0}``.
+
+   .. cpp:member:: std::uint64_t bytes_after
+
+      their bytes Default: ``{0}``.
+
+   .. cpp:member:: std::uint64_t peak_live_bytes
+
+      the most library bytes live at once, start-up included Default: ``{0}``.
+
+   .. cpp:member:: std::uint64_t sites
+
+      distinct call sites after start-up Default: ``{0}``.
+
+   .. cpp:member:: std::uint64_t untracked
+
+      allocations the fixed tables had no room for Default: ``{0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3680,6 +3714,24 @@ Enumerations
 
 Functions, constants and aliases
 --------------------------------
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/allocation/allocation_sites/allocation_sites.hpp>`` (:src:`source <include/gui_forms/allocation/allocation_sites/allocation_sites.hpp>`)
+
+.. cpp:function:: void initialization_finished() noexcept
+
+   Marks the end of start-up: library allocations after this are the measurement's subject. Idempotent; any thread.
+
+.. cpp:function:: bool initialization_has_finished() noexcept
+
+   Whether initialization_finished has been called.
+
+.. cpp:function:: AllocationMeasurement allocation_measurement() noexcept
+
+.. cpp:function:: void write_allocation_report() noexcept
+
+   Writes the post-start-up sites and the peak to standard error (nothing outside the measurement build).
 
 .. cpp:namespace:: gui_forms
 
