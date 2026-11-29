@@ -599,18 +599,19 @@ void DockSite::refocus_if_lost(bool focus_was_inside) {
     if (!focus_was_inside || workspace_ == nullptr) return;
     Window* const host = attached_window();
     if (host == nullptr || focus_within(*this, host)) return;
-    const std::array<std::optional<DockPanelId>, 2> candidates{(*workspace_).active_panel(),
-                                                               (*workspace_).active_document()};
-    for (const std::optional<DockPanelId>& candidate : candidates) {
-        if (!candidate) continue;
-        if (frame_for(*candidate) != nullptr) {
-            static_cast<void>((*workspace_).activate_panel(*candidate, DockActivationCause::fallback));
+    const std::array<stxlib::Optional<DockPanelId>, 2> candidates{(*workspace_).active_panel(),
+                                                                  (*workspace_).active_document()};
+    for (const stxlib::Optional<DockPanelId>& held : candidates) {
+        if (held.absent()) continue;
+        const DockPanelId& candidate = (*held.value());
+        if (frame_for(candidate) != nullptr) {
+            static_cast<void>((*workspace_).activate_panel(candidate, DockActivationCause::fallback));
             return;
         }
-        const DockPanelLocation location = (*workspace_).layout().locate(*candidate);
+        const DockPanelLocation location = (*workspace_).layout().locate(candidate);
         const StackSlot* const slot = slot_for(location.stack);
         if (slot == nullptr || (*slot).collapsed) continue;
-        static_cast<void>((*workspace_).activate_panel(*candidate, DockActivationCause::fallback));
+        static_cast<void>((*workspace_).activate_panel(candidate, DockActivationCause::fallback));
         return;
     }
     for (const StackSlot& slot : stacks_) {

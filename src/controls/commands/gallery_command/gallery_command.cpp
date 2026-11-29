@@ -3,6 +3,7 @@
 
 #include "gui_forms/text.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../../platform/stxlib_bridge.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -29,7 +30,7 @@ void GalleryCommand::set_value(stxlib::Optional<gui_forms::String> item_id) {
     }
     if (value_ == item_id) return;
     value_ = std::move(item_id);
-    value_changed_.emit(value_);
+    value_changed_.emit(platform::standard_optional_text(value_));
 }
 
 bool GalleryCommand::commit(std::string item_id, std::string_view source_id) {
@@ -48,7 +49,7 @@ bool GalleryCommand::commit_into(std::string item_id, Window* window, std::strin
     previewing_.reset();
     if (!(value_.present() && (*value_.value()) == item_id)) {
         value_.set(std::move(item_id));
-        value_changed_.emit(value_);
+        value_changed_.emit(platform::standard_optional_text(value_));
     }
     // The Command is shared and may outlive a handler's changes; hold it.
     const std::shared_ptr<Command> command = command_;

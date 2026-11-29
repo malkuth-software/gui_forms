@@ -6,6 +6,7 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../platform/stxlib_bridge.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -193,12 +194,13 @@ void RibbonGallery::written(const decltype(command)&) {
     if (more_gallery_) (*more_gallery_).command = bound;
 }
 
-stxlib::Optional<gui_forms::String> RibbonGallery::read_view(const decltype(selected_id)&) const {
-    if (command.read()) return (*command.read()).value();
-    return own_selection_;
+std::optional<std::string> RibbonGallery::read_view(const decltype(selected_id)&) const {
+    if (command.read()) return platform::standard_optional_text((*command.read()).value());
+    return platform::standard_optional_text(own_selection_);
 }
 
-void RibbonGallery::write_view(const decltype(selected_id)&, stxlib::Optional<gui_forms::String> item_id) {
+void RibbonGallery::write_view(const decltype(selected_id)&, std::optional<std::string> incoming) {
+    stxlib::Optional<gui_forms::String> item_id = platform::membrane_optional_text(incoming);
     require_mutable();
     if (item_id.present() && position_of((*item_id.value())).absent()) throw std::invalid_argument("RibbonGallery has no item with this ID");
     if (command.read()) {
@@ -213,17 +215,18 @@ void RibbonGallery::write_view(const decltype(selected_id)&, stxlib::Optional<gu
         if (position != nullptr) scroll_into_view(*position);
     }
     invalidate(Dirty::paint | Dirty::semantics);
-    selection_changed_.emit(own_selection_);
+    selection_changed_.emit(platform::standard_optional_text(own_selection_));
 }
 
-void RibbonGallery::on_command_value(const stxlib::Optional<gui_forms::String>& value) {
+void RibbonGallery::on_command_value(const std::optional<std::string>& carried) {
+    const stxlib::Optional<gui_forms::String> value = platform::membrane_optional_text(carried);
     if (value.present()) {
         const stxlib::Optional<std::size_t> found = position_of((*value.value()));
         const std::size_t* const position = found.value();
         if (position != nullptr) scroll_into_view(*position);
     }
     invalidate(Dirty::paint | Dirty::semantics);
-    selection_changed_.emit(value);
+    selection_changed_.emit(carried);
 }
 
 void RibbonGallery::on_command_state(const CommandState& state) {
@@ -351,7 +354,7 @@ void RibbonGallery::commit(std::size_t position) {
     } else if (!(own_selection_.present() && (*own_selection_.value()) == item_id)) {
         own_selection_.set(item_id);
         invalidate(Dirty::paint | Dirty::semantics);
-        selection_changed_.emit(own_selection_);
+        selection_changed_.emit(platform::standard_optional_text(own_selection_));
     }
     if (is_alive() && presentation_.is_shown()) close_overlay();
 }
@@ -838,7 +841,7 @@ void RibbonGallery::on_more_open_changed(bool open) {
     // Without a command the full gallery's choice becomes this gallery's.
     if (!open && !command.read() && more_gallery_ && (*more_gallery_).own_selection_ != own_selection_) {
         own_selection_ = (*more_gallery_).own_selection_;
-        selection_changed_.emit(own_selection_);
+        selection_changed_.emit(platform::standard_optional_text(own_selection_));
     }
     invalidate(Dirty::paint | Dirty::semantics);
 }

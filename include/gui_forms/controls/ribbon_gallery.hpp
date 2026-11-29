@@ -297,7 +297,8 @@ private:
     void stop_dwell() noexcept;
     void dwell_elapsed(const std::string& item_id);
     void cancel_preview();
-    void on_command_value(const stxlib::Optional<gui_forms::String>& value);
+    // GalleryCommand::value_changed carries the standard optional text.
+    void on_command_value(const std::optional<std::string>& value);
     void on_command_state(const CommandState& state);
     void on_layer_dismissed(OverlayDismissReason reason);
     void on_overlay_revoked();
@@ -386,8 +387,9 @@ private:
     void written(const decltype(visible_rows)& cell);
     void write_view(const decltype(columns)& cell, std::size_t incoming);
     [[nodiscard]] std::size_t read_view(const decltype(columns)& cell) const;
-    void write_view(const decltype(selected_id)& cell, stxlib::Optional<gui_forms::String> incoming);
-    [[nodiscard]] stxlib::Optional<gui_forms::String> read_view(const decltype(selected_id)& cell) const;
+    // selected_id's view keeps the standard optional text (PropertyView's type).
+    void write_view(const decltype(selected_id)& cell, std::optional<std::string> incoming);
+    [[nodiscard]] std::optional<std::string> read_view(const decltype(selected_id)& cell) const;
     // property_codemod end RibbonGallery
 };
 
