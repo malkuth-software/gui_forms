@@ -206,8 +206,12 @@ turned into the cc1 form, so the driver does not pick that up either.
   not support are residue); `--gui-forms-dir DIR` (the source root is a
   workspace of checkouts; the gui_forms defaults and the bridge move under
   DIR); `--path-map FROM=TO` (an installed copy of headers read as the
-  byte-identical checkout files). All off by default: plain D15 is
-  unchanged.
+  byte-identical checkout files); `--guarded-copy` (a value type whose
+  copy can throw is eligible, copied through STXlib's guarded copy);
+  `--move-only-values` (a value type whose copy is deleted is eligible);
+  `--exclude-value-type NAME` and `--exclude-value-types FILE` (an optional
+  of these types, or of a type holding one, stays standard). All V1 only
+  and off by default: plain D15 is unchanged.
 
 ## Consumer surface
 

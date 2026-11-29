@@ -10,6 +10,18 @@ are to move "procedurally in one swoop and test-built proven safe".
 |---|---|
 | `std::optional<T>`, where T's copy, move and destructor cannot throw | `stxlib::Optional<T>` |
 | `std::optional<std::string>` | `stxlib::Optional<gui_forms::String>` |
+| `std::optional<T>`, where T's copy can throw (T holds `std::string` or `std::vector`) | `stxlib::Optional<T>`, copied through STXlib's guarded copy |
+| `std::optional<T>`, where T's copy is deleted (T holds a `unique_ptr`) | `stxlib::Optional<T>`, move-only |
+| `std::optional<T>`, where T is or holds one of the 13 in `the_13.txt` | unchanged, with an "excluded until" residue line |
+
+The rule for the last three rows is the owner's of 2026-11-28: "we can do
+(b) for now, temporarily ... we fix up the rule and the 9, and then we
+think carefully about the 13 because they do cross the ABI". (b) is the
+guarded copy STXlib added for it (decision
+2026-11-28-optional-guarded-copy): the copy runs inside STXlib's callback
+gate, a throw stops the program, and `clone()` reports it instead. The 13
+and what a later pass would involve are in `THE_13.md`. In every case T's
+move and destructor must still be nothrow.
 
 `gui_forms::String` is the membrane's text. Its copy cannot throw, so an
 optional of it copies as plain data (`docs/user/membrane-string.md`).
@@ -36,12 +48,22 @@ for text, `"gui_forms/types/string/string.hpp"`.
 
 It is not a separate program. It is the D15 V1 rewriter
 (`tools/d15_rewrite`, a Clang 22 LibTooling tool with full type information)
-run with four options added for this job:
+run with these options added for this job:
 
 - `--optional-text gui_forms::String`: makes `std::optional<std::string>`
   eligible and respells it, so D15 no longer refuses it for its throwing
   copy. `--optional-text-header` names the include (the default is
   `gui_forms/types/string/string.hpp`).
+- `--guarded-copy`: a value type whose copy can throw is eligible; the
+  converted optional copies it through STXlib's guarded copy.
+- `--move-only-values`: a value type whose copy is deleted (a user-declared
+  move, a deleted copy, a `unique_ptr` or `stxlib::Unique` member) is
+  eligible, and the optional is move-only.
+- `--exclude-value-type NAME` (repeatable) and `--exclude-value-types FILE`
+  (one qualified name per line, `#` comments): an optional whose value type
+  is, or holds through fields, bases, arrays or template arguments, one of
+  these stays standard and is listed in the residue. `the_13.txt` is the
+  list the script passes.
 - `--gui-forms-dir gui_forms`: the source root is a workspace that holds
   several checkouts side by side. The gui_forms defaults (the seeds
   `include/gui_forms`, the C ABI exclusion `include/gui_forms/c`, and the
@@ -202,6 +224,7 @@ m4ws integration sh -c 'python3 -B tools/d15_rewrite/tests/run_fixtures.py \
 |---|---|
 | `text_basics` | `std::optional<std::string>` fields, returns, parameters and locals becoming `stxlib::Optional<gui_forms::String>`; `std::optional<int>` beside them; `present`/`absent`, `->`, `*`, `value_or`, `set`, `reset`, `::of`/`::none()` with literals; both includes; idempotence; the result compiles |
 | `text_residue` | the text-use residue (a `std::string` method, `+=`, a non-const reference, a conditional, `<<`, `length()`) and a standard optional of text flowing in from vendored code |
+| `guarded_and_excluded` | `--guarded-copy`, `--move-only-values` and `--exclude-value-type`: a record with a string and a vector and a record with a `unique_ptr` become `stxlib::Optional`; an excluded record, a record holding it and an excluded variant alias stay standard, with their residue lines |
 | `text_workspace` | a workspace root (`--gui-forms-dir`) with an application compiled against an installed copy (`--path-map`): the checkout is rewritten, and the installed copy is not |
 
 The fixtures include a stand-in `gui_forms::String`, so they do not depend

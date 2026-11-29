@@ -1,0 +1,43 @@
+#pragma once
+
+#include <stxlib/optional.hpp>
+#include <memory>
+#include <optional>
+#include <string>
+#include <variant>
+#include <vector>
+
+namespace gui_forms {
+
+// Copy may throw: converts through stxlib::Optional's guarded copy.
+struct Note final {
+    std::string text;
+    std::vector<int> marks;
+};
+
+// Copy deleted, move noexcept: converts (std::optional of it never copied).
+struct Handle final {
+    std::unique_ptr<int> owned;
+};
+
+// Excluded by name, and a record holding it: both stay std::optional.
+struct Excluded final {
+    std::vector<int> items;
+};
+
+struct Holder final {
+    Excluded inner;
+};
+
+// Excluded by its alias.
+using Variant = std::variant<int, std::string>;
+
+struct Record final {
+    stxlib::Optional<Note> note;
+    stxlib::Optional<Handle> handle;
+    std::optional<Excluded> excluded;
+    std::optional<Holder> holder;
+    std::optional<Variant> variant;
+};
+
+} // namespace gui_forms

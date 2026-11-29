@@ -13,7 +13,11 @@ stop and send the output to the coordinator.
 
 - STXlib at or after `claude/optional-clone`, which adds
   `stxlib/fallible_copy.hpp` and `Optional::clone()`. It must be pinned
-  through stx's `stxlib.lock` and gui_forms' `stx.lock`.
+  through stx's `stxlib.lock` and gui_forms' `stx.lock`. It must also have
+  the guarded copy (stxlib `claude/optional-clone` at 520c06f or later,
+  decision 2026-11-28-optional-guarded-copy, marked temporary): without it
+  `stxlib::Optional` of a record holding `std::string` or `std::vector`
+  has no copy, and the converted headers do not compile.
 - gui_forms at the 1.0.6 tree with `claude/optional-string` merged, which
   adds `gui_forms::String`, the pilot records and this tool.
   gui_forms_tests with its `claude/optional-string` merged.
@@ -92,7 +96,7 @@ done
 ```
 
 Outcome: every fixture prints `ok`. The d15 fixtures must pass unchanged,
-because the new options are off by default. The three optional_rewrite
+because the new options are off by default. The four optional_rewrite
 fixtures were written without running the tool. If one fails on include
 placement or spacing alone, correct its `expected/` tree and note it.
 Anything else goes to the coordinator.
@@ -150,6 +154,12 @@ for entry in $TREES; do $S edits "${entry#*:}" "${entry%%:*}"; done
 $S dry-run $W/gui_forms/.build/native-macos-arm64/gui-forms
 ```
 
+`optional_rewrite.sh` passes the owner's rule of 2026-11-28 to the tool:
+`--guarded-copy` (a value type whose copy may throw converts, copied through
+STXlib's guarded copy), `--move-only-values` (a value type whose copy is
+deleted converts as move-only) and `--exclude-value-types the_13.txt` (the 13
+types in THE_13.md, and any type holding one, stay `std::optional`).
+
 Outcome of the dry run:
 
 - `$OUT/dry-run.diff` is the whole change and nothing has been written.
@@ -168,7 +178,9 @@ Check:
   cut -d: -f4- $OUT/residue.txt | sed 's/ |.*//' | sort | uniq -c | sort -rn
   ```
 
-  Read it with README.md, "Reading the residue". Lines saying `the
+  Read it with README.md, "Reading the residue". Expect one `excluded
+  until the owner's careful pass` line per optional of the 13 (about 300,
+  most of them `std::optional<BindingValue>`); they are not to be fixed. Lines saying `the
   installed copy ... differs from the checkout` mean step 2's install is
   stale: reinstall and start this step again.
 
@@ -186,9 +198,14 @@ residue file is rewritten with the same count.
 Work through `$OUT/residue.txt`, using the remedies in README.md:
 
 - Boundaries and text uses: fix each one at its site.
-- Declarations left standard (a value type whose copy can throw, inside a
-  template, and so on) stay as they are. List the public ones for the
-  coordinator.
+- Declarations left standard stay as they are: the excluded 13 (THE_13.md),
+  value types whose move or destructor can throw, templates, and so on.
+  The 9 records that hold `std::string` (ThemeFallback, StockIcon,
+  DataGridViewRowId, PropertyGridEditError, ToolTipRequestRecord,
+  DockWindowFrame, DockFloatingMemory, DockEdit, DockDropTarget) and the 4
+  move-only ones (DocumentPage, MotionValue, EnginePartRecord,
+  PropertyEditorBinding) now convert, so they should not appear. List any
+  other public ones for the coordinator.
 - Do not convert any record's fields to `gui_forms::String` to make an
   optional eligible. The owner limited String to the pilot records and the
   optional-bearing sites.

@@ -138,6 +138,21 @@ llvm::cl::opt<std::string> preview_option("preview-dir", llvm::cl::init(""),
     llvm::cl::desc("check mode: write each file that would change under this directory, at its relative path "
                    "(diff it against the tree for a dry run)"),
     llvm::cl::cat(rewrite_category));
+llvm::cl::opt<bool> guarded_copy_option("guarded-copy", llvm::cl::init(false),
+    llvm::cl::desc("V1 (optional_rewrite): convert std::optional of a value whose copy may throw (stxlib::Optional's "
+                   "guarded copy, TEMPORARY)"),
+    llvm::cl::cat(rewrite_category));
+llvm::cl::opt<bool> move_only_option("move-only-values", llvm::cl::init(false),
+    llvm::cl::desc("V1 (optional_rewrite): convert std::optional of a value whose copy is deleted and whose move "
+                   "cannot throw"),
+    llvm::cl::cat(rewrite_category));
+llvm::cl::list<std::string> exclude_value_type_option("exclude-value-type",
+    llvm::cl::desc("V1 (optional_rewrite): a qualified type name (record or alias) whose optionals, and those of any "
+                   "value holding it, stay std::optional (repeatable)"),
+    llvm::cl::cat(rewrite_category));
+llvm::cl::list<std::string> exclude_value_types_option("exclude-value-types",
+    llvm::cl::desc("A file of --exclude-value-type names, one per line (# comments; repeatable)"),
+    llvm::cl::cat(rewrite_category));
 llvm::cl::opt<bool> quiet_option("quiet", llvm::cl::init(false),
     llvm::cl::desc("Print only the summary"), llvm::cl::cat(rewrite_category));
 
@@ -348,6 +363,27 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
             error = "--optional-text needs --optional-text-header";
             return false;
         }
+    }
+    options.guarded_copy = guarded_copy_option;
+    options.move_only_values = move_only_option;
+    for (const std::string& value : exclude_value_type_option) options.excluded_value_types.push_back(value);
+    for (const std::string& list : exclude_value_types_option) {
+        std::string text;
+        if (!d15::read_file(list, text)) {
+            error = "cannot read --exclude-value-types " + list;
+            return false;
+        }
+        llvm::SmallVector<llvm::StringRef, 64U> lines;
+        llvm::StringRef(text).split(lines, '\n', -1, false);
+        for (const llvm::StringRef line : lines) {
+            const llvm::StringRef entry = line.split('#').first.trim();
+            if (!entry.empty()) options.excluded_value_types.push_back(std::string(entry));
+        }
+    }
+    if ((options.guarded_copy || options.move_only_values || !options.excluded_value_types.empty()) &&
+        options.stage != d15::Stage::v1_optional) {
+        error = "--guarded-copy, --move-only-values and --exclude-value-type apply to stage V1 only";
+        return false;
     }
     if (!preview_option.empty()) {
         llvm::SmallString<512U> preview(preview_option);

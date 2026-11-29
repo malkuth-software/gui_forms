@@ -864,10 +864,130 @@ private:
     // --optional-text: its value becomes the membrane's text, whose copy is
     // noexcept, so the refusal for std::string's throwing copy no longer
     // holds. Any other value type keeps D15's rules.
+    //
+    // The guarded copy and move-only rules (Options::guarded_copy,
+    // move_only_values) admit a value type D15 refuses for its copy, when
+    // its move and destructor cannot throw; an excluded value type (or one
+    // holding it) is refused whatever its copy, with THE_13.md as the reason.
     [[nodiscard]] FamilyMatch stage_match(const clang::QualType type, const EntityKind kind) {
         FamilyMatch match = match_family(type, kind, stage_, context_);
-        if (match.family == Family::optional && membrane_text(match.value_type)) match.unsupported.clear();
+        if (match.family != Family::optional || match.value_type.isNull() || stage_ != Stage::v1_optional) {
+            return match;
+        }
+        if (membrane_text(match.value_type)) {
+            match.unsupported.clear();
+            return match;
+        }
+        const std::string excluded = excluded_holding(match.value_type);
+        if (!excluded.empty()) {
+            match.unsupported = "excluded until the owner's careful pass (tools/refactor/optional_rewrite/THE_13.md): "
+                                "the value type is or holds " + excluded;
+            return match;
+        }
+        if (match.unsupported.empty()) return match;
+        if (!options_.guarded_copy && !options_.move_only_values) return match;
+        if (!move_is_nothrow(match.value_type, context_, 0U) || !destruction_is_nothrow(match.value_type)) {
+            return match;
+        }
+        const clang::CXXRecordDecl* const record = (*match.value_type.getCanonicalType()).getAsCXXRecordDecl();
+        const bool defined = record == nullptr || (*record).hasDefinition();
+        if (!defined) return match;
+        const bool deleted = copy_is_deleted(match.value_type, context_, 0U);
+        if (deleted && options_.move_only_values) match.unsupported.clear();
+        if (!deleted && options_.guarded_copy) match.unsupported.clear();
         return match;
+    }
+
+    // The excluded type names (--exclude-value-type) resolved in this unit,
+    // as canonical types. Names the unit does not declare are skipped.
+    void resolve_exclusions() {
+        if (exclusions_resolved_) return;
+        exclusions_resolved_ = true;
+        for (const std::string& name : options_.excluded_value_types) {
+            llvm::SmallVector<llvm::StringRef, 8U> parts;
+            llvm::StringRef(name).split(parts, "::", -1, false);
+            if (parts.empty()) continue;
+            const clang::DeclContext* scope = context_.getTranslationUnitDecl();
+            bool found = true;
+            for (std::size_t index = 0U; index + 1U < parts.size() && found; ++index) {
+                found = false;
+                const clang::DeclContextLookupResult result =
+                    (*scope).lookup(clang::DeclarationName(&context_.Idents.get(parts[index])));
+                for (const clang::NamedDecl* candidate : result) {
+                    const clang::DeclContext* const inner = llvm::dyn_cast<clang::DeclContext>(candidate);
+                    if (inner == nullptr) continue;
+                    scope = inner;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) continue;
+            const clang::DeclContextLookupResult result =
+                (*scope).lookup(clang::DeclarationName(&context_.Idents.get(parts.back())));
+            for (const clang::NamedDecl* candidate : result) {
+                clang::QualType declared;
+                const clang::TypedefNameDecl* const alias = llvm::dyn_cast<clang::TypedefNameDecl>(candidate);
+                const clang::TypeDecl* const type_declaration = llvm::dyn_cast<clang::TypeDecl>(candidate);
+                if (alias != nullptr) {
+                    declared = (*alias).getUnderlyingType();
+                } else if (type_declaration != nullptr) {
+                    declared = context_.getTypeDeclType(type_declaration);
+                }
+                if (declared.isNull()) continue;
+                exclusions_.push_back(Exclusion{declared.getCanonicalType().getUnqualifiedType(), name});
+                break;
+            }
+        }
+    }
+
+    // The excluded name `type` is, or holds in a field, base, array element
+    // or template argument (recursively); empty when none.
+    [[nodiscard]] std::string excluded_holding(const clang::QualType type) {
+        if (options_.excluded_value_types.empty()) return std::string();
+        resolve_exclusions();
+        if (exclusions_.empty()) return std::string();
+        std::vector<const clang::Type*> seen;
+        const std::string result = excluded_within(type, seen, 0U);
+        return result;
+    }
+
+    [[nodiscard]] std::string excluded_within(const clang::QualType type, std::vector<const clang::Type*>& seen,
+                                              const unsigned depth) {
+        if (type.isNull() || depth > 8U) return std::string();
+        const clang::QualType canonical = type.getNonReferenceType().getCanonicalType().getUnqualifiedType();
+        for (const Exclusion& exclusion : exclusions_) {
+            if (exclusion.type == canonical) return exclusion.name;
+        }
+        const clang::Type* const plain = canonical.getTypePtr();
+        if (std::find(seen.begin(), seen.end(), plain) != seen.end()) return std::string();
+        seen.push_back(plain);
+        const clang::ArrayType* const array = context_.getAsArrayType(canonical);
+        if (array != nullptr) return excluded_within((*array).getElementType(), seen, depth + 1U);
+        const clang::CXXRecordDecl* const declared = (*canonical).getAsCXXRecordDecl();
+        if (declared == nullptr || !(*declared).hasDefinition()) return std::string();
+        const clang::CXXRecordDecl* const record = (*declared).getDefinition();
+        const clang::ClassTemplateSpecializationDecl* const specialization =
+            llvm::dyn_cast<clang::ClassTemplateSpecializationDecl>(record);
+        if (specialization != nullptr) {
+            const clang::TemplateArgumentList& arguments = (*specialization).getTemplateArgs();
+            for (unsigned index = 0U; index < arguments.size(); ++index) {
+                if (arguments[index].getKind() != clang::TemplateArgument::Type) continue;
+                const std::string inner = excluded_within(arguments[index].getAsType(), seen, depth + 1U);
+                if (!inner.empty()) return inner;
+            }
+        }
+        // The standard library's own members (a vector's pointers) hold
+        // nothing of ours beyond the template arguments above.
+        if ((*record).isInStdNamespace()) return std::string();
+        for (const clang::CXXBaseSpecifier& base : (*record).bases()) {
+            const std::string inner = excluded_within(base.getType(), seen, depth + 1U);
+            if (!inner.empty()) return inner;
+        }
+        for (const clang::FieldDecl* field : (*record).fields()) {
+            const std::string inner = excluded_within((*field).getType(), seen, depth + 1U);
+            if (!inner.empty()) return inner;
+        }
+        return std::string();
     }
 
     // True under --optional-text when `type` is std::optional<std::string>
@@ -2394,11 +2514,19 @@ private:
     void use_fallback(const clang::Expr& top, const Denoted& entity, const char* what);
     void membrane_value_use(const clang::Expr& held);
 
+    // An excluded value type (--exclude-value-type), resolved in this unit.
+    struct Exclusion final {
+        clang::QualType type;
+        std::string name;
+    };
+
     clang::ASTContext& context_;
     clang::SourceManager& sources_;
     const clang::LangOptions& language_;
     const AnalysisInput& input_;
     const Options& options_;
+    std::vector<Exclusion> exclusions_;
+    bool exclusions_resolved_{false};
     TranslationUnitHarvest& harvest_;
     const bool plan_;
     const Stage stage_;
