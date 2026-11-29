@@ -1058,7 +1058,14 @@ private:
             if (parents[0].get<clang::LambdaExpr>() != nullptr) return nullptr;
             const clang::FunctionDecl* const function = parents[0].get<clang::FunctionDecl>();
             if (function != nullptr) return function;
-            if (parents[0].get<clang::Decl>() != nullptr) return nullptr;
+            // A local's initialiser reaches its function through the
+            // declaration and its DeclStmt (`std::optional<std::string>
+            // current = control.read_view(cell);` in a capability template:
+            // without this, its instantiations were never found).
+            const clang::VarDecl* const local = parents[0].get<clang::VarDecl>();
+            const bool through = local != nullptr && (*local).isLocalVarDecl() &&
+                !llvm::isa<clang::ParmVarDecl>(local);
+            if (!through && parents[0].get<clang::Decl>() != nullptr) return nullptr;
             node = parents[0];
         }
         return nullptr;
