@@ -8,6 +8,10 @@
 # and a compiler CMake can scan: Clang 17+ (with clang-scan-deps beside it),
 # GCC 14+ or MSVC 17.4+. A consumer's build compiles the installed interface
 # unit with its own compiler and flags; the BMI itself is never installed.
+# CMake's install export hands that compile the module target's own
+# options (IMPORTED_CXX_MODULES_COMPILE_OPTIONS), so GUI.Forms' warning
+# level and -Werror are $<BUILD_INTERFACE:> only (CMakeLists.txt,
+# cmake/Hardening.cmake; gui_forms_tests' gui_forms_module_export_options).
 #
 # Included from CMakeLists.txt after the GUIFormsTargets export.
 option(GUI_FORMS_BUILD_MODULE "Build and install the gui_forms C++20 module (import gui_forms;)" OFF)

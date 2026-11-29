@@ -3019,13 +3019,21 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
             # Hardening and the warning level (cmake/Hardening.cmake, D11).
             gui_forms_harden_target(${gui_forms_first_party_target} ${gui_forms_target_type})
             # Warnings are failures (owner, 2026-11-17) for the library and its
-            # programs; gui_forms_tests turns them on for the tests.
+            # programs; gui_forms_tests turns them on for the tests. Only in
+            # this build ($<BUILD_INTERFACE:>): the install export copies a
+            # module target's own compile options, private ones included,
+            # into IMPORTED_CXX_MODULES_COMPILE_OPTIONS, and a consumer
+            # compiles the interface unit of `import gui_forms;` with them
+            # (cmake/Module.cmake). An exported -Werror made CMake's own
+            # flags fatal there: CMake 3.28 to 3.x adds --precompile to its
+            # `-c` compile rule for the BMI, and Clang reports the `-c` as
+            # unused (STXC audit J5).
             if(GUI_FORMS_WARNINGS_AS_ERRORS)
                 # A #warning is a deliberate notice (the unverified effect
                 # programs say so on purpose): it stays a warning.
                 target_compile_options(${gui_forms_first_party_target} PRIVATE
-                    $<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Werror>
-                    $<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Wno-error=\#warnings>)
+                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Werror>>
+                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Wno-error=\#warnings>>)
             endif()
             # A view (std::string_view, std::span) bound or assigned to a
             # temporary dangles: PartPaint::text twice held a temporary
@@ -3038,8 +3046,8 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
             # default; here it fails the build.
             if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
                 target_compile_options(${gui_forms_first_party_target} PRIVATE
-                    $<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Werror=dangling-assignment-gsl -Werror=dangling-gsl
-                        -Werror=self-assign -Werror=self-assign-field>)
+                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Werror=dangling-assignment-gsl -Werror=dangling-gsl
+                        -Werror=self-assign -Werror=self-assign-field>>)
             endif()
         endif()
     endforeach()
