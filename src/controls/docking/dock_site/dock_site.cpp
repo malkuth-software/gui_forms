@@ -362,7 +362,8 @@ void DockSite::realize() {
             slot.collapsed = true;
             slot.edge = layout.state().auto_hidden[position - tree_count].edge;
         }
-        slot.view = make_control<StackView>(StableId(stack_identity(stack)), *this, node.kind);
+        slot.item = stack_identity(stack);
+        slot.view = make_control<StackView>(StableId(slot.item), *this, node.kind);
         PageView& view = *slot.view;
         PageStrip& strip = *view.strip();
         strip.mnemonics_enabled = false;
@@ -459,7 +460,7 @@ void DockSite::sync_pages(StackSlot& slot, const DockNode& node) {
     }
     syncing_ = false;
     const stxlib::Optional<DockPanelId> panel = selected_panel(slot);
-    slot.title = panel.present() ? (*workspace_).panel_title((*panel.value())) : std::string{};
+    set_slot_title(slot, panel.present() ? (*workspace_).panel_title((*panel.value())) : std::string{});
     // A tool stack shows its tabs only with two or more panels; behind side
     // tabs and in the flyout, never (the side tabs choose the panel).
     // A document stack shows its tabs unless the workspace is a single
@@ -587,7 +588,7 @@ void DockSite::on_layout_changed(const DockLayoutChange&) {
             syncing_ = true;
             static_cast<void>((*(*slot).view).pages().select(PageId{(flyout_panel().take()).value}, PageSelectionCause::programmatic));
             syncing_ = false;
-            (*slot).title = (*workspace_).panel_title(flyout_panel().take());
+            set_slot_title(*slot, (*workspace_).panel_title(flyout_panel().take()));
             supply_content(flyout_stack_id());
             place_flyout();
         }
@@ -651,7 +652,7 @@ void DockSite::on_view_selection(DockNodeId stack, const PageSelectionChange& ch
     }
     StackSlot* const slot = slot_for(stack);
     if (slot != nullptr) {
-        (*slot).title = (*workspace_).panel_title(panel);
+        set_slot_title(*slot, (*workspace_).panel_title(panel));
         invalidate(Dirty::paint | Dirty::semantics);
     }
 }
@@ -920,7 +921,7 @@ void DockSite::move_view_to_flyout(StackSlot& slot) {
     syncing_ = true;
     static_cast<void>((*slot.view).pages().select(PageId{(flyout_panel().take()).value}, PageSelectionCause::programmatic));
     syncing_ = false;
-    slot.title = (*workspace_).panel_title(flyout_panel().take());
+    set_slot_title(slot, (*workspace_).panel_title(flyout_panel().take()));
     supply_content(slot.stack);
 }
 
@@ -1108,6 +1109,7 @@ void DockSite::place(DockNodeId node_id, Rect bounds, std::span<const DockNodeId
     const DockSplitSizes sizes = solve_dock_split(span, (*node).ratio, first_minimum, second_minimum);
     SeamSlot record{};
     record.split = node_id;
+    record.item = seam_identity(node_id);
     record.axis = (*node).axis;
     record.span = span;
     record.first = sizes.first;
@@ -1172,6 +1174,10 @@ void DockSite::arrange(Rect final_bounds) {
     arrange_frames();
     arrange_side_strips(edges, bands);
     follow_flyout_after_pass();
+    for (StackSlot& slot : stacks_) {
+        refresh_caption_state(slot);
+        refresh_caption_text(slot);
+    }
     finish_layout_pass(previous, surface, focus_was_inside);
 }
 
@@ -1348,13 +1354,50 @@ DockSite::CaptionGeometry DockSite::caption_geometry(Rect caption, bool pin, boo
 
 Rect DockSite::caption_grip(const StackSlot& slot, const CaptionGeometry& placed) const {
     const double scale = effective_text_scale();
-    const ResolvedTextLayout title = resolve_text_layout_utf8(slot.title, caption_font());
-    const double start = placed.label.x + title.logical_size.width + label_gap * scale;
+    const double start = placed.label.x + slot.title_width + label_gap * scale;
     const double end = placed.label.x + placed.label.width;
     if (end - start < caption_grip_minimum * scale) return Rect{};
     const double height = std::min(placed.caption.height, caption_grip_height * scale);
     const Rect grip{start, placed.caption.y + (placed.caption.height - height) * 0.5, end - start, height};
     return grip;
+}
+
+void DockSite::set_slot_title(StackSlot& slot, std::string title) {
+    if (slot.caption_text_valid && slot.title == title) return;
+    slot.title = std::move(title);
+    slot.caption_text_valid = false;
+    refresh_caption_state(slot);
+    refresh_caption_text(slot);
+}
+
+void DockSite::refresh_caption_state(StackSlot& slot) {
+    if (slot.kind != DockNodeKind::tool_stack) return;
+    slot.pin_visible = pin_shown(slot);
+    slot.close_visible = close_shown(slot);
+    const stxlib::Optional<DockPanelId> panel = selected_panel(slot);
+    const DockPositionCommand pin_command = slot.auto_hidden ? DockPositionCommand::dock
+                                                             : DockPositionCommand::auto_hide;
+    slot.pin_available = panel.present() && position_command_enabled((*panel.value()), pin_command);
+    slot.close_available = panel.present() && (position_command_enabled((*panel.value()), DockPositionCommand::hide) ||
+                                               position_command_enabled((*panel.value()), DockPositionCommand::close));
+}
+
+// A title wider than its label ends with an ellipsis, as the navigator's
+// rows do, rather than cut mid-letter ("Explo", 1.0.7-pre captures); the
+// shortened title is made here, never in paint.
+void DockSite::refresh_caption_text(StackSlot& slot) {
+    if (slot.kind != DockNodeKind::tool_stack) return;
+    const FontSpec font = caption_font();
+    const double label = slot.caption.empty()
+                             ? 0.0
+                             : caption_geometry(slot.caption, slot.pin_visible, slot.close_visible).label.width;
+    if (slot.caption_text_valid && slot.caption_label_width == label && slot.caption_text_font == font) return;
+    slot.caption_text_valid = true;
+    slot.caption_label_width = label;
+    slot.caption_text_font = font;
+    slot.title_width = slot.title.empty() ? 0.0 : measure_text_extent_utf8(slot.title, font).logical_size.width;
+    slot.title_cut = label > 0.0 && slot.title_width > label;
+    if (slot.title_cut) details_detail::shorten_to_width(*this, slot.title, font, label, slot.shown_title);
 }
 
 // -- states --------------------------------------------------------------------
@@ -1369,8 +1412,13 @@ bool DockSite::stack_current(const StackSlot& slot) const {
     if (workspace_ == nullptr) return false;
     const stxlib::Optional<DockPanelId>& active = (*workspace_).active_panel();
     if (active.absent() || !slot.view) return false;
-    const bool current = (*slot.view).pages().find(PageId{((*active.value())).value}).present();
-    return current;
+    // Compared in place: a PageId made from the panel's would copy its
+    // string, and paint asks this for every caption.
+    const PageSet& pages = (*slot.view).pages();
+    for (std::size_t position = 0; position < pages.count(); ++position) {
+        if (pages.record_at(PagePosition{position}).id.value == (*active.value()).value) return true;
+    }
+    return false;
 }
 
 bool DockSite::pin_shown(const StackSlot& slot) const {
@@ -1423,18 +1471,13 @@ AnatomyStateSet DockSite::button_states(std::size_t stack, Zone zone) const {
     if (zone == Zone::pin && stack < stacks_.size()) {
         // Docked is pinned: pressing the pin auto-hides the stack; an
         // auto-hidden stack's pin docks it back.
+        // The commands' answers as the last layout pass or selection left
+        // them (refresh_caption_state).
         const StackSlot& slot = stacks_[stack];
         if (!slot.auto_hidden) states.insert(AnatomyState::checked);
-        const stxlib::Optional<DockPanelId> panel = selected_panel(slot);
-        const DockPositionCommand command = slot.auto_hidden ? DockPositionCommand::dock : DockPositionCommand::auto_hide;
-        available = available && panel.present() && position_command_enabled((*panel.value()), command);
+        available = available && slot.pin_available;
     }
-    if (zone == Zone::close && stack < stacks_.size()) {
-        const stxlib::Optional<DockPanelId> panel = selected_panel(stacks_[stack]);
-        const bool closable = panel.present() && (position_command_enabled((*panel.value()), DockPositionCommand::hide) ||
-                                        position_command_enabled((*panel.value()), DockPositionCommand::close));
-        available = available && closable;
-    }
+    if (zone == Zone::close && stack < stacks_.size()) available = available && stacks_[stack].close_available;
     if (!available) states.insert(AnatomyState::disabled);
     return states;
 }
@@ -1446,8 +1489,10 @@ FontSpec DockSite::caption_font() const {
 
 // -- paint ---------------------------------------------------------------------
 
-// Paints from the last layout pass and the slots' cached titles: no
-// allocation per seam or caption.
+// Paints from the last layout pass and what it stored: the seams' and
+// stacks' item names, the captions' titles (shortened where cut) and their
+// buttons' flags. No string is built and no command asked, so painting
+// allocates nothing.
 void DockSite::on_paint(Painter& painter, Rect) {
     PartPaint part{};
     part.font = caption_font();
@@ -1465,7 +1510,7 @@ void DockSite::on_paint(Painter& painter, Rect) {
     paint_part(painter, *this, part);
     for (std::size_t seam = 0; seam < seams_.size(); ++seam) {
         const SeamParts parts = seam_parts(seam);
-        const std::string item = seam_identity(seams_[seam].split);
+        const std::string& item = seams_[seam].item;
         part.family = ControlVisualRole::panel;
         part.states = seam_states(seam);
         part.role = PartRole::seam;
@@ -1491,11 +1536,11 @@ void DockSite::on_paint(Painter& painter, Rect) {
 // `offset` into the surface's (the site's own, or the flyout's).
 void DockSite::paint_caption(Painter& painter, const Control& surface, const StackSlot& slot, std::size_t index,
                              Point offset) const {
-    const CaptionGeometry placed = caption_geometry(slot.caption, pin_shown(slot), close_shown(slot));
+    const CaptionGeometry placed = caption_geometry(slot.caption, slot.pin_visible, slot.close_visible);
     const AnatomyStateSet states = stack_states(slot);
     // The stack item's identity: its node's, so that each part carries its
     // anatomy name (the `stack` item system's) and theme rules reach it.
-    const std::string item = stack_identity(slot.stack);
+    const std::string& item = slot.item;
     PartPaint part{};
     part.font = caption_font();
     // The caption strip and, while current, its accent line: the pale tint
@@ -1522,17 +1567,9 @@ void DockSite::paint_caption(Painter& painter, const Control& surface, const Sta
     part.role = PartRole::caption;
     part.bounds = moved(placed.label, offset);
     part.key.set(PartKey{"caption_label", item, {}});
-    // A title wider than its label ends with an ellipsis, as the
-    // navigator's rows do, rather than cut mid-letter ("Explo", 1.0.7-pre
-    // captures); the buffer is made only then.
-    std::string shortened{};
-    const double title_width = resolve_text_layout_utf8(slot.title, part.font).logical_size.width;
-    if (title_width > placed.label.width) {
-        details_detail::elide_to_width(painter, slot.title, part.font, placed.label.width, shortened);
-        part.text = lend_paint_text(shortened);
-    } else {
-        part.text = lend_paint_text(slot.title);
-    }
+    // The title as refresh_caption_text left it: whole, or shortened with
+    // an ellipsis.
+    part.text = lend_paint_text(slot.title_cut ? slot.shown_title : slot.title);
     paint_part(painter, surface, part);
     part.text = {};
     // The grip (cp29: SDR#'s dotted caption grip), in every theme: the grip
