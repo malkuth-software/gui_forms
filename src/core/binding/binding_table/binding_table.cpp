@@ -6,11 +6,27 @@
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
+#include <cstddef>
 #include <iterator>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace gui_forms {
+namespace {
+
+// Makes room for `extra` more elements, growing by at least doubling.
+// reserve(size() + extra) on every call allocates exactly that much each
+// time, so a run of appends copies every element on every append: 100,000
+// rows took about a minute that way. Doubling keeps appends amortised O(1).
+template <typename Element>
+void reserve_more(std::vector<Element>& elements, std::size_t extra) {
+    const std::size_t needed = elements.size() + extra;
+    if (needed <= elements.capacity()) return;
+    elements.reserve(std::max(needed, elements.capacity() * 2U));
+}
+
+} // namespace
 
 BindingTable::BindingTable(BindingSchema schema) : schema_(std::move(schema)) {}
 
@@ -65,9 +81,9 @@ std::string BindingTable::refusal(const BindingRow& values) const {
 void BindingTable::place_row(std::size_t row, const BindingRow& values) {
     // Every container grows before any changes, so a failed allocation
     // leaves the table as it was.
-    cells_.reserve(cells_.size() + width());
-    stable_ids_.reserve(stable_ids_.size() + 1U);
-    editable_.reserve(editable_.size() + 1U);
+    reserve_more(cells_, width());
+    reserve_more(stable_ids_, 1U);
+    reserve_more(editable_, 1U);
     std::vector<BindingValue> padded(width());
     for (std::size_t column = 0U; column < values.values.size(); ++column) {
         padded[column] = values.values[column];
@@ -174,6 +190,10 @@ void BindingTable::assign(std::vector<BindingRow> rows) {
     // Checked whole first: refusal sees the identities of the rows before
     // it in the batch through a scratch table.
     BindingTable scratch(schema_);
+    scratch.cells_.reserve(rows.size() * width());
+    scratch.stable_ids_.reserve(rows.size());
+    scratch.editable_.reserve(rows.size());
+    scratch.identities_.reserve(rows.size());
     for (const BindingRow& row : rows) {
         const std::string refused = scratch.refusal(row);
         if (!refused.empty()) {
