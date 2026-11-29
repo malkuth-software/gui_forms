@@ -195,6 +195,9 @@ jobs:
           # copied at 60dea8f; tools/std_rules_allowance.txt only shrinks.
           python3 -B -m unittest discover -s tools -p test_check_std_rules.py
           python3 -I tools/check_std_rules.py --config tools/std_rules.toml
+          # STXC F4: the globals gate, STXlib's tools/check_globals.py copied;
+          # tools/globals_allowance.txt only shrinks.
+          python3 -I tools/check_globals.py --root . --allowance tools/globals_allowance.txt src include
           # The std:: census of the C++ surface (manifests/std_surface_census.json)
           # is a change report: std types in public signatures are fine (owner,
           # 2026-11-17, restated 2026-11-24; D15 V2 to V6 dropped), so it reports

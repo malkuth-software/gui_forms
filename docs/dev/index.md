@@ -14,5 +14,6 @@ tools
 architecture
 decisions
 roadmap
+strict_forms
 evidence
 ```

@@ -328,8 +328,19 @@ endif()
 # Windows and default visibility on ELF and Mach-O, where the C ABI
 # library's export list keeps them local.
 add_library(gui_forms_memory STATIC
-    src/core/allocation/library_memory/library_memory.cpp)
+    src/core/allocation/library_memory/library_memory.cpp
+    src/core/allocation/allocation_sites/allocation_sites.cpp)
 add_library(GUIForms::Memory ALIAS gui_forms_memory)
+# The post-start-up allocation measurement (STXC G2; include/gui_forms/
+# allocation/allocation_sites/allocation_sites.hpp): a diagnostic build that
+# records every library allocation's call site after initialization_finished
+# and writes them, with the peak of live library bytes, at exit. The work
+# list for strict forms and the size of the hardened fixed block.
+option(GUI_FORMS_ALLOCATION_SITES "Record library allocation sites after start-up and report them at exit" OFF)
+target_include_directories(gui_forms_memory PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+if(GUI_FORMS_ALLOCATION_SITES)
+    target_compile_definitions(gui_forms_memory PRIVATE GUI_FORMS_ALLOCATION_SITES=1)
+endif()
 set_target_properties(gui_forms_memory PROPERTIES
     EXPORT_NAME Memory OUTPUT_NAME gui_forms_memory POSITION_INDEPENDENT_CODE ON VISIBILITY_INLINES_HIDDEN YES)
 target_include_directories(gui_forms_memory PUBLIC
@@ -2858,6 +2869,12 @@ if(NOT EMSCRIPTEN)
     target_compile_definitions(gui_forms_allocator_probe PRIVATE GUI_FORMS_PROBE_OPTED_IN=1)
     target_compile_definitions(gui_forms_allocator_probe_control PRIVATE GUI_FORMS_PROBE_OPTED_IN=0)
     gui_forms_use_library_allocator(gui_forms_allocator_probe)
+endif()
+# The post-start-up measurement's probe (tools/allocation_sites_probe):
+# only in the measurement build (GUI_FORMS_ALLOCATION_SITES).
+if(GUI_FORMS_ALLOCATION_SITES AND NOT EMSCRIPTEN)
+    add_executable(gui_forms_allocation_sites_probe tools/allocation_sites_probe/allocation_sites_probe.cpp)
+    target_link_libraries(gui_forms_allocation_sites_probe PRIVATE GUIForms::Memory stxlib::boundary stxlib::state)
 endif()
 
 # The text masks join the Application library's archives

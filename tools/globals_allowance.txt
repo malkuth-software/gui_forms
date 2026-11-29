@@ -1,0 +1,40 @@
+# The globals gate's allowance (tools/check_globals.py, the copy of STXlib's;
+# STXC F4): mutable globals not yet in one of the gate's kinds. Shrink-only:
+# a run fails on a line that no longer matches a finding. Each leaves the
+# list when it becomes atomic, its lock carries the capability marks and the
+# field GUARDED_BY (stxlib/thread_safety.hpp), it is proved trivially
+# destructible as a thread_local, or it gets its before-threads flag.
+src/abi/drawing_c_api.cpp last_error
+src/abi/drawing_c_api.cpp raster_service
+src/abi/stable/failure/abi_failure.cpp current_thread_failure
+src/abi/stable/registry/abi_registry.cpp registry_end
+src/abi/stable/registry/abi_registry.cpp slot_message
+src/abi/stable/windows/abi_windows_paint_endpoint.cpp registry
+src/audio/audio.cpp audio_generator_vtable
+src/core/allocation/allocation_sites/allocation_sites.cpp ordered
+src/core/allocation/allocation_sites/allocation_sites.cpp tables
+src/core/allocation/statistics/allocation_statistics.cpp shared_counts
+src/core/allocation/statistics/allocation_statistics.cpp thread_counts
+src/core/application/splashscreen.cpp current_splashscreen
+src/core/display/snapshot/splash_baker.cpp installations
+src/core/display/snapshot/splash_baker.cpp installed_baker
+src/core/drawing/support/drawing_support.hpp next_bitmap_id
+src/core/failure/fail_fast.cpp fail_fast_message
+src/core/failure/failure_snapshot.cpp frames_lost_mark
+src/core/failure/failure_snapshot.cpp thread_snapshot
+src/core/help/help_contents/help_contents.cpp declared_first
+src/core/help/help_contents/help_contents.cpp declared_last
+src/core/resources/fonts/app_font_registry.cpp app_font_counters_storage
+src/core/resources/fonts/app_font_registry.cpp app_font_table_storage
+src/surface/linux/accessibility/linux_accessibility.cpp application_root
+src/surface/linux/accessibility/linux_accessibility.cpp bridge_count
+src/surface/linux/accessibility/linux_accessibility.cpp bus_status
+src/surface/linux/application/linux_host.cpp session_end_signalled
+src/surface/linux/application/linux_host.cpp session_end_wake
+src/surface/macos/services/appkit_desktop_notifications.mm authorization_block
+src/surface/web/application/web_host.cpp present_record
+src/surface/windows/drawing/drawing_platform_windows.cpp api
+src/surface/windows/drawing/drawing_platform_windows.cpp next_lease
+src/surface/windows/drawing/drawing_platform_windows.cpp remembered
+src/surface/windows/paint_endpoint/windows_compatibility_paint_endpoint.cpp compatibility_paint_metrics
+src/surface/windows/win32_compat_shim.cpp count
