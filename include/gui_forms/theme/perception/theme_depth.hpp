@@ -35,7 +35,8 @@ class Theme;
 // family on the layer, in ControlVisualRole order), the colour its resting
 // face makes over the layers behind it (back over white paper, surface
 // over back, the rest over surface), its ink, the face's perceived
-// lightness (Y^0.55), the step from the layer behind it, and the ink's
+// lightness (Y^0.55), the step from the layer behind it, the face's OKLab
+// chroma (atmospheric order: greyer further back), and the ink's
 // contrast. `sampled` is false when the face cannot be sampled (an image,
 // a pattern or a finish) or no family sits on the layer.
 struct GUI_FORMS_API ThemeDepthLayerRow final {
@@ -46,6 +47,7 @@ struct GUI_FORMS_API ThemeDepthLayerRow final {
     Color ink{};
     double lightness{};
     double step{};
+    double chroma{};
     double contrast{};
     bool sampled{};
 };

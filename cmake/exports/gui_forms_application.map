@@ -878,7 +878,6 @@
     _ZGVZN9gui_forms17MaterialFillLayer*;
     _ZGVZN9gui_forms17MaterialImageSize*;
     _ZGVZN9gui_forms17MaterialMaskLayer*;
-    _ZGVZN9gui_forms17MaterialRecession*;
     _ZGVZN9gui_forms17MaterialTransform*;
     _ZGVZN9gui_forms17MenuStripItemSpec*;
     _ZGVZN9gui_forms17MessageBoxRefused*;
@@ -2645,7 +2644,6 @@
     _ZGVZNK9gui_forms17MaterialFillLayer*;
     _ZGVZNK9gui_forms17MaterialImageSize*;
     _ZGVZNK9gui_forms17MaterialMaskLayer*;
-    _ZGVZNK9gui_forms17MaterialRecession*;
     _ZGVZNK9gui_forms17MaterialTransform*;
     _ZGVZNK9gui_forms17MenuStripItemSpec*;
     _ZGVZNK9gui_forms17MessageBoxRefused*;
@@ -4834,7 +4832,6 @@
     _ZN9gui_forms17MaterialFillLayer*;
     _ZN9gui_forms17MaterialImageSize*;
     _ZN9gui_forms17MaterialMaskLayer*;
-    _ZN9gui_forms17MaterialRecession*;
     _ZN9gui_forms17MaterialTransform*;
     _ZN9gui_forms17MenuStripItemSpec*;
     _ZN9gui_forms17MessageBoxRefused*;
@@ -8061,7 +8058,6 @@
     _ZNK[RO]9gui_forms17MaterialFillLayer*;
     _ZNK[RO]9gui_forms17MaterialImageSize*;
     _ZNK[RO]9gui_forms17MaterialMaskLayer*;
-    _ZNK[RO]9gui_forms17MaterialRecession*;
     _ZNK[RO]9gui_forms17MaterialTransform*;
     _ZNK[RO]9gui_forms17MenuStripItemSpec*;
     _ZNK[RO]9gui_forms17MessageBoxRefused*;
@@ -9828,7 +9824,6 @@
     _ZN[KRO]9gui_forms17MaterialFillLayer*;
     _ZN[KRO]9gui_forms17MaterialImageSize*;
     _ZN[KRO]9gui_forms17MaterialMaskLayer*;
-    _ZN[KRO]9gui_forms17MaterialRecession*;
     _ZN[KRO]9gui_forms17MaterialTransform*;
     _ZN[KRO]9gui_forms17MenuStripItemSpec*;
     _ZN[KRO]9gui_forms17MessageBoxRefused*;
@@ -11595,7 +11590,6 @@
     _ZT[VIST]N9gui_forms17MaterialFillLayer*E;
     _ZT[VIST]N9gui_forms17MaterialImageSize*E;
     _ZT[VIST]N9gui_forms17MaterialMaskLayer*E;
-    _ZT[VIST]N9gui_forms17MaterialRecession*E;
     _ZT[VIST]N9gui_forms17MaterialTransform*E;
     _ZT[VIST]N9gui_forms17MenuStripItemSpec*E;
     _ZT[VIST]N9gui_forms17MessageBoxRefused*E;
@@ -13362,7 +13356,6 @@
     _ZT[hvc]*9gui_forms17MaterialFillLayer*;
     _ZT[hvc]*9gui_forms17MaterialImageSize*;
     _ZT[hvc]*9gui_forms17MaterialMaskLayer*;
-    _ZT[hvc]*9gui_forms17MaterialRecession*;
     _ZT[hvc]*9gui_forms17MaterialTransform*;
     _ZT[hvc]*9gui_forms17MenuStripItemSpec*;
     _ZT[hvc]*9gui_forms17MessageBoxRefused*;
@@ -15129,7 +15122,6 @@
     _ZZN9gui_forms17MaterialFillLayer*;
     _ZZN9gui_forms17MaterialImageSize*;
     _ZZN9gui_forms17MaterialMaskLayer*;
-    _ZZN9gui_forms17MaterialRecession*;
     _ZZN9gui_forms17MaterialTransform*;
     _ZZN9gui_forms17MenuStripItemSpec*;
     _ZZN9gui_forms17MessageBoxRefused*;
@@ -16896,7 +16888,6 @@
     _ZZNK9gui_forms17MaterialFillLayer*;
     _ZZNK9gui_forms17MaterialImageSize*;
     _ZZNK9gui_forms17MaterialMaskLayer*;
-    _ZZNK9gui_forms17MaterialRecession*;
     _ZZNK9gui_forms17MaterialTransform*;
     _ZZNK9gui_forms17MenuStripItemSpec*;
     _ZZNK9gui_forms17MessageBoxRefused*;

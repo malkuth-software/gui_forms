@@ -1535,7 +1535,6 @@ void append_field(EventFields& fields, std::string_view name, const MaterialFill
 void append_field(EventFields& fields, std::string_view name, const MaterialGlow& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialKeyline& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialMaskLayer& value);
-void append_field(EventFields& fields, std::string_view name, const MaterialRecession& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialReflection& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialShadow& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialTransform& value);
@@ -2951,13 +2950,6 @@ inline void append_field(EventFields& fields, std::string_view name, const Mater
     fields.leave(prefix);
 }
 
-inline void append_field(EventFields& fields, std::string_view name, const MaterialRecession& value) {
-    const EventFieldPrefix prefix = fields.enter(name);
-    append_field(fields, "paper", value.paper);
-    append_field(fields, "reach", value.reach);
-    fields.leave(prefix);
-}
-
 inline void append_field(EventFields& fields, std::string_view name, const MaterialReflection& value) {
     const EventFieldPrefix prefix = fields.enter(name);
     append_field(fields, "edge", value.edge);
@@ -3690,7 +3682,6 @@ inline void append_field(EventFields& fields, std::string_view name, const Surfa
     append_field(fields, "transform", value.transform);
     append_field(fields, "clip_path", value.clip_path);
     append_field(fields, "stucco", value.stucco);
-    append_field(fields, "recession", value.recession);
     fields.leave(prefix);
 }
 

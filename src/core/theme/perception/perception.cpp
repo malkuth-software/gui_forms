@@ -38,11 +38,14 @@ constexpr double disabled_contrast = 2.4;
 constexpr double boundary_target = 3.15;
 constexpr double link_target = 4.8;
 // Layer lightness (Y^0.55) of the back layer, and each layer's tint chroma
-// (OKLab) toward the accent's hue.
+// (OKLab) toward the accent's hue. Atmospheric order (owner, 2026-11-29):
+// the further back a layer, the greyer it is, so the tint grows toward the
+// front by recession_chroma_step a layer; the overlay is tinted as raised.
 constexpr double light_back_lightness = 0.905;
 constexpr double dark_back_lightness = 0.12;
-constexpr std::array<double, depth_layer_count> light_layer_chroma{0.012, 0.007, 0.0, 0.0};
-constexpr std::array<double, depth_layer_count> dark_layer_chroma{0.014, 0.012, 0.010, 0.010};
+constexpr double recession_chroma_step = 0.004;
+constexpr std::array<double, depth_layer_count> light_layer_chroma{0.003, 0.007, 0.011, 0.011};
+constexpr std::array<double, depth_layer_count> dark_layer_chroma{0.005, 0.009, 0.013, 0.013};
 // States: how far each moves from rest, in lightness steps and chroma.
 constexpr double hover_light_lightness = -0.03;
 constexpr double hover_dark_lightness = 0.025;
@@ -544,6 +547,18 @@ void check_perceptual_relations(const PerceptualPalette& palette, std::vector<Re
         const bool at_white = !dark && upper >= 0.999;
         add_row(rows, "depth-order", RelationKind::order, dark, subject, rise, at_white ? 0.0 : 1e-6, 1.0);
         if (!at_white) add_row(rows, "depth-step", RelationKind::step, dark, subject, rise, step_minimum, step_maximum);
+        // Atmospheric order: the layer behind is the greyer, unless the
+        // seed is neutral and tints nothing.
+        const double behind = oklch_of(palette.plates[layer - 1U][0].ground).chroma;
+        const double front = oklch_of(palette.plates[layer][0].ground).chroma;
+        std::string greyer(layer_name(layer - 1U));
+        greyer.append(" greyer than ");
+        greyer.append(layer_name(layer));
+        const bool tinted = front > 0.002;
+        if (tinted && layer < 3U) {
+            add_row(rows, "depth-recede", RelationKind::order, dark, greyer, front - behind,
+                    recession_chroma_step * 0.5, 1.0);
+        }
     }
     for (std::size_t layer = 0U; layer < depth_layer_count; ++layer) {
         for (std::size_t state = 0U; state + 1U < depth_state_count; ++state) {

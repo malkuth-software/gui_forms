@@ -3698,10 +3698,10 @@ struct NamedRelationForm final {
     RelationForm form;
 };
 
-constexpr std::array<NamedRelationForm, 5> relation_form_names{
+constexpr std::array<NamedRelationForm, 6> relation_form_names{
     NamedRelationForm{"order", RelationForm::order},       NamedRelationForm{"step", RelationForm::step},
     NamedRelationForm{"near", RelationForm::near},         NamedRelationForm{"distinct", RelationForm::distinct},
-    NamedRelationForm{"contrast", RelationForm::contrast},
+    NamedRelationForm{"contrast", RelationForm::contrast}, NamedRelationForm{"recede", RelationForm::recede},
 };
 
 bool skipped_token(TokenKind kind) noexcept {
@@ -3763,6 +3763,10 @@ bool relation_shaped(const RelationDeclaration& relation, std::string& expected)
         shaped = terms == 2U && numbers == 1U && relation.terms[0].kind == RelationTermKind::layer &&
                  relation.terms[0].layer == SheetDepthLayer::ink && relation.terms[1].kind != RelationTermKind::state &&
                  relation.terms[1].kind != RelationTermKind::reserved;
+        break;
+    case RelationForm::recede:
+        expected = "recede(<layer>, <layer>, ..., <chroma step>), back to front";
+        shaped = terms >= 2U && layers == terms && numbers == 1U;
         break;
     }
     if (shaped && numbers >= 2U) shaped = relation.numbers[0] <= relation.numbers[1];

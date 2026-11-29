@@ -1440,7 +1440,6 @@ void ThemeEngine::paint_planned(Painter& painter, const Control& control, const 
     if (!run.primitive_draws) {
         paint_without_primitive(control, part, run);
     } else if (prepare_part_request(control, part, run) && lend_part_material(control, part, run)) {
-        note_part_content(control, part, run);
         borrow_part_backplane(part, run);
         bake_part(part, run);
     }
@@ -1884,39 +1883,6 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
         request.target.images = &(*window).image_resources();
     }
     return true;
-}
-
-// A material that recedes under content (MaterialRecession) reads where
-// the part's control's visible children lie, in the part's coordinates: a
-// bake is redone when they move, so its raster is the part's own, never a
-// keyframe another part shares. Past the target's capacity, the last box is
-// the bounds of the rest.
-void ThemeEngine::note_part_content(const Control& control, const PartPaint& part, PartPaintRun& run) const {
-    PartRasterRequest& request = run.request;
-    request.target.content_box_count = 0U;
-    const SurfaceMaterial* const material = request.target.material;
-    if (material == nullptr || !(*material).recession.has_value()) return;
-    constexpr std::size_t capacity = PrimitiveTarget::maximum_content_boxes;
-    std::size_t count = 0U;
-    for (const Control::Ptr& child : control.children()) {
-        if (!(*child).visible.read()) continue;
-        const Rect placed = (*child).committed_arranged_bounds();
-        const Rect box{placed.x - part.bounds.x, placed.y - part.bounds.y, placed.width, placed.height};
-        if (!(box.width > 0.0) || !(box.height > 0.0)) continue;
-        if (count < capacity) {
-            request.target.content_boxes[count] = box;
-            count = count + 1U;
-            continue;
-        }
-        Rect& rest = request.target.content_boxes[capacity - 1U];
-        const double left = std::min(rest.x, box.x);
-        const double top = std::min(rest.y, box.y);
-        const double right = std::max(rest.right(), box.right());
-        const double bottom = std::max(rest.bottom(), box.bottom());
-        rest = Rect{left, top, right - left, bottom - top};
-    }
-    request.target.content_box_count = count;
-    request.shared = false;
 }
 
 // Glass, and a backplane reflection, borrow the backplane image under the

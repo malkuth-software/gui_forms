@@ -118,11 +118,6 @@ bool describes(const CachedPartRaster& cached, const PartRasterRequest& request)
     if (cached.target.backplane_generation != request.target.backplane_generation) return false;
     if (cached.target.backplane_margin != request.target.backplane_margin) return false;
     if (!(cached.target.backplane_origin == request.target.backplane_origin)) return false;
-    // A receding material's raster holds for its content's boxes alone.
-    if (cached.target.content_box_count != request.target.content_box_count) return false;
-    for (std::size_t index = 0U; index < request.target.content_box_count; ++index) {
-        if (!(cached.target.content_boxes[index] == request.target.content_boxes[index])) return false;
-    }
     const bool same = same_material(cached, request.target);
     return same;
 }

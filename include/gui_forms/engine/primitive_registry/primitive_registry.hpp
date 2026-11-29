@@ -269,14 +269,6 @@ struct GUI_FORMS_API PrimitiveTarget final {
     // The backplane image's top-left pixel in the window's device pixels.
     Point backplane_origin{};
     bool reduced_transparency{};
-    // The part's content (MaterialRecession): its control's visible
-    // children's boxes in the part's logical coordinates, held by value so a
-    // kept raster's target never borrows them; set only for a material that
-    // recedes, else none. Past maximum_content_boxes children, the last box
-    // is the bounds of the rest.
-    static constexpr std::size_t maximum_content_boxes = 8U;
-    std::array<Rect, maximum_content_boxes> content_boxes{};
-    std::size_t content_box_count{};
 };
 
 // Slicing (E7r, owner 2026-10-22). A primitive whose raster repeats along

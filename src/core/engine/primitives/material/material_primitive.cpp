@@ -266,15 +266,6 @@ struct MaterialLook final {
     // edge value; an image layer's variant is MaterialImages' mask_layer.
     std::array<ResolvedMask, SurfaceMaterial::maximum_mask_layers> masks{};
     std::size_t mask_count{};
-    // Content-aware recession (MaterialRecession): the content's boxes in
-    // device pixels, the paper laid over the fills there, and one over the
-    // reach in device pixels; `recedes` false when the material does not
-    // recede or the part holds no content.
-    std::array<Rect, PrimitiveTarget::maximum_content_boxes> content{};
-    std::size_t content_count{};
-    bool recedes{};
-    Color paper{};
-    double inverse_reach{};
 };
 
 // An image mask's variant slot (E9.6), after the fills'.
@@ -684,19 +675,6 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
         look.fills[look.fill_count].stucco_cell = material.stucco * scale;
         look.fill_count = look.fill_count + 1U;
         if (layer.blend != MaterialBlendMode::normal) look.face_blends = true;
-    }
-    if (material.recession.has_value() && target.content_box_count > 0U) {
-        const MaterialRecession& recession = *material.recession;
-        look.recedes = true;
-        look.reads_inside = true;
-        look.paper = recession.paper;
-        look.inverse_reach = 1.0 / (std::max(recession.reach, 0.5) * scale);
-        look.content_count = std::min(target.content_box_count, look.content.size());
-        for (std::size_t index = 0U; index < look.content_count; ++index) {
-            const Rect& placed = target.content_boxes[index];
-            look.content[index] =
-                Rect{box.x + placed.x * scale, box.y + placed.y * scale, placed.width * scale, placed.height * scale};
-        }
     }
     // A valid material holds at most maximum_mask_layers layers.
     const std::size_t mask_count = std::min(material.masks.size(), look.masks.size());
@@ -1262,22 +1240,6 @@ double stucco_position(std::span<const GradientStop> stops, double t, std::size_
     return result;
 }
 
-// How much of the paper a receding face takes at a pixel centre
-// (MaterialRecession): 1 inside a content box, easing by a smooth step to
-// 0 at the reach from the nearest one.
-double recession_weight(const MaterialLook& look, double centre_x, double centre_y) noexcept {
-    double nearest = std::numeric_limits<double>::max();
-    for (std::size_t index = 0U; index < look.content_count; ++index) {
-        const Rect& box = look.content[index];
-        const double across = std::max({box.x - centre_x, 0.0, centre_x - box.right()});
-        const double down = std::max({box.y - centre_y, 0.0, centre_y - box.bottom()});
-        nearest = std::min(nearest, std::sqrt(across * across + down * down));
-    }
-    const double t = std::clamp(nearest * look.inverse_reach, 0.0, 1.0);
-    const double weight = 1.0 - t * t * (3.0 - 2.0 * t);
-    return weight;
-}
-
 Unit fill_colour(const ResolvedFill& fill, const MaterialImages& images, std::size_t x, std::size_t y,
                  double centre_x, double centre_y, double coverage) noexcept {
     switch (fill.kind) {
@@ -1563,10 +1525,6 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
                 blend_over(result, fill_colour(look.fills[index], images, static_cast<std::size_t>(x),
                                                static_cast<std::size_t>(y), centre_x, centre_y, inside));
             }
-        }
-        // The wash eases to paper where the content sits.
-        if (look.recedes) {
-            blend_over(result, premultiply(look.paper, recession_weight(look, centre_x, centre_y) * inside));
         }
         for (std::size_t index = 0U; index < look.inset_count; ++index) {
             const ResolvedShadow& shadow = look.inset[index];
@@ -2257,9 +2215,8 @@ AxisReach axis_reach(const SurfaceMaterial& material, const PrimitiveTarget& tar
     for (const MaterialFillLayer& layer : material.fills) {
         if (fill_varies(layer, box, scale, across)) reach.varies = true;
     }
-    // A stuccoed gradient's cells change along both axes, and so does a
-    // receding face.
-    if (material.stucco > 0.0 || material.recession.has_value()) reach.varies = true;
+    // A stuccoed gradient's cells change along both axes.
+    if (material.stucco > 0.0) reach.varies = true;
     // A mask layer (E9.6) varies as a fill does.
     for (const MaterialMaskLayer& layer : material.masks) {
         if (fill_varies(layer.source, box, scale, across)) reach.varies = true;

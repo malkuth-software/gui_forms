@@ -438,8 +438,13 @@ std::string perceptual_parts_sheet(const PerceptualPalette& light, const Percept
                  "  depth-order: order(back, surface, raised);\n"
                  "  text-on-layers: contrast(ink, every-layer, 4.5);\n"
                  "  quiet-hover: near(rest, hover, 0, 0.1);\n"
-                 "  accent-apart: distinct(accent, reserved(active-gold), 0.03);\n"
-                 "}\n");
+                 "  accent-apart: distinct(accent, reserved(active-gold), 0.03);\n");
+    // Atmospheric order: the back greyest, the tint growing toward the
+    // front. A neutral seed tints no layer, and states none.
+    if (oklch_of(light.plates[2][0].ground).chroma > 0.002) {
+        sheet.append("  depth-recede: recede(back, surface, raised, 0.002);\n");
+    }
+    sheet.append("}\n");
     return sheet;
 }
 

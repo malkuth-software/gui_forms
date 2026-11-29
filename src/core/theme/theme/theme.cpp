@@ -1913,7 +1913,6 @@ void forced_material_fields(const std::array<const MaterialDeclaration*, materia
         case MaterialField::finish:
         case MaterialField::gradient_dither:
         case MaterialField::gradient_stucco:
-        case MaterialField::recede:
         case MaterialField::mask:
         case MaterialField::mask_modes:
         case MaterialField::mask_composites:

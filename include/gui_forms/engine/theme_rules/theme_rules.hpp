@@ -869,10 +869,6 @@ enum class MaterialField : std::uint8_t {
     // (`gradient-stucco: none | <length>`, owner 2026-11-29): the cell, in
     // logical units, in `number`; 0 draws them smooth.
     gradient_stucco,
-    // Content-aware recession (`recede: none | <colour> <length>`, owner
-    // 2026-11-29; MaterialRecession): the paper in `colour`, the reach in
-    // logical units in `number`; none draws no recession.
-    recede,
     count,
 };
 
@@ -1695,8 +1691,11 @@ struct GUI_FORMS_API SheetReservedColour final {
     }
 };
 
-// One `@relations` rule's form.
-enum class RelationForm : std::uint8_t { order, step, near, distinct, contrast };
+// One `@relations` rule's form. `recede` is atmospheric order (owner,
+// 2026-11-29): the further back a layer, the greyer its ground, each layer
+// behind carrying less OKLab chroma than the one in front by at least the
+// step.
+enum class RelationForm : std::uint8_t { order, step, near, distinct, contrast, recede };
 
 // One argument of a relation: a layer, a state, a family, a reserved
 // colour (`reserved(<name>)`) or every layer (`every-layer`).
@@ -1718,7 +1717,8 @@ struct GUI_FORMS_API RelationTerm final {
 
 // `<name>: <form>(<terms>, <numbers>) [within(<family>)];` in `@relations`.
 // `numbers` holds a step's or near's least and greatest distance, a
-// contrast's ratio or a distinct's margin, in the order written.
+// contrast's ratio, a distinct's margin or a recede's chroma step, in the
+// order written.
 struct GUI_FORMS_API RelationDeclaration final {
     std::string name{};
     RelationForm form{RelationForm::contrast};

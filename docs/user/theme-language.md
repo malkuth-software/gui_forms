@@ -348,24 +348,9 @@ pixel, the same on every host. Radial and conic gradients stay smooth, and
 a stuccoed part is baked whole, never in slices. `none` (or 0) is the
 default.
 
-Both `gradient-stucco` and `recede` are drawn by the material primitive
-alone: a rule of the built-in families draws them only where it also
-selects it (`primitive: material`), as a package's own rules do.
-
-`recede: none | <colour> <length>` lets a face's wash recede under its
-content, as a painting's background gives way under its subject: the
-face's fills ease to the colour (the paper) where the part's control's
-visible children lie, in full inside each child's box and less with the
-distance from the nearest, by a smooth step, to none at the length
-(logical units, above 0 and at most 256px). The wash is deepest where
-nothing sits. Borders, keylines and inset shadows draw over it. For
-example `:family(card) { primitive: material; background: #ece8f3;
-recede: #ffffff 18px; }`: a card tinted at its empty margins and paper
-under its rows. The part is baked again only when its children move
-(laid out on change, never per event), baked whole, never in slices, and
-not shared between parts; a derived dark variant maps the paper as a
-fill's colour. Keep it to parts the size of cards: a window-sized face
-baked whole is a large raster. `none` is the default.
+`gradient-stucco` is drawn by the material primitive alone: a rule of the
+built-in families draws it only where it also selects it
+(`primitive: material`), as a package's own rules do.
 
 `pattern(<name>, <ground>, <figure> [, <tile>])` is a built-in procedural
 pattern in two colours: `checker` (a checkerboard; its default 2px tile is a
@@ -934,6 +919,11 @@ over surface).
 - `contrast(ink, <layer, family or every-layer>, <ratio>)`: each
   family's text on its face, at rest, hover, pressed and selected (not
   disabled), at least the WCAG ratio.
+- `recede(<layer>, <layer>, ..., <step>)`, back to front: atmospheric
+  order. The further back a layer, the greyer its ground: each layer's
+  OKLab chroma is below the next one's by at least the step. Recession is
+  a property of the layers' flat grounds, never a gradient inside a
+  control, so no border cuts across it.
 
 Every relation is checked in light and, where the theme has a dark
 variant, in dark. A broken `contrast` relation refuses the theme (E420
@@ -955,7 +945,9 @@ from the seed (light, and dark under `@media (prefers-color-scheme:
 dark)`), so `role()` reads the seed's colours, reserves the derived gold
 and states lodestone's relations. Everything the sheet writes stands over
 what the seed derives. `accent` is required; `elevation-step` (the
-lightness step between layers) is 0.005 to 0.12, 0.035 by default; `gold`
+lightness step between layers) is 0.005 to 0.12, 0.035 by default; the
+layers are tinted toward the accent's hue, least at the back and more on
+each layer in front (atmospheric order, `depth-recede`); `gold`
 (#ffcf66) is the reserved active gold the accent is kept apart from, by
 at least `gold-margin` degrees of hue (30). The seeded theme does not
 follow the host's accent.
@@ -963,7 +955,7 @@ follow the host's accent.
 **The depth report.** `gui_forms_theme_check --depth [<package>...]`
 prints, for the packages compiled onto the base (or the base alone), or
 `--familiar <id>` for a familiar theme: each layer's family, ground,
-lightness, step, ink and contrast per scheme; every relation row with its
+lightness, step, chroma, ink and contrast per scheme; every relation row with its
 measure, bounds and verdict; the families and roles the sheet placed; and
 each reserved colour with the nearest layer ground. The Gallery's
 Perceptual depth page draws the window's theme the same way.

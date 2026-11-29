@@ -68,6 +68,7 @@ std::string_view relation_form_name(RelationForm form) noexcept {
     case RelationForm::near: return "near";
     case RelationForm::distinct: return "distinct";
     case RelationForm::contrast: return "contrast";
+    case RelationForm::recede: return "recede";
     }
     return "contrast";
 }
@@ -261,6 +262,25 @@ void check_step(const RelationDeclaration& relation, const SchemeFaces& faces, s
     rows.push_back(std::move(row));
 }
 
+// Atmospheric order: each layer behind is greyer than the one in front of
+// it, its OKLab chroma below the front one's by at least the step.
+void check_recede(const RelationDeclaration& relation, const SchemeFaces& faces, std::vector<ThemeRelationRow>& rows) {
+    for (std::size_t index = 1U; index < relation.terms.size(); ++index) {
+        const std::size_t behind = ground_index(relation.terms[index - 1U].layer);
+        const std::size_t front = ground_index(relation.terms[index].layer);
+        std::string subject(sheet_depth_layer_name(relation.terms[index - 1U].layer));
+        subject.append(" greyer than ");
+        subject.append(sheet_depth_layer_name(relation.terms[index].layer));
+        ThemeRelationRow row = row_of(relation, faces.dark, subject);
+        row.known = faces.ground_sampled[behind] && faces.ground_sampled[front];
+        row.measured = oklch_of(faces.ground[front]).chroma - oklch_of(faces.ground[behind]).chroma;
+        row.minimum = relation.numbers[0];
+        row.maximum = 1.0;
+        row.passed = !row.known || row.measured >= row.minimum;
+        rows.push_back(std::move(row));
+    }
+}
+
 void check_near(const Theme& theme, const RelationDeclaration& relation, const SchemeFaces& faces,
                 std::vector<ThemeRelationRow>& rows) {
     std::vector<ControlVisualRole> families{};
@@ -397,6 +417,7 @@ void check_scheme(const Theme& theme, std::span<const RelationDeclaration> relat
         case RelationForm::near: check_near(theme, relation, faces, rows); break;
         case RelationForm::distinct: check_distinct(theme, relation, faces, reserved, rows); break;
         case RelationForm::contrast: check_contrast(theme, relation, faces, rows); break;
+        case RelationForm::recede: check_recede(relation, faces, rows); break;
         }
     }
 }
@@ -410,6 +431,7 @@ void append_layer_rows(const SchemeFaces& faces, const Theme& theme, std::vector
         row.ground = faces.ground[at];
         row.sampled = faces.represented[at] && faces.ground_sampled[at];
         row.lightness = perceived_lightness(row.ground);
+        row.chroma = oklch_of(row.ground).chroma;
         row.step = at == 0U ? 0.0 : row.lightness - perceived_lightness(faces.ground[at == 1U ? 0U : 1U]);
         if (faces.represented[at]) {
             ControlVisualContext resting{};
@@ -502,7 +524,7 @@ std::string theme_depth_report(const ThemeDepthReading& reading) {
     for (const bool dark : schemes) {
         if (dark && !reading.has_dark) continue;
         text.append(dark ? "dark\n" : "light\n");
-        text.append("layer     family          colour   L(Y^.55)  step    ink      contrast\n");
+        text.append("layer     family          colour   L(Y^.55)  step    chroma  ink      contrast\n");
         for (const ThemeDepthLayerRow& row : reading.layers) {
             if (row.dark != dark) continue;
             append_padded(text, sheet_depth_layer_name(row.layer), 10U);
@@ -518,6 +540,9 @@ std::string theme_depth_report(const ThemeDepthReading& reading) {
                 if (row.step >= 0.0) number.push_back('+');
                 append_number(number, row.step, 3);
             }
+            append_padded(text, number, 8U);
+            number.clear();
+            append_number(number, row.chroma, 4);
             append_padded(text, number, 8U);
             append_padded(text, colour_hex(row.ink), 9U);
             append_number(text, row.contrast, 1);

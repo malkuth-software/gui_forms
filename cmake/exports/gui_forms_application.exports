@@ -876,7 +876,6 @@ __ZGVZN9gui_forms17MaterialClipPoint*
 __ZGVZN9gui_forms17MaterialFillLayer*
 __ZGVZN9gui_forms17MaterialImageSize*
 __ZGVZN9gui_forms17MaterialMaskLayer*
-__ZGVZN9gui_forms17MaterialRecession*
 __ZGVZN9gui_forms17MaterialTransform*
 __ZGVZN9gui_forms17MenuStripItemSpec*
 __ZGVZN9gui_forms17MessageBoxRefused*
@@ -2643,7 +2642,6 @@ __ZGVZNK9gui_forms17MaterialClipPoint*
 __ZGVZNK9gui_forms17MaterialFillLayer*
 __ZGVZNK9gui_forms17MaterialImageSize*
 __ZGVZNK9gui_forms17MaterialMaskLayer*
-__ZGVZNK9gui_forms17MaterialRecession*
 __ZGVZNK9gui_forms17MaterialTransform*
 __ZGVZNK9gui_forms17MenuStripItemSpec*
 __ZGVZNK9gui_forms17MessageBoxRefused*
@@ -4832,7 +4830,6 @@ __ZN9gui_forms17MaterialClipPoint*
 __ZN9gui_forms17MaterialFillLayer*
 __ZN9gui_forms17MaterialImageSize*
 __ZN9gui_forms17MaterialMaskLayer*
-__ZN9gui_forms17MaterialRecession*
 __ZN9gui_forms17MaterialTransform*
 __ZN9gui_forms17MenuStripItemSpec*
 __ZN9gui_forms17MessageBoxRefused*
@@ -8059,7 +8056,6 @@ __ZNK[RO]9gui_forms17MaterialClipPoint*
 __ZNK[RO]9gui_forms17MaterialFillLayer*
 __ZNK[RO]9gui_forms17MaterialImageSize*
 __ZNK[RO]9gui_forms17MaterialMaskLayer*
-__ZNK[RO]9gui_forms17MaterialRecession*
 __ZNK[RO]9gui_forms17MaterialTransform*
 __ZNK[RO]9gui_forms17MenuStripItemSpec*
 __ZNK[RO]9gui_forms17MessageBoxRefused*
@@ -9826,7 +9822,6 @@ __ZN[KRO]9gui_forms17MaterialClipPoint*
 __ZN[KRO]9gui_forms17MaterialFillLayer*
 __ZN[KRO]9gui_forms17MaterialImageSize*
 __ZN[KRO]9gui_forms17MaterialMaskLayer*
-__ZN[KRO]9gui_forms17MaterialRecession*
 __ZN[KRO]9gui_forms17MaterialTransform*
 __ZN[KRO]9gui_forms17MenuStripItemSpec*
 __ZN[KRO]9gui_forms17MessageBoxRefused*
@@ -11593,7 +11588,6 @@ __ZT[VIST]N9gui_forms17MaterialClipPoint*E
 __ZT[VIST]N9gui_forms17MaterialFillLayer*E
 __ZT[VIST]N9gui_forms17MaterialImageSize*E
 __ZT[VIST]N9gui_forms17MaterialMaskLayer*E
-__ZT[VIST]N9gui_forms17MaterialRecession*E
 __ZT[VIST]N9gui_forms17MaterialTransform*E
 __ZT[VIST]N9gui_forms17MenuStripItemSpec*E
 __ZT[VIST]N9gui_forms17MessageBoxRefused*E
@@ -13360,7 +13354,6 @@ __ZT[hvc]*9gui_forms17MaterialClipPoint*
 __ZT[hvc]*9gui_forms17MaterialFillLayer*
 __ZT[hvc]*9gui_forms17MaterialImageSize*
 __ZT[hvc]*9gui_forms17MaterialMaskLayer*
-__ZT[hvc]*9gui_forms17MaterialRecession*
 __ZT[hvc]*9gui_forms17MaterialTransform*
 __ZT[hvc]*9gui_forms17MenuStripItemSpec*
 __ZT[hvc]*9gui_forms17MessageBoxRefused*
@@ -15127,7 +15120,6 @@ __ZZN9gui_forms17MaterialClipPoint*
 __ZZN9gui_forms17MaterialFillLayer*
 __ZZN9gui_forms17MaterialImageSize*
 __ZZN9gui_forms17MaterialMaskLayer*
-__ZZN9gui_forms17MaterialRecession*
 __ZZN9gui_forms17MaterialTransform*
 __ZZN9gui_forms17MenuStripItemSpec*
 __ZZN9gui_forms17MessageBoxRefused*
@@ -16894,7 +16886,6 @@ __ZZNK9gui_forms17MaterialClipPoint*
 __ZZNK9gui_forms17MaterialFillLayer*
 __ZZNK9gui_forms17MaterialImageSize*
 __ZZNK9gui_forms17MaterialMaskLayer*
-__ZZNK9gui_forms17MaterialRecession*
 __ZZNK9gui_forms17MaterialTransform*
 __ZZNK9gui_forms17MenuStripItemSpec*
 __ZZNK9gui_forms17MessageBoxRefused*
