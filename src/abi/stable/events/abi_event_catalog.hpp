@@ -740,6 +740,15 @@ struct EnumerationChoices<MaterialCoordinateSpace> {
 };
 
 template <>
+struct EnumerationChoices<MaterialRimReliefMode> {
+    static constexpr bool flags = false;
+    static constexpr std::array<EnumerationChoice, 2> choices{{
+        {"sunk", static_cast<std::int64_t>(MaterialRimReliefMode::sunk)},
+        {"raised", static_cast<std::int64_t>(MaterialRimReliefMode::raised)},
+    }};
+};
+
+template <>
 struct EnumerationChoices<MaterialDither> {
     static constexpr bool flags = false;
     static constexpr std::array<EnumerationChoice, 3> choices{{
@@ -1536,6 +1545,7 @@ void append_field(EventFields& fields, std::string_view name, const MaterialGlow
 void append_field(EventFields& fields, std::string_view name, const MaterialKeyline& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialMaskLayer& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialReflection& value);
+void append_field(EventFields& fields, std::string_view name, const MaterialRimRelief& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialShadow& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialTransform& value);
 void append_field(EventFields& fields, std::string_view name, const MdiChildActivation& value);
@@ -2961,6 +2971,16 @@ inline void append_field(EventFields& fields, std::string_view name, const Mater
     fields.leave(prefix);
 }
 
+inline void append_field(EventFields& fields, std::string_view name, const MaterialRimRelief& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    append_field(fields, "mode", value.mode);
+    append_field(fields, "band", value.band);
+    append_field(fields, "strength", value.strength);
+    append_field(fields, "shade", value.shade);
+    append_field(fields, "light", value.light);
+    fields.leave(prefix);
+}
+
 inline void append_field(EventFields& fields, std::string_view name, const MaterialShadow& value) {
     const EventFieldPrefix prefix = fields.enter(name);
     append_field(fields, "offset", value.offset);
@@ -3682,6 +3702,7 @@ inline void append_field(EventFields& fields, std::string_view name, const Surfa
     append_field(fields, "transform", value.transform);
     append_field(fields, "clip_path", value.clip_path);
     append_field(fields, "stucco", value.stucco);
+    append_field(fields, "rim_relief", value.rim_relief);
     fields.leave(prefix);
 }
 

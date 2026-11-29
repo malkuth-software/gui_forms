@@ -321,12 +321,48 @@ struct GUI_FORMS_API MaterialMaskLayer final {
         return left.source == right.source && left.mode == right.mode && left.composite == right.composite;
     }
 };
+// Which way a rim relief turns (`rim-relief: sunk | raised`): a sunk rim
+// lies in shade along the edges facing the light (upper left) and catches
+// it along the far ones, as a well pressed into the surface does; a raised
+// rim is the reverse, a bevel standing out of it.
+enum class MaterialRimReliefMode : std::uint8_t {
+    sunk,
+    raised,
+};
+// A static rim relief (`rim-relief`, `rim-shade`, `rim-light`; owner
+// 2026-11-29): Plan Paint's dithered cloth-bulge law laid as a band round
+// the inside of the part's outline. At each dot of the dither lattice (one
+// k x k device-pixel dot in every 2k x 2k cell, k the display scale
+// rounded) within `band` logical units inside the outline, the field is
+// 1 - (d / band)^2.2 at depth d; the outline's outward normal faces the
+// light from the upper left by n . (-0.6, -0.8), the far edges at 0.7 of
+// that; the signed tone is rescaled to the part's own extremes, times
+// `strength`, and quantized onto three steps per side by the 4 x 4 Bayer
+// threshold. Lit steps mix the face's first-fill colour toward `light`,
+// shaded steps toward `shade`, at 1/3, 2/3 and 1; an absent colour is the
+// face's moved about 12% in OKLab lightness. The engine's material
+// primitive draws it over the fills and under the inset shadows; the
+// built-in path, paint_surface_material, draws none. `band` lies in (0,
+// SurfaceMaterial::maximum_rim_band], `strength` in [0, 1].
+struct GUI_FORMS_API MaterialRimRelief final {
+    MaterialRimReliefMode mode{MaterialRimReliefMode::sunk};
+    double band{6.0};
+    double strength{1.0};
+    std::optional<Color> shade;
+    std::optional<Color> light;
+    friend constexpr bool operator==(const MaterialRimRelief& left, const MaterialRimRelief& right) noexcept {
+        return left.mode == right.mode && left.band == right.band && left.strength == right.strength &&
+               left.shade == right.shade && left.light == right.light;
+    }
+};
 struct GUI_FORMS_API SurfaceMaterial final {
     static constexpr std::size_t maximum_fill_layers = 8U;
     static constexpr std::size_t maximum_shadows = 4U;
     static constexpr std::size_t maximum_keylines = 8U;
     // The largest stucco cell, in logical units.
     static constexpr double maximum_stucco = 32.0;
+    // The widest rim relief band, in logical units.
+    static constexpr double maximum_rim_band = 64.0;
     static constexpr std::size_t maximum_glows = 2U;
     // The farthest a glow reaches outside the box, in logical units: the
     // engine material's granted overflow on every side.
@@ -400,6 +436,8 @@ struct GUI_FORMS_API SurfaceMaterial final {
     // dry-brush edge breaks one wash into another. 0 draws gradients smooth.
     // From 0 to maximum_stucco.
     double stucco{};
+    // A static rim relief (MaterialRimRelief), or none.
+    std::optional<MaterialRimRelief> rim_relief;
     [[nodiscard]] static SurfaceMaterial from_parts(
         const MaterialFillLayer* fills, std::size_t fill_count,
         const MaterialShadow* shadows, std::size_t shadow_count,
@@ -428,7 +466,7 @@ struct GUI_FORMS_API SurfaceMaterial final {
         left.filter_blur == right.filter_blur && left.finish == right.finish &&
         left.masks == right.masks && left.reflection == right.reflection &&
         left.dither == right.dither && left.stucco == right.stucco && left.transform == right.transform &&
-        left.clip_path == right.clip_path)) {
+        left.clip_path == right.clip_path && left.rim_relief == right.rim_relief)) {
         return left.fills == right.fills && left.shadows == right.shadows &&
                left.glows == right.glows &&
                left.border == right.border &&
@@ -442,7 +480,7 @@ struct GUI_FORMS_API SurfaceMaterial final {
                left.finish == right.finish && left.masks == right.masks &&
                left.reflection == right.reflection &&
                left.dither == right.dither && left.stucco == right.stucco && left.transform == right.transform &&
-               left.clip_path == right.clip_path;
+               left.clip_path == right.clip_path && left.rim_relief == right.rim_relief;
     }
 };
 

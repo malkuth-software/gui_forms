@@ -12,6 +12,7 @@
 #include "theme_value.hpp"
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
+#include "../../resources/bundled_images/bundled_images.hpp"
 
 #include <algorithm>
 #include <array>
@@ -664,6 +665,26 @@ bool ValuePass::read_resource(std::size_t at) {
     const std::string_view written = quoted.substr(1U, quoted.size() - 2U);
     if (!written.empty() && written[0] == '#') {
         return push_fragment(token, stream_[argument].token, written.substr(1U), close);
+    }
+    // `bundle:<name>`: an image that ships with GUI.Forms itself
+    // (bundled_images.hpp), for every theme, a built-in one included. The
+    // component keeps the scheme in its text, which no resource name of a
+    // manifest can hold (a ':' is not admitted in one), so the lowering
+    // tells the two apart.
+    constexpr std::string_view bundle_scheme = "bundle:";
+    if (written.substr(0U, bundle_scheme.size()) == bundle_scheme) {
+        const std::string_view bundled = written.substr(bundle_scheme.size());
+        if (bundled.empty() || gui_forms::detail::find_bundled_image(bundled) == nullptr) {
+            report(DiagnosticCode::resource_unknown, stream_[argument].token, clipped_theme_detail(written));
+            return false;
+        }
+        ValueComponent component{};
+        component.kind = ValueComponentKind::resource;
+        component.text = written;
+        component.token = token;
+        push_component(component);
+        next_ = close + 1U;
+        return true;
     }
     constexpr std::string_view scheme = "resource:";
     if (written.substr(0U, scheme.size()) != scheme) {

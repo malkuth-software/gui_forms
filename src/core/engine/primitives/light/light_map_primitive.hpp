@@ -13,13 +13,40 @@ namespace gui_forms::engine_primitives {
 // planes of the room's light, of each lamp's and of the key's coverage,
 // baked without colour. The lamp's colour is set when the part is drawn,
 // so one bake serves every colour, and the room's light and the lamps'
-// are composited as engine_light::composite_light_planes does: stretched
-// over the part, toned, the key's coverage as alpha.
+// are composited as engine_light::composite_light_planes does, toned, the
+// key's coverage as alpha.
+//
+// How a bake is laid over the part:
+// - the dialog keys are stretched over it whole: their legends are part
+//   of the bake, and they are drawn at the dialog's own proportions;
+// - the legend-free key and bezel are laid in nine slices, because buttons
+//   vary widely in aspect and a bake stretched whole distorts its corners
+//   and the width of its sides. The bake's margins
+//   (engine_light::key_bake_slices, bezel_bake_slices: shares of its width
+//   and height, rounded to whole bake pixels) cut it into a 3 x 3 grid.
+//   The part is cut alike: its margins are the bake's at one scale on
+//   both axes, the largest at which the whole bake fits the part
+//   (min(part width / bake width, part height / bake height), rounded to
+//   whole device pixels), so the corners keep their shape, and the centre
+//   column and row take the rest. Each cell of the bake is composited over
+//   its cell of the part (composite_light_planes over a crop of the planes,
+//   cropped once when the bake is decoded): the corners scaled alike on
+//   both axes, the top and bottom edges stretched across only, the left
+//   and right edges down only, the centre both ways. A part at the bake's
+//   own proportions is the bake stretched whole. The store has no slice
+//   field, so the margins live in light_planes.hpp, and the baker refuses
+//   to write a bake whose geometry needs wider ones.
 //
 // Parameters:
 // - `bake`: which shipped bake, by its stem: dialog_ok (clear over a
 //   frosted back) or dialog_cancel (white plastic over red lamps), each
-//   shipped up and down (<stem>_up, <stem>_down);
+//   shipped up and down (<stem>_up, <stem>_down), both with their legends;
+//   key (the OK key's acrylic body, bezel and coil with no legend, up and
+//   down: gui.material's illuminated buttons, which draw their own text);
+//   bezel (edge lighting alone: a lit acrylic ring round the border whose
+//   glow falls off inward, its centre transparent so the face under it
+//   shows; shipped up only, so `press` does not move it: candy's glossy
+//   buttons);
 // - `lamp_colour` (default white): the lamps' colour, as sRGB; its alpha
 //   scales their power;
 // - `lamp_power` (0 to 2, default 0): the lamps' power, 1 the baked unit;

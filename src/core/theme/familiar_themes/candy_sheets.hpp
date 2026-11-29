@@ -40,6 +40,20 @@ namespace gui_forms::detail {
 //
 // Tint strength scales every wash, 0.5 to 1.5 times the measured
 // strengths, so 0.5 (the default) is the reference.
+//
+// Fused with gui.material's candidate 3 (owner, 2026-11-29: "closer to the
+// earlier deep well look, but saturating towards lavender, with the light
+// pileup strong to fill voids, and with objects pulling up from the
+// lighter valleys"). The window is the background and the lightest wash.
+// Panels, cards and notices are wells a step deeper in the dye: pale at the
+// upper left where their content sits and deeper toward their empty lower
+// right, where the photonic engine's baked window light
+// (`bundle:window-light`) fills the void as a second background layer,
+// blending as light over the wash. Their rims are drawn by the dithered
+// bulge law in the dye's steps, never by lines (cards and notices keep the
+// contrast gate's edge inside the relief). Popups and tooltips are objects
+// that rise: no hollow under them, a shadow below. Keys are glossy, their
+// edge lit and their outline a soft lamp ring (candidate 3's key).
 struct CandyPalette final {
     // The accent's perceptual palette (light): focus, link, the reserved
     // gold and the accent's separation from it.
@@ -52,6 +66,17 @@ struct CandyPalette final {
     // Card: deeper at its top edge, paper under its content.
     Color card_top{};
     Color card_mid{};
+    // Wells (panels, cards and notices): pale where content sits, deeper
+    // toward the empty lower right; their rim relief's deepest shaded and
+    // brightest lit steps.
+    Color well_top{};
+    Color well_deep{};
+    Color rim_shade{};
+    Color rim_light{};
+    // The keys' lamp (candidate 3's soft green ring) and the neutral shade
+    // the rising objects' shadows use.
+    Color lamp{};
+    Color shade{};
     // Push buttons: body (a faint wash shading toward the foot) and depth
     // (a rim at 3:1, an inner shade along the foot, a top highlight).
     Color body_top{};

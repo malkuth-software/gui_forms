@@ -14,6 +14,7 @@
 #include "gui_forms/types/linear_light/linear_light.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/surface_material/presets/material_presets.hpp"
+#include "gui_forms/theme/perception/perception.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 
 #include <stxlib/optional.hpp>
@@ -27,6 +28,7 @@
 #include <exception>
 #include <memory>
 #include <new>
+#include <numeric>
 #include <optional>
 #include <span>
 #include <utility>
@@ -770,7 +772,7 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
         if (look.outer[index].over) over_glows = true;
     }
     look.reads_inside = look.fill_count > 0U || look.inset_count > 0U || look.border || over_glows ||
-                        look.ring_count > 0U;
+                        look.ring_count > 0U || material.rim_relief.has_value();
     for (std::size_t index = 0U; index < look.band_count; ++index) {
         if (look.bands[index].clipped) look.reads_inside = true;
     }
@@ -812,8 +814,32 @@ struct MaterialImageLayer final {
     std::shared_ptr<PartRaster> painted;
 };
 
+// A rim relief's dots for one bake (MaterialRimRelief, prepare_rim): the
+// lattice of one `side` x `side` dot in every 2·side x 2·side cell, from
+// the box's top-left corner rounded to a device pixel (`origin_x`,
+// `origin_y`), dot (i, j) covering device columns [(2i + 1)·side,
+// (2i + 2)·side) and rows likewise from it; each dot's signed step, row by
+// row (positive a lit step, negative a shaded one, 0 no dot); and the three
+// colours of each side in step order. `drawn` false when the material has
+// no relief, its strength is 0, the box holds no dot or the steps could not
+// be stored.
+struct RimDots final {
+    bool drawn{};
+    std::uint32_t side{1U};
+    std::int64_t origin_x{};
+    std::int64_t origin_y{};
+    std::size_t columns{};
+    std::size_t rows{};
+    std::vector<std::int8_t> steps;
+    std::array<Color, 3> lit{};
+    std::array<Color, 3> shaded{};
+};
+
+// What a bake prepares beside the look: the image fills' maps, then the
+// rim relief's dots.
 struct MaterialImages final {
     std::array<MaterialImageLayer, maximum_image_variants> layers{};
+    RimDots rim{};
 };
 
 // Maps a procedural fill's lent pattern onto the destination (E10): a
@@ -987,6 +1013,315 @@ void prepare_images(const SurfaceMaterial& material, const PrimitiveTarget& targ
     if (mask.variant == nullptr) return;
     extend_at_box(mask.columns, look.box.x, look.box.right());
     extend_at_box(mask.rows, look.box.y, look.box.bottom());
+}
+
+// -- the rim relief (MaterialRimRelief) ---------------------------------------------
+
+// Plan Paint's dithered cloth-bulge law (bulge_primitives.cpp) laid as a
+// band inside the part's outline (owner, 2026-11-29; the working reference
+// is drawRim in mockups/gui-material-candidate-1.html).
+
+// The ordered 4 x 4 threshold, indexed by lattice row then column, as the
+// dithered bulge's.
+constexpr std::array<double, 16> rim_bayer{0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0,
+                                           3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0};
+// The field's exponent: 1 - t^q, q = 2.2, as the bulge's.
+constexpr double rim_exponent = 2.2;
+// The light comes from the upper left; the edges turned away from it take
+// 0.7 of their facing.
+constexpr double rim_light_x = -0.6;
+constexpr double rim_light_y = -0.8;
+constexpr double rim_far_side = 0.7;
+// The face's colour moved in OKLab lightness for an absent rim colour.
+constexpr double rim_default_lightness = 0.12;
+
+// A dot's side in device pixels at display scale s: k = max(1, floor(s +
+// 0.5)), as the dithered bulge's lattice.
+std::uint32_t rim_dot_side(double scale) noexcept {
+    const double rounded = std::floor(scale + 0.5);
+    const double side = std::max(1.0, rounded);
+    return static_cast<std::uint32_t>(side);
+}
+
+// The device pixels along either axis after which a rim relief's dots
+// repeat: four lattice cells of 2k pixels, the Bayer threshold's period.
+// 1 for a material with no relief.
+std::uint32_t rim_period(const SurfaceMaterial& material, double scale) noexcept {
+    if (!material.rim_relief.has_value()) return 1U;
+    const std::uint32_t period = 8U * rim_dot_side(scale);
+    return period;
+}
+
+// The period that slices and repeated spans must keep: the least common
+// multiple of the dither's (`dither_side`) and the rim relief's, so that
+// every copy lies on the same cell of both patterns.
+std::uint32_t pattern_period(const SurfaceMaterial& material, std::uint32_t dither_side, double scale) noexcept {
+    const std::uint32_t dither = std::max(dither_side, 1U);
+    const std::uint32_t rim = rim_period(material, scale);
+    const std::uint32_t period = std::lcm(dither, rim);
+    return period;
+}
+
+// The relief's field in device pixels: the outline, the band, half a
+// logical unit (the step of the slope's central difference) and which way
+// it turns.
+struct RimField final {
+    PartShape shape{};
+    Rect box{};
+    double band{};
+    double half_step{};
+    bool raised{};
+};
+
+// How far inside the outline a point lies: positive inside.
+double rim_depth(const RimField& field, double x, double y) noexcept {
+    const double depth = -shape_signed_distance(field.shape, field.box, Point{x, y});
+    return depth;
+}
+
+// The signed tone at a lattice point, at full strength: the field 1 -
+// (d / band)^2.2 within the band, times the outward normal's facing to the
+// light (the distance field's slope, reversed), the far side at 0.7; a sunk
+// rim's tone is its negative. 0 outside the band.
+double rim_tone(const RimField& field, double x, double y) noexcept {
+    const double depth = rim_depth(field, x, y);
+    if (!(depth > 0.0) || !(depth < field.band)) return 0.0;
+    const double ratio = depth / field.band;
+    const double weight = 1.0 - stxlib::math::pow(ratio, rim_exponent);
+    const double step = field.half_step;
+    const double normal_x = rim_depth(field, x - step, y) - rim_depth(field, x + step, y);
+    const double normal_y = rim_depth(field, x, y - step) - rim_depth(field, x, y + step);
+    const double length = std::sqrt(normal_x * normal_x + normal_y * normal_y);
+    const double divisor = length > 0.0 ? length : 1.0;
+    const double facing = (normal_x * rim_light_x + normal_y * rim_light_y) / divisor;
+    const double side = facing > 0.0 ? 1.0 : rim_far_side;
+    const double turned = weight * facing * side;
+    const double tone = field.raised ? turned : -turned;
+    return tone;
+}
+
+// Three steps per side, as the dithered bulge's: s = clamp(v, 0, 0.999) ·
+// 3, step = floor(s), one more where the remainder passes the threshold.
+std::int8_t rim_step(double value, double threshold) noexcept {
+    const double scaled = std::clamp(value, 0.0, 0.999) * 3.0;
+    const double floor_step = std::floor(scaled);
+    int step = static_cast<int>(floor_step);
+    if (scaled - floor_step > threshold) step = step + 1;
+    return static_cast<std::int8_t>(step);
+}
+
+// The face's colour, which the steps are mixed from: the first fill that has
+// one (a solid's colour, a gradient's first stop, a painted finish's paint).
+// An image or a pattern laid over the face (candy's baked light) has none and
+// is passed over; with no coloured fill at all, a middle grey stands for it.
+Color rim_face_colour(const SurfaceMaterial& material) noexcept {
+    for (const MaterialFillLayer& layer : material.fills) {
+        switch (layer.kind) {
+        case MaterialFillKind::solid: return layer.color;
+        case MaterialFillKind::linear_gradient:
+        case MaterialFillKind::radial_gradient:
+        case MaterialFillKind::conic_gradient:
+            if (!layer.stops.empty()) return layer.stops.front().color;
+            break;
+        case MaterialFillKind::finish: return layer.finish.paint;
+        case MaterialFillKind::image:
+        case MaterialFillKind::procedural:
+        default: break;
+        }
+    }
+    return Color::rgba(128, 128, 128);
+}
+
+// `face` moved by `change` in OKLab lightness, keeping its alpha.
+Color rim_moved(Color face, double change) noexcept {
+    OklchColour lch = oklch_of(face);
+    lch.lightness = std::clamp(lch.lightness + change, 0.0, 1.0);
+    Color moved = colour_from_oklch(lch);
+    moved.alpha = face.alpha;
+    return moved;
+}
+
+// `face` mixed toward `end` by `share` in OKLab, the alpha linearly.
+Color rim_mixed(Color face, Color end, double share) noexcept {
+    Color mixed = mix_in_oklab(face, end, share);
+    const double alpha = static_cast<double>(face.alpha) +
+                         (static_cast<double>(end.alpha) - static_cast<double>(face.alpha)) * share;
+    mixed.alpha = static_cast<std::uint8_t>(std::clamp(std::floor(alpha + 0.5), 0.0, 255.0));
+    return mixed;
+}
+
+// The lattice point of dot `index` along an axis whose box starts at
+// `start`: the dot's first device pixel's corner, (2n + 1)·k past it.
+double rim_sample(double start, std::uint32_t side, std::size_t index) noexcept {
+    const double odd = 2.0 * static_cast<double>(index) + 1.0;
+    const double sample = start + odd * static_cast<double>(side);
+    return sample;
+}
+
+// The dots of one lattice row the passes visit: [0, first_end) and
+// [second_first, columns). A row within the reach of the top or bottom
+// edge visits every dot; any other row only those within the reach of the
+// left or right edge, since farther in no dot lies within the band.
+struct RimRowSpans final {
+    std::size_t first_end{};
+    std::size_t second_first{};
+};
+
+// The lattice and the reach beyond which a dot is wholly past the band.
+struct RimLattice final {
+    RimField field{};
+    std::uint32_t side{1U};
+    std::size_t columns{};
+    std::size_t rows{};
+    double reach{};
+    std::size_t near_left{};
+    std::size_t near_right{};
+};
+
+RimRowSpans rim_row_spans(const RimLattice& lattice, std::size_t row) noexcept {
+    const Rect& box = lattice.field.box;
+    const double y = rim_sample(box.y, lattice.side, row);
+    const bool near_edge = y - box.y < lattice.reach || box.bottom() - y < lattice.reach;
+    if (near_edge) return RimRowSpans{lattice.columns, lattice.columns};
+    const RimRowSpans spans{lattice.near_left, lattice.near_right};
+    return spans;
+}
+
+double rim_threshold(std::size_t column, std::size_t row) noexcept {
+    const std::size_t index = (row & 3U) * 4U + (column & 3U);
+    const double threshold = (rim_bayer[index] + 0.5) / 16.0;
+    return threshold;
+}
+
+// One dot's step under the rescaled rule: the tone times the strength over
+// its side's extreme, quantized; positive on the lit side.
+std::int8_t rim_dot_step(double tone, double strength, double positive, double negative,
+                         double threshold) noexcept {
+    if (tone > 0.0 && positive > 0.0) return rim_step(strength * tone / positive, threshold);
+    if (tone < 0.0 && negative > 0.0) {
+        const std::int8_t step = rim_step(strength * -tone / negative, threshold);
+        return static_cast<std::int8_t>(-step);
+    }
+    return 0;
+}
+
+// Prepares the rim relief's dots for a bake whose box is `look.box`: one
+// pass finds the part's own extremes of each side over every dot within the
+// band, the second quantizes each dot against them. The tone is a pure
+// function of the dot's position in the box, so a slice reference, which
+// holds every distinct dot of the part (its corners, its edges and at least
+// one whole period of the lattice between them), finds the part's extremes.
+// Storage that cannot be allocated leaves the relief undrawn: the bake is
+// noexcept and still writes every pixel.
+void prepare_rim(const SurfaceMaterial& material, const PrimitiveTarget& target, const MaterialLook& look,
+                 RimDots& rim) noexcept {
+    rim = RimDots{};
+    if (!material.rim_relief.has_value()) return;
+    const MaterialRimRelief& relief = *material.rim_relief;
+    if (!(relief.strength > 0.0)) return;
+    const double scale = target.scale.value;
+    RimLattice lattice{};
+    lattice.side = rim_dot_side(scale);
+    const double cell = 2.0 * static_cast<double>(lattice.side);
+    lattice.columns = static_cast<std::size_t>(std::max(0.0, std::floor(look.box.width / cell)));
+    lattice.rows = static_cast<std::size_t>(std::max(0.0, std::floor(look.box.height / cell)));
+    if (lattice.columns == 0U || lattice.rows == 0U) return;
+    lattice.field = RimField{look.box_shape, look.box, relief.band * scale, 0.5 * scale,
+                             relief.mode == MaterialRimReliefMode::raised};
+    // A rounded rectangle's outline lies within its largest radius of the
+    // box's edges, so a point farther than the band and that radius from
+    // every edge is deeper than the band. Any other outline is measured at
+    // every dot.
+    const Rect& box = look.box;
+    const PartCornerRadii radii = part_corner_radii(look.box_shape, box);
+    const double largest = std::max({radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left});
+    const bool rounded_box = look.box_shape.kind == PartShapeKind::rounded_rectangle;
+    lattice.reach = rounded_box ? lattice.field.band + lattice.field.half_step + largest + 1.0
+                                : std::numeric_limits<double>::infinity();
+    while (lattice.near_left < lattice.columns &&
+           rim_sample(box.x, lattice.side, lattice.near_left) - box.x < lattice.reach) {
+        lattice.near_left = lattice.near_left + 1U;
+    }
+    lattice.near_right = lattice.columns;
+    while (lattice.near_right > lattice.near_left &&
+           box.right() - rim_sample(box.x, lattice.side, lattice.near_right - 1U) < lattice.reach) {
+        lattice.near_right = lattice.near_right - 1U;
+    }
+    // The first pass: the largest tone of each side.
+    double positive = 0.0;
+    double negative = 0.0;
+    for (std::size_t row = 0U; row < lattice.rows; ++row) {
+        const double y = rim_sample(box.y, lattice.side, row);
+        const RimRowSpans spans = rim_row_spans(lattice, row);
+        for (std::size_t column = 0U; column < lattice.columns; ++column) {
+            if (column == spans.first_end) column = spans.second_first;
+            if (column >= lattice.columns) break;
+            const double tone = rim_tone(lattice.field, rim_sample(box.x, lattice.side, column), y);
+            positive = std::max(positive, tone);
+            negative = std::max(negative, -tone);
+        }
+    }
+    if (!(positive > 0.0) && !(negative > 0.0)) return;
+    try {
+        rim.steps.assign(lattice.columns * lattice.rows, std::int8_t{0});
+    } catch (const std::bad_alloc&) {
+        rim.steps.clear();
+        return;
+    }
+    // The second pass: each dot's step against the extremes.
+    for (std::size_t row = 0U; row < lattice.rows; ++row) {
+        const double y = rim_sample(box.y, lattice.side, row);
+        const RimRowSpans spans = rim_row_spans(lattice, row);
+        for (std::size_t column = 0U; column < lattice.columns; ++column) {
+            if (column == spans.first_end) column = spans.second_first;
+            if (column >= lattice.columns) break;
+            const double tone = rim_tone(lattice.field, rim_sample(box.x, lattice.side, column), y);
+            rim.steps[row * lattice.columns + column] =
+                rim_dot_step(tone, relief.strength, positive, negative, rim_threshold(column, row));
+        }
+    }
+    // The steps mixed from the face's first-fill colour toward each side's
+    // deepest colour, at 1/3, 2/3 and 1.
+    const Color face = rim_face_colour(material);
+    const Color shade = relief.shade.has_value() ? *relief.shade : rim_moved(face, -rim_default_lightness);
+    const Color light = relief.light.has_value() ? *relief.light : rim_moved(face, rim_default_lightness);
+    for (std::size_t step = 0U; step < 3U; ++step) {
+        const double share = static_cast<double>(step + 1U) / 3.0;
+        rim.lit[step] = rim_mixed(face, light, share);
+        rim.shaded[step] = rim_mixed(face, shade, share);
+    }
+    rim.side = lattice.side;
+    rim.origin_x = static_cast<std::int64_t>(std::floor(box.x + 0.5));
+    rim.origin_y = static_cast<std::int64_t>(std::floor(box.y + 0.5));
+    rim.columns = lattice.columns;
+    rim.rows = lattice.rows;
+    rim.drawn = true;
+}
+
+// The lattice index of the dot covering device offset `offset` from the
+// lattice's origin along one axis, if a dot covers it: offsets
+// [(2n + 1)·side, (2n + 2)·side) are dot n's.
+bool rim_lattice_index(std::int64_t offset, std::uint32_t side, std::size_t count, std::size_t& index) noexcept {
+    if (offset < 0) return false;
+    const std::uint64_t cell = static_cast<std::uint64_t>(offset) / side;
+    if ((cell & 1U) == 0U) return false;
+    const std::uint64_t dot = (cell - 1U) / 2U;
+    if (dot >= count) return false;
+    index = static_cast<std::size_t>(dot);
+    return true;
+}
+
+// The colour of the rim dot covering device pixel (x, y), or null where no
+// dot shows.
+const Color* rim_colour_at(const RimDots& rim, std::int64_t x, std::int64_t y) noexcept {
+    std::size_t column = 0U;
+    std::size_t row = 0U;
+    if (!rim_lattice_index(x - rim.origin_x, rim.side, rim.columns, column)) return nullptr;
+    if (!rim_lattice_index(y - rim.origin_y, rim.side, rim.rows, row)) return nullptr;
+    const std::int8_t step = rim.steps[row * rim.columns + column];
+    if (step > 0) return &rim.lit[static_cast<std::size_t>(step - 1)];
+    if (step < 0) return &rim.shaded[static_cast<std::size_t>(-step - 1)];
+    return nullptr;
 }
 
 // -- the pixel ---------------------------------------------------------------------
@@ -1525,6 +1860,13 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
                 blend_over(result, fill_colour(look.fills[index], images, static_cast<std::size_t>(x),
                                                static_cast<std::size_t>(y), centre_x, centre_y, inside));
             }
+        }
+        // A rim relief's dot over the fills, under the inset shadows
+        // (MaterialRimRelief): the dot's colour takes the pixel's share of
+        // the box.
+        if (images.rim.drawn) {
+            const Color* const dot = rim_colour_at(images.rim, x, y);
+            if (dot != nullptr) blend_over(result, premultiply(*dot, inside));
         }
         for (std::size_t index = 0U; index < look.inset_count; ++index) {
             const ResolvedShadow& shadow = look.inset[index];
@@ -2121,6 +2463,9 @@ BakeEffort bake_effort_at(const SurfaceMaterial& authored, const PrimitiveTarget
     }
     // The dither's threshold per stored pixel (MaterialDither).
     if (dither != MaterialDither::none) per_pixel = per_pixel + weights.dither;
+    // A rim relief's lookup per pixel and its dots' preparation
+    // (MaterialRimRelief).
+    if (material.rim_relief.has_value()) per_pixel = per_pixel + weights.rim_relief;
     const std::uint64_t pixels = std::uint64_t{extent.width} * extent.height;
     const std::uint64_t corners = corner_pixels(resolve_look(material, target, outset, shape), extent);
     const std::uint64_t reflected =
@@ -2217,6 +2562,19 @@ AxisReach axis_reach(const SurfaceMaterial& material, const PrimitiveTarget& tar
     }
     // A stuccoed gradient's cells change along both axes.
     if (material.stucco > 0.0) reach.varies = true;
+    // A rim relief's dots change only within its band of the outline and
+    // its corners' arcs (half a logical unit more for the slope's step),
+    // each dot reaching one dot's side past the point it is sampled at.
+    // Between the bands it draws nothing, and within the bands of the edges
+    // along the axis its dots repeat by the lattice's own period, which
+    // the slices and repeated spans keep (pattern_period): a nine-patch,
+    // never varying all along the axis.
+    if (material.rim_relief.has_value()) {
+        const double side = static_cast<double>(rim_dot_side(scale));
+        const double band = (*material.rim_relief).band * scale;
+        const double inner = std::max(radius, band) + 0.5 * scale + side + 2.0;
+        reach_at_least(reach, inner, inner, inner * 2.0);
+    }
     // A mask layer (E9.6) varies as a fill does.
     for (const MaterialMaskLayer& layer : material.masks) {
         if (fill_varies(layer.source, box, scale, across)) reach.varies = true;
@@ -2368,7 +2726,7 @@ PrimitiveSlicePlan slice_plan_at(const SurfaceMaterial& authored, const Primitiv
     const double scale = target.scale.value;
     const AxisReach across_reach = axis_reach(material, target, true, outset, shape);
     const AxisReach down_reach = axis_reach(material, target, false, outset, shape);
-    const std::uint32_t period = dither_period(dither);
+    const std::uint32_t period = pattern_period(material, dither_period(dither), scale);
     const AxisPlan across = plan_axis(across_reach, target.logical_size.width, scale, extent.width, outset, period);
     const AxisPlan down = plan_axis(down_reach, target.logical_size.height, scale, extent.height, outset, period);
     PrimitiveSlicePlan plan{};
@@ -2651,17 +3009,17 @@ void repeat_run(const PartRasterView& destination, const std::size_t start, cons
 }
 
 // The look's pixels into every pixel of `destination`, with `images`
-// prepared for it (prepare_images), quantized by `dither`. Where `spans`
-// says pixels repeat, a run of the dither's period (one pixel undithered)
-// is baked and copied, so that every copy lies on the same cell of the
+// prepared for it (prepare_images, prepare_rim), quantized by `dither`.
+// Where `spans` says pixels repeat, a run of `period` pixels (the dither's
+// and the rim relief's together, pattern_period; one pixel for neither) is
+// baked and copied, so that every copy lies on the same cell of the
 // pattern as its source: across a row, the pixels left of the span and the
 // span's first run are baked, then the run repeats over the span and the
 // pixels right of it are baked; down the rows, the span's first run of
 // rows is baked and each later row copies the row a period above it.
 void bake_look(const MaterialLook& look, const MaterialImages& images, const PartRasterView& destination,
-               const BakeSpans& spans, const DitherPlane& dither) noexcept {
+               const BakeSpans& spans, const DitherPlane& dither, const std::uint32_t period) noexcept {
     const std::uint32_t width = destination.extent.width;
-    const std::uint32_t period = dither.side;
     const bool repeats_columns = spans.end_column > spans.first_column;
     const bool repeats_rows = spans.end_row > spans.first_row;
     const std::size_t row_pixel_bytes = static_cast<std::size_t>(width) * part_raster_bytes_per_pixel;
@@ -2711,8 +3069,11 @@ void bake_material(const SurfaceMaterial& authored, const PrimitiveTarget& targe
     const MaterialLook look = resolve_look(material, target, outset, shape);
     MaterialImages images{};
     prepare_images(material, target, look, destination.extent, images);
+    prepare_rim(material, target, look, images.rim);
     const BakeSpans spans = bake_spans(material, target, look, outset, shape, destination.extent);
-    bake_look(look, images, destination, spans, material_dither(material, look));
+    const DitherPlane dither = material_dither(material, look);
+    const std::uint32_t period = pattern_period(material, dither.side, target.scale.value);
+    bake_look(look, images, destination, spans, dither, period);
     apply_part_filters(material, target, destination);
     apply_mask(look, images, destination);
     if (material.reflection.present()) {
@@ -2746,8 +3107,10 @@ void bake_material_region(const SurfaceMaterial& authored, const PrimitiveTarget
         resolve_look_at(material, target, Point{-device_origin.x, -device_origin.y}, PartShapeKind::rounded_rectangle);
     MaterialImages images{};
     prepare_images(material, target, look, destination.extent, images);
+    prepare_rim(material, target, look, images.rim);
     // Every pixel baked: the region bake is the whole bake's reference.
-    bake_look(look, images, destination, BakeSpans{}, material_dither(material, look));
+    const DitherPlane dither = material_dither(material, look);
+    bake_look(look, images, destination, BakeSpans{}, dither, dither.side);
     apply_mask(look, images, destination);
 }
 

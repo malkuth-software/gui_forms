@@ -241,7 +241,23 @@ specificity.
   `--time-in-state`, `--display-scale`, `--text-scale`) or an application's
   published value is evaluated by the engine per frame; any other is folded
   when the theme is compiled. At most 64 instructions and a stack of 16.
-- **Images:** `url("resource:<name>")`, a resource the manifest lists.
+- **Images:** `url("resource:<name>")`, a resource the manifest lists, or
+  `url("bundle:<name>")`, an image that ships with GUI.Forms itself. A
+  bundled image needs no manifest entry and is open to every theme: the
+  built-in themes, packaged themes, user themes and inline styles alike.
+  The bundled images are the PNG files of `assets/theme_bundles`, compiled
+  into the library, so nothing is looked up on disk at run time. A file
+  named `<name>@<n>x.png` is drawn at n pixels per logical pixel, so its
+  natural size, `cover`, `contain` and positions work in logical units:
+  `window-light@2x.png`, 1720 by 1080 pixels, is the bundle `window-light`
+  at 860 by 540. A `resource:` image is always drawn at one pixel per
+  logical pixel. A name of either kind that names no image is an error
+  (`E413`, `resource_unknown`; for a bundle the detail is `bundle:<name>`).
+  For example,
+  `background: url("bundle:window-light") right bottom / cover no-repeat`.
+  The bundled images:
+  - `window-light`: a baked window light, white light whose alpha is its
+    strength (perceptually encoded), 860 by 540 logical pixels.
 - **Keywords:** a keyword the running engine does not have is an error,
   unless the sheet declares a newer engine, when it is a warning.
 
@@ -267,13 +283,30 @@ only material fields selects the `material` primitive.
 `primitive: light-map` draws a part from a baked light map the library
 ships: the room's light, the lamps' and the key's coverage, baked without
 colour, so the lamp colour is chosen when the part is drawn. `bake` is
-`dialog-ok` (clear over a frosted back) or `dialog-cancel` (white plastic
-over red lamps), each baked up and down; `lamp-colour` is the lamps'
+one of:
+
+- `dialog-ok` (clear over a frosted back) or `dialog-cancel` (white
+  plastic over red lamps), each baked up and down with its OK or CANCEL
+  legend;
+- `key`: the same lit acrylic key as `dialog-ok` (its body, bezel and
+  internal lamp) with no legend, so the control draws its own text over
+  it; baked up and down;
+- `bezel`: edge lighting alone, a lit acrylic ring round the inside of a
+  rounded key's border whose glow falls off inward. Its centre is
+  transparent, so the part's own face (a glossy material drawn under it)
+  shows through. Baked up only, so `press` does not move it.
+
+`lamp-colour` is the lamps'
 colour (its alpha scales their power), `lamp-power` their power from 0 to
 2 (1 as baked, 0 by default), `press` how far the key is down from 0 to 1,
 mixing the up bake toward the down one, and `room` the room light's gain
-from 0 to 2 (1 by default). The bake stretches over the part, its
-coverage as the part's alpha. None of these is animated, so a change of
+from 0 to 2 (1 by default). The bake's coverage is the part's alpha. The
+dialog keys stretch over the part whole. `key` and `bezel` are laid in
+nine slices, so they fit buttons of any proportions: their corners keep
+their shape (scaled alike both ways, to the largest size at which the
+whole bake fits the part), their top and bottom edges stretch across
+only, their sides stretch down only, and the centre stretches both ways.
+None of these is animated, so a change of
 state switches the look at once. A parameter cascades among the rules
 that select the same primitive, so each rule names it. A pressable lit
 key, its lamps put out by a class:
@@ -284,11 +317,18 @@ key, its lamps put out by a class:
 .lit-ok:active::part(face) { primitive: light-map; press: 1; }
 ```
 
+The legend-free bakes take the same parameters:
+
+```css
+.lit-button::part(face) { primitive: light-map; bake: key; lamp-colour: #ffb347; lamp-power: 1; }
+.edge-lit::part(face) { primitive: light-map; bake: bezel; lamp-colour: #7fd8ff; lamp-power: 1; }
+```
+
 | Area | Properties |
 |---|---|
 | fills | `background-color`, `background-image` (linear, radial and conic gradients and their `repeating-` and `reflecting-` forms, images, `pattern()`, `finish()`), `background` (up to 8 layers), `background-blend-mode`, `background-size`, `background-repeat` (`repeat`, `no-repeat`, and the GUI.Forms additions `mirror` and `extend`), `background-position`, `gradient-dither` (`none`, `ordered`, `blue-noise`) |
 | borders | `border`, `border-<edge>`, `border-width`, `border-color`, `border-style` (`solid`, `dashed`, `dotted`, `double`, `groove`, `ridge`), `border-radius` (1 to 4 values), `border-image`, `outline`, `outline-style` (`auto`, `solid`, `dotted`, `none`), `outline-offset`, `default-outline: <width> <colour>` (the default button's second perimeter, on a control), `keylines` (`none`, or one or two comma-separated rings of one to four colours in box order: lines one unit wide, the first ring one unit inside the border and the second inside it), `shape` |
-| shadows and light | `box-shadow` (up to 4, `inset` admitted), `seat`, `text-shadow` (on a control), `glow`, `glow-placement`, `surface-finish`, `reflection` |
+| shadows and light | `box-shadow` (up to 4, `inset` admitted), `seat`, `text-shadow` (on a control), `glow`, `glow-placement`, `surface-finish`, `reflection`, `rim-relief`, `rim-shade`, `rim-light` |
 | filters and blending | `filter` (`brightness()`, `contrast()`, `saturate()`, `grayscale()`, `sepia()`, `invert()`, `hue-rotate()`, `blur()`, `drop-shadow()`, and the GUI.Forms additions `fill()`, `duotone()` and `tritone()`), `mix-blend-mode` and `background-blend-mode` (`normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`), `isolation`, `mask-image` (up to 4 layers), `mask-mode`, `mask-composite`, `mask-size`, `mask-position`, `mask-repeat` |
 | presentation | `opacity`, `scale`, `translate` |
 | shape | `transform` (`rotate()`, `scale()`) and `clip-path` (`polygon()`, `path()`), on a material |
@@ -351,6 +391,32 @@ default.
 `gradient-stucco` is drawn by the material primitive alone: a rule of the
 built-in families draws it only where it also selects it
 (`primitive: material`), as a package's own rules do.
+
+`rim-relief: none | <sunk|raised> <length> <strength>` lays a static,
+dithered relief round the inside of a part's outline: Plan Paint's cloth
+bulge, as a band. The length is the band's width (logical units, above 0
+and at most 64px), the strength a number or percentage from 0 to 1. Within
+the band, each dot of a lattice (one dot a display pixel or two square in
+every cell twice its size) takes a tone that is strongest at the edge and
+falls to nothing at the band's inner side, as 1 - (depth / band)^2.2,
+turned by how the edge faces a light from the upper left (the edges turned
+away take 0.7 of it). A `sunk` rim shades its top and left edges and lights
+its bottom and right ones, a well pressed into the face; `raised` is the
+reverse, a bevel. The tones are scaled to the part's own strongest, times
+the strength, and quantized by a 4 x 4 Bayer threshold onto three steps a
+side. `rim-shade: <colour>` is the deepest shaded step and `rim-light:
+<colour>` the brightest lit one; the steps between are mixed in OKLab from
+the face's first fill colour at a third, two thirds and the whole way.
+Without them, the face's colour 12% darker or lighter in OKLab lightness is
+used. For example `rim-relief: sunk 6px 0.8; rim-shade: #8a8172;
+rim-light: #fffaf0`. Out of range, the band or the strength is E403. The
+relief is drawn over the fills and under the inset shadows, borders and
+keylines; the dark scheme keeps its shade a shade and its light a
+highlight; forced high contrast draws the face flat. It is drawn by the
+material primitive alone (`primitive: material`, as `gradient-stucco`), and
+however large the part, only its band varies: a panel is baked as a
+nine-patch, its corners and edge bands once and the plain middle copied,
+so the relief never makes a large panel too dear to bake.
 
 `pattern(<name>, <ground>, <figure> [, <tile>])` is a built-in procedural
 pattern in two colours: `checker` (a checkerboard; its default 2px tile is a

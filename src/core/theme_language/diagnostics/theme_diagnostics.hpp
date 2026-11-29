@@ -94,7 +94,9 @@ enum class DiagnosticCode : std::uint16_t {
     variable_cycle = 410,
     // An `animation` naming keyframes no `@keyframes` rule defines (P7b).
     keyframes_undefined = 411,
-    // A `url("resource:<name>")` the theme's resources do not list.
+    // A `url("resource:<name>")` the theme's resources do not list, or a
+    // `url("bundle:<name>")` naming no image that ships with GUI.Forms
+    // (the detail is then `bundle:<name>`).
     resource_unknown = 413,
     // role() of a colour role the theme's palette does not declare (P8,
     // owner decision D2 of 2026-10-28).

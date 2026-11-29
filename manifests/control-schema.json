@@ -256,7 +256,7 @@
         "cost": {"per_device_pixel": 320, "fixed": 256, "preparation_per_device_pixel": 0},
         "outsets": [0, 0, 0, 0],
         "parameters": [
-          {"name": "bake", "kind": "choice", "choices": ["dialog_ok", "dialog_cancel"], "default": "dialog_ok", "animated": false},
+          {"name": "bake", "kind": "choice", "choices": ["dialog_ok", "dialog_cancel", "key", "bezel"], "default": "dialog_ok", "animated": false},
           {"name": "lamp_colour", "kind": "colour", "default": "#ffffffff", "animated": false},
           {"name": "lamp_power", "kind": "number", "minimum": 0, "maximum": 2, "default": 0, "animated": false},
           {"name": "press", "kind": "number", "minimum": 0, "maximum": 1, "default": 0, "animated": false},

@@ -164,8 +164,9 @@ inline constexpr std::uint32_t light_plane_store_version = 1U;
 // The bake `name` as shipped with the library (assets/light_planes/
 // <name>.gflp, compiled into Core): its store's bytes, static storage, or
 // empty for a name not shipped. The shipped bakes are the study's dialog
-// keys (dialog_ok_up, dialog_ok_down, dialog_cancel_up, dialog_cancel_down)
-// and its indicator jewels (indicator_backed_up, indicator_clear_up).
+// keys (dialog_ok_up, dialog_ok_down, dialog_cancel_up, dialog_cancel_down),
+// the legend-free key and bezel (key_up, key_down, bezel_up) and its
+// indicator jewels (indicator_backed_up, indicator_clear_up).
 [[nodiscard]] GUI_FORMS_API std::span<const std::byte> shipped_light_plane_store(std::string_view name) noexcept;
 
 // The jewel lamp's bake: the study's backed jewel (a mirror behind a clear
@@ -403,6 +404,41 @@ inline constexpr LitKeyBake dialog_key_study_bake{
 // The sides' lean in degrees for a key `height_share` of its short side
 // tall (lamp_keys.cpp, shape_key).
 [[nodiscard]] GUI_FORMS_API double lit_key_lean_degrees(double height_share) noexcept;
+
+// -- the legend-free bakes, laid in nine slices -------------------------------------------
+//
+// Two bakes carry no legend, so a control draws its own text over them
+// (the baker's `lit` family, `lamps <dir> 240 lit`):
+// - key (key_up, key_down): the dialog OK key's body, bezel and
+//   illumination (clear acrylic, one sparse coil over a frosted back),
+//   with no legend; gui.material's illuminated buttons;
+// - bezel (bezel_up; it does not press): edge lighting alone, a ring of
+//   the same clear acrylic round a rounded key's border, lit by a coil
+//   that runs round inside it near the outer edge, so its glow falls off
+//   inward; the ring's centre is open (coverage 0), so the face under it
+//   shows through; candy's glossy buttons.
+// Buttons vary widely in aspect, and a bake stretched whole distorts its
+// corners and the width of its sides, so these two are laid over a part
+// in nine slices (the light_map primitive): the bake's corners are kept,
+// scaled alike on both axes, its edges stretched along their own axis
+// only, and its centre stretched on both. Each array is the four margins
+// that hold everything that varies near an edge (the corner cut, the
+// chamfers, a visible sidewall, the ring's hole and its rounding), in the
+// order left, top, right, bottom, as shares of the bake's width (left,
+// right) and height (top, bottom). The baker computes the margins its
+// geometry needs (lamp_keys.cpp, required_slices) and refuses to write a
+// bake whose margins exceed these, so the two cannot drift apart.
+inline constexpr std::size_t light_slice_left = 0U;
+inline constexpr std::size_t light_slice_top = 1U;
+inline constexpr std::size_t light_slice_right = 2U;
+inline constexpr std::size_t light_slice_bottom = 3U;
+// The key, seen 16° from the front: the front sidewall shows at the
+// bottom, so the bottom margin is the widest (the baker needs 0.160,
+// 0.284, 0.160 and 0.446).
+inline constexpr std::array<double, 4> key_bake_slices{0.17, 0.30, 0.17, 0.46};
+// The bezel, seen from straight above: symmetric (the baker needs 0.146
+// and 0.330).
+inline constexpr std::array<double, 4> bezel_bake_slices{0.16, 0.35, 0.16, 0.35};
 
 // -- a part's kept composite -----------------------------------------------------------------
 //

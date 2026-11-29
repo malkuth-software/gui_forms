@@ -869,6 +869,16 @@ enum class MaterialField : std::uint8_t {
     // (`gradient-stucco: none | <length>`, owner 2026-11-29): the cell, in
     // logical units, in `number`; 0 draws them smooth.
     gradient_stucco,
+    // A static rim relief (`rim-relief: none | <sunk|raised> <length>
+    // <strength>`, owner 2026-11-29; MaterialRimRelief): its mode, band and
+    // strength in `rim_relief`, empty for none. Its colours are the two
+    // fields after it, which cascade on their own and are written into a
+    // relief already in place (they are assembled after it).
+    rim_relief,
+    // The relief's deepest shaded step (`rim-shade: <colour>`): `colour`.
+    rim_shade,
+    // The relief's brightest lit step (`rim-light: <colour>`): `colour`.
+    rim_light,
     count,
 };
 
@@ -921,7 +931,9 @@ inline constexpr std::size_t material_field_count = static_cast<std::size_t>(Mat
 //   the material is assembled (seat_shadows).
 // - gradient_dither: `dither` (MaterialDither, `gradient-dither`);
 // - transform: `transform` (MaterialTransform), the identity for none;
-// - clip_path: `clip_path` (MaterialClipPath), empty for none.
+// - clip_path: `clip_path` (MaterialClipPath), empty for none;
+// - rim_relief: `rim_relief` (MaterialRimRelief, its colours not read),
+//   empty for none; rim_shade and rim_light: `colour`.
 // `initial`, set, is CSS's `initial`: the field keeps the floor's value,
 // and the declaration still wins over those beneath it; its value members
 // are not read.
@@ -953,6 +965,7 @@ struct GUI_FORMS_API MaterialDeclaration final {
     MaterialDither dither{MaterialDither::none};
     MaterialTransform transform{};
     std::optional<MaterialClipPath> clip_path{};
+    std::optional<MaterialRimRelief> rim_relief{};
     // Where the declaration's colours came from (EC4).
     ColourOrigin origin{};
     // Its lengths in em (T3 P8c, owner decision D4): empty, or one
@@ -980,7 +993,7 @@ struct GUI_FORMS_API MaterialDeclaration final {
                left.mask_composites == right.mask_composites && left.reflection == right.reflection &&
                left.dither == right.dither &&
                left.transform == right.transform && left.clip_path == right.clip_path &&
-               left.origin == right.origin &&
+               left.rim_relief == right.rim_relief && left.origin == right.origin &&
                left.em_lengths == right.em_lengths &&
                left.current_colours == right.current_colours;
     }
@@ -992,7 +1005,8 @@ struct GUI_FORMS_API MaterialDeclaration final {
 // authored gradient's centre, radii and stop positions (their units); the
 // image positions' and the image sizes' units; each shadow's offset, blur
 // and spread; each glow's blur and spread; each keyline's width and inset;
-// the drop shadow's offset and blur; the reflection's gap and reach.
+// the drop shadow's offset and blur; the reflection's gap and reach; the
+// rim relief's band.
 GUI_FORMS_API void material_declaration_lengths(const MaterialDeclaration& declaration, std::vector<double>& lengths);
 // Sets the lengths of `declaration` from `lengths`, in that order; a length
 // past the end of `lengths` is kept.

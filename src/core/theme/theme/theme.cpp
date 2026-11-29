@@ -1534,6 +1534,17 @@ bool valid_surface_material(const SurfaceMaterial& material) noexcept {
     }
     if (!valid_material_transform(material.transform)) return false;
     if (material.clip_path && !valid_material_clip_path(*material.clip_path)) return false;
+    if (material.rim_relief.has_value()) {
+        // A band above 0 up to the widest, a strength from 0 to 1, a known
+        // mode (MaterialRimRelief).
+        const MaterialRimRelief& relief = *material.rim_relief;
+        const bool band = std::isfinite(relief.band) && relief.band > 0.0 &&
+                          relief.band <= SurfaceMaterial::maximum_rim_band;
+        const bool strength = std::isfinite(relief.strength) && relief.strength >= 0.0 && relief.strength <= 1.0;
+        const bool mode =
+            static_cast<std::uint8_t>(relief.mode) <= static_cast<std::uint8_t>(MaterialRimReliefMode::raised);
+        if (!band || !strength || !mode) return false;
+    }
     return true;
 }
 
@@ -1739,6 +1750,9 @@ stxlib::Optional<double> surface_material_resize_band(const SurfaceMaterial& mat
     if (material.dither != MaterialDither::none) return stxlib::Optional<double>::none();
     // So does a stuccoed gradient's.
     if (material.stucco > 0.0) return stxlib::Optional<double>::none();
+    // A rim relief's lattice is anchored at the box's top-left corner, so
+    // its dots along the far edges move with the size.
+    if (material.rim_relief.has_value()) return stxlib::Optional<double>::none();
     if (material.corner_radii.present()) return stxlib::Optional<double>::none();
     if (!material.shadows.empty() || !material.glows.empty() || !material.keylines.empty()) return stxlib::Optional<double>::none();
     if (!material.border_edges.empty()) return stxlib::Optional<double>::none();
@@ -1913,6 +1927,11 @@ void forced_material_fields(const std::array<const MaterialDeclaration*, materia
         case MaterialField::finish:
         case MaterialField::gradient_dither:
         case MaterialField::gradient_stucco:
+        // A rim relief is ornament, not an edge the pass must keep: the
+        // high-contrast face is drawn flat.
+        case MaterialField::rim_relief:
+        case MaterialField::rim_shade:
+        case MaterialField::rim_light:
         case MaterialField::mask:
         case MaterialField::mask_modes:
         case MaterialField::mask_composites:

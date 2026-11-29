@@ -37,6 +37,13 @@ constexpr double back_top_strength = 0.05;
 constexpr double back_mid_strength = 0.025;
 constexpr double card_top_strength = 0.06;
 constexpr double card_mid_strength = 0.035;
+// Candidate 3's wells, measured as strengths: the valley floor where text
+// sits (#eee8f8, about 0.05 below paper), its deep lower right (#e2d8f4,
+// about 0.10), and the rim relief's deepest shaded step (#a492ce, about
+// 0.30). The rim's lit step is paper.
+constexpr double well_top_strength = 0.05;
+constexpr double well_deep_strength = 0.10;
+constexpr double rim_shade_strength = 0.30;
 constexpr double body_top_strength = 0.015;
 constexpr double body_foot_strength = 0.06;
 constexpr double hover_top_strength = 0.04;
@@ -61,6 +68,15 @@ constexpr double edge_target = 3.15;
 constexpr double disabled_contrast = 2.4;
 // The inner shade's alpha over the face.
 constexpr unsigned inner_shade_alpha = 0x70U;
+// The rim relief on wells: sunk, an 8-point band, 0.7 of the law's full
+// strength (candidate 3 keeps candidate 1's shelves).
+constexpr std::string_view rim_relief = "sunk 8px 0.7";
+// The keys' gloss (surface-finish, 0 to 1).
+constexpr std::string_view key_gloss = "0.55";
+// Candidate 3's key ring, the soft green lamp, and the neutral shade of its
+// shadows.
+constexpr Color candy_lamp = Color::rgba(0x48, 0xaa, 0x32);
+constexpr Color candy_shade = Color::rgba(0x16, 0x1c, 0x24);
 
 double linear_channel(std::uint8_t channel) noexcept {
     const double value = static_cast<double>(channel) / 255.0;
@@ -230,6 +246,72 @@ std::string inner_shade(const CandyPalette& palette, std::string_view geometry) 
     return value;
 }
 
+// `#rrggbbaa`.
+std::string hex_alpha(Color colour, std::string_view alpha) {
+    std::string value = colour_hex(colour);
+    value.append(alpha);
+    return value;
+}
+
+std::string joined(const std::string& first, const std::string& second) {
+    std::string value(first);
+    value.append(", ");
+    value.append(second);
+    return value;
+}
+
+// A shadow or light of `colour` at `alpha` (two hexadecimal digits).
+std::string lit(Color colour, std::string_view geometry, std::string_view alpha) {
+    std::string value(geometry);
+    value.push_back(' ');
+    value.append(hex_alpha(colour, alpha));
+    return value;
+}
+
+// A well's wash: pale at the upper left where its content sits, holding
+// there a third of the way, then deepening toward the empty lower right
+// (candidate 3's 150-degree diagonal).
+std::string well_wash(const CandyPalette& palette) {
+    const std::string value = graded("150deg", palette.well_top, palette.well_top, "35%", palette.well_deep);
+    return value;
+}
+
+// A key's outline hint, candidate 3's soft lamp ring: one-unit lines in the
+// lamp, brightest on the edges toward the light (top and left), then the
+// catch light along the top inside it.
+std::string key_rings(const CandyPalette& palette) {
+    std::string value = hex_alpha(palette.lamp, "4d");
+    value.push_back(' ');
+    value.append(hex_alpha(palette.lamp, "29"));
+    value.push_back(' ');
+    value.append(hex_alpha(palette.lamp, "1a"));
+    value.push_back(' ');
+    value.append(hex_alpha(palette.lamp, "4d"));
+    // One ring only: the gloss (surface-finish) adds its own white shine
+    // keyline, and a material holds at most eight lines.
+    return value;
+}
+
+// A key's light and shadow: its edge lit from inside in the lamp (the
+// bezel's edge lighting, approximated: the engine cannot layer the bezel
+// bake over a glossy face on one part), the inner shade along its foot,
+// and the contact and soft shadows of an object rising from its well.
+std::string key_shadows(const CandyPalette& palette, std::string_view edge_light, std::string_view edge_alpha) {
+    std::string value = lit(palette.lamp, edge_light, edge_alpha);
+    value = joined(value, inner_shade(palette, "inset 0 -2px 3px"));
+    value = joined(value, lit(palette.shade, "0 1px 1px", "1f"));
+    value = joined(value, lit(palette.shade, "0 5px 12px -6px", "47"));
+    return value;
+}
+
+// The lamp's glow round a key, faint at rest and waking when hot.
+std::string key_glow(const CandyPalette& palette, std::string_view alpha, std::string_view reach) {
+    std::string value = hex_alpha(palette.lamp, alpha);
+    value.push_back(' ');
+    value.append(reach);
+    return value;
+}
+
 } // namespace
 
 CandyPalette derive_candy_palette(const CandySeed& seed) {
@@ -246,6 +328,12 @@ CandyPalette derive_candy_palette(const CandySeed& seed) {
     palette.back_mid = wash(dye, back_mid_strength * scale, false, back_greyness);
     palette.card_top = wash(dye, card_top_strength * scale, false, 1.0);
     palette.card_mid = wash(dye, card_mid_strength * scale, false, 1.0);
+    palette.well_top = wash(dye, well_top_strength * scale, false, 1.0);
+    palette.well_deep = wash(dye, well_deep_strength * scale, false, 1.0);
+    palette.rim_shade = wash(dye, rim_shade_strength * scale, false, 1.0);
+    palette.rim_light = palette.paper;
+    palette.lamp = candy_lamp;
+    palette.shade = candy_shade;
     palette.body_top = wash(dye, body_top_strength * scale, false, 1.0);
     palette.body_foot = wash(dye, body_foot_strength * scale, false, 1.0);
     palette.hover_top = wash(dye, hover_top_strength * scale, false, 1.0);
@@ -262,15 +350,16 @@ CandyPalette derive_candy_palette(const CandySeed& seed) {
     palette.row = wash(dye, row_strength * scale, false, 1.0);
     palette.disabled_face = wash(dye, disabled_strength * scale, false, back_greyness);
     // Edges at their gate against every back wash a control may sit on.
-    const std::vector<Color> backs{palette.paper, palette.back_top, palette.back_mid, palette.card_top};
+    const std::vector<Color> backs{palette.paper,    palette.back_top,  palette.back_mid,
+                                   palette.card_top, palette.well_top, palette.well_deep};
     palette.frame = edge_on(wash(dye, frame_strength, false, 1.0), backs);
     palette.hot_frame = edge_on(wash(dye, hot_frame_strength, false, 1.0), backs);
     palette.vivid_rim = edge_on(wash(dye, hot_frame_strength, true, 1.0), backs);
     palette.disabled_frame = wash(dye, frame_strength * 0.6, false, back_greyness);
     // Text held on every surface it sits on.
-    const std::vector<Color> light_grounds{palette.paper,      palette.back_top, palette.card_top,
-                                           palette.body_foot,  palette.hover_foot, palette.pressed,
-                                           palette.hover_row};
+    const std::vector<Color> light_grounds{palette.paper,     palette.back_top,   palette.card_top,
+                                           palette.body_foot, palette.hover_foot, palette.pressed,
+                                           palette.hover_row, palette.well_top,   palette.well_deep};
     palette.ink = text_on(light_grounds, seed.accent);
     palette.muted_ink = palette.ink;
     const std::vector<Color> vivid_grounds{palette.vivid_top, palette.vivid_mid, palette.vivid_foot};
@@ -286,8 +375,9 @@ CandyPalette derive_candy_palette(const CandySeed& seed) {
 }
 
 void check_candy_relations(const CandyPalette& palette, std::vector<RelationRow>& rows) {
-    const std::array<Color, 4> backs{palette.paper, palette.back_top, palette.back_mid, palette.card_top};
-    const std::array<const char*, 4> back_names{"paper", "back top", "back middle", "card top"};
+    const std::array<Color, 6> backs{palette.paper,    palette.back_top, palette.back_mid,
+                                     palette.card_top, palette.well_top, palette.well_deep};
+    const std::array<const char*, 6> back_names{"paper", "back top", "back middle", "card top", "well top", "well deep"};
     for (std::size_t index = 0U; index < backs.size(); ++index) {
         std::string subject("frame on ");
         subject.append(back_names[index]);
@@ -298,10 +388,11 @@ void check_candy_relations(const CandyPalette& palette, std::vector<RelationRow>
         add_row(rows, "frame", RelationKind::contrast, hot, contrast_ratio(palette.hot_frame, backs[index]),
                 boundary_contrast_floor, 21.0);
     }
-    const std::array<Color, 8> grounds{palette.paper,     palette.back_top,   palette.card_top, palette.body_top,
-                                       palette.body_foot, palette.hover_foot, palette.pressed,  palette.hover_row};
-    const std::array<const char*, 8> names{"paper",     "back top",   "card top", "body top",
-                                           "body foot", "hover foot", "pressed",  "hot row"};
+    const std::array<Color, 10> grounds{palette.paper,      palette.back_top, palette.card_top,  palette.body_top,
+                                        palette.body_foot,  palette.hover_foot, palette.pressed, palette.hover_row,
+                                        palette.well_top,   palette.well_deep};
+    const std::array<const char*, 10> names{"paper",     "back top",   "card top", "body top", "body foot",
+                                            "hover foot", "pressed",   "hot row",  "well top", "well deep"};
     for (std::size_t index = 0U; index < grounds.size(); ++index) {
         std::string subject("ink on ");
         subject.append(names[index]);
@@ -324,6 +415,15 @@ void check_candy_relations(const CandyPalette& palette, std::vector<RelationRow>
             boundary_contrast_floor, 21.0);
     add_row(rows, "focus", RelationKind::contrast, "focus on back top",
             contrast_ratio(palette.text.focus, palette.back_top), boundary_contrast_floor, 21.0);
+    add_row(rows, "focus", RelationKind::contrast, "focus on well deep",
+            contrast_ratio(palette.text.focus, palette.well_deep), boundary_contrast_floor, 21.0);
+    // Wells deepen monotonically: the window's wash is the lightest, the
+    // valley floor a step deeper, its empty corner deeper still (owner:
+    // "the valleys should not be lighter than the shelf above").
+    add_row(rows, "well-depth", RelationKind::order, "well top no lighter than the window",
+            perceived_lightness(palette.back_mid) - perceived_lightness(palette.well_top), 0.0, 1.0);
+    add_row(rows, "well-depth", RelationKind::order, "well deep no lighter than well top",
+            perceived_lightness(palette.well_top) - perceived_lightness(palette.well_deep), 0.0, 1.0);
     const double apart = palette.vivid_mid == palette.text.gold ? 0.0 : 1.0;
     add_row(rows, "accent-apart", RelationKind::distinct, "the active piece is not the reserved gold", apart, 1.0, 1.0);
 }
@@ -331,7 +431,7 @@ void check_candy_relations(const CandyPalette& palette, std::vector<RelationRow>
 std::string candy_floor_sheet(const CandyPalette& palette) {
     std::string sheet;
     sheet.reserve(12288U);
-    sheet.append("/* candy: one dye washed over paper, receding under content (candy_sheets.hpp). */\n\n");
+    sheet.append("/* candy: one dye washed over paper, its wells deepening toward lavender (candy_sheets.hpp). */\n\n");
     std::string outline("1px ");
     outline.append(colour_hex(palette.text.focus));
     open_rule(sheet, "*");
@@ -339,24 +439,40 @@ std::string candy_floor_sheet(const CandyPalette& palette) {
     declare_colour(sheet, "outline-color", palette.text.focus);
     declare(sheet, "default-outline", outline);
     close_rule(sheet);
-    // Windows and panels: deepest at the top, easing to paper; no lines
-    // between regions.
-    open_rule(sheet, ":family(window), :family(panel)");
-    declare(sheet, "background", graded("to bottom", palette.back_top, palette.back_mid, "40%", palette.paper));
+    // The window is the background: the lightest wash, flat, with no frame
+    // and no line.
+    open_rule(sheet, ":family(window)");
+    declare_colour(sheet, "background", palette.back_mid);
     declare(sheet, "border", "1px solid #ffffff00");
     declare(sheet, "border-radius", "0");
     close_rule(sheet);
-    // Cards and notices: deeper at the top edge, paper under the content.
-    open_rule(sheet, ":family(card), :family(notice)");
-    declare(sheet, "background", graded("to bottom", palette.card_top, palette.card_mid, "28%", palette.paper));
-    declare_border(sheet, palette.frame);
-    declare(sheet, "border-radius", "4px");
+    // Panels are wells a step deeper in the dye, pale where their content
+    // sits and deeper toward the empty lower right. No line: the parts
+    // sheet's rim relief draws the rim and its window light fills the void.
+    open_rule(sheet, ":family(panel)");
+    declare(sheet, "background", well_wash(palette));
+    declare(sheet, "border", "1px solid #ffffff00");
+    declare(sheet, "border-radius", "6px");
     close_rule(sheet);
+    // Cards and notices are wells too; the contrast gate holds their edge
+    // at 3:1 against the surface around them, so they keep the frame inside
+    // their rim relief.
+    open_rule(sheet, ":family(card), :family(notice)");
+    declare(sheet, "background", well_wash(palette));
+    declare_border(sheet, palette.frame);
+    declare(sheet, "border-radius", "6px");
+    close_rule(sheet);
+    // A tooltip is an object that rises from its well: paper, no hollow
+    // under it, its shadow below (candidate 3's sheet).
+    std::string rising = lit(palette.paper, "inset 0 1px 0", "e6");
+    rising = joined(rising, lit(palette.shade, "0 1px 1px", "1a"));
+    rising = joined(rising, lit(palette.shade, "0 12px 26px -12px", "52"));
     open_rule(sheet, ":family(tool-tip)");
     declare_colour(sheet, "background", palette.paper);
     declare(sheet, "color", "#000000");
     declare_border(sheet, palette.frame);
     declare(sheet, "border-radius", "3px");
+    declare(sheet, "box-shadow", rising);
     close_rule(sheet);
     open_rule(sheet,
               ":family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), "
@@ -366,44 +482,63 @@ std::string candy_floor_sheet(const CandyPalette& palette) {
     declare(sheet, "border-color", colour_hex(palette.text.focus));
     close_rule(sheet);
 
-    // Push buttons: body and depth.
-    const std::string shade_foot = inner_shade(palette, "inset 0 -2px 3px");
+    // Push buttons: glossy keys rising from their wells, their edge lit in
+    // the lamp and their outline a soft lamp ring (candidate 3's key). The
+    // edge lighting wakes when hot, as the mockup's lamp does.
     const std::string shade_pressed = inner_shade(palette, "inset 0 1px 3px");
+    const std::string resting_light = key_shadows(palette, "inset 0 0 3px", "08");
+    const std::string waking_light = key_shadows(palette, "inset 0 0 9px", "17");
     open_rule(sheet, ":family(button)");
     declare(sheet, "background", two_stop("to bottom", palette.body_top, palette.body_foot));
     declare_border(sheet, palette.frame);
     declare(sheet, "border-radius", "4px");
-    declare(sheet, "keylines", "#ffffffc0 #ffffff00 #ffffff00 #ffffff00");
-    declare(sheet, "box-shadow", shade_foot);
+    declare(sheet, "surface-finish", key_gloss);
+    declare(sheet, "keylines", key_rings(palette));
+    declare(sheet, "box-shadow", resting_light);
+    declare(sheet, "glow", key_glow(palette, "0a", "1px"));
     close_rule(sheet);
-    open_rule(sheet, ":family(button):hover, :family(command-button):hover");
+    open_rule(sheet, ":family(button):hover");
     declare(sheet, "background", two_stop("to bottom", palette.hover_top, palette.hover_foot));
     declare_border(sheet, palette.hot_frame);
     declare(sheet, "border-radius", "4px");
-    declare(sheet, "box-shadow", shade_foot);
+    declare(sheet, "box-shadow", waking_light);
+    declare(sheet, "glow", key_glow(palette, "3d", "4px"));
+    close_rule(sheet);
+    open_rule(sheet, ":family(command-button):hover");
+    declare(sheet, "background", two_stop("to bottom", palette.hover_top, palette.hover_foot));
+    declare_border(sheet, palette.hot_frame);
+    declare(sheet, "border-radius", "4px");
+    declare(sheet, "box-shadow", inner_shade(palette, "inset 0 -2px 3px"));
     close_rule(sheet);
     open_rule(sheet, ":family(button):active, :family(button):state(selected), :family(command-button):active");
     declare_colour(sheet, "background", palette.pressed);
     declare_border(sheet, palette.frame);
     declare(sheet, "keylines", "none");
     declare(sheet, "box-shadow", shade_pressed);
+    declare(sheet, "glow", "none");
     close_rule(sheet);
-    // The active piece: the purer pigment.
+    // The active piece: the purer pigment, glossy, in the same lamp ring.
     const std::string vivid = graded("to bottom", palette.vivid_top, palette.vivid_mid, "55%", palette.vivid_foot);
     open_rule(sheet, ":family(accent-button)");
     declare(sheet, "background", vivid);
     declare_border(sheet, palette.vivid_rim);
     declare(sheet, "border-radius", "4px");
-    declare(sheet, "keylines", "#ffffffa0 #ffffff00 #ffffff00 #ffffff00");
+    declare(sheet, "surface-finish", key_gloss);
+    declare(sheet, "keylines", key_rings(palette));
+    declare(sheet, "box-shadow", resting_light);
+    declare(sheet, "glow", key_glow(palette, "0a", "1px"));
     declare_text(sheet, palette.vivid_ink, palette.vivid_ink);
     close_rule(sheet);
     open_rule(sheet, ":family(accent-button):hover");
     declare(sheet, "border-color", colour_hex(palette.hot_frame));
+    declare(sheet, "box-shadow", waking_light);
+    declare(sheet, "glow", key_glow(palette, "3d", "4px"));
     close_rule(sheet);
     open_rule(sheet, ":family(accent-button):active");
     declare_colour(sheet, "background", palette.vivid_mid);
     declare(sheet, "keylines", "none");
     declare(sheet, "box-shadow", shade_pressed);
+    declare(sheet, "glow", "none");
     close_rule(sheet);
     open_rule(sheet, ":family(button):state(pending), :family(accent-button):state(pending)");
     declare(sheet, "border-color", "#8a6100");
@@ -416,6 +551,8 @@ std::string candy_floor_sheet(const CandyPalette& palette) {
     declare(sheet, "border-color", colour_hex(palette.disabled_frame));
     declare(sheet, "keylines", "none");
     declare(sheet, "box-shadow", "none");
+    declare(sheet, "glow", "none");
+    declare(sheet, "surface-finish", "0");
     close_rule(sheet);
     // Toolbar buttons: clear until hot; the active tool is the reserved
     // gold.
@@ -641,8 +778,23 @@ std::string candy_parts_sheet(const CandyPalette& palette) {
     open_rule(sheet, "window");
     declare_colour(sheet, "band-lit-color", palette.vivid_rim);
     close_rule(sheet);
-    // Atmospheric order, checked: the back washes are greyer than the
-    // cards (back_greyness). Window and panel share the back wash.
+    // Wells: the photonic engine's reflected window light, piled up along
+    // the lower-right edges, fills each well's empty corner as a second
+    // layer over its wash, blended as light (screen). The rim is the
+    // dithered bulge law's, sunk, in the dye's steps from paper to the
+    // rim's shade. The material primitive draws both.
+    std::string lit_well("url(\"bundle:window-light\") right bottom / cover no-repeat, ");
+    lit_well.append(well_wash(palette));
+    open_rule(sheet, ":family(panel)::role(face), :family(card)::role(face), :family(notice)::role(face)");
+    declare(sheet, "primitive", "material");
+    declare(sheet, "background", lit_well);
+    declare(sheet, "background-blend-mode", "screen, normal");
+    declare(sheet, "rim-relief", rim_relief);
+    declare_colour(sheet, "rim-shade", palette.rim_shade);
+    declare_colour(sheet, "rim-light", palette.rim_light);
+    close_rule(sheet);
+    // Atmospheric order, checked: the window's wash is greyer than the
+    // cards' wells (back_greyness).
     sheet.append("@relations {\n  depth-recede: recede(back, raised, 0.002);\n}\n");
     return sheet;
 }
@@ -670,6 +822,11 @@ std::string candy_report(const CandySeed& seed, const CandyPalette& palette, con
                   colour_hex(palette.band_light).c_str(), colour_hex(palette.band_mid).c_str(),
                   colour_hex(palette.band_deep).c_str(), colour_hex(palette.band_ink).c_str(),
                   colour_hex(palette.row).c_str(), colour_hex(palette.row_ink).c_str());
+    report.append(line);
+    std::snprintf(line, sizeof(line), "window %s; wells %s > %s, rim %s / %s; lamp %s\n",
+                  colour_hex(palette.back_mid).c_str(), colour_hex(palette.well_top).c_str(),
+                  colour_hex(palette.well_deep).c_str(), colour_hex(palette.rim_shade).c_str(),
+                  colour_hex(palette.rim_light).c_str(), colour_hex(palette.lamp).c_str());
     report.append(line);
     for (const RelationRow& row : rows) {
         std::snprintf(line, sizeof(line), "%-14s %-36s %7.2f  [%.2f, %.2f]  %s\n", row.rule.c_str(), row.subject.c_str(),

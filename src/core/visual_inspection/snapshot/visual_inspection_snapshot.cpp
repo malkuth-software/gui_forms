@@ -526,6 +526,23 @@ void append_material(std::ostringstream& output,
     }
     // The stucco cell (SurfaceMaterial::stucco), likewise only when set.
     if (material.stucco > 0.0) output << ",\"stucco\":" << material.stucco;
+    // The rim relief (SurfaceMaterial::rim_relief), likewise only when set;
+    // its colours only where the theme gave them.
+    if (material.rim_relief.has_value()) {
+        const MaterialRimRelief& relief = *material.rim_relief;
+        output << ",\"rim_relief\":{\"mode\":";
+        append_json_string(output, relief.mode == MaterialRimReliefMode::raised ? "raised" : "sunk");
+        output << ",\"band\":" << relief.band << ",\"strength\":" << relief.strength;
+        if (relief.shade.has_value()) {
+            output << ",\"shade\":";
+            append_color(output, *relief.shade);
+        }
+        if (relief.light.has_value()) {
+            output << ",\"light\":";
+            append_color(output, *relief.light);
+        }
+        output << '}';
+    }
     output << '}';
 }
 

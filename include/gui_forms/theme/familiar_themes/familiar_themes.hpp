@@ -76,6 +76,11 @@ enum class FamiliarTheme : std::uint8_t {
     // builds any flavour, and as a program theme it follows the host's
     // accent. Light only.
     candy,
+    // `gui-material`: gui.material (owner, 2026-11-29), one near-neutral
+    // plane with a faint GOST 397 blue-green bias, shelves sunk into it whose
+    // rims are drawn by the dithered bulge law, and illuminated keys lit by a
+    // soft green lamp; light and dark.
+    gui_material,
     count,
 };
 
@@ -83,7 +88,7 @@ inline constexpr std::size_t familiar_theme_count = static_cast<std::size_t>(Fam
 
 // The theme's id (`classic`, `modern-flat`, `xp-style`, `windows7-style`,
 // `macos-style`, `windows-professional`, `glossy-messenger`, `lodestone`,
-// `candy`); empty for `count`.
+// `candy`, `gui-material`); empty for `count`.
 [[nodiscard]] GUI_FORMS_API std::string_view familiar_theme_id(FamiliarTheme theme) noexcept;
 
 // The theme `id` names, or none.

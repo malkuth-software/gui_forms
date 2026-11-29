@@ -5,6 +5,7 @@
 #include "../theme_compiler/content_parts_sheet.hpp"
 #include "candy_sheets.hpp"
 #include "glossy_messenger_sheets.hpp"
+#include "gui_material_sheets.hpp"
 #include "perceptual_sheets.hpp"
 #include "windows_professional_floor.hpp"
 #include "windows_professional_sheets.hpp"
@@ -1970,6 +1971,10 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
     // candy (owner, 2026-11-29): written from its flavour when built
     // (build_candy_theme), as lodestone is.
     {.id = "candy"},
+    // gui-material (owner, 2026-11-29): written from its palettes when built
+    // (build_gui_material_theme), as candy is; its sheets and their notes
+    // are in gui_material_sheets.hpp.
+    {.id = "gui-material"},
 }};
 
 // The recipe the sheet's fields are evaluated onto: the theme's focus
@@ -2192,6 +2197,66 @@ FamiliarStructure candy_structure(const detail::CandyPalette& palette) noexcept 
     return result;
 }
 
+// The structure gui.material's recipes are evaluated over: a solid
+// two-unit focus ring in the lamp colour, no pressed offset (the key's bake
+// carries its press), and no scroll arrows (candidate 1's groove has none).
+FamiliarStructure gui_material_structure(const detail::GuiMaterialPalette& palette) noexcept {
+    FamiliarStructure result = perceptual_structure(palette.text);
+    result.dotted_focus = false;
+    result.focus_width = 2.0;
+    result.pressed_content_offset = Point{};
+    result.face = palette.plane;
+    result.face_light = palette.key_top;
+    result.paper = palette.paper;
+    result.border = palette.boundary;
+    result.dark_border = palette.focus;
+    result.text = palette.ink;
+    result.disabled_text = palette.disabled_ink;
+    result.accent = palette.ring;
+    result.accent_light = palette.row;
+    result.link = palette.link;
+    result.visited_link = palette.link;
+    result.scroll_arrows = false;
+    return result;
+}
+
+// gui.material, light and dark: derived, written as sheets, built as the
+// familiar themes are, and checked. Its palettes are fixed, so it is built
+// once (gui_material_build).
+PerceptualThemeBuild build_gui_material_theme() {
+    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+    PerceptualThemeBuild result{};
+    const detail::GuiMaterialPalette light = detail::derive_gui_material_palette(false);
+    const detail::GuiMaterialPalette dark = detail::derive_gui_material_palette(true);
+    result.light = light.text;
+    result.dark = dark.text;
+    detail::check_gui_material_relations(light, result.relations);
+    detail::check_gui_material_relations(dark, result.relations);
+    result.floor_sheet = detail::gui_material_floor_sheet(light);
+    result.dark_floor_sheet = detail::gui_material_floor_sheet(dark);
+    result.parts_sheet = detail::gui_material_parts_sheet(light, dark);
+    result.report = detail::gui_material_report(light, dark, result.relations);
+    FamiliarDescription description{};
+    description.id = "gui-material";
+    description.sheet = result.floor_sheet;
+    description.file = "gui-material/floor.css";
+    description.dark_sheet = result.dark_floor_sheet;
+    description.dark_file = "gui-material/floor-dark.css";
+    description.parts_sheet = result.parts_sheet;
+    description.parts_file = "gui-material/parts.css";
+    description.structure = gui_material_structure(light);
+    const FamiliarFloor floor = evaluate_familiar_floor(description);
+    result.build = build_from_floor(description, floor, start);
+    return result;
+}
+
+// gui.material, built on first use and never changed.
+const PerceptualThemeBuild& gui_material_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const PerceptualThemeBuild* const build = new const PerceptualThemeBuild(build_gui_material_theme());
+    return *build;
+}
+
 } // namespace
 
 PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept {
@@ -2281,6 +2346,7 @@ std::string_view familiar_theme_floor_sheet(FamiliarTheme theme) noexcept {
     if (index >= familiar_theme_count) return {};
     if (theme == FamiliarTheme::lodestone) return lodestone_build().floor_sheet;
     if (theme == FamiliarTheme::candy) return candy_build().floor_sheet;
+    if (theme == FamiliarTheme::gui_material) return gui_material_build().floor_sheet;
     return descriptions[index].sheet;
 }
 
@@ -2289,6 +2355,7 @@ std::string_view familiar_theme_dark_floor_sheet(FamiliarTheme theme) noexcept {
     if (index >= familiar_theme_count) return {};
     if (theme == FamiliarTheme::lodestone) return lodestone_build().dark_floor_sheet;
     if (theme == FamiliarTheme::candy) return candy_build().dark_floor_sheet;
+    if (theme == FamiliarTheme::gui_material) return gui_material_build().dark_floor_sheet;
     return descriptions[index].dark_sheet;
 }
 
@@ -2302,6 +2369,7 @@ const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme) {
     case FamiliarTheme::glossy_messenger: return glossy_messenger_build();
     case FamiliarTheme::lodestone: return lodestone_build().build;
     case FamiliarTheme::candy: return candy_build().build;
+    case FamiliarTheme::gui_material: return gui_material_build().build;
     case FamiliarTheme::classic:
     case FamiliarTheme::count:
     // A value outside the themes (a caller's error, the header) is the

@@ -493,7 +493,8 @@ include(cmake/FontPack.cmake)
 # finds its bake without a directory or an environment variable. The
 # target gui_forms_light_planes (below, beside the baker) makes them again.
 set(GUI_FORMS_SHIPPED_LIGHT_PLANES
-    dialog_ok_up dialog_ok_down dialog_cancel_up dialog_cancel_down indicator_backed_up indicator_clear_up)
+    dialog_ok_up dialog_ok_down dialog_cancel_up dialog_cancel_down indicator_backed_up indicator_clear_up
+    key_up key_down bezel_up)
 set(GUI_FORMS_LIGHT_PLANE_STORES)
 foreach(_gf_store IN LISTS GUI_FORMS_SHIPPED_LIGHT_PLANES)
     list(APPEND GUI_FORMS_LIGHT_PLANE_STORES ${CMAKE_CURRENT_SOURCE_DIR}/assets/light_planes/${_gf_store}.gflp)
@@ -512,6 +513,31 @@ add_custom_command(
         ${GUI_FORMS_LIGHT_PLANE_STORES}
         ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_light_planes.cmake
     COMMENT "Embedding the shipped light-plane bakes"
+    VERBATIM)
+
+# The bundled theme images (src/core/resources/bundled_images/): images that
+# ship with GUI.Forms for any theme, built-in or packaged, to name as
+# url("bundle:<name>"), compiled into Core as the light-plane bakes are. A
+# file's @<n>x suffix is its density (window-light@2x: 2 pixels a logical
+# pixel). window-light is the photonic engine's reflected window light
+# (theme-perception study, 2026-11-29).
+set(GUI_FORMS_THEME_BUNDLE_FILES window-light@2x)
+set(GUI_FORMS_THEME_BUNDLE_IMAGES)
+foreach(_gf_bundle IN LISTS GUI_FORMS_THEME_BUNDLE_FILES)
+    list(APPEND GUI_FORMS_THEME_BUNDLE_IMAGES ${CMAKE_CURRENT_SOURCE_DIR}/assets/theme_bundles/${_gf_bundle}.png)
+endforeach()
+set(GUI_FORMS_THEME_BUNDLE_RECORDS ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_bundles/bundled_images.inc)
+string(REPLACE ";" "|" _gf_bundle_files "${GUI_FORMS_THEME_BUNDLE_FILES}")
+add_custom_command(
+    OUTPUT ${GUI_FORMS_THEME_BUNDLE_RECORDS}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_bundles
+    COMMAND ${CMAKE_COMMAND}
+        -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/assets/theme_bundles
+        "-DFILES=${_gf_bundle_files}"
+        -DOUTPUT=${GUI_FORMS_THEME_BUNDLE_RECORDS}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_bundles.cmake
+    DEPENDS ${GUI_FORMS_THEME_BUNDLE_IMAGES} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_bundles.cmake
+    COMMENT "Embedding the bundled theme images"
     VERBATIM)
 
 # The stock icon records (src/core/resources/stock_icons/stock_icon_records.hpp):
@@ -605,6 +631,7 @@ add_library(gui_forms_core STATIC
     src/core/theme/contrast/theme_contrast.cpp
     src/core/theme/dark_variant/dark_variant.cpp
     src/core/theme/familiar_themes/candy_sheets.cpp
+    src/core/theme/familiar_themes/gui_material_sheets.cpp
     src/core/theme/familiar_themes/familiar_themes.cpp
     src/core/theme/familiar_themes/perceptual_sheets.cpp
     src/core/theme/perception/perception.cpp
@@ -631,6 +658,8 @@ add_library(gui_forms_core STATIC
     src/core/engine/primitives/finish/finish_kernel.cpp
     src/core/engine/primitives/finish/finish_world.cpp
     src/core/engine/light_planes/light_planes.cpp
+    src/core/resources/bundled_images/bundled_images.cpp
+    ${GUI_FORMS_THEME_BUNDLE_RECORDS}
     ${GUI_FORMS_LIGHT_PLANE_RECORDS}
     src/core/engine/primitives/procedural/procedural_pattern.cpp
     src/core/engine/primitives/light/sheen_primitive.cpp
@@ -956,6 +985,7 @@ target_include_directories(gui_forms_core PUBLIC
 target_include_directories(gui_forms_core PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}/generated/bundled_fonts
     ${CMAKE_CURRENT_BINARY_DIR}/generated/light_planes
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_bundles
     ${CMAKE_CURRENT_BINARY_DIR}/generated/stock_icons)
 target_compile_features(gui_forms_core PUBLIC cxx_std_20)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
@@ -1856,6 +1886,7 @@ if(GUI_FORMS_ENABLE_SKIA)
             COMMAND ${CMAKE_COMMAND} -E make_directory ${_gf_bakes}
             COMMAND gui_forms_lamp_keys ${_gf_bakes} 240 dialog
             COMMAND gui_forms_lamp_keys ${_gf_bakes} 112 indicator
+            COMMAND gui_forms_lamp_keys ${_gf_bakes} 240 lit
             COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tools/industrial_surfaces/pack_light_planes.py
                 pack ${_gf_bakes} ${CMAKE_CURRENT_SOURCE_DIR}/assets/light_planes
             COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tools/industrial_surfaces/pack_light_planes.py

@@ -484,7 +484,10 @@ constexpr std::array<std::string_view, material_field_count> material_field_name
     "mask_positions",
     "mask_sizes",
     "mask_repeats",
-    "gradient_stucco"};
+    "gradient_stucco",
+    "rim_relief",
+    "rim_shade",
+    "rim_light"};
 
 // The edge fields: four edges of three fields each, from border_top_style.
 constexpr std::size_t first_edge_field = static_cast<std::size_t>(MaterialField::border_top_style);
@@ -554,6 +557,9 @@ ColourPosition material_field_colour_position(MaterialField field) noexcept {
     case MaterialField::mask_sizes:
     case MaterialField::mask_repeats:
     case MaterialField::gradient_stucco:
+    case MaterialField::rim_relief:
+    case MaterialField::rim_shade:
+    case MaterialField::rim_light:
     case MaterialField::count:
     default: return ColourPosition::none;
     }
@@ -609,6 +615,31 @@ void apply_material_declaration(const MaterialDeclaration& declaration, SurfaceM
     case MaterialField::seat: return;
     case MaterialField::gradient_dither: material.dither = declaration.dither; return;
     case MaterialField::gradient_stucco: material.stucco = declaration.number; return;
+    case MaterialField::rim_relief: {
+        // The relief's mode, band and strength replace the floor's; its
+        // colours, longhands of their own, are kept from the floor's relief
+        // and written after it (rim_shade, rim_light).
+        if (!declaration.rim_relief.has_value()) {
+            material.rim_relief.reset();
+            return;
+        }
+        MaterialRimRelief relief = *declaration.rim_relief;
+        relief.shade.reset();
+        relief.light.reset();
+        if (material.rim_relief.has_value()) {
+            relief.shade = (*material.rim_relief).shade;
+            relief.light = (*material.rim_relief).light;
+        }
+        material.rim_relief = relief;
+        return;
+    }
+    // A rim colour colours a relief in place; without one it draws nothing.
+    case MaterialField::rim_shade:
+        if (material.rim_relief.has_value()) (*material.rim_relief).shade = declaration.colour;
+        return;
+    case MaterialField::rim_light:
+        if (material.rim_relief.has_value()) (*material.rim_relief).light = declaration.colour;
+        return;
     case MaterialField::transform: material.transform = declaration.transform; return;
     case MaterialField::clip_path: material.clip_path = declaration.clip_path; return;
     case MaterialField::border_top_style:
@@ -1238,6 +1269,7 @@ void walk_material_lengths(MaterialDeclaration& declaration, LengthWalk& walk) {
         walk.visit(reflection.gap);
         walk.visit(reflection.reach);
     }
+    if (declaration.rim_relief.has_value()) walk.visit((*declaration.rim_relief).band);
 }
 
 // The part metrics and shape lengths (RecipeField::block_size on).
