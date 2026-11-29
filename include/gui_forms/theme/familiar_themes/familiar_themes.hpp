@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/theme/perception/perception.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
@@ -10,6 +11,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -61,14 +63,20 @@ enum class FamiliarTheme : std::uint8_t {
     // off-white stock, a glass menu bar in the caption's purple, lilac
     // rows and tabs, light only.
     glossy_messenger,
+    // `lodestone`: the self-adjusting theme (owner, 2026-11-28 and
+    // 2026-11-29), derived from one colour by the perceptual depth rules
+    // (gui_forms/theme/perception): layers, states, text and accent, light
+    // and dark, correct by construction. This entry is its default seed;
+    // build_perceptual_theme builds it from any colour.
+    lodestone,
     count,
 };
 
 inline constexpr std::size_t familiar_theme_count = static_cast<std::size_t>(FamiliarTheme::count);
 
 // The theme's id (`classic`, `modern-flat`, `xp-style`, `windows7-style`,
-// `macos-style`, `windows-professional`, `glossy-messenger`); empty for
-// `count`.
+// `macos-style`, `windows-professional`, `glossy-messenger`, `lodestone`);
+// empty for `count`.
 [[nodiscard]] GUI_FORMS_API std::string_view familiar_theme_id(FamiliarTheme theme) noexcept;
 
 // The theme `id` names, or none.
@@ -96,6 +104,29 @@ struct GUI_FORMS_API FamiliarThemeBuild final {
     // Wall time of the build, on the first call's thread.
     std::chrono::nanoseconds build_time{};
 };
+
+// A seeded theme's build (build_perceptual_theme): the theme and what
+// building it measured, the palettes it was derived from, its relations
+// checked against them, the sheets written from them (kept with the build:
+// the theme's compiled rules came from them) and the readable depth report.
+struct GUI_FORMS_API PerceptualThemeBuild final {
+    FamiliarThemeBuild build{};
+    PerceptualPalette light{};
+    PerceptualPalette dark{};
+    std::vector<RelationRow> relations{};
+    std::string floor_sheet{};
+    std::string dark_floor_sheet{};
+    std::string parts_sheet{};
+    std::string report{};
+};
+
+// The `lodestone` theme from `seed`, light and dark: derived, written as
+// sheets, built as the familiar themes are, and checked. Built when the
+// seed changes (a user's colour choice), never per frame. Every relation
+// holds for any seed (the derivation's construction; tests/
+// perception_tests); a broken one is reported in `relations` and `report`
+// and does not refuse the theme.
+[[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_perceptual_theme(const PerceptualSeed& seed);
 
 // The theme, built on its first call (thread-safe; later calls return the
 // same build) and kept for the life of the program. `theme` is below

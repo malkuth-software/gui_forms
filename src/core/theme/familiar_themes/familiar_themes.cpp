@@ -4,6 +4,7 @@
 #include "../theme_compiler/built_in_theme.hpp"
 #include "../theme_compiler/content_parts_sheet.hpp"
 #include "glossy_messenger_sheets.hpp"
+#include "perceptual_sheets.hpp"
 #include "windows_professional_floor.hpp"
 #include "windows_professional_sheets.hpp"
 
@@ -1961,6 +1962,10 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
                    .accent_light = Color::rgba(226, 216, 241),
                    .link = Color::rgba(28, 79, 184),
                    .visited_link = Color::rgba(102, 65, 191)}},
+    // lodestone (owner, 2026-11-28): its sheets are written from its seed
+    // when it is built (build_perceptual_theme), so its entry holds only
+    // its id; familiar_theme_build and the sheet accessors read its build.
+    {.id = "lodestone"},
 }};
 
 // The recipe the sheet's fields are evaluated onto: the theme's focus
@@ -2129,7 +2134,65 @@ const FamiliarThemeBuild& windows_professional_build() {
     return *build;
 }
 
+// The structure a seeded theme's recipes are evaluated over, from its
+// light palette.
+FamiliarStructure perceptual_structure(const PerceptualPalette& palette) noexcept {
+    const std::size_t surface = static_cast<std::size_t>(DepthLayer::surface);
+    const std::size_t raised = static_cast<std::size_t>(DepthLayer::raised);
+    const std::size_t rest = static_cast<std::size_t>(DepthState::rest);
+    const std::size_t selected = static_cast<std::size_t>(DepthState::selected);
+    const std::size_t disabled = static_cast<std::size_t>(DepthState::disabled);
+    FamiliarStructure result{};
+    result.dotted_focus = false;
+    result.focus_width = 2.0;
+    result.pressed_content_offset = Point{};
+    result.face = palette.plates[surface][rest].ground;
+    result.face_light = palette.plates[raised][rest].ground;
+    result.paper = palette.plates[raised][rest].ground;
+    result.border = palette.boundary;
+    result.dark_border = palette.focus;
+    result.text = palette.plates[surface][rest].ink;
+    result.disabled_text = palette.plates[surface][disabled].ink;
+    result.accent = palette.accent;
+    result.accent_light = palette.plates[surface][selected].ground;
+    result.link = palette.link;
+    result.visited_link = palette.link;
+    return result;
+}
+
+// lodestone at its default seed, built on first use and never changed.
+const PerceptualThemeBuild& lodestone_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const PerceptualThemeBuild* const build = new const PerceptualThemeBuild(build_perceptual_theme(PerceptualSeed{}));
+    return *build;
+}
+
 } // namespace
+
+PerceptualThemeBuild build_perceptual_theme(const PerceptualSeed& seed) {
+    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+    PerceptualThemeBuild result{};
+    result.light = derive_perceptual_palette(seed, false);
+    result.dark = derive_perceptual_palette(seed, true);
+    check_perceptual_relations(result.light, result.relations);
+    check_perceptual_relations(result.dark, result.relations);
+    result.floor_sheet = detail::perceptual_floor_sheet(result.light);
+    result.dark_floor_sheet = detail::perceptual_floor_sheet(result.dark);
+    result.parts_sheet = detail::perceptual_parts_sheet(result.light, result.dark);
+    result.report = perceptual_depth_report(result.light, result.dark, result.relations);
+    FamiliarDescription description{};
+    description.id = "lodestone";
+    description.sheet = result.floor_sheet;
+    description.file = "lodestone/floor.css";
+    description.dark_sheet = result.dark_floor_sheet;
+    description.dark_file = "lodestone/floor-dark.css";
+    description.parts_sheet = result.parts_sheet;
+    description.parts_file = "lodestone/parts.css";
+    description.structure = perceptual_structure(result.light);
+    const FamiliarFloor floor = evaluate_familiar_floor(description);
+    result.build = build_from_floor(description, floor, start);
+    return result;
+}
 
 std::string_view familiar_theme_id(FamiliarTheme theme) noexcept {
     const std::size_t index = static_cast<std::size_t>(theme);
@@ -2147,12 +2210,14 @@ stxlib::Optional<FamiliarTheme> familiar_theme_named(std::string_view id) noexce
 std::string_view familiar_theme_floor_sheet(FamiliarTheme theme) noexcept {
     const std::size_t index = static_cast<std::size_t>(theme);
     if (index >= familiar_theme_count) return {};
+    if (theme == FamiliarTheme::lodestone) return lodestone_build().floor_sheet;
     return descriptions[index].sheet;
 }
 
 std::string_view familiar_theme_dark_floor_sheet(FamiliarTheme theme) noexcept {
     const std::size_t index = static_cast<std::size_t>(theme);
     if (index >= familiar_theme_count) return {};
+    if (theme == FamiliarTheme::lodestone) return lodestone_build().dark_floor_sheet;
     return descriptions[index].dark_sheet;
 }
 
@@ -2164,6 +2229,7 @@ const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme) {
     case FamiliarTheme::macos_style: return macos_style_build();
     case FamiliarTheme::windows_professional: return windows_professional_build();
     case FamiliarTheme::glossy_messenger: return glossy_messenger_build();
+    case FamiliarTheme::lodestone: return lodestone_build().build;
     case FamiliarTheme::classic:
     case FamiliarTheme::count:
     // A value outside the themes (a caller's error, the header) is the

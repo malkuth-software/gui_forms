@@ -77,6 +77,7 @@ __ZGVZN9gui_forms10CanvasView*
 __ZGVZN9gui_forms10CardLayout*
 __ZGVZN9gui_forms10ChoiceItem*
 __ZGVZN9gui_forms10CommandBar*
+__ZGVZN9gui_forms10DepthPlate*
 __ZGVZN9gui_forms10DockLayout*
 __ZGVZN9gui_forms10DockNodeId*
 __ZGVZN9gui_forms10DockSiteId*
@@ -212,6 +213,7 @@ __ZGVZN9gui_forms11PopupClosed*
 __ZGVZN9gui_forms11ProgressBar*
 __ZGVZN9gui_forms11RadialGauge*
 __ZGVZN9gui_forms11RadioButton*
+__ZGVZN9gui_forms11RelationRow*
 __ZGVZN9gui_forms11RibbonState*
 __ZGVZN9gui_forms11RichTextBox*
 __ZGVZN9gui_forms11RtfBodySize*
@@ -521,6 +523,7 @@ __ZGVZN9gui_forms14PaintTransform*
 __ZGVZN9gui_forms14ParagraphPaint*
 __ZGVZN9gui_forms14ParagraphStyle*
 __ZGVZN9gui_forms14PartRasterView*
+__ZGVZN9gui_forms14PerceptualSeed*
 __ZGVZN9gui_forms14PlotHandleMove*
 __ZGVZN9gui_forms14PlotSeriesItem*
 __ZGVZN9gui_forms14PlotViewRanges*
@@ -876,6 +879,7 @@ __ZGVZN9gui_forms17NodeLinkConnected*
 __ZGVZN9gui_forms17ObjectDetailsCell*
 __ZGVZN9gui_forms17ObjectDetailsSort*
 __ZGVZN9gui_forms17PartRasterRequest*
+__ZGVZN9gui_forms17PerceptualPalette*
 __ZGVZN9gui_forms17PieSliceSelection*
 __ZGVZN9gui_forms17PlotHeatmapSeries*
 __ZGVZN9gui_forms17PointerMotionCost*
@@ -1201,6 +1205,7 @@ __ZGVZN9gui_forms20MaterialColourMatrix*
 __ZGVZN9gui_forms20MaterialColourStages*
 __ZGVZN9gui_forms20NodeCanvasStatistics*
 __ZGVZN9gui_forms20ObjectContextRequest*
+__ZGVZN9gui_forms20PerceptualThemeBuild*
 __ZGVZN9gui_forms20PointerCaptureChange*
 __ZGVZN9gui_forms20PresentationSettings*
 __ZGVZN9gui_forms20PrimitivePreparation*
@@ -1826,6 +1831,7 @@ __ZGVZNK9gui_forms10CanvasView*
 __ZGVZNK9gui_forms10CardLayout*
 __ZGVZNK9gui_forms10ChoiceItem*
 __ZGVZNK9gui_forms10CommandBar*
+__ZGVZNK9gui_forms10DepthPlate*
 __ZGVZNK9gui_forms10DockLayout*
 __ZGVZNK9gui_forms10DockNodeId*
 __ZGVZNK9gui_forms10DockSiteId*
@@ -1961,6 +1967,7 @@ __ZGVZNK9gui_forms11PopupClosed*
 __ZGVZNK9gui_forms11ProgressBar*
 __ZGVZNK9gui_forms11RadialGauge*
 __ZGVZNK9gui_forms11RadioButton*
+__ZGVZNK9gui_forms11RelationRow*
 __ZGVZNK9gui_forms11RibbonState*
 __ZGVZNK9gui_forms11RichTextBox*
 __ZGVZNK9gui_forms11RtfBodySize*
@@ -2270,6 +2277,7 @@ __ZGVZNK9gui_forms14PaintTransform*
 __ZGVZNK9gui_forms14ParagraphPaint*
 __ZGVZNK9gui_forms14ParagraphStyle*
 __ZGVZNK9gui_forms14PartRasterView*
+__ZGVZNK9gui_forms14PerceptualSeed*
 __ZGVZNK9gui_forms14PlotHandleMove*
 __ZGVZNK9gui_forms14PlotSeriesItem*
 __ZGVZNK9gui_forms14PlotViewRanges*
@@ -2625,6 +2633,7 @@ __ZGVZNK9gui_forms17NodeLinkConnected*
 __ZGVZNK9gui_forms17ObjectDetailsCell*
 __ZGVZNK9gui_forms17ObjectDetailsSort*
 __ZGVZNK9gui_forms17PartRasterRequest*
+__ZGVZNK9gui_forms17PerceptualPalette*
 __ZGVZNK9gui_forms17PieSliceSelection*
 __ZGVZNK9gui_forms17PlotHeatmapSeries*
 __ZGVZNK9gui_forms17PointerMotionCost*
@@ -2950,6 +2959,7 @@ __ZGVZNK9gui_forms20MaterialColourMatrix*
 __ZGVZNK9gui_forms20MaterialColourStages*
 __ZGVZNK9gui_forms20NodeCanvasStatistics*
 __ZGVZNK9gui_forms20ObjectContextRequest*
+__ZGVZNK9gui_forms20PerceptualThemeBuild*
 __ZGVZNK9gui_forms20PointerCaptureChange*
 __ZGVZNK9gui_forms20PresentationSettings*
 __ZGVZNK9gui_forms20PrimitivePreparation*
@@ -3629,6 +3639,7 @@ __ZN9gui_forms10CanvasView*
 __ZN9gui_forms10CardLayout*
 __ZN9gui_forms10ChoiceItem*
 __ZN9gui_forms10CommandBar*
+__ZN9gui_forms10DepthPlate*
 __ZN9gui_forms10DockLayout*
 __ZN9gui_forms10DockNodeId*
 __ZN9gui_forms10DockSiteId*
@@ -3769,6 +3780,8 @@ __ZN9gui_forms10automation31set_clipboard_readable_by_modelB*
 __ZN9gui_forms10automation31set_clipboard_readable_by_modelE*
 __ZN9gui_forms10automation32unregister_model_inspect_sectionB*
 __ZN9gui_forms10automation32unregister_model_inspect_sectionE*
+__ZN9gui_forms10colour_hexB*
+__ZN9gui_forms10colour_hexE*
 __ZN9gui_forms10export_rtfB*
 __ZN9gui_forms10export_rtfE*
 __ZN9gui_forms10import_rtfB*
@@ -3838,6 +3851,7 @@ __ZN9gui_forms11PopupClosed*
 __ZN9gui_forms11ProgressBar*
 __ZN9gui_forms11RadialGauge*
 __ZN9gui_forms11RadioButton*
+__ZN9gui_forms11RelationRow*
 __ZN9gui_forms11RibbonState*
 __ZN9gui_forms11RichTextBox*
 __ZN9gui_forms11RtfBodySize*
@@ -4241,6 +4255,7 @@ __ZN9gui_forms14PaintTransform*
 __ZN9gui_forms14ParagraphPaint*
 __ZN9gui_forms14ParagraphStyle*
 __ZN9gui_forms14PartRasterView*
+__ZN9gui_forms14PerceptualSeed*
 __ZN9gui_forms14PlotHandleMove*
 __ZN9gui_forms14PlotSeriesItem*
 __ZN9gui_forms14PlotViewRanges*
@@ -4786,6 +4801,7 @@ __ZN9gui_forms17NodeLinkConnected*
 __ZN9gui_forms17ObjectDetailsCell*
 __ZN9gui_forms17ObjectDetailsSort*
 __ZN9gui_forms17PartRasterRequest*
+__ZN9gui_forms17PerceptualPalette*
 __ZN9gui_forms17PieSliceSelection*
 __ZN9gui_forms17PlotHeatmapSeries*
 __ZN9gui_forms17PointerMotionCost*
@@ -5286,6 +5302,8 @@ __ZN9gui_forms19canvas_texture_fillB*
 __ZN9gui_forms19canvas_texture_fillE*
 __ZN9gui_forms19check_form_documentB*
 __ZN9gui_forms19check_form_documentE*
+__ZN9gui_forms19comfortable_text_onB*
+__ZN9gui_forms19comfortable_text_onE*
 __ZN9gui_forms19composite_type_nameB*
 __ZN9gui_forms19composite_type_nameE*
 __ZN9gui_forms19current_colours_fitB*
@@ -5364,6 +5382,8 @@ __ZN9gui_forms19part_role_from_nameB*
 __ZN9gui_forms19part_role_from_nameE*
 __ZN9gui_forms19part_visual_contextB*
 __ZN9gui_forms19part_visual_contextE*
+__ZN9gui_forms19perceived_lightnessB*
+__ZN9gui_forms19perceived_lightnessE*
 __ZN9gui_forms19plot_category_colorB*
 __ZN9gui_forms19plot_category_colorE*
 __ZN9gui_forms19project_help_fieldsB*
@@ -5453,6 +5473,7 @@ __ZN9gui_forms20MaterialColourMatrix*
 __ZN9gui_forms20MaterialColourStages*
 __ZN9gui_forms20NodeCanvasStatistics*
 __ZN9gui_forms20ObjectContextRequest*
+__ZN9gui_forms20PerceptualThemeBuild*
 __ZN9gui_forms20PointerCaptureChange*
 __ZN9gui_forms20PresentationSettings*
 __ZN9gui_forms20PrimitivePreparation*
@@ -5810,6 +5831,8 @@ __ZN9gui_forms22append_blend_study_logB*
 __ZN9gui_forms22append_blend_study_logE*
 __ZN9gui_forms22band_declaration_validB*
 __ZN9gui_forms22band_declaration_validE*
+__ZN9gui_forms22build_perceptual_themeB*
+__ZN9gui_forms22build_perceptual_themeE*
 __ZN9gui_forms22canonical_binding_nameB*
 __ZN9gui_forms22canonical_binding_nameE*
 __ZN9gui_forms22check_effect_selectionB*
@@ -6033,6 +6056,8 @@ __ZN9gui_forms23paint_canvas_port_labelB*
 __ZN9gui_forms23paint_canvas_port_labelE*
 __ZN9gui_forms23paragraph_storage_boundB*
 __ZN9gui_forms23paragraph_storage_boundE*
+__ZN9gui_forms23perceptual_depth_reportB*
+__ZN9gui_forms23perceptual_depth_reportE*
 __ZN9gui_forms23raster_view_defect_nameB*
 __ZN9gui_forms23raster_view_defect_nameE*
 __ZN9gui_forms23rasterize_prepared_textB*
@@ -6194,6 +6219,8 @@ __ZN9gui_forms25connected_control_segmentB*
 __ZN9gui_forms25connected_control_segmentE*
 __ZN9gui_forms25content_worker_state_nameB*
 __ZN9gui_forms25content_worker_state_nameE*
+__ZN9gui_forms25derive_perceptual_paletteB*
+__ZN9gui_forms25derive_perceptual_paletteE*
 __ZN9gui_forms25drag_auto_scroll_velocityB*
 __ZN9gui_forms25drag_auto_scroll_velocityE*
 __ZN9gui_forms25encode_window_capture_pngB*
@@ -6285,6 +6312,8 @@ __ZN9gui_forms26block_flow_intrinsic_widthB*
 __ZN9gui_forms26block_flow_intrinsic_widthE*
 __ZN9gui_forms26builtin_primitive_registryB*
 __ZN9gui_forms26builtin_primitive_registryE*
+__ZN9gui_forms26check_perceptual_relationsB*
+__ZN9gui_forms26check_perceptual_relationsE*
 __ZN9gui_forms26content_frame_extent_bytesB*
 __ZN9gui_forms26content_frame_extent_bytesE*
 __ZN9gui_forms26content_layout_result_nameB*
@@ -7168,6 +7197,7 @@ __ZNK[RO]9gui_forms10CanvasView*
 __ZNK[RO]9gui_forms10CardLayout*
 __ZNK[RO]9gui_forms10ChoiceItem*
 __ZNK[RO]9gui_forms10CommandBar*
+__ZNK[RO]9gui_forms10DepthPlate*
 __ZNK[RO]9gui_forms10DockLayout*
 __ZNK[RO]9gui_forms10DockNodeId*
 __ZNK[RO]9gui_forms10DockSiteId*
@@ -7303,6 +7333,7 @@ __ZNK[RO]9gui_forms11PopupClosed*
 __ZNK[RO]9gui_forms11ProgressBar*
 __ZNK[RO]9gui_forms11RadialGauge*
 __ZNK[RO]9gui_forms11RadioButton*
+__ZNK[RO]9gui_forms11RelationRow*
 __ZNK[RO]9gui_forms11RibbonState*
 __ZNK[RO]9gui_forms11RichTextBox*
 __ZNK[RO]9gui_forms11RtfBodySize*
@@ -7612,6 +7643,7 @@ __ZNK[RO]9gui_forms14PaintTransform*
 __ZNK[RO]9gui_forms14ParagraphPaint*
 __ZNK[RO]9gui_forms14ParagraphStyle*
 __ZNK[RO]9gui_forms14PartRasterView*
+__ZNK[RO]9gui_forms14PerceptualSeed*
 __ZNK[RO]9gui_forms14PlotHandleMove*
 __ZNK[RO]9gui_forms14PlotSeriesItem*
 __ZNK[RO]9gui_forms14PlotViewRanges*
@@ -7967,6 +7999,7 @@ __ZNK[RO]9gui_forms17NodeLinkConnected*
 __ZNK[RO]9gui_forms17ObjectDetailsCell*
 __ZNK[RO]9gui_forms17ObjectDetailsSort*
 __ZNK[RO]9gui_forms17PartRasterRequest*
+__ZNK[RO]9gui_forms17PerceptualPalette*
 __ZNK[RO]9gui_forms17PieSliceSelection*
 __ZNK[RO]9gui_forms17PlotHeatmapSeries*
 __ZNK[RO]9gui_forms17PointerMotionCost*
@@ -8292,6 +8325,7 @@ __ZNK[RO]9gui_forms20MaterialColourMatrix*
 __ZNK[RO]9gui_forms20MaterialColourStages*
 __ZNK[RO]9gui_forms20NodeCanvasStatistics*
 __ZNK[RO]9gui_forms20ObjectContextRequest*
+__ZNK[RO]9gui_forms20PerceptualThemeBuild*
 __ZNK[RO]9gui_forms20PointerCaptureChange*
 __ZNK[RO]9gui_forms20PresentationSettings*
 __ZNK[RO]9gui_forms20PrimitivePreparation*
@@ -8917,6 +8951,7 @@ __ZN[KRO]9gui_forms10CanvasView*
 __ZN[KRO]9gui_forms10CardLayout*
 __ZN[KRO]9gui_forms10ChoiceItem*
 __ZN[KRO]9gui_forms10CommandBar*
+__ZN[KRO]9gui_forms10DepthPlate*
 __ZN[KRO]9gui_forms10DockLayout*
 __ZN[KRO]9gui_forms10DockNodeId*
 __ZN[KRO]9gui_forms10DockSiteId*
@@ -9052,6 +9087,7 @@ __ZN[KRO]9gui_forms11PopupClosed*
 __ZN[KRO]9gui_forms11ProgressBar*
 __ZN[KRO]9gui_forms11RadialGauge*
 __ZN[KRO]9gui_forms11RadioButton*
+__ZN[KRO]9gui_forms11RelationRow*
 __ZN[KRO]9gui_forms11RibbonState*
 __ZN[KRO]9gui_forms11RichTextBox*
 __ZN[KRO]9gui_forms11RtfBodySize*
@@ -9361,6 +9397,7 @@ __ZN[KRO]9gui_forms14PaintTransform*
 __ZN[KRO]9gui_forms14ParagraphPaint*
 __ZN[KRO]9gui_forms14ParagraphStyle*
 __ZN[KRO]9gui_forms14PartRasterView*
+__ZN[KRO]9gui_forms14PerceptualSeed*
 __ZN[KRO]9gui_forms14PlotHandleMove*
 __ZN[KRO]9gui_forms14PlotSeriesItem*
 __ZN[KRO]9gui_forms14PlotViewRanges*
@@ -9716,6 +9753,7 @@ __ZN[KRO]9gui_forms17NodeLinkConnected*
 __ZN[KRO]9gui_forms17ObjectDetailsCell*
 __ZN[KRO]9gui_forms17ObjectDetailsSort*
 __ZN[KRO]9gui_forms17PartRasterRequest*
+__ZN[KRO]9gui_forms17PerceptualPalette*
 __ZN[KRO]9gui_forms17PieSliceSelection*
 __ZN[KRO]9gui_forms17PlotHeatmapSeries*
 __ZN[KRO]9gui_forms17PointerMotionCost*
@@ -10041,6 +10079,7 @@ __ZN[KRO]9gui_forms20MaterialColourMatrix*
 __ZN[KRO]9gui_forms20MaterialColourStages*
 __ZN[KRO]9gui_forms20NodeCanvasStatistics*
 __ZN[KRO]9gui_forms20ObjectContextRequest*
+__ZN[KRO]9gui_forms20PerceptualThemeBuild*
 __ZN[KRO]9gui_forms20PointerCaptureChange*
 __ZN[KRO]9gui_forms20PresentationSettings*
 __ZN[KRO]9gui_forms20PrimitivePreparation*
@@ -10666,6 +10705,7 @@ __ZT[VIST]N9gui_forms10CanvasView*E
 __ZT[VIST]N9gui_forms10CardLayout*E
 __ZT[VIST]N9gui_forms10ChoiceItem*E
 __ZT[VIST]N9gui_forms10CommandBar*E
+__ZT[VIST]N9gui_forms10DepthPlate*E
 __ZT[VIST]N9gui_forms10DockLayout*E
 __ZT[VIST]N9gui_forms10DockNodeId*E
 __ZT[VIST]N9gui_forms10DockSiteId*E
@@ -10801,6 +10841,7 @@ __ZT[VIST]N9gui_forms11PopupClosed*E
 __ZT[VIST]N9gui_forms11ProgressBar*E
 __ZT[VIST]N9gui_forms11RadialGauge*E
 __ZT[VIST]N9gui_forms11RadioButton*E
+__ZT[VIST]N9gui_forms11RelationRow*E
 __ZT[VIST]N9gui_forms11RibbonState*E
 __ZT[VIST]N9gui_forms11RichTextBox*E
 __ZT[VIST]N9gui_forms11RtfBodySize*E
@@ -11110,6 +11151,7 @@ __ZT[VIST]N9gui_forms14PaintTransform*E
 __ZT[VIST]N9gui_forms14ParagraphPaint*E
 __ZT[VIST]N9gui_forms14ParagraphStyle*E
 __ZT[VIST]N9gui_forms14PartRasterView*E
+__ZT[VIST]N9gui_forms14PerceptualSeed*E
 __ZT[VIST]N9gui_forms14PlotHandleMove*E
 __ZT[VIST]N9gui_forms14PlotSeriesItem*E
 __ZT[VIST]N9gui_forms14PlotViewRanges*E
@@ -11465,6 +11507,7 @@ __ZT[VIST]N9gui_forms17NodeLinkConnected*E
 __ZT[VIST]N9gui_forms17ObjectDetailsCell*E
 __ZT[VIST]N9gui_forms17ObjectDetailsSort*E
 __ZT[VIST]N9gui_forms17PartRasterRequest*E
+__ZT[VIST]N9gui_forms17PerceptualPalette*E
 __ZT[VIST]N9gui_forms17PieSliceSelection*E
 __ZT[VIST]N9gui_forms17PlotHeatmapSeries*E
 __ZT[VIST]N9gui_forms17PointerMotionCost*E
@@ -11790,6 +11833,7 @@ __ZT[VIST]N9gui_forms20MaterialColourMatrix*E
 __ZT[VIST]N9gui_forms20MaterialColourStages*E
 __ZT[VIST]N9gui_forms20NodeCanvasStatistics*E
 __ZT[VIST]N9gui_forms20ObjectContextRequest*E
+__ZT[VIST]N9gui_forms20PerceptualThemeBuild*E
 __ZT[VIST]N9gui_forms20PointerCaptureChange*E
 __ZT[VIST]N9gui_forms20PresentationSettings*E
 __ZT[VIST]N9gui_forms20PrimitivePreparation*E
@@ -12415,6 +12459,7 @@ __ZT[hvc]*9gui_forms10CanvasView*
 __ZT[hvc]*9gui_forms10CardLayout*
 __ZT[hvc]*9gui_forms10ChoiceItem*
 __ZT[hvc]*9gui_forms10CommandBar*
+__ZT[hvc]*9gui_forms10DepthPlate*
 __ZT[hvc]*9gui_forms10DockLayout*
 __ZT[hvc]*9gui_forms10DockNodeId*
 __ZT[hvc]*9gui_forms10DockSiteId*
@@ -12550,6 +12595,7 @@ __ZT[hvc]*9gui_forms11PopupClosed*
 __ZT[hvc]*9gui_forms11ProgressBar*
 __ZT[hvc]*9gui_forms11RadialGauge*
 __ZT[hvc]*9gui_forms11RadioButton*
+__ZT[hvc]*9gui_forms11RelationRow*
 __ZT[hvc]*9gui_forms11RibbonState*
 __ZT[hvc]*9gui_forms11RichTextBox*
 __ZT[hvc]*9gui_forms11RtfBodySize*
@@ -12859,6 +12905,7 @@ __ZT[hvc]*9gui_forms14PaintTransform*
 __ZT[hvc]*9gui_forms14ParagraphPaint*
 __ZT[hvc]*9gui_forms14ParagraphStyle*
 __ZT[hvc]*9gui_forms14PartRasterView*
+__ZT[hvc]*9gui_forms14PerceptualSeed*
 __ZT[hvc]*9gui_forms14PlotHandleMove*
 __ZT[hvc]*9gui_forms14PlotSeriesItem*
 __ZT[hvc]*9gui_forms14PlotViewRanges*
@@ -13214,6 +13261,7 @@ __ZT[hvc]*9gui_forms17NodeLinkConnected*
 __ZT[hvc]*9gui_forms17ObjectDetailsCell*
 __ZT[hvc]*9gui_forms17ObjectDetailsSort*
 __ZT[hvc]*9gui_forms17PartRasterRequest*
+__ZT[hvc]*9gui_forms17PerceptualPalette*
 __ZT[hvc]*9gui_forms17PieSliceSelection*
 __ZT[hvc]*9gui_forms17PlotHeatmapSeries*
 __ZT[hvc]*9gui_forms17PointerMotionCost*
@@ -13539,6 +13587,7 @@ __ZT[hvc]*9gui_forms20MaterialColourMatrix*
 __ZT[hvc]*9gui_forms20MaterialColourStages*
 __ZT[hvc]*9gui_forms20NodeCanvasStatistics*
 __ZT[hvc]*9gui_forms20ObjectContextRequest*
+__ZT[hvc]*9gui_forms20PerceptualThemeBuild*
 __ZT[hvc]*9gui_forms20PointerCaptureChange*
 __ZT[hvc]*9gui_forms20PresentationSettings*
 __ZT[hvc]*9gui_forms20PrimitivePreparation*
@@ -14164,6 +14213,7 @@ __ZZN9gui_forms10CanvasView*
 __ZZN9gui_forms10CardLayout*
 __ZZN9gui_forms10ChoiceItem*
 __ZZN9gui_forms10CommandBar*
+__ZZN9gui_forms10DepthPlate*
 __ZZN9gui_forms10DockLayout*
 __ZZN9gui_forms10DockNodeId*
 __ZZN9gui_forms10DockSiteId*
@@ -14299,6 +14349,7 @@ __ZZN9gui_forms11PopupClosed*
 __ZZN9gui_forms11ProgressBar*
 __ZZN9gui_forms11RadialGauge*
 __ZZN9gui_forms11RadioButton*
+__ZZN9gui_forms11RelationRow*
 __ZZN9gui_forms11RibbonState*
 __ZZN9gui_forms11RichTextBox*
 __ZZN9gui_forms11RtfBodySize*
@@ -14608,6 +14659,7 @@ __ZZN9gui_forms14PaintTransform*
 __ZZN9gui_forms14ParagraphPaint*
 __ZZN9gui_forms14ParagraphStyle*
 __ZZN9gui_forms14PartRasterView*
+__ZZN9gui_forms14PerceptualSeed*
 __ZZN9gui_forms14PlotHandleMove*
 __ZZN9gui_forms14PlotSeriesItem*
 __ZZN9gui_forms14PlotViewRanges*
@@ -14963,6 +15015,7 @@ __ZZN9gui_forms17NodeLinkConnected*
 __ZZN9gui_forms17ObjectDetailsCell*
 __ZZN9gui_forms17ObjectDetailsSort*
 __ZZN9gui_forms17PartRasterRequest*
+__ZZN9gui_forms17PerceptualPalette*
 __ZZN9gui_forms17PieSliceSelection*
 __ZZN9gui_forms17PlotHeatmapSeries*
 __ZZN9gui_forms17PointerMotionCost*
@@ -15288,6 +15341,7 @@ __ZZN9gui_forms20MaterialColourMatrix*
 __ZZN9gui_forms20MaterialColourStages*
 __ZZN9gui_forms20NodeCanvasStatistics*
 __ZZN9gui_forms20ObjectContextRequest*
+__ZZN9gui_forms20PerceptualThemeBuild*
 __ZZN9gui_forms20PointerCaptureChange*
 __ZZN9gui_forms20PresentationSettings*
 __ZZN9gui_forms20PrimitivePreparation*
@@ -15913,6 +15967,7 @@ __ZZNK9gui_forms10CanvasView*
 __ZZNK9gui_forms10CardLayout*
 __ZZNK9gui_forms10ChoiceItem*
 __ZZNK9gui_forms10CommandBar*
+__ZZNK9gui_forms10DepthPlate*
 __ZZNK9gui_forms10DockLayout*
 __ZZNK9gui_forms10DockNodeId*
 __ZZNK9gui_forms10DockSiteId*
@@ -16048,6 +16103,7 @@ __ZZNK9gui_forms11PopupClosed*
 __ZZNK9gui_forms11ProgressBar*
 __ZZNK9gui_forms11RadialGauge*
 __ZZNK9gui_forms11RadioButton*
+__ZZNK9gui_forms11RelationRow*
 __ZZNK9gui_forms11RibbonState*
 __ZZNK9gui_forms11RichTextBox*
 __ZZNK9gui_forms11RtfBodySize*
@@ -16357,6 +16413,7 @@ __ZZNK9gui_forms14PaintTransform*
 __ZZNK9gui_forms14ParagraphPaint*
 __ZZNK9gui_forms14ParagraphStyle*
 __ZZNK9gui_forms14PartRasterView*
+__ZZNK9gui_forms14PerceptualSeed*
 __ZZNK9gui_forms14PlotHandleMove*
 __ZZNK9gui_forms14PlotSeriesItem*
 __ZZNK9gui_forms14PlotViewRanges*
@@ -16712,6 +16769,7 @@ __ZZNK9gui_forms17NodeLinkConnected*
 __ZZNK9gui_forms17ObjectDetailsCell*
 __ZZNK9gui_forms17ObjectDetailsSort*
 __ZZNK9gui_forms17PartRasterRequest*
+__ZZNK9gui_forms17PerceptualPalette*
 __ZZNK9gui_forms17PieSliceSelection*
 __ZZNK9gui_forms17PlotHeatmapSeries*
 __ZZNK9gui_forms17PointerMotionCost*
@@ -17037,6 +17095,7 @@ __ZZNK9gui_forms20MaterialColourMatrix*
 __ZZNK9gui_forms20MaterialColourStages*
 __ZZNK9gui_forms20NodeCanvasStatistics*
 __ZZNK9gui_forms20ObjectContextRequest*
+__ZZNK9gui_forms20PerceptualThemeBuild*
 __ZZNK9gui_forms20PointerCaptureChange*
 __ZZNK9gui_forms20PresentationSettings*
 __ZZNK9gui_forms20PrimitivePreparation*
