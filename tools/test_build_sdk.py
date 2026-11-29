@@ -88,6 +88,11 @@ class ConfigureOptionTests(unittest.TestCase):
                 name: str
                 for name in CI_EXAMPLE_OPTIONS:
                     self.assertEqual(ci.pop(name, None), "ON")
+                # CI's tree builds the C++20 module on macOS and Linux, for
+                # the tests' module consumer (STXC audit J5); an SDK leaves
+                # it to GUI_FORMS_BUILD_MODULE.
+                expected_module: str | None = None if target.startswith("windows") else "ON"
+                self.assertEqual(ci.pop("GUI_FORMS_BUILD_MODULE", None), expected_module)
                 # CI's own choices (tools/ci_build.py, 2026-11-17): no LTO in
                 # the CI tree, and warnings as failures; an SDK keeps LTO and
                 # leaves -Werror to its consumer.

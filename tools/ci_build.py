@@ -282,6 +282,14 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     # one-module SDK once shipped without the masks (b68c80ecc, 2d4bb797b)
     # while a tree without them passed.
     options.append('-DGUI_FORMS_BUILD_TEXT_MASKS=ON')
+    # The C++20 module (cmake/Module.cmake), on macOS and Linux: the tests'
+    # module consumer (gui_forms_tests tests/module_consumer, the test
+    # gui_forms_module_consumer) then builds `import gui_forms;` against the
+    # installed SDK and runs. Until 1.0.7 no CI tree built the module, so
+    # that consumer never ran (STXC audit J5). Windows follows once the
+    # module is proven on the two Clang hosts.
+    if host in ('macos', 'linux'):
+        options.append('-DGUI_FORMS_BUILD_MODULE=ON')
     # No link-time optimisation in the tree the test cache is packed from
     # (owner, 2026-11-17: build times). With GUI_FORMS_LTO the archives hold
     # bitcode, and each of the several hundred test programs ran ThinLTO's
