@@ -18,8 +18,10 @@ The rule for the last three rows is the owner's of 2026-11-28: "we can do
 (b) for now, temporarily ... we fix up the rule and the 9, and then we
 think carefully about the 13 because they do cross the ABI". (b) is the
 guarded copy STXlib added for it (decision
-2026-11-28-optional-guarded-copy): the copy runs inside STXlib's callback
-gate, a throw stops the program, and `clone()` reports it instead. The 13
+2026-11-28-optional-guarded-copy, amended "they should share one
+behavior"): the copy goes to one guard compiled in STXlib, the same in
+builds with and without exceptions; a failed copy stops the program, and
+`clone()` reports it instead. The 13
 and what a later pass would involve are in `THE_13.md`. In every case T's
 move and destructor must still be nothrow.
 

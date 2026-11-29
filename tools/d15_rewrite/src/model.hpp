@@ -198,8 +198,8 @@ struct Options final {
     std::string preview_directory;
     // optional_rewrite, owner 2026-11-28 ("we can do (b) for now,
     // temporarily"): with V1, a value type whose copy may throw converts,
-    // since stxlib::Optional's guarded copy (TEMPORARY) fails fast on an
-    // exception and clone() reports it; a value type whose copy is deleted
+    // since stxlib::Optional's guarded copy (one behaviour with and without
+    // exceptions) fails fast and clone() reports; a value type whose copy is deleted
     // converts when its move and destructor cannot throw (std::optional of
     // it was move-only too). Value types holding an excluded type (by
     // qualified name, an alias or a record, anywhere in its fields, bases or

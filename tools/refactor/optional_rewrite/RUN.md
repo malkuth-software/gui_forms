@@ -14,10 +14,15 @@ stop and send the output to the coordinator.
 - STXlib at or after `claude/optional-clone`, which adds
   `stxlib/fallible_copy.hpp` and `Optional::clone()`. It must be pinned
   through stx's `stxlib.lock` and gui_forms' `stx.lock`. It must also have
-  the guarded copy (stxlib `claude/optional-clone` at 520c06f or later,
-  decision 2026-11-28-optional-guarded-copy, marked temporary): without it
+  the guarded copy in its single-behaviour form (stxlib
+  `claude/optional-clone` at 63165f4 or later, decision
+  2026-11-28-optional-guarded-copy as amended): without it
   `stxlib::Optional` of a record holding `std::string` or `std::vector`
-  has no copy, and the converted headers do not compile.
+  has no copy, and the converted headers do not compile. Do not pin
+  520c06f alone: its copy existed only in units with exceptions. With
+  63165f4 the copy is the same in every build (one guard compiled in
+  STXlib, `src/core/optional_copy.cpp`), so gui_forms' configurations with
+  and without exceptions both compile the converted headers.
 - gui_forms at the 1.0.6 tree with `claude/optional-string` merged, which
   adds `gui_forms::String`, the pilot records and this tool.
   gui_forms_tests with its `claude/optional-string` merged.

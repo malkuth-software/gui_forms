@@ -140,7 +140,7 @@ llvm::cl::opt<std::string> preview_option("preview-dir", llvm::cl::init(""),
     llvm::cl::cat(rewrite_category));
 llvm::cl::opt<bool> guarded_copy_option("guarded-copy", llvm::cl::init(false),
     llvm::cl::desc("V1 (optional_rewrite): convert std::optional of a value whose copy may throw (stxlib::Optional's "
-                   "guarded copy, TEMPORARY)"),
+                   "guarded copy)"),
     llvm::cl::cat(rewrite_category));
 llvm::cl::opt<bool> move_only_option("move-only-values", llvm::cl::init(false),
     llvm::cl::desc("V1 (optional_rewrite): convert std::optional of a value whose copy is deleted and whose move "

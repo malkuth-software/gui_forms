@@ -19,9 +19,11 @@ This note is the input for that pass. Nothing here is decided.
 ## Words used below
 
 - **(b), the guarded copy.** `stxlib::Optional<T>` copies a `T` whose copy may
-  throw by calling it inside STXlib's callback gate: a throw is recorded and
-  the program stops (fail fast); `clone()` reports it as an error instead.
-  It is temporary (STXlib decision 2026-11-28-optional-guarded-copy).
+  throw by handing it to one guard compiled in STXlib, the same in builds
+  with and without exceptions: a failed copy is recorded and the program
+  stops (fail fast); `clone()` reports it as an error instead. It is the
+  owner's "(b) for now" (STXlib decision 2026-11-28-optional-guarded-copy,
+  amended).
 - **(a), a declared copy.** The record itself gets a copy constructor and copy
   assignment marked `noexcept` that fail fast on exhaustion (or a
   `FallibleCopy` declaration that reports it). In C++20 any user-declared
