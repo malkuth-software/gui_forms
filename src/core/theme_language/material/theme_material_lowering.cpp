@@ -102,6 +102,7 @@ constexpr std::array<NamedMaterialProperty, 100> material_properties{{
     {.name = "glow-placement", .property = MaterialProperty::glow_placement},
     {.name = "glyph-color", .property = MaterialProperty::glyph_color},
     {.name = "gradient-dither", .property = MaterialProperty::gradient_dither},
+    {.name = "gradient-stucco", .property = MaterialProperty::gradient_stucco},
     {.name = "grid-band", .property = MaterialProperty::grid_band},
     {.name = "grid-spacing", .property = MaterialProperty::grid_spacing},
     {.name = "halo", .property = MaterialProperty::halo},
@@ -1009,6 +1010,7 @@ private:
     bool lower_finish();
     bool lower_seat();
     bool lower_gradient_dither();
+    bool lower_gradient_stucco();
     bool lower_transform();
     bool lower_clip_path();
     bool read_scale_factor(ComponentRange part, double& factor);
@@ -2642,6 +2644,29 @@ bool MaterialReader::lower_gradient_dither() {
     } else {
         return fail(DiagnosticCode::value_wrong_kind, component.token, "none, ordered or blue-noise");
     }
+    lowering_.declarations.push_back(std::move(declaration));
+    return true;
+}
+
+// `gradient-stucco: none | <length>` (owner 2026-11-29): the cell of the
+// coarse ordered dither a gradient's transitions are drawn in, from 0
+// (none, smooth) to SurfaceMaterial::maximum_stucco logical units.
+bool MaterialReader::lower_gradient_stucco() {
+    if (value_.components.size() != 1U) {
+        return fail(DiagnosticCode::value_syntax, after_first_token(), "one stucco cell");
+    }
+    MaterialDeclaration declaration{};
+    declaration.field = MaterialField::gradient_stucco;
+    if (keyword(0U, "none")) {
+        lowering_.declarations.push_back(std::move(declaration));
+        return true;
+    }
+    BoxLength cell{};
+    if (!read_length(0U, false, false, cell)) return false;
+    if (cell.units < 0.0 || cell.units > SurfaceMaterial::maximum_stucco) {
+        return fail(DiagnosticCode::value_out_of_range, value_.components[0].token, "a cell from 0 to 32px");
+    }
+    declaration.number = cell.units;
     lowering_.declarations.push_back(std::move(declaration));
     return true;
 }
@@ -4390,6 +4415,7 @@ void MaterialReader::lower(MaterialProperty property) {
     case MaterialProperty::surface_finish: static_cast<void>(lower_finish()); return;
     case MaterialProperty::seat: static_cast<void>(lower_seat()); return;
     case MaterialProperty::gradient_dither: static_cast<void>(lower_gradient_dither()); return;
+    case MaterialProperty::gradient_stucco: static_cast<void>(lower_gradient_stucco()); return;
     case MaterialProperty::transform: static_cast<void>(lower_transform()); return;
     case MaterialProperty::clip_path: static_cast<void>(lower_clip_path()); return;
     case MaterialProperty::keylines: static_cast<void>(lower_keylines()); return;
@@ -4585,6 +4611,7 @@ void material_property_fields(MaterialProperty property, std::vector<MaterialFie
     case MaterialProperty::surface_finish: fields.push_back(MaterialField::finish); return;
     case MaterialProperty::seat: fields.push_back(MaterialField::seat); return;
     case MaterialProperty::gradient_dither: fields.push_back(MaterialField::gradient_dither); return;
+    case MaterialProperty::gradient_stucco: fields.push_back(MaterialField::gradient_stucco); return;
     case MaterialProperty::transform: fields.push_back(MaterialField::transform); return;
     case MaterialProperty::clip_path: fields.push_back(MaterialField::clip_path); return;
     case MaterialProperty::keylines: fields.push_back(MaterialField::keylines); return;

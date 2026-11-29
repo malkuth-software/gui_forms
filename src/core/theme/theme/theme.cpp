@@ -1529,6 +1529,9 @@ bool valid_surface_material(const SurfaceMaterial& material) noexcept {
     if (static_cast<std::uint8_t>(material.dither) > static_cast<std::uint8_t>(MaterialDither::blue_noise)) {
         return false;
     }
+    if (!std::isfinite(material.stucco) || material.stucco < 0.0 || material.stucco > SurfaceMaterial::maximum_stucco) {
+        return false;
+    }
     if (!valid_material_transform(material.transform)) return false;
     if (material.clip_path && !valid_material_clip_path(*material.clip_path)) return false;
     return true;
@@ -1734,6 +1737,8 @@ stxlib::Optional<double> surface_material_resize_band(const SurfaceMaterial& mat
     // A dithered material's pixels follow the dither's pattern all along
     // the face, not only near its edges.
     if (material.dither != MaterialDither::none) return stxlib::Optional<double>::none();
+    // So does a stuccoed gradient's.
+    if (material.stucco > 0.0) return stxlib::Optional<double>::none();
     if (material.corner_radii.present()) return stxlib::Optional<double>::none();
     if (!material.shadows.empty() || !material.glows.empty() || !material.keylines.empty()) return stxlib::Optional<double>::none();
     if (!material.border_edges.empty()) return stxlib::Optional<double>::none();
@@ -1907,6 +1912,7 @@ void forced_material_fields(const std::array<const MaterialDeclaration*, materia
         case MaterialField::filter_blur:
         case MaterialField::finish:
         case MaterialField::gradient_dither:
+        case MaterialField::gradient_stucco:
         case MaterialField::mask:
         case MaterialField::mask_modes:
         case MaterialField::mask_composites:

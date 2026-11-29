@@ -159,6 +159,9 @@ struct ResolvedFill final {
     double periods_per_turn{1.0};
     GradientSpreadMode spread{GradientSpreadMode::pad};
     StopEncoding stop_encoding{StopEncoding::nearest_byte};
+    // A gradient's stucco cell in device pixels (SurfaceMaterial::stucco):
+    // 0 blends its stops smoothly.
+    double stucco_cell{};
     MaterialBlendMode blend{MaterialBlendMode::normal};
     // Borrowed from the material for the bake.
     std::span<const GradientStop> stops{};
@@ -669,6 +672,7 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
         look.fills[look.fill_count] = resolve_fill(layer, box, scale);
         look.fills[look.fill_count].image = index;
         look.fills[look.fill_count].stop_encoding = stop_encoding;
+        look.fills[look.fill_count].stucco_cell = material.stucco * scale;
         look.fill_count = look.fill_count + 1U;
         if (layer.blend != MaterialBlendMode::normal) look.face_blends = true;
     }
@@ -1207,6 +1211,35 @@ Unit stop_colour(std::span<const GradientStop> stops, double t, double coverage,
     return colour;
 }
 
+// The 4 x 4 Bayer thresholds, each over 16, offset by half a step: a
+// stuccoed transition's cell takes the next stop where its share passes
+// the threshold of its place in the 4-cell pattern.
+constexpr std::array<std::array<double, 4>, 4> stucco_thresholds{{
+    {0.5 / 16.0, 8.5 / 16.0, 2.5 / 16.0, 10.5 / 16.0},
+    {12.5 / 16.0, 4.5 / 16.0, 14.5 / 16.0, 6.5 / 16.0},
+    {3.5 / 16.0, 11.5 / 16.0, 1.5 / 16.0, 9.5 / 16.0},
+    {15.5 / 16.0, 7.5 / 16.0, 13.5 / 16.0, 5.5 / 16.0},
+}};
+
+// `t` moved onto one of its two neighbouring stops for a stuccoed
+// gradient (SurfaceMaterial::stucco): the next stop where the share of the
+// way between them passes the threshold of the pixel's cell, else the
+// earlier. The cells are anchored to the bake's device pixels.
+double stucco_position(std::span<const GradientStop> stops, double t, std::size_t x, std::size_t y,
+                       double cell) noexcept {
+    std::size_t next = 1U;
+    while (next + 1U < stops.size() && t > stops[next].offset) next = next + 1U;
+    const GradientStop& low = stops[next - 1U];
+    const GradientStop& high = stops[next];
+    const double span = high.offset - low.offset;
+    if (span <= 0.0) return t;
+    const double share = std::clamp((t - low.offset) / span, 0.0, 1.0);
+    const std::size_t column = static_cast<std::size_t>(static_cast<double>(x) / cell) % 4U;
+    const std::size_t row = static_cast<std::size_t>(static_cast<double>(y) / cell) % 4U;
+    const double result = share > stucco_thresholds[row][column] ? high.offset : low.offset;
+    return result;
+}
+
 Unit fill_colour(const ResolvedFill& fill, const MaterialImages& images, std::size_t x, std::size_t y,
                  double centre_x, double centre_y, double coverage) noexcept {
     switch (fill.kind) {
@@ -1216,7 +1249,9 @@ Unit fill_colour(const ResolvedFill& fill, const MaterialImages& images, std::si
     }
     case MaterialFillKind::linear_gradient: {
         const double t = (centre_x - fill.origin_x) * fill.step_x + (centre_y - fill.origin_y) * fill.step_y;
-        const Unit linear = stop_colour(fill.stops, spread_position(t, fill.spread), coverage, fill.stop_encoding);
+        double position = spread_position(t, fill.spread);
+        if (fill.stucco_cell > 0.0) position = stucco_position(fill.stops, position, x, y, fill.stucco_cell);
+        const Unit linear = stop_colour(fill.stops, position, coverage, fill.stop_encoding);
         return linear;
     }
     case MaterialFillKind::radial_gradient: {
@@ -2180,6 +2215,8 @@ AxisReach axis_reach(const SurfaceMaterial& material, const PrimitiveTarget& tar
     for (const MaterialFillLayer& layer : material.fills) {
         if (fill_varies(layer, box, scale, across)) reach.varies = true;
     }
+    // A stuccoed gradient's cells change along both axes.
+    if (material.stucco > 0.0) reach.varies = true;
     // A mask layer (E9.6) varies as a fill does.
     for (const MaterialMaskLayer& layer : material.masks) {
         if (fill_varies(layer.source, box, scale, across)) reach.varies = true;

@@ -84,6 +84,9 @@ enum class MaterialProperty : std::uint8_t {
     // The final quantization's dither (MaterialDither): `none`, `ordered`
     // or `blue-noise`.
     gradient_dither,
+    // A gradient's transitions as a coarse ordered dither: `gradient-stucco:
+    // none | <length>` (owner 2026-11-29).
+    gradient_stucco,
     // The material's own transform (MaterialTransform): `transform: none |
     // rotate() | scale()`, owner 2026-11-16.
     transform,

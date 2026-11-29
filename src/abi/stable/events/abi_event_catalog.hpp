@@ -3681,6 +3681,7 @@ inline void append_field(EventFields& fields, std::string_view name, const Surfa
     append_field(fields, "dither", value.dither);
     append_field(fields, "transform", value.transform);
     append_field(fields, "clip_path", value.clip_path);
+    append_field(fields, "stucco", value.stucco);
     fields.leave(prefix);
 }
 

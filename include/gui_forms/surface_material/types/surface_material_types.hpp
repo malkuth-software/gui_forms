@@ -325,6 +325,8 @@ struct GUI_FORMS_API SurfaceMaterial final {
     static constexpr std::size_t maximum_fill_layers = 8U;
     static constexpr std::size_t maximum_shadows = 4U;
     static constexpr std::size_t maximum_keylines = 8U;
+    // The largest stucco cell, in logical units.
+    static constexpr double maximum_stucco = 32.0;
     static constexpr std::size_t maximum_glows = 2U;
     // The farthest a glow reaches outside the box, in logical units: the
     // engine material's granted overflow on every side.
@@ -391,6 +393,13 @@ struct GUI_FORMS_API SurfaceMaterial final {
     MaterialTransform transform;
     // The material's clip path (MaterialClipPath); none by default.
     std::optional<MaterialClipPath> clip_path;
+    // A gradient's transitions drawn as a coarse ordered dither, in cells of
+    // this many logical units (`gradient-stucco`, owner 2026-11-29): where two
+    // stops meet, the deeper colour scatters over the lighter one in square
+    // cells by a 4 x 4 Bayer threshold, instead of blending smoothly, as a
+    // dry-brush edge breaks one wash into another. 0 draws gradients smooth.
+    // From 0 to maximum_stucco.
+    double stucco{};
     [[nodiscard]] static SurfaceMaterial from_parts(
         const MaterialFillLayer* fills, std::size_t fill_count,
         const MaterialShadow* shadows, std::size_t shadow_count,
@@ -418,7 +427,7 @@ struct GUI_FORMS_API SurfaceMaterial final {
         left.drop_shadow == right.drop_shadow &&
         left.filter_blur == right.filter_blur && left.finish == right.finish &&
         left.masks == right.masks && left.reflection == right.reflection &&
-        left.dither == right.dither && left.transform == right.transform &&
+        left.dither == right.dither && left.stucco == right.stucco && left.transform == right.transform &&
         left.clip_path == right.clip_path)) {
         return left.fills == right.fills && left.shadows == right.shadows &&
                left.glows == right.glows &&
@@ -432,7 +441,7 @@ struct GUI_FORMS_API SurfaceMaterial final {
                left.filter_blur == right.filter_blur &&
                left.finish == right.finish && left.masks == right.masks &&
                left.reflection == right.reflection &&
-               left.dither == right.dither && left.transform == right.transform &&
+               left.dither == right.dither && left.stucco == right.stucco && left.transform == right.transform &&
                left.clip_path == right.clip_path;
     }
 };

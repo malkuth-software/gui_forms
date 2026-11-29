@@ -865,6 +865,10 @@ enum class MaterialField : std::uint8_t {
     mask_positions,
     mask_sizes,
     mask_repeats,
+    // A gradient's transitions drawn as a coarse ordered dither
+    // (`gradient-stucco: none | <length>`, owner 2026-11-29): the cell, in
+    // logical units, in `number`; 0 draws them smooth.
+    gradient_stucco,
     count,
 };
 

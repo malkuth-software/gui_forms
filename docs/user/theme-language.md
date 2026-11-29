@@ -333,6 +333,21 @@ theme has an opt-in class, `.metallic-fade`, that uses
 it: a thin fade with a one-unit edge catch over a panel's or a group's own
 colour. Any theme can copy that rule.
 
+`gradient-stucco: none | <length>` draws a part's linear gradients'
+transitions as a coarse ordered dither instead of a smooth blend: where
+two stops meet, the later stop's colour scatters over the earlier one in
+square cells of the given size (logical units, at most 32px), by a 4 x 4
+Bayer threshold of each cell's place, so the share of later-stop cells
+grows across the transition. It is how a watercolour edge breaks one wash
+into another (a dry-brush edge), and how a Watercolor-style title bar
+dissolves its light ground under the title into the deeper bar beyond:
+place the transition where the content ends, for example
+`background: linear-gradient(to right, #e8e4f0, #e8e4f0 40%, #a89cc0 70%);
+gradient-stucco: 3px`. The cells are anchored to the part's first device
+pixel, the same on every host. Radial and conic gradients stay smooth, and
+a stuccoed part is baked whole, never in slices. `none` (or 0) is the
+default.
+
 `pattern(<name>, <ground>, <figure> [, <tile>])` is a built-in procedural
 pattern in two colours: `checker` (a checkerboard; its default 2px tile is a
 50% dither of logical pixels, as a Windows scroll track), `felt`,

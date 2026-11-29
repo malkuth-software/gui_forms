@@ -524,6 +524,8 @@ void append_material(std::ostringstream& output,
         output << ",\"dither\":";
         append_json_string(output, material.dither == MaterialDither::ordered ? "ordered" : "blue-noise");
     }
+    // The stucco cell (SurfaceMaterial::stucco), likewise only when set.
+    if (material.stucco > 0.0) output << ",\"stucco\":" << material.stucco;
     output << '}';
 }
 

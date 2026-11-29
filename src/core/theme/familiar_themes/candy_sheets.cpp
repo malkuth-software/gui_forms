@@ -534,8 +534,11 @@ std::string candy_parts_sheet(const CandyPalette& palette) {
     band.append(" 72%, ");
     band.append(colour_hex(palette.band_deep));
     band.append(")");
+    // Where the labels end the light ground breaks into the deeper wash in
+    // stucco cells, as a dry-brush edge (the Watercolor title bar's).
     open_rule(sheet, "menu-strip::part(face)");
     declare(sheet, "background", band);
+    declare(sheet, "gradient-stucco", "3px");
     declare(sheet, "border", "none");
     declare(sheet, "box-shadow", "inset 0 1px 0 #ffffff80");
     close_rule(sheet);
