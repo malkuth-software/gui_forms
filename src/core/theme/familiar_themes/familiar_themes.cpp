@@ -2183,9 +2183,9 @@ FamiliarStructure candy_structure(const detail::CandyPalette& palette) noexcept 
     FamiliarStructure result = perceptual_structure(palette.text);
     result.dotted_focus = true;
     result.focus_width = 1.0;
-    result.face = palette.back;
-    result.face_light = palette.face[0];
-    result.paper = Color::rgba(255, 255, 255);
+    result.face = palette.back_top;
+    result.face_light = palette.body_top;
+    result.paper = palette.paper;
     result.border = palette.frame;
     result.text = palette.ink;
     result.disabled_text = palette.disabled_ink;

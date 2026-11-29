@@ -69,12 +69,12 @@ enum class FamiliarTheme : std::uint8_t {
     // and dark, correct by construction. This entry is its default seed;
     // build_perceptual_theme builds it from any colour.
     lodestone,
-    // `candy`: an accent-colour template (owner, 2026-11-29) fitted to the
-    // glass look of a 2004 desktop messenger's two stock skins: one accent
-    // and a tint strength (0, neutral controls with the accent in the
-    // glass; 1, every control tinted). This entry is its default (a
-    // lavender accent, tint 0); build_candy_theme builds any flavour.
-    // Light only, as the skins are.
+    // `candy`: one dye washed over white paper (owner, 2026-11-29), fitted
+    // to a 2009 desktop messenger's lavender chrome: every surface is the
+    // accent at a strength, the washes receding under content. This entry
+    // is its default (the messenger's dye, #675884); build_candy_theme
+    // builds any flavour, and as a program theme it follows the host's
+    // accent. Light only.
     candy,
     count,
 };
@@ -135,11 +135,11 @@ struct GUI_FORMS_API PerceptualThemeBuild final {
 // and does not refuse the theme.
 [[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_perceptual_theme(const PerceptualSeed& seed);
 
-// A candy flavour: its accent and how far the accent tints the controls
-// (0 neutral, as the first skin; 1 fully tinted, as the second).
+// A candy flavour: its dye (the accent) and how strongly it washes (0 to
+// 1: 0.5 to 1.5 times the measured strengths; 0.5 is the reference).
 struct GUI_FORMS_API CandySeed final {
-    Color accent{Color::rgba(0x77, 0x75, 0xc2)};
-    double tint_strength{0.0};
+    Color accent{Color::rgba(0x67, 0x58, 0x84)};
+    double tint_strength{0.5};
     // As PerceptualSeed::follows_host.
     bool follows_host{true};
 };

@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <string>
 #include <string_view>
@@ -15,79 +16,133 @@ namespace gui_forms::detail {
 
 namespace {
 
-// The second skin's deep caption chroma: the tinted profiles' reference.
-constexpr double reference_chroma = 0.186;
-constexpr double chroma_scale_limit = 1.6;
-// The neutral profiles carry the accent's hue at half their measured
-// chroma: a trace of the accent, never the skins' warm yellow grey, which
-// paired with no accent (owner, 2026-11-29).
-constexpr double neutral_trace = 0.5;
-// The glass: its highlight, and where each half of the split starts and
-// ends between the highlight and the accent.
-constexpr double glass_highlight_lightness = 0.82;
-constexpr double glass_highlight_chroma = 0.085;
-constexpr double glass_top_share = 0.45;
-constexpr double glass_top_end_share = 0.6;
-constexpr double glass_rim_lightness = -0.18;
+constexpr int bisection_steps = 48;
+// The highest concentration the solver tries: far past any wash here.
+constexpr double concentration_limit = 12.0;
+// The least transmittance a channel is given, so a dye with a channel at
+// zero still has a finite concentration for every strength.
+constexpr double transmittance_floor = 0.001;
+// How much dye water carries before it reads as paint: a wash's chroma is
+// at most this share of its strength, and never above the wash ceiling;
+// the purer pigment of the active piece goes to its own ceiling.
+constexpr double chroma_per_strength = 0.4;
+constexpr double wash_chroma_ceiling = 0.06;
+constexpr double vivid_chroma_gain = 1.6;
+constexpr double vivid_chroma_ceiling = 0.10;
+// Atmospheric order: the back layers' washes are greyer.
+constexpr double back_greyness = 0.6;
+// Measured strengths (OKLab lightness below paper), the reference at tint
+// strength 0.5.
+constexpr double back_top_strength = 0.05;
+constexpr double back_mid_strength = 0.025;
+constexpr double card_top_strength = 0.06;
+constexpr double card_mid_strength = 0.035;
+constexpr double body_top_strength = 0.015;
+constexpr double body_foot_strength = 0.06;
+constexpr double hover_top_strength = 0.04;
+constexpr double hover_foot_strength = 0.10;
+constexpr double pressed_strength = 0.14;
+constexpr double inner_shade_strength = 0.20;
+constexpr double vivid_top_strength = 0.17;
+constexpr double vivid_mid_strength = 0.22;
+constexpr double vivid_foot_strength = 0.12;
+constexpr double band_light_strength = 0.12;
+constexpr double band_mid_strength = 0.26;
+constexpr double band_deep_strength = 0.50;
+constexpr double hover_row_strength = 0.07;
+constexpr double row_strength = 0.15;
+constexpr double disabled_strength = 0.04;
+// Frames start from a wash this deep and darken to their gate.
+constexpr double frame_strength = 0.38;
+constexpr double hot_frame_strength = 0.45;
 // Gate targets with a margin over 8-bit rounding.
 constexpr double text_target = 4.6;
 constexpr double edge_target = 3.15;
 constexpr double disabled_contrast = 2.4;
+// The inner shade's alpha over the face.
+constexpr unsigned inner_shade_alpha = 0x70U;
 
-struct Stop final {
-    double lightness{};
-    double chroma{};
+double linear_channel(std::uint8_t channel) noexcept {
+    const double value = static_cast<double>(channel) / 255.0;
+    const double result = value <= 0.04045 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+    return result;
+}
+
+double encoded_channel(double linear) noexcept {
+    const double result = linear <= 0.0031308 ? linear * 12.92 : 1.055 * std::pow(linear, 1.0 / 2.4) - 0.055;
+    return result;
+}
+
+std::uint8_t channel_byte(double encoded) noexcept {
+    const std::uint8_t result = static_cast<std::uint8_t>(std::lround(std::clamp(encoded, 0.0, 1.0) * 255.0));
+    return result;
+}
+
+// The dye's transmittance per linear channel: the accent itself as the
+// full-strength (concentration 1) wash over white paper.
+struct Dye final {
+    std::array<double, 3> transmittance{};
 };
 
-constexpr std::array<Stop, 5> face_neutral{{{0.998, 0.010}, {0.955, 0.013}, {0.941, 0.012}, {0.913, 0.012}, {0.890, 0.011}}};
-constexpr std::array<Stop, 5> face_tinted{{{0.990, 0.004}, {0.931, 0.018}, {0.912, 0.022}, {0.875, 0.035}, {0.843, 0.046}}};
-constexpr std::array<Stop, 5> hot_neutral{{{1.000, 0.000}, {0.976, 0.035}, {0.958, 0.035}, {0.905, 0.050}, {0.865, 0.057}}};
-constexpr std::array<Stop, 5> hot_tinted{{{0.990, 0.010}, {0.953, 0.060}, {0.934, 0.060}, {0.891, 0.062}, {0.857, 0.063}}};
-constexpr Stop frame_neutral{0.597, 0.008};
-constexpr Stop frame_tinted{0.542, 0.139};
-constexpr Stop hot_frame_neutral{0.417, 0.130};
-constexpr Stop hot_frame_tinted{0.494, 0.079};
-constexpr Stop pressed_neutral{0.794, 0.010};
-constexpr Stop pressed_tinted{0.727, 0.085};
-constexpr Stop back_neutral{0.967, 0.013};
-constexpr Stop back_tinted{0.948, 0.012};
-constexpr Stop group_neutral{0.953, 0.014};
-constexpr Stop group_tinted{0.935, 0.015};
-constexpr Stop group_frame_neutral{0.772, 0.009};
-constexpr Stop group_frame_tinted{0.704, 0.092};
-constexpr Stop disabled_neutral{0.941, 0.012};
-constexpr Stop disabled_tinted{0.911, 0.023};
-
-Color oklch(double lightness, double chroma, double hue) noexcept {
-    OklchColour value{};
-    value.lightness = lightness;
-    value.chroma = chroma;
-    value.hue_degrees = hue;
-    const Color result = colour_from_oklch(value);
+Dye dye_of(Color accent) noexcept {
+    Dye result{};
+    result.transmittance[0] = std::max(transmittance_floor, linear_channel(accent.red));
+    result.transmittance[1] = std::max(transmittance_floor, linear_channel(accent.green));
+    result.transmittance[2] = std::max(transmittance_floor, linear_channel(accent.blue));
     return result;
 }
 
-// A neutral stop (a trace of the accent's hue) mixed in OKLab toward the
-// tinted stop, by the tint strength.
-Color tinted_stop(const Stop& neutral, const Stop& tinted, double accent_hue, double chroma_scale,
-                  double tint) noexcept {
-    const Color from = oklch(neutral.lightness, neutral.chroma * neutral_trace, accent_hue);
-    const Color to = oklch(tinted.lightness, tinted.chroma * chroma_scale, accent_hue);
-    const Color result = mix_in_oklab(from, to, tint);
+Color dye_at(const Dye& dye, double concentration) noexcept {
+    const Color result = Color::rgba(channel_byte(encoded_channel(std::pow(dye.transmittance[0], concentration))),
+                                     channel_byte(encoded_channel(std::pow(dye.transmittance[1], concentration))),
+                                     channel_byte(encoded_channel(std::pow(dye.transmittance[2], concentration))));
     return result;
 }
 
-// Both profile ends at one hue (the hover wash), lightness and chroma
-// mixed by the tint strength.
-Color glow_stop(const Stop& neutral, const Stop& tinted, double hue, double tint) noexcept {
-    const double lightness = neutral.lightness + (tinted.lightness - neutral.lightness) * tint;
-    const double chroma = neutral.chroma + (tinted.chroma - neutral.chroma) * tint;
-    const Color result = oklch(lightness, chroma, hue);
+// The dye washed over paper so that it darkens the paper by `strength`
+// (OKLab lightness), its chroma held to a wash's (or, `vivid`, the purer
+// pigment's) ceiling and scaled by `greyness`.
+Color wash(const Dye& dye, double strength, bool vivid, double greyness) noexcept {
+    double low = 0.0;
+    double high = concentration_limit;
+    for (int step = 0; step < bisection_steps; ++step) {
+        const double middle = (low + high) * 0.5;
+        if (1.0 - oklch_of(dye_at(dye, middle)).lightness < strength) {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    OklchColour colour = oklch_of(dye_at(dye, high));
+    const double ceiling = vivid ? std::min(colour.chroma * vivid_chroma_gain, vivid_chroma_ceiling)
+                                 : std::min(std::min(colour.chroma, chroma_per_strength * strength), wash_chroma_ceiling);
+    colour.chroma = ceiling * greyness;
+    const Color result = colour_from_oklch(colour);
     return result;
 }
 
 bool lighter(Color first, Color second) noexcept {
     const bool result = relative_luminance(first) > relative_luminance(second);
+    return result;
+}
+
+// Text held at 4.5:1 on every surface of `grounds`: chosen on the darkest
+// and moved until each holds.
+Color text_on(const std::vector<Color>& grounds, Color hue_source) noexcept {
+    Color darkest = grounds.front();
+    for (const Color ground : grounds) {
+        if (relative_luminance(ground) < relative_luminance(darkest)) darkest = ground;
+    }
+    Color result = comfortable_text_on(darkest, hue_source);
+    const bool light_text = lighter(result, darkest);
+    for (const Color ground : grounds) result = with_contrast(result, ground, text_target, !light_text);
+    return result;
+}
+
+// An edge held at 3:1 against every colour of `grounds`.
+Color edge_on(Color start, const std::vector<Color>& grounds) noexcept {
+    Color result = start;
+    for (const Color ground : grounds) result = with_contrast(result, ground, edge_target, true);
     return result;
 }
 
@@ -128,198 +183,227 @@ void declare_border(std::string& sheet, Color colour) {
     declare(sheet, "border", value);
 }
 
+void declare_text(std::string& sheet, Color ink, Color muted) {
+    declare_colour(sheet, "color", ink);
+    declare_colour(sheet, "muted-color", muted);
+    declare_colour(sheet, "glyph-color", ink);
+}
+
 void close_rule(std::string& sheet) {
     sheet.append("}\n");
 }
 
-// The push button's five measured stops as a gradient (rows 3, 7, 11, 15
-// and 18 of 22), in `direction` (`to bottom`, or `to right` for a vertical
-// scroll thumb).
-std::string glass_profile(const std::array<Color, 5>& stops, std::string_view direction) {
-    constexpr std::array<std::string_view, 5> positions{"14%", "32%", "50%", "68%", "82%"};
+// `linear-gradient(<direction>, a, b <at>, c)`.
+std::string graded(std::string_view direction, Color first, Color second, std::string_view at, Color last) {
     std::string value("linear-gradient(");
     value.append(direction);
-    for (std::size_t index = 0U; index < stops.size(); ++index) {
-        value.append(", ");
-        value.append(colour_hex(stops[index]));
-        value.push_back(' ');
-        value.append(positions[index]);
-    }
-    value.push_back(')');
-    return value;
-}
-
-std::string glass_split(const CandyPalette& palette) {
-    std::string value("linear-gradient(to bottom, ");
-    value.append(colour_hex(palette.glass_top));
     value.append(", ");
-    value.append(colour_hex(palette.glass_top_end));
-    value.append(" 48%, ");
-    value.append(colour_hex(palette.glass_deep));
-    value.append(" 52%, ");
-    value.append(colour_hex(palette.glass_deep));
+    value.append(colour_hex(first));
+    value.append(", ");
+    value.append(colour_hex(second));
+    value.push_back(' ');
+    value.append(at);
+    value.append(", ");
+    value.append(colour_hex(last));
     value.push_back(')');
     return value;
 }
 
-std::string flat(Color colour) {
-    const std::string result = colour_hex(colour);
-    return result;
+std::string two_stop(std::string_view direction, Color first, Color last) {
+    std::string value("linear-gradient(");
+    value.append(direction);
+    value.append(", ");
+    value.append(colour_hex(first));
+    value.append(", ");
+    value.append(colour_hex(last));
+    value.push_back(')');
+    return value;
+}
+
+std::string inner_shade(const CandyPalette& palette, std::string_view geometry) {
+    char alpha[4]{};
+    std::snprintf(alpha, sizeof(alpha), "%02x", inner_shade_alpha);
+    std::string value(geometry);
+    value.push_back(' ');
+    value.append(colour_hex(palette.inner_shade));
+    value.append(alpha);
+    return value;
 }
 
 } // namespace
 
 CandyPalette derive_candy_palette(const CandySeed& seed) {
     CandyPalette palette{};
-    const double tint = std::clamp(seed.tint_strength, 0.0, 1.0);
     PerceptualSeed perceptual{};
     perceptual.accent = seed.accent;
     palette.text = derive_perceptual_palette(perceptual, false);
-    // The accent as the derivation settled it (kept apart from the gold).
-    const OklchColour accent = oklch_of(palette.text.accent);
-    const double hue = accent.hue_degrees;
-    const double scale = std::min(chroma_scale_limit, accent.chroma / reference_chroma);
-    palette.back = tinted_stop(back_neutral, back_tinted, hue, 1.0, tint);
-    palette.group = tinted_stop(group_neutral, group_tinted, hue, 1.0, tint);
-    palette.group_frame = tinted_stop(group_frame_neutral, group_frame_tinted, hue, scale, tint);
-    for (std::size_t index = 0U; index < palette.face.size(); ++index) {
-        palette.face[index] = tinted_stop(face_neutral[index], face_tinted[index], hue, scale, tint);
-    }
-    palette.frame = with_contrast(tinted_stop(frame_neutral, frame_tinted, hue, scale, tint),
-                                  palette.back, edge_target, true);
-    // Hot: a lighter wash of the accent's own hue (owner, 2026-11-29: "let
-    // the hover just be a lighter hue of the theme color").
-    const double glow = hue;
-    for (std::size_t index = 0U; index < palette.hot.size(); ++index) {
-        palette.hot[index] = glow_stop(hot_neutral[index], hot_tinted[index], glow, tint);
-    }
-    palette.hot_frame = with_contrast(glow_stop(hot_frame_neutral, hot_frame_tinted, glow, tint), palette.back,
-                                      edge_target, true);
-    palette.pressed = tinted_stop(pressed_neutral, pressed_tinted, hue, scale, tint);
-    palette.disabled_face = tinted_stop(disabled_neutral, disabled_tinted, hue, scale, tint);
-    palette.disabled_frame = palette.group_frame;
-    // One text colour for the faces: chosen on the darkest of them, the
-    // pressed face, and held on every one.
-    palette.ink = comfortable_text_on(palette.pressed, seed.accent);
-    const std::array<Color, 4> faces{palette.face[0], palette.face[4], palette.hot[4], palette.pressed};
-    for (const Color face : faces) palette.ink = with_contrast(palette.ink, face, text_target, true);
+    // The dye is the accent as the derivation settled it (apart from the
+    // reserved gold); tint strength scales every wash.
+    const Dye dye = dye_of(palette.text.accent);
+    const double scale = 0.5 + std::clamp(seed.tint_strength, 0.0, 1.0);
+    palette.paper = Color::rgba(255, 255, 255);
+    palette.back_top = wash(dye, back_top_strength * scale, false, back_greyness);
+    palette.back_mid = wash(dye, back_mid_strength * scale, false, back_greyness);
+    palette.card_top = wash(dye, card_top_strength * scale, false, 1.0);
+    palette.card_mid = wash(dye, card_mid_strength * scale, false, 1.0);
+    palette.body_top = wash(dye, body_top_strength * scale, false, 1.0);
+    palette.body_foot = wash(dye, body_foot_strength * scale, false, 1.0);
+    palette.hover_top = wash(dye, hover_top_strength * scale, false, 1.0);
+    palette.hover_foot = wash(dye, hover_foot_strength * scale, false, 1.0);
+    palette.pressed = wash(dye, pressed_strength * scale, false, 1.0);
+    palette.inner_shade = wash(dye, inner_shade_strength * scale, false, 1.0);
+    palette.vivid_top = wash(dye, vivid_top_strength * scale, true, 1.0);
+    palette.vivid_mid = wash(dye, vivid_mid_strength * scale, true, 1.0);
+    palette.vivid_foot = wash(dye, vivid_foot_strength * scale, true, 1.0);
+    palette.band_light = wash(dye, band_light_strength * scale, false, 1.0);
+    palette.band_mid = wash(dye, band_mid_strength * scale, false, 1.0);
+    palette.band_deep = wash(dye, band_deep_strength * scale, false, 1.0);
+    palette.hover_row = wash(dye, hover_row_strength * scale, false, 1.0);
+    palette.row = wash(dye, row_strength * scale, false, 1.0);
+    palette.disabled_face = wash(dye, disabled_strength * scale, false, back_greyness);
+    // Edges at their gate against every back wash a control may sit on.
+    const std::vector<Color> backs{palette.paper, palette.back_top, palette.back_mid, palette.card_top};
+    palette.frame = edge_on(wash(dye, frame_strength, false, 1.0), backs);
+    palette.hot_frame = edge_on(wash(dye, hot_frame_strength, false, 1.0), backs);
+    palette.vivid_rim = edge_on(wash(dye, hot_frame_strength, true, 1.0), backs);
+    palette.disabled_frame = wash(dye, frame_strength * 0.6, false, back_greyness);
+    // Text held on every surface it sits on.
+    const std::vector<Color> light_grounds{palette.paper,      palette.back_top, palette.card_top,
+                                           palette.body_foot,  palette.hover_foot, palette.pressed,
+                                           palette.hover_row};
+    palette.ink = text_on(light_grounds, seed.accent);
+    palette.muted_ink = palette.ink;
+    const std::vector<Color> vivid_grounds{palette.vivid_top, palette.vivid_mid, palette.vivid_foot};
+    palette.vivid_ink = text_on(vivid_grounds, seed.accent);
+    const std::vector<Color> band_grounds{palette.band_light, palette.band_mid};
+    palette.band_ink = text_on(band_grounds, seed.accent);
+    const std::vector<Color> row_grounds{palette.row};
+    palette.row_ink = text_on(row_grounds, seed.accent);
+    // A group's heading in the deep wash's colour, held as text on paper.
+    palette.group_text = with_contrast(palette.band_deep, palette.paper, text_target, true);
     palette.disabled_ink = with_contrast(palette.disabled_frame, palette.disabled_face, disabled_contrast, true);
-    // The glass: the accent with its text, the split's halves held to it.
-    const Color highlight = oklch(glass_highlight_lightness, std::min(glass_highlight_chroma, accent.chroma), hue);
-    Color deep = palette.text.accent;
-    palette.glass_ink = comfortable_text_on(deep, seed.accent);
-    const bool light_text = lighter(palette.glass_ink, deep);
-    deep = with_contrast(deep, palette.glass_ink, text_target, light_text);
-    palette.glass_deep = deep;
-    palette.glass_top = with_contrast(mix_in_oklab(highlight, deep, glass_top_share), palette.glass_ink,
-                                      text_target, light_text);
-    palette.glass_top_end = with_contrast(mix_in_oklab(highlight, deep, glass_top_end_share), palette.glass_ink,
-                                          text_target, light_text);
-    palette.glass_rim = with_contrast(oklch(accent.lightness + glass_rim_lightness, accent.chroma, hue), palette.back,
-                                      edge_target, true);
     return palette;
 }
 
 void check_candy_relations(const CandyPalette& palette, std::vector<RelationRow>& rows) {
-    add_row(rows, "frame", RelationKind::contrast, "push button frame on back",
-            contrast_ratio(palette.frame, palette.back), boundary_contrast_floor, 21.0);
-    add_row(rows, "frame", RelationKind::contrast, "hot frame on back", contrast_ratio(palette.hot_frame, palette.back),
-            boundary_contrast_floor, 21.0);
-    add_row(rows, "frame", RelationKind::contrast, "glass rim on back", contrast_ratio(palette.glass_rim, palette.back),
-            boundary_contrast_floor, 21.0);
-    add_row(rows, "focus", RelationKind::contrast, "focus on back", contrast_ratio(palette.text.focus, palette.back),
-            boundary_contrast_floor, 21.0);
-    const std::array<Color, 5> faces{palette.face[0], palette.face[4], palette.hot[0], palette.hot[4], palette.pressed};
-    const std::array<const char*, 5> names{"ink on face top", "ink on face foot", "ink on hot top", "ink on hot foot",
-                                           "ink on pressed"};
-    for (std::size_t index = 0U; index < faces.size(); ++index) {
-        add_row(rows, "text-on-faces", RelationKind::contrast, names[index], contrast_ratio(palette.ink, faces[index]),
+    const std::array<Color, 4> backs{palette.paper, palette.back_top, palette.back_mid, palette.card_top};
+    const std::array<const char*, 4> back_names{"paper", "back top", "back middle", "card top"};
+    for (std::size_t index = 0U; index < backs.size(); ++index) {
+        std::string subject("frame on ");
+        subject.append(back_names[index]);
+        add_row(rows, "frame", RelationKind::contrast, subject, contrast_ratio(palette.frame, backs[index]),
+                boundary_contrast_floor, 21.0);
+        std::string hot("hot frame on ");
+        hot.append(back_names[index]);
+        add_row(rows, "frame", RelationKind::contrast, hot, contrast_ratio(palette.hot_frame, backs[index]),
+                boundary_contrast_floor, 21.0);
+    }
+    const std::array<Color, 8> grounds{palette.paper,     palette.back_top,   palette.card_top, palette.body_top,
+                                       palette.body_foot, palette.hover_foot, palette.pressed,  palette.hover_row};
+    const std::array<const char*, 8> names{"paper",     "back top",   "card top", "body top",
+                                           "body foot", "hover foot", "pressed",  "hot row"};
+    for (std::size_t index = 0U; index < grounds.size(); ++index) {
+        std::string subject("ink on ");
+        subject.append(names[index]);
+        add_row(rows, "text-on-washes", RelationKind::contrast, subject, contrast_ratio(palette.ink, grounds[index]),
                 text_contrast_floor, 21.0);
     }
-    add_row(rows, "text-on-glass", RelationKind::contrast, "glass ink on glass top",
-            contrast_ratio(palette.glass_ink, palette.glass_top), text_contrast_floor, 21.0);
-    add_row(rows, "text-on-glass", RelationKind::contrast, "glass ink on glass top end",
-            contrast_ratio(palette.glass_ink, palette.glass_top_end), text_contrast_floor, 21.0);
-    add_row(rows, "text-on-glass", RelationKind::contrast, "glass ink on glass deep",
-            contrast_ratio(palette.glass_ink, palette.glass_deep), text_contrast_floor, 21.0);
-    add_row(rows, "text-on-back", RelationKind::contrast, "ink on back", contrast_ratio(palette.ink, palette.back),
-            text_contrast_floor, 21.0);
-    const double gold_distance = palette.glass_deep == palette.text.gold ? 0.0 : 1.0;
-    add_row(rows, "accent-apart", RelationKind::distinct, "glass is not the reserved gold", gold_distance, 1.0, 1.0);
+    add_row(rows, "text-on-vivid", RelationKind::contrast, "vivid ink on vivid top",
+            contrast_ratio(palette.vivid_ink, palette.vivid_top), text_contrast_floor, 21.0);
+    add_row(rows, "text-on-vivid", RelationKind::contrast, "vivid ink on vivid middle",
+            contrast_ratio(palette.vivid_ink, palette.vivid_mid), text_contrast_floor, 21.0);
+    add_row(rows, "text-on-band", RelationKind::contrast, "band ink on band light",
+            contrast_ratio(palette.band_ink, palette.band_light), text_contrast_floor, 21.0);
+    add_row(rows, "text-on-band", RelationKind::contrast, "band ink on band middle",
+            contrast_ratio(palette.band_ink, palette.band_mid), text_contrast_floor, 21.0);
+    add_row(rows, "text-on-row", RelationKind::contrast, "row ink on selected row",
+            contrast_ratio(palette.row_ink, palette.row), text_contrast_floor, 21.0);
+    add_row(rows, "group-text", RelationKind::contrast, "group heading on paper",
+            contrast_ratio(palette.group_text, palette.paper), text_contrast_floor, 21.0);
+    add_row(rows, "focus", RelationKind::contrast, "focus on paper", contrast_ratio(palette.text.focus, palette.paper),
+            boundary_contrast_floor, 21.0);
+    add_row(rows, "focus", RelationKind::contrast, "focus on back top",
+            contrast_ratio(palette.text.focus, palette.back_top), boundary_contrast_floor, 21.0);
+    const double apart = palette.vivid_mid == palette.text.gold ? 0.0 : 1.0;
+    add_row(rows, "accent-apart", RelationKind::distinct, "the active piece is not the reserved gold", apart, 1.0, 1.0);
 }
 
 std::string candy_floor_sheet(const CandyPalette& palette) {
     std::string sheet;
     sheet.reserve(12288U);
-    sheet.append("/* candy: derived from its accent and tint strength (candy_sheets.hpp). */\n\n");
+    sheet.append("/* candy: one dye washed over paper, receding under content (candy_sheets.hpp). */\n\n");
     std::string outline("1px ");
     outline.append(colour_hex(palette.text.focus));
     open_rule(sheet, "*");
-    declare_colour(sheet, "color", palette.ink);
-    declare_colour(sheet, "muted-color", palette.ink);
-    declare_colour(sheet, "glyph-color", palette.ink);
+    declare_text(sheet, palette.ink, palette.muted_ink);
     declare_colour(sheet, "outline-color", palette.text.focus);
     declare(sheet, "default-outline", outline);
     close_rule(sheet);
+    // Windows and panels: deepest at the top, easing to paper; no lines
+    // between regions.
     open_rule(sheet, ":family(window), :family(panel)");
-    declare_colour(sheet, "background", palette.back);
-    declare_border(sheet, palette.group_frame);
+    declare(sheet, "background", graded("to bottom", palette.back_top, palette.back_mid, "40%", palette.paper));
+    declare(sheet, "border", "1px solid #ffffff00");
     declare(sheet, "border-radius", "0");
     close_rule(sheet);
+    // Cards and notices: deeper at the top edge, paper under the content.
     open_rule(sheet, ":family(card), :family(notice)");
-    declare(sheet, "background", "#ffffff");
+    declare(sheet, "background", graded("to bottom", palette.card_top, palette.card_mid, "28%", palette.paper));
     declare_border(sheet, palette.frame);
-    declare(sheet, "border-radius", "3px");
+    declare(sheet, "border-radius", "4px");
     close_rule(sheet);
     open_rule(sheet, ":family(tool-tip)");
-    declare(sheet, "background", "#ffffff");
+    declare_colour(sheet, "background", palette.paper);
     declare(sheet, "color", "#000000");
     declare_border(sheet, palette.frame);
     declare(sheet, "border-radius", "3px");
     close_rule(sheet);
-    const DepthPlate& selected = palette.text.plates[1][3];
     open_rule(sheet,
               ":family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), "
               ":family(notice):state(selected), :family(tool-tip):state(selected)");
-    declare_colour(sheet, "background", selected.ground);
-    declare_colour(sheet, "color", selected.ink);
+    declare_colour(sheet, "background", palette.row);
+    declare_text(sheet, palette.row_ink, palette.row_ink);
     declare(sheet, "border-color", colour_hex(palette.text.focus));
     close_rule(sheet);
 
-    // Push buttons: the measured glass face; hot, the lighter wash; pressed,
-    // flat and deeper.
+    // Push buttons: body and depth.
+    const std::string shade_foot = inner_shade(palette, "inset 0 -2px 3px");
+    const std::string shade_pressed = inner_shade(palette, "inset 0 1px 3px");
     open_rule(sheet, ":family(button)");
-    declare(sheet, "background", glass_profile(palette.face, "to bottom"));
+    declare(sheet, "background", two_stop("to bottom", palette.body_top, palette.body_foot));
     declare_border(sheet, palette.frame);
-    declare(sheet, "border-radius", "3px");
-    declare(sheet, "keylines", "none");
+    declare(sheet, "border-radius", "4px");
+    declare(sheet, "keylines", "#ffffffc0 #ffffff00 #ffffff00 #ffffff00");
+    declare(sheet, "box-shadow", shade_foot);
     close_rule(sheet);
     open_rule(sheet, ":family(button):hover, :family(command-button):hover");
-    declare(sheet, "background", glass_profile(palette.hot, "to bottom"));
+    declare(sheet, "background", two_stop("to bottom", palette.hover_top, palette.hover_foot));
     declare_border(sheet, palette.hot_frame);
-    declare(sheet, "border-radius", "3px");
+    declare(sheet, "border-radius", "4px");
+    declare(sheet, "box-shadow", shade_foot);
     close_rule(sheet);
     open_rule(sheet, ":family(button):active, :family(button):state(selected), :family(command-button):active");
-    declare(sheet, "background", flat(palette.pressed));
+    declare_colour(sheet, "background", palette.pressed);
     declare_border(sheet, palette.frame);
-    declare(sheet, "border-radius", "3px");
-    close_rule(sheet);
-    // The accent: the glass, split at its middle.
-    open_rule(sheet, ":family(accent-button)");
-    declare(sheet, "background", glass_split(palette));
-    declare_border(sheet, palette.glass_rim);
-    declare(sheet, "border-radius", "3px");
     declare(sheet, "keylines", "none");
-    declare_colour(sheet, "color", palette.glass_ink);
-    declare_colour(sheet, "muted-color", palette.glass_ink);
-    declare_colour(sheet, "glyph-color", palette.glass_ink);
+    declare(sheet, "box-shadow", shade_pressed);
+    close_rule(sheet);
+    // The active piece: the purer pigment.
+    const std::string vivid = graded("to bottom", palette.vivid_top, palette.vivid_mid, "55%", palette.vivid_foot);
+    open_rule(sheet, ":family(accent-button)");
+    declare(sheet, "background", vivid);
+    declare_border(sheet, palette.vivid_rim);
+    declare(sheet, "border-radius", "4px");
+    declare(sheet, "keylines", "#ffffffa0 #ffffff00 #ffffff00 #ffffff00");
+    declare_text(sheet, palette.vivid_ink, palette.vivid_ink);
     close_rule(sheet);
     open_rule(sheet, ":family(accent-button):hover");
-    declare(sheet, "background", glass_split(palette));
     declare(sheet, "border-color", colour_hex(palette.hot_frame));
     close_rule(sheet);
     open_rule(sheet, ":family(accent-button):active");
-    declare_colour(sheet, "background", palette.glass_deep);
+    declare_colour(sheet, "background", palette.vivid_mid);
+    declare(sheet, "keylines", "none");
+    declare(sheet, "box-shadow", shade_pressed);
     close_rule(sheet);
     open_rule(sheet, ":family(button):state(pending), :family(accent-button):state(pending)");
     declare(sheet, "border-color", "#8a6100");
@@ -330,35 +414,34 @@ std::string candy_floor_sheet(const CandyPalette& palette) {
     open_rule(sheet, ":family(button):disabled, :family(accent-button):disabled");
     declare_colour(sheet, "background", palette.disabled_face);
     declare(sheet, "border-color", colour_hex(palette.disabled_frame));
+    declare(sheet, "keylines", "none");
+    declare(sheet, "box-shadow", "none");
     close_rule(sheet);
     // Toolbar buttons: clear until hot; the active tool is the reserved
     // gold.
     open_rule(sheet, ":family(command-button)");
     declare(sheet, "background", "#ffffff00");
     declare(sheet, "border", "1px solid #ffffff00");
-    declare(sheet, "border-radius", "3px");
+    declare(sheet, "border-radius", "4px");
     close_rule(sheet);
     open_rule(sheet, ":family(command-button):state(selected)");
     declare_colour(sheet, "background", palette.text.gold);
-    declare_colour(sheet, "color", palette.text.on_gold);
-    declare_colour(sheet, "muted-color", palette.text.on_gold);
-    declare_colour(sheet, "glyph-color", palette.text.on_gold);
+    declare_text(sheet, palette.text.on_gold, palette.text.on_gold);
     declare(sheet, "border-color", colour_hex(palette.text.gold));
     close_rule(sheet);
 
-    // Fields and choices: white wells in the frame; the choice's mark and
-    // the hot field's frame in the focus colour.
+    // Wells: paper in their frame; the mark in the focus colour.
     open_rule(sheet, ":family(editor), :family(choice)");
-    declare(sheet, "background", "#ffffff");
+    declare_colour(sheet, "background", palette.paper);
     declare_border(sheet, palette.frame);
-    declare(sheet, "border-radius", "2px");
+    declare(sheet, "border-radius", "3px");
     declare_colour(sheet, "glyph-color", palette.text.focus);
     close_rule(sheet);
     open_rule(sheet, ":family(choice):active");
-    declare(sheet, "background", glass_profile(palette.hot, "to bottom"));
+    declare(sheet, "background", two_stop("to bottom", palette.hover_top, palette.hover_foot));
     close_rule(sheet);
     open_rule(sheet, ":family(progress)");
-    declare(sheet, "background", "#ffffff");
+    declare_colour(sheet, "background", palette.paper);
     declare_border(sheet, palette.frame);
     declare(sheet, "border-radius", "3px");
     close_rule(sheet);
@@ -380,35 +463,32 @@ std::string candy_floor_sheet(const CandyPalette& palette) {
     declare(sheet, "border-color", colour_hex(palette.disabled_frame));
     close_rule(sheet);
     open_rule(sheet, ":family(progress):state(selected)");
-    declare(sheet, "background", glass_split(palette));
-    declare(sheet, "border-color", colour_hex(palette.frame));
-    declare_colour(sheet, "muted-color", palette.glass_ink);
+    declare(sheet, "background", vivid);
+    declare(sheet, "border-color", colour_hex(palette.vivid_rim));
+    declare_colour(sheet, "muted-color", palette.vivid_ink);
     close_rule(sheet);
     open_rule(sheet, ":family(progress):state(selected):disabled");
     declare_colour(sheet, "background", palette.disabled_face);
     declare(sheet, "border-color", colour_hex(palette.disabled_frame));
     close_rule(sheet);
 
-    // Rows and menu items: the hover wash while hot, the accent's selected
-    // plate while selected or open.
+    // Rows: a light wash while hot, the row wash while selected or open.
     open_rule(sheet, ":family(menu-item), :family(selection)");
     declare(sheet, "background", "#ffffff00");
     declare(sheet, "border", "1px solid #ffffff00");
-    declare(sheet, "border-radius", "2px");
+    declare(sheet, "border-radius", "3px");
     close_rule(sheet);
     open_rule(sheet, ":family(menu-item):hover, :family(selection):hover");
-    declare(sheet, "background", glass_profile(palette.hot, "to bottom"));
+    declare_colour(sheet, "background", palette.hover_row);
     declare(sheet, "border-color", colour_hex(palette.hot_frame));
-    declare_colour(sheet, "color", palette.ink);
+    declare_text(sheet, palette.ink, palette.ink);
     close_rule(sheet);
     open_rule(sheet,
               ":family(menu-item):active, :family(menu-item):state(selected), :family(selection):active, "
               ":family(selection):state(selected)");
-    declare_colour(sheet, "background", selected.ground);
+    declare_colour(sheet, "background", palette.row);
     declare(sheet, "border-color", colour_hex(palette.text.focus));
-    declare_colour(sheet, "color", selected.ink);
-    declare_colour(sheet, "muted-color", selected.muted_ink);
-    declare_colour(sheet, "glyph-color", selected.ink);
+    declare_text(sheet, palette.row_ink, palette.row_ink);
     close_rule(sheet);
     open_rule(sheet, ":family(menu-item):state(selected):disabled, :family(selection):state(selected):disabled");
     declare_colour(sheet, "background", palette.disabled_face);
@@ -423,21 +503,17 @@ std::string candy_floor_sheet(const CandyPalette& palette) {
     declare_colour(sheet, "glyph-color", palette.text.link);
     close_rule(sheet);
     open_rule(sheet, ":family(badge)");
-    declare_colour(sheet, "background", palette.glass_deep);
-    declare_border(sheet, palette.glass_rim);
+    declare(sheet, "background", vivid);
+    declare_border(sheet, palette.vivid_rim);
     declare(sheet, "border-radius", "7px");
-    declare_colour(sheet, "color", palette.glass_ink);
-    declare_colour(sheet, "muted-color", palette.glass_ink);
-    declare_colour(sheet, "glyph-color", palette.glass_ink);
+    declare_text(sheet, palette.vivid_ink, palette.vivid_ink);
     close_rule(sheet);
     open_rule(sheet, ":family(badge):disabled");
     declare_colour(sheet, "background", palette.disabled_face);
     declare(sheet, "border-color", colour_hex(palette.disabled_frame));
     close_rule(sheet);
     open_rule(sheet, ":disabled, :state(selected):disabled");
-    declare_colour(sheet, "color", palette.disabled_ink);
-    declare_colour(sheet, "muted-color", palette.disabled_ink);
-    declare_colour(sheet, "glyph-color", palette.disabled_ink);
+    declare_text(sheet, palette.disabled_ink, palette.disabled_ink);
     close_rule(sheet);
     return sheet;
 }
@@ -445,84 +521,82 @@ std::string candy_floor_sheet(const CandyPalette& palette) {
 std::string candy_parts_sheet(const CandyPalette& palette) {
     std::string sheet;
     sheet.reserve(8192U);
-    sheet.append("/* candy: parts, derived from its accent and tint strength. Tahoma 8 pt stands as the bundled\n"
-                 "   body face at 11 px. */\n");
+    sheet.append("/* candy: parts. Tahoma 8 pt stands as the bundled body face at 11 px. */\n");
     sheet.append("* {\n  font-family: content;\n  font-size: 11px;\n}\n");
-    // The menu strip carries the caption's glass; its labels are the
-    // glass's text.
+    // The menu strip: light under its labels (left), deepening where
+    // nothing sits (right), the deep wash a lost edge.
+    std::string band("linear-gradient(to right, ");
+    band.append(colour_hex(palette.band_light));
+    band.append(", ");
+    band.append(colour_hex(palette.band_light));
+    band.append(" 42%, ");
+    band.append(colour_hex(palette.band_mid));
+    band.append(" 72%, ");
+    band.append(colour_hex(palette.band_deep));
+    band.append(")");
     open_rule(sheet, "menu-strip::part(face)");
-    declare(sheet, "background", glass_split(palette));
+    declare(sheet, "background", band);
     declare(sheet, "border", "none");
-    std::string rim("inset 0 1px 0 ");
-    rim.append(colour_hex(palette.glass_rim));
-    declare(sheet, "box-shadow", rim);
+    declare(sheet, "box-shadow", "inset 0 1px 0 #ffffff80");
     close_rule(sheet);
     open_rule(sheet, "menu-strip");
-    declare_colour(sheet, "color", palette.glass_ink);
-    declare_colour(sheet, "glyph-color", palette.glass_ink);
+    declare_colour(sheet, "color", palette.band_ink);
+    declare_colour(sheet, "glyph-color", palette.band_ink);
     close_rule(sheet);
     open_rule(sheet, "menu-strip::role(divider)");
-    declare_border(sheet, palette.glass_deep);
+    declare(sheet, "border", "1px solid #ffffff00");
     close_rule(sheet);
     open_rule(sheet, "menu-strip::part(menu-item):hover, menu-strip::part(menu-item):open");
-    declare(sheet, "background", "linear-gradient(to bottom, #ffffff50, #ffffff20)");
-    declare(sheet, "border", "1px solid #ffffff70");
-    declare(sheet, "border-radius", "2px");
+    declare(sheet, "background", "linear-gradient(to bottom, #ffffff70, #ffffff30)");
+    declare(sheet, "border", "1px solid #ffffff90");
+    declare(sheet, "border-radius", "3px");
     close_rule(sheet);
     open_rule(sheet, "menu-strip::part(gutter)");
-    declare_colour(sheet, "background", palette.group);
+    declare_colour(sheet, "background", palette.back_top);
     close_rule(sheet);
-    std::string foot("inset 0 -1px 0 ");
-    foot.append(colour_hex(palette.group_frame));
-    open_rule(sheet, "tool-strip::part(face), tool-strip-panel::part(face), status-strip::part(face)");
-    declare_colour(sheet, "background", palette.back);
+    // Tool and status strips: washes that ease into the content beside
+    // them, no lines.
+    open_rule(sheet, "tool-strip::part(face), tool-strip-panel::part(face)");
+    declare(sheet, "background", two_stop("to bottom", palette.back_top, palette.paper));
     declare(sheet, "border", "none");
-    declare(sheet, "box-shadow", foot);
     close_rule(sheet);
-    // Tabs: the push button's glass with rounded upper corners; hot, the
-    // hover wash; selected, white over the face's top.
+    open_rule(sheet, "status-strip::part(face)");
+    declare(sheet, "background", two_stop("to bottom", palette.paper, palette.back_top));
+    declare(sheet, "border", "none");
+    close_rule(sheet);
+    // Tabs: bodied at rest, the purer pigment when selected.
     open_rule(sheet, "tab-control::part(tab), page-strip::part(tab)");
-    declare(sheet, "background", glass_profile(palette.face, "to bottom"));
-    declare_border(sheet, palette.group_frame);
+    declare(sheet, "background", two_stop("to bottom", palette.body_top, palette.body_foot));
+    declare_border(sheet, palette.frame);
     declare(sheet, "border-radius", "5px 5px 0 0");
     close_rule(sheet);
     open_rule(sheet, "tab-control::part(tab):hover, page-strip::part(tab):hover");
-    declare(sheet, "background", glass_profile(palette.hot, "to bottom"));
+    declare(sheet, "background", two_stop("to bottom", palette.hover_top, palette.hover_foot));
     declare(sheet, "border-color", colour_hex(palette.hot_frame));
     close_rule(sheet);
-    std::string selected_tab("linear-gradient(to bottom, #ffffff, ");
-    selected_tab.append(colour_hex(palette.face[1]));
-    selected_tab.push_back(')');
     open_rule(sheet, "tab-control::part(tab):state(selected), page-strip::part(tab):state(selected)");
-    declare(sheet, "background", selected_tab);
-    declare(sheet, "border-color", colour_hex(palette.frame));
+    declare(sheet, "background", graded("to bottom", palette.vivid_top, palette.vivid_mid, "55%", palette.vivid_foot));
+    declare(sheet, "border-color", colour_hex(palette.vivid_rim));
     close_rule(sheet);
-    // Scroll bars: the back as the track; thumbs and arrows the push
-    // button's glass across their width.
+    // Scroll bars: a faint wash for the track, bodied thumbs.
     open_rule(sheet, "h-scroll-bar::part(track), v-scroll-bar::part(track)");
-    declare_colour(sheet, "background", palette.group);
+    declare_colour(sheet, "background", palette.back_mid);
     declare(sheet, "border", "none");
     close_rule(sheet);
     open_rule(sheet, "h-scroll-bar::part(thumb), h-scroll-bar::part(increment-arrow), h-scroll-bar::part(decrement-arrow)");
-    declare(sheet, "background", glass_profile(palette.face, "to bottom"));
+    declare(sheet, "background", two_stop("to bottom", palette.body_top, palette.body_foot));
     declare_border(sheet, palette.frame);
-    declare(sheet, "border-radius", "3px");
+    declare(sheet, "border-radius", "4px");
     declare(sheet, "keylines", "none");
     close_rule(sheet);
     open_rule(sheet, "v-scroll-bar::part(thumb), v-scroll-bar::part(increment-arrow), v-scroll-bar::part(decrement-arrow)");
-    declare(sheet, "background", glass_profile(palette.face, "to right"));
+    declare(sheet, "background", two_stop("to right", palette.body_top, palette.body_foot));
     declare_border(sheet, palette.frame);
-    declare(sheet, "border-radius", "3px");
+    declare(sheet, "border-radius", "4px");
     declare(sheet, "keylines", "none");
     close_rule(sheet);
-    open_rule(sheet, "h-scroll-bar::part(thumb):hover, h-scroll-bar::part(increment-arrow):hover, "
-                     "h-scroll-bar::part(decrement-arrow):hover");
-    declare(sheet, "background", glass_profile(palette.hot, "to bottom"));
-    declare(sheet, "border-color", colour_hex(palette.hot_frame));
-    close_rule(sheet);
-    open_rule(sheet, "v-scroll-bar::part(thumb):hover, v-scroll-bar::part(increment-arrow):hover, "
-                     "v-scroll-bar::part(decrement-arrow):hover");
-    declare(sheet, "background", glass_profile(palette.hot, "to right"));
+    open_rule(sheet, "h-scroll-bar::part(thumb):hover, v-scroll-bar::part(thumb):hover");
+    declare(sheet, "background", two_stop("to bottom", palette.hover_top, palette.hover_foot));
     declare(sheet, "border-color", colour_hex(palette.hot_frame));
     close_rule(sheet);
     open_rule(sheet, "h-scroll-bar::part(thumb):active, v-scroll-bar::part(thumb):active");
@@ -531,32 +605,36 @@ std::string candy_parts_sheet(const CandyPalette& palette) {
     open_rule(sheet, "combo-box::part(drop-down), numeric-up-down::part(increment-arrow), "
                      "numeric-up-down::part(decrement-arrow), domain-up-down::part(up-arrow), "
                      "domain-up-down::part(down-arrow)");
-    declare(sheet, "background", glass_profile(palette.face, "to bottom"));
+    declare(sheet, "background", two_stop("to bottom", palette.body_top, palette.body_foot));
     declare_border(sheet, palette.frame);
-    declare(sheet, "border-radius", "2px");
+    declare(sheet, "border-radius", "3px");
     declare(sheet, "keylines", "none");
     close_rule(sheet);
     open_rule(sheet, "combo-box::part(drop-down):hover, numeric-up-down::part(increment-arrow):hover, "
                      "numeric-up-down::part(decrement-arrow):hover, domain-up-down::part(up-arrow):hover, "
                      "domain-up-down::part(down-arrow):hover");
-    declare(sheet, "background", glass_profile(palette.hot, "to bottom"));
+    declare(sheet, "background", two_stop("to bottom", palette.hover_top, palette.hover_foot));
     declare(sheet, "border-color", colour_hex(palette.hot_frame));
     close_rule(sheet);
     open_rule(sheet, "list-view::part(column-header), tree-list-view::part(column-header), "
                      "data-grid-view::part(column-header), object-view::part(column-header)");
-    declare(sheet, "background", glass_profile(palette.face, "to bottom"));
-    declare(sheet, "box-shadow", foot);
+    declare(sheet, "background", two_stop("to bottom", palette.body_top, palette.body_foot));
     close_rule(sheet);
+    // A group's heading band: paper under its words, the wash where
+    // nothing sits; the heading in the deep wash.
     open_rule(sheet, "list-view::part(group-band), property-list::part(group-header)");
-    declare_colour(sheet, "background", palette.group);
+    declare(sheet, "background", graded("to right", palette.paper, palette.paper, "35%", palette.back_top));
     declare(sheet, "border", "none");
-    declare(sheet, "box-shadow", foot);
+    declare_colour(sheet, "color", palette.group_text);
+    close_rule(sheet);
+    open_rule(sheet, "group-box::part(caption)");
+    declare_colour(sheet, "color", palette.group_text);
     close_rule(sheet);
     open_rule(sheet, "splitter::part(face), split-container::part(seam)");
-    declare_colour(sheet, "background", palette.back);
+    declare_colour(sheet, "background", palette.back_mid);
     close_rule(sheet);
     open_rule(sheet, "window");
-    declare_colour(sheet, "band-lit-color", palette.glass_deep);
+    declare_colour(sheet, "band-lit-color", palette.vivid_rim);
     close_rule(sheet);
     return sheet;
 }
@@ -564,25 +642,29 @@ std::string candy_parts_sheet(const CandyPalette& palette) {
 std::string candy_report(const CandySeed& seed, const CandyPalette& palette, const std::vector<RelationRow>& rows) {
     std::string report;
     report.reserve(4096U);
-    char line[320]{};
-    std::snprintf(line, sizeof(line), "candy: accent %s, tint %.2f (glass accent %s%s)\n", colour_hex(seed.accent).c_str(),
-                  seed.tint_strength, colour_hex(palette.text.accent).c_str(),
-                  palette.text.accent_moved_off_gold ? ", moved off the gold" : "");
+    char line[400]{};
+    std::snprintf(line, sizeof(line), "candy: dye %s (accent %s%s), tint %.2f\n",
+                  colour_hex(palette.text.accent).c_str(), colour_hex(seed.accent).c_str(),
+                  palette.text.accent_moved_off_gold ? ", moved off the gold" : "", seed.tint_strength);
     report.append(line);
     std::snprintf(line, sizeof(line),
-                  "back %s  group %s  face %s..%s  frame %s  hot %s..%s  hot frame %s  pressed %s  ink %s\n",
-                  colour_hex(palette.back).c_str(), colour_hex(palette.group).c_str(),
-                  colour_hex(palette.face[0]).c_str(), colour_hex(palette.face[4]).c_str(),
-                  colour_hex(palette.frame).c_str(), colour_hex(palette.hot[0]).c_str(),
-                  colour_hex(palette.hot[4]).c_str(), colour_hex(palette.hot_frame).c_str(),
-                  colour_hex(palette.pressed).c_str(), colour_hex(palette.ink).c_str());
+                  "back %s > %s > paper; card %s > %s > paper; body %s..%s; hover %s..%s; pressed %s; frame %s; ink %s\n",
+                  colour_hex(palette.back_top).c_str(), colour_hex(palette.back_mid).c_str(),
+                  colour_hex(palette.card_top).c_str(), colour_hex(palette.card_mid).c_str(),
+                  colour_hex(palette.body_top).c_str(), colour_hex(palette.body_foot).c_str(),
+                  colour_hex(palette.hover_top).c_str(), colour_hex(palette.hover_foot).c_str(),
+                  colour_hex(palette.pressed).c_str(), colour_hex(palette.frame).c_str(),
+                  colour_hex(palette.ink).c_str());
     report.append(line);
-    std::snprintf(line, sizeof(line), "glass %s / %s | %s, rim %s, text %s\n", colour_hex(palette.glass_top).c_str(),
-                  colour_hex(palette.glass_top_end).c_str(), colour_hex(palette.glass_deep).c_str(),
-                  colour_hex(palette.glass_rim).c_str(), colour_hex(palette.glass_ink).c_str());
+    std::snprintf(line, sizeof(line), "vivid %s / %s / %s (ink %s); band %s > %s > %s (ink %s); row %s (ink %s)\n",
+                  colour_hex(palette.vivid_top).c_str(), colour_hex(palette.vivid_mid).c_str(),
+                  colour_hex(palette.vivid_foot).c_str(), colour_hex(palette.vivid_ink).c_str(),
+                  colour_hex(palette.band_light).c_str(), colour_hex(palette.band_mid).c_str(),
+                  colour_hex(palette.band_deep).c_str(), colour_hex(palette.band_ink).c_str(),
+                  colour_hex(palette.row).c_str(), colour_hex(palette.row_ink).c_str());
     report.append(line);
     for (const RelationRow& row : rows) {
-        std::snprintf(line, sizeof(line), "%-14s %-32s %7.2f  [%.2f, %.2f]  %s\n", row.rule.c_str(), row.subject.c_str(),
+        std::snprintf(line, sizeof(line), "%-14s %-36s %7.2f  [%.2f, %.2f]  %s\n", row.rule.c_str(), row.subject.c_str(),
                       row.measured, row.minimum, row.maximum, row.verdict == RelationVerdict::pass ? "ok" : "BROKEN");
         report.append(line);
     }

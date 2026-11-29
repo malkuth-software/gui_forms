@@ -3,67 +3,94 @@
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
 #include "gui_forms/theme/perception/perception.hpp"
 
-#include <array>
-#include <cstddef>
 #include <string>
 #include <vector>
 
 namespace gui_forms::detail {
 
-// The candy template (owner, 2026-11-29): the glass look of a 2004 desktop
-// messenger's two stock skins, fitted so that both are one function of an
-// accent colour and a tint strength. Tint 0 gives neutral warm-grey
-// controls with the accent only in the glass (the first skin); tint 1
-// tints every control toward the accent (the second skin); between, OKLab
-// mixes. The skins were measured, never copied: no bitmap is used.
+// The candy template (owner, 2026-11-29): one dye, washed over white paper,
+// as a 2009 desktop messenger's lavender chrome and a watercolour painting
+// are made. Measured, never copied: no bitmap is used.
 //
-// Measured profiles (OKLab lightness and chroma; the tinted chroma is
-// scaled by the accent's chroma over the second skin's 0.186):
-// - push button face, top to foot: L 0.998, 0.955, 0.941, 0.913, 0.890 at
-//   chroma about 0.012 (neutral) to L 0.990, 0.931, 0.912,
-//   0.875, 0.843 at chroma 0.004 to 0.046 (tinted); its frame L 0.597 C
-//   0.008 to L 0.542 C 0.139;
-// - hot: a lighter wash of the accent's own hue (owner, 2026-11-29; the
-//   skins' own hovers turned the hue, which collapses or clashes across
-//   flavours); face L 1.000 to 0.865, chroma to 0.057 or 0.063; frame L
-//   0.417 C 0.130 to L 0.494 C 0.079;
-// - pressed: flat, L 0.794 C 0.010 to L 0.727 C 0.085;
-// - the back: L 0.967 to L 0.948, chroma about 0.012. The skins' neutral
-//   profiles are a warm yellow grey (hue 105, #f4f5eb) that paired with no
-//   accent (owner, 2026-11-29), so every neutral stop here takes the
-//   accent's hue at half its measured chroma;
-// - the glass (the caption, drawn here on the menu strip, the accent
-//   button and the progress fill): a highlight at L 0.82 C <= 0.085 over
-//   the accent as given, split at its middle, both halves held at 4.5:1
-//   against the glass's text.
+// The dye. Every surface is the accent laid over paper at some strength,
+// as a dye in water: each linear channel is the paper's times the dye's
+// transmittance raised to the concentration (Beer-Lambert). The
+// messenger's lavenders fit one dye this way (99 % of their variation on
+// one axis, each within about 0.02 in OKLab). A strength here is how much
+// the wash darkens the paper (OKLab lightness below 1), so a strong red
+// washes as lightly as a dusty lavender at the same number; the
+// concentration that gives it is solved for.
+//
+// The washes recede under content (owner: "notice how it smoothly shifts
+// to being under content"; a painting's background): a surface is deepest
+// where nothing sits and grades to paper where content sits. Panels and
+// cards are deepest at their top edge; a band is light under its labels
+// (left) and deepens where nothing sits; wells, lists and fields are
+// paper. Regions meet by value, not by lines (lost edges): frames remain
+// only where a control's edge must reach 3:1. Atmospheric order: the
+// further back a layer, the paler and greyer its wash; the dye at full
+// strength only on what is acted on (the active tab, the accent button,
+// a progress fill, the selection).
+//
+// Measured strengths (lightness drop below paper), from the messenger's
+// contact list and card: caption deep 0.50, glass top 0.26, caption foot
+// 0.16, search band 0.19, selected row 0.15, card top 0.06 easing to 0.04
+// under its content, then paper. The active tab is a purer pigment of the
+// same hue (its chroma about 1.6 times the dye's at that strength).
+//
+// Tint strength scales every wash, 0.5 to 1.5 times the measured
+// strengths, so 0.5 (the default) is the reference.
 struct CandyPalette final {
-    // The perceptual palette of the accent (light): focus, link, selected
-    // rows, the reserved gold and the accent's separation from it.
+    // The accent's perceptual palette (light): focus, link, the reserved
+    // gold and the accent's separation from it.
     PerceptualPalette text{};
-    Color back{};
-    Color group{};
-    Color group_frame{};
-    std::array<Color, 5> face{};
-    Color frame{};
-    std::array<Color, 5> hot{};
-    Color hot_frame{};
+    Color paper{};
+    // Window and panel: a wash deepest at the top, easing to a held mid
+    // tone, then paper.
+    Color back_top{};
+    Color back_mid{};
+    // Card: deeper at its top edge, paper under its content.
+    Color card_top{};
+    Color card_mid{};
+    // Push buttons: body (a faint wash shading toward the foot) and depth
+    // (a rim at 3:1, an inner shade along the foot, a top highlight).
+    Color body_top{};
+    Color body_foot{};
+    Color hover_top{};
+    Color hover_foot{};
     Color pressed{};
+    Color frame{};
+    Color hot_frame{};
+    Color inner_shade{};
+    // The active piece: the purer pigment, its rim and its text.
+    Color vivid_top{};
+    Color vivid_mid{};
+    Color vivid_foot{};
+    Color vivid_rim{};
+    Color vivid_ink{};
+    // A band (the menu strip): light under its labels, deepening where
+    // nothing sits; its text is held on the light and middle parts.
+    Color band_light{};
+    Color band_mid{};
+    Color band_deep{};
+    Color band_ink{};
+    // Rows: hot and selected.
+    Color hover_row{};
+    Color row{};
+    Color row_ink{};
+    Color group_text{};
     Color disabled_face{};
     Color disabled_frame{};
-    // Text on push buttons and controls, in every state but disabled.
-    Color ink{};
     Color disabled_ink{};
-    Color glass_top{};
-    Color glass_top_end{};
-    Color glass_deep{};
-    Color glass_rim{};
-    Color glass_ink{};
+    // Text on paper and every light wash.
+    Color ink{};
+    Color muted_ink{};
 };
 
 [[nodiscard]] CandyPalette derive_candy_palette(const CandySeed& seed);
-// The candy relations: frames and focus at 3:1 on the back, text at 4.5:1
-// on every face and on both halves of the glass, the accent apart from the
-// resolved gold.
+// The candy relations: frames and focus at 3:1 on every back wash, text at
+// 4.5:1 on every surface it sits on (each stop of a graded one), the
+// accent apart from the resolved gold.
 void check_candy_relations(const CandyPalette& palette, std::vector<RelationRow>& rows);
 [[nodiscard]] std::string candy_floor_sheet(const CandyPalette& palette);
 [[nodiscard]] std::string candy_parts_sheet(const CandyPalette& palette);
