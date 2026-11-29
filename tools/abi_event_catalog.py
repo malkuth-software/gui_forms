@@ -127,6 +127,10 @@ ENTRY = re.compile(r'\{\s*\.name\s*=\s*"([^"]+)",\s*\.payload\s*=\s*"([^"]*)",\s
 APPEND = re.compile(r'void ([\w:]+)::append_interactions\(std::vector<InteractionDeclaration>& interactions\) '
                     r'(?:const )?\{(.*?)\n\}', re.S)
 CLASS = re.compile(r'^(?:class|struct) (?:GUI_FORMS_API )?(\w+)(?: final)?\s*(?::\s*([^{;]*))?\{', re.M)
+# A name struct_body or enum_body could find in a header: every line that
+# opens one of their matches also matches this, so the headers it lists for a
+# name are the only ones those searches need to read.
+DEFINITION = re.compile(r'^(?:struct (?:GUI_FORMS_API )?|enum class )(\w+)', re.M)
 # An optional, standard or STXlib's owned form (D15): both lend the same
 # optional field.
 OPTIONAL = re.compile(r'^(?:std::optional|stxlib::Optional)<(.+)>$')
@@ -171,6 +175,9 @@ class Catalog:
     enums: dict[str, Enumeration] = field(default_factory=dict)
     readable: set[str] = field(default_factory=set)
     deferred: list[str] = field(default_factory=list)
+    # Each name a header may define as a struct or an enumeration: the
+    # headers that may, in the headers' order (definition_index).
+    definitions: dict[str, list[str]] = field(default_factory=dict)
 
 
 def read_headers() -> dict[str, str]:
@@ -223,6 +230,23 @@ def class_depth(name: str, base: dict[str, str]) -> int:
         current = base[current]
         depth += 1
     return depth
+
+
+def definition_index(headers: dict[str, str]) -> dict[str, list[str]]:
+    """Each name DEFINITION finds: the headers it finds it in, in the headers'
+    order. resolve reads only those, in that order, instead of searching
+    every header for every type it meets (one pass over the headers rather
+    than three searches of all of them per type)."""
+    index: dict[str, list[str]] = {}
+    header: str
+    text: str
+    for header, text in headers.items():
+        match: re.Match[str]
+        for match in DEFINITION.finditer(text):
+            listed: list[str] = index.setdefault(match.group(1), [])
+            if not listed or listed[-1] != header:
+                listed.append(header)
+    return index
 
 
 def struct_body(text: str, name: str) -> str | None:
@@ -358,7 +382,8 @@ def resolve(catalog: Catalog, headers: dict[str, str], spelling: str, readable: 
     # name; its members' own types from that header are qualified alike.
     bare: str = text.split('::')[-1]
     namespace: str = text[:len(text) - len(bare)]
-    for header, source in headers.items():
+    for header in catalog.definitions.get(bare, []):
+        source: str = headers[header]
         body: str | None = struct_body(source, bare)
         if body is not None:
             members: list[tuple[str, str]] = parse_members(body)
@@ -397,6 +422,7 @@ def build() -> Catalog:
     headers: dict[str, str] = read_headers()
     catalog: Catalog = Catalog()
     catalog.declarations = read_declarations()
+    catalog.definitions = definition_index(headers)
     where, base = find_classes(headers)
     declaration: Declaration
     for declaration in catalog.declarations:
