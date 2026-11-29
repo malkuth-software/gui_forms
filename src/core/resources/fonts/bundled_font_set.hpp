@@ -28,7 +28,7 @@ class ProgramTypeface;
 // 2026-10-28). A shipped program reads them from the font pack compiled into the library
 // (font pack stage 4, cmake/FontPack.cmake): a face's group is decoded the first time
 // something asks for one of its faces (the eager groups the first time anything asks), every
-// decoded face is checked against the CRC-32 the pack stores for it and against the size the
+// decoded face is checked against the CRC-32C the pack stores for it and against the size the
 // manifest records, and only then is it copied into pages the set reserves, made read-only and
 // handed out. A development build (GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY) may instead read a font
 // directory, where each face is checked against its manifest size and SHA-256. Every window's

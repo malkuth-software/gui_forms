@@ -75,7 +75,7 @@ included.
   does not match. The packer loads its own output and compares every face
   with its file before it writes the pack, and
   `gui_forms_font_pack_round_trip` checks the built pack again. At run time
-  each face is checked against the CRC-32 the pack stores for it.
+  each face is checked against the CRC-32C the pack stores for it.
 - **Never quarantined.** Quarantine is for application fonts that fail to
   open, shape or rasterize. A factory-bundle face cannot be quarantined, so
   stock controls never lose their text partway through a session.
@@ -128,7 +128,7 @@ yourself, add
 code was the font pack experiment that `stx_fontpack`, the loader GUI.Forms
 ships, was converted from. It has the same format and codec
 (`stx_fontpack/PROVENANCE.md`). The workload decodes the 37 faces of that date from pack
-bytes in memory to font bytes in memory, including the CRC-32 check. It used
+bytes in memory to font bytes in memory, including the CRC-32C check. It used
 the groups of that date: those above, except that Cousine was in the families
 group and one cjk group and one scripts group held the fallback faces now in
 the japanese, korean and minimal groups.

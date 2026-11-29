@@ -140,8 +140,8 @@ def read_varint(data, position):
 
 def read_pack(path):
     data = path.read_bytes()
-    if data[:4] != b"FPK2":
-        sys.exit(f"{path} is not an FPK2 pack")
+    if data[:4] != b"FPK3":
+        sys.exit(f"{path} is not an FPK3 pack")
     position = 4
     count, position = read_varint(data, position)
     groups = []
