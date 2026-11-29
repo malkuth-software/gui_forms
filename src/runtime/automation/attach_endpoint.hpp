@@ -159,7 +159,9 @@ private:
 // that stalls cannot hold a stopping program: shutdown of both directions,
 // after which every read or write on it ends at once. On Windows, whose
 // socket handles serialise their I/O, the blocked read or write is
-// cancelled first and again until the shutdown is done. Returns once it is.
+// cancelled first and again until the shutdown is done. Returns once it is;
+// on Windows a shutdown not done within 2 s fails fast (the process ends
+// with the reason and the aborting thread's stack) rather than hang.
 // The handle stays open; its owner closes it.
 void abort_attach_connection(std::int64_t handle) noexcept;
 
