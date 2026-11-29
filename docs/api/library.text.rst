@@ -554,7 +554,7 @@ Related types
 
    .. rubric:: Properties
 
-   .. cpp:function:: const std::optional<DocumentPage>& page() const noexcept
+   .. cpp:function:: const stxlib::Optional<DocumentPage>& page() const noexcept
 
       Borrow ends on publication, changed bind or destruction, never dispatch.
 
@@ -1123,7 +1123,7 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
-   .. cpp:member:: std::array<std::optional<std::string>, locale_field_count> fields
+   .. cpp:member:: std::array<stxlib::Optional<gui_forms::String>, locale_field_count> fields
 
       Indexed by LocaleField.
 
@@ -3843,11 +3843,11 @@ Functions, constants and aliases
 
    The XML reader's bounds for a locale file (translation design, revision B): 1 MiB, depth 256, 65,536 elements, 64 attributes, 256-byte names and 64 KiB values. The reader enforces the depth while it parses, before any walk of the tree, so every walk over a read file is bounded by it.
 
-.. cpp:function:: const std::optional<std::string>& locale_record_field(const LocaleRecord& record, LocaleField field) noexcept
+.. cpp:function:: const stxlib::Optional<gui_forms::String>& locale_record_field(const LocaleRecord& record, LocaleField field) noexcept
 
    The field of ``record`` named by ``field``. The reference borrows ``record``.
 
-.. cpp:function:: std::optional<std::string>& locale_record_field(LocaleRecord& record, LocaleField field) noexcept
+.. cpp:function:: stxlib::Optional<gui_forms::String>& locale_record_field(LocaleRecord& record, LocaleField field) noexcept
 
 .. cpp:function:: bool locale_record_empty(const LocaleRecord& record) noexcept
 

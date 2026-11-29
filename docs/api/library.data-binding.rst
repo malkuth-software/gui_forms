@@ -1992,7 +1992,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void append_formatted_number(std::string& output, std::uint64_t value, const NumberFormat& format)
 
-.. cpp:function:: std::optional<std::string> plain_number_text(std::string_view text, const NumberFormat& format)
+.. cpp:function:: stxlib::Optional<gui_forms::String> plain_number_text(std::string_view text, const NumberFormat& format)
 
    The plain number in ``text`` written under ``format``: the group separators, the currency sign and a percent sign removed, parentheses turned into a leading "-", and a percent value's exponent lowered by two ("12.5 %" gives "12.5e-2"), so that a number parser of plain decimal text (as Binding's and DataGridView's value conversions are) reads the value the text shows. Spaces at either end are ignored. Empty for text that is not a number under the format; a text this returns can still be refused by the parser (an integer kind refuses a fraction).
 

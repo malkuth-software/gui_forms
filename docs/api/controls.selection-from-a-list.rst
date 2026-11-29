@@ -2518,7 +2518,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<bool> wrap_mode
 
-   .. cpp:member:: std::optional<std::string> format
+   .. cpp:member:: stxlib::Optional<gui_forms::String> format
 
    .. cpp:member:: std::optional<BindingValue> null_value
 
@@ -2604,7 +2604,7 @@ Related types
 
       Whether the grid shows a new row for the user to add rows through add_row (with allow_user_to_add_rows). The default is false.
 
-   .. cpp:function:: virtual std::optional<DataGridViewRowId> add_row(std::span<const BindingValue> values)
+   .. cpp:function:: virtual stxlib::Optional<DataGridViewRowId> add_row(std::span<const BindingValue> values)
 
       Adds the row the user entered in the new row (owner decision, 2026-11-02), when its first value commits: ``values`` holds one value per column, in column order, empty for cells the user left. Returns the new row's ID (not empty, valid UTF-8, not a present row's), or none to refuse, which leaves the new row as it was. The default refuses. In edit mode the grid then inserts the ID after the last row; in window mode the application reports the insertion (insert_virtual_rows) as soon as add_row returns. The committed value then arrives through push_cell_value. The provider may not change the grid from inside it. The C# facade can raise Windows Forms' NewRowNeeded and CellValuePushed on top of it, for compatibility.
 
@@ -3348,7 +3348,7 @@ Related types
 
       Window mode: the position an ID had in the window held before the last reported change, or none. Edit mode: position_of.
 
-   .. cpp:function:: std::optional<std::string> held_id_at(std::size_t position) const
+   .. cpp:function:: stxlib::Optional<gui_forms::String> held_id_at(std::size_t position) const
 
       The ID at a position when it is held without asking the source (always in edit mode; inside the window in window mode), or none.
 

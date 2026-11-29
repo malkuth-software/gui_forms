@@ -12,6 +12,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "tree_list_view_ic_checks.hpp"
+#include "../../../platform/optional_text_bridge.hpp"
 #include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
@@ -2727,8 +2728,11 @@ void TreeListView::written(const decltype(image_list)&) {
 // The selection's view: selects a node (expanding its ancestors and
 // scrolling it into view) or nothing, moves the current node with it, and
 // raises selection_changed. Throws std::out_of_range for an unknown node.
-void TreeListView::write_view(const decltype(selected_id)&, stxlib::Optional<gui_forms::String> incoming) {
+// The view keeps PropertyView's standard optional text; the control holds
+// the membrane's.
+void TreeListView::write_view(const decltype(selected_id)&, const std::optional<std::string> carried) {
     require_mutable();
+    const stxlib::Optional<gui_forms::String> incoming = platform::membrane_optional_text(carried);
     const stxlib::Optional<gui_forms::String> previous = selected_copy();
     if (incoming.absent()) {
         if (selected_node_.absent() && selected_row_.absent()) return;
@@ -2759,8 +2763,8 @@ void TreeListView::write_view(const decltype(selected_id)&, stxlib::Optional<gui
     if (changed && is_alive()) publish_selection(previous);
 }
 
-stxlib::Optional<gui_forms::String> TreeListView::read_view(const decltype(selected_id)&) const {
-    stxlib::Optional<gui_forms::String> current = selected_copy();
+std::optional<std::string> TreeListView::read_view(const decltype(selected_id)&) const {
+    std::optional<std::string> current = platform::standard_optional_text(selected_copy());
     return current;
 }
 

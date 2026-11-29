@@ -44,12 +44,12 @@ gui_forms::GalleryCommand
       **state** : ``CommandState``, read-only
          The command's state.
 
-      **value** : ``std::optional<std::string>``, default none
+      **value** : ``stxlib::Optional<gui_forms::String>``, default none
          The chosen item's stable ID. :cpp:func:`set_value <gui_forms::GalleryCommand::set_value>` is the program's change: it
          raises :cpp:func:`value_changed <gui_forms::GalleryCommand::value_changed>` when the value differs and invokes nothing. An empty
          or invalid ID throws ``std::invalid_argument``.
 
-      **previewing** : ``std::optional<std::string>``, read-only
+      **previewing** : ``stxlib::Optional<gui_forms::String>``, read-only
          The item an outstanding preview shows, or none.
 
    :Events:
@@ -139,17 +139,17 @@ gui_forms::GalleryCommand
 
       The command's state.
 
-   .. cpp:function:: const std::optional<std::string>& value() const noexcept
+   .. cpp:function:: const stxlib::Optional<gui_forms::String>& value() const noexcept
 
       The chosen item's stable ID. :cpp:func:`set_value <gui_forms::GalleryCommand::set_value>` is the program's change: it
       raises :cpp:func:`value_changed <gui_forms::GalleryCommand::value_changed>` when the value differs and invokes nothing. An empty
       or invalid ID throws ``std::invalid_argument``.
 
-   .. cpp:function:: void set_value(std::optional<std::string> item_id)
+   .. cpp:function:: void set_value(stxlib::Optional<gui_forms::String> item_id)
 
       Sets :cpp:func:`value <gui_forms::GalleryCommand::value>`; see the property's description above.
 
-   .. cpp:function:: const std::optional<std::string>& previewing() const noexcept
+   .. cpp:function:: const stxlib::Optional<gui_forms::String>& previewing() const noexcept
 
       The item an outstanding preview shows, or none.
 

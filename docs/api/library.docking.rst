@@ -577,7 +577,7 @@ Related types
 
    .. cpp:member:: DockNodeId main_root
 
-   .. cpp:member:: std::optional<DockWindowFrame> main_window
+   .. cpp:member:: stxlib::Optional<DockWindowFrame> main_window
 
    .. cpp:member:: std::vector<DockFloatingSite> floating_sites
 
@@ -764,7 +764,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<DockDockedMemory> docked
 
-   .. cpp:member:: std::optional<DockFloatingMemory> floating
+   .. cpp:member:: stxlib::Optional<DockFloatingMemory> floating
 
    .. cpp:member:: stxlib::Optional<DockAutoHideMemory> auto_hidden
 

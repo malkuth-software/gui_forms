@@ -1086,7 +1086,7 @@ Functions, constants and aliases
 
    Whether the set holds ``icon`` (its name in its style on its grid). Outline icons exist on the 24-unit grid only; a few solid icons lack the 16-unit drawing.
 
-.. cpp:function:: std::optional<StockIcon> nearest_stock_icon(std::string_view name, StockIconStyle style, double logical_side)
+.. cpp:function:: stxlib::Optional<StockIcon> nearest_stock_icon(std::string_view name, StockIconStyle style, double logical_side)
 
    The variant of ``name`` in ``style`` to show ``logical_side`` units wide: the authored size nearest it (a tie goes to the larger, a choice: it keeps more of the drawing's detail). Empty for an unknown name, a style the name has no drawing in, or a side that is not finite and positive.
 
@@ -1104,7 +1104,7 @@ Functions, constants and aliases
 
 .. cpp:function:: stxlib::Optional<StockIconImage> stock_icon_image_parts(ImageId image) noexcept
 
-.. cpp:function:: std::optional<StockIcon> stock_icon_for_image(ImageId image, double logical_side)
+.. cpp:function:: stxlib::Optional<StockIcon> stock_icon_for_image(ImageId image, double logical_side)
 
    The icon chosen to draw ``image`` over a square ``logical_side`` units wide: its fixed size, else the nearest (nearest_stock_icon). Empty for an id that is not a stock icon's.
 

@@ -239,7 +239,7 @@ gui_forms::DataGridView
       **sort_order** : ``DataGridViewSortDirection``, default ``DataGridViewSortDirection::none``, read-only
          That sort's direction.
 
-      **clipboard_content** : ``std::optional<std::string>``, default none, read-only
+      **clipboard_content** : ``stxlib::Optional<gui_forms::String>``, default none, read-only
          The selection as tab-separated text, one line per row ending ``\r\n``,
          with the header texts the copy mode includes; none when copying is
          disabled or nothing is selected.
@@ -299,7 +299,7 @@ gui_forms::DataGridView
          alone; it returns false and changes nothing when the edit does not
          commit.
 
-      **current_row_id** : ``std::optional<DataGridViewRowId>``, read-only
+      **current_row_id** : ``stxlib::Optional<DataGridViewRowId>``, read-only
          The current cell's row ID, or none.
 
       **selected_columns** : ``std::vector<std::size_t>``, read-only
@@ -1227,7 +1227,7 @@ gui_forms::DataGridView
 
       That sort's direction.
 
-   .. cpp:function:: std::optional<std::string> clipboard_content() const
+   .. cpp:function:: stxlib::Optional<gui_forms::String> clipboard_content() const
 
       The selection as tab-separated text, one line per row ending ``\r\n``,
       with the header texts the copy mode includes; none when copying is
@@ -1322,7 +1322,7 @@ gui_forms::DataGridView
 
       Sets :cpp:func:`current_cell <gui_forms::DataGridView::current_cell>`; see the property's description above.
 
-   .. cpp:function:: std::optional<DataGridViewRowId> current_row_id() const
+   .. cpp:function:: stxlib::Optional<DataGridViewRowId> current_row_id() const
 
       The current cell's row ID, or none.
 

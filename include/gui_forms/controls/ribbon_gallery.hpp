@@ -387,7 +387,6 @@ private:
     void written(const decltype(visible_rows)& cell);
     void write_view(const decltype(columns)& cell, std::size_t incoming);
     [[nodiscard]] std::size_t read_view(const decltype(columns)& cell) const;
-    // selected_id's view keeps the standard optional text (PropertyView's type).
     void write_view(const decltype(selected_id)& cell, std::optional<std::string> incoming);
     [[nodiscard]] std::optional<std::string> read_view(const decltype(selected_id)& cell) const;
     // property_codemod end RibbonGallery

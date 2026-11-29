@@ -771,8 +771,8 @@ private:
     void written(const decltype(image_list)& cell);
     void prepare_write(const decltype(font)& cell, FontSpec& incoming);
     void written(const decltype(font)& cell);
-    void write_view(const decltype(selected_id)& cell, stxlib::Optional<gui_forms::String> incoming);
-    [[nodiscard]] stxlib::Optional<gui_forms::String> read_view(const decltype(selected_id)& cell) const;
+    void write_view(const decltype(selected_id)& cell, std::optional<std::string> incoming);
+    [[nodiscard]] std::optional<std::string> read_view(const decltype(selected_id)& cell) const;
     void prepare_write(const decltype(check_boxes)& cell, bool& incoming);
     void written(const decltype(check_boxes)& cell);
     void prepare_write(const decltype(cascading_checks)& cell, bool& incoming);

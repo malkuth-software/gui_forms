@@ -510,7 +510,7 @@ gui_forms::TreeListView
 
       Expands a node's ancestors and scrolls it fully into view.
 
-   .. cpp:function:: std::optional<std::string> node_id_at(Point window_point) const
+   .. cpp:function:: stxlib::Optional<gui_forms::String> node_id_at(Point window_point) const
 
       The node under a point in window coordinates, or none.
 

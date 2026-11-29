@@ -137,7 +137,7 @@ gui_forms::SurfaceRoot
       **application_theme** : ``Theme``, read-only
          The theme the application chose (ApplicationResources::theme), shown or not; the default theme without resources.
 
-      **theme_fallback** : ``std::optional<ThemeFallback>``, read-only
+      **theme_fallback** : ``stxlib::Optional<ThemeFallback>``, read-only
          The fallback in force, or none while the window shows the application's theme. Each (theme, scheme) is warned once per resources (W403 theme_variant_missing).
 
       **user_theme_rules** : ``CompiledThemeRules*``, read-only
@@ -888,7 +888,7 @@ gui_forms::SurfaceRoot
 
       The theme the application chose (ApplicationResources::theme), shown or not; the default theme without resources.
 
-   .. cpp:function:: const std::optional<ThemeFallback>& theme_fallback() const noexcept
+   .. cpp:function:: const stxlib::Optional<ThemeFallback>& theme_fallback() const noexcept
 
       The fallback in force, or none while the window shows the application's theme. Each (theme, scheme) is warned once per resources (W403 theme_variant_missing).
 

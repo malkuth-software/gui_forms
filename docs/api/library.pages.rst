@@ -136,7 +136,7 @@ Related types
 
    Raised before a requested selection changes. Setting ``cancel`` keeps the current selection; later handlers still run and see the flag.
 
-   .. cpp:member:: std::optional<PageId> old_page
+   .. cpp:member:: stxlib::Optional<PageId> old_page
 
    .. cpp:member:: PageId new_page
 
@@ -154,9 +154,9 @@ Related types
 
    Raised after the selected page changed. Inside a batch, ``old_page`` is the selection when the batch began and ``cause`` the cause of its last change.
 
-   .. cpp:member:: std::optional<PageId> old_page
+   .. cpp:member:: stxlib::Optional<PageId> old_page
 
-   .. cpp:member:: std::optional<PageId> new_page
+   .. cpp:member:: stxlib::Optional<PageId> new_page
 
    .. cpp:member:: PageSelectionCause cause
 

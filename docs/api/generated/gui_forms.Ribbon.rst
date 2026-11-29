@@ -185,7 +185,7 @@ gui_forms::Ribbon
       **agrees_with_itself** : ``bool``, read-only
          Whether the ribbon's state agrees with itself (state hunt, 2026-11-23): its records have the shape of its tabs, its tab indices are in range, and each overlay it holds open is in the window. For tests and diagnostics.
 
-      **overlay_group** : ``std::optional<std::string>``, read-only
+      **overlay_group** : ``stxlib::Optional<gui_forms::String>``, read-only
          The ID of the group whose overlay is open, or none.
 
       **group_overlay** : ``Control::Ptr``, read-only
@@ -666,7 +666,7 @@ gui_forms::Ribbon
 
       Whether the ribbon's state agrees with itself (state hunt, 2026-11-23): its records have the shape of its tabs, its tab indices are in range, and each overlay it holds open is in the window. For tests and diagnostics.
 
-   .. cpp:function:: std::optional<std::string> overlay_group() const
+   .. cpp:function:: stxlib::Optional<gui_forms::String> overlay_group() const
 
       The ID of the group whose overlay is open, or none.
 
