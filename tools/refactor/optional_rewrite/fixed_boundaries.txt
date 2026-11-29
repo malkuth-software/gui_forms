@@ -1,0 +1,14 @@
+# Functions whose parameters and return stay standard in every tree, read by
+# optional_rewrite.sh (--fixed-declarations). What keeps each one standard is
+# seen only by the units that compile it, usually a Delegate bind in a
+# gui_forms source file; a consumer built against the installed headers never
+# compiles that file, so without this list it would convert the declaration
+# and a second pass would not be idempotent (the 2026-11-29 run: swiftedit,
+# gui_forms_devkit).
+#
+# Add a function here when the gui_forms tree's residue reports a public
+# header function "not converted: V1: the function's address is taken". Property-view
+# hooks (write_view, read_view, prepare_write) and the optional text bridge
+# are recognised from their declarations and need no entry.
+
+gui_forms::RibbonGallery::on_command_value   # Delegate<const std::optional<std::string>&> bind (ribbon_gallery.cpp)

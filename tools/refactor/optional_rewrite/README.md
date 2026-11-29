@@ -154,7 +154,11 @@ the public surface:
   through its instantiation`, `receives a standard value from a template
   through its instantiation`, `flows into an element of a braced ...`: the
   declaration stays standard because a Delegate, a capability template or a
-  braced standard list in a public header fixes its type. Nothing to fix.
+  braced standard list in a public header fixes its type. Nothing to fix,
+  except that a public header function reported as `the function's address
+  is taken` goes into `fixed_boundaries.txt`: a consumer built against the
+  installed headers never compiles the bind, and every tree must decide the
+  declaration the same way (`a fixed standard boundary` in its residue).
 - `a converted value flows into a standard declaration in a public header
   (no bridge)` and the other D15 boundary lines.
 
@@ -236,6 +240,7 @@ m4ws integration sh -c 'python3 -B tools/d15_rewrite/tests/run_fixtures.py \
 | `optional_elements` | a `std::array` and a `std::vector` of optionals: a function returning a reference into the array, and an inline header function copying a vector element, stay standard with their holders, each with a "receives a std::optional that is not converted with it" residue line (the 2026-11-28 sweep's `LocaleRecord::fields`) |
 | `converted_boundaries` | the 2026-11-28 rebuild's gaps: an event's payload and a refused function's text cross through `optional_text_bridge.hpp` (`standard_optional_text`, `membrane_optional_text`); a Delegate's target keeps its signature; functions a capability template reads and writes through its declaring class stay standard; the elements of a braced `std::array` are bridged in a source file, and keep their source standard in a public header |
 | `second_pass` | an already swept tree is left as it is (the 2026-11-29 idempotence run): property-view hooks (`write_view`, `read_view` taking their `PropertyView` cell) keep the standard optional text with no unit instantiating their capability, and `optional_text_bridge.hpp`'s functions are never converted, so their calls are not wrapped again |
+| `header_only_boundary` | a consumer that sees only a header: a Delegate target listed in `--fixed-declarations` stays standard although no unit of the tree binds it, and the rest of the class converts |
 | `text_workspace` | a workspace root (`--gui-forms-dir`) with an application compiled against an installed copy (`--path-map`): the checkout is rewritten, and the installed copy is not |
 
 The fixtures include a stand-in `gui_forms::String`, so they do not depend

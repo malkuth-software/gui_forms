@@ -84,7 +84,10 @@ Eligibility, by rule (each refusal is a residue line):
   signature, and a function between `std::optional<std::string>` and
   `stxlib::Optional<gui_forms::String>` either way is a bridge, like the
   vocabulary bridges (src/platform/optional_text_bridge.hpp is also
-  excluded by path, as stxlib_bridge.hpp is);
+  excluded by path, as stxlib_bridge.hpp is); and a function named by
+  `--fixed-declaration`/`--fixed-declarations` (qualified, every overload)
+  keeps its signature in every tree, for a Delegate target whose bind only
+  some trees compile (optional_rewrite's fixed_boundaries.txt);
 - a converted variable declared in a condition becomes an init-statement
   and a test, `if (stxlib::Optional<T> x = f(); x.present())`; a `while`,
   `switch` or `for` condition, or an `if` with an init-statement already,

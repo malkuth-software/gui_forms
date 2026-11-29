@@ -1,0 +1,21 @@
+#pragma once
+
+#include <stxlib/optional.hpp>
+#include <optional>
+#include <string>
+
+namespace gui_forms {
+
+// A Delegate's target whose bind is in a source file this tree does not
+// compile (a consumer built against the installed headers): only
+// --fixed-declarations keeps it standard.
+class Target final {
+public:
+    void on_value(const std::optional<std::string>& value);
+    [[nodiscard]] stxlib::Optional<int> count() const noexcept { return count_; }
+
+private:
+    stxlib::Optional<int> count_;
+};
+
+} // namespace gui_forms

@@ -208,6 +208,12 @@ struct Options final {
     bool guarded_copy{false};
     bool move_only_values{false};
     std::vector<std::string> excluded_value_types;
+    // V1: functions (qualified names, every overload) whose parameters and
+    // return stay standard in every tree: what keeps them standard (a
+    // Delegate bind in a source file) is not compiled by every tree, and a
+    // declaration's eligibility must not depend on which units a tree
+    // compiles (fixed_boundaries.txt, the 2026-11-29 idempotence run).
+    std::vector<std::string> fixed_declarations;
 };
 
 [[nodiscard]] const char* stage_name(Stage stage) noexcept;

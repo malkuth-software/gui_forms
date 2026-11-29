@@ -52,13 +52,15 @@ if [ ! -f "$build_directory/compile_commands.json" ]; then
 fi
 
 # The fixed arguments: V1 with the membrane's text, the guarded-copy and
-# move-only rules, the 13 excluded (the_13.txt), the workspace as the
+# move-only rules, the 13 excluded (the_13.txt), the fixed standard
+# boundaries (fixed_boundaries.txt), the workspace as the
 # source root, every checkout in scope (minus its build trees and vendored
 # code), the installed copies mapped onto the checkout.
 tool_directory=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 set -- -p "$build_directory" --source-root "$workspace" --stage V1 \
     --optional-text gui_forms::String --gui-forms-dir gui_forms \
     --guarded-copy --move-only-values --exclude-value-types "$tool_directory/the_13.txt" \
+    --fixed-declarations "$tool_directory/fixed_boundaries.txt" \
     "--extra-arg=-resource-dir=$resource_directory"
 if [ "$(uname -s)" = Darwin ]; then
     set -- "$@" "--extra-arg=-isysroot$(/usr/bin/xcrun --show-sdk-path)"

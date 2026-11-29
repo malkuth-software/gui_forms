@@ -153,6 +153,13 @@ llvm::cl::list<std::string> exclude_value_type_option("exclude-value-type",
 llvm::cl::list<std::string> exclude_value_types_option("exclude-value-types",
     llvm::cl::desc("A file of --exclude-value-type names, one per line (# comments; repeatable)"),
     llvm::cl::cat(rewrite_category));
+llvm::cl::list<std::string> fixed_declaration_option("fixed-declaration",
+    llvm::cl::desc("V1: a qualified function name whose parameters and return stay standard in every tree "
+                   "(repeatable)"),
+    llvm::cl::cat(rewrite_category));
+llvm::cl::list<std::string> fixed_declarations_option("fixed-declarations",
+    llvm::cl::desc("A file of --fixed-declaration names, one per line (# comments; repeatable)"),
+    llvm::cl::cat(rewrite_category));
 llvm::cl::opt<bool> quiet_option("quiet", llvm::cl::init(false),
     llvm::cl::desc("Print only the summary"), llvm::cl::cat(rewrite_category));
 
@@ -380,9 +387,25 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
             if (!entry.empty()) options.excluded_value_types.push_back(std::string(entry));
         }
     }
-    if ((options.guarded_copy || options.move_only_values || !options.excluded_value_types.empty()) &&
+    for (const std::string& value : fixed_declaration_option) options.fixed_declarations.push_back(value);
+    for (const std::string& list : fixed_declarations_option) {
+        std::string text;
+        if (!d15::read_file(list, text)) {
+            error = "cannot read --fixed-declarations " + list;
+            return false;
+        }
+        llvm::SmallVector<llvm::StringRef, 64U> lines;
+        llvm::StringRef(text).split(lines, '\n', -1, false);
+        for (const llvm::StringRef line : lines) {
+            const llvm::StringRef entry = line.split('#').first.trim();
+            if (!entry.empty()) options.fixed_declarations.push_back(std::string(entry));
+        }
+    }
+    if ((options.guarded_copy || options.move_only_values || !options.excluded_value_types.empty() ||
+         !options.fixed_declarations.empty()) &&
         options.stage != d15::Stage::v1_optional) {
-        error = "--guarded-copy, --move-only-values and --exclude-value-type apply to stage V1 only";
+        error = "--guarded-copy, --move-only-values, --exclude-value-type and --fixed-declaration apply to stage V1 "
+                "only";
         return false;
     }
     if (!preview_option.empty()) {

@@ -1195,6 +1195,16 @@ private:
         return text != nullptr && (*text).getQualifiedNameAsString() == options_.optional_text;
     }
 
+    // Named by --fixed-declarations (qualified, every overload).
+    [[nodiscard]] bool fixed_declaration(const clang::FunctionDecl& function) const {
+        if (options_.fixed_declarations.empty()) return false;
+        const std::string qualified = function.getQualifiedNameAsString();
+        for (const std::string& name : options_.fixed_declarations) {
+            if (name == qualified) return true;
+        }
+        return false;
+    }
+
     // A hook a property view calls with its own cell (property_codemod's
     // `write_view(const decltype(selected_id)& cell, T incoming)`,
     // read_view, prepare_write): a parameter is a reference to a
@@ -1325,6 +1335,9 @@ private:
                 fact.ineligible = "a lambda's parameter or return";
             } else if (is_vocabulary_bridge(*function)) {
                 fact.ineligible = "a D15 bridge between the standard and stxlib vocabularies (Q3): left as written";
+            } else if (fixed_declaration(*function)) {
+                fact.ineligible = "a fixed standard boundary (--fixed-declarations): a Delegate or callback in "
+                                  "a unit this tree may not compile fixes its signature";
             } else if (is_property_view_hook(*function)) {
                 fact.ineligible = "a property view's hook (read_view, write_view, prepare_write): the view's value "
                                   "type fixes its signature";

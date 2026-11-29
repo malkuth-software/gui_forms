@@ -104,7 +104,7 @@ Outcome: every fixture prints `ok`. The d15 fixtures must pass unchanged:
 the new options are off by default, and the V1 rules added after the
 2026-11-28 rebuild (function addresses, template instantiations, braced
 standard lists, class-template members' parameters) touch no d15 fixture.
-The seven optional_rewrite fixtures were written without running the tool. If one fails on include
+The eight optional_rewrite fixtures were written without running the tool. If one fails on include
 placement or spacing alone, correct its `expected/` tree and note it.
 Anything else goes to the coordinator.
 
