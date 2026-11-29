@@ -1067,14 +1067,21 @@ HostCapabilities Runtime::capabilities() const {
     return report;
 }
 
+// Closing calls application code (closed callbacks) and copies the list:
+// from the destructor it goes through the fail-fast gate, so an exception is
+// reported and ends the process (STXC A5, class (b)).
 Runtime::~Runtime() {
+    gui_forms::detail::call_failing_fast("surface_manager.runtime_end", &Runtime::close_windows, *this);
+    // The host's surface is its own, so nothing it may still read goes with
+    // the windows.
+    windows.clear();
+}
+
+void Runtime::close_windows() {
     // A copy: a closed callback may open a replacement window.
     const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
     for (std::size_t index = snapshot.size(); index > 0U; --index)
         (*snapshot[index - 1U]).close(HostCloseReason::application, true);
-    // The host's surface is its own, so nothing it may still read goes with
-    // the windows.
-    windows.clear();
 }
 
 std::shared_ptr<NativeWindow> Runtime::add(SurfaceApplicationWindow entry, HostWindowId window_id, Rect content,

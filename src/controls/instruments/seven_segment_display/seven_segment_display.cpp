@@ -217,7 +217,7 @@ bool SevenSegmentDisplay::overflowed() const {
     return over;
 }
 
-double SevenSegmentDisplay::natural_width(double height) const noexcept {
+double SevenSegmentDisplay::natural_width(double height) const {
     const std::vector<SevenSegmentCell> shown = cells();
     double width = 0.0;
     for (const SevenSegmentCell& cell : shown) {
@@ -227,7 +227,7 @@ double SevenSegmentDisplay::natural_width(double height) const noexcept {
     return width;
 }
 
-SevenSegmentDisplay::CellMetrics SevenSegmentDisplay::cell_metrics(Size size) const noexcept {
+SevenSegmentDisplay::CellMetrics SevenSegmentDisplay::cell_metrics(Size size) const {
     CellMetrics metrics{};
     const double padding = std::floor(size.height * padding_share);
     double height = std::max(0.0, size.height - padding * 2.0);

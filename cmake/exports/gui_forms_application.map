@@ -6857,6 +6857,8 @@
     _ZN9gui_forms6detail22decode_clipboard_imageE*;
     _ZN9gui_forms6detail22encode_clipboard_imageB*;
     _ZN9gui_forms6detail22encode_clipboard_imageE*;
+    _ZN9gui_forms6detail22fail_property_overrideB*;
+    _ZN9gui_forms6detail22fail_property_overrideE*;
     _ZN9gui_forms6detail22library_teardown_begunB*;
     _ZN9gui_forms6detail22library_teardown_begunE*;
     _ZN9gui_forms6detail22note_program_allocatorB*;

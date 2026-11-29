@@ -10,6 +10,7 @@
 #include "gui_forms/live_surface.hpp"
 #include "gui_forms/detail/bound_member_function.hpp"
 #include "../dispatcher/state/dispatcher_state.hpp"
+#include "../failure/proven_calls.hpp"
 #include "../drag_engine/drag_engine.hpp"
 #include "../display/chunk/display_chunk.hpp"
 #include "../control/control/control_tree_walk.hpp"
@@ -846,11 +847,18 @@ void SurfaceRoot::close_overlay(detail::OverlayAttachment& overlay) noexcept {
 
 void SurfaceRoot::close_overlays_for_subtree(const Control::Ptr& control, PassiveOverlays passive) noexcept {
     std::vector<std::shared_ptr<detail::OverlayAttachment>> closing;
-    for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
-        const bool kept = passive == PassiveOverlays::keep && (*overlay).passive();
-        if (!kept && contains_control(control, (*overlay).owner())) {
-            closing.push_back(overlay);
+    // Disconnecting changes overlays_, so the closing ones are listed first;
+    // a failure to allocate the list is reported and ends the process (STXC
+    // A5; MEM52 deviation, fail-fast stop).
+    try {
+        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+            const bool kept = passive == PassiveOverlays::keep && (*overlay).passive();
+            if (!kept && contains_control(control, (*overlay).owner())) {
+                closing.push_back(overlay);
+            }
         }
+    } catch (const std::exception& error) {
+        detail::fail_fast("surface_root.close_overlays", error.what());
     }
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : closing) {
         (*overlay).disconnect();
@@ -3459,7 +3467,11 @@ void SurfaceRoot::revoke_interaction_for_subtree(const Control::Ptr& control,
         }
     }
     if (contains_control(control, captured_.lock())) {
-        change_pointer_capture({}, 0, true);
+        // Teardown that publishes the capture's end to application code: an
+        // exception from a listener is reported and ends the process (STXC
+        // A5, class (b)).
+        detail::call_failing_fast("surface_root.dispose_capture", &SurfaceRoot::change_pointer_capture, *this,
+                                  Control::Ptr{}, std::uint64_t{0U}, true);
     }
     end_relative_pointer_for_subtree(control);
     if (contains_control(control, pressed_.lock())) {
@@ -5279,7 +5291,8 @@ void SurfaceRoot::report_layout_liveness(const Control& control, LayoutDiagnosti
         diagnostic.severity = layout_diagnostic_severity(code);
         diagnostic.child = std::string(control.stable_id().value());
         record_layout_diagnostic(std::move(diagnostic));
-    } catch (const std::bad_alloc&) {
+    } catch (const std::exception&) {
+        // Allocation (std::bad_alloc, or std::length_error from a string).
         ++dropped_layout_diagnostics_;
         return;
     }
@@ -5331,7 +5344,8 @@ bool SurfaceRoot::refuse_arrange_outside_slot(const Control& control) noexcept {
         diagnostic.child = std::string(control.stable_id().value());
         diagnostic.ancestor = std::string(arranging.stable_id().value());
         record_layout_diagnostic(std::move(diagnostic));
-    } catch (const std::bad_alloc&) {
+    } catch (const std::exception&) {
+        // Allocation (std::bad_alloc, or std::length_error from a string).
         // Counted above; only the record is lost.
         ++dropped_layout_diagnostics_;
     }
@@ -5498,7 +5512,8 @@ void SurfaceRoot::list_layout_deferred(Control& control) noexcept {
     if (control.layout_deferred_listed_in_ == this || control.surface_root_ != this) return;
     try {
         layout_deferred_controls_.push_back(control.weak_from_this());
-    } catch (const std::bad_alloc&) {
+    } catch (const std::exception&) {
+        // Allocation (std::bad_alloc, or std::length_error past max_size).
         layout_deferred_list_failed_ = true;
         return;
     }
@@ -5536,7 +5551,7 @@ void SurfaceRoot::commit_layout_requests() noexcept {
         (*control).layout_deferred_ = false;
         (*control).layout_deferred_listed_in_ = nullptr;
     }
-    layout_deferred_controls_.resize(kept);
+    shrink_to(layout_deferred_controls_, kept, "surface_root.commit_layout_requests");
 }
 
 ScaleFrame SurfaceRoot::parent_frame_of(const Control& control) const {

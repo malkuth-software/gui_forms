@@ -24,6 +24,7 @@
 
 #include <stxlib/memory.hpp>
 
+#include <exception>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -94,7 +95,10 @@ int expect_library_blocks() {
 
 } // namespace
 
-int main() {
+namespace {
+
+// The program, run by main.
+int run_program() {
 #if GUI_FORMS_PROBE_OPTED_IN
 #if GUI_FORMS_PROBE_SANITIZED
     if (expect_state(ProgramAllocator::left_out) != 0) return 1;
@@ -112,4 +116,18 @@ int main() {
     std::puts("allocator probe: not opted in, operator new is the toolchain's");
 #endif
     return 0;
+}
+
+} // namespace
+
+// The program's entry: a standard exception the run lets out (an
+// allocation) is reported and the program exits with failure, never
+// std::terminate (STXC A5).
+int main() {
+    try {
+        return run_program();
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "allocator_probe: %s\n", error.what());
+        return EXIT_FAILURE;
+    }
 }

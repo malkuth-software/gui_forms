@@ -10,6 +10,8 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "context_menu_ic_checks.hpp"
+#include "../../../core/failure/fail_fast.hpp"
+#include "../../../core/surface_root/focus_scope_teardown.hpp"
 
 #include <array>
 #include <algorithm>
@@ -928,10 +930,7 @@ struct ContextMenu::Impl final {
     bool keep_scope(Window& shown_in, FocusScopeId scope, const std::shared_ptr<bool>& gone,
                     std::uint64_t closes) noexcept {
         if (*gone || close_count != closes) {
-            try {
-                static_cast<void>(shown_in.end_focus_scope(scope));
-            } catch (...) {
-            }
+            static_cast<void>(detail::end_focus_scope_failing_fast("context_menu.keep_scope", shown_in, scope));
             return false;
         }
         focus_scope = scope;
@@ -943,10 +942,7 @@ struct ContextMenu::Impl final {
         closing = true;
         ++close_count;
         if (window && focus_scope) {
-            try {
-                static_cast<void>((*window).end_focus_scope(focus_scope));
-            } catch (...) {
-            }
+            static_cast<void>(detail::end_focus_scope_failing_fast("context_menu.close", *window, focus_scope));
         }
         focus_scope = {};
         hide_popups();
@@ -957,17 +953,14 @@ struct ContextMenu::Impl final {
         // Released when close returns, after the menu's last use here.
         const Control::Ptr invoker = reset_visual_state();
         closing = false;
-        if (changed && owner.is_alive()) owner.open_changed_.emit(false);
+        if (changed && owner.is_alive()) detail::emit_failing_fast("context_menu.close", owner.open_changed_, false);
     }
 
     void on_overlay_revoked() noexcept {
         if (closing) return;
         if (window && focus_scope) {
-            try {
-                static_cast<void>((*window).end_focus_scope(
-                    focus_scope, FocusScopeCloseReason::owner_unavailable));
-            } catch (...) {
-            }
+            static_cast<void>(detail::end_focus_scope_failing_fast("context_menu.overlay_revoked", *window, focus_scope,
+                                                                   FocusScopeCloseReason::owner_unavailable));
         }
         focus_scope = {};
         overlay_revocation.disconnect();
@@ -976,7 +969,9 @@ struct ContextMenu::Impl final {
         const bool changed = open;
         // Released when this returns, after the menu's last use here.
         const Control::Ptr invoker = reset_visual_state();
-        if (changed && owner.is_alive()) owner.open_changed_.emit(false);
+        if (changed && owner.is_alive()) {
+            detail::emit_failing_fast("context_menu.overlay_revoked", owner.open_changed_, false);
+        }
     }
 
     // Whether the row at `depth` and `index` still exists and the menu has

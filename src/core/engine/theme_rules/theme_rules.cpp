@@ -11,6 +11,7 @@
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <array>
@@ -37,7 +38,7 @@ constexpr std::size_t look_machine_base = std::size_t{1} << 28U;
 // A scoped custom property's name (P12): `--` and at least one character,
 // at most 256 bytes in all.
 [[nodiscard]] bool scoped_name_valid(std::string_view name) noexcept {
-    return name.size() > 2U && name.size() <= 256U && name.substr(0U, 2U) == "--";
+    return name.size() > 2U && name.size() <= 256U && text_slice(name, 0U, 2U) == "--";
 }
 
 bool lowercase_letter(char character) noexcept {
@@ -1309,11 +1310,13 @@ void add_recipe_em(RecipeDeclaration& declaration, double em) noexcept {
 
 namespace {
 
-enum class ColourWalkMode : std::uint8_t { read, write, set_current };
+enum class ColourWalkMode : std::uint8_t { count, read, write, set_current };
 
-// One walk over a declaration's colours in their fixed order: reading them
-// into `read`, writing them from `values`, or setting those `slots` names
-// to `colour`.
+// One walk over a declaration's colours in their fixed order: counting them
+// (`index` ends at the count), reading them into `read` within the capacity
+// a counting walk reserved, writing them from `values`, or setting those
+// `slots` names to `colour`. No mode allocates, so the setters stay
+// noexcept (STXC A5, class (a)).
 struct ColourWalk final {
     ColourWalkMode mode{ColourWalkMode::read};
     std::vector<Color>& read;
@@ -1323,9 +1326,10 @@ struct ColourWalk final {
     std::size_t index{};
     std::size_t slot{};
 
-    void visit(Color& visited) {
+    void visit(Color& visited) noexcept {
         switch (mode) {
-        case ColourWalkMode::read: read.push_back(visited); break;
+        case ColourWalkMode::count: break; // Only `index` moves.
+        case ColourWalkMode::read: push_within_capacity(read, visited, "theme_rules.material_colours"); break;
         case ColourWalkMode::write:
             if (index < values.size()) visited = values[index];
             break;
@@ -1341,7 +1345,7 @@ struct ColourWalk final {
     }
 };
 
-void walk_material_colours(MaterialDeclaration& declaration, ColourWalk& walk) {
+void walk_material_colours(MaterialDeclaration& declaration, ColourWalk& walk) noexcept {
     walk.visit(declaration.colour);
     for (AuthoredGradient& gradient : declaration.gradients) {
         for (AuthoredGradientStop& stop : gradient.stops) walk.visit(stop.colour);
@@ -1357,6 +1361,9 @@ void walk_material_colours(MaterialDeclaration& declaration, ColourWalk& walk) {
 void material_declaration_colours(const MaterialDeclaration& declaration, std::vector<Color>& colours) {
     colours.clear();
     MaterialDeclaration walked = declaration;
+    ColourWalk counted{.mode = ColourWalkMode::count, .read = colours};
+    walk_material_colours(walked, counted);
+    colours.reserve(counted.index);
     ColourWalk walk{.mode = ColourWalkMode::read, .read = colours};
     walk_material_colours(walked, walk);
 }

@@ -2,6 +2,7 @@
 
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 
+#include <stdexcept>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -66,6 +67,8 @@ DecodedKey decode_key(std::string_view stem) noexcept {
             engine_light::read_light_plane_store(engine_light::shipped_light_plane_store(down_name), key.down);
         key.read = up == engine_light::LightPlanesDefect::none && down == engine_light::LightPlanesDefect::none;
     } catch (const std::bad_alloc&) {
+        key = DecodedKey{};
+    } catch (const std::length_error&) {
         key = DecodedKey{};
     }
     return key;

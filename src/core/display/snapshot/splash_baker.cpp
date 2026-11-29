@@ -1,5 +1,6 @@
 #include "splash_baker.hpp"
 #include "../../threading/start_thread.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -37,7 +38,10 @@ void SplashBaker::worker_main(const stxlib::StopSignal& stop, void* const contex
     // The baker's own stopping_ ends the loop; STXlib ends the thread's
     // records after this returns.
     static_cast<void>(stop);
-    (*static_cast<SplashBaker*>(context)).run();
+    // A thread's entry is an exception edge (STXC-EXC): a failure the bake
+    // loop lets out (an allocation publishing a result) is reported and ends
+    // the process instead of std::terminate without a report.
+    call_failing_fast("splash_baker.worker", &SplashBaker::run, *static_cast<SplashBaker*>(context));
 }
 
 bool SplashBaker::work_or_stop(const void* const context) noexcept {

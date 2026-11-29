@@ -1,5 +1,6 @@
 #include "gui_forms/controls/virtual_rows_view.hpp"
 
+#include "../../core/failure/proven_calls.hpp"
 #include "../collections/row_height_index.hpp"
 #include "../panel/input_control_utilities.hpp"
 
@@ -1418,9 +1419,9 @@ stxlib::Optional<std::size_t> VirtualRowsView::row_of_child_id(std::string_view 
     const std::string_view view_id = stable_id().value();
     const std::size_t prefix = view_id.size() + row_segment.size();
     if (stable_id_text.size() <= prefix) return stxlib::Optional<std::size_t>::none();
-    if (stable_id_text.substr(0U, view_id.size()) != view_id) return stxlib::Optional<std::size_t>::none();
-    if (stable_id_text.substr(view_id.size(), row_segment.size()) != row_segment) return stxlib::Optional<std::size_t>::none();
-    const std::string_view digits = stable_id_text.substr(prefix);
+    if (text_slice(stable_id_text, 0U, view_id.size()) != view_id) return stxlib::Optional<std::size_t>::none();
+    if (text_slice(stable_id_text, view_id.size(), row_segment.size()) != row_segment) return stxlib::Optional<std::size_t>::none();
+    const std::string_view digits = text_slice(stable_id_text, prefix);
     // One canonical spelling per row: no leading zero but "0" itself.
     if (digits.size() > 1U && digits.front() == '0') return stxlib::Optional<std::size_t>::none();
     std::size_t row = 0U;

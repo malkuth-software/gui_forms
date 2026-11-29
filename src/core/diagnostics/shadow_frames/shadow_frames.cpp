@@ -5,6 +5,7 @@
 #include "shadow_frame_records.hpp"
 
 #include "../../../platform/stxlib_bridge.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <stxlib/result.hpp>
 #include <stxlib/text.hpp>
@@ -39,7 +40,7 @@ stxlib::TextView well_formed_text(const std::string_view text) noexcept {
         const stxlib::TextView none{};
         return none;
     }
-    const stxlib::OperationResult<stxlib::TextView> prefix = platform::validated_text(text.substr(0U, offset));
+    const stxlib::OperationResult<stxlib::TextView> prefix = platform::validated_text(text_slice(text, 0U, offset));
     if (!prefix.succeeded()) {
         const stxlib::TextView none{};
         return none;

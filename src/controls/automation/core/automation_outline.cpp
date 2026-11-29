@@ -1,5 +1,6 @@
 #include "automation_internal.hpp"
 
+#include "../../../core/failure/proven_calls.hpp"
 #include "../marks/automation_marks_internal.hpp"
 
 #include "gui_forms/window.hpp"
@@ -464,8 +465,8 @@ void append_outline(std::span<const FlatNode> nodes, const OutlineOptions& optio
 bool names_an_opener(std::string_view name) noexcept {
     constexpr std::string_view dots = "...";
     constexpr std::string_view ellipsis = "\xE2\x80\xA6";
-    const bool dotted = name.size() > dots.size() && name.substr(name.size() - dots.size()) == dots;
-    const bool ellipsed = name.size() > ellipsis.size() && name.substr(name.size() - ellipsis.size()) == ellipsis;
+    const bool dotted = name.size() > dots.size() && text_slice(name, name.size() - dots.size()) == dots;
+    const bool ellipsed = name.size() > ellipsis.size() && text_slice(name, name.size() - ellipsis.size()) == ellipsis;
     return dotted || ellipsed;
 }
 

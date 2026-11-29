@@ -1,5 +1,6 @@
 #include "gui_forms/controls/help_book.hpp"
 
+#include "../../../core/failure/proven_calls.hpp"
 #include "../../scrollable_control/scrollable_anatomy.hpp"
 #include "gui_forms/anatomy.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -585,10 +586,10 @@ std::string_view HelpBook::piece_text(const LaidOut& laid, std::size_t piece) co
     const LaidPiece& laid_piece = laid.pieces[piece];
     if (laid_piece.own != no_text) {
         const std::string_view own(laid.marker_texts[laid_piece.own]);
-        return own.substr(laid_piece.begin, laid_piece.end - laid_piece.begin);
+        return text_slice(own, laid_piece.begin, laid_piece.end - laid_piece.begin);
     }
     const std::string_view text(page_.runs[laid_piece.run].text);
-    return text.substr(laid_piece.begin, laid_piece.end - laid_piece.begin);
+    return text_slice(text, laid_piece.begin, laid_piece.end - laid_piece.begin);
 }
 
 void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, double& top, LayoutMode mode,

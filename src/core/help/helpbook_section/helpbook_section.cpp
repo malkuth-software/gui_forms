@@ -3,6 +3,7 @@
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "../../text/unicode/unicode_search_fold_data.hpp"
+#include "../../failure/proven_calls.hpp"
 #include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
@@ -23,11 +24,19 @@ namespace {
            byte >= 0x80U;
 }
 
+// Compares the last four bytes without folding into a string: only ASCII
+// letters can fold to ".png", so an ASCII lowering is the same test, and it
+// allocates nothing (STXC A5).
 [[nodiscard]] bool ends_with_png(std::string_view name) noexcept {
     if (name.size() < 4U) return false;
-    std::string folded;
-    fold_help_text(name.substr(name.size() - 4U), folded);
-    return folded == ".png";
+    const std::string_view tail = text_slice(name, name.size() - 4U);
+    constexpr std::string_view expected = ".png";
+    for (std::size_t index = 0U; index < expected.size(); ++index) {
+        unsigned char byte = static_cast<unsigned char>(tail[index]);
+        if (byte >= 'A' && byte <= 'Z') byte = static_cast<unsigned char>(byte - 'A' + 'a');
+        if (byte != static_cast<unsigned char>(expected[index])) return false;
+    }
+    return true;
 }
 
 [[nodiscard]] bool sorted_contains(const std::vector<std::string>& sorted, std::string_view value) noexcept {

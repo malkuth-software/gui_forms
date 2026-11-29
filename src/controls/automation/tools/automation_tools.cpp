@@ -1,5 +1,6 @@
 #include "automation_tools.hpp"
 
+#include "../../../core/failure/proven_calls.hpp"
 #include "../../../core/json/json_reader/json_reader.hpp"
 
 #include <cstring>
@@ -160,7 +161,7 @@ bool reserved_tool_name(std::string_view name) noexcept {
     for (const std::string_view reserved : built_in) {
         if (name == reserved) return true;
     }
-    const bool command = name.size() > 8U && name.substr(0U, 8U) == "command_";
+    const bool command = name.size() > 8U && text_slice(name, 0U, 8U) == "command_";
     return command;
 }
 

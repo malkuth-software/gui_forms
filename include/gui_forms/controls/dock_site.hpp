@@ -993,6 +993,11 @@ private:
     void focus_into_flyout();
     [[nodiscard]] bool focus_in_flyout() const;
     void restore_focus_from_flyout();
+    // close_flyout's calls out, each through the fail-fast gate (STXC A5,
+    // class (b)): the focus and the position menu leave the closing flyout;
+    // then, after it closed, the site repaints and flyout_changed is raised.
+    void settle_closing_flyout(DockFlyoutCause cause);
+    void publish_flyout_closed(const DockFlyoutChange& change);
     void on_side_tab_invoked(DockSide edge, const PageInvocation& invocation);
     void on_root_pointer(const PointerEvent& event);
     [[nodiscard]] bool side_tab_at(Point point, stxlib::Optional<DockPanelId>& tab) const;

@@ -6,6 +6,7 @@
 
 #include "composite_definition.hpp"
 
+#include "../../failure/proven_calls.hpp"
 #include "../../form_language/form_xml/form_xml.hpp"
 #include "../../theme/theme_compiler/composite_look_compile.hpp"
 #include "../../theme_language/compiler/theme_compiler.hpp"
@@ -123,7 +124,7 @@ double number_of(const std::string_view text) noexcept {
                                    text[first] == '\v' || text[first] == '\f' || text[first] == '\r')) {
         ++first;
     }
-    std::string_view rest = text.substr(first);
+    std::string_view rest = text_slice(text, first);
     if (!rest.empty() && rest.front() == '+') {
         rest.remove_prefix(1U);
         if (!rest.empty() && rest.front() == '-') return 0.0;
@@ -1011,7 +1012,7 @@ std::optional<CompositeKeyGesture> composite_key_gesture(const std::string_view 
     std::string_view rest = gesture;
     std::size_t plus = rest.find('+');
     while (plus != std::string_view::npos && plus + 1U < rest.size()) {
-        const std::string_view modifier = rest.substr(0U, plus);
+        const std::string_view modifier = text_slice(rest, 0U, plus);
         if (modifier == "ctrl") {
             made.modifiers = made.modifiers | Modifier::control;
         } else if (modifier == "shift") {
@@ -1023,7 +1024,7 @@ std::optional<CompositeKeyGesture> composite_key_gesture(const std::string_view 
         } else {
             return std::nullopt;
         }
-        rest = rest.substr(plus + 1U);
+        rest = text_slice(rest, plus + 1U);
         plus = rest.find('+');
     }
     for (const NamedKey& named : named_keys) {

@@ -1,0 +1,393 @@
+// exception_facts: the exception facts of one translation unit, for gate
+// G-EXC-1 (tools/check_exception_edges.py graph). Derived from the code
+// audit's gfsym extractor (ecosystem audit, 2026-11-26): the same libtooling
+// frame (one unit, its real compile command, roots deciding first-party),
+// writing what exception propagation needs instead of the symbol graph.
+//
+// One record per line, tab-separated:
+//
+//   N id noexcept file line name   a function this unit defines; noexcept
+//                                  is 1 (cannot throw), 0, or d (a
+//                                  destructor whose specification is not
+//                                  evaluated yet: noexcept unless written
+//                                  noexcept(false))
+//   K id try parent types          a try block in function id: its region,
+//                                  the enclosing region (0: none) and the
+//                                  types its handlers catch, joined by |
+//                                  ("..." for catch (...))
+//   T id try type                  a throw of type in region try; a bare
+//                                  `throw;` throws the types of the handler
+//                                  it is in ("..." when unknown); an
+//                                  allocating operator new throws
+//                                  std::bad_alloc
+//   C id try callee                a call in region try (a direct call, a
+//                                  constructor, a virtual call to the
+//                                  method it names)
+//   A id try target                a function's name taken in region try
+//                                  (its address, a member pointer): the
+//                                  gate follows it as a call from here
+//   I id try kind                  an indirect call the gate cannot follow:
+//                                  kind std_function (std::function's call
+//                                  operator, which the gate treats as an
+//                                  edge of its own)
+//   O base override                a method and an override of it
+//   B type base                    a class and one of its direct bases
+//
+// Function ids are USRs; a function with internal linkage gets its file
+// appended, so two helpers of one name in two files stay apart. Types are
+// printed fully qualified, without class keywords or inline namespaces.
+// The extractor never judges: tools/check_exception_edges.py propagates.
+
+#include "clang/AST/ASTConsumer.h"
+#include "clang/AST/ASTContext.h"
+#include "clang/AST/DeclCXX.h"
+#include "clang/AST/DeclTemplate.h"
+#include "clang/AST/ExprCXX.h"
+#include "clang/AST/RecursiveASTVisitor.h"
+#include "clang/AST/StmtCXX.h"
+#include "clang/Basic/Builtins.h"
+#include "clang/Basic/SourceManager.h"
+#include "clang/Frontend/CompilerInstance.h"
+#include "clang/Frontend/FrontendAction.h"
+#include "clang/Index/USRGeneration.h"
+#include "clang/Tooling/CommonOptionsParser.h"
+#include "clang/Tooling/Tooling.h"
+#include "llvm/ADT/DenseMap.h"
+#include "llvm/ADT/DenseSet.h"
+#include "llvm/Support/CommandLine.h"
+#include "llvm/Support/FileSystem.h"
+#include "llvm/Support/raw_ostream.h"
+
+#include <string>
+#include <vector>
+
+using namespace clang;
+
+static llvm::cl::OptionCategory Category("exception_facts");
+static llvm::cl::opt<std::string> OutPath("out", llvm::cl::desc("facts file"), llvm::cl::Required,
+                                          llvm::cl::cat(Category));
+static llvm::cl::opt<std::string> RootPath("root", llvm::cl::desc("first-party root directory"),
+                                           llvm::cl::cat(Category));
+
+namespace {
+
+std::string gRoot;
+
+std::string clean(llvm::StringRef Text) {
+    std::string Out;
+    Out.reserve(Text.size());
+    for (char C : Text) Out.push_back((C == '\t' || C == '\n' || C == '\r') ? ' ' : C);
+    return Out;
+}
+
+class Facts {
+public:
+    Facts(ASTContext &Context, llvm::raw_ostream &Out) : Context(Context), SM(Context.getSourceManager()), Out(Out) {
+        Policy = std::make_unique<PrintingPolicy>(Context.getLangOpts());
+        (*Policy).SuppressTagKeyword = true;
+        (*Policy).FullyQualifiedName = true;
+    }
+
+    llvm::raw_ostream &out() { return Out; }
+
+    std::string fileOf(SourceLocation Location) {
+        Location = SM.getExpansionLoc(Location);
+        const FileID File = SM.getFileID(Location);
+        const llvm::DenseMap<unsigned, std::string>::iterator Found = Files.find(File.getHashValue());
+        if (Found != Files.end()) return (*Found).second;
+        std::string Name;
+        if (const OptionalFileEntryRef Entry = SM.getFileEntryRefForID(File)) {
+            Name = std::string((*Entry).getFileEntry().tryGetRealPathName());
+            if (Name.empty()) Name = std::string((*Entry).getName());
+            if (!gRoot.empty() && llvm::StringRef(Name).starts_with(gRoot)) Name = Name.substr(gRoot.size());
+        }
+        Files[File.getHashValue()] = Name;
+        return Name;
+    }
+
+    // The function's id: its USR, with the file for internal linkage; empty
+    // when it has none.
+    std::string idOf(const FunctionDecl *Function) {
+        if (Function == nullptr) return {};
+        const Decl *Key = (*Function).getCanonicalDecl();
+        const llvm::DenseMap<const Decl *, std::string>::iterator Found = Ids.find(Key);
+        if (Found != Ids.end()) return (*Found).second;
+        llvm::SmallString<256> Usr;
+        std::string Id;
+        if (!index::generateUSRForDecl(Function, Usr) && !Usr.empty()) {
+            Id = clean(Usr);
+            if (!(*Function).isExternallyVisible() || (*Function).isMain()) Id += "@@" + fileOf((*Function).getLocation());
+        }
+        Ids[Key] = Id;
+        return Id;
+    }
+
+    std::string typeName(QualType Type) {
+        if (Type.isNull()) return "...";
+        Type = Type.getNonReferenceType().getCanonicalType().getUnqualifiedType();
+        return clean(Type.getAsString(*Policy));
+    }
+
+    // Writes the bases of the class `Type` names, once per unit.
+    void bases(QualType Type) {
+        Type = Type.getNonReferenceType().getCanonicalType().getUnqualifiedType();
+        const CXXRecordDecl *Record = (*Type).getAsCXXRecordDecl();
+        if (Record == nullptr || !(*Record).hasDefinition()) return;
+        Record = (*Record).getDefinition();
+        if (!BasesWritten.insert(Record).second) return;
+        for (const CXXBaseSpecifier &Base : (*Record).bases()) {
+            Out << "B\t" << typeName(Type) << '\t' << typeName(Base.getType()) << '\n';
+            bases(Base.getType());
+        }
+    }
+
+    ASTContext &Context;
+    SourceManager &SM;
+
+private:
+    llvm::raw_ostream &Out;
+    std::unique_ptr<PrintingPolicy> Policy;
+    llvm::DenseMap<unsigned, std::string> Files;
+    llvm::DenseMap<const Decl *, std::string> Ids;
+    llvm::DenseSet<const CXXRecordDecl *> BasesWritten;
+};
+
+bool isStdFunctionCall(const FunctionDecl *Callee) {
+    const CXXMethodDecl *Method = dyn_cast_or_null<CXXMethodDecl>(Callee);
+    if (Method == nullptr || (*Method).getOverloadedOperator() != OO_Call) return false;
+    const CXXRecordDecl *Record = (*Method).getParent();
+    if (Record == nullptr || (*Record).getName() != "function") return false;
+    return (*Record).isInStdNamespace();
+}
+
+// One function body: regions, throws, calls and names taken.
+class BodyWalker : public RecursiveASTVisitor<BodyWalker> {
+    using Base = RecursiveASTVisitor<BodyWalker>;
+
+public:
+    BodyWalker(Facts &Out, std::string Id) : F(Out), Id(std::move(Id)) {}
+
+    bool shouldVisitImplicitCode() const { return true; }
+    bool shouldVisitTemplateInstantiations() const { return false; }
+
+    // A lambda's body is its call operator's, which the unit visitor
+    // writes as a function of its own; the lambda's captures run here.
+    bool TraverseLambdaExpr(LambdaExpr *Lambda) {
+        for (Expr *Init : (*Lambda).capture_inits())
+            if (Init != nullptr) TraverseStmt(Init);
+        return true;
+    }
+
+    bool TraverseCXXTryStmt(CXXTryStmt *Try) {
+        const unsigned Region = ++NextRegion;
+        std::string Types;
+        for (unsigned Index = 0; Index < (*Try).getNumHandlers(); ++Index) {
+            const CXXCatchStmt *Handler = (*Try).getHandler(Index);
+            if (!Types.empty()) Types += '|';
+            Types += F.typeName((*Handler).getCaughtType());
+            F.bases((*Handler).getCaughtType());
+        }
+        F.out() << "K\t" << Id << '\t' << Region << '\t' << current() << '\t' << Types << '\n';
+        Regions.push_back(Region);
+        TraverseStmt((*Try).getTryBlock());
+        Regions.pop_back();
+        for (unsigned Index = 0; Index < (*Try).getNumHandlers(); ++Index) {
+            CXXCatchStmt *Handler = (*Try).getHandler(Index);
+            HandlerTypes.push_back(F.typeName((*Handler).getCaughtType()));
+            TraverseStmt((*Handler).getHandlerBlock());
+            HandlerTypes.pop_back();
+        }
+        return true;
+    }
+
+    bool VisitCXXThrowExpr(CXXThrowExpr *Throw) {
+        if (const Expr *Thrown = (*Throw).getSubExpr()) {
+            F.out() << "T\t" << Id << '\t' << current() << '\t' << F.typeName((*Thrown).getType()) << '\n';
+            F.bases((*Thrown).getType());
+        } else {
+            const std::string Rethrown = HandlerTypes.empty() ? std::string("...") : HandlerTypes.back();
+            F.out() << "T\t" << Id << '\t' << current() << '\t' << Rethrown << '\n';
+        }
+        return true;
+    }
+
+    bool VisitCallExpr(CallExpr *Call) {
+        if (const Expr *Callee = (*Call).getCallee()) Callees.insert((*Callee).IgnoreParenImpCasts());
+        const FunctionDecl *Target = (*Call).getDirectCallee();
+        if (Target == nullptr) return true;
+        if (isStdFunctionCall(Target)) {
+            F.out() << "I\t" << Id << '\t' << current() << "\tstd_function\n";
+            return true;
+        }
+        allocation(Target);
+        call(Target);
+        return true;
+    }
+
+    bool VisitCXXConstructExpr(CXXConstructExpr *Construct) {
+        call((*Construct).getConstructor());
+        return true;
+    }
+
+    bool VisitCXXNewExpr(CXXNewExpr *New) {
+        allocation((*New).getOperatorNew());
+        if (const CXXConstructExpr *Construct = (*New).getConstructExpr()) call((*Construct).getConstructor());
+        return true;
+    }
+
+    bool VisitCXXDeleteExpr(CXXDeleteExpr *Delete) {
+        call((*Delete).getOperatorDelete());
+        return true;
+    }
+
+    bool VisitDeclRefExpr(DeclRefExpr *Reference) {
+        const FunctionDecl *Target = dyn_cast<FunctionDecl>((*Reference).getDecl());
+        if (Target == nullptr || Callees.contains(Reference)) return true;
+        const std::string To = F.idOf(Target);
+        if (!To.empty()) F.out() << "A\t" << Id << '\t' << current() << '\t' << To << '\n';
+        return true;
+    }
+
+    bool VisitMemberExpr(MemberExpr *Member) {
+        const FunctionDecl *Target = dyn_cast<FunctionDecl>((*Member).getMemberDecl());
+        if (Target == nullptr || Callees.contains(Member)) return true;
+        const std::string To = F.idOf(Target);
+        if (!To.empty()) F.out() << "A\t" << Id << '\t' << current() << '\t' << To << '\n';
+        return true;
+    }
+
+private:
+    unsigned current() const { return Regions.empty() ? 0U : Regions.back(); }
+
+    void call(const FunctionDecl *Target) {
+        const std::string To = F.idOf(Target);
+        if (!To.empty()) F.out() << "C\t" << Id << '\t' << current() << '\t' << To << '\n';
+    }
+
+    // The replaceable operator new (not its nothrow form) and the builtin
+    // libc++ reaches it through throw std::bad_alloc without a body here.
+    void allocation(const FunctionDecl *Target) {
+        if (Target == nullptr) return;
+        const bool Builtin = (*Target).getBuiltinID() == Builtin::BI__builtin_operator_new;
+        const bool Replaceable = (*Target).isReplaceableGlobalAllocationFunction() &&
+                                 ((*Target).getOverloadedOperator() == OO_New ||
+                                  (*Target).getOverloadedOperator() == OO_Array_New);
+        const FunctionProtoType *Prototype = (*(*Target).getType()).getAs<FunctionProtoType>();
+        const bool Nothrow = Prototype != nullptr && (*Prototype).isNothrow();
+        if ((Builtin || Replaceable) && !Nothrow)
+            F.out() << "T\t" << Id << '\t' << current() << "\tstd::bad_alloc\n";
+    }
+
+    Facts &F;
+    std::string Id;
+    std::vector<unsigned> Regions;
+    std::vector<std::string> HandlerTypes;
+    llvm::DenseSet<const Expr *> Callees;
+    unsigned NextRegion = 0;
+};
+
+class UnitVisitor : public RecursiveASTVisitor<UnitVisitor> {
+public:
+    explicit UnitVisitor(Facts &Out) : F(Out) {}
+
+    bool shouldVisitTemplateInstantiations() const { return true; }
+    bool shouldVisitImplicitCode() const { return true; }
+    bool shouldVisitLambdaBody() const { return true; }
+
+    bool VisitFunctionDecl(FunctionDecl *Function) {
+        if (const CXXMethodDecl *Method = dyn_cast<CXXMethodDecl>(Function)) overrides(Method);
+        if (!(*Function).doesThisDeclarationHaveABody() || (*Function).isDependentContext()) return true;
+        if ((*Function).isInvalidDecl() || (*Function).getBody() == nullptr) return true;
+        const std::string Id = F.idOf(Function);
+        if (Id.empty() || !Written.insert((*Function).getCanonicalDecl()).second) return true;
+        const FunctionProtoType *Prototype = (*(*Function).getType()).getAs<FunctionProtoType>();
+        const char *Noexcept = "0";
+        if (Prototype != nullptr) {
+            const ExceptionSpecificationType Specification = (*Prototype).getExceptionSpecType();
+            if (isa<CXXDestructorDecl>(Function) &&
+                (Specification == EST_Unevaluated || Specification == EST_Uninstantiated))
+                Noexcept = "d";
+            else if ((*Prototype).canThrow() == CT_Cannot)
+                Noexcept = "1";
+        }
+        F.out() << "N\t" << Id << '\t' << Noexcept << '\t' << F.fileOf((*Function).getLocation()) << '\t'
+                << F.SM.getExpansionLineNumber((*Function).getLocation()) << '\t'
+                << clean((*Function).getQualifiedNameAsString()) << '\n';
+        BodyWalker Walker(F, Id);
+        if (const CXXConstructorDecl *Constructor = dyn_cast<CXXConstructorDecl>(Function)) {
+            for (const CXXCtorInitializer *Init : (*Constructor).inits())
+                if ((*Init).getInit() != nullptr) Walker.TraverseStmt((*Init).getInit());
+        }
+        Walker.TraverseStmt((*Function).getBody());
+        return true;
+    }
+
+    // A lambda's call operator, which the traversal reaches only as the
+    // lambda's body.
+    bool VisitLambdaExpr(LambdaExpr *Lambda) {
+        if (CXXMethodDecl *Operator = (*Lambda).getCallOperator()) VisitFunctionDecl(Operator);
+        return true;
+    }
+
+private:
+    void overrides(const CXXMethodDecl *Method) {
+        if (!(*Method).isVirtual() || !OverridesWritten.insert((*Method).getCanonicalDecl()).second) return;
+        const std::string Id = F.idOf(Method);
+        if (Id.empty()) return;
+        for (const CXXMethodDecl *Overridden : (*Method).overridden_methods()) {
+            const std::string Base = F.idOf(Overridden);
+            if (!Base.empty()) F.out() << "O\t" << Base << '\t' << Id << '\n';
+        }
+    }
+
+    Facts &F;
+    llvm::DenseSet<const Decl *> Written;
+    llvm::DenseSet<const Decl *> OverridesWritten;
+};
+
+class Consumer : public ASTConsumer {
+public:
+    explicit Consumer(std::unique_ptr<llvm::raw_fd_ostream> Stream) : Stream(std::move(Stream)) {}
+
+    void HandleTranslationUnit(ASTContext &Context) override {
+        Facts Out(Context, *Stream);
+        UnitVisitor Visitor(Out);
+        Visitor.TraverseDecl(Context.getTranslationUnitDecl());
+        *Stream << "END\n";
+        (*Stream).flush();
+    }
+
+private:
+    std::unique_ptr<llvm::raw_fd_ostream> Stream;
+};
+
+class Action : public ASTFrontendAction {
+public:
+    std::unique_ptr<ASTConsumer> CreateASTConsumer(CompilerInstance &, StringRef) override {
+        std::error_code Error;
+        std::unique_ptr<llvm::raw_fd_ostream> Stream = std::make_unique<llvm::raw_fd_ostream>(OutPath, Error);
+        if (Error) {
+            llvm::errs() << "exception_facts: " << Error.message() << "\n";
+            exit(2);
+        }
+        return std::make_unique<Consumer>(std::move(Stream));
+    }
+};
+
+} // namespace
+
+int main(int argc, const char **argv) {
+    llvm::Expected<tooling::CommonOptionsParser> Parser = tooling::CommonOptionsParser::create(argc, argv, Category);
+    if (!Parser) {
+        llvm::errs() << llvm::toString(Parser.takeError()) << "\n";
+        return 2;
+    }
+    if (!RootPath.empty()) {
+        llvm::SmallString<256> Real;
+        gRoot = RootPath;
+        if (!llvm::sys::fs::real_path(RootPath, Real)) gRoot = std::string(Real);
+        if (!gRoot.empty() && gRoot.back() != '/') gRoot += '/';
+    }
+    tooling::ClangTool Tool((*Parser).getCompilations(), (*Parser).getSourcePathList());
+    return Tool.run(tooling::newFrontendActionFactory<Action>().get());
+}

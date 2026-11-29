@@ -22,6 +22,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <exception>
 #include <cstddef>
 #include <cstdlib>
 #include <limits>
@@ -342,7 +343,8 @@ private:
         Entries grown{};
         try {
             grown.resize(capacity);
-        } catch (const std::bad_alloc&) {
+        } catch (const std::exception&) {
+            // Allocation: std::bad_alloc, or std::length_error past max_size.
             return false;
         }
         for (const Entry& entry : entries_) {

@@ -5,6 +5,7 @@
 #include "gui_forms/controls/dock_site.hpp"
 
 #include "dock_site_internal.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -665,15 +666,23 @@ bool DockSite::open_flyout(const DockPanelId& panel, DockFlyoutCause cause) {
 // the site, the window drops the overlay, then flyout_changed(false). The
 // record is closing throughout: the panel and stack stay readable, and a
 // close or open asked meanwhile is refused.
+void DockSite::settle_closing_flyout(DockFlyoutCause cause) {
+    if (cause != DockFlyoutCause::swapped && focus_in_flyout()) restore_focus_from_flyout();
+    if (menu_from_flyout()) close_position_menu();
+}
+
+void DockSite::publish_flyout_closed(const DockFlyoutChange& change) {
+    invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    flyout_changed_.emit(change);
+}
+
 void DockSite::close_flyout(DockFlyoutCause cause) noexcept {
     if (!flyout_presentation_.begin_closing()) return;
     FlyoutShown& closing = *flyout_presentation_.closing_state();
-    const DockPanelId panel = closing.panel;
-    try {
-        if (cause != DockFlyoutCause::swapped && focus_in_flyout()) restore_focus_from_flyout();
-        if (menu_from_flyout()) close_position_menu();
-    } catch (...) {
-    }
+    // Teardown calls out (focus, the menu, the moved view, the listeners):
+    // an exception there is a defect, reported and stopped at the fail-fast
+    // gate, never swallowed (STXC A5, class (b); STXC-CPP-2).
+    detail::call_failing_fast("dock_site.close_flyout", &DockSite::settle_closing_flyout, *this, cause);
     hover_timer_.disconnect();
     hover_panel_ = {};
     leave_timer_.disconnect();
@@ -683,12 +692,17 @@ void DockSite::close_flyout(DockFlyoutCause cause) noexcept {
     if (pressed_.index == index && (pressed_.zone != Zone::seam)) pressed_ = {};
     grip_captured_ = false;
     closing.lease.overlay_closed.disconnect();
-    try {
-        if (index < stacks_.size()) move_view_to_site(stacks_[index]);
-    } catch (...) {
+    if (index < stacks_.size()) {
+        detail::call_failing_fast("dock_site.close_flyout", &DockSite::move_view_to_site, *this, stacks_[index]);
     }
     closing.lease.overlay.disconnect();
     release_flyout_control();
+    // The panel stays readable until the record finishes closing; moved out
+    // here, it is not copied (a copy allocates).
+    DockFlyoutChange change{};
+    change.panel = std::move(closing.panel);
+    change.open = false;
+    change.cause = cause;
     flyout_presentation_.finish_closing();
     flyout_slide_.jump_to(1.0);
     flyout_focused_ = false;
@@ -697,15 +711,7 @@ void DockSite::close_flyout(DockFlyoutCause cause) noexcept {
     PositionMenuTarget* const menu_target = menu_presentation_.shown_state();
     if (menu_target != nullptr) (*menu_target).from_flyout = false;
     if (!is_alive()) return;
-    try {
-        invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
-        DockFlyoutChange change{};
-        change.panel = panel;
-        change.open = false;
-        change.cause = cause;
-        flyout_changed_.emit(change);
-    } catch (...) {
-    }
+    detail::call_failing_fast("dock_site.close_flyout", &DockSite::publish_flyout_closed, *this, change);
 }
 
 // The window dropped the overlay (the site became unavailable): its token

@@ -6,6 +6,7 @@
 #include "sub_surface_channel.hpp"
 #include "sub_surface_tool_tips.hpp"
 #include "../../threading/start_thread.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -337,10 +338,10 @@ void SubSurfaceLoop::run(std::unique_ptr<SubSurfaceLoop> loop) noexcept {
         (*loop).run_tree();
     } catch (const std::exception& error) {
         end = SubSurfaceState::failed;
-        failure = error.what();
+        keep_failure_message(failure, error.what());
     } catch (...) {
         end = SubSurfaceState::failed;
-        failure = "GUI.Forms sub-surface content threw a non-standard exception";
+        keep_failure_message(failure, "GUI.Forms sub-surface content threw a non-standard exception");
     }
     // The content and the framebuffers go here, on this thread; the channel
     // stays alive through the copy below.

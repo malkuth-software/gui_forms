@@ -324,9 +324,26 @@ int run(const CaptureOptions& options) {
 
 } // namespace
 
-int main(int argc, char** argv) {
+namespace {
+
+// The program, run by main.
+int run_program(int argc, char** argv) {
     const std::optional<CaptureOptions> options = parse_options(argc, argv);
     if (!options) return 2;
     const int exit_code = run(*options);
     return exit_code;
+}
+
+} // namespace
+
+// The program's entry: a standard exception the run lets out (an
+// allocation) is reported and the program exits with failure, never
+// std::terminate (STXC A5).
+int main(int argc, char** argv) {
+    try {
+        return run_program(argc, argv);
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "preview_capture: %s\n", error.what());
+        return EXIT_FAILURE;
+    }
 }

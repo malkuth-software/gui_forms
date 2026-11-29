@@ -2,6 +2,7 @@
 
 #include "node_graph_room.hpp"
 #include "node_graph_text.hpp"
+#include "../../../core/failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <array>
@@ -321,7 +322,7 @@ public:
         while (at < text_.size() && node_graph_text::key_byte(text_[at])) ++at;
         if (at >= text_.size()) return fail(GraphLoadError::truncated, text_.size());
         if (at == start) return mismatch_at(start, empty);
-        out = text_.substr(start, at - start);
+        out = text_slice(text_, start, at - start);
         offset_ = at;
         return GraphLoadError::ok;
     }
@@ -350,7 +351,7 @@ public:
         }
         if (at >= text_.size()) return fail(GraphLoadError::truncated, text_.size());
         if (at == start) return mismatch_at(start, empty);
-        out = text_.substr(start, at - start);
+        out = text_slice(text_, start, at - start);
         offset_ = at;
         return GraphLoadError::ok;
     }
@@ -884,7 +885,7 @@ std::uint64_t next_automatic_number(const std::vector<ParsedLink>& links) noexce
     std::uint64_t next = 1U;
     for (const ParsedLink& link : links) {
         const std::string_view id(link.id);
-        if (id.size() < 3U || id.substr(0U, 2U) != "l.") continue;
+        if (id.size() < 3U || text_slice(id, 0U, 2U) != "l.") continue;
         std::uint64_t value = 0U;
         const char* const last = id.data() + id.size();
         const std::from_chars_result parsed = std::from_chars(id.data() + 2U, last, value, 10);

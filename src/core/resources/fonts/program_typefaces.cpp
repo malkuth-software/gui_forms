@@ -18,6 +18,7 @@
 #include "gui_forms/allocation/statistics/allocation_statistics.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <stdexcept>
 #include <stxlib/error.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/threads.hpp>
@@ -183,6 +184,8 @@ bool register_program_typeface(const std::span<const std::byte> bytes, const std
     try {
         table.entries.push_back(std::move(entry));
     } catch (const std::bad_alloc&) {
+        return false;
+    } catch (const std::length_error&) {
         return false;
     }
     return true;

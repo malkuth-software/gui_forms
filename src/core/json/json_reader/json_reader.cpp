@@ -1,6 +1,7 @@
 #include "json_reader.hpp"
 
 #include "../../algorithm/tree_teardown.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <cstddef>
 #include <utility>
@@ -278,7 +279,7 @@ private:
     }
 
     bool read_literal(std::string_view literal) noexcept {
-        if (text_.substr(next_, literal.size()) != literal) return fail(JsonError::invalid_literal);
+        if (text_slice(text_, next_, literal.size()) != literal) return fail(JsonError::invalid_literal);
         next_ += literal.size();
         return true;
     }

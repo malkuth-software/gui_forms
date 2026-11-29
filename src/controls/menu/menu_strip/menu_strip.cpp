@@ -1,5 +1,6 @@
 #include "gui_forms/controls/menu_strip.hpp"
 
+#include "../../../core/failure/proven_calls.hpp"
 #include "../menu_utilities.hpp"
 #include "../../frame_chrome/frame_chrome.hpp"
 #include "../../tool_strip/strip_merge.hpp"
@@ -143,10 +144,10 @@ void append_window_list(Window& window, std::vector<MenuItemSpec>& menu) {
 // a row, or "More Windows...").
 stxlib::Optional<std::size_t> window_list_row(std::string_view item_id) noexcept {
     if (item_id.size() <= window_list_prefix.size() ||
-        item_id.substr(0U, window_list_prefix.size()) != window_list_prefix) {
+        text_slice(item_id, 0U, window_list_prefix.size()) != window_list_prefix) {
         return stxlib::Optional<std::size_t>::none();
     }
-    const std::string_view number = item_id.substr(window_list_prefix.size());
+    const std::string_view number = text_slice(item_id, window_list_prefix.size());
     if (number.size() != 1U || number[0] < '1' || number[0] > '9') return stxlib::Optional<std::size_t>::none();
     return stxlib::Optional<std::size_t>::of(static_cast<std::size_t>(number[0] - '1'));
 }

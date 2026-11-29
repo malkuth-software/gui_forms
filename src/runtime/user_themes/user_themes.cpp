@@ -3,6 +3,7 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 
+#include "../../core/failure/proven_calls.hpp"
 #include "../../core/theme_language/package/theme_manifest.hpp"
 #include "theme_files.hpp"
 
@@ -211,7 +212,7 @@ bool value_follows(std::span<const std::string_view> arguments, std::size_t inde
 bool names_sheet(std::string_view value) noexcept {
     if (value.find('/') != std::string_view::npos || value.find('\\') != std::string_view::npos) return true;
     if (value.size() < sheet_suffix.size()) return false;
-    const std::string_view tail = value.substr(value.size() - sheet_suffix.size());
+    const std::string_view tail = text_slice(value, value.size() - sheet_suffix.size());
     for (std::size_t index = 0U; index < tail.size(); ++index) {
         const char character = tail[index];
         const bool upper = character >= 'A' && character <= 'Z';

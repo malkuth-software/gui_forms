@@ -1,6 +1,7 @@
 #include "gui_forms/host.hpp"
 
 #include "gui_forms/window.hpp"
+#include "../../failure/proven_calls.hpp"
 #include "../../surface_root/requests/alert_route.hpp"
 #include "../session/drag_items.hpp"
 #include "../session/session_directory.hpp"
@@ -272,11 +273,11 @@ bool valid_dialog_request(const HostDialogRequest& request) noexcept {
     if (request.request_id == 0 || !valid_dialog_string(request.owner_id)) {
         return false;
     }
-    return std::visit(DialogRequestValidator{}, request.payload);
+    return visit_held(DialogRequestValidator{}, request.payload, "host_services.dialog_request");
 }
 
 HostDialogOutcome dialog_outcome(const HostDialogResultPayload& payload) noexcept {
-    return std::visit(DialogOutcomeVisitor{}, payload);
+    return visit_held(DialogOutcomeVisitor{}, payload, "host_services.dialog_outcome");
 }
 
 bool valid_dialog_result(const HostDialogRequest& request,
@@ -284,7 +285,7 @@ bool valid_dialog_result(const HostDialogRequest& request,
     if (!result.status.accepted() || result.request_id != request.request_id) {
         return false;
     }
-    return std::visit(DialogResultValidator{&result}, request.payload);
+    return visit_held(DialogResultValidator{&result}, request.payload, "host_services.dialog_result");
 }
 
 } // namespace
@@ -595,7 +596,7 @@ bool openable_url(std::string_view url) noexcept {
     }
     constexpr std::array<std::string_view, 3> schemes{"https://", "http://", "mailto:"};
     for (const std::string_view scheme : schemes) {
-        const bool starts = url.size() > scheme.size() && url.substr(0U, scheme.size()) == scheme;
+        const bool starts = url.size() > scheme.size() && text_slice(url, 0U, scheme.size()) == scheme;
         if (starts) return true;
     }
     return false;

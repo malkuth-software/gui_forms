@@ -208,11 +208,13 @@ PngPixelResult PngPixelDecoder::decode(std::span<const std::byte> encoded,
 
 void PngPixelDecoder::release() noexcept {
     workspace_.reset();
-    rows_ = {};
-    samples_ = {};
-    scratch_ = {};
-    records_ = {};
-    color_work_ = {};
+    // Move-assigned from empty containers, which frees the storage and
+    // allocates nothing (`= {}` picks the initializer-list assignment).
+    rows_ = decltype(rows_){};
+    samples_ = decltype(samples_){};
+    scratch_ = decltype(scratch_){};
+    records_ = decltype(records_){};
+    color_work_ = decltype(color_work_){};
 }
 
 } // namespace gui_forms::image

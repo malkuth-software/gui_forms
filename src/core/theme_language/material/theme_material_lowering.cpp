@@ -4495,14 +4495,20 @@ std::optional<MaterialProperty> material_property(std::string_view name) noexcep
     return std::nullopt;
 }
 
+// Compares without folding into a string (the list is short and lower
+// case), so the test allocates nothing (STXC A5).
 bool css_blend_mode_not_admitted(std::string_view name) noexcept {
-    std::string folded(name);
-    for (char& character : folded) {
-        if (character >= 'A' && character <= 'Z') character = static_cast<char>(character - 'A' + 'a');
+    for (const std::string_view listed : blend_modes_not_admitted) {
+        if (listed.size() != name.size()) continue;
+        bool same = true;
+        for (std::size_t index = 0U; index < name.size() && same; ++index) {
+            char character = name[index];
+            if (character >= 'A' && character <= 'Z') character = static_cast<char>(character - 'A' + 'a');
+            same = character == listed[index];
+        }
+        if (same) return true;
     }
-    const bool listed = std::binary_search(blend_modes_not_admitted.begin(), blend_modes_not_admitted.end(),
-                                           std::string_view(folded));
-    return listed;
+    return false;
 }
 
 void material_property_fields(MaterialProperty property, std::vector<MaterialField>& fields) {

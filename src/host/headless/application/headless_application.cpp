@@ -1,6 +1,7 @@
 #include "headless_application.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/application/application_state.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -507,7 +508,13 @@ HeadlessApplication::~HeadlessApplication() {
 void HeadlessApplication::end_run() noexcept {
     for (std::size_t index = entries_.size(); index > 0U; --index) {
         WindowEntry& entry = *entries_[index - 1U];
-        if (!entry.closed) close(entry, HostCloseReason::application);
+        // Closing calls out (the closed event, the window's closed callback):
+        // from this noexcept teardown an exception is a defect, reported and
+        // stopped at the fail-fast gate (STXC A5, class (b)).
+        if (!entry.closed) {
+            gui_forms::detail::call_failing_fast("headless.end_run", &HeadlessApplication::close, *this, entry,
+                                                 HostCloseReason::application);
+        }
     }
     detail::detach_run_windowing(*run_);
     windowing_.shutdown();

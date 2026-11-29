@@ -6,6 +6,8 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../../core/failure/fail_fast.hpp"
+#include "../../../core/surface_root/focus_scope_teardown.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -1511,18 +1513,14 @@ void NavigationPane::release_overlay(FocusScopeCloseReason reason) noexcept {
     OverlayOpening& closing = *presentation_.closing_state();
     Window* const host = attached_window();
     if (host != nullptr && closing.lease.scope) {
-        try {
-            static_cast<void>((*host).end_focus_scope(closing.lease.scope, reason));
-        } catch (...) {
-        }
+        static_cast<void>(
+            detail::end_focus_scope_failing_fast("navigation_pane.release_overlay", *host, closing.lease.scope, reason));
     }
     closing.lease.scope = {};
     closing.lease.overlay_closed.disconnect();
     if (closing.flyout) {
-        try {
-            move_host_to_pane(*closing.flyout);
-        } catch (...) {
-        }
+        detail::call_failing_fast("navigation_pane.release_overlay", &NavigationPane::move_host_to_pane, *this,
+                                  *closing.flyout);
     }
     if (reason == FocusScopeCloseReason::explicit_close) closing.lease.overlay.disconnect();
     closing.window_pointer.disconnect();
@@ -1531,7 +1529,7 @@ void NavigationPane::release_overlay(FocusScopeCloseReason reason) noexcept {
     if (!is_alive()) return;
     invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
     // An overlay closed while it opened never reported opening.
-    if (was_open) overlay_open_changed_.emit(false);
+    if (was_open) detail::emit_failing_fast("navigation_pane.release_overlay", overlay_open_changed_, false);
 }
 
 // -- the configure menu ------------------------------------------------------------

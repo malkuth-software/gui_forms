@@ -10,6 +10,7 @@
 
 #include "layout_style_reader.hpp"
 
+#include "../../failure/proven_calls.hpp"
 #include "../../theme_language/syntax_tree/theme_syntax_tree.hpp"
 
 #include <algorithm>
@@ -412,7 +413,7 @@ struct ValueReader final {
 };
 
 std::string_view token_text(std::string_view text, const Token& token) noexcept {
-    const std::string_view written = text.substr(token.offset.value, token.length.value);
+    const std::string_view written = text_slice(text, token.offset.value, token.length.value);
     return written;
 }
 
@@ -429,7 +430,7 @@ std::string_view value_text(const ValueReader& reader, std::size_t index) noexce
 // A function token's name, without its `(`.
 std::string_view function_name(const ValueReader& reader, std::size_t index) noexcept {
     const std::string_view written = value_text(reader, index);
-    return written.substr(0U, written.size() - 1U);
+    return text_slice(written, 0U, written.size() - 1U);
 }
 
 // A dimension's unit: its text after the number.
@@ -437,7 +438,7 @@ std::string_view dimension_unit(const ValueReader& reader, std::size_t index) no
     const Token& token = value_token(reader, index);
     const ThemeNumber& number = reader.numbers[token.number];
     const std::string_view written = token_text(reader.text, token);
-    return written.substr(number.numeric_length.value);
+    return text_slice(written, number.numeric_length.value);
 }
 
 double token_number(const ValueReader& reader, std::size_t index) noexcept {

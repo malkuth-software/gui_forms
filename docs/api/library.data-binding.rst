@@ -2054,7 +2054,7 @@ Functions, constants and aliases
 
 .. cpp:function:: template <typename Entry, std::size_t BaseCount, std::size_t OverrideCount> constexpr std::array<Entry, BaseCount> override_property_entries(const std::array<Entry, BaseCount>& base, const std::array<Entry, OverrideCount>& overrides)
 
-   A derived type's refinement of base entries (study section 14, G3): the base's table with each entry of ``overrides`` replacing the base entry of the same name, in the base entry's slot. An override that names no base entry throws, which fails the constant evaluation of the table that uses it, so the mistake does not compile. Entry: PropertyEntry or ChildPropertyEntry.
+   A derived type's refinement of base entries (study section 14, G3): the base's table with each entry of ``overrides`` replacing the base entry of the same name, in the base entry's slot. An override that names no base entry calls detail::fail_property_override, which is not constexpr: in a constant evaluation the table does not compile, and in a table built at run time (a function-local static) the process fails fast, so building a table never throws (STXC A5). Entry: PropertyEntry or ChildPropertyEntry.
 
 .. cpp:function:: PropertyDescriptor property_table_descriptor(PropertyDescriptor descriptor, PropertyOperations operations)
 

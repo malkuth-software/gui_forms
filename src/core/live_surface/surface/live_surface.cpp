@@ -2,8 +2,11 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "../buffer/live_surface_buffer.hpp"
+#include "../../failure/fail_fast.hpp"
 
+#include <algorithm>
 #include <atomic>
+#include <exception>
 #include <stxlib/threads.hpp>
 #include <utility>
 #include <vector>
@@ -122,7 +125,15 @@ LiveSurfaceWriteLease LiveSurface::try_acquire_write(
             source = (*state_).buffers[(*state_).published_slot];
         }
     }
-    if (source) (*target).pixels = (*source).pixels;
+    if (source) {
+        // Every buffer of one configuration has the same size (reconfigure
+        // replaces them together), so the copy fits in place and allocates
+        // nothing (STXC A5, class (a)).
+        if ((*target).pixels.size() != (*source).pixels.size()) {
+            detail::fail_fast("live_surface.acquire_write", "buffers of one configuration differ in size");
+        }
+        std::copy((*source).pixels.begin(), (*source).pixels.end(), (*target).pixels.begin());
+    }
     return {state_, std::move(target), reserved, epoch};
 }
 
@@ -218,7 +229,14 @@ void LiveSurface::notify_presented(const std::uint64_t generation, const LiveDis
         record.timing = timing;
         ++record.presents;
         ++(*state_).wake_sequence;
-        wakes = (*state_).presented_wakes;
+        // The wakes run outside the lock, so they are copied; a failure to
+        // allocate the copy is reported and ends the process (STXC A5; the
+        // owner accepts a fail-fast stop on exhaustion, MEM52 deviation).
+        try {
+            wakes = (*state_).presented_wakes;
+        } catch (const std::exception& error) {
+            detail::fail_fast("live_surface.notify_presented", error.what());
+        }
     }
     (*state_).presented.notify_all();
     for (const std::shared_ptr<gui_forms::detail::LiveSurfaceWake>& wake : wakes) {

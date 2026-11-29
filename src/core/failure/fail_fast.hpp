@@ -6,6 +6,7 @@
 #include <stxlib/gate.hpp>
 
 #include <string_view>
+#include <type_traits>
 
 // The fail-fast boundary (owner, 2026-11-11; STXlib swap-in A2-3). Where
 // foreign code calls GUI.Forms (a window procedure, a COM or AT-SPI method,
@@ -111,6 +112,45 @@ Result call_failing_fast(const stxlib::Operation site, Result (Owner::*target)(P
     const FailingFastMember<Result, Owner, Parameters...> call{target, &owner};
     const stxlib::GateFrame frame{.operation = site};
     return stxlib::invoke_callback_classified(fail_fast_classifier, frame, call, arguments...);
+}
+
+// Calls a callable object the caller holds (a std::function a component
+// keeps, a named function object) behind the fail-fast gate and returns its
+// result; an exception ends the process. For a noexcept path that calls out
+// (STXC-CPP-2; STXC A5, class (b)): the callee's exception is a defect,
+// reported and stopped, never swallowed. The caller checks that a
+// std::function is set; an empty one reaching the gate is reported as
+// std::bad_function_call.
+template <typename Target, typename... Arguments>
+std::invoke_result_t<Target&, Arguments&...> call_object_failing_fast(const stxlib::Operation site, Target& target,
+                                                                      Arguments&... arguments) noexcept {
+    ensure_fail_fast_reporter();
+    const stxlib::GateFrame frame{.operation = site};
+    return stxlib::invoke_callback_classified(fail_fast_classifier, frame, target, arguments...);
+}
+
+// The fail-fast gate's target for an event's emission.
+template <typename EventType>
+struct FailingFastEmission final {
+    EventType* event;
+
+    template <typename... Given>
+    void operator()(Given&... given) const {
+        (*event).emit(given...);
+    }
+};
+
+// Emits `event` (a gui_forms::Event) behind the fail-fast gate: teardown, a
+// revocation or a close that notifies listeners from a noexcept path reports
+// a listener's exception and ends the process (owner: "I accept fail fast
+// stop"; STXC A5, class (b)). The arguments reach the listeners as the
+// event's own emit passes them.
+template <typename EventType, typename... Arguments>
+void emit_failing_fast(const stxlib::Operation site, EventType& event, Arguments... arguments) noexcept {
+    ensure_fail_fast_reporter();
+    const FailingFastEmission<EventType> emission{&event};
+    const stxlib::GateFrame frame{.operation = site};
+    stxlib::invoke_callback_classified(fail_fast_classifier, frame, emission, arguments...);
 }
 
 } // namespace gui_forms::detail

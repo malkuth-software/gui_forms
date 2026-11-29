@@ -2,6 +2,7 @@
 
 #include "../../../platform/library_files.hpp"
 
+#include <stdexcept>
 #include <algorithm>
 #include <atomic>
 #include <exception>
@@ -284,6 +285,9 @@ bool BlendStudyPlanes::begin_frame(const std::uint32_t width, const std::uint32_
         if (depth_.size() < live) depth_.resize(live, 0U);
         if (classes_.size() < live) classes_.resize(live, 0U);
     } catch (const std::bad_alloc&) {
+        release();
+        return false;
+    } catch (const std::length_error&) {
         release();
         return false;
     }

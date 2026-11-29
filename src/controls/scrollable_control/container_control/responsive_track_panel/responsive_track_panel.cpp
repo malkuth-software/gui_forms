@@ -311,13 +311,14 @@ void shrink_to_available(std::span<ResponsiveTrackResult> tracks,
 }
 
 // Restricted parameters: no element is reached through both (distribute_remaining
-// checks it).
+// checks it). The open lists allocate, so it may throw (STXC A5, class (c));
+// resolve_responsive_tracks already reports failures as exceptions.
 void distribute_remaining_parts(
     const ResponsiveTrackSpec* GUI_FORMS_RESTRICT spec_data,
     ResponsiveTrackResult* GUI_FORMS_RESTRICT track_data,
     std::size_t count,
     const std::vector<bool>& active,
-    double extra) noexcept {
+    double extra) {
     const std::span<const ResponsiveTrackSpec> specs(spec_data, count);
     const std::span<ResponsiveTrackResult> tracks(track_data, count);
     std::vector<std::size_t> open;
@@ -357,7 +358,7 @@ void distribute_remaining(
     std::span<const ResponsiveTrackSpec> specs,
     std::span<ResponsiveTrackResult> tracks,
     const std::vector<bool>& active,
-    double extra) noexcept {
+    double extra) {
     detail::require_disjoint(specs, tracks);
     distribute_remaining_parts(specs.data(), tracks.data(), specs.size(), active, extra);
 }

@@ -1,4 +1,5 @@
 #include "presentation_shim.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -86,7 +87,7 @@ bool present_list_names(std::string_view list, std::string_view word) noexcept {
     while (start <= list.size()) {
         const std::size_t comma = list.find(',', start);
         const std::size_t end = comma == std::string_view::npos ? list.size() : comma;
-        if (list.substr(start, end - start) == word) return true;
+        if (text_slice(list, start, end - start) == word) return true;
         start = end + 1U;
     }
     return false;

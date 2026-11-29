@@ -1,6 +1,7 @@
 #include "gui_forms/host.hpp"
 
 #include "gui_forms/window.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -117,7 +118,7 @@ const char* host_lifecycle_phase_name(HostLifecyclePhase phase) noexcept {
 }
 
 const char* host_event_name(const HostEventPayload& payload) noexcept {
-    return std::visit(HostEventNameVisitor{}, payload);
+    return visit_held(HostEventNameVisitor{}, payload, "host_types.event_name");
 }
 
 const char* host_service_error_name(HostServiceError error) noexcept {
@@ -211,7 +212,7 @@ const char* drag_effect_name(DragEffect effect) noexcept {
 }
 
 const char* host_dialog_kind_name(const HostDialogRequestPayload& payload) noexcept {
-    return std::visit(HostDialogKindVisitor{}, payload);
+    return visit_held(HostDialogKindVisitor{}, payload, "host_types.dialog_kind");
 }
 
 const char* host_dialog_outcome_name(HostDialogOutcome outcome) noexcept {

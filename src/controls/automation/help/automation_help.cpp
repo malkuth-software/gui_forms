@@ -1,5 +1,6 @@
 #include "automation_help.hpp"
 
+#include "../../../core/failure/proven_calls.hpp"
 #include "../../../core/json/json_reader/json_reader.hpp"
 
 #include <algorithm>
@@ -64,7 +65,7 @@ std::string_view trimmed(std::string_view text) noexcept {
     while (first < text.size() && (text[first] == ' ' || text[first] == '\t' || text[first] == '\r')) ++first;
     std::size_t last = text.size();
     while (last > first && (text[last - 1U] == ' ' || text[last - 1U] == '\t' || text[last - 1U] == '\r')) --last;
-    return text.substr(first, last - first);
+    return text_slice(text, first, last - first);
 }
 
 std::string lowered(std::string_view text) {

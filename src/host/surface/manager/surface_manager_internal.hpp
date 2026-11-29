@@ -371,9 +371,14 @@ struct PressedPart final {
 class Runtime final {
 public:
     Runtime(SurfaceHost& host, std::shared_ptr<gui_forms::detail::BundledFontSet> fonts);
+    // Closes the windows behind the fail-fast gate (close_windows).
     ~Runtime();
     Runtime(const Runtime&) = delete;
     Runtime& operator=(const Runtime&) = delete;
+
+    // Closes every window, newest first, from a copy of the list (a closed
+    // callback may open a replacement window). The destructor's body.
+    void close_windows();
 
     std::shared_ptr<NativeWindow> add(SurfaceApplicationWindow entry, HostWindowId window_id, Rect content,
                                       bool initial);

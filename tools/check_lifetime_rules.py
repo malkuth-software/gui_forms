@@ -10,8 +10,11 @@ fails clearly when the harness is not beside this checkout
 Run, it then applies GUI.Forms' own member-accessor rule
 (tools/check_member_views.py) and the C ABI's termination rule
 (tools/check_exit_statics.py) and the tests' stable-ID literal rule
-(tools/check_stable_id_literals.py, tests/ only) to the same paths, and fails
-when the harness's rules or any of those report a finding. Imported, the name resolves
+(tools/check_stable_id_literals.py, tests/ only) to the same paths, and,
+run from this checkout's root, the exception gates E4 and G-EXC-2
+(tools/check_exception_edges.py catch-all and handlers, with their
+shrink-only baselines), and fails when the harness's rules or any of those
+report a finding. Imported, the name resolves
 to the harness's module (forward_import), which is how the run below reads
 the harness's file selection and masking.
 """
@@ -67,7 +70,18 @@ if __name__ == '__main__':
         print(f'{id_finding.path}:{id_finding.line}: {id_finding.rule}: {id_finding.detail}')
     print(f'{len(selected)} files; {len(findings)} member-view findings; {len(exit_findings)} exit-static findings; '
           f'{len(id_findings)} stable-id findings.')
-    if harness_status != 0 or findings or exit_findings or id_findings:
+    # The exception gates (STXC-EXC: E4 catch (...) outside a declared edge,
+    # G-EXC-2 edge handlers ending in a failure), read against this
+    # checkout's tools/exception_edges.toml and baselines; another
+    # repository running this shim on its own paths skips them.
+    exception_status: int = 0
+    checkout: Path = Path(__file__).resolve().parent.parent
+    if Path.cwd().resolve() == checkout and (checkout / 'tools' / 'exception_edges.toml').exists():
+        import check_exception_edges
+        targets: list[str] = [argument for argument in sys.argv[1:] if not argument.startswith('-')]
+        for check in ('catch-all', 'handlers'):
+            exception_status |= check_exception_edges.main([check, *targets])
+    if harness_status != 0 or findings or exit_findings or id_findings or exception_status != 0:
         raise SystemExit(1)
     raise SystemExit(0)
 else:

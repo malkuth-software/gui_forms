@@ -1,6 +1,7 @@
 #include "theme_header.hpp"
 
 #include "theme_manifest.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <string_view>
 
@@ -19,7 +20,7 @@ HeaderDescriptor descriptor_named(std::string_view name) noexcept {
 }
 
 std::string_view text_of(const ThemeSource& source, const Token& token) noexcept {
-    const std::string_view text = source.text.substr(token.offset.value, token.length.value);
+    const std::string_view text = text_slice(source.text, token.offset.value, token.length.value);
     return text;
 }
 

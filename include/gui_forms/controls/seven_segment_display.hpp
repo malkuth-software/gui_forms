@@ -98,9 +98,11 @@ private:
         double left{};
         double top{};
     };
-    [[nodiscard]] CellMetrics cell_metrics(Size size) const noexcept;
+    // Both read the shown cells, which allocates (cells()), so they may
+    // throw (STXC A5, class (c)).
+    [[nodiscard]] CellMetrics cell_metrics(Size size) const;
     // The cells' natural width at a cell height of `height`.
-    [[nodiscard]] double natural_width(double height) const noexcept;
+    [[nodiscard]] double natural_width(double height) const;
     // The reading split into cells, before digit_count pads or trims it.
     [[nodiscard]] std::vector<SevenSegmentCell> reading_cells() const;
 

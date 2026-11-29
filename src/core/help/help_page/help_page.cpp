@@ -1,4 +1,5 @@
 #include "gui_forms/help/help_page/help_page.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -24,7 +25,7 @@ struct HelpAttributeLine final {
     std::size_t end = line.size();
     while (begin < end && (line[begin] == ' ' || line[begin] == '\t')) ++begin;
     while (end > begin && (line[end - 1U] == ' ' || line[end - 1U] == '\t' || line[end - 1U] == '\r')) --end;
-    return line.substr(begin, end - begin);
+    return text_slice(line, begin, end - begin);
 }
 
 // Whether `line` is one of the help dialect's attribute lines, filling
@@ -72,7 +73,7 @@ struct SourceLine final {
 // Whether `line` opens or closes a fenced code block.
 [[nodiscard]] bool fence_line(std::string_view line) noexcept {
     const std::string_view trimmed = trim_line(line);
-    return trimmed.substr(0U, 3U) == "```" || trimmed.substr(0U, 3U) == "~~~";
+    return text_slice(trimmed, 0U, 3U) == "```" || text_slice(trimmed, 0U, 3U) == "~~~";
 }
 
 // Whether `line` is indented as code (four or more leading spaces).

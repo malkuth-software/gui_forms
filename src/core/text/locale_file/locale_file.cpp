@@ -6,6 +6,7 @@
 #include "gui_forms/xml/xml_reader/xml_reader.hpp"
 #include "gui_forms/xml/xml_writer/xml_writer.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -33,7 +34,7 @@ constexpr std::array<LocaleField, 9U> attribute_fields{
     std::size_t end = text.size();
     while (begin < end && (text[begin] == ' ' || text[begin] == '\t')) ++begin;
     while (end > begin && (text[end - 1U] == ' ' || text[end - 1U] == '\t')) --end;
-    return text.substr(begin, end - begin);
+    return text_slice(text, begin, end - begin);
 }
 
 // Whether `segment` is one stable-ID segment (no '.').
@@ -88,12 +89,12 @@ constexpr std::array<LocaleField, 9U> attribute_fields{
     while (begin <= field.size()) {
         std::size_t end = field.find(';', begin);
         if (end == std::string_view::npos) end = field.size();
-        const std::string_view item = trim_spaces(field.substr(begin, end - begin));
+        const std::string_view item = trim_spaces(text_slice(field, begin, end - begin));
         if (item.empty()) return false;
         const std::size_t comma = item.find(',');
         if (comma != std::string_view::npos) {
             if (item.find(',', comma + 1U) != std::string_view::npos) return false;
-            if (trim_spaces(item.substr(0U, comma)).empty() || trim_spaces(item.substr(comma + 1U)).empty()) {
+            if (trim_spaces(text_slice(item, 0U, comma)).empty() || trim_spaces(text_slice(item, comma + 1U)).empty()) {
                 return false;
             }
         }
@@ -566,7 +567,7 @@ bool valid_language_tag(std::string_view tag) noexcept {
     while (begin <= tag.size()) {
         std::size_t end = tag.find('-', begin);
         if (end == std::string_view::npos) end = tag.size();
-        const std::string_view subtag = tag.substr(begin, end - begin);
+        const std::string_view subtag = text_slice(tag, begin, end - begin);
         const std::size_t minimum = first ? 2U : 1U;
         if (subtag.size() < minimum || subtag.size() > 8U) return false;
         for (const char character : subtag) {

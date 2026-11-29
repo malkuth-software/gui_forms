@@ -1,6 +1,7 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/detail/algorithm/binary_search.hpp"
 
+#include "../../failure/proven_calls.hpp"
 #include "../unicode/unicode_grapheme.hpp"
 #include "../unicode/unicode_grapheme_data.hpp"
 
@@ -139,8 +140,15 @@ void apply_offset_splice(std::vector<std::uint32_t> &offsets,
   // Each branch takes its own iterator to the gap, used by its one mutation.
   const std::ptrdiff_t gap = static_cast<std::ptrdiff_t>(splice.last);
   if (wanted > replaced) {
-    const std::vector<std::uint32_t>::iterator at = offsets.begin() + gap;
-    offsets.insert(at, wanted - replaced, 0U);
+    // Appended within the capacity the caller reserved, then rotated into
+    // the gap (STXC A5, class (a)).
+    const std::size_t before = offsets.size();
+    for (std::size_t added = 0; added < wanted - replaced; ++added) {
+      push_within_capacity(offsets, std::uint32_t{0U}, "text_store.offset_splice");
+    }
+    std::rotate(offsets.begin() + gap,
+                offsets.begin() + static_cast<std::ptrdiff_t>(before),
+                offsets.end());
   } else if (wanted < replaced) {
     const std::vector<std::uint32_t>::iterator end = offsets.begin() + gap;
     const std::vector<std::uint32_t>::iterator begin =
@@ -239,7 +247,7 @@ Utf8ScalarDecode decode_utf8_scalar(std::string_view text, Utf8Offset offset) no
   else if (first >= 0xe0U && first < 0xf0U) length = 3U;
   else if (first >= 0xf0U && first < 0xf5U) length = 4U;
   const std::size_t available = text.size() - start;
-  const std::string_view sequence = text.substr(start, std::min(length, available));
+  const std::string_view sequence = text_slice(text, start, std::min(length, available));
   const Utf8ValidationResult checked = validate_utf8(sequence);
   Utf8ScalarDecode result{};
   if (sequence.size() != length || !checked.valid() || checked.scalar_count != 1U) {

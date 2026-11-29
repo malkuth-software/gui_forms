@@ -2327,6 +2327,14 @@ PropertyDescriptor checked_property_descriptor(PropertyDescriptor descriptor, Pr
 
 } // namespace
 
+namespace detail {
+
+void fail_property_override() noexcept {
+    fail_fast("property_table.override", "a property entry override names no base entry");
+}
+
+} // namespace detail
+
 PropertyDescriptor property_table_descriptor(PropertyDescriptor descriptor, PropertyOperations operations) {
     PropertyDescriptor checked = checked_property_descriptor(std::move(descriptor), operations);
     return checked;
@@ -4946,8 +4954,8 @@ void Control::report_opaque_cover(const Painter& painter, const Rect local) cons
 void Control::warn_clear_face() const noexcept {
     if (clear_face_warned_) return;
     clear_face_warned_ = true;
-    // The warning is advice: one that cannot be built (no memory) is not
-    // written, and painting goes on.
+    // The warning is advice: one that cannot be built (no memory, or a text
+    // past std::string's limits) is not written, and painting goes on.
     try {
         theme_language::ThemeDiagnostic warning{};
         warning.code = theme_language::DiagnosticCode::clear_control_paints_face;
@@ -4957,7 +4965,7 @@ void Control::warn_clear_face() const noexcept {
         theme_language::ThemeDiagnosticList list{};
         list.add(std::move(warning));
         theme_language::write_theme_diagnostics(list, stderr);
-    } catch (const std::bad_alloc&) {
+    } catch (const std::exception&) {
         return;
     }
 }
