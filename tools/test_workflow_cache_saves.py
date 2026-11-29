@@ -220,5 +220,47 @@ class WorkflowCacheSaveTests(unittest.TestCase):
             "${{ !cancelled() && !contains(needs.*.result, 'failure') && github.event_name == 'push' }}"))
 
 
+def step_with_id(workflow: str, step_id: str) -> str | None:
+    """The step whose `id:` is step_id, or None."""
+    job: str
+    for job in jobs(workflow):
+        step: str
+        for step in steps(job):
+            if re.search(r"^\s*id:\s*" + re.escape(step_id) + r"\s*$", step, re.MULTILINE):
+                return step
+    return None
+
+
+class PublishedCacheTests(unittest.TestCase):
+    """A build whose compiler cache is published compiles the stx package, so the cache holds its objects.
+
+    bootstrap.py and the devkit's cache proof build the package through ccache
+    at configure time; a published cache without its objects missed about
+    420 of 1300 compiles (devkit lockstep run 46226858130, 68% on every
+    platform against the 98% bar).
+    """
+
+    def test_push_and_merge_group_builds_restore_no_stx_package(self) -> None:
+        workflow: str = (WORKFLOWS / "native-platform.yml").read_text(encoding="utf-8")
+        restore: str | None = step_with_id(workflow, "stx-package")
+        self.assertIsNotNone(restore, "native-platform.yml has no stx-package restore step")
+        condition: re.Match[str] | None = STEP_IF.search(restore)
+        self.assertIsNotNone(condition)
+        self.assertIn("github.event_name != 'push'", condition.group(1))
+        self.assertIn("github.event_name != 'merge_group'", condition.group(1))
+
+    def test_the_stx_package_save_needs_a_restore_key(self) -> None:
+        # Without a restore there is no key to save under.
+        workflow: str = (WORKFLOWS / "native-platform.yml").read_text(encoding="utf-8")
+        saves: list[str] = [step for job in jobs(workflow) for step in steps(job)
+                            if CACHE_SAVE.search(step) is not None and ".ci/stx-package" in step]
+        self.assertTrue(saves)
+        save: str
+        for save in saves:
+            condition: re.Match[str] | None = STEP_IF.search(save)
+            self.assertIsNotNone(condition)
+            self.assertIn("steps.stx-package.outputs.cache-primary-key != ''", condition.group(1))
+
+
 if __name__ == "__main__":
     unittest.main()
