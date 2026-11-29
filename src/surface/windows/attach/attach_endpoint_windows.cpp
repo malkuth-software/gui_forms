@@ -13,11 +13,26 @@
 // - The sockets are made without WSA_FLAG_OVERLAPPED, so their handles take
 //   STXlib's synchronous ReadFile and WriteFile, as a pipe's do (AF_UNIX's
 //   provider is a kernel one, whose socket handles are file handles).
+//   Such a handle's I/O is serialised: a read blocked on the socket holds
+//   every other call that goes to the driver through that handle (a write
+//   on its duplicate, a shutdown, setsockopt) until it ends.
+// - abort_attach_connection therefore cancels first (CancelIoEx, which
+//   ends another thread's blocked read or write on the handle with
+//   ERROR_OPERATION_ABORTED) and shuts the socket down on a helper thread,
+//   cancelling again while that shutdown waits, since a read issued after
+//   the first cancel takes the socket again. Once the shutdown is done,
+//   every later read or write ends at once, so a stalled peer cannot hold
+//   a stopping program, and the owner's close finds nothing pending. A
+//   shutdown still not done after abort_limit_milliseconds (I/O a cancel
+//   cannot end) fails fast with the aborting thread's stack: escalated,
+//   never detached.
 // - Each accepted peer is checked before anything is read: its process
 //   (SIO_AF_UNIX_GETPEERPID) must have the server's token user
 //   (attach_peer_allowed over the two SIDs' equality); another user's
 //   connection, or one whose user cannot be read, is closed unread.
-// - interrupt() sets the flag and connects once, which ends the wait.
+// - interrupt() sets the flag, connects once, which ends the wait, and
+//   cancels any I/O pending on the listener, in case the wait is one the
+//   host issued on it; the accept loop reads the flag before any failure.
 // - The command folder (CommandDoor, attach_endpoint.hpp): the pipes
 //   \\.\pipe\<id>\in and \out, one instance each, made with
 //   FILE_FLAG_FIRST_PIPE_INSTANCE (no one else's pipe of that name) and a
@@ -26,6 +41,10 @@
 //   pipe has its own thread: `in`'s reads each writer to its end and
 //   reconnects; `out`'s waits for a reader and a reply, writes the waiting
 //   replies, flushes and disconnects, so a `type` of it ends after them.
+//   The flush waits until the reader took every byte, with no stop of its
+//   own, so the door's destructor cancels the out pipe's I/O until the
+//   writer says it ended, and fails fast if that takes longer than
+//   door_stop_limit_milliseconds.
 
 #if !defined(WIN32_LEAN_AND_MEAN)
 #define WIN32_LEAN_AND_MEAN
@@ -47,8 +66,11 @@
 
 #include <stxlib/clocks.hpp>
 #include <stxlib/entropy.hpp>
+#include <stxlib/error.hpp>
+#include <stxlib/fail_fast.hpp>
 #include <stxlib/files.hpp>
 #include <stxlib/path.hpp>
+#include <stxlib/stack_trace.hpp>
 #include <stxlib/text_view.hpp>
 #include <stxlib/threads.hpp>
 #include <stxlib/types.hpp>
@@ -60,6 +82,7 @@
 #include <climits>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <deque>
 #include <memory>
@@ -81,6 +104,13 @@ constexpr std::string_view socket_suffix = ".sock";
 constexpr std::string_view info_suffix = ".info";
 constexpr int listen_backlog = 8;
 constexpr int peek_slice_milliseconds = 10;
+// How often an abort cancels again while its shutdown waits for the socket:
+// a cadence for cancelling a read issued after the last cancel, not a limit
+// on the abort, which ends only once the shutdown is done.
+constexpr DWORD abort_recancel_milliseconds = 10U;
+// How long an abort's shutdown may take before the abort fails fast; the
+// reasons below name it.
+constexpr std::int64_t abort_limit_milliseconds = 2000;
 
 std::string host_message(DWORD code) {
     const std::string message = std::system_category().message(static_cast<int>(code));
@@ -447,15 +477,17 @@ AttachWait AttachEndpoint::accept(AttachStreams& streams, std::string& refused, 
         watched.fd = state.listener;
         watched.events = POLLRDNORM;
         const int ready = WSAPoll(&watched, 1U, wait);
+        // An interrupt's cancel can fail the wait: the flag decides first.
+        if (state.interrupted.load()) return AttachWait::interrupted;
         if (ready == SOCKET_ERROR) {
             refused = "the attach endpoint stopped: " + host_message(static_cast<DWORD>(WSAGetLastError()));
             return AttachWait::failed;
         }
-        if (state.interrupted.load()) return AttachWait::interrupted;
         if (ready == 0) continue;
         const SOCKET connection = ::accept(state.listener, nullptr, nullptr);
         if (connection == INVALID_SOCKET) {
             const int code = WSAGetLastError();
+            if (state.interrupted.load()) return AttachWait::interrupted;
             if (code == WSAEWOULDBLOCK || code == WSAECONNRESET || code == WSAEINTR) continue;
             refused = "the attach endpoint stopped: " + host_message(static_cast<DWORD>(code));
             return AttachWait::failed;
@@ -496,6 +528,12 @@ void AttachEndpoint::interrupt() noexcept {
     if (poke == INVALID_SOCKET) return;
     static_cast<void>(connect(poke, reinterpret_cast<const SOCKADDR*>(&address), sizeof(address)));
     close_socket(poke);
+    // A wait the host issued on the listener's own handle ends here even if
+    // the connection was refused (a full backlog); the flag is already set,
+    // so accept answers interrupted.
+    if (state.listener != INVALID_SOCKET) {
+        static_cast<void>(CancelIoEx(reinterpret_cast<HANDLE>(state.listener), nullptr));
+    }
 }
 
 const std::string& AttachEndpoint::address() const noexcept {
@@ -551,11 +589,83 @@ std::vector<AttachListing> list_attach_endpoints() {
     return listings;
 }
 
+namespace {
+
+// An abort's shutdown, run on a helper thread so the aborting thread can
+// cancel again while the shutdown waits behind a read for the socket.
+// Borrowed from abort_attach_connection's frame, which joins the helper
+// before it returns (or fails fast); the helper touches it last in
+// SetEvent(done).
+struct AbortShutdown final {
+    SOCKET socket_handle{INVALID_SOCKET};
+    // Manual-reset: set once the shutdown returned.
+    HANDLE done{};
+};
+
+void abort_shutdown_main(const stxlib::StopSignal&, void* argument) noexcept {
+    AbortShutdown& aborting = *static_cast<AbortShutdown*>(argument);
+    static_cast<void>(shutdown(aborting.socket_handle, SD_BOTH));
+    static_cast<void>(SetEvent(aborting.done));
+}
+
+// Ends the process: an abort that cannot finish would hang its caller (a
+// stopping program) instead. This thread's stack goes to standard error
+// first, then the record goes to the fail-fast report: GUI.Forms' when the
+// process installed it, STXlib's own line otherwise (gui-forms-attach
+// links no other part of GUI.Forms).
+[[noreturn]] void fail_attach_abort(stxlib::TextView reason) noexcept {
+    stxlib::uptr addresses[stxlib::maximum_stack_trace_addresses] = {};
+    const stxlib::usize captured = stxlib::capture_stack_trace(
+        stxlib::MutableView<stxlib::uptr>(addresses, stxlib::maximum_stack_trace_addresses));
+    static_cast<void>(std::fputs("GUI.Forms: attach abort failed; the aborting thread's stack:\n", stderr));
+    stxlib::write_stack_trace(stxlib::View<stxlib::uptr>(addresses, captured));
+    const stxlib::ErrorDetail detail{.message = reason};
+    const stxlib::ErrorRecord record =
+        stxlib::ErrorRecord::make(stxlib::ErrorKind::internal_failure, "gf.automation.attach_abort", detail);
+    stxlib::fail_fast(record);
+}
+
+} // namespace
+
+// The socket is synchronous, so a shutdown issued while another thread's
+// read is blocked on it would wait behind that read for ever, and never
+// reach a cancel issued after it. The order is therefore: cancel the
+// blocked read or write, then shut down on a helper thread while this
+// thread cancels whatever takes the socket before the shutdown does, for
+// at most abort_limit_milliseconds.
 void abort_attach_connection(std::int64_t handle) noexcept {
     if (handle == 0 || handle == -1) return;
     const SOCKET socket_handle = static_cast<SOCKET>(static_cast<std::uintptr_t>(handle));
-    static_cast<void>(shutdown(socket_handle, SD_BOTH));
-    static_cast<void>(CancelIoEx(reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(handle)), nullptr));
+    const HANDLE file = reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(handle));
+    static_cast<void>(CancelIoEx(file, nullptr));
+    const OwnedHandle done(CreateEventW(nullptr, TRUE, FALSE, nullptr));
+    if (!done.valid()) {
+        // No helper without its event: the shutdown runs here, after the
+        // cancel, which ends a read blocked when the abort began.
+        static_cast<void>(shutdown(socket_handle, SD_BOTH));
+        return;
+    }
+    AbortShutdown aborting{};
+    aborting.socket_handle = socket_handle;
+    aborting.done = done.get();
+    stxlib::OperationResult<stxlib::Thread> started = stxlib::Thread::start(&abort_shutdown_main, &aborting);
+    if (started.failed()) {
+        static_cast<void>(shutdown(socket_handle, SD_BOTH));
+        return;
+    }
+    stxlib::Thread helper = std::move(*started.value());
+    const stxlib::IntervalTime deadline =
+        stxlib::IntervalTime::now().after(stxlib::Duration::milliseconds(abort_limit_milliseconds));
+    for (;;) {
+        const DWORD waited = WaitForSingleObject(done.get(), abort_recancel_milliseconds);
+        if (waited == WAIT_OBJECT_0) break;
+        if (waited != WAIT_TIMEOUT) fail_attach_abort("attach abort: the wait for its shutdown failed");
+        if (deadline <= stxlib::IntervalTime::now()) {
+            fail_attach_abort("attach abort: shutdown did not complete within 2000 ms");
+        }
+        static_cast<void>(CancelIoEx(file, nullptr));
+    }
+    static_cast<void>(helper.join());
 }
 
 bool peek_attach_line(const AttachStreams& streams, std::string& line, std::int64_t timeout_milliseconds) {
@@ -627,6 +737,11 @@ constexpr std::wstring_view pipe_prefix = L"\\\\.\\pipe\\";
 constexpr std::string_view door_files[] = {"help", "info", "help.new", "info.new"};
 constexpr DWORD door_pipe_bytes = 64U * 1024U;
 constexpr DWORD door_write_wait_milliseconds = 5000U;
+// How long the door's destructor cancels the out pipe's I/O, waiting for its
+// writer to end, before it fails fast; the reason names it.
+constexpr std::int64_t door_stop_limit_milliseconds = 2000;
+// How often it cancels again (a flush begun after the last cancel).
+constexpr DWORD door_recancel_milliseconds = 10U;
 
 std::string fresh_door_id() {
     stxlib::Byte bytes[4] = {};
@@ -656,6 +771,21 @@ bool plain_directory(const std::string& path) {
     return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0U &&
            (attributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0U;
 }
+
+// Sets an event when it leaves scope: the door's writer says it ended,
+// however it returns.
+class SignalOnExit final {
+public:
+    explicit SignalOnExit(HANDLE event) noexcept : event_(event) {}
+    ~SignalOnExit() {
+        if (event_ != nullptr) static_cast<void>(SetEvent(event_));
+    }
+    SignalOnExit(const SignalOnExit&) = delete;
+    SignalOnExit& operator=(const SignalOnExit&) = delete;
+
+private:
+    HANDLE event_{};
+};
 
 struct WaitingReply final {
     std::string text{};
@@ -709,6 +839,8 @@ struct CommandDoor::State final {
     // Auto-reset: a line arrived; a reply was queued.
     HANDLE line_ready{};
     HANDLE reply_ready{};
+    // Manual-reset: set by the writer thread as it returns.
+    HANDLE writer_ended{};
     stxlib::Mutex mutex{};
     // Under mutex: what `in` gave, not yet taken as lines.
     std::string buffer{};
@@ -759,6 +891,7 @@ void door_reader_main(const stxlib::StopSignal&, void* argument) noexcept {
 
 void door_writer_main(const stxlib::StopSignal&, void* argument) noexcept {
     CommandDoor::State& state = *static_cast<CommandDoor::State*>(argument);
+    const SignalOnExit ended(state.writer_ended);
     const OwnedHandle event(CreateEventW(nullptr, TRUE, FALSE, nullptr));
     if (!event.valid()) return;
     for (;;) {
@@ -794,6 +927,10 @@ void door_writer_main(const stxlib::StopSignal&, void* argument) noexcept {
             }
             if (!done) break;
         }
+        // The flush waits until the reader took every byte and has no stop
+        // of its own: a stop seen now skips it, and one after this is the
+        // destructor's cancel (CommandDoor::~CommandDoor).
+        if (WaitForSingleObject(state.stop, 0U) == WAIT_OBJECT_0) return;
         static_cast<void>(FlushFileBuffers(state.out_pipe));
         static_cast<void>(DisconnectNamedPipe(state.out_pipe));
     }
@@ -816,6 +953,35 @@ HANDLE make_door_pipe(const std::wstring& name, DWORD direction, const std::vect
                                          1U, door_pipe_bytes, door_pipe_bytes, 0U, &attributes);
     static_cast<void>(LocalFree(descriptor));
     return pipe;
+}
+
+// The door could not stop: its writer is held by I/O a cancel does not
+// end. Fails fast with this thread's stack, as an abort that cannot finish
+// does (fail_attach_abort).
+[[noreturn]] void fail_door_stop() noexcept {
+    stxlib::uptr addresses[stxlib::maximum_stack_trace_addresses] = {};
+    const stxlib::usize captured = stxlib::capture_stack_trace(
+        stxlib::MutableView<stxlib::uptr>(addresses, stxlib::maximum_stack_trace_addresses));
+    static_cast<void>(std::fputs("GUI.Forms: command door stop failed; the stopping thread's stack:\n", stderr));
+    stxlib::write_stack_trace(stxlib::View<stxlib::uptr>(addresses, captured));
+    const stxlib::ErrorDetail detail{.message = "command door: the out pipe's writer did not end within 2000 ms"};
+    const stxlib::ErrorRecord record =
+        stxlib::ErrorRecord::make(stxlib::ErrorKind::internal_failure, "gf.automation.door_stop", detail);
+    stxlib::fail_fast(record);
+}
+
+// Waits for the door's writer to end, cancelling the out pipe's I/O (a
+// flush that waits for a reader who never reads) until it does, for at most
+// door_stop_limit_milliseconds; the stop event is already set.
+void end_door_writer(CommandDoor::State& state) noexcept {
+    const stxlib::IntervalTime deadline =
+        stxlib::IntervalTime::now().after(stxlib::Duration::milliseconds(door_stop_limit_milliseconds));
+    for (;;) {
+        static_cast<void>(CancelIoEx(state.out_pipe, nullptr));
+        const DWORD waited = WaitForSingleObject(state.writer_ended, door_recancel_milliseconds);
+        if (waited == WAIT_OBJECT_0) return;
+        if (waited != WAIT_TIMEOUT || deadline <= stxlib::IntervalTime::now()) fail_door_stop();
+    }
 }
 
 void close_door_handle(HANDLE& handle) noexcept {
@@ -874,8 +1040,10 @@ std::unique_ptr<CommandDoor> CommandDoor::open(std::string& error) {
     made.interrupted = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     made.line_ready = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     made.reply_ready = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    made.writer_ended = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (made.in_pipe == INVALID_HANDLE_VALUE || made.out_pipe == INVALID_HANDLE_VALUE || made.stop == nullptr ||
-        made.interrupted == nullptr || made.line_ready == nullptr || made.reply_ready == nullptr) {
+        made.interrupted == nullptr || made.line_ready == nullptr || made.reply_ready == nullptr ||
+        made.writer_ended == nullptr) {
         error = "the command folder's pipes could not be made: " + host_message(GetLastError());
         return nullptr;
     }
@@ -903,13 +1071,17 @@ CommandDoor::~CommandDoor() {
     if (state.stop != nullptr) static_cast<void>(SetEvent(state.stop));
     if (state.interrupted != nullptr) static_cast<void>(SetEvent(state.interrupted));
     if (state.reader_joinable) static_cast<void>(state.reader.join());
-    if (state.writer_joinable) static_cast<void>(state.writer.join());
+    if (state.writer_joinable) {
+        end_door_writer(state);
+        static_cast<void>(state.writer.join());
+    }
     close_door_handle(state.in_pipe);
     close_door_handle(state.out_pipe);
     close_door_handle(state.stop);
     close_door_handle(state.interrupted);
     close_door_handle(state.line_ready);
     close_door_handle(state.reply_ready);
+    close_door_handle(state.writer_ended);
     if (state.folder.empty()) return;
     for (const std::string_view file : door_files) {
         static_cast<void>(DeleteFileW(wide(state.folder + "\\" + std::string(file)).c_str()));
