@@ -606,13 +606,13 @@ gf_status add_rule(gf_object window, const gf_rule* record, gf_rule_token* token
     const std::size_t condition_count = static_cast<std::size_t>((*record).condition_count);
     const std::size_t action_count = static_cast<std::size_t>((*record).action_count);
     // Both arrays are stepped by their first element's struct_size (N27).
-    std::uint32_t condition_stride = 0U;
+    ArrayStride condition_stride{};
     const gf_status conditions_checked =
         check_array((*record).conditions, condition_count, condition_size_1_1, add_slot, condition_stride);
     if (conditions_checked != GF_STATUS_OK) {
         return conditions_checked;
     }
-    std::uint32_t action_stride = 0U;
+    ArrayStride action_stride{};
     const gf_status actions_checked =
         check_array((*record).actions, action_count, action_size_1_1, add_slot, action_stride);
     if (actions_checked != GF_STATUS_OK) {

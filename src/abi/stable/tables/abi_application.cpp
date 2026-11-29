@@ -99,7 +99,7 @@ gf_status read_config(const gf_application_config* config, ReadConfig& made) {
                                    ? count
                                    : GF_APPLICATION_MAXIMUM_THEME_PACKAGES + 1U;
     // Stepped by the first package's struct_size (N14).
-    std::uint32_t stride = 0U;
+    ArrayStride stride{};
     const gf_status checked = check_array((*config).packages, kept, theme_package_size_1_0, create_slot, stride);
     if (checked != GF_STATUS_OK) {
         return checked;

@@ -557,7 +557,10 @@ gf_status EventFields::write(std::uint64_t field, const gf_value* value, SlotIde
     }
     if (target.fixed_count) {
         if (copy.kind == GF_VALUE_KIND_COLLECTION) {
-            take_written_elements(target, copy);
+            const gf_status taken = take_written_elements(target, copy, slot);
+            if (taken != GF_STATUS_OK) {
+                return taken;
+            }
         } else {
             // Absent: the caller's elements are not kept.
             copy.elements = nullptr;
@@ -582,7 +585,7 @@ gf_status EventFields::check_written_elements(const Field& target, const gf_valu
     }
     // Stepped by the first element's struct_size (gf_abi.h, the array rule),
     // the whole array validated before any element is kept.
-    std::uint32_t stride = 0U;
+    ArrayStride stride{};
     const gf_status array_checked = check_array(value.elements, value.element_count, value_size_1_0, slot, stride);
     if (array_checked != GF_STATUS_OK) {
         return array_checked;
@@ -605,9 +608,15 @@ gf_status EventFields::check_written_elements(const Field& target, const gf_valu
     return GF_STATUS_OK;
 }
 
-void EventFields::take_written_elements(const Field& target, gf_value& value) noexcept {
+gf_status EventFields::take_written_elements(const Field& target, gf_value& value, SlotIdentity slot) {
     std::vector<gf_value>& run = element_runs_[target.run];
-    const std::uint32_t stride = run.empty() ? value_size_1_0 : (*value.elements).struct_size;
+    // The stride comes from check_array alone (abi_records.hpp); the array
+    // was checked whole before this, so it is accepted again here.
+    ArrayStride stride{};
+    const gf_status array_checked = check_array(value.elements, static_cast<std::uint64_t>(run.size()), value_size_1_0, slot, stride);
+    if (array_checked != GF_STATUS_OK) {
+        return array_checked;
+    }
     std::size_t index = 0U;
     for (index = 0U; index < run.size(); ++index) {
         // Through a local copy: the caller may pass back the records this
@@ -624,6 +633,7 @@ void EventFields::take_written_elements(const Field& target, gf_value& value) no
     value.unsigned_integer = static_cast<std::uint64_t>(run.size());
     value.elements = run.empty() ? nullptr : run.data();
     value.element_count = static_cast<std::uint64_t>(run.size());
+    return GF_STATUS_OK;
 }
 
 gf_status EventFields::element(std::uint64_t field, std::uint64_t index, gf_value* out, SlotIdentity slot) {

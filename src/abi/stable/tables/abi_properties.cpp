@@ -337,7 +337,7 @@ gf_status properties_read_elements_body(gf_object object, gf_utf8_view name, std
     if (count > GF_PROPERTY_MAXIMUM_ELEMENTS_PER_CALL) {
         return fail(GF_STATUS_LIMIT_EXCEEDED, read_elements_slot, "one call reads at most 65536 elements");
     }
-    std::uint32_t stride = 0U;
+    ArrayStride stride{};
     const gf_status checked = check_array(values, count, value_size_1_0, read_elements_slot, stride);
     if (checked != GF_STATUS_OK) {
         return checked;
