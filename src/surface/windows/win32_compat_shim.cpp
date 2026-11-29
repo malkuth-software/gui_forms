@@ -412,11 +412,12 @@ void trace(const char* operation, const void* first,
         SetLastError(error);
         return;
     }
-    std::fprintf(stderr,
-                 "gui-forms-gdi-shim=%s|sequence:%ld|first:%p|second:%p|"
-                 "result:%ld|size:%dx%d|thread:%lu|last-error:%lu\n",
-                 operation, count, first, second, result, width, height,
-                 GetCurrentThreadId(), error);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr,
+                                   "gui-forms-gdi-shim=%s|sequence:%ld|first:%p|second:%p|"
+                                   "result:%ld|size:%dx%d|thread:%lu|last-error:%lu\n",
+                                   operation, count, first, second, result, width, height,
+                                   GetCurrentThreadId(), error));
     SetLastError(error);
 #endif
 }

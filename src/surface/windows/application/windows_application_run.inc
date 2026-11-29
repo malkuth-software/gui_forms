@@ -565,8 +565,9 @@ void WindowsApplicationRun::publish_final_metrics(WindowsRunSlot& run_slot) {
     const std::string metrics = (*run_slot.state).metrics_json();
     const std::string host = (*run_slot.state).host_json();
     if (run_slot.print_metrics_on_close) {
-        std::fprintf(stdout, "{\"stable_id\":\"%s\",\"window\":%s,\"host\":%s}\n",
-                     run_slot.stable_id.c_str(), metrics.c_str(), host.c_str());
+        // Nowhere to report a failed write to standard output; its reader sees the line missing.
+        static_cast<void>(std::fprintf(stdout, "{\"stable_id\":\"%s\",\"window\":%s,\"host\":%s}\n",
+                                       run_slot.stable_id.c_str(), metrics.c_str(), host.c_str()));
     }
     if (run_slot.final_snapshot) run_slot.final_snapshot(metrics, host);
 }

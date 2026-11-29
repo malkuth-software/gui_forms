@@ -427,11 +427,12 @@ bool drop_traced() noexcept {
 void trace_drop_call(const char* call, DWORD offered, DWORD key_state, POINTL point, std::uint64_t session,
                      DWORD answered) noexcept {
     if (!drop_traced()) return;
-    std::fprintf(stderr, "gui_forms drop: %s offered=0x%lx keys=0x%lx screen=%ld,%ld session=%llu answered=0x%lx\n",
-                 call, static_cast<unsigned long>(offered), static_cast<unsigned long>(key_state),
-                 static_cast<long>(point.x), static_cast<long>(point.y), static_cast<unsigned long long>(session),
-                 static_cast<unsigned long>(answered));
-    std::fflush(stderr);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr, "gui_forms drop: %s offered=0x%lx keys=0x%lx screen=%ld,%ld session=%llu answered=0x%lx\n",
+                                   call, static_cast<unsigned long>(offered), static_cast<unsigned long>(key_state),
+                                   static_cast<long>(point.x), static_cast<long>(point.y), static_cast<unsigned long long>(session),
+                                   static_cast<unsigned long>(answered)));
+    static_cast<void>(std::fflush(stderr));
 }
 
 // The mouse buttons held now, as OLE key-state bits.
@@ -592,10 +593,11 @@ private:
         const std::uint64_t session = session_id_;
         *effect = DROPEFFECT_NONE;
         if (drop_traced() && (session_id_ == 0 || dispatch_ == nullptr || accepted_ == DragEffect::none)) {
-            std::fprintf(stderr, "gui_forms drop: Drop not sent (session=%llu dispatch=%d accepted=0x%x)\n",
-                         static_cast<unsigned long long>(session_id_), dispatch_ != nullptr ? 1 : 0,
-                         static_cast<unsigned>(accepted_));
-            std::fflush(stderr);
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr, "gui_forms drop: Drop not sent (session=%llu dispatch=%d accepted=0x%x)\n",
+                                           static_cast<unsigned long long>(session_id_), dispatch_ != nullptr ? 1 : 0,
+                                           static_cast<unsigned>(accepted_)));
+            static_cast<void>(std::fflush(stderr));
         }
         if (session_id_ != 0 && dispatch_ != nullptr && accepted_ != DragEffect::none) {
             const DragEffect performed = send(DragAction::drop, key_state, point);
@@ -639,10 +641,11 @@ private:
         const DragEffect answered = (*dispatch_).dispatch_external_drag(std::move(event), client);
         const DragEffect accepted = single_effect(answered, allowed_);
         if (drop_traced()) {
-            std::fprintf(stderr, "gui_forms drop:   %s client=%ld,%ld window answered 0x%x, accepted 0x%x\n",
-                         drag_action_trace_name(action), static_cast<long>(client.x), static_cast<long>(client.y),
-                         static_cast<unsigned>(answered), static_cast<unsigned>(accepted));
-            std::fflush(stderr);
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr, "gui_forms drop:   %s client=%ld,%ld window answered 0x%x, accepted 0x%x\n",
+                                           drag_action_trace_name(action), static_cast<long>(client.x), static_cast<long>(client.y),
+                                           static_cast<unsigned>(answered), static_cast<unsigned>(accepted)));
+            static_cast<void>(std::fflush(stderr));
         }
         return accepted;
     }
