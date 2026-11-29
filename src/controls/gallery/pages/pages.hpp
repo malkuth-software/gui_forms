@@ -41,6 +41,10 @@ void add_dock_and_anchor(const std::shared_ptr<Surface>& page,
 void add_docking_workspace(const std::shared_ptr<Surface>& page,
                            const std::shared_ptr<PageContext>& context);
 
+// docking-panels
+void add_docking_panels(const std::shared_ptr<Surface>& page,
+                        const std::shared_ptr<PageContext>& context);
+
 // animation-laboratory
 void add_animation(const std::shared_ptr<Surface>& page,
                    const std::shared_ptr<PageContext>& context);
@@ -167,7 +171,7 @@ struct PageBuilderEntry final {
 // (demo/gallery_page_specs.hpp, which places it in the navigation) and one
 // row here; the shell refuses a page with neither a form page nor a row
 // (std::logic_error at construction).
-inline constexpr std::array<PageBuilderEntry, 44> page_builders{{
+inline constexpr std::array<PageBuilderEntry, 45> page_builders{{
     {"control-spectrum", &add_control_spectrum},
     {"ranges-and-progress", &add_ranges},
     {"containers-and-focus", &add_containers},
@@ -186,6 +190,7 @@ inline constexpr std::array<PageBuilderEntry, 44> page_builders{{
     {"css-layout-panels", &add_css_layout_panels},
     {"dock-and-anchor", &add_dock_and_anchor},
     {"docking-workspace", &add_docking_workspace},
+    {"docking-panels", &add_docking_panels},
     {"commands-and-menus", &add_commands_and_menus},
     {"tree-and-object-views", &add_tree_and_object_views},
     {"choices-and-sections", &add_choices_and_sections},

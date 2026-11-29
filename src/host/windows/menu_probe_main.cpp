@@ -17,6 +17,18 @@
 #include <string>
 #include <utility>
 
+namespace {
+
+// The window's ready callback: hands the Gallery its window, so the pages
+// that open windows of their own (docking-panels' floating windows) do.
+struct AttachGalleryWindow final {
+    void operator()(gui_forms::Window& window, gui_forms::ApplicationWindowHandle handle) const {
+        static_cast<void>(gui_forms::gallery::attach_gallery_window(window, handle, "main"));
+    }
+};
+
+}  // namespace
+
 int main(int argc, char** argv) {
     gui_forms::automation::take_mcp_arguments(argc, argv);
     const std::unique_ptr<gui_forms::Application> application = gui_forms::gallery::create_gallery_application();
@@ -30,6 +42,7 @@ int main(int argc, char** argv) {
     options.title = "GUI.Forms menu probe";
     options.initial_size = gui_forms::gallery::gallery_default_size;
     options.minimum_size = gui_forms::gallery::gallery_minimum_size;
+    options.ready = AttachGalleryWindow{};
     const gui_forms::ApplicationResult result = (*application).run(std::move(window), std::move(options));
     const int code = result.error == gui_forms::ApplicationError::none ? result.native_exit_code : 1;
     return code;

@@ -503,6 +503,15 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
     (*context).select_page(0U);
 }
 
+bool attach_gallery_window(Window& window, const ApplicationWindowHandle& handle, std::string_view stable_id) {
+    const std::shared_ptr<PageContext> context = retained_page_context(window);
+    if (!context || !handle.active() || stable_id.empty() || (*context).main_window.active()) return false;
+    (*context).main_window = handle;
+    (*context).main_window_id = std::string(stable_id);
+    (*context).window_attached.emit((*context).main_window, (*context).main_window_id);
+    return true;
+}
+
 bool select_gallery_page(Window& window, std::string_view page_id) {
     const std::shared_ptr<PageContext> context = retained_page_context(window);
     if (!context) return false;

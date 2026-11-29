@@ -36,7 +36,7 @@ inline constexpr std::string_view body_id_prefix = "gallery.body.";
 
 // Form-document pages first (their content is declared in gallery.form), then the
 // pages migrated from the retired Complete Showcase in their former order.
-inline constexpr std::array<GalleryPageSpec, 48> gallery_pages {{
+inline constexpr std::array<GalleryPageSpec, 49> gallery_pages {{
     {"basics", "Basic controls",
      "Form-document group of public TextBox, Button, CheckBox, RadioButton, LinkLabel and Label instances plus a composed UserControl lifecycle card.",
      false, "Information display"},
@@ -102,6 +102,9 @@ inline constexpr std::array<GalleryPageSpec, 48> gallery_pages {{
      false, "Layout"},
     {"docking-workspace", "Docking workspace",
      "DockWorkspace and DockSite: tool panels, documents, pins, closing prompts and saved layouts.",
+     false, "Layout"},
+    {"docking-panels", "Docking panels",
+     "Every docking operation driven on one DockWorkspace: docking to each side, tabbed groups, floating, auto-hide flyouts, side restrictions, splitters, closing and reopening, saved layouts, keys and MCP reachability.",
      false, "Layout"},
     // Pages added for the registry records the migrated Showcase did not demonstrate.
     {"commands-and-menus", "Commands and menus",

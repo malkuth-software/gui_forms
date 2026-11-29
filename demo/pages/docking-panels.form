@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Gallery's docking-panels page (GUI.Forms 1.0.7; owner, 2026-11-28:
+   docking panels are a first-order capability and must be driven and
+   dogfed as a Gallery item): one DockWorkspace shown by a DockSite beside
+   the controls that drive every docking capability through the public
+   DockWorkspace and DockSite operations: docking a panel to each side,
+   tabbing it into a group, floating it and docking it back, the auto-hide
+   pin and its flyout, a panel the side restrictions hold to the left and
+   right, the splitters, hiding, closing and reopening, saving, restoring
+   and resetting the layout, the position menu, the navigator, the
+   maximized document area, and a check that every shown panel and caption
+   part is reachable through the semantic tree the MCP automation reads.
+   gui_forms_add_form() compiles this document into docking-panels_form.hpp
+   at build time.
+
+   gallery.panels.document is a declared boundary only: the page moves its
+   children into the shell's page body, where each is placed by its bounds
+   in design coordinates. The DockSite needs its workspace to be made, so
+   the page makes it and places it first in the group; the page also keeps
+   the workspace, its panels' factory and every event handler in code. -->
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.panels.document"
+    design-size="1000 760">
+
+  <label id="gallery.panels.heading"
+      text="DOCKING PANELS"
+      classes="heading page-title"
+      bounds="24 18 500 34"/>
+  <label id="gallery.panels.lead"
+      text="Every docking capability, driven: dock to each side, tab, float, auto-hide, side restrictions, splitters, close and reopen, saved layouts, keys and reachability."
+      classes="muted body"
+      bounds="26 52 940 24"/>
+
+  <scaled-group-box id="gallery.panels.group"
+      text="DockSite · DockWorkspace · every operation"
+      design-size="950 660"
+      bounds="24 88 950 660"
+      classes="paper group-caption">
+    <label id="gallery.panels.keys"
+        text="Keys in the site: F6 and Shift+F6 step through the stacks and side strips; Ctrl+Tab opens the document navigator, Alt+F7 the tool navigator; Ctrl+F6 steps documents; Alt+Hyphen opens the position menu; Escape returns to the document, Shift+Escape hides the tool panel; Ctrl+Shift+F12 maximizes the documents; Ctrl+Alt+Shift+M moves the panel by keyboard."
+        classes="muted small"
+        bounds="18 548 600 96"/>
+    <label id="gallery.panels.subject-caption"
+        text="Panel"
+        classes="ink emphasis"
+        bounds="632 36 300 20"/>
+    <list-box id="gallery.panels.subject"
+        accessible-name="Panel"
+        bounds="632 58 300 118"/>
+    <button id="gallery.panels.dock-left"
+        text="Left"
+        accessible-name="Dock left"
+        bounds="632 184 72 28"/>
+    <button id="gallery.panels.dock-top"
+        text="Top"
+        accessible-name="Dock top"
+        bounds="708 184 72 28"/>
+    <button id="gallery.panels.dock-right"
+        text="Right"
+        accessible-name="Dock right"
+        bounds="784 184 72 28"/>
+    <button id="gallery.panels.dock-bottom"
+        text="Bottom"
+        accessible-name="Dock bottom"
+        bounds="860 184 72 28"/>
+    <button id="gallery.panels.tab"
+        text="Tab into Explorer"
+        bounds="632 218 148 28"/>
+    <button id="gallery.panels.float"
+        text="Float"
+        bounds="784 218 148 28"/>
+    <button id="gallery.panels.dock-back"
+        text="Dock back"
+        bounds="632 252 148 28"/>
+    <button id="gallery.panels.as-document"
+        text="Dock as document"
+        bounds="784 252 148 28"/>
+    <button id="gallery.panels.auto-hide"
+        text="Auto-hide"
+        bounds="632 286 148 28"/>
+    <button id="gallery.panels.flyout"
+        text="Open flyout"
+        bounds="784 286 148 28"/>
+    <button id="gallery.panels.hide"
+        text="Hide"
+        bounds="632 320 148 28"/>
+    <button id="gallery.panels.close"
+        text="Close"
+        bounds="784 320 148 28"/>
+    <button id="gallery.panels.reopen"
+        text="Reopen"
+        bounds="632 354 148 28"/>
+    <button id="gallery.panels.activate"
+        text="Activate"
+        bounds="784 354 148 28"/>
+    <button id="gallery.panels.narrow"
+        text="Splitter −24"
+        accessible-name="Move the panel's splitter back"
+        bounds="632 396 148 28"/>
+    <button id="gallery.panels.widen"
+        text="Splitter +24"
+        accessible-name="Move the panel's splitter on"
+        bounds="784 396 148 28"/>
+    <button id="gallery.panels.save"
+        text="Save layout"
+        bounds="632 430 148 28"/>
+    <button id="gallery.panels.restore"
+        text="Restore layout"
+        enabled="false"
+        bounds="784 430 148 28"/>
+    <button id="gallery.panels.reset"
+        text="Reset layout"
+        bounds="632 464 148 28"/>
+    <button id="gallery.panels.menu"
+        text="Position menu"
+        bounds="784 464 148 28"/>
+    <button id="gallery.panels.navigator"
+        text="Navigator"
+        bounds="632 498 148 28"/>
+    <button id="gallery.panels.reach"
+        text="Check reachability"
+        bounds="784 498 148 28"/>
+    <check-box id="gallery.panels.maximize"
+        text="Maximize the document area"
+        bounds="632 532 300 24"/>
+    <label id="gallery.panels.placement"
+        text="Explorer: docked"
+        classes="positive emphasis"
+        bounds="632 562 300 22"/>
+    <label id="gallery.panels.result"
+        text="Nothing done yet"
+        classes="muted small"
+        bounds="632 586 300 34"/>
+    <label id="gallery.panels.reachability"
+        text="Reachability not checked yet"
+        classes="muted small"
+        bounds="632 620 300 34"/>
+  </scaled-group-box>
+</scaled-panel>

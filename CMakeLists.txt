@@ -2432,6 +2432,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/css-layout-panels.cpp
         src/controls/gallery/pages/dock-and-anchor.cpp
         src/controls/gallery/pages/docking-workspace.cpp
+        src/controls/gallery/pages/docking-panels.cpp
         src/controls/gallery/pages/commands-and-menus.cpp
         src/controls/gallery/pages/tree-and-object-views.cpp
         src/controls/gallery/pages/choices-and-sections.cpp
@@ -2619,6 +2620,9 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     gui_forms_add_form(gui_forms_gallery_model demo/pages/docking-workspace.form
         CLASS DockingWorkspaceDocument NAMESPACE gui_forms::gallery::pages
         USED_BY src/controls/gallery/pages/docking-workspace.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/docking-panels.form
+        CLASS DockingPanelsDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/docking-panels.cpp)
     gui_forms_add_form(gui_forms_gallery_model demo/pages/containers-and-focus.form
         CLASS ContainersDocument NAMESPACE gui_forms::gallery::pages
         USED_BY src/controls/gallery/pages/containers-and-focus.cpp)
@@ -2686,7 +2690,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
             demo/pages/states-and-diagnostics.form demo/pages/timing-and-tooltips.form
             demo/pages/dates-and-calendar.form demo/pages/values-and-spinners.form
             demo/pages/value-editors.form demo/pages/dialogs-and-host-services.form
-            demo/pages/dock-and-anchor.form demo/pages/docking-workspace.form
+            demo/pages/dock-and-anchor.form demo/pages/docking-workspace.form demo/pages/docking-panels.form
             demo/pages/containers-and-focus.form demo/pages/tabs-and-pages.form
             demo/pages/anchored-overlays.form demo/pages/commands-and-menus.form
             demo/pages/live-surfaces.form demo/pages/industrial-surfaces.form
