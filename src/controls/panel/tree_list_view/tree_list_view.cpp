@@ -12,7 +12,9 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "tree_list_view_ic_checks.hpp"
+#include "gui_forms/types/string/string.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -259,7 +261,7 @@ void TreeListView::set_row_source(std::shared_ptr<TreeListRowSource> source) {
         count = (*source).row_count();
         if (count > maximum_nodes) throw std::invalid_argument("TreeListView source has more rows than maximum_nodes");
     }
-    const std::optional<std::string> previous = selected_copy();
+    const stxlib::Optional<gui_forms::String> previous = selected_copy();
     // The layout gives the index its estimate; minimum_row_height stands in
     // until the first layout.
     std::unique_ptr<RowHeightIndex> heights{};
@@ -282,7 +284,7 @@ void TreeListView::set_row_source(std::shared_ptr<TreeListRowSource> source) {
     top_row_ = 0U;
     hot_row_.reset();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
-    if (previous) publish_selection(previous);
+    if (previous.present()) publish_selection(previous);
 }
 
 void TreeListView::validate_splice(const TreeListRowSplice& splice) const {
@@ -327,7 +329,7 @@ void TreeListView::splice_rows(std::size_t first, std::size_t removed, std::size
     if (!row_source_) throw std::logic_error("TreeListView is not in virtual mode");
     const TreeListRowSplice splice{first, removed, inserted};
     validate_splice(splice);
-    const std::optional<std::string> previous = selected_copy();
+    const stxlib::Optional<gui_forms::String> previous = selected_copy();
     apply_splice(splice, stxlib::Optional<std::size_t>::none());
     if (previous != selected_copy()) publish_selection(previous);
 }
@@ -337,7 +339,7 @@ void TreeListView::refresh_rows() {
     if (!row_source_) throw std::logic_error("TreeListView is not in virtual mode");
     const std::size_t count = (*row_source_).row_count();
     if (count > maximum_nodes) throw std::invalid_argument("TreeListView source has more rows than maximum_nodes");
-    const std::optional<std::string> previous = selected_copy();
+    const stxlib::Optional<gui_forms::String> previous = selected_copy();
     RowHeightIndex& heights = *row_heights_;
     heights.assign(count, heights.estimated_height());
     if (selected_row_.present() && *selected_row_.value() >= count) selected_row_.reset();
@@ -358,7 +360,7 @@ void TreeListView::set_virtual_row_expanded(std::size_t row, bool expanded) {
     const TreeListNode& node = row_node(row, scratch);
     if (!node.expandable || node.expanded == expanded) return;
     const std::string node_id = node.stable_id;
-    const std::optional<std::string> previous = selected_copy();
+    const stxlib::Optional<gui_forms::String> previous = selected_copy();
     const TreeListRowSplice splice = (*row_source_).set_row_expanded(row, expanded);
     validate_splice(splice);
     if (splice.first <= row && splice.removed + splice.inserted > 0U) {
@@ -566,26 +568,26 @@ bool TreeListView::lift_hidden_selection() {
     return true;
 }
 
-std::optional<std::string> TreeListView::selected_copy() const {
+stxlib::Optional<gui_forms::String> TreeListView::selected_copy() const {
     if (row_source_) {
-        if (selected_row_.absent()) return std::nullopt;
+        if (selected_row_.absent()) return stxlib::Optional<gui_forms::String>::none();
         TreeListNode scratch;
         std::string identity = row_node(*selected_row_.value(), scratch).stable_id;
-        return identity;
+        return stxlib::Optional<gui_forms::String>::of(identity);
     }
-    if (selected_node_.absent()) return std::nullopt;
-    return nodes_[*selected_node_.value()].stable_id;
+    if (selected_node_.absent()) return stxlib::Optional<gui_forms::String>::none();
+    return stxlib::Optional<gui_forms::String>::of(nodes_[*selected_node_.value()].stable_id);
 }
 
 // A selected ID as the change record holds it (the membrane's String).
 // The ID was a node's stable ID, so it is well-formed UTF-8.
-stxlib::Optional<String> TreeListView::record_id(const std::optional<std::string>& id) {
+stxlib::Optional<String> TreeListView::record_id(const stxlib::Optional<gui_forms::String>& id) {
     stxlib::Optional<String> result{};
-    if (id.has_value()) result.set(String(*id));
+    if (id.present()) result.set(String((*id.value())));
     return result;
 }
 
-void TreeListView::publish_selection(std::optional<std::string> previous) {
+void TreeListView::publish_selection(stxlib::Optional<gui_forms::String> previous) {
     invalidate(Dirty::paint | Dirty::semantics);
     const TreeListSelectionChange change{record_id(previous), record_id(selected_copy())};
     publish_change(selection_changed_, change);
@@ -722,7 +724,7 @@ void TreeListView::set_nodes(std::vector<TreeListNode> nodes) {
         if (!inserted.second) throw std::invalid_argument("TreeListView node IDs must be unique");
     }
     // Carry the selection and the current node over by stable ID.
-    const std::optional<std::string> previous = selected_copy();
+    const stxlib::Optional<gui_forms::String> previous = selected_copy();
     stxlib::Optional<std::size_t> next_selected{};
     stxlib::Optional<std::size_t> next_current{};
     if (selected_node_.present()) {
@@ -740,7 +742,7 @@ void TreeListView::set_nodes(std::vector<TreeListNode> nodes) {
     rebuild_structure();
     static_cast<void>(lift_hidden_selection());
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
-    const std::optional<std::string> after = selected_copy();
+    const stxlib::Optional<gui_forms::String> after = selected_copy();
     if (previous != after) publish_selection(previous);
 }
 
@@ -794,7 +796,7 @@ void TreeListView::set_expanded(std::string_view node_id, bool expanded) {
     }
     const std::size_t index = require_index(node_id, "TreeListView expansion names an unknown node");
     if (!can_expand(index) || nodes_[index].expanded == expanded) return;
-    const std::optional<std::string> previous = selected_copy();
+    const stxlib::Optional<gui_forms::String> previous = selected_copy();
     nodes_[index].expanded = expanded;
     rebuild_rows();
     const bool moved = lift_hidden_selection();
@@ -1058,7 +1060,7 @@ void TreeListView::choose_row(std::size_t row) {
     if (row >= shown_count()) return;
     TreeListNode scratch;
     if (!row_node(row, scratch).enabled) return;
-    const std::optional<std::string> previous = selected_copy();
+    const stxlib::Optional<gui_forms::String> previous = selected_copy();
     const bool changed = selected_row() != stxlib::Optional<std::size_t>::of(row);
     place_selection(row);
     ensure_row_visible(row);
@@ -1736,16 +1738,16 @@ TreeListView::Hit TreeListView::hit_test(const Layout& placed, Point local) cons
     return hit;
 }
 
-std::optional<std::string> TreeListView::node_id_at(Point window_point) const {
+stxlib::Optional<gui_forms::String> TreeListView::node_id_at(Point window_point) const {
     const ScaleFrame local_frame = window_frame();
     const Layout placed = layout();
     const Point drawn = frame_to_inner(local_frame, window_point);
     const Point local = details_detail::reading_point(drawn, placed.well, placed.mirrored);
     const Hit hit = hit_test(placed, local);
-    if (hit.zone != HitZone::row && hit.zone != HitZone::expander) return std::nullopt;
+    if (hit.zone != HitZone::row && hit.zone != HitZone::expander) return stxlib::Optional<gui_forms::String>::none();
     TreeListNode scratch;
     std::string identity = row_node(hit.index, scratch).stable_id;
-    return identity;
+    return stxlib::Optional<gui_forms::String>::of(identity);
 }
 
 void TreeListView::finish_column_resize() {
@@ -2725,10 +2727,10 @@ void TreeListView::written(const decltype(image_list)&) {
 // The selection's view: selects a node (expanding its ancestors and
 // scrolling it into view) or nothing, moves the current node with it, and
 // raises selection_changed. Throws std::out_of_range for an unknown node.
-void TreeListView::write_view(const decltype(selected_id)&, std::optional<std::string> incoming) {
+void TreeListView::write_view(const decltype(selected_id)&, stxlib::Optional<gui_forms::String> incoming) {
     require_mutable();
-    const std::optional<std::string> previous = selected_copy();
-    if (!incoming) {
+    const stxlib::Optional<gui_forms::String> previous = selected_copy();
+    if (incoming.absent()) {
         if (selected_node_.absent() && selected_row_.absent()) return;
         selected_node_.reset();
         selected_row_.reset();
@@ -2736,7 +2738,7 @@ void TreeListView::write_view(const decltype(selected_id)&, std::optional<std::s
         return;
     }
     if (row_source_) {
-        const stxlib::Optional<std::size_t> row = row_of(*incoming);
+        const stxlib::Optional<std::size_t> row = row_of((*incoming.value()));
         if (row.absent()) throw std::out_of_range("TreeListView selection names an unknown node");
         const bool changed = selected_row_ != row;
         place_selection(*row.value());
@@ -2745,7 +2747,7 @@ void TreeListView::write_view(const decltype(selected_id)&, std::optional<std::s
         if (changed) publish_selection(previous);
         return;
     }
-    const std::size_t index = require_index(*incoming, "TreeListView selection names an unknown node");
+    const std::size_t index = require_index((*incoming.value()), "TreeListView selection names an unknown node");
     std::vector<TreeListExpansionChange> changes;
     expand_ancestors(index, changes);
     const bool changed = selected_node_ != stxlib::Optional<std::size_t>::of(index);
@@ -2757,8 +2759,8 @@ void TreeListView::write_view(const decltype(selected_id)&, std::optional<std::s
     if (changed && is_alive()) publish_selection(previous);
 }
 
-std::optional<std::string> TreeListView::read_view(const decltype(selected_id)&) const {
-    std::optional<std::string> current = selected_copy();
+stxlib::Optional<gui_forms::String> TreeListView::read_view(const decltype(selected_id)&) const {
+    stxlib::Optional<gui_forms::String> current = selected_copy();
     return current;
 }
 

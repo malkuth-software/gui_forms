@@ -2,6 +2,7 @@
 
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/text/types/text_types.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -177,7 +178,7 @@ std::string_view help_locale_error_name(HelpLocaleError error) noexcept {
     return {};
 }
 
-const std::optional<std::string>& help_entry_field(const HelpRecordEntry& entry, HelpField field) noexcept {
+const stxlib::Optional<gui_forms::String>& help_entry_field(const HelpRecordEntry& entry, HelpField field) noexcept {
     switch (field) {
     case HelpField::title:
         return entry.title;
@@ -191,7 +192,7 @@ const std::optional<std::string>& help_entry_field(const HelpRecordEntry& entry,
     return entry.title;
 }
 
-std::optional<std::string>& help_entry_field(HelpRecordEntry& entry, HelpField field) noexcept {
+stxlib::Optional<gui_forms::String>& help_entry_field(HelpRecordEntry& entry, HelpField field) noexcept {
     switch (field) {
     case HelpField::title:
         return entry.title;
@@ -232,12 +233,12 @@ void HelpRecordLayer::set(std::string_view stable_id, HelpField field, std::stri
     if (!valid_help_text(value)) throw std::invalid_argument("GUI.Forms help text must be valid UTF-8 without NUL");
     const std::size_t position = lower_bound(stable_id);
     if (position < entries_.size() && entries_[position].stable_id == stable_id) {
-        help_entry_field(entries_[position], field) = std::move(value);
+        help_entry_field(entries_[position], field).set(std::move(value));
         return;
     }
     HelpRecordEntry entry{};
     entry.stable_id = std::string(stable_id);
-    help_entry_field(entry, field) = std::move(value);
+    help_entry_field(entry, field).set(std::move(value));
     entries_.insert(entries_.begin() + static_cast<std::ptrdiff_t>(position), std::move(entry));
 }
 
@@ -245,11 +246,11 @@ bool HelpRecordLayer::reset(std::string_view stable_id, HelpField field) {
     const std::size_t position = lower_bound(stable_id);
     if (position >= entries_.size() || entries_[position].stable_id != stable_id) return false;
     HelpRecordEntry& entry = entries_[position];
-    std::optional<std::string>& value = help_entry_field(entry, field);
-    if (!value.has_value()) return false;
+    stxlib::Optional<gui_forms::String>& value = help_entry_field(entry, field);
+    if (value.absent()) return false;
     value.reset();
-    const bool empty = !entry.title.has_value() && !entry.help_line.has_value() && !entry.help.has_value() &&
-                       !entry.keywords.has_value();
+    const bool empty = entry.title.absent() && entry.help_line.absent() && entry.help.absent() &&
+                       entry.keywords.absent();
     if (empty) entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(position));
     return true;
 }
@@ -271,10 +272,10 @@ void HelpRecordLayer::merge_over(const HelpRecordLayer& over) {
         const std::size_t position = lower_bound(incoming.stable_id);
         if (position < entries_.size() && entries_[position].stable_id == incoming.stable_id) {
             HelpRecordEntry& existing = entries_[position];
-            if (incoming.title.has_value()) existing.title = incoming.title;
-            if (incoming.help_line.has_value()) existing.help_line = incoming.help_line;
-            if (incoming.help.has_value()) existing.help = incoming.help;
-            if (incoming.keywords.has_value()) existing.keywords = incoming.keywords;
+            if (incoming.title.present()) existing.title = incoming.title;
+            if (incoming.help_line.present()) existing.help_line = incoming.help_line;
+            if (incoming.help.present()) existing.help = incoming.help;
+            if (incoming.keywords.present()) existing.keywords = incoming.keywords;
             continue;
         }
         entries_.insert(entries_.begin() + static_cast<std::ptrdiff_t>(position), incoming);
@@ -327,8 +328,8 @@ void project_help_fields(const LocaleLayer& source, HelpRecordLayer& target) {
         entry.help_line = locale_record_field(record, LocaleField::help_line);
         entry.help = locale_record_field(record, LocaleField::help);
         entry.keywords = locale_record_field(record, LocaleField::keywords);
-        const bool any = entry.title.has_value() || entry.help_line.has_value() || entry.help.has_value() ||
-                         entry.keywords.has_value();
+        const bool any = entry.title.present() || entry.help_line.present() || entry.help.present() ||
+                         entry.keywords.present();
         // The source is sorted with each ID once, so each put appends.
         if (any) target.put(std::move(entry));
     }
@@ -445,26 +446,26 @@ void HelpCatalog::resolve_field(std::string_view stable_id, HelpField field, Hel
     resolved = HelpResolvedField{};
     if (!built_in_only_) {
         if (const HelpRecordEntry* entry = user_.find(stable_id)) {
-            const std::optional<std::string>& value = help_entry_field(*entry, field);
-            if (value.has_value()) {
-                resolved.text = *value;
+            const stxlib::Optional<gui_forms::String>& value = help_entry_field(*entry, field);
+            if (value.present()) {
+                resolved.text = (*value.value());
                 resolved.origin.set(HelpLayer::user);
                 return;
             }
         }
         if (const HelpRecordEntry* entry = translation_.find(stable_id)) {
-            const std::optional<std::string>& value = help_entry_field(*entry, field);
-            if (value.has_value()) {
-                resolved.text = *value;
+            const stxlib::Optional<gui_forms::String>& value = help_entry_field(*entry, field);
+            if (value.present()) {
+                resolved.text = (*value.value());
                 resolved.origin.set(HelpLayer::translation);
                 return;
             }
         }
     }
     if (const HelpRecordEntry* entry = built_in_.find(stable_id)) {
-        const std::optional<std::string>& value = help_entry_field(*entry, field);
-        if (value.has_value()) {
-            resolved.text = *value;
+        const stxlib::Optional<gui_forms::String>& value = help_entry_field(*entry, field);
+        if (value.present()) {
+            resolved.text = (*value.value());
             resolved.origin.set(HelpLayer::built_in);
             resolved.fallback = !built_in_only_ && !translation_.empty();
         }

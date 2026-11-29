@@ -203,7 +203,7 @@ DocumentViewStatus DocumentViewState::publish(DocumentPage&& incoming) noexcept 
     const DocumentViewStatus validation = validate_page(incoming, document_size_);
     if (validation != DocumentViewStatus::success) { return validation; }
     page_.reset();
-    page_.emplace(std::move(incoming));
+    page_.set(std::move(incoming));
     slots_[slot].reset();
     authorized_serial_ = 0;
     return DocumentViewStatus::success;
@@ -219,8 +219,8 @@ std::size_t DocumentViewState::pending_count() const noexcept {
 
 SourceMappingResult DocumentViewState::source_position(
     const DocumentPageRequest& page_token, DisplayByteOffset position) const noexcept {
-    if (!page_.has_value()) { return SourceMappingResult::refused(DocumentViewStatus::unavailable); }
-    const DocumentPage& current = *page_;
+    if (page_.absent()) { return SourceMappingResult::refused(DocumentViewStatus::unavailable); }
+    const DocumentPage& current = (*page_.value());
     const bool matching = same_request(current.request, page_token);
     if (!matching) { return SourceMappingResult::refused(DocumentViewStatus::stale); }
     if (position.value > current.display_utf8.size()) {
@@ -248,8 +248,8 @@ SourceMappingResult DocumentViewState::source_position(
 
 DisplayMappingResult DocumentViewState::display_position(
     const DocumentPageRequest& page_token, SourceByteOffset position) const noexcept {
-    if (!page_.has_value()) { return DisplayMappingResult::refused(DocumentViewStatus::unavailable); }
-    const DocumentPage& current = *page_;
+    if (page_.absent()) { return DisplayMappingResult::refused(DocumentViewStatus::unavailable); }
+    const DocumentPage& current = (*page_.value());
     const bool matching = same_request(current.request, page_token);
     if (!matching) { return DisplayMappingResult::refused(DocumentViewStatus::stale); }
     if (position.value < current.covered.begin.value || position.value > current.covered.end.value) {

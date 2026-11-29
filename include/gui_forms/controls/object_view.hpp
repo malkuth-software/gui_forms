@@ -240,7 +240,7 @@ protected:
 private:
     void replace_details_model(std::vector<ObjectDetailsColumn> columns,
                                std::vector<ObjectViewItem> items,
-                               std::optional<ObjectDetailsSort> accepted_sort);
+                               stxlib::Optional<ObjectDetailsSort> accepted_sort);
     struct ItemIdHash final {
         using is_transparent = void;
         [[nodiscard]] std::size_t operator()(const std::string_view id) const noexcept {

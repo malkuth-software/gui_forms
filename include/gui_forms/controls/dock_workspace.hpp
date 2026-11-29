@@ -116,8 +116,8 @@ enum class DockActivationTrack : std::uint8_t { panel, document };
 
 struct GUI_FORMS_API DockActivationChange final {
     DockActivationTrack track{DockActivationTrack::panel};
-    std::optional<DockPanelId> old_panel{};
-    std::optional<DockPanelId> new_panel{};
+    stxlib::Optional<DockPanelId> old_panel{};
+    stxlib::Optional<DockPanelId> new_panel{};
     DockActivationCause cause{DockActivationCause::programmatic};
 };
 
@@ -336,8 +336,8 @@ public:
     // and tests.
     [[nodiscard]] std::size_t created_panel_count() const noexcept { return created_count_; }
 
-    [[nodiscard]] const std::optional<DockPanelId>& active_panel() const noexcept { return active_panel_; }
-    [[nodiscard]] const std::optional<DockPanelId>& active_document() const noexcept { return active_document_; }
+    [[nodiscard]] const stxlib::Optional<DockPanelId>& active_panel() const noexcept { return active_panel_; }
+    [[nodiscard]] const stxlib::Optional<DockPanelId>& active_document() const noexcept { return active_document_; }
     // Most recently active first; only placed panels. Valid until the next
     // activation or layout change.
     [[nodiscard]] std::span<const DockPanelId> tool_history() const& noexcept {
@@ -399,7 +399,7 @@ public:
     // and a tool panel along its default edge; the first the layout accepts
     // as an edit of `origin`. For a stack, its selected panel's memory
     // decides. None when no such edit is accepted.
-    [[nodiscard]] std::optional<DockEdit> dock_back_edit(const DockSubject& subject,
+    [[nodiscard]] stxlib::Optional<DockEdit> dock_back_edit(const DockSubject& subject,
                                                          DockEditOrigin origin = DockEditOrigin::user) const;
     // Applies dock_back_edit and activates the panel. Refused (not_placed)
     // when there is no edit.
@@ -676,7 +676,7 @@ private:
     // Records `panel` as active without moving focus (the site calls it when
     // focus enters a panel).
     void note_active(const DockPanelId& panel, DockActivationCause cause);
-    void set_track(DockActivationTrack track, const std::optional<DockPanelId>& panel, DockActivationCause cause);
+    void set_track(DockActivationTrack track, const stxlib::Optional<DockPanelId>& panel, DockActivationCause cause);
     // Names the active panel's and document's command targets on every
     // bound site's window; floating windows also take the main window's
     // main_window target.
@@ -711,8 +711,8 @@ private:
     // One per registered panel, in registration order.
     std::vector<PanelEntry> panels_{};
     std::size_t created_count_{};
-    std::optional<DockPanelId> active_panel_{};
-    std::optional<DockPanelId> active_document_{};
+    stxlib::Optional<DockPanelId> active_panel_{};
+    stxlib::Optional<DockPanelId> active_document_{};
     std::vector<DockPanelId> tool_history_{};
     std::vector<DockPanelId> document_history_{};
     // Observe the bound sites; each clears itself when it is destroyed.

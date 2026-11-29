@@ -5,6 +5,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <stdexcept>
@@ -256,7 +257,7 @@ void PageView::reconcile_panels() {
         if (slot.panel && content != slot.content) detach_panel(slot);
         ++index;
     }
-    const std::optional<PageId>& selected = pages_.selected_page();
+    const stxlib::Optional<PageId>& selected = pages_.selected_page();
     const std::size_t count = pages_.count();
     for (std::size_t position = 0; position < count; ++position) {
         const PageRecord& record = pages_.record_at(PagePosition{position});
@@ -272,7 +273,7 @@ void PageView::reconcile_panels() {
         if (!slot.panel) continue;
         PagePanel& panel = static_cast<PagePanel&>(*slot.panel);
         panel.set_title(parse_mnemonic_text(record.title).display_text);
-        const bool shown = selected && *selected == slot.page;
+        const bool shown = selected.present() && (*selected.value()) == slot.page;
         if ((*slot.panel).visible.read() != shown) (*slot.panel).visible = shown;
     }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -302,23 +303,23 @@ void PageView::on_selection_changed(const PageSelectionChange& change) {
     Window* const host = window();
     const Control::Ptr focused = host != nullptr ? (*host).focused_control() : Control::Ptr{};
     bool focus_was_in_old_page = false;
-    if (change.old_page) {
-        const std::size_t old_index = slot_index(*change.old_page);
+    if (change.old_page.present()) {
+        const std::size_t old_index = slot_index((*change.old_page.value()));
         if (old_index < slots_.size() && within(focused, slots_[old_index].panel)) {
             slots_[old_index].remembered_focus = focused;
             focus_was_in_old_page = true;
         }
     }
-    if (change.new_page && !pages_.content(*change.new_page)) {
-        std::size_t index = slot_index(*change.new_page);
+    if (change.new_page.present() && !pages_.content((*change.new_page.value()))) {
+        std::size_t index = slot_index((*change.new_page.value()));
         if (index == slots_.size()) {
             PageSlot added{};
-            added.page = *change.new_page;
+            added.page = (*change.new_page.value());
             slots_.push_back(std::move(added));
         }
         if (!slots_[index].content_requested) {
             slots_[index].content_requested = true;
-            const PageContentRequest request{*change.new_page};
+            const PageContentRequest request{(*change.new_page.value())};
             const Control::Ptr keep = shared_from_this();
             content_requested_.emit(request);
             if (!is_alive()) return;
@@ -326,8 +327,8 @@ void PageView::on_selection_changed(const PageSelectionChange& change) {
     }
     reconcile_panels();
     // A click on a tab focuses the strip itself after selecting.
-    if (focus_was_in_old_page && change.new_page && change.cause != PageSelectionCause::pointer) {
-        restore_focus(*change.new_page);
+    if (focus_was_in_old_page && change.new_page.present() && change.cause != PageSelectionCause::pointer) {
+        restore_focus((*change.new_page.value()));
     }
 }
 
@@ -417,8 +418,8 @@ void PageView::on_key_bubble(KeyEvent& event) {
     if (event.handled || event.action != KeyAction::down || !strip_ || pages_.count() == 0U) return;
     const KeyMap& keys = effective_key_map();
     if (keys.matches(KeyCommand::close_document, event)) {
-        const std::optional<PageId> selected = pages_.selected_page();
-        if (selected) static_cast<void>((*strip_).request_close(*selected, PageCloseCause::keyboard));
+        const stxlib::Optional<PageId> selected = pages_.selected_page();
+        if (selected.present()) static_cast<void>((*strip_).request_close((*selected.value()), PageCloseCause::keyboard));
     } else if (keys.matches(KeyCommand::move_tab_later, event)) {
         static_cast<void>((*strip_).move_selected(1));
     } else if (keys.matches(KeyCommand::move_tab_earlier, event)) {

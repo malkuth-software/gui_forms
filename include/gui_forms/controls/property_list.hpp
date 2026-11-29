@@ -3,6 +3,7 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/inspection/inspection_types.hpp"
 #include "gui_forms/controls/property_list_capabilities.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <memory>
@@ -29,7 +30,7 @@ public:
     bool set_row_expanded(std::string_view row_id, bool expanded);
     [[nodiscard]] stxlib::Optional<bool> row_expanded(
         std::string_view row_id) const;
-    [[nodiscard]] std::optional<std::string> value(
+    [[nodiscard]] stxlib::Optional<gui_forms::String> value(
         std::string_view row_id) const;
     [[nodiscard]] Control::Ptr editor(std::string_view row_id) const;
     bool replace_editor(std::string_view row_id, Control::Ptr editor);

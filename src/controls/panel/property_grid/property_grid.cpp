@@ -930,18 +930,18 @@ struct PropertyGrid::Impl final {
                       std::string message) {
         // The error names the registered path, whichever spelling the caller
         // used (owner decision 8).
-        last_error = PropertyGridEditError{
-            registered_name(property_name), std::move(attempted), std::move(message)};
+        last_error.set(PropertyGridEditError{
+            registered_name(property_name), std::move(attempted), std::move(message)});
         const std::string canonical =
-            registered_name((*last_error).property_name);
+            registered_name(((*last_error.value())).property_name);
         if (const StringMap::iterator row = property_to_row.find(canonical);
             row != property_to_row.end()) {
             static_cast<void>((*list).set_validation((*row).second,
-                                                   (*last_error).message));
+                                                   ((*last_error.value())).message));
         }
         // A copy: a handler that selects another object resets last_error,
         // which ends the error's lifetime while later handlers still read it.
-        const PropertyGridEditError failure = *last_error;
+        const PropertyGridEditError failure = (*last_error.value());
         owner.edit_failed_.emit(failure);
     }
 
@@ -1278,7 +1278,7 @@ struct PropertyGrid::Impl final {
     SubscriptionToken list_commit;
     SubscriptionToken list_expansion;
     SubscriptionToken list_reset;
-    std::optional<PropertyGridEditError> last_error;
+    stxlib::Optional<PropertyGridEditError> last_error;
     std::uint64_t projection_revision{};
     // Canonical names whose change notifications arrived while committing,
     // in arrival order, each once; emptied by refresh_deferred.
@@ -1545,7 +1545,7 @@ bool PropertyGrid::move_collection_item(std::string_view property_name,
     return (*impl_).move_collection_item(property_name, from, to);
 }
 
-std::optional<PropertyGridEditError> PropertyGrid::last_error() const {
+stxlib::Optional<PropertyGridEditError> PropertyGrid::last_error() const {
     return (*impl_).last_error;
 }
 

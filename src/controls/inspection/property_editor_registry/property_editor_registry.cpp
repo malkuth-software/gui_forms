@@ -4,6 +4,7 @@
 #include "gui_forms/controls/flags_value_editor.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../property_service_utilities.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -269,12 +270,12 @@ void PropertyEditorRegistry::clear_kind(BindingValueKind kind) {
     kind_mappings_.erase(kind);
 }
 
-std::optional<std::string> PropertyEditorRegistry::factory_for(
+stxlib::Optional<gui_forms::String> PropertyEditorRegistry::factory_for(
     BindingValueKind kind) const {
     const KindMap::const_iterator found = kind_mappings_.find(kind);
     return found == kind_mappings_.end()
-        ? std::optional<std::string>{}
-        : std::optional<std::string>{(*found).second};
+        ? stxlib::Optional<gui_forms::String>::none()
+        : stxlib::Optional<gui_forms::String>::of((*found).second);
 }
 
 std::optional<PropertyEditorBinding> PropertyEditorRegistry::create(
@@ -285,8 +286,8 @@ std::optional<PropertyEditorBinding> PropertyEditorRegistry::create(
     std::string service = explicit_service
         ? request.descriptor.editor_name : std::string{};
     if (service.empty()) {
-        const std::optional<std::string> mapped = factory_for(binding_value_kind(request.value));
-        if (mapped) service = *mapped;
+        const stxlib::Optional<gui_forms::String> mapped = factory_for(binding_value_kind(request.value));
+        if (mapped.present()) service = (*mapped.value());
     }
     if (service.empty()) return {};
     const FactoryMap::const_iterator found =

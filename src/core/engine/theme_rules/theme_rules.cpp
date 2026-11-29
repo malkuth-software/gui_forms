@@ -10,6 +10,7 @@
 
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1829,7 +1830,7 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
         if (!add_reads(result.diagnostics_, index, rule, result, compiled)) continue;
         const bool declares = compiled.selects || !compiled.parameters.empty() || !compiled.transitions.empty() ||
                               compiled.ambient.present() || compiled.blend.present() || compiled.font.present() ||
-                              compiled.effect.has_value() || compiled.effect_primary.present() ||
+                              compiled.effect.present() || compiled.effect_primary.present() ||
                               compiled.effect_secondary.present() ||
                               !compiled.materials.empty() || !compiled.recipe_fields.empty() ||
                               !compiled.scoped_definitions.empty() || compiled.backdrop.present() ||
@@ -1916,7 +1917,7 @@ void CompiledThemeRules::add_effect_colour(std::vector<RuleDiagnostic>& diagnost
 void CompiledThemeRules::add_effect(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
                                     const ThemeRule& rule, const RuleDeclaration& declaration,
                                     CompiledRule& compiled) {
-    if (compiled.effect) {
+    if (compiled.effect.present()) {
         diagnostics.push_back(diagnostic(RuleDiagnosticKind::duplicate_declaration, index, rule, declaration.property));
         return;
     }
@@ -1925,14 +1926,14 @@ void CompiledThemeRules::add_effect(std::vector<RuleDiagnostic>& diagnostics, st
         return;
     }
     if (declaration.name == effect_none_name) {
-        compiled.effect = std::string{};
+        compiled.effect.set(std::string{});
         return;
     }
     if (!effect_name_valid(declaration.name)) {
         diagnostics.push_back(diagnostic(RuleDiagnosticKind::effect_invalid, index, rule, declaration.property));
         return;
     }
-    compiled.effect = declaration.name;
+    compiled.effect.set(declaration.name);
 }
 
 void CompiledThemeRules::add_font(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
@@ -3390,13 +3391,13 @@ void CompiledThemeRules::resolve_transitions(const PartFacts& facts, const Scope
         const CompiledRule& rule = *next;
         const bool presents =
             !rule.transitions.empty() || rule.ambient.present() || rule.blend.present() || rule.font.present() ||
-            rule.effect.has_value() || rule.effect_primary.present() || rule.effect_secondary.present();
+            rule.effect.present() || rule.effect_primary.present() || rule.effect_secondary.present();
         if (!presents || !matches(rule, facts)) continue;
         if (rule.ambient.present()) result.ambient = rule.ambient.value();
         if (rule.blend.present()) result.blend = *rule.blend.value();
         if (rule.font.present()) result.font = *rule.font.value();
-        if (rule.effect) {
-            result.effect = *rule.effect;
+        if (rule.effect.present()) {
+            result.effect = (*rule.effect.value());
             result.effect_declared = true;
         }
         if (rule.effect_primary.present()) result.effect_primary = rule.effect_primary;

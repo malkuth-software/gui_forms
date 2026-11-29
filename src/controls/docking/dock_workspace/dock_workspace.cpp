@@ -696,9 +696,9 @@ bool DockWorkspace::activate_panel(const DockPanelId& panel, DockActivationCause
     return true;
 }
 
-void DockWorkspace::set_track(DockActivationTrack track, const std::optional<DockPanelId>& panel,
+void DockWorkspace::set_track(DockActivationTrack track, const stxlib::Optional<DockPanelId>& panel,
                               DockActivationCause cause) {
-    std::optional<DockPanelId>& held = track == DockActivationTrack::panel ? active_panel_ : active_document_;
+    stxlib::Optional<DockPanelId>& held = track == DockActivationTrack::panel ? active_panel_ : active_document_;
     if (held == panel) return;
     DockActivationChange change{};
     change.track = track;
@@ -717,7 +717,7 @@ void DockWorkspace::note_active(const DockPanelId& panel, DockActivationCause ca
     } else {
         bring_to_front(tool_history_, panel);
     }
-    const std::optional<DockPanelId> chosen = panel;
+    const stxlib::Optional<DockPanelId> chosen = stxlib::Optional<DockPanelId>::of(panel);
     set_track(DockActivationTrack::panel, chosen, cause);
     if (document) set_track(DockActivationTrack::document, chosen, cause);
     publish_command_targets();
@@ -726,13 +726,13 @@ void DockWorkspace::note_active(const DockPanelId& panel, DockActivationCause ca
 
 void DockWorkspace::publish_command_targets() {
     std::shared_ptr<CommandTarget> panel_target{};
-    if (active_panel_) {
-        const Control::Ptr content = panel_content(*active_panel_);
+    if (active_panel_.present()) {
+        const Control::Ptr content = panel_content((*active_panel_.value()));
         if (content) panel_target = (*content).command_target();
     }
     std::shared_ptr<CommandTarget> document_target{};
-    if (active_document_) {
-        const Control::Ptr content = panel_content(*active_document_);
+    if (active_document_.present()) {
+        const Control::Ptr content = panel_content((*active_document_.value()));
         if (content) document_target = (*content).command_target();
     }
     Window* const main = main_model();
@@ -781,12 +781,12 @@ void DockWorkspace::on_layout_changed(const DockLayoutChange& change) {
             entry.content.reset();
         }
     }
-    if (active_document_ && !placed(*active_document_)) {
-        std::optional<DockPanelId> next{};
-        if (!document_history_.empty()) next = document_history_.front();
+    if (active_document_.present() && !placed((*active_document_.value()))) {
+        stxlib::Optional<DockPanelId> next{};
+        if (!document_history_.empty()) next.set(document_history_.front());
         set_track(DockActivationTrack::document, next, DockActivationCause::fallback);
     }
-    if (active_panel_ && !placed(*active_panel_)) {
+    if (active_panel_.present() && !placed((*active_panel_.value()))) {
         set_track(DockActivationTrack::panel, active_document_, DockActivationCause::fallback);
     }
     publish_command_targets();
@@ -1278,17 +1278,17 @@ DockTransactionResult DockWorkspace::float_subject(const DockSubject& subject, R
     return result;
 }
 
-std::optional<DockEdit> DockWorkspace::dock_back_edit(const DockSubject& subject, DockEditOrigin origin) const {
+stxlib::Optional<DockEdit> DockWorkspace::dock_back_edit(const DockSubject& subject, DockEditOrigin origin) const {
     DockPanelId panel = subject.panel;
     if (subject.kind == DockSubjectKind::stack) {
         const DockNode* const node = layout_.find_node(subject.stack);
         if (node == nullptr || (*node).panels.empty() || (*node).selected >= (*node).panels.size()) {
-            return std::nullopt;
+            return stxlib::Optional<DockEdit>::none();
         }
         panel = (*node).panels[(*node).selected];
     }
     const DockPanelDescriptor* const descriptor = layout_.find_descriptor(panel);
-    if (descriptor == nullptr) return std::nullopt;
+    if (descriptor == nullptr) return stxlib::Optional<DockEdit>::none();
     std::vector<DockEdit> candidates{};
     candidates.reserve(3U);
     const DockPanelRecord* const record = find_record(layout_, panel);
@@ -1316,14 +1316,14 @@ std::optional<DockEdit> DockWorkspace::dock_back_edit(const DockSubject& subject
     trial.edits.resize(1U);
     for (const DockEdit& candidate : candidates) {
         trial.edits[0] = candidate;
-        if (layout_.check(trial).applied) return candidate;
+        if (layout_.check(trial).applied) return stxlib::Optional<DockEdit>::of(candidate);
     }
-    return std::nullopt;
+    return stxlib::Optional<DockEdit>::none();
 }
 
 DockTransactionResult DockWorkspace::dock_back(const DockSubject& subject, DockEditOrigin origin) {
-    const std::optional<DockEdit> edit = dock_back_edit(subject, origin);
-    if (!edit) {
+    const stxlib::Optional<DockEdit> edit = dock_back_edit(subject, origin);
+    if (edit.absent()) {
         DockTransactionResult refused{};
         refused.generation = layout_.generation();
         refused.refusal.reason = DockRefusalReason::not_placed;
@@ -1337,7 +1337,7 @@ DockTransactionResult DockWorkspace::dock_back(const DockSubject& subject, DockE
     }
     DockTransaction transaction{};
     transaction.origin = origin;
-    transaction.edits.push_back(*edit);
+    transaction.edits.push_back((*edit.value()));
     const DockTransactionResult result = layout_.apply(transaction);
     if (result) {
         const DockActivationCause cause =

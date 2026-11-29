@@ -3,6 +3,7 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/types.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -119,7 +120,7 @@ struct GUI_FORMS_API DataGridViewCellStyle final {
     stxlib::Optional<DataGridViewContentAlignment> alignment{};
     stxlib::Optional<Insets> padding{};
     stxlib::Optional<bool> wrap_mode{};
-    std::optional<std::string> format{};
+    stxlib::Optional<gui_forms::String> format{};
     std::optional<BindingValue> null_value{};
     std::optional<BindingValue> data_source_null_value{};
     stxlib::Optional<Color> back_color{};

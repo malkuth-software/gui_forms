@@ -265,7 +265,7 @@ struct GUI_FORMS_API DockPanelRecord final {
     // Where show() returns a hidden panel: docked, floating or auto_hidden.
     DockPlacementKind last_placement{DockPlacementKind::docked};
     stxlib::Optional<DockDockedMemory> docked{};
-    std::optional<DockFloatingMemory> floating{};
+    stxlib::Optional<DockFloatingMemory> floating{};
     stxlib::Optional<DockAutoHideMemory> auto_hidden{};
     // A document's frame in the frames presentation (DockFrameMemory); none
     // until the document first shows as a frame or the program places it.
@@ -436,7 +436,7 @@ struct GUI_FORMS_API DockUnknownFields final {
 struct GUI_FORMS_API DockLayoutState final {
     std::vector<DockNode> nodes{};
     DockNodeId main_root{};
-    std::optional<DockWindowFrame> main_window{};
+    stxlib::Optional<DockWindowFrame> main_window{};
     std::vector<DockFloatingSite> floating_sites{};
     std::vector<DockAutoHideEntry> auto_hidden{};
     std::vector<DockPanelRecord> panels{};

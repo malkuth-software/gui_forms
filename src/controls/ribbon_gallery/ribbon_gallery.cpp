@@ -5,6 +5,7 @@
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -71,7 +72,7 @@ RibbonGallery::~RibbonGallery() {
 
 void RibbonGallery::on_dispose() noexcept {
     stop_dwell();
-    if (command.read() && (*command.read()).is_alive() && (*command.read()).previewing()) {
+    if (command.read() && (*command.read()).is_alive() && (*command.read()).previewing().present()) {
         try {
             (*command.read()).cancel_preview(source_of(*this));
         } catch (...) {
@@ -147,7 +148,7 @@ void RibbonGallery::set_items(std::vector<RibbonGalleryCategory> categories, std
     pressed_.reset();
     focused_.reset();
     first_line_ = 0U;
-    if (own_selection_ && position_of(*own_selection_).absent()) own_selection_.reset();
+    if (own_selection_.present() && position_of((*own_selection_.value())).absent()) own_selection_.reset();
     model_changed();
     if (more_gallery_) (*more_gallery_).set_items(categories_, items_);
 }
@@ -192,22 +193,22 @@ void RibbonGallery::written(const decltype(command)&) {
     if (more_gallery_) (*more_gallery_).command = bound;
 }
 
-std::optional<std::string> RibbonGallery::read_view(const decltype(selected_id)&) const {
+stxlib::Optional<gui_forms::String> RibbonGallery::read_view(const decltype(selected_id)&) const {
     if (command.read()) return (*command.read()).value();
     return own_selection_;
 }
 
-void RibbonGallery::write_view(const decltype(selected_id)&, std::optional<std::string> item_id) {
+void RibbonGallery::write_view(const decltype(selected_id)&, stxlib::Optional<gui_forms::String> item_id) {
     require_mutable();
-    if (item_id && position_of(*item_id).absent()) throw std::invalid_argument("RibbonGallery has no item with this ID");
+    if (item_id.present() && position_of((*item_id.value())).absent()) throw std::invalid_argument("RibbonGallery has no item with this ID");
     if (command.read()) {
         (*command.read()).set_value(std::move(item_id));
         return;
     }
     if (own_selection_ == item_id) return;
     own_selection_ = std::move(item_id);
-    if (own_selection_) {
-        const stxlib::Optional<std::size_t> found = position_of(*own_selection_);
+    if (own_selection_.present()) {
+        const stxlib::Optional<std::size_t> found = position_of((*own_selection_.value()));
         const std::size_t* const position = found.value();
         if (position != nullptr) scroll_into_view(*position);
     }
@@ -215,9 +216,9 @@ void RibbonGallery::write_view(const decltype(selected_id)&, std::optional<std::
     selection_changed_.emit(own_selection_);
 }
 
-void RibbonGallery::on_command_value(const std::optional<std::string>& value) {
-    if (value) {
-        const stxlib::Optional<std::size_t> found = position_of(*value);
+void RibbonGallery::on_command_value(const stxlib::Optional<gui_forms::String>& value) {
+    if (value.present()) {
+        const stxlib::Optional<std::size_t> found = position_of((*value.value()));
         const std::size_t* const position = found.value();
         if (position != nullptr) scroll_into_view(*position);
     }
@@ -347,8 +348,8 @@ void RibbonGallery::commit(std::size_t position) {
         } else {
             static_cast<void>((*bound).commit(item_id, source_of(*this)));
         }
-    } else if (!(own_selection_ && *own_selection_ == item_id)) {
-        own_selection_ = item_id;
+    } else if (!(own_selection_.present() && (*own_selection_.value()) == item_id)) {
+        own_selection_.set(item_id);
         invalidate(Dirty::paint | Dirty::semantics);
         selection_changed_.emit(own_selection_);
     }
@@ -362,9 +363,9 @@ void RibbonGallery::start_dwell(std::size_t position) {
     }
     const std::string& item_id = items_[order_[position]].stable_id;
     if (dwell_item_ == item_id && dwell_timer_.connected()) return;
-    const std::optional<std::string>& previewing = (*command.read()).previewing();
+    const stxlib::Optional<gui_forms::String>& previewing = (*command.read()).previewing();
     stop_dwell();
-    if (previewing && *previewing == item_id) return;
+    if (previewing.present() && (*previewing.value()) == item_id) return;
     dwell_item_ = item_id;
     const std::weak_ptr<Control> weak = shared_from_this();
     // A UI timer repeats at its interval; a day's interval makes it fire
@@ -393,17 +394,17 @@ void RibbonGallery::dwell_elapsed(const std::string& item_id) {
 
 void RibbonGallery::cancel_preview() {
     stop_dwell();
-    if (!command.read() || !(*command.read()).previewing()) return;
+    if (!command.read() || (*command.read()).previewing().absent()) return;
     const std::shared_ptr<GalleryCommand> bound = command.read();
     (*bound).cancel_preview(source_of(*this));
 }
 
 // -- focus and keyboard ---------------------------------------------------------------
 
-std::optional<std::string> RibbonGallery::focused_id() const {
+stxlib::Optional<gui_forms::String> RibbonGallery::focused_id() const {
     const std::size_t* const focused = focused_.value();
-    if (focused == nullptr || *focused >= order_.size()) return std::nullopt;
-    return items_[order_[*focused]].stable_id;
+    if (focused == nullptr || *focused >= order_.size()) return stxlib::Optional<gui_forms::String>::none();
+    return stxlib::Optional<gui_forms::String>::of(items_[order_[*focused]].stable_id);
 }
 
 void RibbonGallery::focus_position(std::size_t position) {
@@ -508,7 +509,7 @@ void RibbonGallery::on_key_down(KeyEventArgs& arguments) {
     }
     if (key == PhysicalKey::escape) {
         // Escape withdraws a preview first; a second Escape closes an overlay.
-        if (command.read() && (*command.read()).previewing()) {
+        if (command.read() && (*command.read()).previewing().present()) {
             cancel_preview();
             arguments.handled = true;
         } else if (presentation_.is_shown()) {

@@ -3,6 +3,7 @@
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "../../text/unicode/unicode_search_fold_data.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -609,9 +610,9 @@ HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::
         }
         HelpRecordEntry entry{};
         entry.stable_id = stable_id;
-        if (!record.title.empty()) entry.title = record.title;
-        if (!record.help_line.empty()) entry.help_line = record.help_line;
-        if (!record.help.empty()) entry.help = record.help;
+        if (!record.title.empty()) entry.title.set(record.title);
+        if (!record.help_line.empty()) entry.help_line.set(record.help_line);
+        if (!record.help.empty()) entry.help.set(record.help);
         shown.put(std::move(entry));
         section.records.push_back(std::move(record));
     }

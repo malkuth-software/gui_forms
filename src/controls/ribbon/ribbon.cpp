@@ -13,7 +13,9 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "ribbon_ic_checks.hpp"
+#include "gui_forms/types/string/string.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -2865,11 +2867,11 @@ void Ribbon::finish_group_overlay() noexcept {
     }
 }
 
-std::optional<std::string> Ribbon::overlay_group() const {
+stxlib::Optional<gui_forms::String> Ribbon::overlay_group() const {
     const stxlib::Optional<std::size_t> group_held = overlay_group_index();
     const std::size_t* const group = group_held.value();
-    if (group == nullptr || selected_tab_.absent()) return std::nullopt;
-    return tabs_[*selected_tab_.value()].groups[*group].stable_id;
+    if (group == nullptr || selected_tab_.absent()) return stxlib::Optional<gui_forms::String>::none();
+    return stxlib::Optional<gui_forms::String>::of(tabs_[*selected_tab_.value()].groups[*group].stable_id);
 }
 
 Control::Ptr Ribbon::group_overlay() const noexcept {
@@ -3406,7 +3408,7 @@ bool Ribbon::on_semantic_child_action(std::string_view id, SemanticAction action
     }
     const std::string_view group_id = node_suffix(id, ribbon_id, "group");
     if (!group_id.empty()) {
-        if (action == SemanticAction::collapse && overlay_group() == std::string(group_id)) {
+        if (action == SemanticAction::collapse && overlay_group() == stxlib::Optional<gui_forms::String>::of(std::string(group_id))) {
             close_group_overlay();
             return true;
         }

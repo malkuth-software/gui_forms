@@ -17,6 +17,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -184,8 +185,8 @@ bool DataGridViewCellValueProvider::can_add_rows() const {
     return false;
 }
 
-std::optional<DataGridViewRowId> DataGridViewCellValueProvider::add_row(std::span<const BindingValue>) {
-    return std::nullopt;
+stxlib::Optional<DataGridViewRowId> DataGridViewCellValueProvider::add_row(std::span<const BindingValue>) {
+    return stxlib::Optional<DataGridViewRowId>::none();
 }
 DataGridViewRowComparer::~DataGridViewRowComparer() = default;
 
@@ -469,8 +470,8 @@ std::string styled_text(const BindingValue& value, const DataGridViewCellStyle& 
         std::string text = display_text(*style.null_value);
         return text;
     }
-    if (style.format && is_number_kind(kind)) {
-        const stxlib::Optional<NumberFormat> format = parse_number_format(*style.format);
+    if (style.format.present() && is_number_kind(kind)) {
+        const stxlib::Optional<NumberFormat> format = parse_number_format((*style.format.value()));
         if (format.present()) {
             std::string text{};
             if (const std::int64_t* const signed_value = std::get_if<std::int64_t>(&value)) {
@@ -504,7 +505,7 @@ void inherit_unset(DataGridViewCellStyle& style, const DataGridViewCellStyle& fr
     if (style.alignment.absent()) style.alignment = from.alignment;
     if (style.padding.absent()) style.padding = from.padding;
     if (style.wrap_mode.absent()) style.wrap_mode = from.wrap_mode;
-    if (!style.format) style.format = from.format;
+    if (style.format.absent()) style.format = from.format;
     if (!style.null_value) style.null_value = from.null_value;
     if (!style.data_source_null_value) style.data_source_null_value = from.data_source_null_value;
     if (style.back_color.absent()) style.back_color = from.back_color;
@@ -685,7 +686,7 @@ void DataGridView::reset_row_state() {
     row_dirty_ = false;
     new_row_.cells.clear();
     new_row_.cells.resize(columns_.size());
-    apply_current(std::nullopt);
+    apply_current(stxlib::Optional<DataGridView::CellKey>::none());
     publish_selection(before);
 }
 
@@ -827,18 +828,18 @@ stxlib::Optional<DataGridView::HitResult> DataGridView::resolve_press(const HitR
 }
 
 stxlib::Optional<std::size_t> DataGridView::current_position() const {
-    if (!current_) return stxlib::Optional<std::size_t>::none();
-    return find_row((*current_).row_id);
+    if (current_.absent()) return stxlib::Optional<std::size_t>::none();
+    return find_row(((*current_.value())).row_id);
 }
 
 bool DataGridView::is_current_row(DataGridViewRowPosition row) const {
-    if (!current_ || row.value >= row_count()) return false;
-    const bool result = (*current_).row_id == row_id_text(row);
+    if (current_.absent() || row.value >= row_count()) return false;
+    const bool result = ((*current_.value())).row_id == row_id_text(row);
     return result;
 }
 
 bool DataGridView::is_current_cell(DataGridViewRowPosition row, std::size_t column) const {
-    const bool result = current_ && (*current_).column == column && is_current_row(row);
+    const bool result = current_.present() && ((*current_.value())).column == column && is_current_row(row);
     return result;
 }
 
@@ -862,9 +863,9 @@ void DataGridView::drop_missing_rows(stxlib::Optional<std::size_t> former_curren
         cells = selected_cells_.erase(cells);
         ++selection_revision_;
     }
-    if (anchor_ && find_row((*anchor_).row_id).absent()) anchor_.reset();
-    if (pressed_content_ && find_row((*pressed_content_).row_id).absent()) pressed_content_.reset();
-    if (pressed_cell_ && find_row((*pressed_cell_).row_id).absent()) pressed_cell_.reset();
+    if (anchor_.present() && find_row(((*anchor_.value())).row_id).absent()) anchor_.reset();
+    if (pressed_content_.present() && find_row(((*pressed_content_.value())).row_id).absent()) pressed_content_.reset();
+    if (pressed_cell_.present() && find_row(((*pressed_cell_.value())).row_id).absent()) pressed_cell_.reset();
     SelectedCells::iterator visited = visited_links_.begin();
     while (visited != visited_links_.end()) {
         if (find_row((*visited).first).present()) {
@@ -913,16 +914,16 @@ void DataGridView::drop_missing_rows(stxlib::Optional<std::size_t> former_curren
         }
         row_style = row_styles_.erase(row_style);
     }
-    if (added_row_ && find_row(*added_row_).absent()) added_row_.reset();
+    if (added_row_.present() && find_row((*added_row_.value())).absent()) added_row_.reset();
     const std::size_t count = row_count();
     if (first_row_ >= count) first_row_ = 0U;
-    if (current_ && find_row((*current_).row_id).absent()) {
+    if (current_.present() && find_row(((*current_.value())).row_id).absent()) {
         // The current row is gone: the row now at its position, or the new
         // last row, becomes current.
-        std::optional<CellKey> next{};
+        stxlib::Optional<CellKey> next{};
         if (count > 0U && former_current.present()) {
             const DataGridViewRowPosition replacement{std::min(*former_current.value(), count - 1U)};
-            next = CellKey{row_id_text(replacement), (*current_).column};
+            next.set(CellKey{row_id_text(replacement), ((*current_.value())).column});
         }
         current_.reset();
         apply_current(std::move(next));
@@ -1266,7 +1267,7 @@ void DataGridView::set_column_read_only(std::size_t column, bool column_read_onl
     require_mutable();
     if (column >= columns_.size()) throw std::out_of_range("DataGridView column is past the end");
     if (columns_[column].read_only == column_read_only) return;
-    if (column_read_only && editing_ && current_ && (*current_).column == column) cancel_edit();
+    if (column_read_only && editing_ && current_.present() && ((*current_.value())).column == column) cancel_edit();
     columns_[column].read_only = column_read_only;
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -1312,7 +1313,7 @@ void DataGridView::set_column_visible(std::size_t column, bool column_visible) {
     require_mutable();
     if (column >= columns_.size()) throw std::out_of_range("DataGridView column is past the end");
     if (columns_[column].visible == column_visible) return;
-    const bool current_hidden = !column_visible && current_ && (*current_).column == column;
+    const bool current_hidden = !column_visible && current_.present() && ((*current_.value())).column == column;
     if (current_hidden && editing_) cancel_edit();
     columns_[column].visible = column_visible;
     columns_placed_changed();
@@ -1324,9 +1325,9 @@ void DataGridView::set_column_visible(std::size_t column, bool column_visible) {
     const stxlib::Optional<DataGridViewCellAddress> current = current_cell();
     if (current.absent()) return;
     if (shown_order_.empty()) {
-        if (!validate_row_change(std::nullopt)) return;
+        if (!validate_row_change(stxlib::Optional<DataGridView::CellKey>::none())) return;
         anchor_.reset();
-        apply_current(std::nullopt, current_.has_value());
+        apply_current(stxlib::Optional<DataGridView::CellKey>::none(), current_.present());
         return;
     }
     const std::size_t next = shown_indices_[column];
@@ -1519,20 +1520,20 @@ void DataGridView::set_virtual_row_order(std::vector<DataGridViewRowId> order) {
     // The current row's position in the old order, for the case that it is
     // gone from the new one.
     const stxlib::Optional<std::size_t> former =
-        current_ ? virtual_order_.held_position((*current_).row_id) : stxlib::Optional<std::size_t>::none();
+        current_.present() ? virtual_order_.held_position(((*current_.value())).row_id) : stxlib::Optional<std::size_t>::none();
     bool current_kept = false;
     for (const DataGridViewRowId& row : order) {
-        if (current_ && row.value == (*current_).row_id) current_kept = true;
+        if (current_.present() && row.value == ((*current_.value())).row_id) current_kept = true;
     }
     if (editing_ && !current_kept) cancel_edit();
     // The first displayed row stays on its ID, as ObjectView's top row does.
-    const std::optional<std::string> top = held_top_row();
+    const stxlib::Optional<gui_forms::String> top = held_top_row();
     // A full republish is a reset: the order goes to edit mode with these
     // IDs, and the policy may take it to window mode again.
     virtual_order_.reset(order);
     std::size_t first = first_row_;
-    if (top) {
-        const stxlib::Optional<std::size_t> found = virtual_order_.position_of(*top);
+    if (top.present()) {
+        const stxlib::Optional<std::size_t> found = virtual_order_.position_of((*top.value()));
         if (found.present()) first = *found.value();
     }
     first_row_ = first;
@@ -1542,16 +1543,16 @@ void DataGridView::set_virtual_row_order(std::vector<DataGridViewRowId> order) {
     static_cast<void>(raise_rows_reset(former_count));
 }
 
-std::optional<std::string> DataGridView::held_top_row() const {
-    if (first_row_ >= virtual_order_.count()) return std::nullopt;
-    std::optional<std::string> top = virtual_order_.held_id_at(first_row_);
+stxlib::Optional<gui_forms::String> DataGridView::held_top_row() const {
+    if (first_row_ >= virtual_order_.count()) return stxlib::Optional<gui_forms::String>::none();
+    stxlib::Optional<gui_forms::String> top = virtual_order_.held_id_at(first_row_);
     return top;
 }
 
-void DataGridView::after_reported_change(const std::optional<std::string>& top, std::size_t changed) {
+void DataGridView::after_reported_change(const stxlib::Optional<gui_forms::String>& top, std::size_t changed) {
     const std::size_t count = virtual_order_.count();
-    if (top) {
-        const stxlib::Optional<std::size_t> found = virtual_order_.position_of(*top);
+    if (top.present()) {
+        const stxlib::Optional<std::size_t> found = virtual_order_.position_of((*top.value()));
         if (found.present()) first_row_ = *found.value();
     }
     if (first_row_ >= count) first_row_ = count == 0U ? 0U : count - 1U;
@@ -1563,7 +1564,7 @@ void DataGridView::after_reported_change(const std::optional<std::string>& top, 
 void DataGridView::insert_virtual_rows(DataGridViewRowPosition position, std::vector<DataGridViewRowId> ids) {
     require_mutable();
     require_virtual_rows("DataGridView virtual rows are inserted only into virtual rows");
-    const std::optional<std::string> top = held_top_row();
+    const stxlib::Optional<gui_forms::String> top = held_top_row();
     // Validated by the order (edit mode) before anything changes; inserting
     // moves no selection, which is kept by ID.
     virtual_order_.insert(position.value, ids);
@@ -1583,12 +1584,12 @@ void DataGridView::remove_virtual_rows(std::vector<DataGridViewRowId> ids) {
             }
         }
     }
-    const std::optional<std::string> top = held_top_row();
+    const stxlib::Optional<gui_forms::String> top = held_top_row();
     const stxlib::Optional<std::size_t> former =
-        current_ ? virtual_order_.held_position((*current_).row_id) : stxlib::Optional<std::size_t>::none();
+        current_.present() ? virtual_order_.held_position(((*current_.value())).row_id) : stxlib::Optional<std::size_t>::none();
     bool current_removed = false;
     for (const DataGridViewRowId& row : ids) {
-        if (current_ && row.value == (*current_).row_id) current_removed = true;
+        if (current_.present() && row.value == ((*current_.value())).row_id) current_removed = true;
     }
     if (editing_ && current_removed) cancel_edit();
     // The removed rows' positions the order holds, last first, so that each
@@ -1611,18 +1612,18 @@ void DataGridView::remove_virtual_rows(std::vector<DataGridViewRowId> ids) {
             selected_cells_.erase(cells);
             ++selection_revision_;
         }
-        if (anchor_ && (*anchor_).row_id == row.value) anchor_.reset();
-        if (pressed_content_ && (*pressed_content_).row_id == row.value) pressed_content_.reset();
-        if (pressed_cell_ && (*pressed_cell_).row_id == row.value) pressed_cell_.reset();
+        if (anchor_.present() && ((*anchor_.value())).row_id == row.value) anchor_.reset();
+        if (pressed_content_.present() && ((*pressed_content_.value())).row_id == row.value) pressed_content_.reset();
+        if (pressed_cell_.present() && ((*pressed_cell_.value())).row_id == row.value) pressed_cell_.reset();
         visited_links_.erase(row.value);
         own_row_heights_.erase(row.value);
     }
     if (current_removed) {
         const std::size_t count = virtual_order_.count();
-        std::optional<CellKey> next{};
+        stxlib::Optional<CellKey> next{};
         if (count > 0U && former.present()) {
             const DataGridViewRowPosition replacement{std::min(*former.value(), count - 1U)};
-            next = CellKey{row_id_text(replacement), (*current_).column};
+            next.set(CellKey{row_id_text(replacement), ((*current_.value())).column});
         }
         current_.reset();
         apply_current(std::move(next));
@@ -1637,7 +1638,7 @@ void DataGridView::remove_virtual_rows(std::vector<DataGridViewRowId> ids) {
 void DataGridView::move_virtual_row(const DataGridViewRowId& row, DataGridViewRowPosition position) {
     require_mutable();
     require_virtual_rows("DataGridView virtual rows are moved only among virtual rows");
-    const std::optional<std::string> top = held_top_row();
+    const stxlib::Optional<gui_forms::String> top = held_top_row();
     virtual_order_.move(row.value, position.value);
     after_reported_change(top, 1U);
 }
@@ -1871,10 +1872,10 @@ void DataGridView::on_source_list_changed(const BindingListChange& change) {
     // before it left (BindingListChange), which is the order the index
     // follows them in.
     stxlib::Optional<std::size_t> former{};
-    if (current_) former = (*bound_index_).find((*current_).row_id);
+    if (current_.present()) former = (*bound_index_).find(((*current_.value())).row_id);
     const bool current_removed = removed && former.present() && change.index >= 0 &&
                                  *former.value() == static_cast<std::size_t>(change.index);
-    if (editing_ && current_ && (current_removed || reset)) cancel_edit();
+    if (editing_ && current_.present() && (current_removed || reset)) cancel_edit();
     if (current_removed) bound_removed_current_ = former;
     bool followed = false;
     if (added && change.index >= 0) {
@@ -1918,7 +1919,7 @@ void DataGridView::on_source_position_changed(std::ptrdiff_t position) {
     // position without moving it to another record; the grid keeps its
     // current cell and selection, which are kept by ID.
     if (is_current_row(row)) return;
-    const std::size_t column = current_ ? (*current_).column : 0U;
+    const std::size_t column = current_.present() ? ((*current_.value())).column : 0U;
     synchronizing_position_ = true;
     static_cast<void>(move_current({row, column}, SelectionGesture::replace));
     synchronizing_position_ = false;
@@ -2048,11 +2049,11 @@ std::string DataGridView::row_header_text(DataGridViewRowPosition row) const {
     return rows.read()[row.value].header_text;
 }
 
-std::optional<std::string> DataGridView::clipboard_content() const {
-    if (clipboard_copy_mode.read() == DataGridViewClipboardCopyMode::disable) return std::nullopt;
+stxlib::Optional<gui_forms::String> DataGridView::clipboard_content() const {
+    if (clipboard_copy_mode.read() == DataGridViewClipboardCopyMode::disable) return stxlib::Optional<gui_forms::String>::none();
     // By row, then column (CellAddressOrder).
     const std::vector<DataGridViewCellAddress> cells = selected_cells();
-    if (cells.empty()) return std::nullopt;
+    if (cells.empty()) return stxlib::Optional<gui_forms::String>::none();
     std::vector<std::size_t> columns{};
     columns.reserve(columns_.size());
     // The columns with a selected cell, by display index.
@@ -2095,16 +2096,16 @@ std::optional<std::string> DataGridView::clipboard_content() const {
         while (index < count && cells[index].row == row) ++index;
         text.append("\r\n");
     }
-    return text;
+    return stxlib::Optional<gui_forms::String>::of(text);
 }
 
 bool DataGridView::copy_selection_to_clipboard() {
     Window* const host = window();
     HostServices* const services = host != nullptr ? (*host).host_services() : nullptr;
     if (services == nullptr) return false;
-    const std::optional<std::string> content = clipboard_content();
-    if (!content) return false;
-    const HostServiceStatus status = (*services).write_clipboard_text(*content);
+    const stxlib::Optional<gui_forms::String> content = clipboard_content();
+    if (content.absent()) return false;
+    const HostServiceStatus status = (*services).write_clipboard_text((*content.value()));
     return status.accepted();
 }
 
@@ -2699,13 +2700,13 @@ void DataGridView::select_range(DataGridViewCellAddress from, DataGridViewCellAd
 
 void DataGridView::select_current_alone() {
     clear_selection_state();
-    if (!current_) return;
+    if (current_.absent()) return;
     if (selection_mode.read() == DataGridViewSelectionMode::full_row_select) {
-        insert_selected_row((*current_).row_id);
+        insert_selected_row(((*current_.value())).row_id);
     } else if (selection_mode.read() == DataGridViewSelectionMode::full_column_select) {
-        insert_selected_column((*current_).column);
+        insert_selected_column(((*current_.value())).column);
     } else {
-        insert_selected_cell((*current_).row_id, (*current_).column);
+        insert_selected_cell(((*current_.value())).row_id, ((*current_.value())).column);
     }
 }
 
@@ -2722,10 +2723,10 @@ void DataGridView::require_settled_current() const {
     }
 }
 
-bool DataGridView::validate_row_change(const std::optional<CellKey>& target) {
-    if (!current_ || synchronizing_position_) return true;
-    if (target && (*target).row_id == (*current_).row_id) return true;
-    const std::string row_id = (*current_).row_id;
+bool DataGridView::validate_row_change(const stxlib::Optional<CellKey>& target) {
+    if (current_.absent() || synchronizing_position_) return true;
+    if (target.present() && ((*target.value())).row_id == ((*current_.value())).row_id) return true;
+    const std::string row_id = ((*current_.value())).row_id;
     if (find_row(row_id).absent()) return true;
     const DataGridViewRowEvent leaving = row_event(row_id);
     DataGridViewRowCancelEvent validating{leaving.row_id, leaving.row, false};
@@ -2736,27 +2737,27 @@ bool DataGridView::validate_row_change(const std::optional<CellKey>& target) {
     return accepted;
 }
 
-void DataGridView::apply_current(std::optional<CellKey> cell, bool validated) {
+void DataGridView::apply_current(stxlib::Optional<CellKey> cell, bool validated) {
     if (current_ == cell) return;
-    const std::optional<CellKey> previous = current_;
+    const stxlib::Optional<CellKey> previous = current_;
     current_ = std::move(cell);
-    const std::optional<CellKey> now = current_;
-    const bool row_changed = !previous || !now || (*previous).row_id != (*now).row_id;
+    const stxlib::Optional<CellKey> now = current_;
+    const bool row_changed = previous.absent() || now.absent() || ((*previous.value())).row_id != ((*now.value())).row_id;
     if (row_changed) {
         // The row the user added is kept once the current cell leaves it,
         // and a new row left without a commit forgets its values.
         row_dirty_ = false;
-        if (previous && added_row_ == (*previous).row_id) added_row_.reset();
-        if (previous && (*previous).row_id == new_row_.stable_id.value) {
+        if (previous.present() && added_row_ == stxlib::Optional<gui_forms::String>::of(((*previous.value())).row_id)) added_row_.reset();
+        if (previous.present() && ((*previous.value())).row_id == new_row_.stable_id.value) {
             new_row_.cells.clear();
             new_row_.cells.resize(columns_.size());
         }
     }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
-    if (current_ && row_source_ == DataGridViewRowSource::binding_source && data_source_ &&
+    if (current_.present() && row_source_ == DataGridViewRowSource::binding_source && data_source_ &&
         !synchronizing_position_) {
         // The new row is no record: the source's position stays where it is.
-        const stxlib::Optional<std::size_t> position = find_row((*current_).row_id);
+        const stxlib::Optional<std::size_t> position = find_row(((*current_.value())).row_id);
         if (position.present() && *position.value() < data_row_count()) {
             synchronizing_position_ = true;
             static_cast<void>((*data_source_).set_position(static_cast<std::ptrdiff_t>(*position.value())));
@@ -2767,22 +2768,22 @@ void DataGridView::apply_current(std::optional<CellKey> cell, bool validated) {
     // that moves the current cell again ends this move's remaining events.
     const bool nested = changing_current_;
     changing_current_ = true;
-    if (previous) {
-        cell_leave_.emit(cell_event(*previous));
-        if (row_changed && is_alive()) row_leave_.emit(row_event((*previous).row_id));
-        if (row_changed && validated && is_alive()) row_validated_.emit(row_event((*previous).row_id));
+    if (previous.present()) {
+        cell_leave_.emit(cell_event((*previous.value())));
+        if (row_changed && is_alive()) row_leave_.emit(row_event(((*previous.value())).row_id));
+        if (row_changed && validated && is_alive()) row_validated_.emit(row_event(((*previous.value())).row_id));
     }
     bool settled = is_alive() && current_ == now;
-    if (settled && now && row_changed) {
-        row_enter_.emit(row_event((*now).row_id));
+    if (settled && now.present() && row_changed) {
+        row_enter_.emit(row_event(((*now.value())).row_id));
         settled = is_alive() && current_ == now;
-        if (settled && (*now).row_id == new_row_.stable_id.value && new_row_shown()) {
+        if (settled && ((*now.value())).row_id == new_row_.stable_id.value && new_row_shown()) {
             fill_default_values();
             settled = is_alive() && current_ == now;
         }
     }
-    if (settled && now) {
-        cell_enter_.emit(cell_event(*now));
+    if (settled && now.present()) {
+        cell_enter_.emit(cell_event((*now.value())));
         settled = is_alive() && current_ == now;
     }
     changing_current_ = nested;
@@ -2794,9 +2795,9 @@ bool DataGridView::move_current(DataGridViewCellAddress target, SelectionGesture
     if (target.row.value >= row_count() || target.column >= columns_.size()) return false;
     if (!columns_[target.column].visible) return false;
     const CellKey target_key = key_of(target);
-    if (editing_ && !(current_ && *current_ == target_key) && !end_edit()) return false;
-    if (!is_alive() || !validate_row_change(target_key)) return false;
-    const bool validated = current_.has_value() && (*current_).row_id != target_key.row_id && !synchronizing_position_;
+    if (editing_ && !(current_.present() && (*current_.value()) == target_key) && !end_edit()) return false;
+    if (!is_alive() || !validate_row_change(stxlib::Optional<DataGridView::CellKey>::of(target_key))) return false;
+    const bool validated = current_.present() && ((*current_.value())).row_id != target_key.row_id && !synchronizing_position_;
     // A commit's or validation's handlers may have moved rows; the target is
     // kept by ID.
     const stxlib::Optional<DataGridViewCellAddress> placed = address_of(target_key);
@@ -2809,12 +2810,12 @@ bool DataGridView::move_current(DataGridViewCellAddress target, SelectionGesture
         // target, at its row's present position.
         DataGridViewCellAddress from = at;
         stxlib::Optional<DataGridViewCellAddress> origin{};
-        if (anchor_) origin = address_of(*anchor_);
-        if (origin.absent() && current_) origin = address_of(*current_);
+        if (anchor_.present()) origin = address_of((*anchor_.value()));
+        if (origin.absent() && current_.present()) origin = address_of((*current_.value()));
         if (origin.present()) from = *origin.value();
         clear_selection_state();
         select_range(from, at);
-        anchor_ = key_of(from);
+        anchor_.set(key_of(from));
     } else if (gesture == SelectionGesture::toggle && multi_select.read()) {
         if (full_row) {
             if (row_in_selection(target_key.row_id)) erase_selected_row(target_key.row_id);
@@ -2829,7 +2830,7 @@ bool DataGridView::move_current(DataGridViewCellAddress target, SelectionGesture
                 insert_selected_cell(target_key.row_id, target_key.column);
             }
         }
-        anchor_ = target_key;
+        anchor_.set(target_key);
     } else {
         clear_selection_state();
         // A plain move selects what the mode selects: the row, the column
@@ -2841,15 +2842,15 @@ bool DataGridView::move_current(DataGridViewCellAddress target, SelectionGesture
         } else {
             insert_selected_cell(target_key.row_id, target_key.column);
         }
-        anchor_ = target_key;
+        anchor_.set(target_key);
     }
-    apply_current(target_key, validated);
+    apply_current(stxlib::Optional<DataGridView::CellKey>::of(target_key), validated);
     if (!is_alive()) return true;
-    if (current_ == target_key) scroll_into_view(at);
+    if (current_ == stxlib::Optional<DataGridView::CellKey>::of(target_key)) scroll_into_view(at);
     publish_selection(before);
     // Edit on enter begins the user's edit of a text cell they move to.
     if (edit_mode.read() == DataGridViewEditMode::edit_on_enter && focused_ && !editing_ && !synchronizing_position_ &&
-        current_ == target_key && columns_[target_key.column].kind == DataGridViewColumnKind::text) {
+        current_ == stxlib::Optional<DataGridView::CellKey>::of(target_key) && columns_[target_key.column].kind == DataGridViewColumnKind::text) {
         static_cast<void>(begin_edit(true));
     }
     return true;
@@ -2882,14 +2883,14 @@ void DataGridView::written(const decltype(multi_select)&) {
 }
 
 stxlib::Optional<DataGridViewCellAddress> DataGridView::current_cell() const {
-    if (!current_) return stxlib::Optional<DataGridViewCellAddress>::none();
-    return address_of(*current_);
+    if (current_.absent()) return stxlib::Optional<DataGridViewCellAddress>::none();
+    return address_of((*current_.value()));
 }
 
-std::optional<DataGridViewRowId> DataGridView::current_row_id() const {
-    if (!current_ || find_row((*current_).row_id).absent()) return std::nullopt;
-    const DataGridViewRowId identity{(*current_).row_id};
-    return identity;
+stxlib::Optional<DataGridViewRowId> DataGridView::current_row_id() const {
+    if (current_.absent() || find_row(((*current_.value())).row_id).absent()) return stxlib::Optional<DataGridViewRowId>::none();
+    const DataGridViewRowId identity{((*current_.value())).row_id};
+    return stxlib::Optional<DataGridViewRowId>::of(identity);
 }
 
 bool DataGridView::set_current_cell(stxlib::Optional<DataGridViewCellAddress> cell) {
@@ -2901,10 +2902,10 @@ bool DataGridView::set_current_cell(stxlib::Optional<DataGridViewCellAddress> ce
     }
     if (cell.absent()) {
         if (editing_ && !end_edit()) return false;
-        if (!validate_row_change(std::nullopt)) return false;
-        const bool validated = current_.has_value();
+        if (!validate_row_change(stxlib::Optional<DataGridView::CellKey>::none())) return false;
+        const bool validated = current_.present();
         anchor_.reset();
-        apply_current(std::nullopt, validated);
+        apply_current(stxlib::Optional<DataGridView::CellKey>::none(), validated);
         return true;
     }
     const bool moved = move_current(*cell.value(), SelectionGesture::replace);
@@ -3089,11 +3090,11 @@ bool DataGridView::begin_text_edit(std::string initial_text, bool select_all) {
     if (placed.absent() || !editor_) return false;
     const DataGridViewCellAddress cell = *placed.value();
     if (cell_read_only(cell.row, cell.column)) return false;
-    const CellKey key = *current_;
+    const CellKey key = (*current_.value());
     DataGridViewCellCancelEvent request{DataGridViewRowId{key.row_id}, cell.row, cell.column, false};
     cell_begin_edit_.emit(request);
     // A handler may cancel, or move the current cell or rows, or end the grid.
-    if (request.cancel || !is_alive() || !current_ || !(*current_ == key)) return false;
+    if (request.cancel || !is_alive() || current_.absent() || !((*current_.value()) == key)) return false;
     const stxlib::Optional<DataGridViewCellAddress> moved = current_cell();
     if (moved.absent()) return false;
     scroll_into_view(*moved.value());
@@ -3113,7 +3114,7 @@ bool DataGridView::begin_text_edit(std::string initial_text, bool select_all) {
                                                          (*moved.value()).column, DataGridViewEditingControlKind::text_box};
     editing_control_showing_.emit(showing);
     // A handler may end the edit, move the current cell or end the grid.
-    if (!is_alive() || !editing_ || edit_kind_ != EditKind::text || !current_ || !(*current_ == key)) return false;
+    if (!is_alive() || !editing_ || edit_kind_ != EditKind::text || current_.absent() || !((*current_.value()) == key)) return false;
     Window* const host = window();
     if (host != nullptr) static_cast<void>((*host).request_focus(editor_));
     if (select_all) {
@@ -3161,8 +3162,8 @@ void DataGridView::notify_current_cell_dirty(bool dirty) {
 }
 
 bool DataGridView::is_current_row_dirty() const noexcept {
-    if (!current_) return false;
-    const bool added = added_row_ && *added_row_ == (*current_).row_id;
+    if (current_.absent()) return false;
+    const bool added = added_row_.present() && (*added_row_.value()) == ((*current_.value())).row_id;
     const bool result = cell_dirty_ || row_dirty_ || added;
     return result;
 }
@@ -3174,14 +3175,14 @@ DataGridView::UserStore DataGridView::store_user_value(DataGridViewCellAddress c
     const bool adding = is_new_row(cell.row);
     bool stored = !adding || add_new_row();
     // A virtual row takes the ID the application gave it.
-    if (stored && adding && added_row_) key.row_id = *added_row_;
+    if (stored && adding && added_row_.present()) key.row_id = (*added_row_.value());
     if (stored) {
         // Adding the row ran the program's handlers; the cell stays on its ID.
         const stxlib::Optional<DataGridViewCellAddress> at = address_of(key);
         stored = at.present() && store_value((*at.value()).row, key.column, value);
     }
     if (stored) {
-        if (current_ && (*current_).row_id == key.row_id) row_dirty_ = true;
+        if (current_.present() && ((*current_.value())).row_id == key.row_id) row_dirty_ = true;
         result.stored = true;
         return result;
     }
@@ -3228,11 +3229,11 @@ DataGridView::CommitOutcome DataGridView::commit_text(const CellKey& key, DataGr
         // Text shown under a number format ("1,234.50", "12.5 %") converts
         // as the plain number it shows.
         std::string plain = text;
-        if (style.format && is_number_kind(value_kind)) {
-            const stxlib::Optional<NumberFormat> format = parse_number_format(*style.format);
-            std::optional<std::string> unformatted{};
+        if (style.format.present() && is_number_kind(value_kind)) {
+            const stxlib::Optional<NumberFormat> format = parse_number_format((*style.format.value()));
+            stxlib::Optional<gui_forms::String> unformatted{};
             if (format.present()) unformatted = plain_number_text(text, (*format.value()));
-            if (unformatted) plain = std::move(*unformatted);
+            if (unformatted.present()) plain = std::move((*unformatted.value()));
         }
         const std::optional<BindingValue> converted = convert_binding_value(BindingValue{plain}, value_kind);
         if (converted) {
@@ -3261,8 +3262,8 @@ DataGridView::CommitOutcome DataGridView::commit_text(const CellKey& key, DataGr
 bool DataGridView::commit_edit() {
     require_mutable();
     require_not_sorting();
-    if (!editing_ || edit_kind_ != EditKind::text || !current_) return true;
-    const CellKey key = *current_;
+    if (!editing_ || edit_kind_ != EditKind::text || current_.absent()) return true;
+    const CellKey key = (*current_.value());
     const stxlib::Optional<DataGridViewCellAddress> placed = address_of(key);
     if (placed.absent()) return false;
     const std::string text((*editor_).text.read());
@@ -3286,7 +3287,7 @@ bool DataGridView::commit_edit() {
 
 bool DataGridView::refresh_edit() {
     require_mutable();
-    if (!editing_ || edit_kind_ != EditKind::text || !current_ || !editor_) return false;
+    if (!editing_ || edit_kind_ != EditKind::text || current_.absent() || !editor_) return false;
     const stxlib::Optional<DataGridViewCellAddress> placed = current_cell();
     if (placed.absent()) return false;
     writing_editor_ = true;
@@ -3302,12 +3303,12 @@ bool DataGridView::refresh_edit() {
 bool DataGridView::end_edit() {
     require_mutable();
     require_not_sorting();
-    if (!editing_ || !current_) return true;
+    if (!editing_ || current_.absent()) return true;
     if (edit_kind_ == EditKind::choice) {
         close_drop_down();
         return true;
     }
-    const CellKey key = *current_;
+    const CellKey key = (*current_.value());
     const stxlib::Optional<DataGridViewCellAddress> placed = address_of(key);
     if (placed.absent()) {
         // The edited row is gone without its edit being discarded.
@@ -3354,9 +3355,9 @@ void DataGridView::cancel_edit() {
         close_drop_down();
         return;
     }
-    const std::optional<CellKey> cell = current_;
+    const stxlib::Optional<CellKey> cell = current_;
     finish_edit();
-    const DataGridViewCellEvent ended = cell ? cell_event(*cell) : DataGridViewCellEvent{};
+    const DataGridViewCellEvent ended = cell.present() ? cell_event((*cell.value())) : DataGridViewCellEvent{};
     cell_end_edit_.emit(ended);
 }
 
@@ -3386,11 +3387,11 @@ void DataGridView::on_editor_focus(bool focused) {
 }
 
 bool DataGridView::open_choices() {
-    if (!current_ || !choices_ || window() == nullptr) return false;
+    if (current_.absent() || !choices_ || window() == nullptr) return false;
     const stxlib::Optional<DataGridViewCellAddress> placed = current_cell();
     if (placed.absent()) return false;
     const DataGridViewCellAddress cell = *placed.value();
-    const CellKey key = *current_;
+    const CellKey key = (*current_.value());
     const DataGridViewColumn& column = columns_[cell.column];
     if (column.kind != DataGridViewColumnKind::combo_box || column.items.empty() ||
         cell_read_only(cell.row, cell.column)) {
@@ -3398,7 +3399,7 @@ bool DataGridView::open_choices() {
     }
     DataGridViewCellCancelEvent request{DataGridViewRowId{key.row_id}, cell.row, cell.column, false};
     cell_begin_edit_.emit(request);
-    if (request.cancel || !is_alive() || !current_ || !(*current_ == key)) return false;
+    if (request.cancel || !is_alive() || current_.absent() || !((*current_.value()) == key)) return false;
     const stxlib::Optional<DataGridViewCellAddress> moved = current_cell();
     if (moved.absent()) return false;
     const DataGridViewCellAddress at = *moved.value();
@@ -3431,7 +3432,7 @@ bool DataGridView::open_choices() {
     const DataGridViewEditingControlShowingEvent showing{DataGridViewRowId{key.row_id}, at.row, at.column,
                                                          DataGridViewEditingControlKind::choice_list};
     editing_control_showing_.emit(showing);
-    if (!is_alive() || !editing_ || edit_kind_ != EditKind::choice || !current_ || !(*current_ == key)) return false;
+    if (!is_alive() || !editing_ || edit_kind_ != EditKind::choice || current_.absent() || !((*current_.value()) == key)) return false;
     (*choices_).preferred_width = std::max(bounds.width, 120.0);
     (*choices_).show(shared_from_this(), frame_to_outer(local_frame, Point{bounds.x, bounds.y + bounds.height}),
                      MenuOpenMode::keyboard);
@@ -3446,11 +3447,11 @@ bool DataGridView::open_choices() {
 }
 
 void DataGridView::on_choice_invoked(const MenuItemInvocation& invocation) {
-    if (edit_kind_ != EditKind::choice || !current_) return;
+    if (edit_kind_ != EditKind::choice || current_.absent()) return;
     const stxlib::Optional<DataGridViewCellAddress> placed = current_cell();
     if (placed.absent()) return;
     const DataGridViewCellAddress cell = *placed.value();
-    const CellKey key = *current_;
+    const CellKey key = (*current_.value());
     const std::string prefix = std::string(stable_id().value()) + ".choice.";
     if (invocation.item_id.compare(0U, prefix.size(), prefix) != 0) return;
     const std::vector<std::string>& items = columns_[cell.column].items;
@@ -3472,14 +3473,14 @@ void DataGridView::on_choice_invoked(const MenuItemInvocation& invocation) {
 
 void DataGridView::on_choices_open_changed(bool open) {
     if (open || edit_kind_ != EditKind::choice) return;
-    const std::optional<CellKey> cell = current_;
+    const stxlib::Optional<CellKey> cell = current_;
     editing_ = false;
     edit_kind_ = EditKind::none;
     // Disposing closes the menu with this control no longer alive: the
     // state above is reset, nothing is repainted or raised.
     if (!is_alive()) return;
     invalidate(Dirty::paint | Dirty::semantics);
-    const DataGridViewCellEvent ended = cell ? cell_event(*cell) : DataGridViewCellEvent{};
+    const DataGridViewCellEvent ended = cell.present() ? cell_event((*cell.value())) : DataGridViewCellEvent{};
     cell_end_edit_.emit(ended);
 }
 
@@ -3584,7 +3585,7 @@ void DataGridView::write_view(const decltype(allow_user_to_add_rows)&, bool allo
     require_mutable();
     if (allow_add_rows_ == allow) return;
     const stxlib::Optional<std::size_t> former = current_position();
-    if (!allow && editing_ && current_ && (*current_).row_id == new_row_.stable_id.value) cancel_edit();
+    if (!allow && editing_ && current_.present() && ((*current_.value())).row_id == new_row_.stable_id.value) cancel_edit();
     allow_add_rows_ = allow;
     if (allow) renew_new_row_id(false);
     new_row_.cells.clear();
@@ -3595,10 +3596,10 @@ void DataGridView::write_view(const decltype(allow_user_to_add_rows)&, bool allo
 }
 
 void DataGridView::rekey_row(const std::string& from, const std::string& to) {
-    if (current_ && (*current_).row_id == from) (*current_).row_id = to;
-    if (anchor_ && (*anchor_).row_id == from) (*anchor_).row_id = to;
-    if (pressed_content_ && (*pressed_content_).row_id == from) (*pressed_content_).row_id = to;
-    if (pressed_cell_ && (*pressed_cell_).row_id == from) (*pressed_cell_).row_id = to;
+    if (current_.present() && ((*current_.value())).row_id == from) ((*current_.value())).row_id = to;
+    if (anchor_.present() && ((*anchor_.value())).row_id == from) ((*anchor_.value())).row_id = to;
+    if (pressed_content_.present() && ((*pressed_content_.value())).row_id == from) ((*pressed_content_.value())).row_id = to;
+    if (pressed_cell_.present() && ((*pressed_cell_.value())).row_id == from) ((*pressed_cell_.value())).row_id = to;
     const RowIdSet::iterator row = selected_rows_.find(from);
     if (row != selected_rows_.end()) {
         selected_rows_.erase(row);
@@ -3693,24 +3694,24 @@ bool DataGridView::add_new_row() {
         // The application adds the row and names it; the new row's state
         // (current cell, selection, styles, height) moves to that ID.
         const std::shared_ptr<DataGridViewCellValueProvider> provider = provider_;
-        const std::optional<DataGridViewRowId> given = (*provider).add_row(std::span<const BindingValue>(values));
+        const stxlib::Optional<DataGridViewRowId> given = (*provider).add_row(std::span<const BindingValue>(values));
         if (!is_alive()) return false;
-        if (!given) {
+        if (given.absent()) {
             new_row_.cells = std::move(values);
             return false;
         }
         const bool present = virtual_order_.mode() == DataGridViewRowOrderMode::edit &&
-                             virtual_order_.contains((*given).value);
-        if ((*given).value.empty() || !validate_utf8((*given).value).valid() || present ||
-            (*given).value == row_id) {
+                             virtual_order_.contains(((*given.value())).value);
+        if (((*given.value())).value.empty() || !validate_utf8(((*given.value())).value).valid() || present ||
+            ((*given.value())).value == row_id) {
             new_row_.cells = std::move(values);
             throw std::invalid_argument("DataGridView add_row must return a new, non-empty, valid UTF-8 row ID");
         }
-        rekey_row(row_id, (*given).value);
-        row_id = (*given).value;
+        rekey_row(row_id, ((*given.value())).value);
+        row_id = ((*given.value())).value;
         if (virtual_order_.mode() == DataGridViewRowOrderMode::edit) {
-            const std::optional<std::string> top = held_top_row();
-            const std::vector<DataGridViewRowId> inserted{*given};
+            const stxlib::Optional<gui_forms::String> top = held_top_row();
+            const std::vector<DataGridViewRowId> inserted{(*given.value())};
             virtual_order_.insert(position.value, inserted);
             after_reported_change(top, 1U);
             raised_added = true;
@@ -3739,7 +3740,7 @@ bool DataGridView::add_new_row() {
     new_row_.stable_id.value = generated_row_id();
     new_row_.cells.clear();
     new_row_.cells.resize(columns_.size());
-    added_row_ = row_id;
+    added_row_.set(row_id);
     rows_changed();
     // A bound row's rows_added came with the source's notification.
     if (raised_added && !raise_rows_added(position.value, 1U)) return false;
@@ -3753,7 +3754,7 @@ void DataGridView::remove_row_by_id(const std::string& row_id) {
     const stxlib::Optional<std::size_t> position = find_row(row_id);
     if (position.absent() || is_new_row(DataGridViewRowPosition{*position.value()})) return;
     if (row_source_ == DataGridViewRowSource::binding_source) {
-        if (current_ && (*current_).row_id == row_id && editing_) cancel_edit();
+        if (current_.present() && ((*current_.value())).row_id == row_id && editing_) cancel_edit();
         static_cast<void>((*data_source_).remove_at(*position.value()));
         return;
     }
@@ -3765,8 +3766,8 @@ void DataGridView::remove_row_by_id(const std::string& row_id) {
 
 bool DataGridView::cancel_row_edit() {
     require_mutable();
-    if (!added_row_ || !current_ || (*current_).row_id != *added_row_) return false;
-    const std::string row_id = *added_row_;
+    if (added_row_.absent() || current_.absent() || ((*current_.value())).row_id != (*added_row_.value())) return false;
+    const std::string row_id = (*added_row_.value());
     cancel_edit();
     const DataGridViewRowEvent cancelled = row_event(row_id);
     added_row_.reset();
@@ -3799,7 +3800,7 @@ bool DataGridView::delete_selected_rows() {
         if (!is_alive()) return true;
         if (deleting.cancel || find_row(row_id).absent()) continue;
         const DataGridViewRowEvent deleted = row_event(row_id);
-        if (added_row_ == row_id) added_row_.reset();
+        if (added_row_ == stxlib::Optional<gui_forms::String>::of(row_id)) added_row_.reset();
         remove_row_by_id(row_id);
         if (!is_alive()) return true;
         user_deleted_row_.emit(deleted);
@@ -3908,7 +3909,7 @@ void DataGridView::validate_cell_style(const DataGridViewCellStyle& style) {
             throw std::invalid_argument("DataGridView cell style padding must be finite and not negative");
         }
     }
-    if (style.format && !(*style.format).empty() && parse_number_format(*style.format).absent()) {
+    if (style.format.present() && !((*style.format.value())).empty() && parse_number_format((*style.format.value())).absent()) {
         throw std::invalid_argument(
             "DataGridView cell style formats are the standard numeric formats F, N, P, C, E and G "
             "with a precision of 0 to 99");
@@ -4340,7 +4341,7 @@ void DataGridView::handle_pointer(PointerEvent& event) {
         const HitResult* const moved = found.value();
         if (moved == nullptr) return;
         const DataGridViewCellAddress cell{(*moved).row, (*moved).column};
-        pressed_cell_ = key_of(cell);
+        pressed_cell_.set(key_of(cell));
         pressed_cell_double_ = event.click_count >= 2U;
         if (gesture != SelectionGesture::replace) return;
         const CellParts placed = cell_parts(cell.row, cell.column, grid_layout());
@@ -4354,7 +4355,7 @@ void DataGridView::handle_pointer(PointerEvent& event) {
                     placed.cell_link.bounds.contains(local))) {
             // Released over the same cell, the press clicks the cell's
             // content (Windows Forms' CellContentClick).
-            pressed_content_ = key_of(cell);
+            pressed_content_.set(key_of(cell));
             invalidate(Dirty::paint | Dirty::semantics);
         } else if (kind == DataGridViewColumnKind::combo_box && edit_trigger_allowed(EditTrigger::pointer) &&
                    (placed.cell_drop_down.bounds.contains(local) || event.click_count >= 2U)) {
@@ -4398,8 +4399,8 @@ void DataGridView::handle_pointer(PointerEvent& event) {
             event.handled = true;
             return;
         }
-        if (pressed_content_) {
-            const CellKey pressed = *pressed_content_;
+        if (pressed_content_.present()) {
+            const CellKey pressed = (*pressed_content_.value());
             pressed_content_.reset();
             invalidate(Dirty::paint | Dirty::semantics);
             const stxlib::Optional<DataGridViewCellAddress> at = address_of(pressed);
@@ -4409,8 +4410,8 @@ void DataGridView::handle_pointer(PointerEvent& event) {
             event.handled = true;
             if (!is_alive()) return;
         }
-        if (pressed_cell_) {
-            const CellKey pressed = *pressed_cell_;
+        if (pressed_cell_.present()) {
+            const CellKey pressed = (*pressed_cell_.value());
             const bool twice = pressed_cell_double_;
             pressed_cell_.reset();
             pressed_cell_double_ = false;
@@ -4685,8 +4686,8 @@ void DataGridView::handle_key(KeyEvent& event) {
     const std::uint32_t key = event.physical_key;
     const bool alt = has_modifier(event.modifiers, Modifier::alt);
     const bool control = has_modifier(event.modifiers, Modifier::control);
-    if (current_ && (key == PhysicalKey::f4 || (alt && key == PhysicalKey::down)) &&
-        columns_[(*current_).column].kind == DataGridViewColumnKind::combo_box &&
+    if (current_.present() && (key == PhysicalKey::f4 || (alt && key == PhysicalKey::down)) &&
+        columns_[((*current_.value())).column].kind == DataGridViewColumnKind::combo_box &&
         edit_trigger_allowed(EditTrigger::pointer)) {
         static_cast<void>(open_choices());
         event.handled = true;
@@ -4713,8 +4714,8 @@ void DataGridView::handle_key(KeyEvent& event) {
         if (copy_selection_to_clipboard()) event.handled = true;
         return;
     }
-    if (key == PhysicalKey::space && current_) {
-        const DataGridViewColumnKind kind = columns_[(*current_).column].kind;
+    if (key == PhysicalKey::space && current_.present()) {
+        const DataGridViewColumnKind kind = columns_[((*current_.value())).column].kind;
         if (kind == DataGridViewColumnKind::check_box || kind == DataGridViewColumnKind::button ||
             kind == DataGridViewColumnKind::link) {
             static_cast<void>(activate_current());
@@ -4871,8 +4872,8 @@ bool DataGridView::navigation_key(KeyEvent& event) {
 }
 
 void DataGridView::on_text_input(TextInputEvent& event) {
-    if (editing_ || !focused_ || !current_ || event.composing || event.text_utf8.empty()) return;
-    if (columns_[(*current_).column].kind != DataGridViewColumnKind::text) return;
+    if (editing_ || !focused_ || current_.absent() || event.composing || event.text_utf8.empty()) return;
+    if (columns_[((*current_.value())).column].kind != DataGridViewColumnKind::text) return;
     if (!edit_trigger_allowed(EditTrigger::keystroke)) return;
     // Typing into a text cell begins an edit that starts with the typed text.
     if (begin_text_edit(event.text_utf8, false)) event.handled = true;
@@ -4907,16 +4908,16 @@ void DataGridView::on_window_focus_moved(const FocusedControlChange& change) {
     // Forms keeps it in the grid).
     const Control::Ptr lifetime = shared_from_this();
     if (editing_ && !end_edit() && is_alive()) cancel_edit();
-    if (!is_alive() || !current_) return;
-    const std::string row_id = (*current_).row_id;
+    if (!is_alive() || current_.absent()) return;
+    const std::string row_id = ((*current_.value())).row_id;
     if (find_row(row_id).absent()) return;
-    if (!validate_row_change(std::nullopt) || !is_alive()) return;
+    if (!validate_row_change(stxlib::Optional<DataGridView::CellKey>::none()) || !is_alive()) return;
     row_validated_.emit(row_event(row_id));
 }
 
 void DataGridView::on_focus_changed(bool focused) {
     focused_ = focused;
-    if (focused_ && !current_ && row_count() > 0U && !shown_order_.empty()) {
+    if (focused_ && current_.absent() && row_count() > 0U && !shown_order_.empty()) {
         const DataGridViewCellAddress first{DataGridViewRowPosition{first_shown_row()}, shown_order_.front()};
         static_cast<void>(move_current(first, SelectionGesture::replace));
     }
@@ -4979,7 +4980,7 @@ std::string DataGridView::row_header_prefix() const {
 
 bool DataGridView::click_row_header(DataGridViewRowPosition row, SelectionGesture gesture) {
     if (shown_order_.empty() || row.value >= row_count()) return false;
-    const std::size_t column = current_ ? (*current_).column : shown_order_.front();
+    const std::size_t column = current_.present() ? ((*current_.value())).column : shown_order_.front();
     // move_current runs the program's handlers, which may move or remove
     // the row or the columns: the row is found again by its ID after it
     // (A-gf-controls-02-F6).
@@ -5240,7 +5241,7 @@ bool DataGridView::on_semantic_child_action(std::string_view id, SemanticAction 
         if (!is_alive()) return true;
         const stxlib::Optional<std::size_t> focused_row = find_row(id);
         if (focused_row.absent()) return false;
-        const std::size_t column = current_ ? (*current_).column : 0U;
+        const std::size_t column = current_.present() ? ((*current_.value())).column : 0U;
         const bool moved = move_current({DataGridViewRowPosition{*focused_row.value()}, column}, SelectionGesture::replace);
         if (!moved) return false;
         if (!is_alive()) return true;

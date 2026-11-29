@@ -3,6 +3,7 @@
 #include "gui_forms/docking/dock_split_solver/dock_split_solver.hpp"
 #include "dock_layout_internal.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <utility>
 #include <vector>
@@ -63,7 +64,7 @@ void DockLayout::set_floating_site_restrictions(const DockSiteRestrictions& rest
 
 void DockLayout::set_user_docking_locked(bool locked) noexcept { user_docking_locked_ = locked; }
 
-void DockLayout::set_main_window_frame(const DockWindowFrame& frame) { state_.main_window = frame; }
+void DockLayout::set_main_window_frame(const DockWindowFrame& frame) { state_.main_window.set(frame); }
 
 void DockLayout::set_application_version(std::uint32_t version) noexcept {
     state_.application_version = version;
@@ -71,7 +72,7 @@ void DockLayout::set_application_version(std::uint32_t version) noexcept {
 
 // The first panel `after` puts on a side or edge its descriptor does not
 // allow, where the current state had it elsewhere; none when there is none.
-std::optional<DockPanelId> DockLayout::side_refusal(const DockLayoutState& after) const {
+stxlib::Optional<DockPanelId> DockLayout::side_refusal(const DockLayoutState& after) const {
     for (const DockNode& node : after.nodes) {
         if (node.kind != DockNodeKind::tool_stack || node.panels.empty()) continue;
         const DockNodePlace place = detail::dock_place_of(after, node.id);
@@ -85,10 +86,10 @@ std::optional<DockPanelId> DockLayout::side_refusal(const DockLayoutState& after
                 const DockNodePlace was = detail::dock_place_of(state_, before.stack);
                 if (was.region == place.region && was.side == place.side) continue;
             }
-            return panel;
+            return stxlib::Optional<DockPanelId>::of(panel);
         }
     }
-    return std::nullopt;
+    return stxlib::Optional<DockPanelId>::none();
 }
 
 DockTransactionResult DockLayout::run(const DockTransaction& transaction, DockLayoutState& scratch) const {
@@ -116,11 +117,11 @@ DockTransactionResult DockLayout::run(const DockTransaction& transaction, DockLa
     // transaction moved onto a side or edge it does not allow refuses the
     // transaction. A panel left where it stood is not refused, so a
     // descriptor updated after placement restricts later moves only.
-    const std::optional<DockPanelId> misplaced = side_refusal(scratch);
-    if (misplaced) {
+    const stxlib::Optional<DockPanelId> misplaced = side_refusal(scratch);
+    if (misplaced.present()) {
         result.refusal.reason = DockRefusalReason::placement_not_allowed;
         result.refusal.layer = DockRefusalLayer::panel;
-        result.refusal.panel = *misplaced;
+        result.refusal.panel = (*misplaced.value());
         result.refusal.edit_index = transaction.edits.size();
         return result;
     }

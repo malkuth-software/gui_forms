@@ -197,9 +197,9 @@ public:
     // behind the list button).
     [[nodiscard]] std::size_t hidden_count() const;
     // The page whose tab is under a point in window coordinates, or none.
-    [[nodiscard]] std::optional<PageId> page_at(Point window_point) const;
+    [[nodiscard]] stxlib::Optional<PageId> page_at(Point window_point) const;
     // The page the keyboard is on while the strip has focus, or none.
-    [[nodiscard]] std::optional<PageId> focused_page() const;
+    [[nodiscard]] stxlib::Optional<PageId> focused_page() const;
     // Whether tab widths are frozen after a close by the pointer (they thaw
     // when the pointer leaves the strip, or the strip's size or settings
     // change).
@@ -231,7 +231,7 @@ public:
     bool request_close(const PageId& page, PageCloseCause cause);
 
     // The page whose tab the strip is sliding in a live reorder, or none.
-    [[nodiscard]] std::optional<PageId> dragged_page() const;
+    [[nodiscard]] stxlib::Optional<PageId> dragged_page() const;
     // Ends a live reorder with nothing moved, as Escape does. False when none
     // is under way.
     bool cancel_drag();
@@ -618,13 +618,13 @@ private:
     Hit hot_{};
     Hit pressed_{};
     // The page a middle press went down on, for a close on its release.
-    std::optional<PageId> middle_pressed_{};
+    stxlib::Optional<PageId> middle_pressed_{};
     DragState drag_{};
     stxlib::Optional<PagePosition> insertion_gap_{};
     bool focused_{};
     // The keyboard's page while focused; under automatic activation it is
     // the selected page.
-    std::optional<PageId> keyboard_page_{};
+    stxlib::Optional<PageId> keyboard_page_{};
 
     std::unique_ptr<ContextMenu> list_{};
     // One command per list row, reused between openings: a menu row needs a

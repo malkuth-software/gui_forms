@@ -51,7 +51,7 @@ inline constexpr std::string_view stock_icon_success = "check-circle";
 // authored size nearest it (a tie goes to the larger, a choice: it keeps more
 // of the drawing's detail). Empty for an unknown name, a style the name has
 // no drawing in, or a side that is not finite and positive.
-[[nodiscard]] GUI_FORMS_API std::optional<StockIcon> nearest_stock_icon(std::string_view name, StockIconStyle style,
+[[nodiscard]] GUI_FORMS_API stxlib::Optional<StockIcon> nearest_stock_icon(std::string_view name, StockIconStyle style,
                                                                        double logical_side);
 
 // The built-in vectors of `icon`, or null when the set lacks it. Read from
@@ -82,7 +82,7 @@ struct GUI_FORMS_API StockIconImage final {
 // The icon chosen to draw `image` over a square `logical_side` units wide:
 // its fixed size, else the nearest (nearest_stock_icon). Empty for an id
 // that is not a stock icon's.
-[[nodiscard]] GUI_FORMS_API std::optional<StockIcon> stock_icon_for_image(ImageId image, double logical_side);
+[[nodiscard]] GUI_FORMS_API stxlib::Optional<StockIcon> stock_icon_for_image(ImageId image, double logical_side);
 
 // `vectors` rasterized as coverage into `coverage`, which the caller owns:
 // side by side bytes, row by row, 0 uncovered to 255 covered, the grid

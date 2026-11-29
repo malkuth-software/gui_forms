@@ -362,7 +362,7 @@ public:
     void set_sort(std::size_t column, TreeListSortOrder order) = delete;
 
     // The node under a point in window coordinates, if any.
-    [[nodiscard]] std::optional<std::string> node_id_at(Point window_point) const;
+    [[nodiscard]] stxlib::Optional<gui_forms::String> node_id_at(Point window_point) const;
 
     [[nodiscard]] Event<const TreeListSelectionChange&>& selection_changed() noexcept {
         return selection_changed_;
@@ -584,9 +584,9 @@ private:
     // moved.
     [[nodiscard]] bool lift_hidden_selection();
     // The selected node's ID as an owned string, or none.
-    [[nodiscard]] std::optional<std::string> selected_copy() const;
-    void publish_selection(std::optional<std::string> previous);
-    [[nodiscard]] static stxlib::Optional<String> record_id(const std::optional<std::string>& id);
+    [[nodiscard]] stxlib::Optional<gui_forms::String> selected_copy() const;
+    void publish_selection(stxlib::Optional<gui_forms::String> previous);
+    [[nodiscard]] static stxlib::Optional<String> record_id(const stxlib::Optional<gui_forms::String>& id);
 
     // The layout at the current key, kept (S5): made again only when the
     // key (Control::LayoutKey, and the model revision where one is read)
@@ -771,8 +771,8 @@ private:
     void written(const decltype(image_list)& cell);
     void prepare_write(const decltype(font)& cell, FontSpec& incoming);
     void written(const decltype(font)& cell);
-    void write_view(const decltype(selected_id)& cell, std::optional<std::string> incoming);
-    [[nodiscard]] std::optional<std::string> read_view(const decltype(selected_id)& cell) const;
+    void write_view(const decltype(selected_id)& cell, stxlib::Optional<gui_forms::String> incoming);
+    [[nodiscard]] stxlib::Optional<gui_forms::String> read_view(const decltype(selected_id)& cell) const;
     void prepare_write(const decltype(check_boxes)& cell, bool& incoming);
     void written(const decltype(check_boxes)& cell);
     void prepare_write(const decltype(cascading_checks)& cell, bool& incoming);

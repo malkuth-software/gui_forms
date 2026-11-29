@@ -4,7 +4,9 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../property_service_utilities.hpp"
+#include "gui_forms/types/string/string.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <limits>
 #include <stdexcept>
@@ -119,12 +121,12 @@ void PropertyValueConverterRegistry::clear_kind(BindingValueKind kind) {
     kind_mappings_.erase(kind);
 }
 
-std::optional<std::string> PropertyValueConverterRegistry::converter_for(
+stxlib::Optional<gui_forms::String> PropertyValueConverterRegistry::converter_for(
     BindingValueKind kind) const {
     const KindMap::const_iterator found = kind_mappings_.find(kind);
     return found == kind_mappings_.end()
-        ? std::optional<std::string>{}
-        : std::optional<std::string>{(*found).second};
+        ? stxlib::Optional<gui_forms::String>::none()
+        : stxlib::Optional<gui_forms::String>::of((*found).second);
 }
 
 const PropertyValueConverter* PropertyValueConverterRegistry::find(
@@ -140,8 +142,8 @@ std::string PropertyValueConverterRegistry::format(
     if (binding_value_kind(value) == BindingValueKind::null) return "(none)";
     std::string service = descriptor.converter_name;
     if (service.empty()) {
-        const std::optional<std::string> mapped = converter_for(descriptor.kind);
-        if (mapped) service = *mapped;
+        const stxlib::Optional<gui_forms::String> mapped = converter_for(descriptor.kind);
+        if (mapped.present()) service = (*mapped.value());
     }
     const PropertyValueConverter* converter = find(service);
     std::string result = converter
@@ -170,8 +172,8 @@ std::optional<BindingValue> PropertyValueConverterRegistry::parse(
     if (descriptor.standard_values_exclusive) return {};
     std::string service = descriptor.converter_name;
     if (service.empty()) {
-        const std::optional<std::string> mapped = converter_for(descriptor.kind);
-        if (mapped) service = *mapped;
+        const stxlib::Optional<gui_forms::String> mapped = converter_for(descriptor.kind);
+        if (mapped.present()) service = (*mapped.value());
     }
     const PropertyValueConverter* converter = find(service);
     if (!converter) return {};

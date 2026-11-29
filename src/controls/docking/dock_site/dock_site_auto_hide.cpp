@@ -9,6 +9,7 @@
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cmath>
 #include <optional>
@@ -323,8 +324,8 @@ void DockSite::sync_side_strips() {
                 if (pages.record_at(PagePosition{index}).title != title) static_cast<void>(pages.set_title(page, title));
             }
             // The tab of the open flyout is the selected one.
-            if (flyout_panel() && pages.find(PageId{(*flyout_panel()).value}).present()) {
-                static_cast<void>(pages.select(PageId{(*flyout_panel()).value}, PageSelectionCause::programmatic));
+            if (flyout_panel().present() && pages.find(PageId{(flyout_panel().take()).value}).present()) {
+                static_cast<void>(pages.select(PageId{(flyout_panel().take()).value}, PageSelectionCause::programmatic));
             }
             batch.close();
         }
@@ -399,7 +400,7 @@ DockSite::StackSlot* DockSite::side_slot_of(const DockPanelId& panel) {
 }
 
 std::size_t DockSite::flyout_slot_index() const noexcept {
-    if (!flyout_panel()) return stacks_.size();
+    if (flyout_panel().absent()) return stacks_.size();
     for (std::size_t index = 0; index < stacks_.size(); ++index) {
         if (stacks_[index].stack == flyout_stack_id() && stacks_[index].in_flyout) return index;
     }
@@ -466,7 +467,7 @@ DockSite::FlyoutGeometry DockSite::flyout_geometry() const {
 }
 
 double DockSite::flyout_extent() const {
-    if (!flyout_panel()) return 0.0;
+    if (flyout_panel().absent()) return 0.0;
     const std::size_t index = flyout_slot_index();
     if (index >= stacks_.size()) return 0.0;
     const FlyoutGeometry placed = flyout_geometry();
@@ -481,10 +482,10 @@ Control::Ptr DockSite::flyout_control() const noexcept {
     return control;
 }
 
-std::optional<DockPanelId> DockSite::flyout_panel() const noexcept {
+stxlib::Optional<DockPanelId> DockSite::flyout_panel() const noexcept {
     const FlyoutShown* const held = flyout_presentation_.held_state();
-    if (held == nullptr) return std::nullopt;
-    return (*held).panel;
+    if (held == nullptr) return stxlib::Optional<DockPanelId>::none();
+    return stxlib::Optional<DockPanelId>::of((*held).panel);
 }
 
 DockSite::Flyout* DockSite::flyout_ptr() const noexcept {
@@ -554,7 +555,7 @@ void DockSite::release_flyout_control() noexcept {
 
 bool DockSite::focus_in_flyout() const {
     const Window* const host = attached_window();
-    if (host == nullptr || !flyout_ptr() || !flyout_panel()) return false;
+    if (host == nullptr || !flyout_ptr() || flyout_panel().absent()) return false;
     const Control::Ptr focused = (*host).focused_control();
     if (!focused) return false;
     const bool inside = (*focused).runtime_id() == (*flyout_ptr()).runtime_id() || (*flyout_ptr()).contains(*focused);
@@ -565,8 +566,8 @@ bool DockSite::focus_in_flyout() const {
 // focusable one), else onto the flyout itself.
 void DockSite::focus_into_flyout() {
     Window* const host = attached_window();
-    if (host == nullptr || !flyout_panel() || !flyout_ptr()) return;
-    const DockPanelId panel = *flyout_panel();
+    if (host == nullptr || flyout_panel().absent() || !flyout_ptr()) return;
+    const DockPanelId panel = flyout_panel().take();
     focus_panel(panel);
     const FlyoutShown* const held = flyout_presentation_.held_state();
     if (held != nullptr && !focus_in_flyout()) static_cast<void>((*host).request_focus((*held).root));
@@ -582,8 +583,8 @@ void DockSite::restore_focus_from_flyout() {
                         ((*target).runtime_id() == (*flyout_ptr()).runtime_id() || (*flyout_ptr()).contains(*target));
     if (target && !inside && focus_candidate(*target) && (*host).request_focus(target)) return;
     if (workspace_ == nullptr) return;
-    const std::optional<DockPanelId> document = (*workspace_).active_document();
-    if (document) static_cast<void>((*workspace_).activate_panel(*document, DockActivationCause::fallback));
+    const stxlib::Optional<DockPanelId> document = (*workspace_).active_document();
+    if (document.present()) static_cast<void>((*workspace_).activate_panel((*document.value()), DockActivationCause::fallback));
 }
 
 bool DockSite::open_flyout(const DockPanelId& panel, DockFlyoutCause cause) {
@@ -718,7 +719,7 @@ void DockSite::on_flyout_revoked() {
 // A step of the slide on the window's motion clock: the flyout moves to
 // where it now stands.
 void DockSite::on_slide_motion(const MotionStep&) {
-    if (!flyout_panel()) return;
+    if (flyout_panel().absent()) return;
     place_flyout();
 }
 
@@ -731,7 +732,7 @@ void DockSite::schedule_stale_check() {
 
 void DockSite::stale_flyout_elapsed() {
     stale_timer_.disconnect();
-    if (!flyout_panel()) return;
+    if (flyout_panel().absent()) return;
     const StackSlot* const slot = slot_for(flyout_stack_id());
     const bool behind_tabs = slot != nullptr && ((*slot).auto_hidden || (*slot).side_tabbed);
     if (!behind_tabs) close_flyout(DockFlyoutCause::layout);
@@ -778,32 +779,32 @@ void DockSite::hover_elapsed(const DockPanelId& panel) {
     if (!(hover_panel_ == panel)) return;
     hover_panel_ = {};
     // A flyout the user is working in is not replaced by a hover.
-    if (flyout_panel() && focus_in_flyout()) return;
+    if (flyout_panel().present() && focus_in_flyout()) return;
     static_cast<void>(open_flyout(panel, DockFlyoutCause::hover));
 }
 
 void DockSite::leave_elapsed() {
     leave_timer_.disconnect();
-    if (!flyout_panel() || pointer_in_flyout_ || focus_in_flyout()) return;
+    if (flyout_panel().absent() || pointer_in_flyout_ || focus_in_flyout()) return;
     close_flyout(DockFlyoutCause::pointer_left);
 }
 
 // Whether a window point is on a side strip, and the panel of the side tab
 // under it, if any.
-bool DockSite::side_tab_at(Point point, std::optional<DockPanelId>& tab) const {
+bool DockSite::side_tab_at(Point point, stxlib::Optional<DockPanelId>& tab) const {
     bool on_strip = false;
     for (const SideStrip& entry : sides_) {
         if (!entry.strip || entry.panels.empty() || !(*entry.strip).absolute_bounds().contains(point)) continue;
         on_strip = true;
-        const std::optional<PageId> page = (*entry.strip).page_at(point);
-        if (page) tab = DockPanelId((*page).value);
+        const stxlib::Optional<PageId> page = (*entry.strip).page_at(point);
+        if (page.present()) tab.set(DockPanelId(((*page.value())).value));
     }
     return on_strip;
 }
 
 void DockSite::close_on_outside_press(const PointerEvent& event) {
-    if (!flyout_panel()) return;
-    std::optional<DockPanelId> tab{};
+    if (flyout_panel().absent()) return;
+    stxlib::Optional<DockPanelId> tab{};
     if (side_tab_at(event.position, tab)) return;
     close_flyout(DockFlyoutCause::outside_press);
 }
@@ -814,28 +815,28 @@ void DockSite::close_on_outside_press(const PointerEvent& event) {
 // DK-27, E2-1), so the event is observed, never handled.
 void DockSite::on_root_pointer(const PointerEvent& event) {
     if (workspace_ == nullptr) return;
-    std::optional<DockPanelId> tab{};
+    stxlib::Optional<DockPanelId> tab{};
     const bool on_strip = side_tab_at(event.position, tab);
     if (event.action == PointerAction::move || event.action == PointerAction::enter) {
         pointer_in_flyout_ = false;
-        if (tab && flyout_panel() && *flyout_panel() == *tab) {
+        if (tab.present() && flyout_panel().present() && flyout_panel().take() == (*tab.value())) {
             // Resting on the open flyout's own tab keeps it out.
             stop_hover();
             leave_timer_.disconnect();
             return;
         }
-        if (tab && (*workspace_).flyout_opening.read() == DockFlyoutOpening::hover_or_click) {
-            start_hover(*tab);
+        if (tab.present() && (*workspace_).flyout_opening.read() == DockFlyoutOpening::hover_or_click) {
+            start_hover((*tab.value()));
         } else {
             stop_hover();
         }
-        if (flyout_panel() && !focus_in_flyout()) start_leave();
+        if (flyout_panel().present() && !focus_in_flyout()) start_leave();
         return;
     }
     if (event.action == PointerAction::up) flyout_focus_pending_ = false;
     if (event.action != PointerAction::down) return;
     stop_hover();
-    if (!flyout_panel() || on_strip) return;
+    if (flyout_panel().absent() || on_strip) return;
     close_on_outside_press(event);
 }
 
@@ -939,12 +940,12 @@ void DockSite::on_flyout_pointer(PointerEvent& event) {
             (*flyout_ptr()).invalidate(Dirty::paint);
             return;
         }
-        if (hit.zone == Zone::menu && flyout_panel()) {
+        if (hit.zone == Zone::menu && flyout_panel().present()) {
             if (menu_from_flyout()) {
                 close_position_menu();
                 return;
             }
-            const DockPanelId panel = *flyout_panel();
+            const DockPanelId panel = flyout_panel().take();
             static_cast<void>(show_position_menu(panel, MenuOpenMode::pointer));
             return;
         }

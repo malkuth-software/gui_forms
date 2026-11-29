@@ -10,6 +10,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/window/native_popup/popup_lift.hpp"
 #include "gui_forms/controls/ribbon_gallery_capabilities.hpp"
+#include "gui_forms/types/string/string.hpp"
 
 #include <chrono>
 #include <cstddef>
@@ -133,7 +134,7 @@ public:
 
     // -- focus -----------------------------------------------------------
     // The item keyboard focus is on, or none.
-    [[nodiscard]] std::optional<std::string> focused_id() const;
+    [[nodiscard]] stxlib::Optional<gui_forms::String> focused_id() const;
 
     // -- events ----------------------------------------------------------
     [[nodiscard]] Event<const std::optional<std::string>&>& selection_changed() noexcept {
@@ -296,7 +297,7 @@ private:
     void stop_dwell() noexcept;
     void dwell_elapsed(const std::string& item_id);
     void cancel_preview();
-    void on_command_value(const std::optional<std::string>& value);
+    void on_command_value(const stxlib::Optional<gui_forms::String>& value);
     void on_command_state(const CommandState& state);
     void on_layer_dismissed(OverlayDismissReason reason);
     void on_overlay_revoked();
@@ -319,7 +320,7 @@ private:
     double lines_row_height_{};
     SubscriptionToken command_value_{};
     SubscriptionToken command_state_{};
-    std::optional<std::string> own_selection_{};
+    stxlib::Optional<gui_forms::String> own_selection_{};
 
     std::size_t minimum_columns_{1U};
     std::size_t maximum_columns_{8U};
@@ -385,8 +386,8 @@ private:
     void written(const decltype(visible_rows)& cell);
     void write_view(const decltype(columns)& cell, std::size_t incoming);
     [[nodiscard]] std::size_t read_view(const decltype(columns)& cell) const;
-    void write_view(const decltype(selected_id)& cell, std::optional<std::string> incoming);
-    [[nodiscard]] std::optional<std::string> read_view(const decltype(selected_id)& cell) const;
+    void write_view(const decltype(selected_id)& cell, stxlib::Optional<gui_forms::String> incoming);
+    [[nodiscard]] stxlib::Optional<gui_forms::String> read_view(const decltype(selected_id)& cell) const;
     // property_codemod end RibbonGallery
 };
 

@@ -3,6 +3,7 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/string/string.hpp"
 
+#include <stxlib/optional.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -189,7 +190,7 @@ struct GUI_FORMS_API PageSetOptions final {
 // Raised before a requested selection changes. Setting `cancel` keeps the
 // current selection; later handlers still run and see the flag.
 struct GUI_FORMS_API PageSelectingEvent final {
-    std::optional<PageId> old_page{};
+    stxlib::Optional<PageId> old_page{};
     PageId new_page{};
     PageSelectionCause cause{PageSelectionCause::programmatic};
     bool cancel{};
@@ -198,8 +199,8 @@ struct GUI_FORMS_API PageSelectingEvent final {
 // Raised after the selected page changed. Inside a batch, `old_page` is the
 // selection when the batch began and `cause` the cause of its last change.
 struct GUI_FORMS_API PageSelectionChange final {
-    std::optional<PageId> old_page{};
-    std::optional<PageId> new_page{};
+    stxlib::Optional<PageId> old_page{};
+    stxlib::Optional<PageId> new_page{};
     PageSelectionCause cause{PageSelectionCause::programmatic};
 };
 

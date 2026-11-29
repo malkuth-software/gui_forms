@@ -7,6 +7,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -274,8 +275,8 @@ void PageStrip::on_attached_to_window() {
 
 void PageStrip::on_pages_changed(const PageSetChange& change) {
     if (pages_ == nullptr) return;
-    if (keyboard_page_ && (*pages_).find(*keyboard_page_).absent()) keyboard_page_ = (*pages_).selected_page();
-    if (middle_pressed_ && (*pages_).find(*middle_pressed_).absent()) middle_pressed_.reset();
+    if (keyboard_page_.present() && (*pages_).find((*keyboard_page_.value())).absent()) keyboard_page_ = (*pages_).selected_page();
+    if (middle_pressed_.present() && (*pages_).find((*middle_pressed_.value())).absent()) middle_pressed_.reset();
     const bool hot_stale = hot_.zone != Zone::none && hot_.position >= (*pages_).count();
     if (hot_stale || change.membership || change.order) hot_ = {};
     if (change.membership || change.order) {
@@ -1021,8 +1022,8 @@ bool PageStrip::focus_cue() const noexcept {
 }
 
 stxlib::Optional<std::size_t> PageStrip::selected_position() const {
-    if (pages_ == nullptr || !(*pages_).selected_page()) return stxlib::Optional<std::size_t>::none();
-    const stxlib::Optional<PagePosition> found = (*pages_).find(*(*pages_).selected_page());
+    if (pages_ == nullptr || (*pages_).selected_page().absent()) return stxlib::Optional<std::size_t>::none();
+    const stxlib::Optional<PagePosition> found = (*pages_).find((*(*pages_).selected_page().value()));
     if (found.absent()) return stxlib::Optional<std::size_t>::none();
     const stxlib::Optional<std::size_t> result = stxlib::Optional<std::size_t>::of((*found.value()).value);
     return result;
@@ -1030,8 +1031,8 @@ stxlib::Optional<std::size_t> PageStrip::selected_position() const {
 
 stxlib::Optional<std::size_t> PageStrip::keyboard_position() const {
     if (pages_ == nullptr || !focused_) return stxlib::Optional<std::size_t>::none();
-    if (!keyboard_page_) return selected_position();
-    const stxlib::Optional<PagePosition> found = (*pages_).find(*keyboard_page_);
+    if (keyboard_page_.absent()) return selected_position();
+    const stxlib::Optional<PagePosition> found = (*pages_).find((*keyboard_page_.value()));
     if (found.absent()) return selected_position();
     const stxlib::Optional<std::size_t> result = stxlib::Optional<std::size_t>::of((*found.value()).value);
     return result;
@@ -1343,20 +1344,20 @@ PageStrip::Hit PageStrip::hit_at(Point window_point) const {
     return hit;
 }
 
-std::optional<PageId> PageStrip::page_at(Point window_point) const {
+stxlib::Optional<PageId> PageStrip::page_at(Point window_point) const {
     const Hit hit = hit_at(window_point);
     const bool on_tab = is_tab_zone(hit.zone);
-    if (!on_tab || pages_ == nullptr) return std::nullopt;
+    if (!on_tab || pages_ == nullptr) return stxlib::Optional<PageId>::none();
     const PageId page = (*pages_).record_at(PagePosition{hit.position}).id;
-    return page;
+    return stxlib::Optional<PageId>::of(page);
 }
 
-std::optional<PageId> PageStrip::focused_page() const {
+stxlib::Optional<PageId> PageStrip::focused_page() const {
     const stxlib::Optional<std::size_t> held = keyboard_position();
     const std::size_t* const position = held.value();
-    if (position == nullptr) return std::nullopt;
+    if (position == nullptr) return stxlib::Optional<PageId>::none();
     const PageId page = (*pages_).record_at(PagePosition{*position}).id;
-    return page;
+    return stxlib::Optional<PageId>::of(page);
 }
 
 void PageStrip::set_hot(Hit hit) {
@@ -1373,7 +1374,7 @@ bool PageStrip::choose(std::size_t position, PageSelectionCause cause) {
     if (!page_edit_succeeded(status)) return false;
     // A handler may have released the set or disposed the strip.
     if (pages_ == nullptr || !is_alive()) return false;
-    if (focused_) keyboard_page_ = page;
+    if (focused_) keyboard_page_.set(page);
     const PageInvocation invoked{page, cause};
     page_invoked_.emit(invoked);
     return true;
@@ -1412,7 +1413,7 @@ bool PageStrip::choose_from_list(std::size_t position) {
     static_cast<void>(moved);
     batch.close();
     if (!is_alive() || pages_ == nullptr) return false;
-    if (focused_) keyboard_page_ = page;
+    if (focused_) keyboard_page_.set(page);
     const PageInvocation invoked{page, PageSelectionCause::pointer};
     page_invoked_.emit(invoked);
     return true;
@@ -1572,10 +1573,10 @@ bool PageStrip::slidable(std::size_t position) const {
     return result;
 }
 
-std::optional<PageId> PageStrip::dragged_page() const {
-    if (drag_.phase != DragState::Phase::sliding) return std::nullopt;
+stxlib::Optional<PageId> PageStrip::dragged_page() const {
+    if (drag_.phase != DragState::Phase::sliding) return stxlib::Optional<PageId>::none();
     const PageId page = drag_.page;
-    return page;
+    return stxlib::Optional<PageId>::of(page);
 }
 
 bool PageStrip::cancel_drag() {
@@ -1835,7 +1836,7 @@ void PageStrip::move_keyboard(std::size_t position) {
         static_cast<void>(choose(position, PageSelectionCause::keyboard));
         return;
     }
-    keyboard_page_ = (*pages_).record_at(PagePosition{position}).id;
+    keyboard_page_.set((*pages_).record_at(PagePosition{position}).id);
     reveal(position);
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -1883,16 +1884,16 @@ void PageStrip::on_middle_button(PointerEvent& event, Hit hit) {
     if (event.action == PointerAction::down) {
         middle_pressed_.reset();
         if (!on_tab || pages_ == nullptr) return;
-        middle_pressed_ = (*pages_).record_at(PagePosition{hit.position}).id;
+        middle_pressed_.set((*pages_).record_at(PagePosition{hit.position}).id);
         event.handled = true;
         return;
     }
     if (event.action != PointerAction::up) return;
-    const std::optional<PageId> pressed = middle_pressed_;
+    const stxlib::Optional<PageId> pressed = middle_pressed_;
     middle_pressed_.reset();
-    if (!pressed || !on_tab || pages_ == nullptr) return;
+    if (pressed.absent() || !on_tab || pages_ == nullptr) return;
     const PageId page = (*pages_).record_at(PagePosition{hit.position}).id;
-    if (page != *pressed) return;
+    if (page != (*pressed.value())) return;
     event.handled = true;
     if (!(*pages_).record_at(PagePosition{hit.position}).closable) return;
     freeze_widths();
@@ -2053,8 +2054,8 @@ void PageStrip::on_key_down(KeyEventArgs& arguments) {
     } else if (keys.matches(KeyCommand::close_document, pressed)) {
         // Ctrl+F4 (Cmd+W on macOS) closes the selected closable page (owner
         // decision DK-38); Delete closes nothing.
-        const std::optional<PageId> selected = (*pages_).selected_page();
-        if (selected) static_cast<void>(request_close(*selected, PageCloseCause::keyboard));
+        const stxlib::Optional<PageId> selected = (*pages_).selected_page();
+        if (selected.present()) static_cast<void>(request_close((*selected.value()), PageCloseCause::keyboard));
     } else if (keys.matches(KeyCommand::move_tab_later, pressed)) {
         static_cast<void>(move_selected(1));
     } else if (keys.matches(KeyCommand::move_tab_earlier, pressed)) {

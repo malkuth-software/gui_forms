@@ -605,9 +605,9 @@ std::shared_ptr<const Theme> SurfaceRoot::scheme_theme(const std::shared_ptr<con
         return application;
     }
     std::shared_ptr<const Theme> fallback = gui_forms_theme();
-    theme_fallback_ = ThemeFallback{.theme_id = std::string((*application).id()),
+    theme_fallback_.set(ThemeFallback{.theme_id = std::string((*application).id()),
                                     .missing = scheme,
-                                    .fallback_id = std::string((*fallback).id())};
+                                    .fallback_id = std::string((*fallback).id())});
     (*resources_).note_theme_variant_missing(*application, scheme);
     return fallback;
 }

@@ -20,6 +20,7 @@
 // integers.
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/types/string/string.hpp"
 #include <stxlib/optional.hpp>
 #include <cstdint>
 #include <optional>
@@ -89,6 +90,6 @@ GUI_FORMS_API void append_formatted_number(std::string& output, std::uint64_t va
 // text shows. Spaces at either end are ignored. Empty for text that is not
 // a number under the format; a text this returns can still be refused by
 // the parser (an integer kind refuses a fraction).
-[[nodiscard]] GUI_FORMS_API std::optional<std::string> plain_number_text(std::string_view text, const NumberFormat& format);
+[[nodiscard]] GUI_FORMS_API stxlib::Optional<gui_forms::String> plain_number_text(std::string_view text, const NumberFormat& format);
 
 } // namespace gui_forms

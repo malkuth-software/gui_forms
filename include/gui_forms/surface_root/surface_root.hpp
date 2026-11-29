@@ -818,7 +818,7 @@ public:
     // The fallback in force, or none while the window shows the
     // application's theme. Each (theme, scheme) is warned once per
     // resources (W403 theme_variant_missing).
-    [[nodiscard]] const std::optional<ThemeFallback>& theme_fallback() const noexcept { return theme_fallback_; }
+    [[nodiscard]] const stxlib::Optional<ThemeFallback>& theme_fallback() const noexcept { return theme_fallback_; }
     // The rules of the user theme layered under every theme of these
     // resources (ApplicationResources::user_theme_rules), or null.
     [[nodiscard]] const CompiledThemeRules* user_theme_rules() const noexcept;
@@ -2879,7 +2879,7 @@ private:
     Event<const PresentationSettings&> presentation_changed_;
     std::shared_ptr<const Theme> theme_;
     // Set while theme_ is GUI.Forms' own in place of the application's.
-    std::optional<ThemeFallback> theme_fallback_{};
+    stxlib::Optional<ThemeFallback> theme_fallback_{};
     // The colour scheme the host last reported (CompositorState::
     // dark_scheme, capability presentation_preferences); light before any
     // report and where the host reports none.

@@ -508,7 +508,7 @@ public:
     // -- dragging (phase D3) --
     [[nodiscard]] DockDragPhase drag_phase() const noexcept { return drag_.phase; }
     // The subject of the drag under way (armed or dragging), or none.
-    [[nodiscard]] std::optional<DockSubject> drag_subject() const;
+    [[nodiscard]] stxlib::Optional<DockSubject> drag_subject() const;
     // While dragging, or while this site shows another site's drag (the
     // pointer over its window): the planned targets in keyboard order, the
     // panes they were planned over (the layout with the subject's place
@@ -516,7 +516,7 @@ public:
     // refused zone, outside the site, or with Ctrl held).
     [[nodiscard]] std::span<const DockDropTarget> drag_targets() const noexcept;
     [[nodiscard]] std::span<const DockDropPane> drag_panes() const noexcept;
-    [[nodiscard]] std::optional<DockDropTarget> drag_target() const;
+    [[nodiscard]] stxlib::Optional<DockDropTarget> drag_target() const;
     // The drop-cue pulse over the selected target's drop part (the effect
     // program drop_pulse, dock_site_effects.hpp), hosted by the drag
     // layer: its instance, null before the site has a drag layer (attached
@@ -570,7 +570,7 @@ public:
     // Open, or closing until its view is back in the site.
     [[nodiscard]] bool flyout_open() const noexcept { return flyout_presentation_.held_state() != nullptr; }
     // The panel the flyout shows (also while it closes), or none.
-    [[nodiscard]] std::optional<DockPanelId> flyout_panel() const noexcept;
+    [[nodiscard]] stxlib::Optional<DockPanelId> flyout_panel() const noexcept;
     // How far the flyout has slid out, from 0 to 1 (1 while closed).
     [[nodiscard]] double flyout_reveal() const noexcept { return flyout_slide_.current(); }
     // The open flyout's extent across its edge, in logical units, or 0.
@@ -856,7 +856,7 @@ private:
     // The index in stacks_ of the stack whose view is or contains `control`,
     // or stacks_.size().
     [[nodiscard]] std::size_t slot_index_of(const Control& control) const;
-    [[nodiscard]] std::optional<DockPanelId> selected_panel(const StackSlot& slot) const;
+    [[nodiscard]] stxlib::Optional<DockPanelId> selected_panel(const StackSlot& slot) const;
 
     // -- layout --
     // The stages of arrange (one layout pass), in order.
@@ -895,7 +895,7 @@ private:
     bool step_document(int direction, Modifier release);
     void end_document_steps(const KeyEvent& event) noexcept;
     bool handle_seam_key(KeyEvent& event);
-    [[nodiscard]] std::optional<DockPanelId> focused_panel() const;
+    [[nodiscard]] stxlib::Optional<DockPanelId> focused_panel() const;
     [[nodiscard]] bool focus_in_tool_stack() const;
     void focus_panel(const DockPanelId& panel);
     void refocus_if_lost(bool focus_was_inside);
@@ -960,7 +960,7 @@ private:
     void restore_focus_from_flyout();
     void on_side_tab_invoked(DockSide edge, const PageInvocation& invocation);
     void on_root_pointer(const PointerEvent& event);
-    [[nodiscard]] bool side_tab_at(Point point, std::optional<DockPanelId>& tab) const;
+    [[nodiscard]] bool side_tab_at(Point point, stxlib::Optional<DockPanelId>& tab) const;
     void close_on_outside_press(const PointerEvent& event);
     void on_flyout_pointer_preview(const PointerEvent& event);
     void on_flyout_pointer(PointerEvent& event);

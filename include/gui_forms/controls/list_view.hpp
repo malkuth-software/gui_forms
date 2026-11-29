@@ -707,7 +707,7 @@ private:
     [[nodiscard]] Rect label_editor_bounds(const Layout& placed) const;
     void place_label_editor(const Layout& placed);
     void create_label_editor();
-    [[nodiscard]] ListViewLabelEdit label_edit_event(std::optional<std::string> label) const;
+    [[nodiscard]] ListViewLabelEdit label_edit_event(stxlib::Optional<gui_forms::String> label) const;
     // Hides the editor and leaves edit, returning focus to the view when the
     // editor held it. Raises no label event.
     void close_label_editor();
