@@ -1,4 +1,5 @@
 #include "pages.hpp"
+#include "gui_forms/application/application.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
 #include "gui_forms/controls/check_box.hpp"
 #include "gui_forms/controls/dock_navigator.hpp"
@@ -10,6 +11,7 @@
 #include "gui_forms/docking/dock_layout/dock_layout.hpp"
 #include "gui_forms/docking/types/dock_types.hpp"
 #include "gui_forms/events/input_events/input_events.hpp"
+#include "gui_forms/host/windowing/host_windowing.hpp"
 #include "gui_forms/semantics/types/semantic_types.hpp"
 #include "gui_forms/window/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -186,12 +188,16 @@ std::string reach_text(const ReachCount& count) {
 // pinned out to the right edge, beside controls that drive every docking
 // operation on the panel chosen in the list through the public
 // DockWorkspace and DockSite operations, and report each result (a
-// refusal names its layer and reason). Floating: the Gallery's window
-// attaches no application windows (DockWorkspace::attach_windows), so Float
-// applies the program's float edit to the layout, the floating site is
-// saved and restored with it, and Dock back returns it; its window opens
-// only in a program that attaches windows (tests/dock_floating_tests.cpp
-// covers that part). The reachability check walks the window's semantic
+// refusal names its layer and reason). Floating: when the program runs the
+// Gallery as an application and hands over its window
+// (attach_gallery_window, PageContext::window_attached), the workspace
+// attaches its floating windows (DockWorkspace::attach_windows) and Float
+// opens the panel in a floating window of its own, which the user moves,
+// docks back (Dock back, or a double-click on its caption) and closes (its
+// close button hides its panels). In a single-window run there is no
+// window to attach: Float then applies the program's float edit to the
+// layout alone, the floating site is saved and restored with it, and Dock
+// back returns it. The reachability check walks the window's semantic
 // tree, the tree the MCP automation targets by stable identity, for every
 // shown panel, every stack's pane and caption parts, and every splitter.
 // Every handler is a named member connected with gui_forms::on; the owner
@@ -201,11 +207,11 @@ std::string reach_text(const ReachCount& count) {
 class DockingPanelsPage final : public gui_forms::Component {
 public:
     DockingPanelsPage(const std::shared_ptr<Surface>& body, const std::shared_ptr<PageContext>& context) {
-        static_cast<void>(context);
         document_.initialize_component(*this);
         mount_form_children(*document_.gallery_panels_document, *body);
         build_workspace(*document_.gallery_panels_group);
         fill_subjects();
+        on((*context).window_attached, *this, &DockingPanelsPage::on_window_attached);
         on((*workspace_).layout_changed(), *this, &DockingPanelsPage::on_layout);
         on((*workspace_).activation_changed(), *this, &DockingPanelsPage::on_activation);
         on((*document_.gallery_panels_subject).selection_changed(), *this, &DockingPanelsPage::on_subject);
@@ -367,7 +373,9 @@ private:
             return text;
         }
         if (location.placement == DockPlacementKind::floating) {
-            text += "floating in site " + std::to_string(location.site.value) + " (no window attached here)";
+            text += "floating in site " + std::to_string(location.site.value);
+            text += (*workspace_).floating_window(location.site).active() ? ", in its own window"
+                                                                           : " (no window in a single-window run)";
             return text;
         }
         if (location.placement == DockPlacementKind::hidden) {
@@ -434,12 +442,26 @@ private:
                         DockEdit::dock_into(DockSubject::of_panel(subject_id(*spec)), explorer.stack));
     }
 
-    // The program's float edit: the layout gains a floating site, saved and
-    // restored with it. DockWorkspace::float_subject waits for attached
-    // windows (can_float), which the Gallery has not.
+    // With the run's windows attached, the user's Float: the panel opens in
+    // a floating window 160 by 140 units into the Gallery window, 320 by
+    // 240, as the restrictions allow (DockWorkspace::float_subject). In a
+    // single-window run, the program's float edit: the layout alone gains a
+    // floating site, saved and restored with it.
     void on_float() {
         const DockingPanelSpec* const spec = subject();
         if (spec == nullptr) return;
+        if ((*workspace_).windows_attached()) {
+            const HostWindowFrameResult main = (*workspace_).main_window().frame();
+            const Point origin = main.status.accepted() ? Point{main.frame.content.x, main.frame.content.y} : Point{};
+            const DockTransactionResult floated = (*workspace_).float_subject(
+                DockSubject::of_panel(subject_id(*spec)), Rect{origin.x + 160.0, origin.y + 140.0, 320.0, 240.0});
+            report("Float", *spec, floated);
+            if (floated.applied) {
+                (*document_.gallery_panels_result).text = "Float: " + std::string((*spec).title) +
+                                                          " floats in its own window; move it, dock it back or close it";
+            }
+            return;
+        }
         DockTransaction transaction{};
         transaction.edits.push_back(
             DockEdit::float_subject(DockSubject::of_panel(subject_id(*spec)), Rect{160.0, 140.0, 320.0, 240.0},
@@ -448,7 +470,7 @@ private:
         report("Float", *spec, result);
         if (result.applied) {
             (*document_.gallery_panels_result).text =
-                "Float: " + std::string((*spec).title) + " floats; its window opens where windows are attached";
+                "Float: " + std::string((*spec).title) + " floats in the layout; a single-window run opens no window";
         }
     }
 
@@ -660,6 +682,15 @@ private:
                            " panes and caption parts, " + reach_text(found.splitters) + " splitters";
         if (!found.missing.empty()) text += "; missing: " + found.missing;
         (*document_.gallery_panels_reachability).text = text;
+    }
+
+    // The program runs the Gallery as an application and handed over its
+    // window: floating windows open from now on, and any floating site the
+    // layout holds opens its window at once.
+    void on_window_attached(const ApplicationWindowHandle& window, std::string_view stable_id) {
+        if (!(*workspace_).attach_windows(window, std::string(stable_id))) return;
+        (*document_.gallery_panels_result).text = "Floating windows attached: Float opens a window";
+        show_placement();
     }
 
     void on_layout(const DockLayoutChange&) { show_placement(); }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gallery_pages.hpp"
+#include "gui_forms/application/application.hpp"
 #include "gui_forms/binding/binding_source/binding_source.hpp"
 #include "gui_forms/components/error_provider/error_provider.hpp"
 #include "gui_forms/components/help_provider/help_provider.hpp"
@@ -16,6 +17,7 @@
 #include "gui_forms/controls/scaled_panel.hpp"
 #include "gui_forms/controls/text_box.hpp"
 #include "gui_forms/controls/track_bar.hpp"
+#include "gui_forms/event/event/event.hpp"
 #include "gui_forms/timer/timer/timer.hpp"
 
 #include "gallery.hpp"
@@ -78,6 +80,16 @@ struct PageContext final {
     std::shared_ptr<EasingBoard> easing;
     std::shared_ptr<Button> motion_pause;
     std::vector<std::shared_ptr<ProgressBar>> animated_progress;
+    // The run's handle to the Gallery window and the stable id the run gave
+    // it, once the program runs the Gallery as an application and hands
+    // them over (attach_gallery_window); inactive and empty in a
+    // single-window run and in tests without an application. Raised once,
+    // then, for the pages that open windows of their own (docking-panels'
+    // floating windows): a page built afterwards reads `main_window`.
+    // Declared before `components`, so the pages' subscriptions end first.
+    ApplicationWindowHandle main_window;
+    std::string main_window_id;
+    Event<const ApplicationWindowHandle&, std::string_view> window_attached;
     ComponentContainer components;
     std::shared_ptr<Timer> ui_timer;
     std::shared_ptr<ToolTip> tooltips;
