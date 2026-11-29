@@ -511,6 +511,7 @@ void DockSite::place_flyout() {
     StackSlot& slot = stacks_[index];
     slot.bounds = placed.full;
     slot.caption = placed.caption;
+    refresh_caption_text(slot);
     const Rect window_bounds = rectangle_to_window(placed.revealed);
     if (!((*flyout_ptr()).requested_bounds() == window_bounds)) (*flyout_ptr()).set_requested_bounds(window_bounds);
     (*flyout_ptr()).invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);

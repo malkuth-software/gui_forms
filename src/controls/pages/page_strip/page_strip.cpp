@@ -1,4 +1,5 @@
 #include "gui_forms/controls/page_strip.hpp"
+#include "../../panel/details_columns.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
@@ -78,15 +79,6 @@ bool valid_widths(const PageItemWidths& widths) noexcept {
 // The page item system's custom states, in declaration order.
 constexpr CustomStateIndex pinned_state{0U};
 constexpr CustomStateIndex modified_state{1U};
-
-// The byte length of `label`'s first `graphemes` graphemes, without the
-// spaces before where an ellipsis follows, as Painter's ellipsis cut drops
-// them.
-std::size_t label_prefix(const TextStore& store, std::string_view label, std::size_t graphemes) {
-    std::size_t bytes = store.utf8_offset(GraphemeIndex(graphemes)).value();
-    while (bytes > 0U && label[bytes - 1U] == ' ') --bytes;
-    return bytes;
-}
 
 } // namespace
 
@@ -860,7 +852,6 @@ void PageStrip::shorten_labels() const {
     const double scale = layout_.key.scale;
     const FontSpec label_font = text_font(font.read());
     const double padding = tab_padding * scale;
-    constexpr std::string_view ellipsis = "\u2026";
     for (TabSlot& tab : layout_.tabs) {
         tab.cut = false;
         if (tab.bounds.empty() || tab.collapsed || tab.label.empty()) continue;
@@ -872,22 +863,7 @@ void PageStrip::shorten_labels() const {
         const double room = end - start;
         if (room <= 0.0 || tab.label_width <= room + width_tolerance) continue;
         tab.cut = true;
-        // The longest grapheme prefix that, ended with the ellipsis, fits.
-        const TextStore store(tab.label);
-        std::size_t lower = 0U;
-        std::size_t upper = store.grapheme_count().value();
-        while (lower < upper) {
-            const std::size_t middle = lower + (upper - lower + 1U) / 2U;
-            tab.shown.assign(tab.label, 0U, label_prefix(store, tab.label, middle));
-            tab.shown.append(ellipsis);
-            if (measure_text_extent_utf8(tab.shown, label_font).logical_size.width <= room) {
-                lower = middle;
-            } else {
-                upper = middle - 1U;
-            }
-        }
-        tab.shown.assign(tab.label, 0U, label_prefix(store, tab.label, lower));
-        tab.shown.append(ellipsis);
+        details_detail::shorten_to_width(*this, tab.label, label_font, room, tab.shown);
     }
 }
 
