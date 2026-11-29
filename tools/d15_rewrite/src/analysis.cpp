@@ -1150,6 +1150,7 @@ private:
         for (const clang::AnnotateAttr* annotation : function.specific_attrs<clang::AnnotateAttr>()) {
             if ((*annotation).getAnnotation() == "gui_forms::d15_bridge") return true;
         }
+        if (is_text_bridge(function)) return true;
         const clang::QualType returned = function.getReturnType();
         const Family returned_standard = expression_family(returned, stage_);
         const Family returned_owned = owned_family(returned);
@@ -1162,6 +1163,57 @@ private:
                 returned_standard == owned_family(taken);
             if (!into_owned && !into_standard) continue;
             if (same_value_type(returned, taken)) return true;
+        }
+        return false;
+    }
+
+    // V1 with the text bridge: a function between std::optional<std::string>
+    // and stxlib::Optional<gui_forms::String> either way
+    // (optional_text_bridge.hpp's standard_optional_text and
+    // membrane_optional_text, or one like them), which a second pass must
+    // not convert (the 2026-11-29 idempotence run double-wrapped them).
+    [[nodiscard]] bool is_text_bridge(const clang::FunctionDecl& function) {
+        if (!text_bridge() || function.getNumParams() != 1U) return false;
+        const clang::QualType returned = function.getReturnType();
+        const clang::QualType taken = (*function.getParamDecl(0U)).getType();
+        const bool out = standard_optional_text(returned) && optional_of_membrane_text(taken);
+        const bool in = optional_of_membrane_text(returned) && standard_optional_text(taken);
+        return out || in;
+    }
+
+    // stxlib::Optional<gui_forms::String> (references looked through).
+    [[nodiscard]] bool optional_of_membrane_text(const clang::QualType type) {
+        const clang::QualType held = type.getNonReferenceType();
+        if (owned_family(held) != Family::optional) return false;
+        const clang::CXXRecordDecl* const record = (*held.getCanonicalType()).getAsCXXRecordDecl();
+        const clang::ClassTemplateSpecializationDecl* const specialization =
+            llvm::dyn_cast_or_null<clang::ClassTemplateSpecializationDecl>(record);
+        if (specialization == nullptr || (*specialization).getTemplateArgs().size() == 0U) return false;
+        const clang::TemplateArgument& argument = (*specialization).getTemplateArgs()[0];
+        if (argument.getKind() != clang::TemplateArgument::Type) return false;
+        const clang::CXXRecordDecl* const text = (*argument.getAsType().getCanonicalType()).getAsCXXRecordDecl();
+        return text != nullptr && (*text).getQualifiedNameAsString() == options_.optional_text;
+    }
+
+    // A hook a property view calls with its own cell (property_codemod's
+    // `write_view(const decltype(selected_id)& cell, T incoming)`,
+    // read_view, prepare_write): a parameter is a reference to a
+    // PropertyView or ChildPropertyView, whose value type fixes the rest of
+    // the signature (RibbonGallery's and TreeListView's selected_id, the
+    // 2026-11-29 idempotence run).
+    [[nodiscard]] static bool is_property_view_hook(const clang::FunctionDecl& function) {
+        for (const clang::ParmVarDecl* parameter : function.parameters()) {
+            const clang::QualType type = (*parameter).getType();
+            if (!(*type).isReferenceType()) continue;
+            const clang::CXXRecordDecl* const record =
+                (*type.getNonReferenceType().getCanonicalType()).getAsCXXRecordDecl();
+            const clang::ClassTemplateSpecializationDecl* const specialization =
+                llvm::dyn_cast_or_null<clang::ClassTemplateSpecializationDecl>(record);
+            if (specialization == nullptr) continue;
+            const clang::ClassTemplateDecl* const pattern = (*specialization).getSpecializedTemplate();
+            if (pattern == nullptr || !(*pattern).getDeclName().isIdentifier()) continue;
+            const llvm::StringRef name = (*pattern).getName();
+            if (name == "PropertyView" || name == "ChildPropertyView") return true;
         }
         return false;
     }
@@ -1273,6 +1325,9 @@ private:
                 fact.ineligible = "a lambda's parameter or return";
             } else if (is_vocabulary_bridge(*function)) {
                 fact.ineligible = "a D15 bridge between the standard and stxlib vocabularies (Q3): left as written";
+            } else if (is_property_view_hook(*function)) {
+                fact.ineligible = "a property view's hook (read_view, write_view, prepare_write): the view's value "
+                                  "type fixes its signature";
             } else if ((*function).hasAttr<clang::DeprecatedAttr>() && has_sibling_overload(*function)) {
                 fact.ineligible = "a deprecated D15 compatibility overload (Q3), removed at V6";
             } else if (kind == EntityKind::parameter && would_collide(*function, index, match)) {

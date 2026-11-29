@@ -159,7 +159,7 @@ llvm::cl::opt<bool> quiet_option("quiet", llvm::cl::init(false),
 const char* const default_scope[] = {"include", "src", "tests", "examples", "tools", "demo", "lab",
                                      "benchmarks", "fuzz", "file_manager_demoboard"};
 const char* const default_exclusions[] = {"third_party", "tools/d15_rewrite", "tools/refactor", "build", ".build",
-                                          "src/platform/stxlib_bridge.hpp"};
+                                          "src/platform/stxlib_bridge.hpp", "src/platform/optional_text_bridge.hpp"};
 
 // Names too common to search for in files no configuration compiled.
 const char* const common_names[] = {"value", "values", "text", "name", "size", "data", "items", "index", "count",

@@ -78,6 +78,13 @@ Eligibility, by rule (each refusal is a residue line):
   a parameter of a class template's member (`Event<T>::emit`, a vector's
   `push_back`) has the type the class's arguments fix, so a converted
   argument is bridged there, where it used to be skipped as dependent;
+- V1, from the 2026-11-29 idempotence run: a property view's hook (a
+  function taking a reference to a `PropertyView` or `ChildPropertyView`,
+  property_codemod's `write_view`, `read_view`, `prepare_write`) keeps its
+  signature, and a function between `std::optional<std::string>` and
+  `stxlib::Optional<gui_forms::String>` either way is a bridge, like the
+  vocabulary bridges (src/platform/optional_text_bridge.hpp is also
+  excluded by path, as stxlib_bridge.hpp is);
 - a converted variable declared in a condition becomes an init-statement
   and a test, `if (stxlib::Optional<T> x = f(); x.present())`; a `while`,
   `switch` or `for` condition, or an `if` with an init-statement already,

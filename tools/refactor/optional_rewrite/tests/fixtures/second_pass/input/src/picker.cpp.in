@@ -1,0 +1,16 @@
+#include <gui_forms/picker.hpp>
+
+#include "platform/optional_text_bridge.hpp"
+
+namespace gui_forms {
+
+void Picker::write_view(const decltype(selected_id)&, const std::optional<std::string> incoming) {
+    selection_ = platform::membrane_optional_text(incoming);
+    changed_.emit(platform::standard_optional_text(selection_));
+}
+
+std::optional<std::string> Picker::read_view(const decltype(selected_id)&) const {
+    return platform::standard_optional_text(selection_);
+}
+
+} // namespace gui_forms
