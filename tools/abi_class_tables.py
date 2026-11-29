@@ -280,12 +280,23 @@ EMIT_BODY: re.Pattern[str] = re.compile(r"(\w+?)_?\.emit\(")
 PARAMETER: re.Pattern[str] = re.compile(r"(const\s+)?(\w+)\s*(&)?\s*(\w+)")
 
 
+_SOURCES: list[list[str]] = []
+
+
+def source_texts() -> list[str]:
+    """The text of every src/**/*.cpp in path order, read once per run (each
+    raiser used to walk and read src/ again: 3 s of a 7 s --check)."""
+    if not _SOURCES:
+        path: Path
+        _SOURCES.append([path.read_text(encoding="utf-8") for path in sorted((ROOT / "src").rglob("*.cpp"))])
+    return _SOURCES[0]
+
+
 def emitted_interaction(cpp_class: str, method: str) -> str | None:
     """The interaction the raiser's base emits, read from its definition in src/."""
     pattern: re.Pattern[str] = re.compile(r"void " + cpp_class + "::" + method + r"\([^)]*\)\s*\{([^{}]*)\}")
-    path: Path
-    for path in sorted((ROOT / "src").rglob("*.cpp")):
-        text: str = path.read_text(encoding="utf-8")
+    text: str
+    for text in source_texts():
         found: re.Match[str] | None = pattern.search(text)
         if found is None:
             continue
