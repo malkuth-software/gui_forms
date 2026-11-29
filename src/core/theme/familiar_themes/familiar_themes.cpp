@@ -2194,6 +2194,21 @@ FamiliarStructure candy_structure(const detail::CandyPalette& palette) noexcept 
 
 } // namespace
 
+PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept {
+    PerceptualSeed result{};
+    const Color* const accent = hints.accent.value();
+    if (accent != nullptr) result.accent = *accent;
+    return result;
+}
+
+CandySeed host_accent_candy(const SystemColourHints& hints, double tint_strength) noexcept {
+    CandySeed result{};
+    const Color* const accent = hints.accent.value();
+    if (accent != nullptr) result.accent = *accent;
+    result.tint_strength = tint_strength;
+    return result;
+}
+
 PerceptualThemeBuild build_candy_theme(const CandySeed& seed) {
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
     PerceptualThemeBuild result{};

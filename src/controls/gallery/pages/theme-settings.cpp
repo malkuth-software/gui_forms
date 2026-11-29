@@ -135,6 +135,8 @@ private:
     void on_seed_changed(Color seed);
     void on_tint_changed(double tint);
     void rebuild_seeded();
+    void on_host_accent(bool follow);
+    void on_system_colours(const SystemColourHints& hints);
 
     // The shell's page context, which owns this page (its components): an
     // observation, so no cycle. Its `compiled` GalleryContext shows a
@@ -144,6 +146,8 @@ private:
     Value<bool> follow_host_{false};
     // candy's tint strength, 0 to 100 (the tint track bar binds it).
     Value<double> tint_{50.0};
+    // Whether the seed is the host's accent (the check box binds it).
+    Value<bool> host_accent_{false};
     // Declared after the Command and the Value its controls bind, so it is
     // released first.
     ThemeSettingsDocument<ThemeSettingsPage> document_{};
@@ -152,6 +156,8 @@ private:
     // the default seed's build (FamiliarTheme::lodestone) stands.
     std::unique_ptr<PerceptualThemeBuild> seeded_{};
     std::unique_ptr<PerceptualThemeBuild> candied_{};
+    // Whether the page listens to the resources' colour hints.
+    bool host_colours_subscribed_{};
     // Built themes by ThemeChoice, null until first chosen.
     std::array<std::shared_ptr<const Theme>, theme_choice_count> themes_{};
     // The resources' theme before the page first changed it, for Restore.
@@ -189,6 +195,7 @@ ThemeSettingsPage::ThemeSettingsPage(const std::shared_ptr<Surface>& body,
     seed.value = PerceptualSeed{}.accent;
     on(seed.value_changed(), *this, &ThemeSettingsPage::on_seed_changed);
     on(tint_.changed(), *this, &ThemeSettingsPage::on_tint_changed);
+    on(host_accent_.changed(), *this, &ThemeSettingsPage::on_host_accent);
 }
 
 void ThemeSettingsPage::mount_document(const std::shared_ptr<Surface>& body) {
@@ -454,6 +461,31 @@ void ThemeSettingsPage::on_seed_changed(const Color seed) {
 void ThemeSettingsPage::on_tint_changed(const double tint) {
     static_cast<void>(tint);
     rebuild_seeded();
+}
+
+// Following the host's accent: the seed becomes the accent the host
+// reports (macOS and Windows; the default seed where none is reported),
+// the editor is set to it and disabled, and each later change of the
+// host's colours rebuilds the seeded themes.
+void ThemeSettingsPage::on_host_accent(const bool follow) {
+    ColorValueEditor& editor = *document_.gallery_theme_settings_preview_seed;
+    editor.enabled = !follow;
+    Window* const target = window();
+    if (follow && target != nullptr && !host_colours_subscribed_) {
+        on((*(*target).resources()).system_colour_hints_changed(), *this, &ThemeSettingsPage::on_system_colours);
+        host_colours_subscribed_ = true;
+    }
+    if (follow && target != nullptr) {
+        // A changed value rebuilds through on_seed_changed; an unchanged one
+        // needs no rebuild.
+        const PerceptualSeed seed = host_accent_seed((*(*target).resources()).system_colour_hints());
+        editor.value = seed.accent;
+    }
+}
+
+void ThemeSettingsPage::on_system_colours(const SystemColourHints& hints) {
+    if (!host_accent_.get()) return;
+    (*document_.gallery_theme_settings_preview_seed).value = host_accent_seed(hints).accent;
 }
 
 void ThemeSettingsPage::rebuild_seeded() {

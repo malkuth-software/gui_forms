@@ -4680,6 +4680,8 @@
     _ZN9gui_forms16fit_to_work_areaE*;
     _ZN9gui_forms16help_entry_fieldB*;
     _ZN9gui_forms16help_entry_fieldE*;
+    _ZN9gui_forms16host_accent_seedB*;
+    _ZN9gui_forms16host_accent_seedE*;
     _ZN9gui_forms16host_locale_jsonB*;
     _ZN9gui_forms16host_locale_jsonE*;
     _ZN9gui_forms16host_window_kindB*;
@@ -4893,6 +4895,8 @@
     _ZN9gui_forms17graph_status_nameE*;
     _ZN9gui_forms17help_callout_nameB*;
     _ZN9gui_forms17help_callout_nameE*;
+    _ZN9gui_forms17host_accent_candyB*;
+    _ZN9gui_forms17host_accent_candyE*;
     _ZN9gui_forms17is_identity_frameB*;
     _ZN9gui_forms17is_identity_frameE*;
     _ZN9gui_forms17item_content_textB*;

@@ -129,6 +129,15 @@ void ApplicationResources::set_automatic_colour_scheme(bool automatic) {
     }
 }
 
+// Each window reports the hints at each compositor report; only a change
+// is raised, after the hints are stored, so a handler reads the new ones.
+void ApplicationResources::note_system_colour_hints(const SystemColourHints& hints) {
+    if (system_colour_hints_ == hints) return;
+    system_colour_hints_ = hints;
+    const SystemColourHints current = system_colour_hints_;
+    system_colour_hints_changed_.emit(current);
+}
+
 bool ApplicationResources::theme_variant_missing_reported(std::string_view theme_id,
                                                           ColourScheme scheme) const noexcept {
     for (const VariantReport& report : variant_reports_) {

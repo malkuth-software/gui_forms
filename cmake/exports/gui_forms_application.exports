@@ -4678,6 +4678,8 @@ __ZN9gui_forms16fit_to_work_areaB*
 __ZN9gui_forms16fit_to_work_areaE*
 __ZN9gui_forms16help_entry_fieldB*
 __ZN9gui_forms16help_entry_fieldE*
+__ZN9gui_forms16host_accent_seedB*
+__ZN9gui_forms16host_accent_seedE*
 __ZN9gui_forms16host_locale_jsonB*
 __ZN9gui_forms16host_locale_jsonE*
 __ZN9gui_forms16host_window_kindB*
@@ -4891,6 +4893,8 @@ __ZN9gui_forms17graph_status_nameB*
 __ZN9gui_forms17graph_status_nameE*
 __ZN9gui_forms17help_callout_nameB*
 __ZN9gui_forms17help_callout_nameE*
+__ZN9gui_forms17host_accent_candyB*
+__ZN9gui_forms17host_accent_candyE*
 __ZN9gui_forms17is_identity_frameB*
 __ZN9gui_forms17is_identity_frameE*
 __ZN9gui_forms17item_content_textB*

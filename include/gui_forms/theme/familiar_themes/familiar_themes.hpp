@@ -148,6 +148,15 @@ struct GUI_FORMS_API CandySeed final {
 // Built when the flavour changes, never per frame.
 [[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_candy_theme(const CandySeed& seed);
 
+// A seed from the host's accent (ApplicationResources::system_colour_hints,
+// which macOS and Windows report; Linux reports none): the accent the user
+// picked in the host's settings, or the default seed's where the host
+// reports none. Rebuild on system_colour_hints_changed.
+[[nodiscard]] GUI_FORMS_API PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept;
+// A candy flavour from the host's accent, at `tint_strength`: the host's
+// accent colours candy as Windows' accent colours its chrome.
+[[nodiscard]] GUI_FORMS_API CandySeed host_accent_candy(const SystemColourHints& hints, double tint_strength) noexcept;
+
 // The theme, built on its first call (thread-safe; later calls return the
 // same build) and kept for the life of the program. `theme` is below
 // familiar_theme_count.
