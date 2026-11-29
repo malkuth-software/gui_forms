@@ -2002,6 +2002,7 @@ using gui_forms::StockSpecimen;
 using gui_forms::StockSpecimenInstance;
 using gui_forms::StockSpecimenMaker;
 using gui_forms::StockSpecimenPresenter;
+using gui_forms::String;
 using gui_forms::StrokeCap;
 using gui_forms::StrokeJoin;
 using gui_forms::StrokeStyle;
