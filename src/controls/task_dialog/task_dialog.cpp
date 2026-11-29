@@ -316,15 +316,15 @@ void TaskDialog::set_page(TaskDialogPage page) {
         }
         if (!found) throw std::invalid_argument("TaskDialog default button is not on the page");
     }
-    if (page.expander) {
-        const TaskDialogExpander& expander = *page.expander;
+    if (!page.expander.text.empty()) {
+        const TaskDialogExpander& expander = page.expander;
         if (!valid_text(expander.text) || !valid_text(expander.collapsed_button_text) ||
             !valid_text(expander.expanded_button_text)) {
             throw std::invalid_argument("TaskDialog expander text must be valid UTF-8");
         }
     }
-    if (page.input.has_value()) {
-        const TaskDialogInput& input = *page.input;
+    if (page.input.enabled) {
+        const TaskDialogInput& input = page.input;
         if (!valid_text(input.text) || !valid_text(input.placeholder)) {
             throw std::invalid_argument("TaskDialog input text must be valid UTF-8");
         }
@@ -410,8 +410,8 @@ void TaskDialog::rebuild_children() {
     footnote_font.size = footnote_size;
     if (!page_.heading.empty()) state.heading_ = State::make_paragraph(*this, ".heading", page_.heading, heading_font);
     if (!page_.text.empty()) state.text_ = State::make_paragraph(*this, ".text", page_.text, font_);
-    if (page_.input.has_value()) {
-        const TaskDialogInput& settings = *page_.input;
+    if (page_.input.enabled) {
+        const TaskDialogInput& settings = page_.input;
         state.input_ = make_control<TextBox>(StableId(prefix + ".input"), settings.text);
         (*state.input_).placeholder_text = settings.placeholder;
         (*state.input_).maximum_length = settings.maximum_length;
@@ -437,8 +437,8 @@ void TaskDialog::rebuild_children() {
             *this, Delegate<bool>::bind<TaskDialog, &TaskDialog::on_radio>(*this)));
         state.radios_.push_back(std::move(control));
     }
-    if (page_.expander) {
-        const TaskDialogExpander& expander = *page_.expander;
+    if (!page_.expander.text.empty()) {
+        const TaskDialogExpander& expander = page_.expander;
         state.expander_button_ = make_control<Button>(
             StableId(prefix + ".expander"),
             expander.expanded ? expander.expanded_button_text : expander.collapsed_button_text);
@@ -522,15 +522,15 @@ std::string TaskDialog::checked_radio_button() const {
 
 // The expander and verification views: the page holds both states.
 bool TaskDialog::read_view(const decltype(expanded)&) const {
-    const bool result = page_.expander && (*page_.expander).expanded;
+    const bool result = !page_.expander.text.empty() && page_.expander.expanded;
     return result;
 }
 
 void TaskDialog::write_view(const decltype(expanded)&, bool incoming) {
     State& state = *state_;
     require_mutable();
-    if (!page_.expander || (*page_.expander).expanded == incoming) return;
-    TaskDialogExpander& expander = *page_.expander;
+    if (page_.expander.text.empty() || page_.expander.expanded == incoming) return;
+    TaskDialogExpander& expander = page_.expander;
     expander.expanded = incoming;
     if (state.expander_button_) {
         (*state.expander_button_).text = incoming ? expander.expanded_button_text : expander.collapsed_button_text;
@@ -767,9 +767,9 @@ bool TaskDialog::agrees_with_itself() const noexcept {
     // The page and the child controls it describes, matched by index.
     const State& state = *state_;
     if (page_.buttons.size() != state.buttons_.size() || page_.radio_buttons.size() != state.radios_.size()) return false;
-    if (static_cast<bool>(page_.expander) != static_cast<bool>(state.expander_button_)) return false;
+    if (!page_.expander.text.empty() != static_cast<bool>(state.expander_button_)) return false;
     if (page_.verification_text.empty() == static_cast<bool>(state.verification_)) return false;
-    if (page_.input.has_value() != static_cast<bool>(state.input_)) return false;
+    if (page_.input.enabled != static_cast<bool>(state.input_)) return false;
     for (const std::shared_ptr<Button>& control : state.buttons_) {
         if (!control || (*control).parent().get() != this) return false;
     }

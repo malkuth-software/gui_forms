@@ -78,7 +78,9 @@ struct GUI_FORMS_API TaskDialogRadioButton final {
 };
 
 // Expanded information, shown below the text while expanded. The expander
-// button shows one text or the other.
+// button shows one text or the other. Empty `text` means the page has no
+// expander (the page's "empty leaves the part out" rule): the button texts
+// and `expanded` are then ignored.
 struct GUI_FORMS_API TaskDialogExpander final {
     std::string text{};
     std::string collapsed_button_text{"Show details"};
@@ -99,8 +101,12 @@ struct GUI_FORMS_API TaskDialogProgressBar final {
 // A text field on a page, under its text (the input box's editor): the
 // text it starts with, the placeholder its empty field shows, and its
 // maximum length in bytes (0 for no limit). The field takes focus first
-// and Enter in it clicks the default button.
+// and Enter in it clicks the default button. A page has the field only
+// while `enabled` is true; an empty starting text is an ordinary empty
+// field, so the field's presence cannot be read from its text and is its
+// own flag. With `enabled` false the other members are ignored.
 struct GUI_FORMS_API TaskDialogInput final {
+    bool enabled{};
     std::string text{};
     std::string placeholder{};
     std::size_t maximum_length{};
@@ -121,13 +127,13 @@ struct GUI_FORMS_API TaskDialogPage final {
     std::vector<TaskDialogRadioButton> radio_buttons{};
     std::string verification_text{};
     bool verification_checked{};
-    std::optional<TaskDialogExpander> expander{};
+    // No expander while its text is empty.
+    TaskDialogExpander expander{};
     std::string footnote{};
     TaskDialogIcon footnote_icon{TaskDialogIcon::none};
     stxlib::Optional<TaskDialogProgressBar> progress_bar{};
-    // std::optional, as for the expander: stxlib::Optional of a record with
-    // strings is move-only, and pages are copied.
-    std::optional<TaskDialogInput> input{};
+    // No text field unless input.enabled.
+    TaskDialogInput input{};
     bool allow_cancel{};
 };
 

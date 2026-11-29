@@ -13,6 +13,7 @@ TaskDialogPage input_box_page(const InputBoxRequest& request) {
     page.caption = request.title;
     page.text = request.prompt;
     TaskDialogInput input{};
+    input.enabled = true;
     input.text = request.default_response;
     input.placeholder = request.placeholder;
     input.maximum_length = request.maximum_length;

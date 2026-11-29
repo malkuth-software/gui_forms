@@ -1759,7 +1759,7 @@ Related types
 
    ``#include <gui_forms/controls/task_dialog.hpp>`` (:src:`source <include/gui_forms/controls/task_dialog.hpp>`)
 
-   Expanded information, shown below the text while expanded. The expander button shows one text or the other.
+   Expanded information, shown below the text while expanded. The expander button shows one text or the other. Empty ``text`` means the page has no expander (the page's "empty leaves the part out" rule): the button texts and ``expanded`` are then ignored.
 
    .. cpp:member:: std::string text
 
@@ -1779,7 +1779,9 @@ Related types
 
    ``#include <gui_forms/controls/task_dialog.hpp>`` (:src:`source <include/gui_forms/controls/task_dialog.hpp>`)
 
-   One page (Windows Forms' TaskDialogPage). Empty strings leave their part out: no caption row, heading, text, verification check box or footnote. A text field on a page, under its text (the input box's editor): the text it starts with, the placeholder its empty field shows, and its maximum length in bytes (0 for no limit). The field takes focus first and Enter in it clicks the default button.
+   One page (Windows Forms' TaskDialogPage). Empty strings leave their part out: no caption row, heading, text, verification check box or footnote. A text field on a page, under its text (the input box's editor): the text it starts with, the placeholder its empty field shows, and its maximum length in bytes (0 for no limit). The field takes focus first and Enter in it clicks the default button. A page has the field only while ``enabled`` is true; an empty starting text is an ordinary empty field, so the field's presence cannot be read from its text and is its own flag. With ``enabled`` false the other members are ignored.
+
+   .. cpp:member:: bool enabled
 
    .. cpp:member:: std::string text
 
@@ -1819,7 +1821,9 @@ Related types
 
    .. cpp:member:: bool verification_checked
 
-   .. cpp:member:: std::optional<TaskDialogExpander> expander
+   .. cpp:member:: TaskDialogExpander expander
+
+      No expander while its text is empty.
 
    .. cpp:member:: std::string footnote
 
@@ -1829,9 +1833,9 @@ Related types
 
    .. cpp:member:: stxlib::Optional<TaskDialogProgressBar> progress_bar
 
-   .. cpp:member:: std::optional<TaskDialogInput> input
+   .. cpp:member:: TaskDialogInput input
 
-      std::optional, as for the expander: stxlib::Optional of a record with strings is move-only, and pages are copied.
+      No text field unless input.enabled.
 
    .. cpp:member:: bool allow_cancel
 
