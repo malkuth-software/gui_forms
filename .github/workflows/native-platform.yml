@@ -366,9 +366,20 @@ jobs:
       # package's stamp holds; when a restored package's stamp still differs,
       # configuring rebuilds it and tools/ci_build.py warns that the key misses
       # an input. A cold build restores none.
+      #
+      # A push to main or a merge group restores none either: their compiler
+      # cache becomes the build-<sha> consumer cache (the push's own, or the
+      # merge group's that the push promotes), and a consumer has no package
+      # to link. bootstrap.py and the devkit's cache proof build the package
+      # at configure time, through ccache. When the package was linked
+      # instead, its objects were not compiled, so the eviction below dropped
+      # them from the published cache. Every consumer then missed the whole
+      # package: about 420 of 1300 compiles, a 68% hit rate in the devkit's
+      # gui-forms-current proof on every platform (lockstep run 46226858130).
+      # Building it here costs ccache hits once the seed holds its objects.
       - uses: actions/cache/restore@v4
         id: stx-package
-        if: steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && inputs.cold_build != true
+        if: steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && inputs.cold_build != true && github.event_name != 'push' && github.event_name != 'merge_group'
         with:
           path: .ci/stx-package
           key: gui-stx-package-v1-${{ inputs.platform }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
@@ -471,7 +482,7 @@ jobs:
       # are rare, and the pull request's later runs then link it instead of
       # building it again (about 106 s per job). Merge groups save nothing.
       - uses: actions/cache/save@v4
-        if: always() && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && inputs.cold_build != true && github.event_name != 'merge_group' && steps.stx-package.outputs.cache-hit != 'true' && hashFiles('.ci/stx-package/gui-forms-stx-package.stamp') != ''
+        if: always() && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && inputs.cold_build != true && github.event_name != 'merge_group' && steps.stx-package.outputs.cache-primary-key != '' && steps.stx-package.outputs.cache-hit != 'true' && hashFiles('.ci/stx-package/gui-forms-stx-package.stamp') != ''
         with:
           path: .ci/stx-package
           key: ${{ steps.stx-package.outputs.cache-primary-key }}
