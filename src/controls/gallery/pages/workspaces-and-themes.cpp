@@ -68,13 +68,14 @@ struct ThemeEntry final {
     FamiliarTheme theme{FamiliarTheme::classic};
 };
 
-constexpr std::array<ThemeEntry, 6> theme_entries{{
+constexpr std::array<ThemeEntry, 7> theme_entries{{
     {"theme.professional", "Professional", FamiliarTheme::windows_professional},
     {"theme.modern", "Modern flat", FamiliarTheme::modern_flat},
     {"theme.classic", "Classic", FamiliarTheme::classic},
     {"theme.xp", "XP style", FamiliarTheme::xp_style},
     {"theme.seven", "Windows 7 style", FamiliarTheme::windows7_style},
     {"theme.mac", "macOS style", FamiliarTheme::macos_style},
+    {"theme.messenger", "Glossy messenger", FamiliarTheme::glossy_messenger},
 }};
 
 [[nodiscard]] const ThemeEntry* find_theme(std::string_view id) {

@@ -26,6 +26,7 @@ enum class ThemeChoice : std::uint8_t {
     xp_style,
     windows7_style,
     macos_style,
+    glossy_messenger,
     count,
 };
 
@@ -53,6 +54,7 @@ std::string_view theme_choice_id(const ThemeChoice choice) noexcept {
     case ThemeChoice::xp_style: return "xp-style";
     case ThemeChoice::windows7_style: return "windows7-style";
     case ThemeChoice::macos_style: return "macos-style";
+    case ThemeChoice::glossy_messenger: return "glossy-messenger";
     case ThemeChoice::count: return {};
     default: return {};
     }
@@ -66,6 +68,7 @@ std::optional<FamiliarTheme> familiar_for(const ThemeChoice choice) noexcept {
     case ThemeChoice::xp_style: return FamiliarTheme::xp_style;
     case ThemeChoice::windows7_style: return FamiliarTheme::windows7_style;
     case ThemeChoice::macos_style: return FamiliarTheme::macos_style;
+    case ThemeChoice::glossy_messenger: return FamiliarTheme::glossy_messenger;
     case ThemeChoice::gui_forms:
     case ThemeChoice::windows_professional:
     case ThemeChoice::count:

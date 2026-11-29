@@ -33,7 +33,7 @@
       bounds="24 92 300 360">
     <list-box id="gallery.theme-settings.themes"
         accessible-name="Themes"
-        items="gui-forms windows-professional classic modern-flat xp-style windows7-style macos-style"
+        items="gui-forms windows-professional classic modern-flat xp-style windows7-style macos-style glossy-messenger"
         bounds="16 36 268 200"/>
     <label id="gallery.theme-settings.themes.note"
         text="gui-forms and windows-professional carry the Gallery's own sheet; the familiar themes show their own look alone."

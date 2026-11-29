@@ -38,7 +38,9 @@ returns `classic` (Windows 2000 bevels), `modern-flat`, `xp-style` (Luna-like),
 `windows7-style` (Aero-like, opaque until glass arrives), each light only,
 or `macos-style` (macOS-like, light and dark: its dark colour scheme
 resolves a second floor sheet, `familiar_theme_dark_floor_sheet()`, as an
-authored dark variant), with high contrast derived as for every theme.
+authored dark variant), or `glossy-messenger` (the lavender
+instant-messenger look of the late 2000s, matched to screenshots, light
+only), with high contrast derived as for every theme.
 Each follows its visual reference wherever the engine can express it:
 7.css (https://khang-nd.github.io/7.css/) for `windows7-style`, XP.css
 (https://botoxparty.github.io/XP.css/) for `xp-style`, Windows 2000's

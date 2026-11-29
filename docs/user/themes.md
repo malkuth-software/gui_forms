@@ -50,10 +50,11 @@ vendor's bitmaps:
 | `windows7-style` | Aero-like; opaque until window glass arrives | 7.css | light |
 | `macos-style` | translucent plates with round corners; AppKit's accent default button, checked wells and drop button | Puppertino, AppKit | light and dark |
 | `windows-professional` | the stock Windows-familiar theme (above) | Windows 2000, Office 2003 and 2007, Windows 10 | light and dark |
+| `glossy-messenger` | the lavender instant-messenger look of the late 2000s: warm off-white stock, a glass menu bar in the caption's purple, lilac rows and tabs | screenshots of a 2009 desktop messenger, sampled pixel by pixel; no names, logos or icons | light |
 
-The reference systems' faces are not bundled: each of these four themes
+The reference systems' faces are not bundled: each of these themes
 draws its controls in the bundled body face at the reference size (11 px for
-Tahoma 8 pt in `classic` and `xp-style`, 12 px for Segoe UI 9 pt in
+Tahoma 8 pt in `classic`, `xp-style` and `glossy-messenger`, 12 px for Segoe UI 9 pt in
 `windows7-style`, 13 px for the macOS system face).
 
 ```cpp

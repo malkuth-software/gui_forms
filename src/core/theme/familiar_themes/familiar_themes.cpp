@@ -3,6 +3,7 @@
 
 #include "../theme_compiler/built_in_theme.hpp"
 #include "../theme_compiler/content_parts_sheet.hpp"
+#include "glossy_messenger_sheets.hpp"
 #include "windows_professional_floor.hpp"
 #include "windows_professional_sheets.hpp"
 
@@ -1938,6 +1939,28 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
                    .accent_light = Color::rgba(219, 234, 250),
                    .link = Color::rgba(31, 79, 143),
                    .visited_link = Color::rgba(106, 61, 153)}},
+    // glossy-messenger (owner, 2026-11-28): its sheets and their notes are
+    // in glossy_messenger_sheets.hpp. A solid one-unit focus rectangle and
+    // no pressed offset, as the reference's flat buttons.
+    {.id = "glossy-messenger",
+     .sheet = detail::glossy_messenger_floor_sheet,
+     .file = "glossy-messenger/floor.css",
+     .parts_sheet = detail::glossy_messenger_parts_sheet,
+     .parts_file = "glossy-messenger/parts.css",
+     .structure = {.dotted_focus = false,
+                   .focus_width = 1.0,
+                   .pressed_content_offset = Point{},
+                   .face = Color::rgba(249, 249, 242),
+                   .face_light = Color::rgba(255, 255, 255),
+                   .paper = Color::rgba(255, 255, 255),
+                   .border = Color::rgba(138, 138, 136),
+                   .dark_border = Color::rgba(102, 65, 191),
+                   .text = Color::rgba(0, 0, 0),
+                   .disabled_text = Color::rgba(153, 153, 152),
+                   .accent = Color::rgba(102, 65, 191),
+                   .accent_light = Color::rgba(226, 216, 241),
+                   .link = Color::rgba(28, 79, 184),
+                   .visited_link = Color::rgba(102, 65, 191)}},
 }};
 
 // The recipe the sheet's fields are evaluated onto: the theme's focus
@@ -2092,6 +2115,12 @@ const FamiliarThemeBuild& macos_style_build() {
     static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[4]));
     return *build;
 }
+const FamiliarThemeBuild& glossy_messenger_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(
+        build_familiar_theme(descriptions[static_cast<std::size_t>(FamiliarTheme::glossy_messenger)]));
+    return *build;
+}
 const FamiliarThemeBuild& windows_professional_build() {
     const ProfessionalFloor& evaluated = professional_floor();
     // Never destroyed (rule 1: process termination releases none of our state).
@@ -2134,6 +2163,7 @@ const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme) {
     case FamiliarTheme::windows7_style: return windows7_style_build();
     case FamiliarTheme::macos_style: return macos_style_build();
     case FamiliarTheme::windows_professional: return windows_professional_build();
+    case FamiliarTheme::glossy_messenger: return glossy_messenger_build();
     case FamiliarTheme::classic:
     case FamiliarTheme::count:
     // A value outside the themes (a caller's error, the header) is the

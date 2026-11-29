@@ -56,13 +56,19 @@ enum class FamiliarTheme : std::uint8_t {
     // 2007's light blue gloss, made crisper toward Windows 10; light and
     // dark.
     windows_professional,
+    // `glossy-messenger`: the lavender instant-messenger look of the late
+    // 2000s, matched exactly to the owner's reference (2026-11-28): warm
+    // off-white stock, a glass menu bar in the caption's purple, lilac
+    // rows and tabs, light only.
+    glossy_messenger,
     count,
 };
 
 inline constexpr std::size_t familiar_theme_count = static_cast<std::size_t>(FamiliarTheme::count);
 
 // The theme's id (`classic`, `modern-flat`, `xp-style`, `windows7-style`,
-// `macos-style`, `windows-professional`); empty for `count`.
+// `macos-style`, `windows-professional`, `glossy-messenger`); empty for
+// `count`.
 [[nodiscard]] GUI_FORMS_API std::string_view familiar_theme_id(FamiliarTheme theme) noexcept;
 
 // The theme `id` names, or none.
