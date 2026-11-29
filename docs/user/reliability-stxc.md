@@ -1,4 +1,3 @@
-(reliability-stxc)=
 # STXC: the rules the code is held to
 
 STXC (Standard Technical eXtended C++) is the rule set GUI.Forms and STXlib
