@@ -314,9 +314,19 @@ def split_arguments(payload: str) -> list[str]:
     return arguments
 
 
+def plain_spelling(spelling: str) -> str:
+    """spelling without const and without the library's own namespace: the
+    rewriter (D15 V1, optional_rewrite) spells the membrane's text
+    gui_forms::String inside stxlib::Optional, which is the same "text
+    optional" field as std::optional<std::string>."""
+    text: str = spelling.replace('const ', '').strip()
+    text = re.sub(r'(?<![\w:])gui_forms::', '', text)
+    return text
+
+
 def resolve(catalog: Catalog, headers: dict[str, str], spelling: str, readable: bool, path: str) -> None:
     """Records the structs and enumerations a field of this spelling reaches."""
-    text: str = spelling.replace('const ', '').strip()
+    text: str = plain_spelling(spelling)
     inner: re.Match[str] | None = OPTIONAL.match(text)
     if inner is not None:
         resolve(catalog, headers, inner.group(1), readable, path)
@@ -406,7 +416,7 @@ def build() -> Catalog:
 
 def fixed_element_kind(catalog: Catalog, spelling: str) -> str | None:
     """The kind of a fixed-size array's element, or None when no array field holds it."""
-    text: str = spelling.replace('const ', '').strip()
+    text: str = plain_spelling(spelling)
     if text in HAND_WRITTEN_KINDS and HAND_WRITTEN_KINDS[text] not in FIXED_ELEMENT_EXCLUDED:
         return HAND_WRITTEN_KINDS[text]
     if text in catalog.enums:
@@ -415,7 +425,7 @@ def fixed_element_kind(catalog: Catalog, spelling: str) -> str | None:
 
 
 def member_is_field(catalog: Catalog, member_type: str) -> bool:
-    text: str = member_type.replace('const ', '').strip()
+    text: str = plain_spelling(member_type)
     fixed: re.Match[str] | None = FIXED_ARRAY.match(text)
     if fixed is not None:
         return fixed_element_kind(catalog, fixed.group(1)) is not None
@@ -555,7 +565,7 @@ def connector_name(declaration: Declaration) -> str:
 
 def field_entries(catalog: Catalog, spelling: str, name: str, members_unprefixed: bool) -> list[str]:
     """The ``name: kind`` entries one argument or member of this spelling adds."""
-    text: str = spelling.replace('const ', '').strip()
+    text: str = plain_spelling(spelling)
     inner: re.Match[str] | None = OPTIONAL.match(text)
     if inner is not None:
         entries: list[str] = field_entries(catalog, inner.group(1), name, members_unprefixed)
