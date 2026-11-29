@@ -31,6 +31,10 @@
 #   GUI_FORMS_LINK_MAP            ON writes a link map beside every image
 #                                 (lld-link /lldmap: every input by its path), the evidence that nothing
 #                                 was read from a Microsoft or MinGW folder.
+#                                 The other platforms' lld spells it
+#                                 -Wl,-Map=<file> (ld.lld, Linux) and
+#                                 -Wl,-map,<file> (ld64.lld, macOS); the
+#                                 option is Windows' only (cmake/llvm22.cmake).
 #
 # Include order (the switch's contract): libc++'s headers, clang's resource
 # headers, the C library headers, the Windows API headers. -nostdinc drops

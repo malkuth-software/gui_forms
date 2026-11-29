@@ -21,7 +21,11 @@
 #   - the build is Release with the C++ runtime linked statically, so every
 #     program is one module pruned by the linker (CMakeLists.txt: every
 #     function and datum in its own section, -dead_strip on Mach-O,
-#     --gc-sections elsewhere, ThinLTO where the toolchain links with lld).
+#     --gc-sections elsewhere, and ThinLTO: GUI_FORMS_LTO is off by default
+#     since 2026-11-29, so that the SDK carries plain machine code, and this
+#     configuration turns it on. Every platform links with lld of the pinned
+#     LLVM (cmake/llvm22.cmake, cmake/llvm22-windows-msvc.cmake), which reads
+#     its bitcode, so it applies on macOS and Linux as well as Windows).
 #     A high-integrity program holds exactly what it reaches (owner,
 #     2026-11-16), and its symbols are the proof
 #     (gui_forms_high_integrity_surface checks a linked example program).
@@ -113,7 +117,7 @@ set(_gf_high_integrity_settings
     "GUI_FORMS_INSTALL_GALLERY_MODEL|OFF|BOOL|the Gallery model calls entries this configuration removes"
     "STXLIB_MATH_DISPATCH|OFF|BOOL|STXlib's math takes one code path, chosen at build time"
     "STXLIB_CRC32C_DISPATCH|OFF|BOOL|STXlib's CRC-32C takes one code path, chosen at build time"
-    "GUI_FORMS_LTO|ON|BOOL|link-time optimisation prunes across modules where the toolchain allows")
+    "GUI_FORMS_LTO|ON|BOOL|link-time optimisation prunes across modules (lld of the pinned LLVM on every platform)")
 if(NOT _gf_high_integrity_sanitized)
     list(APPEND _gf_high_integrity_settings
         "STXLIB_ALLOCATOR|stx_minmallocpp|STRING|STXlib's memory comes from its own allocator")

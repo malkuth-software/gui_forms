@@ -27,7 +27,10 @@
 #
 # The merge runs after the archives are built (a POST_BUILD step of the
 # Application library) with Apple's libtool on macOS and llvm-ar's MRI mode
-# elsewhere (cmake/MergeArchives.cmake).
+# elsewhere (cmake/MergeArchives.cmake). A macOS build with link-time
+# optimisation (GUI_FORMS_LTO) merges with llvm-ar too: its archives hold
+# LLVM 22 bitcode, whose symbols Apple's libtool reads through Xcode's
+# libLTO, an older LLVM, and ld64.lld needs them in the archive's index.
 if(NOT TARGET gui_forms_application OR EMSCRIPTEN)
     return()
 endif()
@@ -44,7 +47,22 @@ foreach(_gf_package_dependency IN ITEMS stx_skia::stx_skia)
     endif()
 endforeach()
 
-if(APPLE)
+set(_gf_package_libtool OFF)
+if(APPLE AND NOT CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE)
+    set(_gf_package_libtool ON)
+endif()
+# A merger cached by a configure with the other LTO setting is found again.
+if(APPLE AND GUI_FORMS_ARCHIVE_MERGER)
+    get_filename_component(_gf_package_merger_name "${GUI_FORMS_ARCHIVE_MERGER}" NAME)
+    set(_gf_package_cached_libtool OFF)
+    if(_gf_package_merger_name STREQUAL "libtool")
+        set(_gf_package_cached_libtool ON)
+    endif()
+    if(NOT _gf_package_cached_libtool STREQUAL _gf_package_libtool)
+        unset(GUI_FORMS_ARCHIVE_MERGER CACHE)
+    endif()
+endif()
+if(_gf_package_libtool)
     find_program(GUI_FORMS_ARCHIVE_MERGER NAMES libtool PATHS /usr/bin NO_DEFAULT_PATH REQUIRED)
     set(_gf_package_merge_kind libtool)
 else()

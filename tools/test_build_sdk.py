@@ -93,10 +93,13 @@ class ConfigureOptionTests(unittest.TestCase):
                 # it to GUI_FORMS_BUILD_MODULE.
                 expected_module: str | None = None if target.startswith("windows") else "ON"
                 self.assertEqual(ci.pop("GUI_FORMS_BUILD_MODULE", None), expected_module)
-                # CI's own choices (tools/ci_build.py, 2026-11-17): no LTO in
-                # the CI tree, and warnings as failures; an SDK keeps LTO and
-                # leaves -Werror to its consumer.
-                self.assertEqual(ci.pop("GUI_FORMS_LTO", None), "OFF")
+                # Neither the CI tree nor an SDK links bitcode (owner,
+                # 2026-11-29: consumers link plain machine code); both get
+                # GUI_FORMS_LTO=OFF from toolkit_configure.toolkit_options.
+                self.assertEqual(ci.get("GUI_FORMS_LTO"), "OFF")
+                self.assertEqual(sdk.get("GUI_FORMS_LTO"), "OFF")
+                # CI's own choice (tools/ci_build.py, 2026-11-17): warnings
+                # as failures; an SDK leaves -Werror to its consumer.
                 self.assertEqual(ci.pop("GUI_FORMS_WARNINGS_AS_ERRORS", None), "ON")
                 self.assertEqual(sorted(ci), sorted(sdk))
                 name: str
@@ -129,6 +132,22 @@ class ConfigureOptionTests(unittest.TestCase):
         self.assertEqual(definitions(every[len(default):]), {
             "GUI_FORMS_BUILD_TEXT_MASKS": "ON", "GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT": "ON"})
         self.assertNotIn("-DGUI_FORMS_BUILD_PREPARED_TEXT=ON", every)
+
+    def test_every_published_build_links_plain_machine_code(self) -> None:
+        # The SDK and the CI tree (the build-<sha> caches) carry no LLVM
+        # bitcode (owner, 2026-11-29); GUI_FORMS_CI_LTO=1 is CI's opt-in, and
+        # the last -D of a name is the one CMake keeps.
+        with tempfile.TemporaryDirectory() as directory:
+            build: Path = Path(directory)
+            target: str
+            for target in build_sdk.TARGETS:
+                with self.subTest(target=target):
+                    sdk: dict[str, str] = definitions(build_sdk.configure_command(
+                        target, build_sdk.ROOT, build / "tree", build / "prefix", "all"))
+                    self.assertEqual(sdk["GUI_FORMS_LTO"], "OFF")
+            with mock.patch.dict(os.environ, {"GUI_FORMS_CI_LTO": "1"}):
+                opted: dict[str, str] = definitions(ci_configure("linux", build))
+            self.assertEqual(opted["GUI_FORMS_LTO"], "ON")
 
     def test_the_default_features_add_nothing(self) -> None:
         self.assertEqual(build_sdk.FEATURE_SETS["default"], ())

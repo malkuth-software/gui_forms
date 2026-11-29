@@ -185,8 +185,10 @@ jobs:
         env:
           HOMEBREW_NO_INSTALL_CLEANUP: '1'
           HOMEBREW_NO_AUTO_UPDATE: '1'
+        # lld@22: ld64.lld of the same release, which cmake/llvm22.cmake finds
+        # in its keg beside llvm@22's and links with by path (not on PATH).
         run: |
-          brew install cmake ninja ccache llvm@22
+          brew install cmake ninja ccache llvm@22 lld@22
           echo "$(brew --prefix llvm@22)/bin" >> "$GITHUB_PATH"
       # The Ubuntu mirror is sometimes slow (7-11 minutes for 30 MB), so the
       # downloaded Ubuntu packages are kept in an Actions cache, refreshed once

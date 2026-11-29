@@ -72,7 +72,7 @@ from the font pack compiled into it. On Linux the gallery needs
 | `GUI_FORMS_BUILD_MODULE` | OFF | Build and install the `gui_forms` C++20 module (`import gui_forms;`, `GUIForms::Module`); needs CMake 3.28 or later with Ninja or a Visual Studio generator (`cmake/Module.cmake`) |
 | `GUI_FORMS_ENABLE_WAYLAND_PRESENT` | OFF | Build the Wayland `wl_shm` presentation path; there is no Wayland host |
 | `GUI_FORMS_REFERENCE_ARITHMETIC` | OFF | No floating-point contraction in first-party code, so every CPU gives the same pixels; `tools/ci_build.py` turns it on for the tree the tests build against, and deployment builds leave it off |
-| `GUI_FORMS_LTO` | ON | Link Release builds with ThinLTO where the pinned toolchain's linker is lld |
+| `GUI_FORMS_LTO` | OFF | Link Release builds with ThinLTO (lld of the pinned LLVM reads its bitcode on every platform). Off in the SDK and the CI caches, which carry plain machine code; a program turns it on for its own final release build, and the high-integrity configuration turns it on |
 | `GUI_FORMS_HARDENING` | ON | Stack protector, `_FORTIFY_SOURCE=2` (outside Debug and sanitized builds), CET or branch protection, Control Flow Guard on Windows, and full RELRO on Linux, for every first-party library and program |
 | `GUI_FORMS_WARNINGS` | ON | Compile first-party code with `-Wall -Wextra`; `tools/warning_baseline.py` holds the count of warning sites per directory and fails a build that raises one |
 | `GUI_FORMS_WARNINGS_AS_ERRORS` | OFF | Fail the build on any compiler warning in the library and its programs; `tools/ci_build.py`, and so every CI build, turns it on |
@@ -316,9 +316,13 @@ a Clang plugin loaded by the compiler and never ships in a program.
 
 Release links prune what a program does not reach: sources are compiled
 with `-ffunction-sections -fdata-sections` and linked with `--gc-sections`
-(`-dead_strip` on macOS). `GUI_FORMS_LTO` (default on) adds link-time
-optimisation where the toolchain is pinned for it (LLVM 22's lld on every
-platform). gui_forms_devkit's `programs/tools/package_programs.py` strips the shipped binaries. On macOS
+(`-dead_strip` on macOS). Every platform links with lld of the pinned LLVM
+release, named by path: `lld-link` on Windows, `ld64.lld` on macOS and
+`ld.lld` on Linux (`cmake/llvm22.cmake` finds it beside clang or, on macOS,
+in Homebrew's `lld@22` keg; `GUI_FORMS_LLD` names another), and the
+configure stops, naming the linker, when a link would run anything else.
+`GUI_FORMS_LTO` (default off) adds link-time optimisation; the SDK leaves
+it off, so its archives hold machine code rather than LLVM bitcode. gui_forms_devkit's `programs/tools/package_programs.py` strips the shipped binaries. On macOS
 the C++ runtime is linked statically when the pinned runtime tree carries
 `libc++.a` and `libc++abi.a` (`GUI_FORMS_STATIC_CXX_RUNTIME`); until then a
 macOS package bundles the LLVM runtime dylibs and nothing else.

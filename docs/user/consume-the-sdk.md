@@ -289,6 +289,30 @@ date. The C ABI headers carry a smaller shield of their own
 (`gui_forms/c/gf_c_shield_begin.h`), covering only the names they use; inside
 your shield it does nothing.
 
+## The linker and link-time optimisation
+
+Every platform links with lld of the pinned LLVM release: `lld-link` on
+Windows, `ld64.lld` on macOS (Homebrew's `lld@22`) and `ld.lld` on Linux
+(apt.llvm.org's `lld-22`, Alpine's `lld22`). The toolchain file names it by
+path and refuses to configure a project whose links would run any other
+linker, so configure your application with the same toolchain file as the
+SDK and do not choose a linker of your own (`-fuse-ld`, `--ld-path` or
+`CMAKE_LINKER_TYPE`). `GUI_FORMS_LLD` names the lld program when it is not
+beside clang.
+
+The installed archives hold plain machine code, not LLVM bitcode, on every
+platform, so your link does no code generation for GUI.Forms and takes
+seconds. Link-time optimisation is your program's own choice for its final
+release build:
+
+- for your own code, turn on CMake's `INTERPROCEDURAL_OPTIMIZATION` for
+  your targets; the GUI.Forms archives link as they are;
+- across GUI.Forms too, build GUI.Forms from source with the same toolchain
+  file and `-DGUI_FORMS_LTO=ON`, install it, and link your release build
+  against that install. Its archives then hold bitcode, and every link that
+  uses them runs ThinLTO's code generation over the toolkit (minutes, not
+  seconds), so keep it for the build you ship.
+
 ## Checked builds
 
 An SDK built with checked borrowed views (`GUI_FORMS_CHECKED_BORROWS`, the
