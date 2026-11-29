@@ -262,14 +262,6 @@ include(CMakePackageConfigHelpers)
 # commit (stxlib::algorithms; the controls' row height index adapts its
 # RowHeightIndex), so stx.lock is the only pin for both.
 include(cmake/Stx.cmake)
-# stx_fontpack, the font pack codec (stx_fontpack/README.md): its loader, its
-# build-time packer and tool, and its tests, which also pack every bundled
-# face of assets/fonts. It is written beside the stx package until it moves
-# to STXlib, links the package's stxlib::algorithms (CRC-32C), and installs nothing
-# from this build.
-set(STX_FONTPACK_TEST_FONT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts")
-set(STX_FONTPACK_INSTALL OFF)
-add_subdirectory(stx_fontpack)
 
 if(GUI_FORMS_ENABLE_MACOS_HOST AND NOT APPLE)
     message(FATAL_ERROR "GUI_FORMS_ENABLE_MACOS_HOST requires Apple AppKit")
@@ -898,11 +890,9 @@ if(WIN32)
 else()
     target_sources(gui_forms_core PRIVATE src/surface/posix/hosted/hosted_content_posix.cpp)
 endif()
-# stx_fontpack's loader (stx_fontpack/README.md), which opens the embedded font pack
-# (cmake/FontPack.cmake). Its objects are part of Core, so no target joins the
-# exports; its headers stay private to the font set.
-target_sources(gui_forms_core PRIVATE $<TARGET_OBJECTS:stx_fontpack_objects>)
-target_include_directories(gui_forms_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stx_fontpack/include)
+# stx_fontpack's loader, from the stx package (stx's stx_fontpack/README.md), which
+# opens the embedded font pack (cmake/FontPack.cmake); no stx_fontpack type is public.
+target_link_libraries(gui_forms_core PRIVATE stx_fontpack::stx_fontpack)
 if(GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY)
     # The checkout's own faces: development_source_font_directory, offered after GUI_FORMS_FONT_DIR.
     target_compile_definitions(gui_forms_core PRIVATE
@@ -2878,6 +2868,8 @@ install(FILES ${gui_forms_stx_licenses}/stx_zlib/PROVENANCE.md DESTINATION ${CMA
 install(FILES ${gui_forms_stx_licenses}/stx_png/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_png-LICENSE.txt)
 install(FILES ${gui_forms_stx_licenses}/stx_rtf2md/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_rtf2md-LICENSE.txt)
 install(FILES ${gui_forms_stx_licenses}/stx_rtf2md/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_rtf2md-PROVENANCE.md)
+install(FILES ${gui_forms_stx_licenses}/stx_fontpack/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_fontpack-LICENSE.txt)
+install(FILES ${gui_forms_stx_licenses}/stx_fontpack/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_fontpack-PROVENANCE.md)
 install(FILES ${gui_forms_stx_licenses}/stx_png/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_png-PROVENANCE.md)
 install(FILES ${gui_forms_stx_licenses}/stx_conv/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_conv-LICENSE.txt)
 install(FILES ${gui_forms_stx_licenses}/stx_conv/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_conv-PROVENANCE.md)

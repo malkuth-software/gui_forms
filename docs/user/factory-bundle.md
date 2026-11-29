@@ -127,7 +127,7 @@ yourself, add
 2026-11-13 on a Mac mini M4 (10 hardware threads, clang 22.1.8, `-O2`). The
 code was the font pack experiment that `stx_fontpack`, the loader GUI.Forms
 ships, was converted from. It has the same format and codec
-(`stx_fontpack/PROVENANCE.md`). The workload decodes the 37 faces of that date from pack
+(stx's `stx_fontpack/PROVENANCE.md`). The workload decodes the 37 faces of that date from pack
 bytes in memory to font bytes in memory, including the CRC-32C check. It used
 the groups of that date: those above, except that Cousine was in the families
 group and one cjk group and one scripts group held the fallback faces now in
@@ -148,7 +148,7 @@ pays for each other group only when text first needs one of that group's
 faces, so a program that never shows Japanese never decodes the japanese group.
 
 **Not yet measured.** The same workload has not yet been run on
-`stx_fontpack`, the loader GUI.Forms ships; `stx_fontpack/tools/bench_loader.py`
+`stx_fontpack`, the loader GUI.Forms ships; stx's `stx_fontpack/tools/bench_loader.py`
 runs it, with the loader's serial executor for one thread and worker threads
 started for each step for more. No unpacking times are recorded yet for
 Windows or Linux hosts, or for a window's first text with the faces already

@@ -20,20 +20,21 @@
 # in GUI_FORMS_FONTPACK_TOOL.
 #
 # Needs: GUI_FORMS_BUNDLED_FONT_MANIFEST, GUI_FORMS_INSTALL_FALLBACK_FONTS and
-# GUI_FORMS_FALLBACK_FONT_FILES (CMakeLists.txt), and the stx_fontpack_tool
-# target (stx_fontpack/). Sets GUI_FORMS_FONT_PACK_RECORDS, the generated
+# GUI_FORMS_FALLBACK_FONT_FILES (CMakeLists.txt), and the stx package's stx_fontpack::tool
+# (cmake/Stx.cmake). Sets GUI_FORMS_FONT_PACK_RECORDS, the generated
 # initializer, and GUI_FORMS_FONT_PACK_FACES, the packed files.
 
 option(GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY
        "Development builds only: read the bundled faces from GUI_FORMS_FONT_DIR or else this checkout's assets/fonts before the embedded pack"
        OFF)
 set(GUI_FORMS_FONTPACK_TOOL "" CACHE FILEPATH
-    "A host-built stx_fontpack tool to run in place of the one this build compiles (cross builds)")
+    "A host-built stx_fontpack tool to run in place of the stx package's (cross builds)")
 if(GUI_FORMS_FONTPACK_TOOL)
     set(_gf_fontpack_tool ${GUI_FORMS_FONTPACK_TOOL})
 else()
-    # A target name in COMMAND and DEPENDS runs its file and orders the build.
-    set(_gf_fontpack_tool stx_fontpack_tool)
+    # The stx package's tool (cmake/Stx.cmake); an imported executable in
+    # COMMAND and DEPENDS runs its file.
+    set(_gf_fontpack_tool stx_fontpack::tool)
 endif()
 
 set(_gf_font_source ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts)
