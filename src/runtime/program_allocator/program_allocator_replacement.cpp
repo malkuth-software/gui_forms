@@ -67,6 +67,8 @@
 #include "gui_forms/allocation/library_memory/library_teardown.hpp"
 #include "gui_forms/allocation/library_memory/program_allocator.hpp"
 
+#include <stxlib/error.hpp>
+#include <stxlib/fail_fast.hpp>
 #include <stxlib/memory.hpp>
 
 #include <cstddef>
@@ -127,7 +129,9 @@ constexpr std::size_t default_alignment = __STDCPP_DEFAULT_NEW_ALIGNMENT__;
 #if defined(__cpp_exceptions)
     throw std::bad_alloc();
 #else
-    std::abort();
+    const stxlib::ErrorRecord record =
+        stxlib::ErrorRecord::make(stxlib::ErrorKind::out_of_memory, "gf.program_allocator.exhausted");
+    stxlib::fail_fast(record);
 #endif
 }
 

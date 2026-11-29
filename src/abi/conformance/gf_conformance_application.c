@@ -33,10 +33,11 @@ static gf_bytes_view bytes_of(const char* text) {
 
 static void make_package(kit_application_package* made, const char* name) {
     memset(made, 0, sizeof(*made));
-    snprintf((*made).manifest, sizeof((*made).manifest),
-             "{\"format\": \"gui-forms-theme/1\", \"name\": \"%s\", \"version\": \"1.0.0\", \"engine\": \">=0.3\", "
-             "\"sheet\": {\"path\": \"theme.theme.css\", \"sha256\": \"%s\"}}",
-             name, application_digest);
+    /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
+    (void)snprintf((*made).manifest, sizeof((*made).manifest),
+                   "{\"format\": \"gui-forms-theme/1\", \"name\": \"%s\", \"version\": \"1.0.0\", \"engine\": \">=0.3\", "
+                   "\"sheet\": {\"path\": \"theme.theme.css\", \"sha256\": \"%s\"}}",
+                   name, application_digest);
     (*made).file.path = gf_kit_text("theme.theme.css");
     (*made).file.bytes = bytes_of(application_sheet);
     (*made).package.struct_size = (uint32_t)sizeof(gf_theme_package);
@@ -160,7 +161,8 @@ void gf_kit_application(gf_kit* kit) {
     static gf_theme_package listed[KIT_PACKAGES];
     for (uint32_t index = 0u; index < KIT_PACKAGES; ++index) {
         char name[32];
-        snprintf(name, sizeof(name), "kit-application-%u", index);
+        /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
+        (void)snprintf(name, sizeof(name), "kit-application-%u", index);
         make_package(&packages[index], name);
         listed[index] = packages[index].package;
     }

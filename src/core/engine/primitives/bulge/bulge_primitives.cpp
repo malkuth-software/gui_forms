@@ -123,11 +123,11 @@ void clear_destination(const PartRasterView& destination) noexcept {
     }
 }
 
-const PartRole painted_roles[] = {PartRole::face};
+constexpr PartRole painted_roles[] = {PartRole::face};
 // The dithered form also paints an actuator: a ribbon split's arrow half,
 // which hovers as the soft dither as its face does.
-const PartRole dithered_roles[] = {PartRole::face, PartRole::actuator};
-const AnatomyState read_states[] = {AnatomyState::pressed, AnatomyState::active_tool};
+constexpr PartRole dithered_roles[] = {PartRole::face, PartRole::actuator};
+constexpr AnatomyState read_states[] = {AnatomyState::pressed, AnatomyState::active_tool};
 
 // Whether the bulge is drawn in gold (reference §2, "Active tool"): the
 // part is the active tool, or a rule sets the `gold` parameter, which the
@@ -162,7 +162,7 @@ enum SmoothParameter : std::size_t {
 
 constexpr Color white{255, 255, 255, 255};
 
-const PrimitiveParameterDeclaration smooth_parameters[] = {
+constexpr PrimitiveParameterDeclaration smooth_parameters[] = {
     {"amplitude", PrimitiveParameterKind::number, 0.0, 1.0, 1.0, {}, true},
     {"exponent", PrimitiveParameterKind::number, 1.0, 8.0, 2.2, {}},
     {"light_colour", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, white},
@@ -183,7 +183,7 @@ static_assert(sizeof(smooth_parameters) / sizeof(smooth_parameters[0]) == smooth
 
 // Three fields, each about 80 operations (a square root and a power), and
 // three source-over composites. The smooth form derives nothing.
-const PrimitiveDescriptor smooth_descriptor{
+constexpr PrimitiveDescriptor smooth_descriptor{
     "bulge", EngineVersion{0, 1}, painted_roles, read_states, smooth_parameters, PrimitiveCost{320U, 64U, 0U},
     Insets{}, 0U,
 };
@@ -260,7 +260,7 @@ enum DitheredParameter : std::size_t {
 static_assert(dithered_parameter_count <= maximum_primitive_parameters,
               "the dithered bulge's parameters fit a parameter block");
 
-const PrimitiveParameterDeclaration dithered_parameters[] = {
+constexpr PrimitiveParameterDeclaration dithered_parameters[] = {
     {"amplitude", PrimitiveParameterKind::number, 0.0, 1.0, 1.0, {}, true},
     {"exponent", PrimitiveParameterKind::number, 1.0, 8.0, 2.2, {}},
     {"lit_1", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {236, 244, 254, 255}},
@@ -305,7 +305,7 @@ static_assert(sizeof(dithered_parameters) / sizeof(dithered_parameters[0]) == di
 // adds its plate: one more write per pixel (about 10), and the shape's
 // coverage only in the four corner squares, so 90. The preparation is
 // bounded per device pixel as before; it runs once per geometry.
-const PrimitiveDescriptor dithered_descriptor{
+constexpr PrimitiveDescriptor dithered_descriptor{
     "dithered_bulge", EngineVersion{0, 1}, dithered_roles, read_states, dithered_parameters,
     PrimitiveCost{90U, 64U, 250U}, Insets{}, 3U,
 };

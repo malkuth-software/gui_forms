@@ -475,6 +475,10 @@ Related types
 
       Active once the window is ready; inactive when the open was refused.
 
+   .. cpp:member:: bool consumed
+
+      Whether the open took the entry. False only for a refusal found before the native request: the entry, its model included, is still the caller's, unchanged. True once the native request started, whether the window opened or not: the entry is moved from and its model may already be destroyed, so the caller touches neither again. An open that failed with an exception counts as having taken it.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: BuildProfileRecord final

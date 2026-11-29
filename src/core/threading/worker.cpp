@@ -13,6 +13,7 @@
 // under, as gui_forms_atomic_pool_thread_ending did here before.
 
 #include "gui_forms/threading.hpp"
+#include "../failure/fail_fast.hpp"
 
 #include <stxlib/error.hpp>
 #include <stxlib/result.hpp>
@@ -127,7 +128,7 @@ struct Worker::State final {
         try {
             wait();
         } catch (...) {
-            std::terminate();
+            detail::fail_fast("worker.destroy", "a worker's entry failed and its owner was destroyed without join");
         }
     }
     State(const State&) = delete;

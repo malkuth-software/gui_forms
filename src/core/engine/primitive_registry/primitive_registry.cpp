@@ -1,6 +1,7 @@
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 
 #include "gui_forms/schema/types/schema_types.hpp"
+#include "../../failure/fail_fast.hpp"
 #include "../primitives/bulge/bulge_primitives.hpp"
 #include "../primitives/material/material_primitive.hpp"
 #include "../primitives/light/glass_primitive.hpp"
@@ -122,7 +123,9 @@ PrimitiveRegistry make_builtin_registry() {
         const RegistrationOutcome outcome = registry.register_primitive(*primitive);
         // A first-party descriptor that fails its own checks is a defect of
         // this build, not a runtime condition.
-        if (outcome != RegistrationOutcome::registered) std::abort();
+        if (outcome != RegistrationOutcome::registered) {
+            detail::fail_fast("engine.primitive_registry", "a first-party primitive failed its own descriptor checks");
+        }
     }
     return registry;
 }

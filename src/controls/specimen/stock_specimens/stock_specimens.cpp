@@ -1915,7 +1915,9 @@ void present_picture_box(const StockSpecimenInstance& instance, Window& window) 
 
 // -- the table -----------------------------------------------------------------------
 
-const StockSpecimen specimen_table[] = {
+// Constant-initialised (CERT ERR58-CPP): string literals, sizes and function
+// addresses, nothing made before main.
+constexpr StockSpecimen specimen_table[] = {
 #include "stock_specimen_table.inc"
 };
 

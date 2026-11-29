@@ -621,6 +621,7 @@ ApplicationWindowOpenResult HeadlessApplication::open(ApplicationWindow&& source
     }
 
     // The entry is consumed from here.
+    result.consumed = true;
     std::unique_ptr<WindowEntry> created = std::make_unique<WindowEntry>();
     WindowEntry& window = *created;
     window.id = admission.window;

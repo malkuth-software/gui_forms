@@ -152,13 +152,14 @@ void serve_mcp(AttachConnection& connection, const AttachOpening& opening) {
     run.console_log().set_session(connection_label(client, connection.streams.peer_process));
     std::unique_ptr<McpTransport> transport = McpTransport::over(run, std::move(connection.streams));
     if (!transport) {
-        std::fputs("GUI.Forms: attach: this build has no MCP transport\n", stderr);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fputs("GUI.Forms: attach: this build has no MCP transport\n", stderr));
         run.end_attached(nullptr);
         return;
     }
     std::string error{};
     if (!run.serve_attached(*transport, error)) {
-        std::fprintf(stderr, "GUI.Forms: attach: MCP did not start: %s\n", error.c_str());
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms: attach: MCP did not start: %s\n", error.c_str()));
         run.end_attached(nullptr);
         return;
     }
@@ -229,9 +230,10 @@ void connection_thread_main(const stxlib::StopSignal&, void* argument) noexcept 
     try {
         serve_connection(connection);
     } catch (const std::exception& failure) {
-        std::fprintf(stderr, "GUI.Forms: attach: the connection failed: %s\n", failure.what());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms: attach: the connection failed: %s\n", failure.what()));
     } catch (...) {
-        std::fputs("GUI.Forms: attach: the connection failed\n", stderr);
+        static_cast<void>(std::fputs("GUI.Forms: attach: the connection failed\n", stderr));
     }
     {
         const stxlib::ScopedLock lock((*connection.server).mutex);
@@ -254,7 +256,8 @@ void start_connection(AttachServer::State& state, AttachStreams streams) {
     stxlib::OperationResult<stxlib::Thread> thread = stxlib::Thread::start(&connection_thread_main, started);
     if (thread.failed()) {
         // Nothing serves it: closed with its streams when joined.
-        std::fputs("GUI.Forms: attach: a connection's thread did not start\n", stderr);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fputs("GUI.Forms: attach: a connection's thread did not start\n", stderr));
         (*started).done.store(true);
         return;
     }
@@ -279,19 +282,20 @@ void attach_thread_main(const stxlib::StopSignal&, void* argument) noexcept {
         case AttachWait::interrupted:
             return;
         case AttachWait::failed:
-            std::fprintf(stderr, "GUI.Forms: attach: %s\n", note.c_str());
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms: attach: %s\n", note.c_str()));
             return;
         case AttachWait::timed_out:
             continue;
         case AttachWait::refused:
-            std::fprintf(stderr, "GUI.Forms: attach: %s\n", note.c_str());
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms: attach: %s\n", note.c_str()));
             (*state.run).console_note(note);
             continue;
         case AttachWait::connected:
             try {
                 start_connection(state, std::move(streams));
             } catch (...) {
-                std::fputs("GUI.Forms: attach: a connection could not be taken\n", stderr);
+                static_cast<void>(std::fputs("GUI.Forms: attach: a connection could not be taken\n", stderr));
             }
             continue;
         default: // A value outside AttachWait: the endpoint is in no state to go on.
@@ -314,7 +318,8 @@ std::unique_ptr<AttachServer> AttachServer::start(AutomationRun& run, std::strin
     if (!(*state).endpoint) return nullptr;
     // Where the socket is, for a person or an agent reading the program's
     // output (talk-to-a-program.md).
-    std::fprintf(stderr, "GUI.Forms: MCP socket: %s\n", (*(*state).endpoint).address().c_str());
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr, "GUI.Forms: MCP socket: %s\n", (*(*state).endpoint).address().c_str()));
     State* const started_state = state.get();
     stxlib::OperationResult<stxlib::Thread> started = stxlib::Thread::start(&attach_thread_main, started_state);
     if (started.failed()) {
@@ -416,9 +421,10 @@ void door_thread_main(const stxlib::StopSignal&, void* argument) noexcept {
         try {
             serve_door_line(state, line);
         } catch (const std::exception& failure) {
-            std::fprintf(stderr, "GUI.Forms: command folder: a line failed: %s\n", failure.what());
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms: command folder: a line failed: %s\n", failure.what()));
         } catch (...) {
-            std::fputs("GUI.Forms: command folder: a line failed\n", stderr);
+            static_cast<void>(std::fputs("GUI.Forms: command folder: a line failed\n", stderr));
         }
     }
 }

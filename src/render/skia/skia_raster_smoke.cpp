@@ -225,15 +225,16 @@ bool bundled_fonts_are_shared() {
 
 int main() {
     if (!bundled_fonts_are_shared()) {
-        std::fputs("Bundled fonts were not shared once, drew differently, or a missing set was accepted\n", stderr);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fputs("Bundled fonts were not shared once, drew differently, or a missing set was accepted\n", stderr));
         return 23;
     }
     if (!file_fonts_match_copied_fonts()) {
-        std::fputs("Fonts read from files changed rendered text or accepted an invalid path\n", stderr);
+        static_cast<void>(std::fputs("Fonts read from files changed rendered text or accepted an invalid path\n", stderr));
         return 20;
     }
     if (!unreadable_font_files_are_refused()) {
-        std::fputs("Font registration accepted an unreadable file\n", stderr);
+        static_cast<void>(std::fputs("Font registration accepted an unreadable file\n", stderr));
         return 21;
     }
 
@@ -258,7 +259,8 @@ int main() {
         broken_images.load_png(broken_payload);
     gui_forms::render::SkiaRaster broken_raster;
     if (!structurally_valid || broken_raster.synchronize_images(broken_images)) {
-        std::fputs("malformed compressed payload crossed the eager decoder boundary\n", stderr);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fputs("malformed compressed payload crossed the eager decoder boundary\n", stderr));
         return 1;
     }
 
@@ -269,18 +271,19 @@ int main() {
     const std::vector<std::byte> emoji_bytes =
         read_file(GUI_FORMS_TEST_EMOJI_FONT);
     if (font_bytes.empty() || cjk_bytes.empty() || emoji_bytes.empty()) {
-        std::fputs("failed to open bundled control font\n", stderr);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fputs("failed to open bundled control font\n", stderr));
         return 2;
     }
     if (!raster.register_typeface(
             gui_forms::FontRole::control, 400, false, font_bytes) ||
         !raster.register_fallback_typeface(400, false, cjk_bytes) ||
         !raster.register_fallback_typeface(400, false, emoji_bytes)) {
-        std::fputs("Skia rejected the bundled Portsmouth Rapids face\n", stderr);
+        static_cast<void>(std::fputs("Skia rejected the bundled Portsmouth Rapids face\n", stderr));
         return 4;
     }
     if (!raster.resize(gui_forms::Size{220.0, 120.0}, 2.0)) {
-        std::fputs("failed to allocate Skia raster surface\n", stderr);
+        static_cast<void>(std::fputs("failed to allocate Skia raster surface\n", stderr));
         return 5;
     }
     const gui_forms::ImageLoadResult loaded =
@@ -295,7 +298,8 @@ int main() {
     const gui_forms::ImageLoadResult strip =
         images.load_bgra32_premultiplied(2, 1, 8, strip_bgra);
     if (!loaded || !raw || !strip || !raster.synchronize_images(images)) {
-        std::fputs("validated PNG registry resource failed eager decode\n", stderr);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fputs("validated PNG registry resource failed eager decode\n", stderr));
         return 6;
     }
     gui_forms::DamageRegion damage;
@@ -362,12 +366,13 @@ int main() {
 
     const std::uint8_t* pixels = static_cast<const std::uint8_t*>(raster.pixels());
     if (pixels == nullptr || raster.byte_size() == 0) {
-        std::fputs("Skia raster surface exposed no pixels\n", stderr);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fputs("Skia raster surface exposed no pixels\n", stderr));
         return 7;
     }
     if (pixels[red] != 241U || pixels[green] != 238U || pixels[blue] != 226U ||
         pixels[alpha] != 255U) {
-        std::fputs("Skia raster BGRA byte-order contract changed\n", stderr);
+        static_cast<void>(std::fputs("Skia raster BGRA byte-order contract changed\n", stderr));
         return 8;
     }
     const std::size_t cjk_ink = ink_pixels(
@@ -375,9 +380,9 @@ int main() {
     const std::size_t emoji_ink = ink_pixels(
         pixels, raster.row_bytes(), 2, 108, 55, 158, 92);
     if (cjk_ink < 50U || emoji_ink < 20U) {
-        std::fprintf(stderr,
-                     "registered fallback shaped without raster ink: cjk=%zu emoji=%zu\n",
-                     cjk_ink, emoji_ink);
+        static_cast<void>(std::fprintf(stderr,
+                                       "registered fallback shaped without raster ink: cjk=%zu emoji=%zu\n",
+                                       cjk_ink, emoji_ink));
         return 9;
     }
     const std::uint8_t* rounded_corner = pixel_at(
@@ -414,18 +419,19 @@ int main() {
         rounded_corner[blue] != 226U || title_left[blue] <= title_left[red] ||
         title_right[red] <= title_right[blue] || glow_center[red] <= glow_edge[red] ||
         glow_center[green] <= glow_edge[green]) {
-        std::fputs("retained material raster contract changed\n", stderr);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fputs("retained material raster contract changed\n", stderr));
         return 11;
     }
     if (cropped_green[red] > 8U || cropped_green[green] < 240U ||
         cropped_green[blue] > 8U || cropped_green[alpha] != 255U) {
-        std::fputs("Skia source-region image crop contract changed\n", stderr);
+        static_cast<void>(std::fputs("Skia source-region image crop contract changed\n", stderr));
         return 13;
     }
     if (pattern_red[red] < 220U || pattern_red[green] > 24U ||
         pattern_green[red] > 24U || pattern_green[green] < 220U ||
         pattern_repeat[red] < 220U || pattern_repeat[green] > 24U) {
-        std::fputs("Skia exact image-pattern period contract changed\n", stderr);
+        static_cast<void>(std::fputs("Skia exact image-pattern period contract changed\n", stderr));
         return 14;
     }
     if (inset_outside[red] != 241U || inset_outside[green] != 238U ||
@@ -433,18 +439,19 @@ int main() {
         inset_edge[red] >= inset_center[red] ||
         inset_edge[green] >= inset_center[green] ||
         inset_edge[blue] >= inset_center[blue]) {
-        std::fputs("Skia inset shadow clipping/gradient contract changed\n", stderr);
-        std::fprintf(stderr, "inset outside %u %u %u %u, edge %u %u %u %u, centre %u %u %u %u\n",
-                     inset_outside[red], inset_outside[green], inset_outside[blue], inset_outside[alpha],
-                     inset_edge[red], inset_edge[green], inset_edge[blue], inset_edge[alpha],
-                     inset_center[red], inset_center[green], inset_center[blue], inset_center[alpha]);
+        static_cast<void>(std::fputs("Skia inset shadow clipping/gradient contract changed\n", stderr));
+        static_cast<void>(std::fprintf(stderr, "inset outside %u %u %u %u, edge %u %u %u %u, centre %u %u %u %u\n",
+                                       inset_outside[red], inset_outside[green], inset_outside[blue], inset_outside[alpha],
+                                       inset_edge[red], inset_edge[green], inset_edge[blue], inset_edge[alpha],
+                                       inset_center[red], inset_center[green], inset_center[blue], inset_center[alpha]));
         return 15;
     }
     if (repeat_first[red] != repeat_second[red] ||
         repeat_first[green] != repeat_second[green] ||
         repeat_first[blue] != repeat_second[blue] ||
         repeat_contrast[red] <= repeat_first[red] + 50U) {
-        std::fputs("Skia repeating-gradient period contract changed\n", stderr);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fputs("Skia repeating-gradient period contract changed\n", stderr));
         return 12;
     }
     std::uint64_t checksum = 1469598103934665603ULL;
@@ -453,14 +460,15 @@ int main() {
         checksum *= 1099511628211ULL;
     }
     if (checksum == 1469598103934665603ULL) {
-        std::fputs("Skia raster surface remained empty\n", stderr);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fputs("Skia raster surface remained empty\n", stderr));
         return 10;
     }
     // The PNG export sizes the surface through checkedByteSize; a frame must encode.
     const std::vector<std::byte> encoded_frame = raster.encode_png();
     if (encoded_frame.size() < 8 || encoded_frame[1] != std::byte{0x50} ||
         encoded_frame[2] != std::byte{0x4e} || encoded_frame[3] != std::byte{0x47}) {
-        std::fputs("Skia raster frame did not encode as PNG\n", stderr);
+        static_cast<void>(std::fputs("Skia raster frame did not encode as PNG\n", stderr));
         return 22;
     }
     std::printf("{\"renderer\":\"skia-cpu\",\"width\":%u,\"height\":%u,"

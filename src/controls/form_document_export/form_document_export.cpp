@@ -101,7 +101,6 @@ struct ProcessExports final {
     } catch (const std::bad_weak_ptr&) {
         return false;
     }
-    return false;
 }
 
 } // namespace

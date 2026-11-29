@@ -254,8 +254,13 @@ TickOutcome linear_ticks(const ScaleMapping& mapping, double low, double high, d
                            mapping.scale().kind == ScaleKind::linear && std::isfinite(request.unit_seconds) &&
                            request.unit_seconds > 0.0;
     const DurationLabel duration = durations ? duration_label(step, request.unit_seconds) : DurationLabel{};
-    // Integer positions times the step: never accumulated.
-    for (double position = first; position <= last; position = position + 1.0) {
+    // Integer positions times the step: never accumulated. Both ends are
+    // exact integers below 2^53 (checked above), so the counter is an
+    // integer (CERT FLP30-C) and converts both ways exactly.
+    const std::int64_t first_ordinal = static_cast<std::int64_t>(first);
+    const std::int64_t last_ordinal = static_cast<std::int64_t>(last);
+    for (std::int64_t ordinal = first_ordinal; ordinal <= last_ordinal; ++ordinal) {
+        const double position = static_cast<double>(ordinal);
         const double transformed = position * step;
         const double value = mapping.untransform(transformed);
         const double device = mapping.forward(value);
@@ -264,7 +269,7 @@ TickOutcome linear_ticks(const ScaleMapping& mapping, double low, double high, d
             outcome = TickOutcome::truncated;
             break;
         }
-        ordinals[index] = static_cast<std::int64_t>(position);
+        ordinals[index] = ordinal;
         if (durations) {
             label_duration(out.major[index].label, value, duration, scratch);
         } else {
@@ -286,7 +291,10 @@ TickOutcome linear_ticks(const ScaleMapping& mapping, double low, double high, d
     if (!(std::fabs(minor_first) < exact_integer_limit) || !(std::fabs(minor_last) < exact_integer_limit)) {
         return outcome;
     }
-    for (double position = minor_first; position <= minor_last; position = position + 1.0) {
+    const std::int64_t minor_first_ordinal = static_cast<std::int64_t>(minor_first);
+    const std::int64_t minor_last_ordinal = static_cast<std::int64_t>(minor_last);
+    for (std::int64_t ordinal = minor_first_ordinal; ordinal <= minor_last_ordinal; ++ordinal) {
+        const double position = static_cast<double>(ordinal);
         if (std::fmod(position, divisions) == 0.0) continue;
         const double value = mapping.untransform(position * minor_step);
         add_minor(out, mapping.forward(value));
@@ -309,8 +317,12 @@ TickOutcome log_ticks(const ScaleMapping& mapping, double extent, const TickRequ
         const int exponent = step_exponent(step);
         out.step = step;
         std::array<std::int64_t, maximum_major_ticks> ordinals{};
-        for (double position = std::ceil(domain.minimum / step); position * step <= domain.maximum;
-             position = position + 1.0) {
+        // An integer counter (CERT FLP30-C); add_major's capacity ends the
+        // walk.
+        const double first_position = std::ceil(domain.minimum / step);
+        for (std::int64_t offset = 0;; ++offset) {
+            const double position = first_position + static_cast<double>(offset);
+            if (!(position * step <= domain.maximum)) break;
             const double value = position * step;
             const std::size_t index = out.major_count;
             if (!add_major(out, value, mapping.forward(value))) return TickOutcome::truncated;
@@ -509,7 +521,10 @@ TickOutcome category_ticks(const ScaleMapping& mapping, const TickRequest& reque
     std::array<std::int64_t, maximum_major_ticks> ordinals{};
     out.step = 1.0;
     const double first = std::max(0.0, std::ceil(domain.minimum));
-    for (double position = first; position <= domain.maximum; position = position + 1.0) {
+    // An integer counter (CERT FLP30-C); add_major's capacity ends the walk.
+    for (std::int64_t offset = 0;; ++offset) {
+        const double position = first + static_cast<double>(offset);
+        if (!(position <= domain.maximum)) break;
         const std::size_t index = out.major_count;
         if (!add_major(out, position, mapping.forward(position))) {
             thin_labels(out, request, metrics, std::span<const std::int64_t>(ordinals.data(), out.major_count));

@@ -1,4 +1,5 @@
 #include "offscreen_raster_parts.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -69,8 +70,8 @@ OffscreenRaster::~OffscreenRaster() {
     // painter: a defect in the caller, refused loudly rather than left to
     // a later use after free.
     if (attachments_ != 0U) {
-        std::fputs("GUI.Forms: an OffscreenRaster was destroyed while a window was attached to it\n", stderr);
-        std::terminate();
+        detail::fail_fast("offscreen_raster.destroy",
+                          "an OffscreenRaster was destroyed while a window was attached to it");
     }
 }
 

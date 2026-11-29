@@ -166,6 +166,20 @@ class InstallOnlyTests(unittest.TestCase):
         self.assertEqual(len(ctests), 1)
         self.assertTrue(ctests[0][2].endswith('installed-reference-examples'))
 
+    def test_the_cert_tidy_gate_runs_on_the_plain_linux_x64_tree_in_ci(self) -> None:
+        with mock.patch.dict(ci_build.os.environ, {'GITHUB_ACTIONS': 'true'}):
+            self.assertTrue(ci_build.cert_tidy_wanted('linux', False, 'linux-x64'))
+            self.assertFalse(ci_build.cert_tidy_wanted('linux', True, 'linux-x64'))
+            self.assertFalse(ci_build.cert_tidy_wanted('linux', False, 'linux-arm64'))
+            self.assertFalse(ci_build.cert_tidy_wanted('macos', False, 'macos-arm64'))
+            commands: list[list[str]] = self.commands_of(False, Path('cache'))
+        gates: list[list[str]] = [command for command in commands
+                                  if len(command) > 2 and command[2].endswith('check_cert_tidy.py')]
+        self.assertEqual(len(gates), 1)
+        self.assertIn('--build', gates[0])
+        with mock.patch.dict(ci_build.os.environ, {'GITHUB_ACTIONS': ''}):
+            self.assertFalse(ci_build.cert_tidy_wanted('linux', False, 'linux-x64'))
+
     def test_the_test_cache_is_packed_unless_install_only(self) -> None:
         packed: list[list[str]] = self.packs(self.commands_of(False, Path('cache')))
         self.assertEqual(len(packed), 1)

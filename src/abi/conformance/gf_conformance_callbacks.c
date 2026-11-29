@@ -265,9 +265,10 @@ static void expect_untaken(gf_kit* kit, const gf_kit_recorder* recorder, gf_stat
     char name[160];
     uint64_t invoked = 0u;
     (void)(*kit).dispatch.run_pending(&invoked);
-    snprintf(name, sizeof(name), "%s fails", slot);
+    /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
+    (void)snprintf(name, sizeof(name), "%s fails", slot);
     gf_kit_check(kit, status != GF_STATUS_OK, name);
-    snprintf(name, sizeof(name), "a failing %s neither calls nor releases its callback", slot);
+    (void)snprintf(name, sizeof(name), "a failing %s neither calls nor releases its callback", slot);
     gf_kit_check(kit, (*recorder).invoked == 0u && (*recorder).released == 0u, name);
 }
 

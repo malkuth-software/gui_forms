@@ -1324,7 +1324,7 @@ std::size_t profile_rows(Rect bounds, double taper, double radius, std::span<Pro
     std::size_t count = 0U;
     const double corner = std::min(std::ceil(radius), std::floor(bounds.height));
     double top = bounds.y;
-    for (double step = 0.0; step < corner && count < rows.size(); step += 1.0) {
+    for (std::size_t step = 0U; static_cast<double>(step) < corner && count < rows.size(); ++step) {
         rows[count] = ProfileRow{top, top + 1.0, profile_outline(bounds, taper, radius, top)};
         ++count;
         top += 1.0;
@@ -1404,7 +1404,10 @@ void paint_profiled_part(Painter& painter, const Control& control, const PartPai
             // then the straight lean to the foot.
             Point from{profile_outline(bounds, taper, radius, bounds.y) - 0.5, bounds.y + 0.5};
             const double corner_end = bounds.y + std::min(std::ceil(radius), std::floor(bounds.height));
-            for (double y = bounds.y + 1.0; y <= corner_end; y += 1.0) {
+            // An integer row counter (CERT FLP30-C).
+            for (std::size_t row = 1U;; ++row) {
+                const double y = bounds.y + static_cast<double>(row);
+                if (!(y <= corner_end)) break;
                 const Point to{profile_outline(bounds, taper, radius, y) - 0.5, y};
                 painter.draw_line(from, to, *taper_line, 1.0);
                 from = to;

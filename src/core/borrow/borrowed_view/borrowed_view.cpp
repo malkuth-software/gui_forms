@@ -98,26 +98,27 @@ BorrowStamp BorrowLender::stamp() const {
 }
 
 void fail_borrow(const BorrowStamp& stamp, BorrowFault fault) noexcept {
-    std::fprintf(stderr, "GUI.Forms borrow sanitizer: %s\n", fault_text(fault));
-    std::fputs("GUI.Forms borrow sanitizer: lent at ", stderr);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr, "GUI.Forms borrow sanitizer: %s\n", fault_text(fault)));
+    static_cast<void>(std::fputs("GUI.Forms borrow sanitizer: lent at ", stderr));
     write_code_address(stamp.creation_site);
     if (stamp.owner) {
         const BorrowOwnerState& state = *stamp.owner;
         const std::uint64_t owner_generation = state.generation.load(std::memory_order_relaxed);
         const bool alive = state.alive.load(std::memory_order_relaxed);
-        std::fprintf(stderr, " at generation %llu; the owner is at generation %llu and %s\n",
-                     static_cast<unsigned long long>(stamp.generation),
-                     static_cast<unsigned long long>(owner_generation), alive ? "alive" : "destroyed");
-        std::fputs("GUI.Forms borrow sanitizer: the owner last changed at ", stderr);
+        static_cast<void>(std::fprintf(stderr, " at generation %llu; the owner is at generation %llu and %s\n",
+                                       static_cast<unsigned long long>(stamp.generation),
+                                       static_cast<unsigned long long>(owner_generation), alive ? "alive" : "destroyed"));
+        static_cast<void>(std::fputs("GUI.Forms borrow sanitizer: the owner last changed at ", stderr));
         write_code_address(state.last_change_site.load(std::memory_order_relaxed));
-        std::fputs("\n", stderr);
+        static_cast<void>(std::fputs("\n", stderr));
     } else {
-        std::fputs("\n", stderr);
+        static_cast<void>(std::fputs("\n", stderr));
     }
-    std::fputs("GUI.Forms borrow sanitizer: stack:\n", stderr);
-    write_fail_fast_stack();
-    std::fflush(stderr);
-    std::abort();
+    // The facts above go out before the fail-fast report, which writes the
+    // stack and ends the process.
+    static_cast<void>(std::fflush(stderr));
+    fail_fast("borrow.sanitizer", fault_text(fault));
 }
 
 #undef GUI_FORMS_BORROW_CALLER

@@ -62,27 +62,33 @@ void script_thread_main(const stxlib::StopSignal&, void* argument) noexcept {
         if (!(*state.run).wait_for_window(&stop)) return;
         const ToolReply reply = (*state.run).drive("batch", state.batch_json, &stop);
         if (const ToolSuccess* const success = reply.success_value()) {
-            std::fprintf(stdout, "%s\n", (*success).text.c_str());
+            // Nowhere to report a failed write to standard output; its reader sees the line missing.
+            static_cast<void>(std::fprintf(stdout, "%s\n", (*success).text.c_str()));
             for (std::size_t index = 0U; index < (*success).images.size(); ++index) {
                 const ToolImage& image = (*success).images[index];
                 const std::string written = state.path + "." + std::to_string(index + 1U) + ".png";
                 platform::OutputFile file = platform::OutputFile::create(written);
                 static_cast<void>(file.write(std::span<const std::byte>(image.bytes)));
                 const bool saved = file.close();
-                std::fprintf(stdout, "image %zu: %s%s\n", index + 1U, written.c_str(),
-                             saved ? "" : " (not written)");
+                static_cast<void>(std::fprintf(stdout, "image %zu: %s%s\n", index + 1U, written.c_str(),
+                                               saved ? "" : " (not written)"));
             }
-            std::fprintf(stderr, "GUI.Forms: --mcp-script: %zu steps passed\n", state.steps);
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms: --mcp-script: %zu steps passed\n", state.steps));
         } else {
             const ToolFailure& failure = *reply.failure_value();
-            std::fprintf(stdout, "%s\n", failure.message.c_str());
-            std::fprintf(stderr, "GUI.Forms: --mcp-script failed: %s%s%s\n", tool_error_name(failure.error),
-                         failure.hint.empty() ? "" : ": ", failure.hint.c_str());
+            // Nowhere to report a failed write to standard output; its reader sees the line missing.
+            static_cast<void>(std::fprintf(stdout, "%s\n", failure.message.c_str()));
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms: --mcp-script failed: %s%s%s\n", tool_error_name(failure.error),
+                                           failure.hint.empty() ? "" : ": ", failure.hint.c_str()));
         }
-        std::fflush(stdout);
+        // Nowhere to report a failed write to standard output; its reader sees the line missing.
+        static_cast<void>(std::fflush(stdout));
         if (!state.stop.load()) (*state.run).post_close_all();
     } catch (const std::exception& failure) {
-        std::fprintf(stderr, "GUI.Forms: --mcp-script stopped: %s\n", failure.what());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms: --mcp-script stopped: %s\n", failure.what()));
     }
 }
 

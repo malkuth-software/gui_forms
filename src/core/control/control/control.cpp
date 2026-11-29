@@ -1858,7 +1858,8 @@ void Control::refresh_inline_style() {
     if (compiled == nullptr) {
         // Kept as it was, with one log line (owner, 2026-10-31).
         const std::string line = detail::inline_restyle_kept(file, diagnostics);
-        std::fprintf(stderr, "%s\n", line.c_str());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "%s\n", line.c_str()));
         return;
     }
     inline_style_ = std::move(compiled);

@@ -77,8 +77,9 @@ ApplicationWindowOpenResult WorkspaceTransaction::open_window(ApplicationWindow&
         // transaction holds no model it does not share with a host. A
         // refusal after the host took the entry (a native creation that
         // failed) may already have destroyed the model: that scope is
-        // abandoned, never closed, so nothing touches the model again.
-        const bool consumed = !entry.model;
+        // abandoned, never closed, so nothing touches the model again. The
+        // result says which (STXC A8); the entry is not read to find out.
+        const bool consumed = result.consumed;
         if (!consumed) entry.options.initially_visible = visible;
         if (included_.size() > included_before) {
             if (consumed) {

@@ -81,3 +81,31 @@ qualified = ["make_shared"]
 paths = ["examples/*", "demo/*", "lab/*", "tools/preview_capture/*", "tools/stock_icon_generator/*"]
 rules = ["library-make-shared"]
 reason = "programs that use GUI.Forms keep their own allocator (owner, 2026-11-22)"
+
+# STXC D1 (CERT FLP30-C, JSF AV 197): no floating-point loop counter. Past
+# 2^53 `y += 1.0` stops changing `y`, so the loop never ends, and an
+# accumulated step drifts from start + n * step. A range-for over doubles is
+# not a counter and is not matched.
+[[rules]]
+id = "float-loop-counter"
+what = "a floating-point loop counter: an increment can stop changing it, and accumulated steps drift"
+instead = "an integer counter, with the value computed from it (start + index * step)"
+patterns = ['\bfor\s*\(\s*(?:const\s+)?(?:long\s+double|double|float)\s+\w+\s*[={]']
+
+# STXC D1 (CERT ERR50-CPP): nothing ends the process without saying why.
+# std::abort, std::terminate, std::_Exit and quick_exit write no report;
+# fail_fast records the site and message, writes the stack and the thread's
+# failure snapshot, then ends the process. A member named abort or terminate
+# (PreparedSkiaFrame::abort, ContentSurface::terminate) is not matched: the
+# rule names the qualified calls, and _Exit and quick_exit in any form.
+[[rules]]
+id = "bare-termination"
+what = "ending the process with no report (std::abort, std::terminate, std::_Exit, quick_exit)"
+instead = "gui_forms::detail::fail_fast (src/core/failure/fail_fast.hpp), or stxlib::fail_fast with an ErrorRecord where GUI.Forms' reporter is not linked"
+patterns = ['(?:\bstd\s*::\s*|(?<![\w.>:])::\s*)(?:abort|terminate|_Exit|quick_exit)\s*\(',
+            '(?<![\w.>:])(?:_Exit|quick_exit)\s*\(']
+
+[[allow]]
+paths = ["src/runtime/automation/automation_run.cpp"]
+rules = ["bare-termination"]
+reason = "the automation runner's exit status: the help, listing and socket queries and the library-allocator check end the program with their status after flushing what they printed (STXC A4)"
