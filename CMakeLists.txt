@@ -801,6 +801,7 @@ add_library(gui_forms_core STATIC
     src/core/image/png_pixels.cpp
     src/core/image/resource_pixels.cpp
     src/core/image/png_color.cpp
+    src/core/image/png_scale.cpp
     src/core/image/color_conversion.cpp
     src/core/interpolation/interpolation.cpp
     # Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).

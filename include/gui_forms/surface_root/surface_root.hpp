@@ -484,7 +484,9 @@ struct GUI_FORMS_API WindowCapture final {
 // `capture` encoded as a PNG with its alpha (premultiplied pixels made
 // straight), into `png`, replacing its contents; false, leaving it empty,
 // for a capture without pixels or whose pixels are fewer than its size
-// needs.
+// needs. The PNG declares the capture's scale as its density (72 x scale
+// pixels an inch, a pHYs chunk), so it opens at its real size: a 2x
+// capture shows one image pixel to one device pixel.
 [[nodiscard]] GUI_FORMS_API bool encode_window_capture_png(const WindowCapture& capture, std::vector<std::byte>& png);
 
 // The root of one retained control tree and the thread that owns it (the

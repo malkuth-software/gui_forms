@@ -2323,7 +2323,7 @@ void NativeWindow::frame_capture_if_due(bool covers_window) {
   // through the private adapter seam and report through the shared contract.
   const std::vector<std::byte> encoded = raster.encode_png();
   frame_capture_saved = gui_forms::host::detail::complete_frame_capture(
-      entry.options.capture_path, encoded);
+      entry.options.capture_path, encoded, scale);
   close(HostCloseReason::application);
 #endif
 }
