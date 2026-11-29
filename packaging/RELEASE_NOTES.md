@@ -889,3 +889,14 @@ One release folds the work queued after 1.0.4.
   click that AppKit's modal session sent to an alert's button on its own,
   or an accessibility press on one, answered the alert. Such a press is now
   held at the button too and offers take-back, and the alert stays open.
+
+### 1.0.7: XML reading and writing in STXlib (STXC audit J8)
+
+- **The XML reader and writer moved to STXlib** as `stxlib::xml`
+  (`<stxlib/xml.hpp>`, in `stxlib::algorithms`). `read_xml`,
+  `write_xml` and the located read behind the dock layout keep their
+  signatures, subset, limits, error codes, positions and written bytes;
+  they now convert between `stxlib::xml`'s flat document and the public
+  `XmlElement` tree. An allocation failure is still `std::bad_alloc`.
+- **The XML fuzz target moved with it:** `stxlib_xml_fuzz` in STXlib
+  replaces the tests repository's `xml_reader` target.
