@@ -526,6 +526,12 @@ void append_material(std::ostringstream& output,
     }
     // The stucco cell (SurfaceMaterial::stucco), likewise only when set.
     if (material.stucco > 0.0) output << ",\"stucco\":" << material.stucco;
+    // The recession (SurfaceMaterial::recession), likewise only when set.
+    if (material.recession.has_value()) {
+        output << ",\"recession\":{\"paper\":";
+        append_color(output, (*material.recession).paper);
+        output << ",\"reach\":" << (*material.recession).reach << '}';
+    }
     output << '}';
 }
 

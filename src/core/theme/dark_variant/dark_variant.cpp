@@ -455,6 +455,11 @@ void darken_planned(SurfaceMaterial& material, const DarkRecipePlan& plan) noexc
         (*material.drop_shadow.value()).color = detail::dark_colour((*material.drop_shadow.value()).color,
                                                                     DarkColourClass::shade);
     }
+    // The paper a receding face eases to is a fill's colour.
+    if (material.recession.has_value()) {
+        Color& paper = (*material.recession).paper;
+        paper = detail::dark_colour(paper, fill_class(paper, MaterialBlendMode::normal, plan));
+    }
 }
 
 // Text's class: light text on a darker face stays light; disabled text

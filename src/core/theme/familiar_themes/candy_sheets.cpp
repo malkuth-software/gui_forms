@@ -523,6 +523,17 @@ std::string candy_parts_sheet(const CandyPalette& palette) {
     sheet.reserve(8192U);
     sheet.append("/* candy: parts. Tahoma 8 pt stands as the bundled body face at 11 px. */\n");
     sheet.append("* {\n  font-family: content;\n  font-size: 11px;\n}\n");
+    // The washes recede under content (owner, 2026-11-29: "notice how it
+    // smoothly shifts to being under content"): a card's wash eases to
+    // paper where its children sit, deepest where nothing does, drawn by
+    // the material primitive and baked again only when the children move.
+    // Windows and panels keep their graded wash: a receding face is baked
+    // whole (it cannot be sliced), too large a raster at a window's size.
+    const std::string paper = colour_hex(palette.paper);
+    open_rule(sheet, ":family(card), :family(notice)");
+    declare(sheet, "primitive", "material");
+    declare(sheet, "recede", paper + " 18px");
+    close_rule(sheet);
     // The menu strip: light under its labels (left), deepening where
     // nothing sits (right), the deep wash a lost edge.
     std::string band("linear-gradient(to right, ");
@@ -536,7 +547,9 @@ std::string candy_parts_sheet(const CandyPalette& palette) {
     band.append(")");
     // Where the labels end the light ground breaks into the deeper wash in
     // stucco cells, as a dry-brush edge (the Watercolor title bar's).
+    // The material primitive draws stucco; a built-in recipe does not.
     open_rule(sheet, "menu-strip::part(face)");
+    declare(sheet, "primitive", "material");
     declare(sheet, "background", band);
     declare(sheet, "gradient-stucco", "3px");
     declare(sheet, "border", "none");

@@ -87,6 +87,9 @@ enum class MaterialProperty : std::uint8_t {
     // A gradient's transitions as a coarse ordered dither: `gradient-stucco:
     // none | <length>` (owner 2026-11-29).
     gradient_stucco,
+    // Content-aware recession: `recede: none | <colour> <length>` (owner
+    // 2026-11-29; MaterialRecession).
+    recede,
     // The material's own transform (MaterialTransform): `transform: none |
     // rotate() | scale()`, owner 2026-11-16.
     transform,

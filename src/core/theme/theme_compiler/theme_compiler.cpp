@@ -3,6 +3,8 @@
 #include "gui_forms/integrity/sha256/sha256.hpp"
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "gui_forms/theme/canvas_look/canvas_look.hpp"
+#include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
+#include "gui_forms/theme/perception/theme_depth.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -13,6 +15,7 @@
 #include "../../theme_language/package/theme_header.hpp"
 #include "../../theme_language/package/theme_package.hpp"
 #include "../theme/floor_sheet.hpp"
+#include "../familiar_themes/perceptual_sheets.hpp"
 #include "../familiar_themes/windows_professional_floor.hpp"
 #include "../familiar_themes/windows_professional_sheets.hpp"
 #include "../theme/theme_access.hpp"
@@ -25,6 +28,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdio>
 #include <memory>
 #include <optional>
 #include <stxlib/optional.hpp>
@@ -410,10 +414,50 @@ std::span<const ControlAnatomy> closure_vocabulary(const ThemeCompileOptions& op
     return merged;
 }
 
+// A theme's relations (SheetDepth) measured against it, each broken one a
+// diagnostic placed at its declaration: a `contrast` relation's an error
+// (E420) and any other's a warning (W406). Returns whether one refuses the
+// theme. At most maximum_relation_diagnostics are reported.
+constexpr std::size_t maximum_relation_diagnostics = 32U;
+
+std::string relation_detail(const ThemeRelationRow& row) {
+    std::array<char, 96> numbers{};
+    std::snprintf(numbers.data(), numbers.size(), " %.3f, outside [%.3f, %.3f]", row.measured, row.minimum, row.maximum);
+    std::string detail = row.rule + ": " + row.subject + numbers.data();
+    return detail;
+}
+
+bool report_relations(const Theme& theme, std::span<const ClosureSegment> segments,
+                      std::vector<ThemeCompileDiagnostic>& found) {
+    ThemeDepthReading reading{};
+    read_theme_depth(theme, reading);
+    bool refuses = false;
+    std::size_t reported = 0U;
+    for (const ThemeRelationRow& row : reading.relations) {
+        if (row.passed) continue;
+        const bool contrast = row.form == RelationForm::contrast;
+        refuses = refuses || contrast;
+        if (reported == maximum_relation_diagnostics) continue;
+        reported = reported + 1U;
+        ThemeDiagnostic problem{};
+        problem.code = contrast ? DiagnosticCode::relation_contrast_broken : DiagnosticCode::relation_broken;
+        problem.file = std::string(closure_file);
+        problem.position.offset = theme_language::ByteOffset{row.source_offset};
+        problem.rule = "@relations";
+        problem.property = row.rule;
+        problem.detail = relation_detail(row);
+        place(problem, segments);
+        found.push_back(public_diagnostic(problem));
+    }
+    return refuses;
+}
+
 ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roots,
                                    const theme_language::InstalledThemeIndex& index, ImageRegistry& images,
                                    ThemeImageShares& shares, const ThemeCompileOptions& options, ThemeRuleSet set,
-                                   std::string_view id, std::span<const UserIcon> icons) {
+                                   std::string_view id, std::span<const UserIcon> icons,
+                                   const ThemeDefinition* seeded_definition = nullptr,
+                                   std::string_view seeded_sheet = {}) {
     // The base's sheet as the first sheet of the cascade: GUI.Forms' own
     // theme's light sheet, or windows-professional's parts sheet (owner,
     // 2026-11-10). A pack with no manifest entries of its own, held here
@@ -425,6 +469,13 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     base_pack.manifest.sheet.path = onto_gui_forms ? "light.css" : "parts.css";
     base_pack.sheet = onto_gui_forms ? std::string(gui_forms_light_sheet())
                                      : std::string(detail::windows_professional_parts_sheet);
+    // A sheet with `@seed` is compiled again onto the theme its seed
+    // derives (perceptual depth): that theme's sheet is the base.
+    if (seeded_definition != nullptr) {
+        base_pack.manifest.name = "seed";
+        base_pack.manifest.sheet.path = "seed.css";
+        base_pack.sheet = std::string(seeded_sheet);
+    }
     std::vector<const VerifiedThemePack*> order{};
     order.push_back(&base_pack);
     std::vector<const VerifiedThemePack*> reached{};
@@ -546,7 +597,9 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
                                                   .effects = options.effects};
     // The base's recipes, some 100 KB held out of line.
     std::unique_ptr<ThemeDefinition> definition(new ThemeDefinition(
-        onto_gui_forms ? gui_forms_theme_definition() : detail::windows_professional_floor_definition()));
+        seeded_definition != nullptr
+            ? *seeded_definition
+            : (onto_gui_forms ? gui_forms_theme_definition() : detail::windows_professional_floor_definition())));
     (*definition).rule_set = set;
     theme_language::ThemeCompiler compiler{};
     theme_language::ThemeDiagnosticList diagnostics{};
@@ -559,6 +612,26 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
         found.push_back(public_diagnostic(placed));
     }
     if (outcome != theme_language::CompileOutcome::compiled) return ThemeCompileResult::refused(std::move(found));
+    // `@seed` (perceptual depth): the theme is derived from the seed, as
+    // lodestone is, and the sheets are compiled again onto it, so that
+    // what they write stands over what the seed derives.
+    if (seeded_definition == nullptr && (*definition).rules.depth.seed.present()) {
+        const SheetSeed& written = *(*definition).rules.depth.seed.value();
+        PerceptualSeed seed{};
+        seed.accent = written.accent;
+        seed.reserved_gold = written.gold;
+        seed.elevation_step = written.elevation_step;
+        seed.reserved_hue_margin_degrees = written.gold_margin_degrees;
+        seed.follows_host = false;
+        const PerceptualThemeBuild build = build_perceptual_theme(seed);
+        if (build.build.theme == nullptr) return ThemeCompileResult::refused(std::move(found));
+        std::string base_sheet = detail::perceptual_seed_base_sheet(build.light, build.dark);
+        base_sheet.append(build.parts_sheet);
+        const ThemeDefinition& seeded = (*build.build.theme).definition();
+        ThemeCompileResult again =
+            compile_closure(roots, index, images, shares, options, set, id, icons, &seeded, base_sheet);
+        return again;
+    }
     // The dark rules W402 answers for, read before placing moves the
     // offsets into each sheet: with packages, the roots' own alone (neither
     // the base's dark rules nor an imported library pack's are the
@@ -614,6 +687,11 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     std::shared_ptr<const detail::ThemeSourceRecord> kept(std::move(record));
     std::shared_ptr<const Theme> theme =
         detail::ThemeAccess::create_holding(*definition, std::move(held), std::move(kept));
+    // Perceptual depth: a program theme is checked against its relations
+    // (ruling 4: a broken contrast refuses it, the rest warn). A layered
+    // user theme is checked under the program's theme, not alone.
+    const bool related = set == ThemeRuleSet::program && !(*definition).rules.depth.relations.empty();
+    if (related && report_relations(*theme, segments, found)) return ThemeCompileResult::refused(std::move(found));
     return ThemeCompileResult::compiled(std::move(theme), std::move(found));
 }
 

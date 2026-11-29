@@ -33,6 +33,9 @@ void add_layout_panels(const std::shared_ptr<Surface>& page,
 void add_css_layout_panels(const std::shared_ptr<Surface>& page,
                            const std::shared_ptr<PageContext>& context);
 
+// perceptual-depth: the window's theme read for depth (read_theme_depth).
+void add_perceptual_depth(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+
 // dock-and-anchor
 void add_dock_and_anchor(const std::shared_ptr<Surface>& page,
                          const std::shared_ptr<PageContext>& context);
@@ -167,7 +170,7 @@ struct PageBuilderEntry final {
 // (demo/gallery_page_specs.hpp, which places it in the navigation) and one
 // row here; the shell refuses a page with neither a form page nor a row
 // (std::logic_error at construction).
-inline constexpr std::array<PageBuilderEntry, 44> page_builders{{
+inline constexpr std::array<PageBuilderEntry, 45> page_builders{{
     {"control-spectrum", &add_control_spectrum},
     {"ranges-and-progress", &add_ranges},
     {"containers-and-focus", &add_containers},
@@ -184,6 +187,7 @@ inline constexpr std::array<PageBuilderEntry, 44> page_builders{{
     {"dialogs-and-host-services", &add_dialogs_and_host_services},
     {"retained-layout-panels", &add_layout_panels},
     {"css-layout-panels", &add_css_layout_panels},
+    {"perceptual-depth", &add_perceptual_depth},
     {"dock-and-anchor", &add_dock_and_anchor},
     {"docking-workspace", &add_docking_workspace},
     {"commands-and-menus", &add_commands_and_menus},

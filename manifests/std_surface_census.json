@@ -2,12 +2,12 @@
   "description": "Qualified std:: names at GUI.Forms' C++ surface (include/gui_forms/ without c/), tools/std_surface_census.py: a change report, not a goal. Rebaselined to the shipped 1.0 surface in 1.0.4 under the owner's ruling of 2026-11-17, restated 2026-11-24 (D15 V2 to V6 dropped): std types in public signatures are fine; the STXlib shield keeps GUI.Forms' std on its own side, and no public signature changes type for the census. Occurrences are compared; headers are reported.",
   "names": {
     "string": {
-      "occurrences": 1834,
-      "headers": 283
+      "occurrences": 1842,
+      "headers": 284
     },
     "vector": {
-      "occurrences": 1359,
-      "headers": 250
+      "occurrences": 1370,
+      "headers": 251
     },
     "shared_ptr": {
       "occurrences": 787,
@@ -42,7 +42,7 @@
       "headers": 1
     },
     "optional": {
-      "occurrences": 199,
+      "occurrences": 200,
       "headers": 61
     },
     "nullopt": {
@@ -50,8 +50,8 @@
       "headers": 1
     },
     "string_view": {
-      "occurrences": 936,
-      "headers": 209
+      "occurrences": 937,
+      "headers": 210
     },
     "span": {
       "occurrences": 854,

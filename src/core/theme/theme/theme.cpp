@@ -1913,6 +1913,7 @@ void forced_material_fields(const std::array<const MaterialDeclaration*, materia
         case MaterialField::finish:
         case MaterialField::gradient_dither:
         case MaterialField::gradient_stucco:
+        case MaterialField::recede:
         case MaterialField::mask:
         case MaterialField::mask_modes:
         case MaterialField::mask_composites:
@@ -2456,6 +2457,23 @@ void fill_family_recipes(const CompiledThemeRules& rules, ControlVisualRole role
             target = std::move(value);
         }
     }
+}
+
+ControlVisualRecipe resolve_family_recipe(const Theme& theme, ControlVisualRole role, ControlVisualContext context) {
+    const ControlVisualRecipe& floor = theme.resolve(role, context);
+    if (context.high_contrast) return floor;
+    CompiledThemeRules::PartFacts facts{};
+    facts.family = control_visual_role_name(role);
+    facts.states = visual_context_states(context);
+    facts.media.dark_scheme = context.dark;
+    const CompiledThemeRules& rules = theme.engine().rules();
+    const CompiledThemeRules::Resolution resolution = rules.resolve(facts);
+    const CompiledThemeRules::RecipeResolution fields = rules.resolve_recipe_fields(facts);
+    ControlVisualRecipe value = floor;
+    const Size unit_box{1.0, 1.0};
+    assemble_material(floor.material, resolution.materials, unit_box, value.material);
+    apply_recipe_fields(fields, value);
+    return value;
 }
 
 } // namespace detail

@@ -348,6 +348,25 @@ pixel, the same on every host. Radial and conic gradients stay smooth, and
 a stuccoed part is baked whole, never in slices. `none` (or 0) is the
 default.
 
+Both `gradient-stucco` and `recede` are drawn by the material primitive
+alone: a rule of the built-in families draws them only where it also
+selects it (`primitive: material`), as a package's own rules do.
+
+`recede: none | <colour> <length>` lets a face's wash recede under its
+content, as a painting's background gives way under its subject: the
+face's fills ease to the colour (the paper) where the part's control's
+visible children lie, in full inside each child's box and less with the
+distance from the nearest, by a smooth step, to none at the length
+(logical units, above 0 and at most 256px). The wash is deepest where
+nothing sits. Borders, keylines and inset shadows draw over it. For
+example `:family(card) { primitive: material; background: #ece8f3;
+recede: #ffffff 18px; }`: a card tinted at its empty margins and paper
+under its rows. The part is baked again only when its children move
+(laid out on change, never per event), baked whole, never in slices, and
+not shared between parts; a derived dark variant maps the paper as a
+fill's colour. Keep it to parts the size of cards: a window-sized face
+baked whole is a large raster. `none` is the default.
+
 `pattern(<name>, <ground>, <figure> [, <tile>])` is a built-in procedural
 pattern in two colours: `checker` (a checkerboard; its default 2px tile is a
 50% dither of logical pixels, as a Windows scroll track), `felt`,
@@ -864,6 +883,92 @@ the build makes), a starting point to edit. It declares `:root {
 color-scheme: light dark }` when the sheet declares no scheme, removes the
 statements from the document, and leaves alone any other colour form and any
 control the sheet already selects. It prints a diff unless given `--write`.
+
+## Perceptual depth
+
+A theme can say which layer of depth each family sits on, which colours
+it keeps for one meaning, and which relations between its layers and
+states must hold; the package compiler then checks the compiled theme
+against them (owner, 2026-11-29). A sheet that uses none of this compiles
+as before.
+
+**Layers.** The layers are, back to front, `back`, `surface`, `raised`
+and `overlay`, with two marks drawn on a layer, `ink` and `accent`. Each
+family has a default layer (window: back; panel: surface; card, editor,
+button, choice, command-button, notice: raised; menu-item, tool-tip:
+overlay; accent-button, selection, progress, link, visited-link, badge:
+accent). `layer: <layer>` restates it, in a rule of `:family()`
+selectors alone (anywhere else it is W107 and dropped):
+`:family(card) { layer: overlay }`. A palette role may name the layer it
+paints after its colours, last: `ink-on-chrome: #153765 on #d2e4fb
+layer(back)`. The depth report lists both.
+
+**Reserved colours.** `reserved: <name> role(<role> [foreground |
+background])` or `reserved: <name> <colour>` on `:root` keeps a colour
+for one meaning, as each scheme resolves it (a role's dark variant in
+dark; a literal written under `@media (prefers-color-scheme: dark)` for
+dark alone). GUI.Forms' theme reserves `active-gold` (`role(ink-on-gold
+background)`).
+
+**Relations.** `@relations { <name>: <form>; ... }` holds one named rule
+a declaration. "Lightness" is the perceived lightness Y^0.55 (Y the WCAG
+relative luminance); a layer's colour is its first family's resting face
+over the layers behind it (back over white, surface over back, the rest
+over surface).
+
+- `order(<layer>, <layer>, ...)`: each layer lighter than the one before.
+  In dark, by at least 0.01; in light, lighter or equal, and an equal one
+  carries a shadow (ruling 5).
+- `order(<state>, <state>, ...) [within(<family>)]`: each state no
+  lighter than the one before (deeper is darker), for the family named or
+  else every family a user acts on (button, accent-button,
+  command-button, choice, menu-item). The states are `rest`, `hover`,
+  `pressed`, `selected` and `disabled`.
+- `step(<layer>, <layer>, <least>, <greatest>)`: the lightness step
+  between the two layers lies in the bounds.
+- `near(<state>, <state>, <least>, <greatest>) [within(<family>)]`: the
+  lightness distance between the two states lies in the bounds (a quiet
+  hover is noticeable but no jump).
+- `distinct(<layer or family>, reserved(<name>), <margin>)`: the OKLab
+  distance between the two colours is at least the margin.
+- `contrast(ink, <layer, family or every-layer>, <ratio>)`: each
+  family's text on its face, at rest, hover, pressed and selected (not
+  disabled), at least the WCAG ratio.
+
+Every relation is checked in light and, where the theme has a dark
+variant, in dark. A broken `contrast` relation refuses the theme (E420
+`relation_contrast_broken`); any other is a warning (W406
+`relation_broken`) and the theme is kept (ruling 4). A rule named again
+replaces the earlier one, so a package may restate a base's. A layered
+user theme is not checked alone. GUI.Forms' theme states
+`text-on-layers: contrast(ink, every-layer, 4.5)`, `quiet-hover:
+near(rest, hover, 0, 0.14)` and `accent-apart: distinct(accent,
+reserved(active-gold), 0.03)`, which every package compiled onto it
+inherits. It states no depth order: its window and panel share one ground,
+and in dark a pressed command button or menu item is lighter than at rest.
+
+**Seed.** `@seed { accent: <colour>; elevation-step: <number>; gold:
+<colour>; gold-margin: <degrees>; }` derives the theme from one colour, as
+the familiar theme `lodestone` is: the sheet is compiled again onto the
+theme its seed derives, whose base declares the 26 built-in colour roles
+from the seed (light, and dark under `@media (prefers-color-scheme:
+dark)`), so `role()` reads the seed's colours, reserves the derived gold
+and states lodestone's relations. Everything the sheet writes stands over
+what the seed derives. `accent` is required; `elevation-step` (the
+lightness step between layers) is 0.005 to 0.12, 0.035 by default; `gold`
+(#ffcf66) is the reserved active gold the accent is kept apart from, by
+at least `gold-margin` degrees of hue (30). The seeded theme does not
+follow the host's accent.
+
+**The depth report.** `gui_forms_theme_check --depth [<package>...]`
+prints, for the packages compiled onto the base (or the base alone), or
+`--familiar <id>` for a familiar theme: each layer's family, ground,
+lightness, step, ink and contrast per scheme; every relation row with its
+measure, bounds and verdict; the families and roles the sheet placed; and
+each reserved colour with the nearest layer ground. The Gallery's
+Perceptual depth page draws the window's theme the same way.
+`read_theme_depth` and `theme_depth_report`
+(`gui_forms/theme/perception/theme_depth.hpp`) are the library's.
 
 ## Inline styles
 

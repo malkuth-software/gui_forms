@@ -608,6 +608,7 @@ add_library(gui_forms_core STATIC
     src/core/theme/familiar_themes/familiar_themes.cpp
     src/core/theme/familiar_themes/perceptual_sheets.cpp
     src/core/theme/perception/perception.cpp
+    src/core/theme/perception/theme_depth.cpp
     src/core/theme/gui_forms_theme/gui_forms_theme.cpp
     src/core/theme/stock_anatomies/stock_anatomies.cpp
     src/core/theme/theme_overrides/theme_overrides.cpp
@@ -2432,6 +2433,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/dialogs-and-host-services.cpp
         src/controls/gallery/pages/retained-layout-panels.cpp
         src/controls/gallery/pages/css-layout-panels.cpp
+        src/controls/gallery/pages/perceptual-depth.cpp
         src/controls/gallery/pages/dock-and-anchor.cpp
         src/controls/gallery/pages/docking-workspace.cpp
         src/controls/gallery/pages/commands-and-menus.cpp
@@ -2615,6 +2617,9 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     gui_forms_add_form(gui_forms_gallery_model demo/pages/css-layout-panels.form
         CLASS CssLayoutDocument NAMESPACE gui_forms::gallery::pages
         USED_BY src/controls/gallery/pages/css-layout-panels.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/perceptual-depth.form
+        CLASS PerceptualDepthDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/perceptual-depth.cpp)
     gui_forms_add_form(gui_forms_gallery_model demo/pages/dock-and-anchor.form
         CLASS DockAnchorDocument NAMESPACE gui_forms::gallery::pages
         USED_BY src/controls/gallery/pages/dock-and-anchor.cpp)
@@ -2682,7 +2687,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
             demo/pages/spinners-and-rings.form
             demo/pages/instruments.form demo/pages/guided-tasks.form demo/pages/help-book.form
             demo/pages/retained-layout-panels.form demo/pages/responsive-layouts.form
-            demo/pages/css-layout-panels.form
+            demo/pages/css-layout-panels.form demo/pages/perceptual-depth.form
             demo/pages/checked-collections.form demo/pages/choices-and-sections.form
             demo/pages/tree-and-object-views.form demo/pages/text-and-input.form
             demo/pages/states-and-diagnostics.form demo/pages/timing-and-tooltips.form

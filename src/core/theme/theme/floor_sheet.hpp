@@ -21,4 +21,13 @@ namespace gui_forms::detail {
 void fill_family_recipes(const CompiledThemeRules& rules, ControlVisualRole role, const ControlVisualRecipe& base,
                          ControlRoleRecipes& recipes);
 
+// Family `role`'s recipe in `context` as a part of the family sees it
+// with no control type, ID, class or part (perceptual depth's checks): the
+// theme's built-in recipe with the material and recipe fields of the
+// theme's `:family()`, state and `*` rules matching it, the media facts
+// those of a window in `context`'s scheme. Assembled for a unit box, as
+// fill_family_recipes.
+[[nodiscard]] ControlVisualRecipe resolve_family_recipe(const Theme& theme, ControlVisualRole role,
+                                                        ControlVisualContext context);
+
 } // namespace gui_forms::detail

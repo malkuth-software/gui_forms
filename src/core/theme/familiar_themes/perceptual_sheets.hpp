@@ -14,8 +14,17 @@ namespace gui_forms::detail {
 // layer's plates: window the back layer; panel, strips and tabs the
 // surface; cards, fields, choices and push buttons the raised layer;
 // tooltips the overlay; rows and menu items the selected plate; filled
-// controls the accent; the active tool the reserved gold.
+// controls the accent; the active tool the reserved gold. The parts sheet
+// also reserves the gold (`reserved:`) and states the relations every
+// seed's palette holds (`@relations`).
 [[nodiscard]] std::string perceptual_floor_sheet(const PerceptualPalette& palette);
 [[nodiscard]] std::string perceptual_parts_sheet(const PerceptualPalette& light, const PerceptualPalette& dark);
+
+// The base a sheet with `@seed` is compiled onto, before the parts sheet
+// (perceptual depth): the 26 built-in colour roles derived from the seed,
+// light on `:root` and dark under `@media (prefers-color-scheme: dark)`, so
+// that a sheet's role() reads the seed's colours. The parts sheet that
+// follows it carries the reserved gold and the seeded theme's relations.
+[[nodiscard]] std::string perceptual_seed_base_sheet(const PerceptualPalette& light, const PerceptualPalette& dark);
 
 } // namespace gui_forms::detail

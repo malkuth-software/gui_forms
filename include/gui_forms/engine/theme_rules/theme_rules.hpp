@@ -869,6 +869,10 @@ enum class MaterialField : std::uint8_t {
     // (`gradient-stucco: none | <length>`, owner 2026-11-29): the cell, in
     // logical units, in `number`; 0 draws them smooth.
     gradient_stucco,
+    // Content-aware recession (`recede: none | <colour> <length>`, owner
+    // 2026-11-29; MaterialRecession): the paper in `colour`, the reach in
+    // logical units in `number`; none draws no recession.
+    recede,
     count,
 };
 
@@ -1657,6 +1661,115 @@ struct GUI_FORMS_API ThemeRule final {
     }
 };
 
+// Perceptual depth as a sheet declares it (owner, 2026-11-29; the theme
+// perception study's DESIGN.md, rulings 3 to 5 accepted as proposed).
+// The compiler records it; the package compiler checks the relations
+// against the compiled theme (check_theme_relations) and derives a seeded
+// base from the seed.
+//
+// The layers, back to front, and the two marks drawn on a layer.
+enum class SheetDepthLayer : std::uint8_t { back, surface, raised, overlay, ink, accent };
+
+// `layer: <layer>` in a `:family()` rule, or `layer(<layer>)` after a
+// palette role's colours: the family or role named, kebab case.
+struct GUI_FORMS_API SheetLayerTag final {
+    std::string name{};
+    SheetDepthLayer layer{SheetDepthLayer::surface};
+
+    friend bool operator==(const SheetLayerTag& left, const SheetLayerTag& right) noexcept {
+        return left.name == right.name && left.layer == right.layer;
+    }
+};
+
+// `reserved: <name> role(<role> [side])` or `reserved: <name> <colour>`
+// on `:root`: a colour the theme keeps for one meaning (the active gold),
+// as resolved in each scheme (the dark one the light one's where the sheet
+// writes none for dark).
+struct GUI_FORMS_API SheetReservedColour final {
+    std::string name{};
+    Color light{};
+    Color dark{};
+
+    friend bool operator==(const SheetReservedColour& left, const SheetReservedColour& right) noexcept {
+        return left.name == right.name && left.light == right.light && left.dark == right.dark;
+    }
+};
+
+// One `@relations` rule's form.
+enum class RelationForm : std::uint8_t { order, step, near, distinct, contrast };
+
+// One argument of a relation: a layer, a state, a family, a reserved
+// colour (`reserved(<name>)`) or every layer (`every-layer`).
+enum class RelationTermKind : std::uint8_t { layer, state, family, reserved, every_layer };
+enum class RelationState : std::uint8_t { rest, hover, pressed, selected, disabled };
+
+struct GUI_FORMS_API RelationTerm final {
+    RelationTermKind kind{RelationTermKind::layer};
+    SheetDepthLayer layer{SheetDepthLayer::surface};
+    RelationState state{RelationState::rest};
+    // The family (kebab case) or the reserved colour's name.
+    std::string name{};
+
+    friend bool operator==(const RelationTerm& left, const RelationTerm& right) noexcept {
+        return left.kind == right.kind && left.layer == right.layer && left.state == right.state &&
+               left.name == right.name;
+    }
+};
+
+// `<name>: <form>(<terms>, <numbers>) [within(<family>)];` in `@relations`.
+// `numbers` holds a step's or near's least and greatest distance, a
+// contrast's ratio or a distinct's margin, in the order written.
+struct GUI_FORMS_API RelationDeclaration final {
+    std::string name{};
+    RelationForm form{RelationForm::contrast};
+    std::vector<RelationTerm> terms{};
+    std::vector<double> numbers{};
+    // The family the rule is checked within, empty for every family the
+    // form applies to.
+    std::string within{};
+    // The declaration's byte offset in the compiled text, where a broken
+    // rule's diagnostic is placed.
+    std::uint32_t source_offset{};
+
+    friend bool operator==(const RelationDeclaration& left, const RelationDeclaration& right) noexcept {
+        return left.name == right.name && left.form == right.form && left.terms == right.terms &&
+               left.numbers == right.numbers && left.within == right.within &&
+               left.source_offset == right.source_offset;
+    }
+};
+
+// `@seed { accent: <colour>; elevation-step: <number>; gold: <colour>;
+// gold-margin: <degrees>; }`: the theme is derived from one colour, as
+// lodestone is (PerceptualSeed); the sheet's own rules stand over it.
+struct GUI_FORMS_API SheetSeed final {
+    Color accent{Color::rgba(47, 105, 190)};
+    double elevation_step{0.035};
+    Color gold{Color::rgba(255, 207, 102)};
+    double gold_margin_degrees{30.0};
+    std::uint32_t source_offset{};
+
+    friend bool operator==(const SheetSeed& left, const SheetSeed& right) noexcept {
+        return left.accent == right.accent && left.elevation_step == right.elevation_step &&
+               left.gold == right.gold && left.gold_margin_degrees == right.gold_margin_degrees &&
+               left.source_offset == right.source_offset;
+    }
+};
+
+// Everything a sheet declares about depth; empty for a sheet that uses
+// none of it, which compiles as it did before.
+struct GUI_FORMS_API SheetDepth final {
+    std::vector<SheetLayerTag> family_layers{};
+    std::vector<SheetLayerTag> role_layers{};
+    std::vector<SheetReservedColour> reserved{};
+    std::vector<RelationDeclaration> relations{};
+    stxlib::Optional<SheetSeed> seed{};
+
+    friend bool operator==(const SheetDepth& left, const SheetDepth& right) noexcept {
+        return left.family_layers == right.family_layers && left.role_layers == right.role_layers &&
+               left.reserved == right.reserved && left.relations == right.relations && left.seed == right.seed;
+    }
+};
+
 // A theme's rules, as authored, with the engine version the theme declares
 // it needs and the values an application publishes that its expressions
 // read (E6; Window::publish_value). The name at position n of the list is
@@ -1674,11 +1787,13 @@ struct GUI_FORMS_API ThemeRuleSheet final {
     // The application colour roles the sheet declares (`color-roles`), in
     // declaration order; at most maximum_application_colour_roles.
     std::vector<ApplicationColourRole> application_roles{};
+    // What the sheet declares about perceptual depth (SheetDepth).
+    SheetDepth depth{};
 
     friend bool operator==(const ThemeRuleSheet& left, const ThemeRuleSheet& right) noexcept {
         return left.requires_engine == right.requires_engine && left.rules == right.rules &&
                left.published_values == right.published_values && left.colour_schemes == right.colour_schemes &&
-               left.application_roles == right.application_roles;
+               left.application_roles == right.application_roles && left.depth == right.depth;
     }
 };
 

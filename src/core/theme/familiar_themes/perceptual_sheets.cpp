@@ -338,6 +338,69 @@ void append_parts(std::string& sheet, const PerceptualPalette& palette) {
     close_rule(sheet);
 }
 
+
+// One role `<name>: <foreground> on <background>;` or `<name>: <colour>;`.
+void declare_pair(std::string& sheet, std::string_view role, Color foreground, Color background) {
+    sheet.append("  ");
+    sheet.append(role);
+    sheet.append(": ");
+    sheet.append(colour_hex(foreground));
+    sheet.append(" on ");
+    sheet.append(colour_hex(background));
+    sheet.append(";\n");
+}
+
+// The built-in roles from one scheme's plates (theme_rules.hpp ColourRole):
+// paper the raised layer, soft paper the surface, chrome the back, the
+// near-white stock the overlay; the status inks held at 4.5:1 on paper.
+void append_roles(std::string& sheet, const PerceptualPalette& palette) {
+    const DepthPlate& paper = palette.plates[raised][rest];
+    const DepthPlate& soft = palette.plates[surface][rest];
+    const DepthPlate& chrome = palette.plates[back][rest];
+    const DepthPlate& chrome_low = palette.plates[back][pressed];
+    const DepthPlate& stock = palette.plates[overlay][rest];
+    const DepthPlate& chosen = palette.plates[raised][selected];
+    const DepthPlate& chrome_off = palette.plates[back][disabled];
+    const DepthPlate& paper_off = palette.plates[raised][disabled];
+    const bool dark = palette.dark;
+    const Color signal = with_contrast(Color::rgba(0xb4, 0x41, 0x3c), paper.ground, 4.5, !dark);
+    const Color success = with_contrast(Color::rgba(0x2e, 0x7d, 0x4f), paper.ground, 4.5, !dark);
+    const Color pending_tint = mix_in_oklab(paper.ground, palette.gold, dark ? 0.18 : 0.22);
+    const Color invalid_tint = mix_in_oklab(paper.ground, Color::rgba(0xd0, 0x30, 0x30), dark ? 0.18 : 0.12);
+    const Color pending = with_contrast(Color::rgba(0x6d, 0x52, 0x00), pending_tint, 4.5, !dark);
+    const Color invalid = with_contrast(Color::rgba(0x9b, 0x1c, 0x1c), invalid_tint, 4.5, !dark);
+    declare_pair(sheet, "ink-on-paper", paper.ink, paper.ground);
+    declare_pair(sheet, "muted-ink-on-paper", paper.muted_ink, paper.ground);
+    declare_pair(sheet, "ink-on-soft-paper", soft.ink, soft.ground);
+    declare_pair(sheet, "ink-on-chrome", chrome.ink, chrome.ground);
+    declare_pair(sheet, "ink-on-chrome-low", chrome_low.ink, chrome_low.ground);
+    declare_pair(sheet, "ink-on-near-white-stock", stock.ink, stock.ground);
+    declare_pair(sheet, "selection-ink-on-selection", chosen.ink, chosen.ground);
+    declare_pair(sheet, "ink-on-gold", palette.on_gold, palette.gold);
+    declare_pair(sheet, "on-accent-on-accent", palette.on_accent, palette.accent);
+    declare_pair(sheet, "signal-on-paper", signal, paper.ground);
+    declare_pair(sheet, "success-on-paper", success, paper.ground);
+    declare_pair(sheet, "pending-ink-on-tint", pending, pending_tint);
+    declare_pair(sheet, "invalid-ink-on-tint", invalid, invalid_tint);
+    declare_pair(sheet, "disabled-ink-on-chrome", chrome_off.ink, chrome_off.ground);
+    declare_pair(sheet, "disabled-ink-on-paper", paper_off.ink, paper.ground);
+    declare_pair(sheet, "command-link-ink-on-paper", palette.link, paper.ground);
+    const Color highlight = mix_in_oklab(chrome.ground, Color::rgba(255, 255, 255), dark ? 0.12 : 0.7);
+    const Color middle = mix_in_oklab(chrome.ground, palette.boundary, 0.33);
+    const Color low = mix_in_oklab(chrome.ground, palette.boundary, 0.66);
+    const Color dark_line = mix_in_oklab(palette.boundary, paper.ink, 0.3);
+    const Color shadow = mix_in_oklab(palette.boundary, Color::rgba(0, 0, 0), 0.4);
+    declare_colour(sheet, "chrome-highlight", highlight);
+    declare_colour(sheet, "chrome", chrome.ground);
+    declare_colour(sheet, "chrome-middle", middle);
+    declare_colour(sheet, "chrome-low", low);
+    declare_colour(sheet, "ordinary-line", palette.boundary);
+    declare_colour(sheet, "dark-line", dark_line);
+    declare_colour(sheet, "shadow", shadow);
+    declare_colour(sheet, "selection-line", palette.accent);
+    declare_colour(sheet, "focus", palette.focus);
+}
+
 } // namespace
 
 std::string perceptual_floor_sheet(const PerceptualPalette& palette) {
@@ -358,6 +421,40 @@ std::string perceptual_parts_sheet(const PerceptualPalette& light, const Percept
     sheet.append("@media (prefers-color-scheme: dark) {\n");
     append_parts(sheet, dark);
     sheet.append("}\n");
+    // Perceptual depth: the reserved gold as each scheme resolves it, and
+    // the relations the seeded theme's families hold for any seed. Its
+    // overlay families (menu items, tooltips) take the surface's plate, and
+    // in dark a pressed menu item lightens, so neither the overlay's place
+    // in the order nor a pressed state's depth is stated.
+    open_rule(sheet, ":root");
+    declare(sheet, "reserved", "active-gold " + colour_hex(light.gold));
+    close_rule(sheet);
+    sheet.append("@media (prefers-color-scheme: dark) {\n");
+    open_rule(sheet, ":root");
+    declare(sheet, "reserved", "active-gold " + colour_hex(dark.gold));
+    close_rule(sheet);
+    sheet.append("}\n");
+    sheet.append("@relations {\n"
+                 "  depth-order: order(back, surface, raised);\n"
+                 "  text-on-layers: contrast(ink, every-layer, 4.5);\n"
+                 "  quiet-hover: near(rest, hover, 0, 0.1);\n"
+                 "  accent-apart: distinct(accent, reserved(active-gold), 0.03);\n"
+                 "}\n");
+    return sheet;
+}
+
+std::string perceptual_seed_base_sheet(const PerceptualPalette& light, const PerceptualPalette& dark) {
+    std::string sheet{};
+    sheet.append("/* The seed's base: its roles. */\n");
+    open_rule(sheet, ":root");
+    append_roles(sheet, light);
+    close_rule(sheet);
+    sheet.append("@media (prefers-color-scheme: dark) {\n");
+    open_rule(sheet, ":root");
+    append_roles(sheet, dark);
+    close_rule(sheet);
+    sheet.append("}\n");
+    // Its reserved gold and relations follow in the parts sheet.
     return sheet;
 }
 

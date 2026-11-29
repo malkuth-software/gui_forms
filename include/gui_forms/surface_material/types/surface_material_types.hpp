@@ -160,6 +160,25 @@ enum class MaterialReflectionSource : std::uint8_t {
 // outer shadows and glows). The engine's material primitive draws it, and
 // omits it under high contrast and reduced transparency (T5-Q16); the
 // built-in path, paint_surface_material, draws none.
+// Content-aware recession (`recede: <colour> <reach>`, owner 2026-11-29:
+// "notice how it smoothly shifts to being under content"; a painting's
+// background): the face's fills ease to `paper` where the part's content
+// sits, the wash deepest where nothing does. A pixel takes `paper` over the
+// fills in full inside a content box (each of the control's visible
+// children), and less with its distance from the nearest one, by a smooth
+// step, to none at `reach` logical units; the borders, keylines and inset
+// shadows draw over it. The engine's material primitive draws it, its bake
+// redone only when the content's boxes move (laid out on change, never per
+// event); the built-in path draws the fills alone. `reach` lies in (0,
+// maximum_recession_reach].
+struct GUI_FORMS_API MaterialRecession final {
+    Color paper{Color::rgba(255, 255, 255)};
+    double reach{24.0};
+    friend constexpr bool operator==(const MaterialRecession& left, const MaterialRecession& right) noexcept {
+        return left.paper == right.paper && left.reach == right.reach;
+    }
+};
+
 struct GUI_FORMS_API MaterialReflection final {
     MaterialEdge edge{MaterialEdge::bottom};
     double gap{};
@@ -327,6 +346,8 @@ struct GUI_FORMS_API SurfaceMaterial final {
     static constexpr std::size_t maximum_keylines = 8U;
     // The largest stucco cell, in logical units.
     static constexpr double maximum_stucco = 32.0;
+    // The longest recession reach, in logical units.
+    static constexpr double maximum_recession_reach = 256.0;
     static constexpr std::size_t maximum_glows = 2U;
     // The farthest a glow reaches outside the box, in logical units: the
     // engine material's granted overflow on every side.
@@ -400,6 +421,8 @@ struct GUI_FORMS_API SurfaceMaterial final {
     // dry-brush edge breaks one wash into another. 0 draws gradients smooth.
     // From 0 to maximum_stucco.
     double stucco{};
+    // Content-aware recession (MaterialRecession), or none.
+    std::optional<MaterialRecession> recession;
     [[nodiscard]] static SurfaceMaterial from_parts(
         const MaterialFillLayer* fills, std::size_t fill_count,
         const MaterialShadow* shadows, std::size_t shadow_count,
@@ -428,7 +451,7 @@ struct GUI_FORMS_API SurfaceMaterial final {
         left.filter_blur == right.filter_blur && left.finish == right.finish &&
         left.masks == right.masks && left.reflection == right.reflection &&
         left.dither == right.dither && left.stucco == right.stucco && left.transform == right.transform &&
-        left.clip_path == right.clip_path)) {
+        left.clip_path == right.clip_path && left.recession == right.recession)) {
         return left.fills == right.fills && left.shadows == right.shadows &&
                left.glows == right.glows &&
                left.border == right.border &&
@@ -442,7 +465,7 @@ struct GUI_FORMS_API SurfaceMaterial final {
                left.finish == right.finish && left.masks == right.masks &&
                left.reflection == right.reflection &&
                left.dither == right.dither && left.stucco == right.stucco && left.transform == right.transform &&
-               left.clip_path == right.clip_path;
+               left.clip_path == right.clip_path && left.recession == right.recession;
     }
 };
 

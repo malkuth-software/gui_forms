@@ -39,6 +39,8 @@ std::string_view syntax_node_kind_name(SyntaxNodeKind kind) noexcept {
     case SyntaxNodeKind::keyframe_block: return "keyframe_block";
     case SyntaxNodeKind::declaration: return "declaration";
     case SyntaxNodeKind::filter_rule: return "filter_rule";
+    case SyntaxNodeKind::relations_rule: return "relations_rule";
+    case SyntaxNodeKind::seed_rule: return "seed_rule";
     }
     return "unknown";
 }

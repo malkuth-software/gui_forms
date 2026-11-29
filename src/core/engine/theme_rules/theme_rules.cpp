@@ -484,7 +484,8 @@ constexpr std::array<std::string_view, material_field_count> material_field_name
     "mask_positions",
     "mask_sizes",
     "mask_repeats",
-    "gradient_stucco"};
+    "gradient_stucco",
+    "recede"};
 
 // The edge fields: four edges of three fields each, from border_top_style.
 constexpr std::size_t first_edge_field = static_cast<std::size_t>(MaterialField::border_top_style);
@@ -512,6 +513,7 @@ std::uint64_t next_rules_serial() noexcept {
 ColourPosition material_field_colour_position(MaterialField field) noexcept {
     switch (field) {
     case MaterialField::background_colour:
+    case MaterialField::recede:
     case MaterialField::fills: return ColourPosition::fill;
     case MaterialField::border_top_colour:
     case MaterialField::border_right_colour:
@@ -609,6 +611,13 @@ void apply_material_declaration(const MaterialDeclaration& declaration, SurfaceM
     case MaterialField::seat: return;
     case MaterialField::gradient_dither: material.dither = declaration.dither; return;
     case MaterialField::gradient_stucco: material.stucco = declaration.number; return;
+    case MaterialField::recede:
+        if (declaration.number > 0.0) {
+            material.recession = MaterialRecession{.paper = declaration.colour, .reach = declaration.number};
+        } else {
+            material.recession.reset();
+        }
+        return;
     case MaterialField::transform: material.transform = declaration.transform; return;
     case MaterialField::clip_path: material.clip_path = declaration.clip_path; return;
     case MaterialField::border_top_style:
@@ -1198,7 +1207,7 @@ void walk_material_lengths(MaterialDeclaration& declaration, LengthWalk& walk) {
     const bool corner = corner_field(field) && !declaration.relative;
     const bool seat = field == MaterialField::seat && !declaration.relative;
     if (width_field(field) || corner || seat || field == MaterialField::filter_blur ||
-        field == MaterialField::gradient_stucco) {
+        field == MaterialField::gradient_stucco || field == MaterialField::recede) {
         walk.visit(declaration.number);
     }
     for (AuthoredGradient& gradient : declaration.gradients) {

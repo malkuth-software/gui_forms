@@ -268,6 +268,9 @@ private:
     [[nodiscard]] bool lend_part_material(const Control& control, const PartPaint& part, PartPaintRun& run) const;
     // The backplane borrowed for glass and backplane reflections.
     void borrow_part_backplane(const PartPaint& part, PartPaintRun& run) const;
+    // A receding material's content boxes (MaterialRecession): the
+    // control's visible children, into the request's target.
+    void note_part_content(const Control& control, const PartPaint& part, PartPaintRun& run) const;
     // The raster baked or taken from the record, or the built-in fallback.
     void bake_part(const PartPaint& part, PartPaintRun& run) const;
     // A refused part of one finish, from the window's world finish tiles

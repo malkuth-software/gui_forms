@@ -45,7 +45,7 @@ struct NamedMaterialProperty final {
 };
 
 // Sorted by name.
-constexpr std::array<NamedMaterialProperty, 101> material_properties{{
+constexpr std::array<NamedMaterialProperty, 102> material_properties{{
     {.name = "background", .property = MaterialProperty::background},
     {.name = "background-blend-mode", .property = MaterialProperty::background_blend_mode},
     {.name = "background-color", .property = MaterialProperty::background_color},
@@ -103,6 +103,7 @@ constexpr std::array<NamedMaterialProperty, 101> material_properties{{
     {.name = "glyph-color", .property = MaterialProperty::glyph_color},
     {.name = "gradient-dither", .property = MaterialProperty::gradient_dither},
     {.name = "gradient-stucco", .property = MaterialProperty::gradient_stucco},
+    {.name = "recede", .property = MaterialProperty::recede},
     {.name = "grid-band", .property = MaterialProperty::grid_band},
     {.name = "grid-spacing", .property = MaterialProperty::grid_spacing},
     {.name = "halo", .property = MaterialProperty::halo},
@@ -1011,6 +1012,7 @@ private:
     bool lower_seat();
     bool lower_gradient_dither();
     bool lower_gradient_stucco();
+    bool lower_recede();
     bool lower_transform();
     bool lower_clip_path();
     bool read_scale_factor(ComponentRange part, double& factor);
@@ -2667,6 +2669,31 @@ bool MaterialReader::lower_gradient_stucco() {
         return fail(DiagnosticCode::value_out_of_range, value_.components[0].token, "a cell from 0 to 32px");
     }
     declaration.number = cell.units;
+    lowering_.declarations.push_back(std::move(declaration));
+    return true;
+}
+
+// `recede: none | <colour> <length>` (owner 2026-11-29; MaterialRecession):
+// the paper the face's fills ease to where the part's content sits, and
+// the reach, above 0 and at most SurfaceMaterial::maximum_recession_reach
+// logical units, over which they ease back to the wash.
+bool MaterialReader::lower_recede() {
+    MaterialDeclaration declaration{};
+    declaration.field = MaterialField::recede;
+    if (value_.components.size() == 1U && keyword(0U, "none")) {
+        lowering_.declarations.push_back(std::move(declaration));
+        return true;
+    }
+    if (value_.components.size() != 2U) {
+        return fail(DiagnosticCode::value_syntax, after_first_token(), "recede: none | <colour> <length>");
+    }
+    if (!read_colour(0U, declaration.colour)) return false;
+    BoxLength reach{};
+    if (!read_length(1U, false, false, reach)) return false;
+    if (!(reach.units > 0.0) || reach.units > SurfaceMaterial::maximum_recession_reach) {
+        return fail(DiagnosticCode::value_out_of_range, value_.components[1].token, "a reach above 0 up to 256px");
+    }
+    declaration.number = reach.units;
     lowering_.declarations.push_back(std::move(declaration));
     return true;
 }
@@ -4416,6 +4443,7 @@ void MaterialReader::lower(MaterialProperty property) {
     case MaterialProperty::seat: static_cast<void>(lower_seat()); return;
     case MaterialProperty::gradient_dither: static_cast<void>(lower_gradient_dither()); return;
     case MaterialProperty::gradient_stucco: static_cast<void>(lower_gradient_stucco()); return;
+    case MaterialProperty::recede: static_cast<void>(lower_recede()); return;
     case MaterialProperty::transform: static_cast<void>(lower_transform()); return;
     case MaterialProperty::clip_path: static_cast<void>(lower_clip_path()); return;
     case MaterialProperty::keylines: static_cast<void>(lower_keylines()); return;
@@ -4612,6 +4640,7 @@ void material_property_fields(MaterialProperty property, std::vector<MaterialFie
     case MaterialProperty::seat: fields.push_back(MaterialField::seat); return;
     case MaterialProperty::gradient_dither: fields.push_back(MaterialField::gradient_dither); return;
     case MaterialProperty::gradient_stucco: fields.push_back(MaterialField::gradient_stucco); return;
+    case MaterialProperty::recede: fields.push_back(MaterialField::recede); return;
     case MaterialProperty::transform: fields.push_back(MaterialField::transform); return;
     case MaterialProperty::clip_path: fields.push_back(MaterialField::clip_path); return;
     case MaterialProperty::keylines: fields.push_back(MaterialField::keylines); return;

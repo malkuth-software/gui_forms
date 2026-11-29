@@ -7,6 +7,13 @@
 //   gui_forms_theme_check [--base gui-forms|windows-professional]
 //                         [--warnings-as-errors] [--stamp <file>]
 //                         <package directory>...
+//   gui_forms_theme_check --depth [--base ...] [<package directory>...]
+//   gui_forms_theme_check --depth --familiar <id>
+//
+// With --depth (perceptual depth, owner 2026-11-29) it compiles the
+// packages (the base alone when none is named), or builds the familiar
+// theme named, and prints its depth report to standard output: each
+// layer's ground, ink and step per scheme, and every relation measured.
 //
 // Each directory holds a package's theme.json and the files its manifest
 // names (every "path" field); the packages are one cascade in command-line
@@ -19,12 +26,15 @@
 
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 #include "gui_forms/theme.hpp"
+#include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
+#include "gui_forms/theme/perception/theme_depth.hpp"
 
 #include <cstddef>
 #include <exception>
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <memory>
 #include <optional>
 #include <span>
 #include <sstream>
@@ -52,11 +62,15 @@ struct Arguments final {
     ThemeBase base{gui_forms::default_theme_base};
     bool warnings_as_errors{};
     std::string stamp{};
+    bool depth{};
+    std::string familiar{};
 };
 
 void print_usage() {
     std::cerr << "usage: gui_forms_theme_check [--base gui-forms|windows-professional] [--warnings-as-errors]\n"
-                 "                             [--stamp <file>] <package directory>...\n";
+                 "                             [--stamp <file>] <package directory>...\n"
+                 "       gui_forms_theme_check --depth [--base ...] [<package directory>...]\n"
+                 "       gui_forms_theme_check --depth --familiar <id>\n";
 }
 
 // Reads the command line; none when it is malformed.
@@ -67,6 +81,11 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
         const bool has_value = index + 1U < words.size();
         if (word == "--warnings-as-errors") {
             arguments.warnings_as_errors = true;
+        } else if (word == "--depth") {
+            arguments.depth = true;
+        } else if (word == "--familiar" && has_value) {
+            ++index;
+            arguments.familiar = words[index];
         } else if (word == "--base" && has_value) {
             ++index;
             const std::string_view base = words[index];
@@ -86,7 +105,8 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
             return std::nullopt;
         }
     }
-    if (arguments.packages.empty()) return std::nullopt;
+    if (arguments.packages.empty() && !arguments.depth) return std::nullopt;
+    if (!arguments.familiar.empty() && (!arguments.depth || !arguments.packages.empty())) return std::nullopt;
     return arguments;
 }
 
@@ -181,6 +201,45 @@ int check(const Arguments& arguments) {
     return exit_valid;
 }
 
+// Prints the depth report of the packages compiled onto the base, or of the
+// familiar theme named.
+int report_depth(const Arguments& arguments) {
+    // The registry outlives the theme, whose images it holds.
+    gui_forms::ImageRegistry images{};
+    std::shared_ptr<const gui_forms::Theme> theme{};
+    if (!arguments.familiar.empty()) {
+        const stxlib::Optional<gui_forms::FamiliarTheme> named = gui_forms::familiar_theme_named(arguments.familiar);
+        if (named.absent()) {
+            std::cerr << arguments.familiar << ": no familiar theme of that name\n";
+            return exit_usage;
+        }
+        theme = gui_forms::familiar_theme(*named.value());
+    } else {
+        std::vector<ThemePackage> packages{};
+        for (const std::string& directory : arguments.packages) {
+            std::optional<ThemePackage> package = read_package(directory);
+            if (!package) return exit_usage;
+            packages.push_back(std::move(*package));
+        }
+        const ThemeLibrary library{};
+        ThemeCompileOptions options{};
+        options.controls = gui_forms::stock_control_anatomies();
+        options.base = arguments.base;
+        options.effects = &gui_forms::built_in_effect_registry();
+        const gui_forms::ThemeCompileResult result = gui_forms::compile_theme_packages(packages, library, images, options);
+        for (const ThemeCompileDiagnostic& diagnostic : result.diagnostics()) {
+            std::cerr << gui_forms::format_theme_diagnostic(diagnostic) << '\n';
+        }
+        if (!result.succeeded()) return exit_refused;
+        theme = result.theme();
+    }
+    if (theme == nullptr) return exit_refused;
+    gui_forms::ThemeDepthReading reading{};
+    gui_forms::read_theme_depth(*theme, reading);
+    std::cout << gui_forms::theme_depth_report(reading);
+    return exit_valid;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -191,7 +250,7 @@ int main(int argc, char** argv) {
         return exit_usage;
     }
     try {
-        const int status = check(*arguments);
+        const int status = (*arguments).depth ? report_depth(*arguments) : check(*arguments);
         return status;
     } catch (const std::exception& failure) {
         // The program's boundary: an allocation or a stream that failed.
