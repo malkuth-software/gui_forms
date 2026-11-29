@@ -1178,20 +1178,6 @@
       "reason": "a few focus regions; one direction select per step of the wrap-around search"
     },
     {
-      "path": "src/core/xml/xml_reader/xml_reader.cpp",
-      "function": "gui_forms::XmlDocumentReader::read_epilogue",
-      "condition": "input_[offset_] == '<'",
-      "decision": "false_shape",
-      "reason": "skip_space() moves offset_ inside the loop"
-    },
-    {
-      "path": "src/core/xml/xml_reader/xml_reader.cpp",
-      "function": "gui_forms::XmlDocumentReader::read_prolog",
-      "condition": "input_[offset_] != '<'",
-      "decision": "false_shape",
-      "reason": "skip_space() moves offset_ inside the loop"
-    },
-    {
       "path": "src/host/linux/settings/xsettings_parse.cpp",
       "function": "gui_forms::host::linux_detail::read_card32",
       "condition": "cursor.most_significant",
