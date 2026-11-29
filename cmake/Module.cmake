@@ -13,6 +13,14 @@
 # level and -Werror are $<BUILD_INTERFACE:> only (CMakeLists.txt,
 # cmake/Hardening.cmake; gui_forms_tests' gui_forms_module_export_options).
 #
+# An importing target compiles as ISO C++20 without GNU extensions
+# (CXX_EXTENSIONS OFF, or CMAKE_CXX_EXTENSIONS OFF before its targets), as
+# GUI.Forms itself does: the interface unit's BMI is compiled as -std=c++20,
+# and Clang refuses to import a BMI built with a different GNU-extensions
+# setting ("GNU extensions was disabled in precompiled file ... but is
+# currently enabled"), so a target left at CMake's default (gnu++20) fails
+# at `import gui_forms;`.
+#
 # Included from CMakeLists.txt after the GUIFormsTargets export.
 option(GUI_FORMS_BUILD_MODULE "Build and install the gui_forms C++20 module (import gui_forms;)" OFF)
 if(NOT GUI_FORMS_BUILD_MODULE)
