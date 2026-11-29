@@ -34,7 +34,7 @@ GUI_FORMS_API void initialization_finished() noexcept;
 [[nodiscard]] GUI_FORMS_API bool initialization_has_finished() noexcept;
 
 // What the measurement saw so far (zeros outside the measurement build).
-struct AllocationMeasurement final {
+struct GUI_FORMS_API AllocationMeasurement final {
     std::uint64_t allocations_before{0};  // library allocations during start-up
     std::uint64_t allocations_after{0};   // library allocations after initialization_finished
     std::uint64_t bytes_after{0};         // their bytes
