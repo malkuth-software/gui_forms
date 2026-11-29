@@ -2404,17 +2404,21 @@ private:
     void plan_unconverted_optional(const clang::Expr& source, const Destination& destination) {
         if (!destination.known || destination.key.empty() || destination.family != Family::optional) return;
         if (source.isTypeDependent()) return;
-        const SourceShape shape = classify(&source);
-        if (shape.kind != SourceKind::standard || shape.expression == nullptr) return;
-        const clang::QualType held = (*shape.expression).getType();
+        // Only an element of an untracked container: every other source is
+        // an entity, a literal or a call the flows already handle. No
+        // classify() here: the plan phase has no decided set to read.
+        const clang::Expr* const element = strip_value(&source, stage_);
+        if (element == nullptr) return;
+        const std::string holder = optional_holder(*element);
+        if (holder.empty()) return;
+        const clang::QualType held = (*element).getType();
+        if (expression_family(held, stage_) != Family::optional) return;
         const bool reference = !destination.type.isNull() && (*destination.type).isReferenceType();
         const bool text = standard_optional_text(held);
-        const Span span = span_of(shape.expression);
+        const Span span = span_of(element);
         const bool bridged = span.valid && bridge_allowed(span.path);
         if (!reference && !text && bridged) return;
-        std::string reason = "receives a std::optional that is not converted with it";
-        const std::string holder = optional_holder(*shape.expression);
-        if (!holder.empty()) reason += " (an element of " + holder + ")";
+        std::string reason = "receives a std::optional that is not converted with it (an element of " + holder + ")";
         if (reference) {
             reason += ": a reference cannot be bridged";
         } else if (text) {
