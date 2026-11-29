@@ -3,6 +3,7 @@
 #include "../../platform/library_files.hpp"
 #include "../../platform/stxlib_bridge.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/desktop.hpp>
 #include <stxlib/environment.hpp>
 #include <stxlib/error.hpp>
@@ -32,7 +33,9 @@ namespace {
 // read in the process's code page. A listed entry's relative path is its
 // names' Path text joined by '/' (list_folder), as the generic form was.
 std::filesystem::path path_of(std::string_view text) {
-    const std::u8string units(reinterpret_cast<const char8_t*>(text.data()), text.size());
+    // Copied unit by unit: the text's objects are char, which char8_t may
+    // not read in place (STXC B5).
+    const std::u8string units(text.begin(), text.end());
     std::filesystem::path made(units);
     return made;
 }
@@ -194,7 +197,7 @@ FileOutcome read_named_file(std::string_view path, std::size_t maximum_bytes, st
         // the end of the file.
         std::size_t read = 0;
         while (read < block_bytes) {
-            const stxlib::MutableView<stxlib::Byte> rest(reinterpret_cast<stxlib::Byte*>(bytes.data() + held + read),
+            const stxlib::MutableView<stxlib::Byte> rest(stxlib::byte_view<stxlib::Byte>(bytes.data() + held + read),
                                                          static_cast<stxlib::usize>(block_bytes - read));
             const stxlib::OperationResult<stxlib::usize> got = stream.read(rest);
             if (got.failed()) {
@@ -225,7 +228,7 @@ FileOutcome write_new_file(std::string_view path, std::string_view bytes) {
         return taken ? FileOutcome::exists : FileOutcome::failed;
     }
     stxlib::File& stream = *opened.value();
-    const stxlib::View<stxlib::Byte> content(reinterpret_cast<const stxlib::Byte*>(bytes.data()),
+    const stxlib::View<stxlib::Byte> content(stxlib::byte_view<const stxlib::Byte>(bytes.data()),
                                              static_cast<stxlib::usize>(bytes.size()));
     const stxlib::OperationStatus written = stream.write_all(content);
     const stxlib::OperationStatus closed = stream.close();

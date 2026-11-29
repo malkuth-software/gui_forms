@@ -2,6 +2,8 @@
 
 #include "../../../core/json/json_reader/json_reader.hpp"
 
+#include <stxlib/casts.hpp>
+
 #include <algorithm>
 #include <cstddef>
 #include <string>
@@ -28,7 +30,7 @@ constexpr std::string_view published_guide = "https://gui-forms.readthedocs.io/e
 
 std::string_view embedded_text(const unsigned char* bytes, std::size_t size) noexcept {
     // The array ends with a zero the text does not include.
-    const std::string_view text(reinterpret_cast<const char*>(bytes), size - 1U);
+    const std::string_view text(stxlib::byte_view<const char>(bytes), size - 1U);
     return text;
 }
 

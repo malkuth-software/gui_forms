@@ -1,0 +1,8 @@
+# Cast smell verdicts (tools/cast_smells.py, STXC B4). One smell per line:
+# smell<TAB>path<TAB>the cast's line, spaces collapsed<TAB>verdict
+# 'unreviewed' marks a smell recorded with the baseline and still to be looked at.
+S5	src/abi/stable/tables/abi_bindings.cpp	const gf_binding_record* record = reinterpret_cast<const gf_binding_record*>(cursor);	sound: the stride is struct_size, checked at least 40 and a multiple of 8 before the walk; alignof(gf_binding_record) is 8
+S5	src/abi/stable/tables/abi_custom_controls.cpp	const gf_custom_property* property = reinterpret_cast<const gf_custom_property*>(cursor);	open: property_size is checked at least 96 but not a multiple of alignof(gf_custom_property), so a caller's odd stride misaligns the reads (owner question, STXC B4)
+S5	src/abi/stable/tables/abi_records.hpp	const Record* element = reinterpret_cast<const Record*>(base + offset);	open: element_at trusts the caller's struct_size stride; each caller checks the size floor, not every caller checks stride % alignof(Record) (owner question, STXC B4)
+S5	src/abi/stable/tables/abi_records.hpp	Record* element = reinterpret_cast<Record*>(base + offset);	open: element_at trusts the caller's struct_size stride; each caller checks the size floor, not every caller checks stride % alignof(Record) (owner question, STXC B4)
+S5	src/surface/windows/drawing/drawing_platform_windows.cpp	std::uint32_t* row = reinterpret_cast<std::uint32_t*>(pixels + static_cast<std::size_t>(y) * row_bytes);	sound: pixels is a DIB section (page-aligned) and row_bytes is bmWidthBytes, which GDI keeps a multiple of 4

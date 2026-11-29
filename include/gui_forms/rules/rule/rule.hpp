@@ -31,6 +31,8 @@
 #include "gui_forms/window/interaction/interaction_snapshot.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <stxlib/casts.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -360,10 +362,10 @@ private:
 
 template <typename Context>
 void call_rule_program(void* context, void (*function)(), const RuleFiring& firing) {
-    using Function = void (*)(Context&, const RuleFiring&);
-    // A function pointer converted to another function pointer type and back
-    // is the original pointer; action() made the conversion.
-    const Function typed = reinterpret_cast<Function>(function);
+    // action() erased exactly this type (stxlib::erase_function); restored
+    // to it, the pointer is the original one.
+    void (*const typed)(Context&, const RuleFiring&) =
+        stxlib::restore_function<void(Context&, const RuleFiring&)>(function);
     Context& target = *static_cast<Context*>(context);
     typed(target, firing);
 }
@@ -471,7 +473,7 @@ template <typename Context>
     RuleAction made{};
     made.kind = RuleActionKind::program;
     made.context = static_cast<void*>(&context);
-    made.function = reinterpret_cast<void (*)()>(function);
+    made.function = stxlib::erase_function(function);
     made.call = &detail::call_rule_program<Context>;
     if constexpr (std::is_base_of_v<Component, Context>) {
         Component& anchor = context;

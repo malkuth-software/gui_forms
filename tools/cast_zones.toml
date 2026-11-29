@@ -1,0 +1,27 @@
+# The cast zone gate's configuration for GUI.Forms (tools/check_casts.py,
+# STXC B2 gate G1). CI's house-style job runs:
+#   python3 -B tools/check_casts.py check
+# Outside the zones every pointer reinterpretation goes through STXlib's
+# helpers (stxlib/casts.hpp).
+format = 1
+root = ".."
+scanned = ["include", "src", "lab", "demo", "examples", "tools", "file_manager_demoboard"]
+# Vendored code, and the skia smoke program that moves to gui_forms_tests (J4).
+excluded = [
+    "src/render/skia/skia",
+    "tools/compat_capture",
+    "tools/compat_loader_lab",
+]
+# The helpers are STXlib's (include/stxlib/casts.hpp); GUI.Forms has none.
+helpers = []
+# The host surface: the platform hosts, the remaining Linux settings parser
+# of the host consolidation, and the C ABI with its conformance kit.
+host = [
+    "src/surface",
+    "src/host/linux",
+    "src/abi",
+]
+# The allocation seam over stx_minmallocpp.
+allocator = ["src/core/allocation"]
+
+[allowance]

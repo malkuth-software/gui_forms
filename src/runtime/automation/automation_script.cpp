@@ -12,6 +12,7 @@
 #include "automation_run_internal.hpp"
 #include "../../platform/library_files.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/threads.hpp>
 
 #include <atomic>
@@ -99,7 +100,7 @@ std::unique_ptr<ScriptRunner> ScriptRunner::start(AutomationRun& run, const std:
         error = "cannot read " + path;
         return nullptr;
     }
-    std::istringstream file(std::string(reinterpret_cast<const char*>((*read).data()), (*read).size()));
+    std::istringstream file(std::string(stxlib::byte_view<const char>((*read).data()), (*read).size()));
     std::unique_ptr<State> state = std::make_unique<State>();
     (*state).run = &run;
     (*state).path = path;

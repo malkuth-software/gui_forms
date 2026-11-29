@@ -23,6 +23,7 @@
 #include <cstring>
 #include <memory>
 #include <stxlib/atomic_word.hpp>
+#include <stxlib/casts.hpp>
 
 namespace gui_forms::plots {
 
@@ -63,7 +64,7 @@ template <SeriesElement Element>
     // wrapped for an offset within sizeof(Element) of SIZE_MAX.
     const std::size_t maximum = static_cast<std::size_t>(-1);
     if (view.offset_bytes > maximum - sizeof(Element)) return SeriesViewCheck::size_overflow;
-    const std::uintptr_t address = reinterpret_cast<std::uintptr_t>(view.data);
+    const std::uintptr_t address = stxlib::address_value(view.data);
     if ((address + view.offset_bytes) % alignof(Element) != 0U) return SeriesViewCheck::misaligned;
     const std::size_t last = view.count - 1U;
     if (last != 0U && view.stride_bytes > maximum / last) return SeriesViewCheck::size_overflow;

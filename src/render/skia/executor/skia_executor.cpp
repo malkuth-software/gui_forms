@@ -40,6 +40,7 @@
 #include "../../../surface/posix/fonts/sealed_pages_posix.hpp"
 #endif
 
+#include <stxlib/casts.hpp>
 #include <stxlib/font_file.hpp>
 #include <stxlib/threads.hpp>
 #include <stxlib/vector.hpp>
@@ -1178,7 +1179,7 @@ public:
         const std::string requested_family = ascii_lower(family);
         std::optional<FaceRecord> best;
         int best_score = std::numeric_limits<int>::min();
-        const stxlib::View<stxlib::u8> encoded(reinterpret_cast<const stxlib::u8*>(bytes.data()), bytes.size());
+        const stxlib::View<stxlib::u8> encoded(stxlib::byte_view<const stxlib::u8>(bytes.data()), bytes.size());
         const stxlib::u32 count = std::min<stxlib::u32>(stxlib::glyphs::face_count(encoded), 64U);
         for (stxlib::u32 index = 0; index < count; ++index) {
             stxlib::glyphs::Font font{};
@@ -1677,11 +1678,21 @@ RasterResult SkiaExecutor::execute(const GraphicsRecorder& recorder,
         SkCanvas* canvas = (*surface).getCanvas();
         // Text composites straight into the pixels Skia draws into; raster
         // canvases draw immediately, so command order is preserved.
+        // The pixels are read as 32-bit words: every row starts on a word
+        // when the base is word-aligned and the row bytes are whole words
+        // (STXC B5: the base's alignment is checked, not assumed from the
+        // bitmap's allocator).
         if (target_lock.row_bytes % sizeof(std::uint32_t) != 0U) return {RasterError::target_unavailable};
+        if (stxlib::address_value(target_lock.writable_data) % alignof(std::uint32_t) != 0U) {
+            return {RasterError::target_unavailable};
+        }
         const std::size_t text_stride = target_lock.row_bytes / sizeof(std::uint32_t);
         gui_forms::detail::TextCompositeTarget text_target{};
-        text_target.pixels = std::span<std::uint32_t>(reinterpret_cast<std::uint32_t*>(target_lock.writable_data),
-                                                      text_stride * target_lock.height);
+        // The bitmap's storage is Skia's allocation, whose objects begin
+        // implicitly ([intro.object]/10): its 32-bit pixels are words.
+        std::uint32_t* const words =
+            stxlib::storage_as<std::uint32_t, alignof(std::uint32_t)>(target_lock.writable_data);
+        text_target.pixels = std::span<std::uint32_t>(words, text_stride * target_lock.height);
         text_target.width = target_lock.width;
         text_target.height = target_lock.height;
         text_target.stride = text_stride;

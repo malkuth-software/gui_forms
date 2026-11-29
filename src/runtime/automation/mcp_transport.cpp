@@ -12,6 +12,7 @@
 #include <vector>
 
 #if defined(GUI_FORMS_MCP_TRANSPORT)
+#include <stxlib/casts.hpp>
 #include <stxlib/json.hpp>
 #include <stxlib/mcp.hpp>
 #include <stxlib/pipes.hpp>
@@ -106,7 +107,7 @@ void call_tool(void* binding, const stxlib::mcp::ToolRequest& request, stxlib::m
         if (const ToolSuccess* const success = answer.success_value()) {
             reply.text(text_view((*success).text));
             for (const ToolImage& image : (*success).images) {
-                const stxlib::View<stxlib::Byte> bytes(reinterpret_cast<const stxlib::Byte*>(image.bytes.data()),
+                const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(image.bytes.data()),
                                                        image.bytes.size());
                 reply.image(bytes, text_view(image.mime_type));
             }

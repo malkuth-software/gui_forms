@@ -2,8 +2,11 @@
 
 #include "gui_forms/text/types/text_types.hpp"
 
+#include <stxlib/casts.hpp>
+
 #include <bit>
 #include <cmath>
+#include <span>
 #include <stdexcept>
 
 namespace gui_forms {
@@ -30,8 +33,8 @@ void put_f64(std::vector<std::byte>& out, double value) {
 void put_text(std::vector<std::byte>& out, std::string_view text) {
     const std::uint32_t length = static_cast<std::uint32_t>(text.size());
     put_u32(out, length);
-    const std::byte* const first = reinterpret_cast<const std::byte*>(text.data());
-    out.insert(out.end(), first, first + text.size());
+    const std::span<const std::byte> bytes = std::as_bytes(std::span<const char>(text.data(), text.size()));
+    out.insert(out.end(), bytes.begin(), bytes.end());
 }
 
 // Reads little-endian fields from a payload in order; any read past the end
@@ -74,7 +77,7 @@ public:
             failed_ = true;
             return false;
         }
-        const char* const first = reinterpret_cast<const char*>(payload_.data() + offset_);
+        const char* const first = stxlib::byte_view<const char>(payload_.data() + offset_);
         out.assign(first, length);
         offset_ += length;
         return true;
@@ -187,8 +190,8 @@ void encode_hosted_text(std::vector<std::byte>& payload, std::string_view text, 
     if (text.size() > hosted_maximum_payload_bytes - 4U) throw std::length_error("hosted text over the limit");
     payload.clear();
     put_u32(payload, composing ? 1U : 0U);
-    const std::byte* const first = reinterpret_cast<const std::byte*>(text.data());
-    payload.insert(payload.end(), first, first + text.size());
+    const std::span<const std::byte> bytes = std::as_bytes(std::span<const char>(text.data(), text.size()));
+    payload.insert(payload.end(), bytes.begin(), bytes.end());
 }
 
 void encode_hosted_focus(std::vector<std::byte>& payload, bool focused) {
@@ -279,7 +282,7 @@ bool decode_hosted_text(std::span<const std::byte> payload, std::string& text, b
     const std::uint32_t flag = cursor.u32();
     if (cursor.failed() || !flag_of(flag, composing)) return false;
     const std::span<const std::byte> rest = cursor.rest();
-    const char* const first = reinterpret_cast<const char*>(rest.data());
+    const char* const first = stxlib::byte_view<const char>(rest.data());
     text.assign(first, rest.size());
     const Utf8ValidationResult validation = validate_utf8(text);
     return validation.valid();

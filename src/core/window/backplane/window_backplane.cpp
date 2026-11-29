@@ -7,6 +7,8 @@
 #include "gui_forms/engine/part_raster/part_raster.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 
+#include <stxlib/casts.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -37,7 +39,7 @@ void copy_framebuffer_rows(const PartRasterView& image, PaintFramebuffer& frameb
     const std::size_t row_length = static_cast<std::size_t>(width) * 4U;
     // The direction picks which buffer is written, and each buffer's row pitch.
     std::uint8_t* const raster_start = image.pixels.data();
-    std::uint8_t* const native_start = reinterpret_cast<std::uint8_t*>(pixels.data());
+    std::uint8_t* const native_start = stxlib::byte_view<std::uint8_t>(pixels.data());
     const bool into_framebuffer = direction == FramebufferCopy::into_framebuffer;
     std::uint8_t* const to_start = into_framebuffer ? native_start : raster_start;
     const std::uint8_t* const from_start = into_framebuffer ? raster_start : native_start;

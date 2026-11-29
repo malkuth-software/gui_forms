@@ -13,6 +13,7 @@
 #include "gui_forms/window/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <atomic>
@@ -78,7 +79,7 @@ public:
     [[nodiscard]] std::optional<std::string_view> text() noexcept {
         const std::optional<std::uint32_t> size = u32();
         if (!size || bytes_.size() - offset_ < *size) return std::nullopt;
-        const std::string_view value(reinterpret_cast<const char*>(bytes_.data() + offset_), *size);
+        const std::string_view value(stxlib::byte_view<const char>(bytes_.data() + offset_), *size);
         offset_ = offset_ + *size;
         return value;
     }
@@ -281,7 +282,7 @@ EffectRegistrationOutcome EffectRegistry::add(const EffectEntry& entry) noexcept
     if (find((*declaration).name) != nullptr) return EffectRegistrationOutcome::duplicate_name;
     if (count_ == entries_.size()) return EffectRegistrationOutcome::registry_full;
     EffectEntry registered = entry;
-    const void* const thunk = reinterpret_cast<const void*>(entry.run);
+    const void* const thunk = stxlib::function_identity(entry.run);
     registered.verified = effect_verification_recorded((*declaration).name, entry.size, thunk);
     entries_[count_] = registered;
     count_ = count_ + 1U;

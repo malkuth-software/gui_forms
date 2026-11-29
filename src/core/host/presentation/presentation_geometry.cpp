@@ -1,5 +1,7 @@
 #include "presentation_geometry.hpp"
 
+#include <stxlib/casts.hpp>
+
 #include <algorithm>
 #include <cstring>
 #include <limits>
@@ -29,7 +31,7 @@ bool layout_usable(std::size_t row_bytes, PresentExtent extent) noexcept {
 ByteSpan layout_span(const std::byte* pixels, std::size_t row_bytes, PresentExtent extent) noexcept {
     const std::size_t rows_before_last = static_cast<std::size_t>(extent.height) - 1U;
     const std::size_t length = row_bytes * rows_before_last + static_cast<std::size_t>(extent.width) * 4U;
-    const std::uintptr_t first = reinterpret_cast<std::uintptr_t>(pixels);
+    const std::uintptr_t first = stxlib::address_value(pixels);
     const ByteSpan span{first, first + length};
     return span;
 }
