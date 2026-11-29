@@ -76,7 +76,7 @@ Color tinted_stop(const Stop& neutral, double neutral_hue_degrees, const Stop& t
     return result;
 }
 
-// Both profile ends at one hue (the hot glow's), lightness and chroma
+// Both profile ends at one hue (the hover wash), lightness and chroma
 // mixed by the tint strength.
 Color glow_stop(const Stop& neutral, const Stop& tinted, double hue, double tint) noexcept {
     const double lightness = neutral.lightness + (tinted.lightness - neutral.lightness) * tint;
@@ -285,7 +285,7 @@ std::string candy_floor_sheet(const CandyPalette& palette) {
     declare(sheet, "border-color", colour_hex(palette.text.focus));
     close_rule(sheet);
 
-    // Push buttons: the measured glass face; hot, the cool glow; pressed,
+    // Push buttons: the measured glass face; hot, the lighter wash; pressed,
     // flat and deeper.
     open_rule(sheet, ":family(button)");
     declare(sheet, "background", glass_profile(palette.face, "to bottom"));
@@ -388,7 +388,7 @@ std::string candy_floor_sheet(const CandyPalette& palette) {
     declare(sheet, "border-color", colour_hex(palette.disabled_frame));
     close_rule(sheet);
 
-    // Rows and menu items: the glow while hot, the accent's selected
+    // Rows and menu items: the hover wash while hot, the accent's selected
     // plate while selected or open.
     open_rule(sheet, ":family(menu-item), :family(selection)");
     declare(sheet, "background", "#ffffff00");
@@ -479,7 +479,7 @@ std::string candy_parts_sheet(const CandyPalette& palette) {
     declare(sheet, "box-shadow", foot);
     close_rule(sheet);
     // Tabs: the push button's glass with rounded upper corners; hot, the
-    // glow; selected, white over the face's top.
+    // hover wash; selected, white over the face's top.
     open_rule(sheet, "tab-control::part(tab), page-strip::part(tab)");
     declare(sheet, "background", glass_profile(palette.face, "to bottom"));
     declare_border(sheet, palette.group_frame);
