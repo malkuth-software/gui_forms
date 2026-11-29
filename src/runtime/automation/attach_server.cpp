@@ -27,6 +27,7 @@
 
 #include "automation_run_internal.hpp"
 #include "../../controls/automation/help/automation_help.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include <stxlib/clocks.hpp>
 #include <stxlib/threads.hpp>
@@ -53,6 +54,12 @@ constexpr int refused_code = -32001;
 constexpr std::string_view console_prompt = "gui-forms> ";
 // The longest client name a label shows.
 constexpr std::size_t label_name_bytes = 24U;
+// How long a stopping server waits, after aborting and stopping every
+// connection, for their threads to end before it fails fast (a thread held
+// past its abort would otherwise hang the program's end); the reason names
+// it. Each check of the threads' done flags is a slice apart.
+constexpr std::int64_t connections_end_limit_milliseconds = 5000;
+constexpr std::int64_t connections_end_slice_milliseconds = 10;
 
 // A call stops waiting when the server stops.
 class FlagStop final : public CallStop {
@@ -357,8 +364,19 @@ AttachServer::~AttachServer() {
         connections = std::move(state.connections);
         state.connections.clear();
     }
+    const stxlib::IntervalTime deadline =
+        stxlib::IntervalTime::now().after(stxlib::Duration::milliseconds(connections_end_limit_milliseconds));
     for (const std::unique_ptr<AttachConnection>& connection : connections) {
-        if ((*connection).joinable) static_cast<void>((*connection).thread.join());
+        if (!(*connection).joinable) continue;
+        // done is the thread's last store, so the join after it is prompt.
+        while (!(*connection).done.load()) {
+            if (deadline <= stxlib::IntervalTime::now()) {
+                detail::fail_fast("gf.automation.attach_server_stop",
+                                  "attach server: a connection's thread did not end within 5000 ms of its abort");
+            }
+            stxlib::sleep_for(stxlib::Duration::milliseconds(connections_end_slice_milliseconds));
+        }
+        static_cast<void>((*connection).thread.join());
     }
 }
 
