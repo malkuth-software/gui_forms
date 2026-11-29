@@ -1220,13 +1220,21 @@ check-box:indeterminate:disabled::part(well), radio-button:checked:disabled::par
 combo-box:disabled, check-box:checked:disabled, check-box:indeterminate:disabled, radio-button:checked:disabled {
   glyph-color: #ffffffb0;
 }
-/* A disabled default button loses the accent, as in AppKit. */
-button:default:disabled::part(face) {
+/* A disabled default push button loses the accent, as in AppKit. A
+   disabled accent button keeps the floor sheet's disabled accent plate,
+   default or not. A disabled button is never the default: no ring. */
+button:family(button):default:disabled::part(face) {
   background: #0000000a;
   border-color: #0000001f;
 }
-button:default:disabled {
+button:family(accent-button):default:disabled::part(face) {
+  background: #0069f966;
+  border-color: #0069f900;
+}
+button:family(button):default:disabled {
   color: #00000040;
+}
+button:default:disabled {
   default-outline: 1px #0000001f;
 }
 h-scroll-bar::part(track), v-scroll-bar::part(track) {
@@ -1242,15 +1250,20 @@ h-scroll-bar:disabled::part(thumb), v-scroll-bar:disabled::part(thumb) {
   background: #e6e6e6;
   border-color: #0000001f;
 }
+/* Push buttons are white in light mode. Only the push-button family:
+   an accent button (:family(accent-button)) keeps its accent face under
+   its white text, and a toolbar button (:family(command-button)) its clear
+   capsule. Scoped, the rules outrank button:default above, so the default
+   push button is left out by :not(:default) and keeps the accent. */
 @media (prefers-color-scheme: light) {
-  button::part(face), check-box::part(well), radio-button::part(well) {
+  button:family(button):not(:default)::part(face), check-box::part(well), radio-button::part(well) {
     background: #ffffff;
   }
-  button:active::part(face) {
+  button:family(button):not(:default):active::part(face) {
     background: #e5e5e5;
   }
-  button:disabled::part(face), button:default:disabled::part(face), check-box:disabled::part(well),
-  radio-button:disabled::part(well) {
+  button:family(button):disabled::part(face), button:family(button):default:disabled::part(face),
+  check-box:disabled::part(well), radio-button:disabled::part(well) {
     background: #ffffff80;
   }
 }
@@ -1260,12 +1273,22 @@ h-scroll-bar:disabled::part(thumb), v-scroll-bar:disabled::part(thumb) {
     background: #0a6cf0;
     border-color: #0a6cf0;
   }
-  button:default:disabled::part(face) {
+  button:default:active::part(face) {
+    background: #0a64e0;
+    border-color: #0a64e0;
+  }
+  button:family(button):default:disabled::part(face) {
     background: #ffffff0a;
     border-color: #ffffff1f;
   }
-  button:default:disabled {
+  button:family(accent-button):default:disabled::part(face) {
+    background: #0a6cf066;
+    border-color: #0a6cf000;
+  }
+  button:family(button):default:disabled {
     color: #ffffff40;
+  }
+  button:default:disabled {
     default-outline: 1px #ffffff1f;
   }
   h-scroll-bar:disabled::part(thumb), v-scroll-bar:disabled::part(thumb) {
