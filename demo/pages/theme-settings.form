@@ -133,6 +133,9 @@
     <combo-box id="gallery.theme-settings.preview.choice"
         items="'First choice' 'Second choice' 'Third choice'"
         bounds="284 88 200 30"/>
+    <color-value-editor id="gallery.theme-settings.preview.seed"
+        accessible-name="Lodestone seed colour"
+        bounds="496 88 118 30"/>
     <label id="gallery.theme-settings.preview.caption"
         text="Every stock control here takes the theme the scope selects."
         classes="muted body"

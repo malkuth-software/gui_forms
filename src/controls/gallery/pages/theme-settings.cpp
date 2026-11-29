@@ -4,12 +4,16 @@
 #include "theme-settings_form.hpp"
 
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
+#include "gui_forms/controls/color_value_editor.hpp"
 #include "gui_forms/controls/list_box.hpp"
 #include "gui_forms/controls/scaled_group_box.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <cstddef>
+#include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
 
 namespace gui_forms::gallery::pages {
 
@@ -125,6 +129,7 @@ private:
     void on_scope_checked(bool checked);
     void on_follow_host(bool follow);
     void on_restore();
+    void on_seed_changed(Color seed);
 
     // The shell's page context, which owns this page (its components): an
     // observation, so no cycle. Its `compiled` GalleryContext shows a
@@ -135,6 +140,10 @@ private:
     // Declared after the Command and the Value its controls bind, so it is
     // released first.
     ThemeSettingsDocument<ThemeSettingsPage> document_{};
+    // lodestone built from the seed editor's colour, kept with its sheets
+    // (the build owns them); null until the seed is first changed, when
+    // the default seed's build (FamiliarTheme::lodestone) stands.
+    std::unique_ptr<PerceptualThemeBuild> seeded_{};
     // Built themes by ThemeChoice, null until first chosen.
     std::array<std::shared_ptr<const Theme>, theme_choice_count> themes_{};
     // The resources' theme before the page first changed it, for Restore.
@@ -168,6 +177,9 @@ ThemeSettingsPage::ThemeSettingsPage(const std::shared_ptr<Surface>& body,
     }
     on(follow_host_.changed(), *this, &ThemeSettingsPage::on_follow_host);
     on(restore_.invoked(), *this, &ThemeSettingsPage::on_restore);
+    ColorValueEditor& seed = *document_.gallery_theme_settings_preview_seed;
+    seed.value = PerceptualSeed{}.accent;
+    on(seed.value_changed(), *this, &ThemeSettingsPage::on_seed_changed);
 }
 
 void ThemeSettingsPage::mount_document(const std::shared_ptr<Surface>& body) {
@@ -419,6 +431,26 @@ void ThemeSettingsPage::on_restore() {
     overrides.high_contrast.reset();
     (*target).set_presentation_overrides(overrides);
     refresh_state();
+}
+
+// A new seed rebuilds lodestone (once per change, never per frame) and
+// shows it if it is the selected theme; the preview's caption says what
+// the derivation did.
+void ThemeSettingsPage::on_seed_changed(const Color seed) {
+    PerceptualSeed request{};
+    request.accent = seed;
+    seeded_ = std::make_unique<PerceptualThemeBuild>(build_perceptual_theme(request));
+    std::size_t broken = 0U;
+    for (const RelationRow& row : (*seeded_).relations) {
+        if (row.verdict == RelationVerdict::fail) ++broken;
+    }
+    std::string caption = "lodestone from " + colour_hex(seed) + ": accent " + colour_hex((*seeded_).light.accent);
+    if ((*seeded_).light.accent_moved_off_gold || (*seeded_).dark.accent_moved_off_gold) caption += ", moved off the gold";
+    caption += broken == 0U ? "; every relation holds" : "; " + std::to_string(broken) + " relations broken";
+    (*document_.gallery_theme_settings_preview_caption).text = std::move(caption);
+    const std::size_t slot = static_cast<std::size_t>(ThemeChoice::lodestone);
+    themes_[slot] = (*seeded_).build.theme;
+    if (selected_ && *selected_ == ThemeChoice::lodestone) apply_theme();
 }
 
 void add_theme_settings(const std::shared_ptr<Surface>& page,
