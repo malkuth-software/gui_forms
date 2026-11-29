@@ -1,0 +1,12 @@
+#pragma once
+
+#include <optional>
+#include <string>
+
+namespace gui_forms {
+
+struct Named final {
+    std::optional<std::string> name;
+};
+
+} // namespace gui_forms

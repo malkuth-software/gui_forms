@@ -198,6 +198,16 @@ turned into the cc1 form, so the driver does not pick that up either.
 - `--jobs N`, `--report FILE.json`, `--residue FILE`, `--quiet`.
 - `--plan-output`, `--plan-input` (repeatable), `--edits-output`,
   `--edits-input` (repeatable): the several-configuration workflow below.
+- `--preview-dir DIR`: in check mode, write each file that would change
+  under DIR at its relative path (a dry run to diff).
+- For `tools/refactor/optional_rewrite` (its README): `--optional-text
+  TYPE` with `--optional-text-header HEADER` (V1: `std::optional<std::string>`
+  becomes `stxlib::Optional<TYPE>`, and uses of the text that `TYPE` does
+  not support are residue); `--gui-forms-dir DIR` (the source root is a
+  workspace of checkouts; the gui_forms defaults and the bridge move under
+  DIR); `--path-map FROM=TO` (an installed copy of headers read as the
+  byte-identical checkout files). All off by default: plain D15 is
+  unchanged.
 
 ## Consumer surface
 
@@ -250,7 +260,8 @@ m4ws integration sh -c 'python3 -B tools/d15_rewrite/tests/run_fixtures.py \
 ```
 
 Each fixture prints `ok` or `FAIL` with a diff; `--keep` keeps the rewritten
-trees, `--only NAME` runs one.
+trees, `--only NAME` runs one, `--fixtures DIR` runs another directory's
+fixtures (`tools/refactor/optional_rewrite/tests/fixtures`).
 
 ### compile_commands.json per configuration
 

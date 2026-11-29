@@ -1,0 +1,17 @@
+#include <gui_forms/record.hpp>
+#include "gui_forms/types/string/string.hpp"
+#include <stxlib/optional.hpp>
+
+namespace gui_forms {
+
+stxlib::Optional<gui_forms::String> Catalog::find(const int key) const {
+    if (key < 0) return stxlib::Optional<gui_forms::String>::none();
+    if (key == 0) return stxlib::Optional<gui_forms::String>::of("zero");
+    return title_;
+}
+
+void Catalog::set_title(const stxlib::Optional<gui_forms::String> title) {
+    title_ = title;
+}
+
+} // namespace gui_forms

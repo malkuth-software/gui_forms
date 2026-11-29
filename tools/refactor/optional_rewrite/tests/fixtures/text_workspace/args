@@ -1,0 +1,1 @@
+--stage=V1 --optional-text=gui_forms::String --gui-forms-dir=gui_forms --scope=gui_forms --scope=app --path-map={root}/installed/include=gui_forms/include

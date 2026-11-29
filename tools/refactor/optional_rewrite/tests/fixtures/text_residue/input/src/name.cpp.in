@@ -1,0 +1,28 @@
+#include <gui_forms/name.hpp>
+
+#include "../third_party/legacy.hpp"
+
+#include <cstddef>
+#include <iostream>
+#include <string>
+
+namespace gui_forms {
+
+void append_suffix(std::string& text) {
+    text += "!";
+}
+
+int use_names(Named& named, const bool flag) {
+    named.name = legacy_name();
+    named.name->append("x");
+    *named.name += "y";
+    std::string& bound = *named.name;
+    append_suffix(*named.name);
+    const std::string either = flag ? *named.name : std::string("none");
+    std::cout << *named.name << '\n';
+    const std::string part = named.name->substr(1U);
+    const std::size_t count = named.name->length();
+    return static_cast<int>(bound.size() + either.size() + part.size() + count);
+}
+
+} // namespace gui_forms

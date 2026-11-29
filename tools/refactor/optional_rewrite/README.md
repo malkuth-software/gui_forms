@@ -1,0 +1,213 @@
+# optional_rewrite: std::optional to stxlib::Optional, text included
+
+This tool finishes the move of GUI.Forms' public records from `std::optional`
+to `stxlib::Optional` in one pass over every repository that uses them. The
+owner asked for it on 2026-11-28: the remaining `std::optional` uses in
+gui_forms' public headers (about 196, 52 of them `std::optional<std::string>`)
+are to move "procedurally in one swoop and test-built proven safe".
+
+| written | becomes |
+|---|---|
+| `std::optional<T>`, where T's copy, move and destructor cannot throw | `stxlib::Optional<T>` |
+| `std::optional<std::string>` | `stxlib::Optional<gui_forms::String>` |
+
+`gui_forms::String` is the membrane's text. Its copy cannot throw, so an
+optional of it copies as plain data (`docs/user/membrane-string.md`).
+
+Every use is rewritten by its type, not by text:
+
+| use | becomes |
+|---|---|
+| `x.has_value()`, `if (x)` | `x.present()` |
+| `!x` | `x.absent()` |
+| `*x` | `(*x.value())` |
+| `x->m` | `(*x.value()).m` |
+| `x = v`, `x.emplace(v)` | `x.set(v)` |
+| `x = std::nullopt` | `x.reset()` |
+| `std::nullopt` passed or returned | `stxlib::Optional<T>::none()` |
+| a plain value passed or returned | `stxlib::Optional<T>::of(v)` |
+| `std::make_optional(v)` | `stxlib::Optional<T>::of(v)` |
+| a value compared with an optional | `stxlib::Optional<T>::of(v)` |
+
+The headers each rewritten file needs are added: `<stxlib/optional.hpp>` and,
+for text, `"gui_forms/types/string/string.hpp"`.
+
+## What it is
+
+It is not a separate program. It is the D15 V1 rewriter
+(`tools/d15_rewrite`, a Clang 22 LibTooling tool with full type information)
+run with four options added for this job:
+
+- `--optional-text gui_forms::String`: makes `std::optional<std::string>`
+  eligible and respells it, so D15 no longer refuses it for its throwing
+  copy. `--optional-text-header` names the include (the default is
+  `gui_forms/types/string/string.hpp`).
+- `--gui-forms-dir gui_forms`: the source root is a workspace that holds
+  several checkouts side by side. The gui_forms defaults (the seeds
+  `include/gui_forms`, the C ABI exclusion `include/gui_forms/c`, and the
+  private bridge) move under this directory. Nothing outside the gui_forms
+  checkout is given the private bridge.
+- `--path-map FROM=TO`: some consumers compile against an installed
+  GUI.Forms package rather than the checkout (swiftedit, and plan-paint in
+  its SDK mode). This option reads headers under the installed include
+  directory FROM as the checkout's files under TO. The rewriter then sees
+  one declaration, not two, and its edits land in the checkout. A mapped
+  file must be byte-identical to its checkout file. One that differs is
+  reported (`the installed copy ... differs from the checkout`) and nothing
+  is planned from it.
+- `--preview-dir DIR`: in check mode, writes each file that would change
+  under DIR instead of nowhere. This is the dry run's diff.
+
+The rest is D15 V1 as `tools/d15_rewrite/README.md` describes it: plan,
+closure and rewrite; strict and soft edges; residue; edits resolved
+deterministically; idempotence; the textual scan of sources no
+configuration compiles (the Windows host).
+
+`optional_rewrite.sh` wraps the tool with these arguments fixed. Its
+subcommands are `plan`, `edits`, `dry-run`, `apply` and `check`, and it
+takes the list of checkouts from `OPTIONAL_REWRITE_REPOS`. `RUN.md` is the
+integration run, step by step.
+
+## Running it
+
+Everything runs on the M4, never on the laptop. The sequence, in short:
+
+1. Lay the checkouts out side by side in one workspace directory.
+2. Build each repository once against that workspace's gui_forms, with
+   `CMAKE_EXPORT_COMPILE_COMMANDS=ON`.
+3. Plan each build tree, then make its edits from all the plans together.
+4. Look at the dry run, apply once, rebuild, and check that a second run
+   finds nothing to change.
+
+`RUN.md` has the exact commands.
+
+To run one stage by hand:
+
+```sh
+export OPTIONAL_REWRITE_WORKSPACE=/path/to/workspace     # holds gui_forms, gui_forms_tests, plan-paint, ...
+tools/refactor/optional_rewrite/optional_rewrite.sh plan  <build-dir> <name>   # once per build tree
+tools/refactor/optional_rewrite/optional_rewrite.sh edits <build-dir> <name>   # once per build tree, after every plan
+tools/refactor/optional_rewrite/optional_rewrite.sh dry-run <any-build-dir>    # writes .optional-rewrite/dry-run.diff
+tools/refactor/optional_rewrite/optional_rewrite.sh apply   <any-build-dir>
+```
+
+## Reading the residue
+
+Every site the tool did not rewrite, or rewrote but could not make
+compile, is one line in `.optional-rewrite/residue.txt`:
+
+```
+path:line:column: V1: reason
+```
+
+The path is relative to the workspace. The lines fall into three groups.
+
+**Declarations left standard.** These keep `std::optional` and are
+correct as written, so nothing needs fixing unless the declaration is on
+the public surface:
+
+- `the value type's copy can throw (or is deleted), so stxlib::Optional of
+  it would not copy`: an optional of a record holding `std::string`,
+  `std::vector` or a variant (`BindingValue`, `WindowCapture`, ...). The
+  owner limited `gui_forms::String` to the pilot records and the
+  optional-bearing sites, so these wait for a decision. Bring each public
+  one to the coordinator; do not convert the record's fields.
+- `inside a template`, `declared inside a macro`, `the type is not written
+  where it is declared`, `a lambda's parameter or return`, `outside the
+  rewrite scope`: D15's standing refusals.
+- An entity blocked by one of these: the closure reports the blocker.
+
+**Boundaries.** Each is one statement to fix by hand:
+
+- `a std::optional<std::string> flows into a converted
+  stxlib::Optional<gui_forms::String>` (or out of one): a standard optional
+  of text meets a converted one, typically from vendored code or a
+  template. The bridge has no text form. Write
+  `x.present() ? stxlib::Optional<gui_forms::String>::of(*x) : ...::none()`,
+  or convert the other side.
+- `a converted value flows into a standard declaration in a public header
+  (no bridge)` and the other D15 boundary lines.
+
+**Uses of the text that will not compile.** The declaration was
+rewritten, but `gui_forms::String` is not a `std::string`. Each reason
+names the remedy:
+
+- `std::string::NAME() on the optional's text`: use `view().NAME(...)` for
+  a read (`find`, `substr`, `starts_with`), or `to_std_string()`.
+  `length()` is `size()`.
+- `edited or indexed in place`: build a `std::string`, then `set()` it.
+- `bound to a non-const std::string&`, `passed to a non-const std::string&
+  parameter`: copy it into a `std::string` local, then set it back.
+- `a conditional mixes the optional's text with std::string`: write
+  `.to_std_string()` on the String side.
+- `streamed with <<`: stream `view()`.
+
+After the apply, the rebuild finds anything the residue missed. Known gaps
+below; each one shows up as a compile error at the site.
+
+## Coverage and known gaps
+
+Covered:
+
+- Declarations (fields, variables, parameters, returns, aliases, `auto`
+  locals) in gui_forms, gui_forms_tests, gui_forms_devkit, the applications
+  and pocket_reference.
+- Every typed use listed above, across repositories, by USR. A field
+  declared in gui_forms and read in plan-paint is one entity.
+- Values flowing between converted declarations. A local or helper that
+  exchanges a value with a converted declaration converts with it (V1 flow
+  edges).
+- Overload collisions. A parameter whose rewrite would give the function
+  the signature of a sibling overload is refused, including a sibling that
+  already takes `stxlib::Optional<gui_forms::String>`.
+- The pilot records already converted by hand (PieSliceSelection and the
+  rest) are destinations like any other stxlib::Optional.
+- Idempotence: a second run finds nothing to change.
+
+Gaps (each one is a compile error or a residue line, never a silent
+change):
+
+- An `auto` copy of the text (`auto name = *x;`) becomes a
+  `gui_forms::String`. Its later `std::string` uses are not traced.
+- A function template that deduces `std::string` from the text (a
+  formatter, `std::hash<std::string>`) no longer deduces. Only the direct
+  uses above are checked.
+- Text of ill-formed UTF-8 that used to sit in a `std::optional<std::string>`
+  now throws `std::invalid_argument` when it is set. Tests that store
+  arbitrary bytes there fail at run time, not compile time.
+- Template-dependent code, macro bodies and units no configuration
+  compiles are D15's limits (`tools/d15_rewrite/README.md`, "Known
+  limits"). The Windows host gets the textual scan only.
+- A consumer built from an installed package needs its `--path-map`. Without
+  one, the installed declarations count as outside the scope, and they
+  block the conversion of everything they touch, reported as `outside the
+  rewrite scope`.
+
+## Fixtures
+
+`tests/fixtures/` holds the fixtures for this mode, in the d15 format
+(`tools/d15_rewrite/README.md`, "Fixtures"). They run through the d15
+runner:
+
+```sh
+m4ws integration sh -c 'python3 -B tools/d15_rewrite/tests/run_fixtures.py \
+    --fixtures tools/refactor/optional_rewrite/tests/fixtures \
+    --tool .build/d15-rewrite/gui_forms_d15_rewrite \
+    --stxlib-include "$(dirname "$(find .build/native-macos-arm64 -path "*/stx/include/stxlib" -type d | head -n 1)")" \
+    --extra-arg=-resource-dir=$(/opt/homebrew/opt/llvm@22/bin/clang -print-resource-dir) \
+    --extra-arg=-isysroot$(xcrun --show-sdk-path) --compile-results'
+```
+
+| fixture | covers |
+|---|---|
+| `text_basics` | `std::optional<std::string>` fields, returns, parameters and locals becoming `stxlib::Optional<gui_forms::String>`; `std::optional<int>` beside them; `present`/`absent`, `->`, `*`, `value_or`, `set`, `reset`, `::of`/`::none()` with literals; both includes; idempotence; the result compiles |
+| `text_residue` | the text-use residue (a `std::string` method, `+=`, a non-const reference, a conditional, `<<`, `length()`) and a standard optional of text flowing in from vendored code |
+| `text_workspace` | a workspace root (`--gui-forms-dir`) with an application compiled against an installed copy (`--path-map`): the checkout is rewritten, and the installed copy is not |
+
+The fixtures include a stand-in `gui_forms::String`, so they do not depend
+on the library being built.
+
+The expected trees were written by hand, from the d15 fixtures' patterns,
+without running the tool (workers do not build). A first failure that
+differs only in include placement or spacing is a fixture to correct, not
+a defect in the tool.

@@ -25,6 +25,7 @@
 #include "llvm/ADT/SmallString.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/Support/Casting.h"
+#include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/Path.h"
 #include "llvm/Support/Regex.h"
 
@@ -495,10 +496,41 @@ private:
             if (absolute.size() > root.size() + 1U && absolute.starts_with(root) && absolute[root.size()] == '/') {
                 result = std::string(absolute.drop_front(root.size() + 1U));
             }
+            const std::string mapped = mapped_path(file, absolute);
+            if (!mapped.empty()) result = mapped;
         }
         paths_.emplace(hash, result);
         relative = result;
         return !relative.empty();
+    }
+
+    // A header of an installed copy (--path-map) as the checkout's file at
+    // the same relative path, when the two are byte-identical (the edits
+    // are byte offsets). A copy that differs is reported and not mapped, so
+    // nothing is planned or rewritten from it. Empty: not mapped.
+    [[nodiscard]] std::string mapped_path(const clang::FileID file, const llvm::StringRef absolute) {
+        for (const PathMap& map : options_.path_maps) {
+            const std::string& from = map.from;
+            if (absolute.size() <= from.size() + 1U || !absolute.starts_with(from) || absolute[from.size()] != '/') {
+                continue;
+            }
+            const std::string relative = map.to + "/" + std::string(absolute.drop_front(from.size() + 1U));
+            llvm::SmallString<512U> checkout(options_.source_root);
+            llvm::sys::path::append(checkout, relative);
+            llvm::ErrorOr<std::unique_ptr<llvm::MemoryBuffer>> original = llvm::MemoryBuffer::getFile(checkout.str());
+            if (!original) return std::string();   // installed only (generated): not first-party source
+            const llvm::StringRef installed = sources_.getBufferData(file);
+            if ((*(*original)).getBuffer() != installed) {
+                Residue item;
+                item.path = relative;
+                item.reason = "the installed copy " + absolute.str() + " differs from the checkout: reinstall from "
+                              "this checkout and run again (nothing was planned from it)";
+                harvest_.residue.push_back(item);
+                return std::string();
+            }
+            return relative;
+        }
+        return std::string();
     }
 
     [[nodiscard]] bool in_scope(const std::string& relative) const {
@@ -543,9 +575,13 @@ private:
     }
 
     // The private bridge (src/platform/stxlib_bridge.hpp) may be included
-    // anywhere first-party except the public headers.
+    // anywhere first-party except the public headers; with --gui-forms-dir,
+    // only inside that checkout (the other repositories cannot reach it).
     [[nodiscard]] bool bridge_allowed(const std::string& relative) const {
-        const bool result = in_scope(relative) && !directory_contains(relative, "include");
+        const std::string& gui_forms = options_.gui_forms_directory;
+        if (!gui_forms.empty() && !directory_contains(relative, gui_forms)) return false;
+        const std::string public_headers = gui_forms.empty() ? std::string("include") : gui_forms + "/include";
+        const bool result = in_scope(relative) && !directory_contains(relative, public_headers);
         return result;
     }
 
@@ -814,8 +850,47 @@ private:
         return result;
     }
 
+    // -- optional_rewrite: std::optional<std::string> ------------------------
+
+    // True when `value_type` is the text that --optional-text replaces inside
+    // a converted optional (std::string, V1 only).
+    [[nodiscard]] bool membrane_text(const clang::QualType value_type) const {
+        if (stage_ != Stage::v1_optional || options_.optional_text.empty() || value_type.isNull()) return false;
+        const bool result = is_standard_string(value_type);
+        return result;
+    }
+
+    // The stage's match, with std::optional<std::string> made eligible under
+    // --optional-text: its value becomes the membrane's text, whose copy is
+    // noexcept, so the refusal for std::string's throwing copy no longer
+    // holds. Any other value type keeps D15's rules.
+    [[nodiscard]] FamilyMatch stage_match(const clang::QualType type, const EntityKind kind) {
+        FamilyMatch match = match_family(type, kind, stage_, context_);
+        if (match.family == Family::optional && membrane_text(match.value_type)) match.unsupported.clear();
+        return match;
+    }
+
+    // True under --optional-text when `type` is std::optional<std::string>
+    // (references looked through): the standard side of a boundary the
+    // bridge cannot cross, since its stxlib_optional/standard_optional keep
+    // the value type.
+    [[nodiscard]] bool standard_optional_text(const clang::QualType type) {
+        if (stage_ != Stage::v1_optional || options_.optional_text.empty()) return false;
+        const FamilyMatch match = match_family(type, EntityKind::field, stage_, context_);
+        const bool result = match.family == Family::optional && membrane_text(match.value_type);
+        return result;
+    }
+
+    // `stxlib::Optional<gui_forms::String>`, as written everywhere (fully
+    // qualified: an application's own `String` must not capture it).
+    [[nodiscard]] std::string membrane_optional() const {
+        const std::string result = "stxlib::Optional<" + options_.optional_text + ">";
+        return result;
+    }
+
     [[nodiscard]] std::string owned_type(const Family family, const clang::QualType value_type,
                                          const clang::DeclContext* use) const {
+        if (family == Family::optional && membrane_text(value_type)) return membrane_optional();
         switch (family) {
         case Family::text_view:
         case Family::text_reference:
@@ -918,6 +993,12 @@ private:
                 if (owned == nullptr || (*owned).getTemplateArgs().size() == 0U) continue;
                 const clang::TemplateArgument& argument = (*owned).getTemplateArgs()[0];
                 if (argument.getKind() != clang::TemplateArgument::Type) continue;
+                if (membrane_text(match.value_type)) {
+                    // std::optional<std::string> would become Optional<String>.
+                    const clang::CXXRecordDecl* const text = (*argument.getAsType()).getAsCXXRecordDecl();
+                    same = text != nullptr && (*text).getQualifiedNameAsString() == options_.optional_text;
+                    continue;
+                }
                 same = argument.getAsType().getCanonicalType().getUnqualifiedType() ==
                     match.value_type.getCanonicalType().getUnqualifiedType();
             }
@@ -1019,7 +1100,7 @@ private:
                          const clang::FunctionDecl* function, const unsigned index) {
         // Evidence declarations are never rewritten, so they are no entities.
         if (key.empty() || declaration.isImplicit() || evidence_) return;
-        const FamilyMatch match = match_family(type, kind, stage_, context_);
+        const FamilyMatch match = stage_match(type, kind);
         if (match.family == Family::none) return;
         const Span name_span = token_span(name);
 
@@ -1212,6 +1293,14 @@ private:
             result.text = owned_name(match.family);
             break;
         default:
+            if (match.family == Family::optional && membrane_text(match.value_type)) {
+                // The argument is respelled too: std::optional<std::string>
+                // becomes stxlib::Optional<gui_forms::String>.
+                result.end = closing.end;
+                result.text = membrane_optional();
+                result.headers |= include_membrane_text;
+                break;
+            }
             result.end = name.end;
             result.text = owned_name(match.family);
             break;
@@ -1317,7 +1406,7 @@ private:
         destination.known = true;
         destination.key = key;
         destination.type = type;
-        const FamilyMatch match = match_family(type, kind, stage_, context_);
+        const FamilyMatch match = stage_match(type, kind);
         destination.family = match.family;
         destination.value_type = match.value_type;
         destination.converted = is_converted(key);
@@ -1854,6 +1943,12 @@ private:
             break;
         }
         case SourceKind::standard:
+            if (standard_optional_text((*shape.expression).getType())) {
+                residue_at(where, "a std::optional<std::string> flows into a converted "
+                                  "stxlib::Optional<" + options_.optional_text + ">: convert it by hand "
+                                  "(the bridge has no text form)");
+                return;
+            }
             if (!bridge_allowed(span.path)) {
                 residue_at(where, "a std::optional flows into a converted declaration in a public header (no bridge)");
                 return;
@@ -1865,7 +1960,7 @@ private:
             residue_at(where, "this initialiser has no stxlib::Optional form (in-place or braced list)");
             return;
         }
-        need(span.path, include_optional);
+        need(span.path, include_optional | (membrane_text(destination.value_type) ? include_membrane_text : 0U));
     }
 
     void into_text_view(const SourceShape& shape, const Span& span, const clang::SourceLocation where) {
@@ -2039,6 +2134,11 @@ private:
         switch (source_family) {
         case Family::optional:
             if (expression_family(target, stage_) != Family::optional) break;
+            if (standard_optional_text(target)) {
+                residue_at(where, "a converted stxlib::Optional<" + options_.optional_text + "> flows into a "
+                                  "std::optional<std::string>: convert it by hand (the bridge has no text form)");
+                return;
+            }
             wrap(span, "gui_forms::platform::standard_optional(", ")");
             need(span.path, include_bridge);
             return;
@@ -2292,6 +2392,7 @@ private:
                       const clang::CXXOperatorCallExpr& operation);
     void use_comparison(const clang::Expr& top, const Denoted& entity, const clang::CXXOperatorCallExpr& operation);
     void use_fallback(const clang::Expr& top, const Denoted& entity, const char* what);
+    void membrane_value_use(const clang::Expr& held);
 
     clang::ASTContext& context_;
     clang::SourceManager& sources_;
@@ -3176,6 +3277,117 @@ void Analysis::use_conversion(const clang::Expr& top, const clang::MemberExpr& m
     close_at(span, ".present()");
 }
 
+// optional_rewrite: a use of the text a converted std::optional<std::string>
+// holds (`held` is the `*x`, `x.value()`, `x.value_or(...)` or `x->` that
+// yields it), which becomes a gui_forms::String. String keeps empty(),
+// size(), data() and c_str(), converts implicitly to std::string and
+// std::string_view, compares with standard text and joins with `+`
+// (docs/user/membrane-string.md). A use that edits the text in place,
+// names another std::string method, binds it to a non-const std::string&,
+// streams it, or meets std::string in a conditional would not compile, and
+// is residue for a hand fix; the declarations are still rewritten.
+void Analysis::membrane_value_use(const clang::Expr& held) {
+    if (plan_ || options_.optional_text.empty() || stage_ != Stage::v1_optional) return;
+    clang::QualType text = held.getType();
+    if ((*text).isPointerType()) text = (*text).getPointeeType();   // operator->
+    if (!is_standard_string(text)) return;
+    const clang::SourceLocation where = held.getBeginLoc();
+    const std::string type = options_.optional_text;
+    const clang::Expr* child = &held;
+    bool found = false;
+    clang::DynTypedNode node = parent_of(clang::DynTypedNode::create(held), found);
+    const clang::Expr* above = nullptr;
+    for (unsigned guard = 0U; guard < 8U && found; ++guard) {
+        above = node.get<clang::Expr>();
+        if (above == nullptr) break;
+        // Parentheses, qualification casts, temporaries and the copy a
+        // value use makes lie between the text and what uses it.
+        const clang::ImplicitCastExpr* const cast = llvm::dyn_cast<clang::ImplicitCastExpr>(above);
+        const clang::CXXConstructExpr* const construction = llvm::dyn_cast<clang::CXXConstructExpr>(above);
+        const bool copied = construction != nullptr && (*construction).getNumArgs() == 1U &&
+            (*construction).getConstructor() != nullptr &&
+            (*(*construction).getConstructor()).isCopyOrMoveConstructor();
+        const bool transparent = llvm::isa<clang::ParenExpr>(above) || copied ||
+            llvm::isa<clang::MaterializeTemporaryExpr>(above) || llvm::isa<clang::CXXBindTemporaryExpr>(above) ||
+            (cast != nullptr && ((*cast).getCastKind() == clang::CK_NoOp ||
+                                 (*cast).getCastKind() == clang::CK_LValueToRValue));
+        if (!transparent) break;
+        child = above;
+        node = parent_of(clang::DynTypedNode::create(*above), found);
+        above = nullptr;
+    }
+    if (!found) return;
+    if (above == nullptr) {
+        const clang::VarDecl* const variable = node.get<clang::VarDecl>();
+        if (variable == nullptr) return;
+        const clang::QualType declared = (*variable).getType();
+        if ((*declared).isLValueReferenceType() && !declared.getNonReferenceType().isConstQualified() &&
+            is_standard_string(declared)) {
+            residue_at(where, "the optional's text is bound to a non-const std::string&, but it becomes a " + type +
+                                  ", which is not edited in place");
+        }
+        return;
+    }
+    const clang::MemberExpr* const member = llvm::dyn_cast<clang::MemberExpr>(above);
+    if (member != nullptr && (*member).getBase() == child) {
+        const clang::CXXMethodDecl* const method = llvm::dyn_cast<clang::CXXMethodDecl>((*member).getMemberDecl());
+        if (method == nullptr || !(*method).getDeclName().isIdentifier()) return;
+        const llvm::StringRef name = (*method).getName();
+        if (name == "empty" || name == "size" || name == "data" || name == "c_str") return;
+        if (name == "length") {
+            residue_at(where, "std::string::length() on the optional's text: " + type + " has size()");
+            return;
+        }
+        residue_at(where, "std::string::" + name.str() + "() on the optional's text: " + type +
+                              " has no such member (use view() or to_std_string())");
+        return;
+    }
+    const clang::CXXOperatorCallExpr* const operation = llvm::dyn_cast<clang::CXXOperatorCallExpr>(above);
+    if (operation != nullptr) {
+        const clang::OverloadedOperatorKind kind = (*operation).getOperator();
+        const bool left = (*operation).getNumArgs() > 0U && (*operation).getArg(0U) == child;
+        if (left && (kind == clang::OO_PlusEqual || kind == clang::OO_Subscript)) {
+            residue_at(where, "the optional's text is edited or indexed in place, but " + type +
+                                  " has no += or []: build a std::string and assign it");
+            return;
+        }
+        const bool right = (*operation).getNumArgs() > 1U && (*operation).getArg(1U) == child;
+        if (right && kind == clang::OO_LessLess) {
+            residue_at(where, "the optional's text is streamed with <<, which takes no " + type +
+                                  ": stream its view()");
+        }
+        return;
+    }
+    const clang::ConditionalOperator* const conditional = llvm::dyn_cast<clang::ConditionalOperator>(above);
+    if (conditional != nullptr) {
+        const clang::Expr* const other =
+            (*conditional).getTrueExpr() == child ? (*conditional).getFalseExpr() : (*conditional).getTrueExpr();
+        if (other != nullptr && is_standard_string((*other).getType())) {
+            residue_at(where, "a conditional mixes the optional's text with std::string, which is ambiguous once it "
+                              "is a " + type + ": convert one side (to_std_string())");
+        }
+        return;
+    }
+    const clang::CallExpr* const call = llvm::dyn_cast<clang::CallExpr>(above);
+    if (call != nullptr) {
+        const clang::FunctionDecl* const callee = (*call).getDirectCallee();
+        if (callee == nullptr) return;
+        // A member call's arguments exclude the object, so they line up
+        // with the parameters as a free call's do.
+        for (unsigned index = 0U; index < (*call).getNumArgs(); ++index) {
+            if ((*call).getArg(index) != child) continue;
+            if (index >= (*callee).getNumParams()) return;
+            const clang::QualType parameter = (*(*callee).getParamDecl(index)).getType();
+            if ((*parameter).isLValueReferenceType() && !parameter.getNonReferenceType().isConstQualified() &&
+                is_standard_string(parameter)) {
+                residue_at(where, "the optional's text is passed to a non-const std::string& parameter, but it "
+                                  "becomes a " + type);
+            }
+            return;
+        }
+    }
+}
+
 void Analysis::use_member(const clang::Expr& top, const Denoted& entity, const bool xvalue,
                           const clang::MemberExpr& member) {
     const clang::ValueDecl* const target = member.getMemberDecl();
@@ -3228,6 +3440,7 @@ void Analysis::use_member(const clang::Expr& top, const Denoted& entity, const b
             return;
         }
         if (name == "value") {
+            membrane_value_use(*call);
             if (xvalue) {
                 residue_at(top.getBeginLoc(), "value() on a moved std::optional: use take() by hand");
                 return;
@@ -3240,12 +3453,16 @@ void Analysis::use_member(const clang::Expr& top, const Denoted& entity, const b
             close_at(whole, ")");
             return;
         }
-        if (name == "value_or" || name == "reset") return;
+        if (name == "value_or") {
+            membrane_value_use(*call);
+            return;
+        }
+        if (name == "reset") return;
         if (name == "emplace") {
             replace_span(name_token, "set");
             if (arguments == 1U) return;
             const clang::DeclContext* const use = context_of(top);
-            const FamilyMatch match = match_family(top.getType(), EntityKind::field, stage_, context_);
+            const FamilyMatch match = stage_match(top.getType(), EntityKind::field);
             const std::string value_type = spell_type(match.value_type, use);
             if (arguments == 0U) {
                 replace_bytes(whole, name_token.end, whole.end, "(" + value_type + "{})");
@@ -3372,6 +3589,7 @@ void Analysis::use_operator(const clang::Expr& top, const Denoted& entity, const
         Span opened = object;
         opened.end = operator_span.end;
         if (family == Family::optional) {
+            membrane_value_use(operation);
             if (xvalue) {
                 residue_at(top.getBeginLoc(), "-> on a moved std::optional");
                 return;
@@ -3392,6 +3610,7 @@ void Analysis::use_operator(const clang::Expr& top, const Denoted& entity, const
     }
     if (kind == clang::OO_Star && operation.getNumArgs() == 1U) {
         if (family != Family::optional) return;
+        membrane_value_use(operation);
         if (!operator_span.valid || operator_span.path != object.path) {
             residue_at(top.getBeginLoc(), "the dereference is spelled through a macro");
             return;
@@ -3525,10 +3744,10 @@ void Analysis::use_comparison(const clang::Expr& top, const Denoted& entity,
             need(other_span.path, include_bridge);
             return;
         }
-        const FamilyMatch match = match_family(top.getType(), EntityKind::field, stage_, context_);
+        const FamilyMatch match = stage_match(top.getType(), EntityKind::field);
         const std::string type = owned_type(Family::optional, match.value_type, context_of(top));
         wrap(other_span, type + "::of(", ")");
-        need(other_span.path, include_optional);
+        need(other_span.path, include_optional | (membrane_text(match.value_type) ? include_membrane_text : 0U));
         return;
     }
     case Family::text_view:

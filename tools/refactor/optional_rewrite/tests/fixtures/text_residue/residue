@@ -1,0 +1,9 @@
+flows into a converted stxlib::Optional<gui_forms::String>
+std::string::append() on the optional's text
+edited or indexed in place
+bound to a non-const std::string&
+passed to a non-const std::string& parameter
+a conditional mixes the optional's text with std::string
+streamed with <<
+std::string::substr() on the optional's text
+std::string::length() on the optional's text: gui_forms::String has size()

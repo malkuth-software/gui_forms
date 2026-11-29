@@ -139,7 +139,7 @@ def compile_results(options, root, units, name):
 
 
 def run_fixture(options, name, scratch):
-    fixture = os.path.join(FIXTURE_ROOT, name)
+    fixture = os.path.join(options.fixtures, name)
     root = os.path.join(scratch, name)
     os.makedirs(root)
     copy_stripped(os.path.join(fixture, 'input'), root)
@@ -176,10 +176,13 @@ def main():
     parser.add_argument('--compile-results', action='store_true',
                         help='also syntax-check the rewritten units (M4 only)')
     parser.add_argument('--keep', action='store_true', help='keep the scratch roots and print where')
+    parser.add_argument('--fixtures', default=FIXTURE_ROOT,
+                        help='the directory of fixtures (default: these; tools/refactor/optional_rewrite/tests/fixtures '
+                             'holds the optional_rewrite ones)')
     options = parser.parse_args()
 
-    names = sorted(entry for entry in os.listdir(FIXTURE_ROOT)
-                   if os.path.isdir(os.path.join(FIXTURE_ROOT, entry)))
+    names = sorted(entry for entry in os.listdir(options.fixtures)
+                   if os.path.isdir(os.path.join(options.fixtures, entry)))
     if options.only:
         names = [name for name in names if name in options.only]
     scratch = tempfile.mkdtemp(prefix='d15-fixtures-')

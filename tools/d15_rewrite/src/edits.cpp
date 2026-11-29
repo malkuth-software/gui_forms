@@ -63,15 +63,24 @@ namespace {
 }
 
 // The include spelling of the private bridge from a file at `relative`
-// (both relative to the source root), as GUI.Forms' sources write it.
-[[nodiscard]] std::string bridge_include(const std::string& relative) {
+// (both relative to the source root, the bridge under `gui_forms`, the
+// checkout's directory, empty when the root is the checkout), as
+// GUI.Forms' sources write it.
+[[nodiscard]] std::string bridge_include(const std::string& relative, const std::string& gui_forms) {
     std::vector<std::string> from;
     for (llvm::sys::path::const_iterator part = llvm::sys::path::begin(relative);
          part != llvm::sys::path::end(relative); ++part) {
         from.push_back(std::string(*part));
     }
     if (!from.empty()) from.pop_back();
-    const std::vector<std::string> to = {"src", "platform", "stxlib_bridge.hpp"};
+    std::vector<std::string> to;
+    for (llvm::sys::path::const_iterator part = llvm::sys::path::begin(gui_forms);
+         !gui_forms.empty() && part != llvm::sys::path::end(gui_forms); ++part) {
+        to.push_back(std::string(*part));
+    }
+    to.push_back("src");
+    to.push_back("platform");
+    to.push_back("stxlib_bridge.hpp");
     std::size_t common = 0U;
     while (common < from.size() && common + 1U < to.size() && from[common] == to[common]) ++common;
     std::string spelled;
@@ -675,7 +684,17 @@ void EditPlan::apply(const Options& options, const bool write, std::vector<FileO
         if ((needs & include_bridge) != 0U && original.find("platform/stxlib_bridge.hpp") == std::string::npos) {
             Edit insertion;
             insertion.offset = quoted_include_position(original);
-            insertion.text = bridge_include(file.first);
+            insertion.text = bridge_include(file.first, options.gui_forms_directory);
+            insertion.role = EditRole::open;
+            edits.push_back(insertion);
+        }
+        // optional_rewrite: the membrane's text (gui_forms::String), quoted
+        // as the public headers include one another.
+        if ((needs & include_membrane_text) != 0U && !options.optional_text_header.empty() &&
+            original.find(options.optional_text_header) == std::string::npos) {
+            Edit insertion;
+            insertion.offset = quoted_include_position(original);
+            insertion.text = "#include \"" + options.optional_text_header + "\"\n";
             insertion.role = EditRole::open;
             edits.push_back(insertion);
         }
@@ -727,6 +746,26 @@ void EditPlan::apply(const Options& options, const bool write, std::vector<FileO
                 item.reason = "cannot write the rewritten file: " + error.message();
                 residue.push_back(item);
                 outcome.changed = false;
+            }
+        }
+        if (!write && outcome.changed && !options.preview_directory.empty()) {
+            // Dry run with a preview: the file as the apply would write it,
+            // at its relative path under the preview directory, for a diff.
+            const std::string preview = join_path(options.preview_directory, file.first);
+            std::error_code error = llvm::sys::fs::create_directories(llvm::sys::path::parent_path(preview));
+            if (!error) {
+                llvm::raw_fd_ostream stream(preview, error);
+                if (!error) {
+                    stream << rewritten;
+                    stream.close();
+                    if (stream.has_error()) error = stream.error();
+                }
+            }
+            if (error) {
+                Residue item;
+                item.path = file.first;
+                item.reason = "cannot write the preview: " + error.message();
+                residue.push_back(item);
             }
         }
         outcomes.push_back(outcome);

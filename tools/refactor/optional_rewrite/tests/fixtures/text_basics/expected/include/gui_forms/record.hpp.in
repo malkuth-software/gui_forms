@@ -1,0 +1,24 @@
+#pragma once
+
+#include <stxlib/optional.hpp>
+#include <optional>
+#include <string>
+#include "gui_forms/types/string/string.hpp"
+
+namespace gui_forms {
+
+struct Rename final {
+    stxlib::Optional<gui_forms::String> label;
+    stxlib::Optional<int> row;
+};
+
+class Catalog final {
+public:
+    [[nodiscard]] stxlib::Optional<gui_forms::String> find(int key) const;
+    void set_title(stxlib::Optional<gui_forms::String> title);
+
+private:
+    stxlib::Optional<gui_forms::String> title_;
+};
+
+} // namespace gui_forms
