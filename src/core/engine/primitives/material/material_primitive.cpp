@@ -713,6 +713,12 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
             }
             add_ring(look, *ring);
         }
+    }
+    // A rounded box's keylines are rings that follow its corners, whatever
+    // its border: as straight bands clipped to the box their square ends
+    // showed inside the curve, so the lines seemed not to meet (owner,
+    // 2026-11-29). Each ring is split at the 45-degree lines.
+    if (radius > 0.0) {
         for (const MaterialKeyline& keyline : material.keylines) {
             std::optional<ResolvedRing> line = rounded_ring(outline, box, keyline.inset * scale, keyline.width * scale);
             if (!line) continue;
@@ -720,25 +726,34 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
             add_ring(look, *line);
         }
     }
+    // A square box's single edges and keylines are bands drawn top, left,
+    // then bottom, right: the lit edges first, so the shadowed bottom and
+    // right edges cover the corners they share with them, as a Windows
+    // bevel draws (the dark bottom-left and top-right corner pixels).
     if (edges.top.present() && !rounded_edges) {
         const double width = (*edges.top.value()).width * scale;
         add_band(look, Rect{box.x, box.y, box.width, width}, (*edges.top.value()).color, false);
-    }
-    if (edges.right.present() && !rounded_edges) {
-        const double width = (*edges.right.value()).width * scale;
-        add_band(look, Rect{box.right() - width, box.y, width, box.height}, (*edges.right.value()).color, false);
-    }
-    if (edges.bottom.present() && !rounded_edges) {
-        const double width = (*edges.bottom.value()).width * scale;
-        add_band(look, Rect{box.x, box.bottom() - width, box.width, width}, (*edges.bottom.value()).color, false);
     }
     if (edges.left.present() && !rounded_edges) {
         const double width = (*edges.left.value()).width * scale;
         add_band(look, Rect{box.x, box.y, width, box.height}, (*edges.left.value()).color, false);
     }
-    const bool clip_keylines = radius > 0.0;
-    if (!rounded_edges) {
-        for (const MaterialKeyline& keyline : material.keylines) add_keyline(look, keyline, scale, clip_keylines);
+    if (edges.bottom.present() && !rounded_edges) {
+        const double width = (*edges.bottom.value()).width * scale;
+        add_band(look, Rect{box.x, box.bottom() - width, box.width, width}, (*edges.bottom.value()).color, false);
+    }
+    if (edges.right.present() && !rounded_edges) {
+        const double width = (*edges.right.value()).width * scale;
+        add_band(look, Rect{box.right() - width, box.y, width, box.height}, (*edges.right.value()).color, false);
+    }
+    if (radius <= 0.0) {
+        constexpr std::array<MaterialEdge, 4> lit_first{MaterialEdge::top, MaterialEdge::left, MaterialEdge::bottom,
+                                                        MaterialEdge::right};
+        for (const MaterialEdge edge : lit_first) {
+            for (const MaterialKeyline& keyline : material.keylines) {
+                if (keyline.edge == edge) add_keyline(look, keyline, scale, false);
+            }
+        }
     }
     if (material.colour_filter) {
         look.filtered = true;

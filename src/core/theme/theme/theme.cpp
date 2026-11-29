@@ -240,6 +240,28 @@ bool valid_material_keyline(const MaterialKeyline& keyline) noexcept {
            keyline.inset >= 0.0 && keyline.inset <= 4096.0;
 }
 
+// A keyline of a box with corners of `radius`: the rounded ring at its
+// inset, clipped to its edge's half of the box.
+void paint_rounded_keyline(Painter& painter, Rect bounds, double radius, const MaterialKeyline& keyline) {
+    const double offset = keyline.inset + keyline.width * 0.5;
+    if (offset * 2.0 > std::min(bounds.width, bounds.height)) return;
+    const double half_width = bounds.width * 0.5;
+    const double half_height = bounds.height * 0.5;
+    Rect half = bounds;
+    switch (keyline.edge) {
+    case MaterialEdge::top: half = Rect{bounds.x, bounds.y, bounds.width, half_height}; break;
+    case MaterialEdge::right: half = Rect{bounds.x + half_width, bounds.y, half_width, bounds.height}; break;
+    case MaterialEdge::bottom: half = Rect{bounds.x, bounds.y + half_height, bounds.width, half_height}; break;
+    case MaterialEdge::left: half = Rect{bounds.x, bounds.y, half_width, bounds.height}; break;
+    default: return;
+    }
+    const Rect ring{bounds.x + offset, bounds.y + offset, bounds.width - offset * 2.0, bounds.height - offset * 2.0};
+    painter.save();
+    painter.clip_rect(half);
+    painter.stroke_rounded_rect(ring, std::max(0.0, radius - offset), keyline.color, keyline.width);
+    painter.restore();
+}
+
 void paint_material_keyline(Painter& painter, Rect bounds,
                             const MaterialKeyline& keyline) {
     const double offset = keyline.inset + keyline.width * 0.5;
@@ -1579,21 +1601,11 @@ void paint_material_layers(Painter& painter, Rect bounds, const SurfaceMaterial&
             std::max(0.0, material.corner_radius - inset),
             (*material.border.value()).color, (*material.border.value()).width);
     }
+    // Lit edges first, then the shadowed bottom and right, which cover
+    // the corners they share, as a Windows bevel draws.
     if (material.border_edges.top.present()) {
         const MaterialBorder& border = (*material.border_edges.top.value());
         const double y = bounds.y + border.width * 0.5;
-        painter.draw_line({bounds.x, y}, {bounds.x + bounds.width, y},
-                          border.color, border.width);
-    }
-    if (material.border_edges.right.present()) {
-        const MaterialBorder& border = (*material.border_edges.right.value());
-        const double x = bounds.x + bounds.width - border.width * 0.5;
-        painter.draw_line({x, bounds.y}, {x, bounds.y + bounds.height},
-                          border.color, border.width);
-    }
-    if (material.border_edges.bottom.present()) {
-        const MaterialBorder& border = (*material.border_edges.bottom.value());
-        const double y = bounds.y + bounds.height - border.width * 0.5;
         painter.draw_line({bounds.x, y}, {bounds.x + bounds.width, y},
                           border.color, border.width);
     }
@@ -1603,15 +1615,33 @@ void paint_material_layers(Painter& painter, Rect bounds, const SurfaceMaterial&
         painter.draw_line({x, bounds.y}, {x, bounds.y + bounds.height},
                           border.color, border.width);
     }
-    if (!material.keylines.empty() && material.corner_radius > 0.0) {
-        painter.save();
-        painter.clip_rounded_rect(bounds, material.corner_radius);
+    if (material.border_edges.bottom.present()) {
+        const MaterialBorder& border = (*material.border_edges.bottom.value());
+        const double y = bounds.y + bounds.height - border.width * 0.5;
+        painter.draw_line({bounds.x, y}, {bounds.x + bounds.width, y},
+                          border.color, border.width);
     }
-    for (const MaterialKeyline& keyline : material.keylines) {
-        paint_material_keyline(painter, bounds, keyline);
+    if (material.border_edges.right.present()) {
+        const MaterialBorder& border = (*material.border_edges.right.value());
+        const double x = bounds.x + bounds.width - border.width * 0.5;
+        painter.draw_line({x, bounds.y}, {x, bounds.y + bounds.height},
+                          border.color, border.width);
     }
-    if (!material.keylines.empty() && material.corner_radius > 0.0) {
-        painter.restore();
+    // Keylines, lit edges first. On a rounded box each is the inset rounded
+    // ring clipped to its edge's half, so it follows the corners and meets
+    // its neighbours (as the engine's bake draws them, split at the corner);
+    // on a square box a straight line.
+    constexpr std::array<MaterialEdge, 4> lit_first{MaterialEdge::top, MaterialEdge::left, MaterialEdge::bottom,
+                                                    MaterialEdge::right};
+    for (const MaterialEdge edge : lit_first) {
+        for (const MaterialKeyline& keyline : material.keylines) {
+            if (keyline.edge != edge) continue;
+            if (material.corner_radius > 0.0) {
+                paint_rounded_keyline(painter, bounds, material.corner_radius, keyline);
+            } else {
+                paint_material_keyline(painter, bounds, keyline);
+            }
+        }
     }
     // Over glows last, clipped to the face.
     for (const MaterialGlow& glow : material.glows) {
