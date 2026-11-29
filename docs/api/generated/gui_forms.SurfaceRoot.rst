@@ -941,10 +941,6 @@ gui_forms::SurfaceRoot
 
       The window's backdrop chain (owner, 2026-11-05; gui_forms/window/backdrop/backdrop_chain.hpp): set by the theme engine from the theme's ``backdrop:`` property, or by the application; none removes it. A chain with a blur asks for the system material (implied_backdrop_request); GUI.Forms paints only the chain's tint, as the window's base. A change repaints the window. std::invalid_argument, changing nothing, for a chain backdrop_chain_valid refuses. UI thread. Until the application sets one, the window follows its theme's (Theme::window_backdrop_chain), lowered again when the theme shown, the presentation settings or the scale change; from the first call on, the application's holds.
 
-   .. cpp:function:: void set_backdrop_chain(std::optional<BackdropChain> chain)
-
-      The standard form, kept for one stage (D15 Q3).
-
    .. cpp:function:: stxlib::Optional<BackdropChainResolution> backdrop_chain_resolution() const noexcept
 
       How the chain is carried under the grant in force: what the material gives, what is dropped and how the tint is drawn; none without a chain.
@@ -1143,10 +1139,6 @@ gui_forms::SurfaceRoot
       shows. :cpp:func:`show_tool_tip <gui_forms::SurfaceRoot::show_tool_tip>` shows one regardless.
 
    .. cpp:function:: void set_tool_tips_shown(stxlib::Optional<bool> shown)
-
-      Sets :cpp:func:`tool_tips_shown <gui_forms::SurfaceRoot::tool_tips_shown>`; see the property's description above.
-
-   .. cpp:function:: void set_tool_tips_shown(std::optional<bool> shown)
 
       Sets :cpp:func:`tool_tips_shown <gui_forms::SurfaceRoot::tool_tips_shown>`; see the property's description above.
 
@@ -1728,14 +1720,6 @@ gui_forms::SurfaceRoot
       switches off. A control without tooltip text throws
       ``std::invalid_argument``.
 
-   .. cpp:function:: void show_tool_tip(const Control::Ptr& target, std::optional<std::chrono::milliseconds> duration)
-
-      ``show_tool_tip(control)`` shows the control's tooltip at once, below it,
-      for the auto-pop delay; ``show_tool_tip(control, duration)`` for
-      ``duration``, where zero means until hidden. It shows even with the
-      switches off. A control without tooltip text throws
-      ``std::invalid_argument``.
-
    .. cpp:function:: void hide_tool_tip()
 
       Closes the tooltip that shows and cancels one waiting to show.
@@ -1930,17 +1914,9 @@ gui_forms::SurfaceRoot
 
       The invalidation overlay (owner request 2026-11-09; see invalidation_overlay.hpp). The window's own setting: on, off, or none to follow the process switch (set_invalidation_overlay_default, read from GUI_FORMS_DEBUG_INVALIDATION at first). Turning it off drops the outlines; turning it on records from the next damage. Neither damages the window. UI thread.
 
-   .. cpp:function:: void set_invalidation_overlay(std::optional<bool> enabled)
-
-      The standard form, kept for one stage (D15 Q3).
-
    .. cpp:function:: void set_blend_study(stxlib::Optional<BlendStudyMode> mode)
 
       The blend and opaque study (2026-11-16; see blend_study.hpp). The window's own setting: a mode, or none to follow the process switch (set_blend_study_default, read from GUI_FORMS_DEBUG_BLEND at first). While the study is on, each paint counts how its frame's device pixels were written (BlendFrameCounters); turning it off keeps the counts and frees the planes. Neither damages the window. UI thread.
-
-   .. cpp:function:: void set_blend_study(std::optional<BlendStudyMode> mode)
-
-      The standard form, kept for one stage (D15 Q3).
 
    .. cpp:function:: void set_paint_wake_handler(std::function<void()> wake)
 

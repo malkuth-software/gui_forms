@@ -1322,10 +1322,6 @@ gui_forms::DataGridView
 
       Sets :cpp:func:`current_cell <gui_forms::DataGridView::current_cell>`; see the property's description above.
 
-   .. cpp:function:: bool set_current_cell(std::optional<DataGridViewCellAddress> cell)
-
-      Sets :cpp:func:`current_cell <gui_forms::DataGridView::current_cell>`; see the property's description above.
-
    .. cpp:function:: std::optional<DataGridViewRowId> current_row_id() const
 
       The current cell's row ID, or none.
@@ -1875,10 +1871,6 @@ gui_forms::DataGridView
       binding source refuses it.
 
    .. cpp:function:: void set_column_sort_mode(std::size_t column, stxlib::Optional<DataGridViewColumnSortMode> mode)
-
-      Sets a column's sort mode, or none for its kind's default.
-
-   .. cpp:function:: void set_column_sort_mode(std::size_t column, std::optional<DataGridViewColumnSortMode> mode)
 
       Sets a column's sort mode, or none for its kind's default.
 

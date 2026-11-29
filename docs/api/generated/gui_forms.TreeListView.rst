@@ -552,14 +552,6 @@ gui_forms::TreeListView
       :cpp:enumerator:`TreeListSortOrder::none <gui_forms::TreeListSortOrder::none>`. The tree structure is kept and the model is
       not reordered. Throws ``std::out_of_range`` for a column past the end.
 
-   .. cpp:function:: void set_sort(std::optional<std::size_t> column, TreeListSortOrder order)
-
-      Orders every node's children, and the roots, by one column's text (ASCII
-      case folded, then byte order; equal texts keep the order given), or
-      returns to the order given with no column or
-      :cpp:enumerator:`TreeListSortOrder::none <gui_forms::TreeListSortOrder::none>`. The tree structure is kept and the model is
-      not reordered. Throws ``std::out_of_range`` for a column past the end.
-
 
    .. rubric:: Extension points
 

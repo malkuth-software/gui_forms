@@ -36,29 +36,10 @@ GUI_FORMS_API void paint_connected_surface_material(
     const SurfaceMaterial& material,
     stxlib::Optional<ConnectedControlTopology> topology, Size box) noexcept;
 
-// The standard forms, kept for one stage (D15 Q3); a plain topology is
-// refused: pass stxlib::Optional<ConnectedControlTopology>::of(topology).
-[[deprecated("pass stxlib::Optional<ConnectedControlTopology>")]] inline void paint_connected_surface_material(
-    Painter& painter, Rect bounds, const SurfaceMaterial& material,
-    std::optional<ConnectedControlTopology> topology) {
-    paint_connected_surface_material(painter, bounds, material, connected_topology_from_standard(topology));
-}
+// A plain topology is refused: pass stxlib::Optional<ConnectedControlTopology>::of(topology).
 void paint_connected_surface_material(Painter& painter, Rect bounds, const SurfaceMaterial& material,
                                       ConnectedControlTopology topology) = delete;
-[[deprecated("pass stxlib::Optional<ConnectedControlTopology>")]] [[nodiscard]] inline Insets
-connected_surface_visual_outsets(const SurfaceMaterial& material,
-                                 std::optional<ConnectedControlTopology> topology) noexcept {
-    const Insets result = connected_surface_visual_outsets(material, connected_topology_from_standard(topology));
-    return result;
-}
 Insets connected_surface_visual_outsets(const SurfaceMaterial& material, ConnectedControlTopology topology) = delete;
-[[deprecated("pass stxlib::Optional<ConnectedControlTopology>")]] [[nodiscard]] inline Insets
-connected_surface_visual_outsets(const SurfaceMaterial& material, std::optional<ConnectedControlTopology> topology,
-                                 Size box) noexcept {
-    const Insets result =
-        connected_surface_visual_outsets(material, connected_topology_from_standard(topology), box);
-    return result;
-}
 Insets connected_surface_visual_outsets(const SurfaceMaterial& material, ConnectedControlTopology topology,
                                         Size box) = delete;
 

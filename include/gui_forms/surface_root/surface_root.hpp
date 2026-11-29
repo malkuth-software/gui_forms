@@ -745,15 +745,7 @@ public:
     // the outlines; turning it on records from the next damage. Neither
     // damages the window. UI thread.
     void set_invalidation_overlay(stxlib::Optional<bool> enabled);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<bool>")]]
-    void set_invalidation_overlay(std::optional<bool> enabled) {
-        stxlib::Optional<bool> owned{};
-        if (enabled.has_value()) owned.set(*enabled);
-        set_invalidation_overlay(owned);
-    }
-    // A plain bool is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<bool>::of(enabled).
+    // A plain bool is refused: pass stxlib::Optional<bool>::of(enabled).
     void set_invalidation_overlay(bool enabled) = delete;
     [[nodiscard]] stxlib::Optional<bool> invalidation_overlay_setting() const noexcept {
         return invalidation_overlay_setting_;
@@ -777,15 +769,7 @@ public:
     // pixels were written (BlendFrameCounters); turning it off keeps the
     // counts and frees the planes. Neither damages the window. UI thread.
     void set_blend_study(stxlib::Optional<BlendStudyMode> mode);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<BlendStudyMode>")]]
-    void set_blend_study(std::optional<BlendStudyMode> mode) {
-        stxlib::Optional<BlendStudyMode> owned{};
-        if (mode.has_value()) owned.set(*mode);
-        set_blend_study(owned);
-    }
-    // A plain mode is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<BlendStudyMode>::of(mode).
+    // A plain mode is refused: pass stxlib::Optional<BlendStudyMode>::of(mode).
     void set_blend_study(BlendStudyMode mode) = delete;
     [[nodiscard]] stxlib::Optional<BlendStudyMode> blend_study_setting() const noexcept { return blend_study_setting_; }
     // The mode in force: the window's setting, else the process switch.
@@ -944,15 +928,7 @@ public:
     // lowered again when the theme shown, the presentation settings or the
     // scale change; from the first call on, the application's holds.
     void set_backdrop_chain(stxlib::Optional<BackdropChain> chain);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<BackdropChain>")]]
-    void set_backdrop_chain(std::optional<BackdropChain> chain) {
-        stxlib::Optional<BackdropChain> owned{};
-        if (chain.has_value()) owned.set(*chain);
-        set_backdrop_chain(owned);
-    }
-    // A plain chain is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<BackdropChain>::of(chain).
+    // A plain chain is refused: pass stxlib::Optional<BackdropChain>::of(chain).
     void set_backdrop_chain(BackdropChain chain) = delete;
     [[nodiscard]] const stxlib::Optional<BackdropChain>& backdrop_chain() const noexcept { return backdrop_chain_; }
     // How the chain is carried under the grant in force: what the material
@@ -1440,15 +1416,7 @@ public:
         return tool_tips_shown_;
     }
     void set_tool_tips_shown(stxlib::Optional<bool> shown);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<bool>")]]
-    void set_tool_tips_shown(std::optional<bool> shown) {
-        stxlib::Optional<bool> owned{};
-        if (shown.has_value()) owned.set(*shown);
-        set_tool_tips_shown(owned);
-    }
-    // A plain bool is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<bool>::of(shown).
+    // A plain bool is refused: pass stxlib::Optional<bool>::of(shown).
     void set_tool_tips_shown(bool shown) = delete;
     // Whether this window's tooltips show now: its own switch, or the
     // program's while it has none; never while a model holds control (the
@@ -1467,15 +1435,7 @@ public:
     // control attached to this window or whose tooltip text is empty, and
     // for a negative duration.
     void show_tool_tip(const Control::Ptr& target, stxlib::Optional<std::chrono::milliseconds> duration = stxlib::Optional<std::chrono::milliseconds>::none());
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<std::chrono::milliseconds>")]]
-    void show_tool_tip(const Control::Ptr& target, std::optional<std::chrono::milliseconds> duration) {
-        stxlib::Optional<std::chrono::milliseconds> owned{};
-        if (duration.has_value()) owned.set(*duration);
-        show_tool_tip(target, owned);
-    }
-    // A plain duration is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<std::chrono::milliseconds>::of(duration).
+    // A plain duration is refused: pass stxlib::Optional<std::chrono::milliseconds>::of(duration).
     void show_tool_tip(const Control::Ptr& target, std::chrono::milliseconds duration) = delete;
     // Closes the tooltip that shows, and cancels one waiting to show.
     void hide_tool_tip();

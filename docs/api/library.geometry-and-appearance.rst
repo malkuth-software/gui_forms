@@ -7325,10 +7325,6 @@ Types
 
       Redefines a colour role: ``foreground`` alone for a single role, ``foreground`` on ``background`` for a paired one (colour_role_paired). Setting a role again replaces its colours in place.
 
-   .. cpp:function:: ThemeOverrideCheck set_role_colour(ColourRole role, Color foreground, std::optional<Color> background)
-
-      The standard form, kept for one stage (D15 Q3).
-
    .. cpp:function:: ThemeOverrideCheck set_colour(const ThemeOverrideTarget& target, ThemeOverrideProperty property, Color colour)
 
       Sets a colour property (background_colour, border_colour or text_colour) for ``target``. Setting the same target and property again replaces the value in place.
@@ -9960,12 +9956,6 @@ Functions, constants and aliases
 
    The standard topology, as the forms above take it: the deprecated std::optional overloads below convert through it.
 
-.. cpp:function:: inline ConnectedControlSegment connected_control_segment(std::optional<ConnectedControlTopology> topology) noexcept
-
-   The standard forms, kept for one stage (D15 Q3). A plain topology is refused rather than routed to them: pass stxlib::Optional<ConnectedControlTopology>::of(topology).
-
-.. cpp:function:: inline ConnectedControlVisualGeometry resolve_connected_control_visual_geometry(Rect bounds, const SurfaceMaterial& material, std::optional<ConnectedControlTopology> topology) noexcept
-
 .. cpp:namespace:: gui_forms
 
 ``#include <gui_forms/connected_controls.hpp>`` (:src:`source <include/gui_forms/connected_controls.hpp>`)
@@ -9985,14 +9975,6 @@ Functions, constants and aliases
 .. cpp:function:: Insets connected_surface_visual_outsets(const SurfaceMaterial& material, stxlib::Optional<ConnectedControlTopology> topology, Size box) noexcept
 
    As above for a material drawn over a box of ``box``: its reach includes the material's own transform (surface_material_visual_outsets with a size).
-
-.. cpp:function:: inline void paint_connected_surface_material(Painter& painter, Rect bounds, const SurfaceMaterial& material, std::optional<ConnectedControlTopology> topology)
-
-   The standard forms, kept for one stage (D15 Q3); a plain topology is refused: pass stxlib::Optional<ConnectedControlTopology>::of(topology).
-
-.. cpp:function:: inline Insets connected_surface_visual_outsets(const SurfaceMaterial& material, std::optional<ConnectedControlTopology> topology) noexcept
-
-.. cpp:function:: inline Insets connected_surface_visual_outsets(const SurfaceMaterial& material, std::optional<ConnectedControlTopology> topology, Size box) noexcept
 
 .. cpp:namespace:: gui_forms
 

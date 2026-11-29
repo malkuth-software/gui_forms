@@ -3961,10 +3961,6 @@ Functions, constants and aliases
 
    The line box every line of a paragraph in ``font`` shares, as TextBlock's: the provider's resolution of a space in the effective font, then line_box_metrics with ``line_height`` (a used line height in logical pixels, already scaled; none for ``line-height: normal``). A null provider uses estimate_text_layout_utf8. Resolving may allocate in the provider; call it once per font and keep the answer in ParagraphStyle.
 
-.. cpp:function:: inline LineBoxMetrics paragraph_line_box(TextMetricsProvider* provider, FontSpec font, const std::optional<double> line_height)
-
-   Deprecated for one stage (D15 V1, Q3): the std::optional form, for GUI.Forms' own tests, examples and tools while they move; V2 removes it.
-
 .. cpp:function:: ParagraphStorageRequirement paragraph_storage_bound(std::string_view text, ParagraphWhiteSpace white_space, ParagraphGlyphOutput glyph_output = ParagraphGlyphOutput::none) noexcept
 
    The storage lay_out_paragraph needs for ``text`` before the line count is known: per_byte and collapsed_bytes exact, lines the bound per_byte, and under ``glyph_output`` runs glyph_runs and glyphs per_byte (see ParagraphStorageRequirement). It reads the text only (counting the collapsed size under collapse) and allocates nothing.

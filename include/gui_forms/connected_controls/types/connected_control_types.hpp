@@ -79,22 +79,8 @@ resolve_connected_control_visual_geometry(
     return result;
 }
 
-// The standard forms, kept for one stage (D15 Q3). A plain topology is
-// refused rather than routed to them: pass
-// stxlib::Optional<ConnectedControlTopology>::of(topology).
-[[deprecated("pass stxlib::Optional<ConnectedControlTopology>")]] [[nodiscard]] inline ConnectedControlSegment
-connected_control_segment(std::optional<ConnectedControlTopology> topology) noexcept {
-    const ConnectedControlSegment result = connected_control_segment(connected_topology_from_standard(topology));
-    return result;
-}
+// A plain topology is refused: pass stxlib::Optional<ConnectedControlTopology>::of(topology).
 ConnectedControlSegment connected_control_segment(ConnectedControlTopology topology) = delete;
-[[deprecated("pass stxlib::Optional<ConnectedControlTopology>")]] [[nodiscard]] inline ConnectedControlVisualGeometry
-resolve_connected_control_visual_geometry(Rect bounds, const SurfaceMaterial& material,
-                                          std::optional<ConnectedControlTopology> topology) noexcept {
-    const ConnectedControlVisualGeometry result =
-        resolve_connected_control_visual_geometry(bounds, material, connected_topology_from_standard(topology));
-    return result;
-}
 ConnectedControlVisualGeometry resolve_connected_control_visual_geometry(Rect bounds, const SurfaceMaterial& material,
                                                                          ConnectedControlTopology topology) = delete;
 

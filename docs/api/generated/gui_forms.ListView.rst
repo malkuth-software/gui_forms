@@ -561,10 +561,6 @@ gui_forms::ListView
 
       Sets :cpp:func:`focused_index <gui_forms::ListView::focused_index>`; see the property's description above.
 
-   .. cpp:function:: void set_focused_index(std::optional<std::size_t> index)
-
-      Sets :cpp:func:`focused_index <gui_forms::ListView::focused_index>`; see the property's description above.
-
    .. cpp:function:: std::size_t top_index() const
 
       The first item laid out in the visible area.
@@ -786,10 +782,6 @@ gui_forms::ListView
       Selects or deselects one item, keeping the others (in single-selection mode selecting an item deselects the rest). Throws std::out_of_range.
 
    .. cpp:function:: void set_sort_indicator(stxlib::Optional<std::size_t> column, ListViewSortOrder order)
-
-      Shows the sort glyph on one column, or on none. It never reorders items.
-
-   .. cpp:function:: void set_sort_indicator(std::optional<std::size_t> column, ListViewSortOrder order)
 
       Shows the sort glyph on one column, or on none. It never reorders items.
 

@@ -246,15 +246,7 @@ public:
     // The colour the sites paint their document area with in place of the
     // theme's well (DockPanel Suite's DockBackColor); none: the theme's.
     void set_area_background(stxlib::Optional<Color> colour);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<Color>")]]
-    void set_area_background(std::optional<Color> colour) {
-        stxlib::Optional<Color> owned{};
-        if (colour.has_value()) owned.set(*colour);
-        set_area_background(owned);
-    }
-    // A plain colour is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<Color>::of(colour).
+    // A plain colour is refused: pass stxlib::Optional<Color>::of(colour).
     void set_area_background(Color colour) = delete;
     [[nodiscard]] stxlib::Optional<Color> area_background() const noexcept { return area_background_; }
     // The registered title, or the identity for a panel without one.

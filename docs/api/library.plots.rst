@@ -1112,10 +1112,6 @@ Types
 
       Multiplies the zoom by ``factor``, keeping the point under ``about`` (logical, from the picture's top left) in place when given.
 
-   .. cpp:function:: bool zoom_by(double factor, std::optional<Point> about)
-
-      The standard form, kept for one stage (D15 Q3).
-
    .. cpp:function:: static DeviceExtent device_extent(const Plot3DFrame& frame) noexcept
 
       -- picture --------------------------------------------------------------- The device size of a frame's picture (its logical size times its scale, rounded); zero for an unusable frame.

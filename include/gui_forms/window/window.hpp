@@ -288,11 +288,6 @@ public:
     // Popup has the keyboard sets it (PopupLift does) and clears it when the
     // Popup hides. std::out_of_range for a slot out of range. UI thread.
     void forward_input_to_popup_window(stxlib::Optional<std::size_t> slot);
-    [[deprecated("pass stxlib::Optional<std::size_t>")]] void forward_input_to_popup_window(std::optional<std::size_t> slot) {
-        stxlib::Optional<std::size_t> owned{};
-        if (slot.has_value()) owned.set(*slot);
-        forward_input_to_popup_window(owned);
-    }
     void forward_input_to_popup_window(std::size_t slot) = delete;
     // The work area of the monitor under `client_point` (this window's
     // client coordinates), in client coordinates: the region a Popup window

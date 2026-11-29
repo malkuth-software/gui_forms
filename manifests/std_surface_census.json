@@ -42,8 +42,8 @@
       "headers": 1
     },
     "optional": {
-      "occurrences": 194,
-      "headers": 60
+      "occurrences": 168,
+      "headers": 53
     },
     "nullopt": {
       "occurrences": 1,

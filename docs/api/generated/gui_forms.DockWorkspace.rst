@@ -433,10 +433,6 @@ gui_forms::DockWorkspace
 
       The colour the sites paint their document area with in place of the theme's well (DockPanel Suite's DockBackColor); none: the theme's.
 
-   .. cpp:function:: void set_area_background(std::optional<Color> colour)
-
-      The standard form, kept for one stage (D15 Q3).
-
    .. cpp:function:: std::vector<DockPanelId> closable_documents() const
 
       The placed documents that may close, the main site's in tree and tab

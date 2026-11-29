@@ -657,15 +657,7 @@ public:
     // Throws std::out_of_range for an unknown column.
     [[nodiscard]] DataGridViewColumnSortMode column_sort_mode(std::size_t column) const;
     void set_column_sort_mode(std::size_t column, stxlib::Optional<DataGridViewColumnSortMode> mode);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<DataGridViewColumnSortMode>")]]
-    void set_column_sort_mode(std::size_t column, std::optional<DataGridViewColumnSortMode> mode) {
-        stxlib::Optional<DataGridViewColumnSortMode> owned{};
-        if (mode.has_value()) owned.set(*mode);
-        set_column_sort_mode(column, owned);
-    }
-    // A plain mode is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<DataGridViewColumnSortMode>::of(mode).
+    // A plain mode is refused: pass stxlib::Optional<DataGridViewColumnSortMode>::of(mode).
     void set_column_sort_mode(std::size_t column, DataGridViewColumnSortMode mode) = delete;
 
     // The selection as text (Windows Forms' GetClipboardContent, its text
@@ -929,16 +921,7 @@ public:
     // std::out_of_range for a cell past the rows or columns and
     // std::logic_error for a cell in a hidden column.
     bool set_current_cell(stxlib::Optional<DataGridViewCellAddress> cell);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<DataGridViewCellAddress>")]]
-    bool set_current_cell(std::optional<DataGridViewCellAddress> cell) {
-        stxlib::Optional<DataGridViewCellAddress> owned{};
-        if (cell.has_value()) owned.set(*cell);
-        const bool moved = set_current_cell(owned);
-        return moved;
-    }
-    // A plain address is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<DataGridViewCellAddress>::of(cell).
+    // A plain address is refused: pass stxlib::Optional<DataGridViewCellAddress>::of(cell).
     bool set_current_cell(DataGridViewCellAddress cell) = delete;
     [[nodiscard]] bool is_cell_selected(DataGridViewRowPosition row, std::size_t column) const;
     [[nodiscard]] bool is_row_selected(DataGridViewRowPosition row) const;

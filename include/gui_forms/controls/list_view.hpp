@@ -295,15 +295,7 @@ public:
     [[nodiscard]] stxlib::Optional<std::size_t> focused_index() const noexcept { return focused_index_; }
     // Throws std::out_of_range for an index past the end.
     void set_focused_index(stxlib::Optional<std::size_t> index);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<std::size_t>")]]
-    void set_focused_index(std::optional<std::size_t> index) {
-        stxlib::Optional<std::size_t> owned{};
-        if (index.has_value()) owned.set(*index);
-        set_focused_index(owned);
-    }
-    // A plain value is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<std::size_t>::of(value).
+    // A plain value is refused: pass stxlib::Optional<std::size_t>::of(value).
     void set_focused_index(std::size_t index) = delete;
 
     // The first item laid out in the visible area.
@@ -319,15 +311,7 @@ public:
     [[nodiscard]] stxlib::Optional<std::size_t> sort_column() const noexcept { return sort_column_; }
     [[nodiscard]] ListViewSortOrder sort_order() const noexcept { return sort_order_; }
     void set_sort_indicator(stxlib::Optional<std::size_t> column, ListViewSortOrder order);
-    // The standard form, kept for one stage (D15 Q3).
-    [[deprecated("pass stxlib::Optional<std::size_t>")]]
-    void set_sort_indicator(std::optional<std::size_t> column, ListViewSortOrder order) {
-        stxlib::Optional<std::size_t> owned{};
-        if (column.has_value()) owned.set(*column);
-        set_sort_indicator(owned, order);
-    }
-    // A plain value is refused rather than routed to the deprecated form:
-    // pass stxlib::Optional<std::size_t>::of(value).
+    // A plain value is refused: pass stxlib::Optional<std::size_t>::of(value).
     void set_sort_indicator(std::size_t column, ListViewSortOrder order) = delete;
     // A helper the application may call from column_click: stable-sorts an
     // ordinary view's items by one column's text (ASCII case folded, then
