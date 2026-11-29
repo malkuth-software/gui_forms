@@ -140,6 +140,8 @@ struct GUI_FORMS_API PerceptualThemeBuild final {
 struct GUI_FORMS_API CandySeed final {
     Color accent{Color::rgba(0x77, 0x75, 0xc2)};
     double tint_strength{0.0};
+    // As PerceptualSeed::follows_host.
+    bool follows_host{true};
 };
 
 // The `candy` theme of `seed` (light only): derived, written as sheets,

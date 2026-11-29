@@ -1036,6 +1036,7 @@ __ZGVZN9gui_forms18SplashscreenResult*
 __ZGVZN9gui_forms18TabSelectionChange*
 __ZGVZN9gui_forms18TaskDialogExpander*
 __ZGVZN9gui_forms18TextMaskCountUsage*
+__ZGVZN9gui_forms18ThemeAccentSeeding*
 __ZGVZN9gui_forms18ThemeCompileResult*
 __ZGVZN9gui_forms18ThemePackageExport*
 __ZGVZN9gui_forms18ThemeRequestReport*
@@ -2792,6 +2793,7 @@ __ZGVZNK9gui_forms18SplashscreenResult*
 __ZGVZNK9gui_forms18TabSelectionChange*
 __ZGVZNK9gui_forms18TaskDialogExpander*
 __ZGVZNK9gui_forms18TextMaskCountUsage*
+__ZGVZNK9gui_forms18ThemeAccentSeeding*
 __ZGVZNK9gui_forms18ThemeCompileResult*
 __ZGVZNK9gui_forms18ThemePackageExport*
 __ZGVZNK9gui_forms18ThemeRequestReport*
@@ -5064,6 +5066,7 @@ __ZN9gui_forms18SplashscreenResult*
 __ZN9gui_forms18TabSelectionChange*
 __ZN9gui_forms18TaskDialogExpander*
 __ZN9gui_forms18TextMaskCountUsage*
+__ZN9gui_forms18ThemeAccentSeeding*
 __ZN9gui_forms18ThemeCompileResult*
 __ZN9gui_forms18ThemePackageExport*
 __ZN9gui_forms18ThemeRequestReport*
@@ -8176,6 +8179,7 @@ __ZNK[RO]9gui_forms18SplashscreenResult*
 __ZNK[RO]9gui_forms18TabSelectionChange*
 __ZNK[RO]9gui_forms18TaskDialogExpander*
 __ZNK[RO]9gui_forms18TextMaskCountUsage*
+__ZNK[RO]9gui_forms18ThemeAccentSeeding*
 __ZNK[RO]9gui_forms18ThemeCompileResult*
 __ZNK[RO]9gui_forms18ThemePackageExport*
 __ZNK[RO]9gui_forms18ThemeRequestReport*
@@ -9932,6 +9936,7 @@ __ZN[KRO]9gui_forms18SplashscreenResult*
 __ZN[KRO]9gui_forms18TabSelectionChange*
 __ZN[KRO]9gui_forms18TaskDialogExpander*
 __ZN[KRO]9gui_forms18TextMaskCountUsage*
+__ZN[KRO]9gui_forms18ThemeAccentSeeding*
 __ZN[KRO]9gui_forms18ThemeCompileResult*
 __ZN[KRO]9gui_forms18ThemePackageExport*
 __ZN[KRO]9gui_forms18ThemeRequestReport*
@@ -11688,6 +11693,7 @@ __ZT[VIST]N9gui_forms18SplashscreenResult*E
 __ZT[VIST]N9gui_forms18TabSelectionChange*E
 __ZT[VIST]N9gui_forms18TaskDialogExpander*E
 __ZT[VIST]N9gui_forms18TextMaskCountUsage*E
+__ZT[VIST]N9gui_forms18ThemeAccentSeeding*E
 __ZT[VIST]N9gui_forms18ThemeCompileResult*E
 __ZT[VIST]N9gui_forms18ThemePackageExport*E
 __ZT[VIST]N9gui_forms18ThemeRequestReport*E
@@ -13444,6 +13450,7 @@ __ZT[hvc]*9gui_forms18SplashscreenResult*
 __ZT[hvc]*9gui_forms18TabSelectionChange*
 __ZT[hvc]*9gui_forms18TaskDialogExpander*
 __ZT[hvc]*9gui_forms18TextMaskCountUsage*
+__ZT[hvc]*9gui_forms18ThemeAccentSeeding*
 __ZT[hvc]*9gui_forms18ThemeCompileResult*
 __ZT[hvc]*9gui_forms18ThemePackageExport*
 __ZT[hvc]*9gui_forms18ThemeRequestReport*
@@ -15200,6 +15207,7 @@ __ZZN9gui_forms18SplashscreenResult*
 __ZZN9gui_forms18TabSelectionChange*
 __ZZN9gui_forms18TaskDialogExpander*
 __ZZN9gui_forms18TextMaskCountUsage*
+__ZZN9gui_forms18ThemeAccentSeeding*
 __ZZN9gui_forms18ThemeCompileResult*
 __ZZN9gui_forms18ThemePackageExport*
 __ZZN9gui_forms18ThemeRequestReport*
@@ -16956,6 +16964,7 @@ __ZZNK9gui_forms18SplashscreenResult*
 __ZZNK9gui_forms18TabSelectionChange*
 __ZZNK9gui_forms18TaskDialogExpander*
 __ZZNK9gui_forms18TextMaskCountUsage*
+__ZZNK9gui_forms18ThemeAccentSeeding*
 __ZZNK9gui_forms18ThemeCompileResult*
 __ZZNK9gui_forms18ThemePackageExport*
 __ZZNK9gui_forms18ThemeRequestReport*

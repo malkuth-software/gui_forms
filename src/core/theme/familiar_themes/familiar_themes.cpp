@@ -2226,7 +2226,11 @@ PerceptualThemeBuild build_candy_theme(const CandySeed& seed) {
     description.parts_sheet = result.parts_sheet;
     description.parts_file = "candy/parts.css";
     description.structure = candy_structure(palette);
-    const FamiliarFloor floor = evaluate_familiar_floor(description);
+    FamiliarFloor floor = evaluate_familiar_floor(description);
+    ThemeAccentSeeding& seeding = (*floor.definition).accent_seeding;
+    seeding.derivation = ThemeAccentDerivation::candy;
+    seeding.tint_strength = seed.tint_strength;
+    seeding.follows_host = seed.follows_host;
     result.build = build_from_floor(description, floor, start);
     return result;
 }
@@ -2251,7 +2255,10 @@ PerceptualThemeBuild build_perceptual_theme(const PerceptualSeed& seed) {
     description.parts_sheet = result.parts_sheet;
     description.parts_file = "lodestone/parts.css";
     description.structure = perceptual_structure(result.light);
-    const FamiliarFloor floor = evaluate_familiar_floor(description);
+    FamiliarFloor floor = evaluate_familiar_floor(description);
+    ThemeAccentSeeding& seeding = (*floor.definition).accent_seeding;
+    seeding.derivation = ThemeAccentDerivation::lodestone;
+    seeding.follows_host = seed.follows_host;
     result.build = build_from_floor(description, floor, start);
     return result;
 }

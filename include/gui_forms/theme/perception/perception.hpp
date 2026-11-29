@@ -68,6 +68,10 @@ struct GUI_FORMS_API PerceptualSeed final {
     // The least hue distance, in OKLab degrees, between the accent and the
     // resolved gold when their lightness is close.
     double reserved_hue_margin_degrees{30.0};
+    // Whether the theme built from this seed follows the host's accent
+    // (ThemeAccentSeeding::follows_host): true for the default seed and the
+    // host's own, false for a colour a program or its user chose.
+    bool follows_host{true};
 };
 
 // One plate: its ground and the text drawn on it.

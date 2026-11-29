@@ -139,6 +139,7 @@
     <check-box id="gallery.theme-settings.preview.host-accent"
         text="Use the system accent"
         indicator-style="toggle"
+        checked="true"
         bounds="16 126 260 26">
       <bind property="checked" to="host_accent_"/>
     </check-box>

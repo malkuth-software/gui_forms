@@ -1,6 +1,7 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/application/user_themes/user_themes.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
+#include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 #include "gui_forms/window.hpp"
@@ -116,6 +117,10 @@ void ApplicationResources::set_theme(std::shared_ptr<const Theme> theme) {
     for (std::size_t index = 0U; index < windows.size(); ++index) {
         if (listed(windows_, windows[index])) detail::SurfaceResourceAccess::apply_theme(*windows[index], theme_);
     }
+    // A theme that follows the host's accent takes it at once when the host
+    // has already reported one (the rebuilt theme's own set_theme does not
+    // follow again).
+    if (!following_host_accent_) follow_host_accent();
 }
 
 void ApplicationResources::set_automatic_colour_scheme(bool automatic) {
@@ -134,8 +139,36 @@ void ApplicationResources::set_automatic_colour_scheme(bool automatic) {
 void ApplicationResources::note_system_colour_hints(const SystemColourHints& hints) {
     if (system_colour_hints_ == hints) return;
     system_colour_hints_ = hints;
+    follow_host_accent();
     const SystemColourHints current = system_colour_hints_;
     system_colour_hints_changed_.emit(current);
+}
+
+// A program theme derived from an accent that follows the host (lodestone,
+// candy; ThemeDefinition::accent_seeding) is rebuilt from the host's accent:
+// the shade of its derivation nearest the system accent, candy keeping its
+// tint. Nothing happens while the host reports no accent.
+void ApplicationResources::follow_host_accent() {
+    if (!program_theme_ || system_colour_hints_.accent.absent()) return;
+    const ThemeAccentSeeding seeding = (*program_theme_).definition().accent_seeding;
+    if (!seeding.follows_host || seeding.derivation == ThemeAccentDerivation::none) return;
+    std::shared_ptr<const Theme> rebuilt{};
+    if (seeding.derivation == ThemeAccentDerivation::candy) {
+        rebuilt = build_candy_theme(host_accent_candy(system_colour_hints_, seeding.tint_strength)).build.theme;
+    } else {
+        rebuilt = build_perceptual_theme(host_accent_seed(system_colour_hints_)).build.theme;
+    }
+    if (!rebuilt) return;
+    // A rebuilt theme the windows refuse (an inline style that does not
+    // compile against it) leaves the theme in force.
+    following_host_accent_ = true;
+    try {
+        set_theme(std::move(rebuilt));
+    } catch (const std::invalid_argument&) {
+        following_host_accent_ = false;
+        return;
+    }
+    following_host_accent_ = false;
 }
 
 bool ApplicationResources::theme_variant_missing_reported(std::string_view theme_id,

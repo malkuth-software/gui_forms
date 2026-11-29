@@ -303,6 +303,7 @@ private:
     void adopt_locale(HostLocale locale);
     // A window's host reported `hints` (Window::set_compositor_state).
     void note_system_colour_hints(const SystemColourHints& hints);
+    void follow_host_accent();
     // Window's consumer-scoped operations reach the registry directly.
     [[nodiscard]] ImageRegistry& registry() noexcept { return images_; }
 
@@ -321,6 +322,8 @@ private:
     bool automatic_colour_scheme_{};
     SystemColourHints system_colour_hints_{};
     Event<const SystemColourHints&> system_colour_hints_changed_{};
+    // Set while follow_host_accent installs its rebuilt theme.
+    bool following_host_accent_{};
     // The (theme, scheme) pairs W403 was written for. Bounded by the themes
     // the program makes, two schemes each.
     struct VariantReport final {

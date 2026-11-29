@@ -147,7 +147,7 @@ private:
     // candy's tint strength, 0 to 100 (the tint track bar binds it).
     Value<double> tint_{50.0};
     // Whether the seed is the host's accent (the check box binds it).
-    Value<bool> host_accent_{false};
+    Value<bool> host_accent_{true};
     // Declared after the Command and the Value its controls bind, so it is
     // released first.
     ThemeSettingsDocument<ThemeSettingsPage> document_{};
@@ -193,6 +193,9 @@ ThemeSettingsPage::ThemeSettingsPage(const std::shared_ptr<Surface>& body,
     on(restore_.invoked(), *this, &ThemeSettingsPage::on_restore);
     ColorValueEditor& seed = *document_.gallery_theme_settings_preview_seed;
     seed.value = PerceptualSeed{}.accent;
+    // Following the host's accent by default: the program theme follows it
+    // (ApplicationResources::follow_host_accent), and the editor waits.
+    seed.enabled = !host_accent_.get();
     on(seed.value_changed(), *this, &ThemeSettingsPage::on_seed_changed);
     on(tint_.changed(), *this, &ThemeSettingsPage::on_tint_changed);
     on(host_accent_.changed(), *this, &ThemeSettingsPage::on_host_accent);
@@ -492,10 +495,12 @@ void ThemeSettingsPage::rebuild_seeded() {
     const Color seed = (*document_.gallery_theme_settings_preview_seed).value.read();
     PerceptualSeed request{};
     request.accent = seed;
+    request.follows_host = host_accent_.get();
     seeded_ = std::make_unique<PerceptualThemeBuild>(build_perceptual_theme(request));
     CandySeed flavour{};
     flavour.accent = seed;
     flavour.tint_strength = tint_.get() / 100.0;
+    flavour.follows_host = host_accent_.get();
     candied_ = std::make_unique<PerceptualThemeBuild>(build_candy_theme(flavour));
     std::size_t broken = 0U;
     for (const RelationRow& row : (*seeded_).relations) {

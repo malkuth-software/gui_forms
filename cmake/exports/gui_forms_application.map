@@ -1038,6 +1038,7 @@
     _ZGVZN9gui_forms18TabSelectionChange*;
     _ZGVZN9gui_forms18TaskDialogExpander*;
     _ZGVZN9gui_forms18TextMaskCountUsage*;
+    _ZGVZN9gui_forms18ThemeAccentSeeding*;
     _ZGVZN9gui_forms18ThemeCompileResult*;
     _ZGVZN9gui_forms18ThemePackageExport*;
     _ZGVZN9gui_forms18ThemeRequestReport*;
@@ -2794,6 +2795,7 @@
     _ZGVZNK9gui_forms18TabSelectionChange*;
     _ZGVZNK9gui_forms18TaskDialogExpander*;
     _ZGVZNK9gui_forms18TextMaskCountUsage*;
+    _ZGVZNK9gui_forms18ThemeAccentSeeding*;
     _ZGVZNK9gui_forms18ThemeCompileResult*;
     _ZGVZNK9gui_forms18ThemePackageExport*;
     _ZGVZNK9gui_forms18ThemeRequestReport*;
@@ -5066,6 +5068,7 @@
     _ZN9gui_forms18TabSelectionChange*;
     _ZN9gui_forms18TaskDialogExpander*;
     _ZN9gui_forms18TextMaskCountUsage*;
+    _ZN9gui_forms18ThemeAccentSeeding*;
     _ZN9gui_forms18ThemeCompileResult*;
     _ZN9gui_forms18ThemePackageExport*;
     _ZN9gui_forms18ThemeRequestReport*;
@@ -8178,6 +8181,7 @@
     _ZNK[RO]9gui_forms18TabSelectionChange*;
     _ZNK[RO]9gui_forms18TaskDialogExpander*;
     _ZNK[RO]9gui_forms18TextMaskCountUsage*;
+    _ZNK[RO]9gui_forms18ThemeAccentSeeding*;
     _ZNK[RO]9gui_forms18ThemeCompileResult*;
     _ZNK[RO]9gui_forms18ThemePackageExport*;
     _ZNK[RO]9gui_forms18ThemeRequestReport*;
@@ -9934,6 +9938,7 @@
     _ZN[KRO]9gui_forms18TabSelectionChange*;
     _ZN[KRO]9gui_forms18TaskDialogExpander*;
     _ZN[KRO]9gui_forms18TextMaskCountUsage*;
+    _ZN[KRO]9gui_forms18ThemeAccentSeeding*;
     _ZN[KRO]9gui_forms18ThemeCompileResult*;
     _ZN[KRO]9gui_forms18ThemePackageExport*;
     _ZN[KRO]9gui_forms18ThemeRequestReport*;
@@ -11690,6 +11695,7 @@
     _ZT[VIST]N9gui_forms18TabSelectionChange*E;
     _ZT[VIST]N9gui_forms18TaskDialogExpander*E;
     _ZT[VIST]N9gui_forms18TextMaskCountUsage*E;
+    _ZT[VIST]N9gui_forms18ThemeAccentSeeding*E;
     _ZT[VIST]N9gui_forms18ThemeCompileResult*E;
     _ZT[VIST]N9gui_forms18ThemePackageExport*E;
     _ZT[VIST]N9gui_forms18ThemeRequestReport*E;
@@ -13446,6 +13452,7 @@
     _ZT[hvc]*9gui_forms18TabSelectionChange*;
     _ZT[hvc]*9gui_forms18TaskDialogExpander*;
     _ZT[hvc]*9gui_forms18TextMaskCountUsage*;
+    _ZT[hvc]*9gui_forms18ThemeAccentSeeding*;
     _ZT[hvc]*9gui_forms18ThemeCompileResult*;
     _ZT[hvc]*9gui_forms18ThemePackageExport*;
     _ZT[hvc]*9gui_forms18ThemeRequestReport*;
@@ -15202,6 +15209,7 @@
     _ZZN9gui_forms18TabSelectionChange*;
     _ZZN9gui_forms18TaskDialogExpander*;
     _ZZN9gui_forms18TextMaskCountUsage*;
+    _ZZN9gui_forms18ThemeAccentSeeding*;
     _ZZN9gui_forms18ThemeCompileResult*;
     _ZZN9gui_forms18ThemePackageExport*;
     _ZZN9gui_forms18ThemeRequestReport*;
@@ -16958,6 +16966,7 @@
     _ZZNK9gui_forms18TabSelectionChange*;
     _ZZNK9gui_forms18TaskDialogExpander*;
     _ZZNK9gui_forms18TextMaskCountUsage*;
+    _ZZNK9gui_forms18ThemeAccentSeeding*;
     _ZZNK9gui_forms18ThemeCompileResult*;
     _ZZNK9gui_forms18ThemePackageExport*;
     _ZZNK9gui_forms18ThemeRequestReport*;
