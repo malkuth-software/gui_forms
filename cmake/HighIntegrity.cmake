@@ -90,6 +90,7 @@ set(_gf_high_integrity_settings
     "GUI_FORMS_BUILD_GALLERY_MODEL|OFF|BOOL|the Gallery model calls entries this configuration removes"
     "GUI_FORMS_INSTALL_GALLERY_MODEL|OFF|BOOL|the Gallery model calls entries this configuration removes"
     "STXLIB_MATH_DISPATCH|OFF|BOOL|STXlib's math takes one code path, chosen at build time"
+    "STXLIB_CRC32C_DISPATCH|OFF|BOOL|STXlib's CRC-32C takes one code path, chosen at build time"
     "GUI_FORMS_LTO|ON|BOOL|link-time optimisation prunes across modules where the toolchain allows")
 if(NOT _gf_high_integrity_sanitized)
     list(APPEND _gf_high_integrity_settings
@@ -144,7 +145,7 @@ endif()
 
 # What cmake/Stx.cmake passes to the stx package build, and records in its
 # stamp.
-set(GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS -DSTXLIB_MATH_DISPATCH=OFF)
+set(GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS -DSTXLIB_MATH_DISPATCH=OFF -DSTXLIB_CRC32C_DISPATCH=OFF)
 if(NOT _gf_high_integrity_sanitized)
     list(APPEND GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS -DSTXLIB_ALLOCATOR=stx_minmallocpp)
 else()
