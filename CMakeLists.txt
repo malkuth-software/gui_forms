@@ -48,7 +48,9 @@ if(EMSCRIPTEN)
     set(GUI_FORMS_EFFECT_VERIFY OFF CACHE BOOL "Verify effect programs with the Clang plugin's effect pass")
 endif()
 if(APPLE)
-    add_compile_options(-Werror=unguarded-availability -Werror=unguarded-availability-new)
+    # This build's only, like every warning option (cmake/Module.cmake).
+    add_compile_options($<BUILD_INTERFACE:-Werror=unguarded-availability>
+                        $<BUILD_INTERFACE:-Werror=unguarded-availability-new>)
 endif()
 if(WIN32)
     # NOMINMAX: the Windows SDK's minwindef.h defines min and max as macros
@@ -3033,8 +3035,10 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
         get_target_property(gui_forms_target_type ${gui_forms_first_party_target} TYPE)
         if(gui_forms_target_type MATCHES "^(STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY|EXECUTABLE)$")
             if(GUI_FORMS_REFERENCE_ARITHMETIC)
+                # The library's own arithmetic: kept out of the module's
+                # export (cmake/Module.cmake), as the hardening is.
                 target_compile_options(${gui_forms_first_party_target} PRIVATE
-                    $<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-ffp-contract=off>)
+                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-ffp-contract=off>>)
                 target_compile_definitions(${gui_forms_first_party_target} PRIVATE
                     GUI_FORMS_REFERENCE_ARITHMETIC=1)
             endif()
