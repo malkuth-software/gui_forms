@@ -969,7 +969,7 @@ using gui_forms::host::macos::MacPresentedFrame;
     std::snprintf(name, sizeof name, "/frame_%04zu.png", trace.captured);
     const std::string path = trace.capture_directory + name;
     const std::vector<std::byte> encoded = _raster.encode_png();
-    if (gui_forms::host::detail::complete_frame_capture(path, encoded, _raster.prepared_front_scale())) ++trace.captured;
+    if (gui_forms::host::detail::complete_frame_capture(path, encoded, self.window == nil ? 1.0 : self.window.backingScaleFactor)) ++trace.captured;
 #endif
 }
 
@@ -997,7 +997,7 @@ using gui_forms::host::macos::MacPresentedFrame;
     // adapter seam and report through the shared portable contract.
     const std::vector<std::byte> encoded = _raster.encode_png();
     _frameCaptureSaved = gui_forms::host::detail::complete_frame_capture(
-        _frameCapturePath, encoded, _raster.prepared_front_scale()) ? YES : NO;
+        _frameCapturePath, encoded, self.window == nil ? 1.0 : self.window.backingScaleFactor) ? YES : NO;
     post_perform_close(self.window);
 #endif
 }
