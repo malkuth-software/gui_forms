@@ -102,16 +102,50 @@ the expression that indexes it: you cannot keep the indexed result. A grid's
 `area` and `cell` are two views of one placement
 ([Layout](layout.md#grid-spans-and-placement)).
 
-## Types and conversions
+## Types and conversions: as_type
 
-`.read()` gives the property's declared type exactly. Two conversions sit
-beside it, for code that needs another type:
+`type()` and `as_type` are the one way to convert a property value. Every
+conversion in the library goes through them, and so should yours: do not
+switch on a value's kind, parse its text or call the kind-level helpers
+(`convert_binding_value`, `binding_value_to_bool` and the like) yourself.
+`.read()` gives the property's declared type exactly; `as_type` gives any
+other.
+
+A property converts to its own runtime type, and the result says whether it
+could:
+
+```cpp
+const std::optional<gf::BindingValue> same = (*clear).visible.as_type((*clear).visible.type());
+```
+
+A tag conversion names its target at compile time and cannot fail, so it
+returns the value itself:
 
 ```cpp
 const std::string shown = (*clear).visible.as_type(gf::types::string);    // the value as text
 const std::uint64_t order = (*clear).tab_index.as_type(gf::types::uint64); // a widening, never a narrowing
-const gf::PropertyType described = (*clear).visible.type();              // the runtime description
-const std::optional<gf::BindingValue> converted = (*clear).visible.as_type(described);
+```
+
+A runtime conversion names its target with a `PropertyType` and returns an
+optional result, empty when the value has no form of that type:
+
+```cpp
+const gf::PropertyType text_type = (*caption).text.type();
+const std::optional<gf::BindingValue> as_text = (*clear).tab_index.as_type(text_type);
+if (as_text) {
+    (*caption).text = std::get<std::string>(*as_text);
+}
+```
+
+A value that is not in a property (one read by name, from a form document, a
+data source or the C ABI) converts with the free form of the same two calls.
+A binding value can hold anything, so both return an optional:
+
+```cpp
+const std::optional<gf::BindingValue> index = (*list).property_value("selected_index");
+const std::optional<std::int64_t> selected = index ? gf::as_type(*index, gf::types::int64) : std::nullopt;
+const std::optional<std::int32_t> count = gf::as_type(gf::BindingValue{std::string("12")}, gf::types::int32);
+const std::optional<gf::BindingValue> visible = gf::as_type(gf::BindingValue{std::string("true")}, (*clear).visible.type());
 ```
 
 - `as_type(gf::types::<tag>)` converts at compile time, through a tag from
@@ -119,17 +153,25 @@ const std::optional<gf::BindingValue> converted = (*clear).visible.as_type(descr
   `float32`, `float64`, `string`, `point`, `size`, `rect`, `insets`,
   `color`, `optional_color`, `font_spec`, `image_id`, `milliseconds`,
   `binding_value`, and
-  enumeration tags beside their enumerations). Only total conversions are
-  offered: the identity, widening integers, integers to `float64`, anything
-  to `string` and to `binding_value`, an enumeration to `int64` (its value)
-  and to `string` (its name). A pair where the conversion could fail does not
-  compile.
+  enumeration tags beside their enumerations). On a property, only total
+  conversions are offered: the identity, widening integers, integers to
+  `float64`, anything to `string` and to `binding_value`, an enumeration to
+  `int64` (its value) and to `string` (its name). A pair where the
+  conversion could fail does not compile. The free form
+  `gf::as_type(value, gf::types::<tag>)` takes any tag and returns
+  `std::optional`, empty when the value has no form of that type or lies
+  outside a narrower one (`300` as a `uint8_t` channel).
 - `type()` returns the property's runtime description, a `PropertyType`
   (its kind, whether it is nullable, and its enumeration). It describes the
   property; it is not a read.
 - `as_type(property_type)` converts to a type known only at run time. It
   returns `std::optional<BindingValue>`, empty when the value has no form of
-  that type. Both forms use one conversion table, so they agree.
+  that type. A write by name converts the same way, so the property, the
+  free form and the write always agree.
+
+The repository's check `tools/check_value_conversions.py` flags a new
+hand-written conversion; a site that must stay at the kind level carries a
+reviewed verdict in `tools/value_conversion_verdicts.txt`.
 
 ## Properties by name
 

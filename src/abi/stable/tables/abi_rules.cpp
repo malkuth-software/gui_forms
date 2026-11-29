@@ -17,6 +17,7 @@
 #include "../registry/abi_registry.hpp"
 #include "../values/abi_values.hpp"
 
+#include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
@@ -226,11 +227,11 @@ void run_property(PropertyAction& property_action, const RuleFiring&) {
         if (!current) {
             return;
         }
-        const stxlib::Optional<bool> held = binding_value_to_bool(*current);
-        if (held.absent()) {
+        const std::optional<bool> held = as_type(*current, types::boolean);
+        if (!held) {
             return;
         }
-        const bool toggled = !(*held.value());
+        const bool toggled = !*held;
         (*control).set_property_value(property_action.property, BindingValue{toggled});
     } catch (...) {
         // A property the target refuses ends this action only. It is not

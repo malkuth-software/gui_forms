@@ -2474,6 +2474,14 @@ Functions, constants and aliases
 
    Converts ``value`` to ``target`` with the property conversion rules (convert_property_value: the one conversion table). Nullopt when the value has no form of that type.
 
+.. cpp:function:: inline std::optional<BindingValue> as_type(const BindingValue& value, const PropertyType& target)
+
+   The one property-value conversion path (STXC H1), for a value that is not in a cell: a binding value read from a table, a form document, a data source or the C ABI. A cell's own as_type is the same conversion. To a runtime type: ``as_type(value, (*c).visible.type())``. Nullopt when the value has no form of that type (convert_to_property_type).
+
+.. cpp:function:: template <typename Target> std::optional<Target> as_type(const BindingValue& value, TypeTag<Target>)
+
+   To a value type named by its tag: ``as_type(value, types::int32)``. A binding value can hold anything, so every conversion can fail: nullopt when the value has no form of Target's type or lies outside a narrower Target. Needs a PropertyValueTraits entry for Target.
+
 .. cpp:namespace:: gui_forms::types
 
 ``#include <gui_forms/binding/property_type/property_type.hpp>`` (:src:`source <include/gui_forms/binding/property_type/property_type.hpp>`)

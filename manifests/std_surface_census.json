@@ -42,11 +42,11 @@
       "headers": 1
     },
     "optional": {
-      "occurrences": 86,
+      "occurrences": 92,
       "headers": 35
     },
     "nullopt": {
-      "occurrences": 1,
+      "occurrences": 2,
       "headers": 1
     },
     "string_view": {

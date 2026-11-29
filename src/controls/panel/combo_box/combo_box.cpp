@@ -10,6 +10,7 @@
 #include "gui_forms/text.hpp"
 #include "../panel_anatomy.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <stxlib/optional.hpp>
@@ -86,13 +87,12 @@ BindingValue ComboBox::selected_index_property_value() const {
 }
 
 void ComboBox::set_selected_index_property(const BindingValue& value) {
-    const std::optional<BindingValue> converted = convert_binding_value(
-        value, BindingValueKind::signed_integer);
-    if (!converted) {
+    const std::optional<std::int64_t> read = as_type(value, types::int64);
+    if (!read) {
         throw std::invalid_argument(
             "ComboBox.SelectedIndex binding requires an integer");
     }
-    const std::int64_t index = std::get<std::int64_t>(*converted);
+    const std::int64_t index = *read;
     if (index == -1) {
         selected_index = stxlib::Optional<std::size_t>::none();
         return;

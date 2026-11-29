@@ -11,6 +11,7 @@
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/binding_types.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
+#include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/control/control_capabilities/control_capabilities.hpp"
 #include "gui_forms/control/control_layout_styles/control_layout_styles.hpp"
 #include "gui_forms/display.hpp"
@@ -2661,28 +2662,28 @@ private:
 
         void operator()(const BindingValue& value) const {
             if constexpr (Property == RegisteredProperty::name) {
-                const std::optional<BindingValue> converted =
-                    convert_binding_value(value, BindingValueKind::text);
+                const std::optional<std::string> converted =
+                    as_type(value, types::string);
                 if (!converted) {
                     throw std::invalid_argument("Name binding requires text");
                 }
-                (*control).name = std::get<std::string>(*converted);
+                (*control).name = *converted;
             } else if constexpr (Property == RegisteredProperty::visible) {
-                const std::optional<BindingValue> converted =
-                    convert_binding_value(value, BindingValueKind::boolean);
+                const std::optional<bool> converted =
+                    as_type(value, types::boolean);
                 if (!converted) {
                     throw std::invalid_argument(
                         "Visible binding requires Boolean");
                 }
-                (*control).visible = std::get<bool>(*converted);
+                (*control).visible = *converted;
             } else if constexpr (Property == RegisteredProperty::enabled) {
-                const std::optional<BindingValue> converted =
-                    convert_binding_value(value, BindingValueKind::boolean);
+                const std::optional<bool> converted =
+                    as_type(value, types::boolean);
                 if (!converted) {
                     throw std::invalid_argument(
                         "Enabled binding requires Boolean");
                 }
-                (*control).enabled = std::get<bool>(*converted);
+                (*control).enabled = *converted;
             } else if constexpr (Property == RegisteredProperty::auto_size) {
                 (*control).auto_size = std::get<bool>(value);
             } else if constexpr (
@@ -2747,13 +2748,13 @@ private:
                 (*control).accessible_name = std::get<std::string>(value);
             } else if constexpr (
                 Property == RegisteredProperty::tool_tip_text) {
-                const std::optional<BindingValue> converted =
-                    convert_binding_value(value, BindingValueKind::text);
+                const std::optional<std::string> converted =
+                    as_type(value, types::string);
                 if (!converted) {
                     throw std::invalid_argument(
                         "ToolTipText binding requires text");
                 }
-                (*control).tool_tip_text = std::get<std::string>(*converted);
+                (*control).tool_tip_text = *converted;
             } else if constexpr (Property == RegisteredProperty::help_line) {
                 (*control).help_line = std::get<std::string>(value);
             } else if constexpr (Property == RegisteredProperty::help) {

@@ -9,6 +9,7 @@
 #include "gui_forms/binding/binding_schema/binding_schema.hpp"
 #include "gui_forms/binding/binding_source/binding_source.hpp"
 #include "gui_forms/binding/number_format/number_format.hpp"
+#include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/host/services/host_services.hpp"
@@ -81,8 +82,8 @@ bool value_less(const BindingValue& left, const BindingValue& right) {
         return !left_value && right_value;
     }
     if (left_rank == 2) {
-        const double left_value = binding_value_to_number(left).value_or(0.0);
-        const double right_value = binding_value_to_number(right).value_or(0.0);
+        const double left_value = as_type(left, types::float64).value_or(0.0);
+        const double right_value = as_type(right, types::float64).value_or(0.0);
         const bool left_nan = std::isnan(left_value);
         const bool right_nan = std::isnan(right_value);
         if (left_nan || right_nan) return left_nan && !right_nan;
@@ -3496,7 +3497,7 @@ void DataGridView::close_drop_down() noexcept {
 stxlib::Optional<bool> DataGridView::check_state(DataGridViewRowPosition row, std::size_t column) const {
     const BindingValue value = stored_value(row, column);
     if (columns_[column].three_state && std::holds_alternative<std::monostate>(value)) return stxlib::Optional<bool>::none();
-    const bool checked = binding_value_to_bool(value).value_or(false);
+    const bool checked = as_type(value, types::boolean).value_or(false);
     return stxlib::Optional<bool>::of(checked);
 }
 

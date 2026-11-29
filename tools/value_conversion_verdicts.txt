@@ -1,0 +1,9 @@
+# Reviewed kind-level value conversions (tools/check_value_conversions.py,
+# STXC H1). One line per file and function: `<path> <function> <count>  # <verdict>`.
+# Each converts to a BindingValueKind named at run time that need not have a
+# property type (an enumeration without its choice set, an object, a
+# collection), so the kind-level table is the conversion; as_type covers
+# every property value.
+src/abi/stable/tables/abi_data_grid.cpp convert_binding_value 1  # gf_data_grid cell read: the C ABI caller names any gf_value_kind
+src/controls/data_grid_view/data_grid_view.cpp convert_binding_value 1  # an edited cell's text to the column's data-source kind
+src/core/binding/binding/binding.cpp convert_binding_value 1  # the binding engine writes a data source field of the field's kind
