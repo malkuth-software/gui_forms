@@ -3994,10 +3994,10 @@ bool Control::tab_order_less(const Ptr& left, const Ptr& right) noexcept {
     if (!right) return true;
     return (*left).tab_index.read() < (*right).tab_index.read();
 }
-// recursion-bound: maximum_control_tree_depth; stack 160 bytes per level
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 160 bytes per level
 void Control::collect_tab_order_controls(const Control& owner,
                                          std::vector<Ptr>& ordered) {
     std::vector<Ptr> children(owner.children_.begin(), owner.children_.end());
@@ -4242,10 +4242,10 @@ std::string Control::field_hint_text() const {
 
 CursorKind Control::effective_cursor() const noexcept {
     const CursorKind kind = inherited_values().cursor;
-    // recursion-bound: maximum_control_tree_depth; stack 112 bytes per level
     return kind;
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 112 bytes per level
 const Control::InheritedValues& Control::inherited_values() const noexcept {
     const std::uint64_t now = current_inherited_generation();
     // The kept values are a copy, so they are used only while current and
@@ -4527,10 +4527,10 @@ void Control::invalidate_subtree(Dirty requested_dirty) {
         }
     }
 }
-// recursion-bound: maximum_control_tree_depth; stack 48 bytes per level
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 48 bytes per level
 void Control::apply_subtree_dirty(Control& control, Dirty requested_dirty) {
     control.add_dirty(requested_dirty);
     control.subtree_dirty_ |= requested_dirty;
@@ -4625,10 +4625,10 @@ void Control::end_init() {
         }
     }
     if (!is_alive()) return;
-    // recursion-bound: maximum_control_tree_depth; stack 256 bytes per level
     initialization_completed_.emit(pending, subtree);
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 256 bytes per level
 Size Control::measure(Size available) {
     available = {std::max(0.0, available.width),
                  std::max(0.0, available.height)};
@@ -4665,10 +4665,10 @@ Size Control::measure(Size available) {
     result.height = std::max(result.height, minimum_size.read().height);
     if (maximum_size.read().width > 0.0) result.width = std::min(result.width, maximum_size.read().width);
     if (maximum_size.read().height > 0.0) result.height = std::min(result.height, maximum_size.read().height);
-    // recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
     return result;
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
 Size Control::measure_for_layout(const LayoutConstraint& constraint) {
     // The cache is UI-thread state, like the tree the answer reads.
     if (surface_root_ != nullptr) detail::SurfaceTreeAccess::require_root_thread(*surface_root_, "layout measurement");
@@ -4729,10 +4729,10 @@ stxlib::Optional<double> Control::first_baseline(double width) {
 
 stxlib::Optional<double> Control::last_baseline(double width) {
     static_cast<void>(width);
-    // recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
     return stxlib::Optional<double>::none();
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
 Size Control::measure_intrinsic(const LayoutConstraint& constraint) {
     const Size available = measure_available_size(constraint);
     Size measured = measure(available);
@@ -5137,10 +5137,10 @@ bool Control::process_mnemonic(char32_t character) {
     }
     return false;
 }
-// recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
 void Control::collect_mnemonic_candidates(const Ptr& control,
                                           char32_t character,
                                           std::vector<Ptr>& candidates) {

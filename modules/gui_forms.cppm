@@ -2737,6 +2737,7 @@ using gui_forms::locale_field_count;
 using gui_forms::locale_field_name;
 using gui_forms::locale_file_error_name;
 using gui_forms::locale_maximum_ignored_diagnostics;
+using gui_forms::locale_maximum_xml_depth;
 using gui_forms::locale_record_empty;
 using gui_forms::locale_record_field;
 using gui_forms::locale_refusal_name;

@@ -195,11 +195,11 @@ void accept_field(LocaleWalk& walk, LocaleRecord& record, LocaleField field, std
 // Child elements of `<control>` the reader leaves for later stages.
 [[nodiscard]] bool reserved_control_child(std::string_view name) noexcept {
     return name == "variant" || name == "item" || name == "unaddressable" || name == "unplaced";
-// recursion-bound: xml_depth_ceiling; stack 784 bytes per level
 }
 
 void read_control(LocaleWalk& walk, const XmlElement& element, std::uint32_t depth);
 
+// recursion-bound: locale_maximum_xml_depth; stack 784 bytes per level
 void read_controls(LocaleWalk& walk, const XmlElement& element, std::uint32_t depth) {
     for (const XmlElement& child : element.children) {
         if (walk.too_many) return;
@@ -207,11 +207,11 @@ void read_controls(LocaleWalk& walk, const XmlElement& element, std::uint32_t de
             read_control(walk, child, depth + 1U);
         } else if (child.name != "help" && !reserved_control_child(child.name)) {
             note_ignored(walk, child.name);
-        // recursion-bound: xml_depth_ceiling; stack 0 bytes per level (inlined into its caller at -O3)
         }
     }
 }
 
+// recursion-bound: locale_maximum_xml_depth; stack 0 bytes per level (inlined into its caller at -O3)
 void read_control(LocaleWalk& walk, const XmlElement& element, std::uint32_t depth) {
     // The XML reader refused anything deeper before this walk began; the
     // check keeps the bound explicit here too.
@@ -386,7 +386,7 @@ stxlib::Optional<LocaleField> find_locale_field(std::string_view name) noexcept 
 XmlLimits locale_xml_limits() noexcept {
     XmlLimits limits{};
     limits.maximum_input_bytes = 1024U * 1024U;
-    limits.maximum_depth = 256U;
+    limits.maximum_depth = locale_maximum_xml_depth;
     limits.maximum_elements = 65536U;
     limits.maximum_attributes_per_element = 64U;
     limits.maximum_name_bytes = 256U;
@@ -607,7 +607,11 @@ std::string_view locale_file_error_name(LocaleFileError error) noexcept {
 
 LocaleReadResult read_locale(std::string_view utf8, const LocaleLimits& limits, const XmlLimits& xml_limits) {
     LocaleReadResult result{};
-    const XmlReadResult document = read_xml(utf8, xml_limits);
+    // The walk below recurses once per element level, so the caller's depth
+    // is capped before the read, as restore_xml caps the dock's.
+    XmlLimits bounded_limits = xml_limits;
+    bounded_limits.maximum_depth = std::min(xml_limits.maximum_depth, locale_maximum_xml_depth);
+    const XmlReadResult document = read_xml(utf8, bounded_limits);
     if (!document) {
         result.error = LocaleFileError::xml;
         result.xml_error = document.error;
@@ -644,7 +648,7 @@ LocaleReadResult read_locale(std::string_view utf8, const LocaleLimits& limits, 
     std::vector<std::string> ignored;
     LocaleWalk walk{};
     walk.limits = &limits;
-    walk.maximum_depth = xml_limits.maximum_depth;
+    walk.maximum_depth = bounded_limits.maximum_depth;
     walk.rejections = &rejections;
     walk.ignored = &ignored;
     for (const XmlAttribute& attribute : root.attributes) {

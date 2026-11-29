@@ -483,7 +483,7 @@ void ModelBuilder::check_form_root(const FormModel& scratch) {
     }
 }
 
-// recursion-bound: xml_depth_ceiling; stack 1072 bytes per level
+// recursion-bound: form_xml_maximum_depth; stack 1072 bytes per level
 void ModelBuilder::read_object(const XmlElement& element, std::uint32_t& next_element,
                                std::optional<ObjectIndex> parent, FormModel& scratch) {
     const std::uint32_t index = next_element;

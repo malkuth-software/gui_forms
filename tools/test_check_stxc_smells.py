@@ -22,6 +22,15 @@ def lines(findings: list[smells.Finding]) -> list[int]:
     return [finding.line for finding in findings]
 
 
+class StripTests(unittest.TestCase):
+    def test_lines_survive_prefixed_and_unterminated_literals(self) -> None:
+        text = "char32_t c = U'x';\nint n = 1'000;\nauto s = \"open\nint m;\n"
+        shown = smells.strip(text)
+        self.assertEqual(shown.count('\n'), text.count('\n'))
+        self.assertIn("1 000", shown)
+        self.assertNotIn('x', shown.split('\n')[0].split('=')[1])
+
+
 class DynamicCastTests(unittest.TestCase):
     def test_finds_casts_outside_the_catalogue(self) -> None:
         text = 'void f(Control& c) {\n    auto* b = dynamic_cast<Button*>(&c);\n}\n'

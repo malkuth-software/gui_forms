@@ -33,6 +33,7 @@ src/surface/linux/application/linux_host.cpp session_end_signalled
 src/surface/linux/application/linux_host.cpp session_end_wake
 src/surface/macos/services/appkit_desktop_notifications.mm authorization_block
 src/surface/web/application/web_host.cpp present_record
+src/surface/windows/application/windows_host.cpp scale
 src/surface/windows/drawing/drawing_platform_windows.cpp api
 src/surface/windows/drawing/drawing_platform_windows.cpp next_lease
 src/surface/windows/drawing/drawing_platform_windows.cpp remembered
