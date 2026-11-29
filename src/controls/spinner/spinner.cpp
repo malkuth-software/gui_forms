@@ -191,29 +191,21 @@ Spinner::Parts Spinner::parts() const {
 
 namespace {
 
-PropertyDescriptor spinner_active_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "active";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the spinner shows and turns.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_spinner_active() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        spinner_active_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec spinner_active_spec{
+    .name = "active",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the spinner shows and turns.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::paint | Dirty::semantics,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, Spinner::spinner_property_count>& Spinner::spinner_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"active", &describe_spinner_active,
+        {"active", &describe_property<spinner_active_spec>,
          &read_cell_entry<Spinner, decltype(&Spinner::active), &Spinner::active>,
          &write_cell_entry<Spinner, decltype(&Spinner::active), &Spinner::active>,
          nullptr, nullptr, nullptr,

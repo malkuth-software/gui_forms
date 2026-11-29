@@ -20,12 +20,9 @@ namespace gui_forms {
 namespace {
 // The ChoiceGroupPresentation enumeration, numbered as declared. Static
 // storage; any thread may read it.
-std::shared_ptr<const PropertyEnumDescriptor> choice_group_presentation_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "choice_group_presentation", {{"buttons", 0}, {"segmented", 1}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 2U> choice_group_presentation_enum_choices{{{"buttons", 0}, {"segmented", 1}}};
+constexpr PropertyEnumerationSpec choice_group_presentation_enum_spec{"choice_group_presentation", choice_group_presentation_enum_choices, false};
+constexpr PropertyEnumerationSource choice_group_presentation_enum = &property_enumeration<choice_group_presentation_enum_spec>;
 
 // The space between a segmented group's track and its segments, in logical
 // units.
@@ -522,25 +519,17 @@ void ChoiceGroup::append_interactions(std::vector<InteractionDeclaration>& inter
 
 namespace {
 
-PropertyDescriptor choice_group_presentation_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "presentation";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "How the choices are drawn: buttons or a segmented control.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"choice_group_presentation", "buttons", 0}};
-    descriptor.invalidation_effects = Dirty::layout | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = choice_group_presentation_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_choice_group_presentation() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        choice_group_presentation_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec choice_group_presentation_spec{
+    .name = "presentation",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "How the choices are drawn: buttons or a segmented control.",
+    .default_value = PropertyDefault::enumerator("choice_group_presentation", "buttons", 0),
+    .effects = Dirty::layout | Dirty::paint | Dirty::semantics,
+    .enumeration = choice_group_presentation_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -549,23 +538,18 @@ PropertyType PropertyValueTraits<ChoiceGroupPresentation>::type() {
 }
 
 BindingValue PropertyValueTraits<ChoiceGroupPresentation>::to_binding(ChoiceGroupPresentation value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = choice_group_presentation_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, choice_group_presentation_enum());
+    return general;
 }
 
 ChoiceGroupPresentation PropertyValueTraits<ChoiceGroupPresentation>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<ChoiceGroupPresentation>(choice.value);
+    const ChoiceGroupPresentation typed = enumeration_value_from_binding<ChoiceGroupPresentation>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, ChoiceGroup::choice_group_property_count>& ChoiceGroup::choice_group_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"presentation", &describe_choice_group_presentation,
+        {"presentation", &describe_property<choice_group_presentation_spec>,
          &read_cell_entry<ChoiceGroup, decltype(&ChoiceGroup::presentation), &ChoiceGroup::presentation>,
          &write_cell_entry<ChoiceGroup, decltype(&ChoiceGroup::presentation), &ChoiceGroup::presentation>,
          nullptr, nullptr, nullptr,

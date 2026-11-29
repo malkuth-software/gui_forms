@@ -101,6 +101,6 @@
     "include": "gui_forms/controls/scroll_bar.hpp"
   },
   "extra_entries": [
-    "{\"large_change\", &describe_scroll_bar_large_change,\n         &read_cell_entry<ScrollBar, decltype(&ScrollBar::large_change), &ScrollBar::large_change>,\n         &write_cell_entry<ScrollBar, decltype(&ScrollBar::large_change), &ScrollBar::large_change>,\n         nullptr, nullptr, nullptr,\n         nullptr}"
+    "{\"large_change\", &describe_property<scroll_bar_large_change_spec>,\n         &read_cell_entry<ScrollBar, decltype(&ScrollBar::large_change), &ScrollBar::large_change>,\n         &write_cell_entry<ScrollBar, decltype(&ScrollBar::large_change), &ScrollBar::large_change>,\n         nullptr, nullptr, nullptr,\n         nullptr}"
   ]
 }

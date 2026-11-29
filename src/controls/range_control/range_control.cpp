@@ -271,78 +271,60 @@ void RangeControl::append_interactions(std::vector<InteractionDeclaration>& inte
 
 namespace {
 
-PropertyDescriptor range_control_value_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "value";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "Current value within the retained range.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.binding_direction = PropertyBindingDirection::two_way;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec range_control_value_spec{
+    .name = "value",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "Current value within the retained range.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::within("minimum", "maximum"),
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+    .binding_direction = PropertyBindingDirection::two_way,
+};
 
-const PropertyDescriptor& describe_range_control_value() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        range_control_value_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec range_control_minimum_spec{
+    .name = "minimum",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "Lower bound of the range; below the maximum.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::finite(),
+    .operations = {true, true, false, true},
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor range_control_minimum_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "minimum";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "Lower bound of the range; below the maximum.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_range_control_minimum() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        range_control_minimum_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
-
-PropertyDescriptor range_control_maximum_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "maximum";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "Upper bound of the range; above the minimum.";
-    descriptor.default_value = BindingValue{100.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_range_control_maximum() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        range_control_maximum_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec range_control_maximum_spec{
+    .name = "maximum",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "Upper bound of the range; above the minimum.",
+    .default_value = PropertyDefault::number(100.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::finite(),
+    .operations = {true, true, false, true},
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, RangeControl::range_control_property_count>& RangeControl::range_control_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 3U> own{{
-        {"value", &describe_range_control_value,
+        {"value", &describe_property<range_control_value_spec>,
          &read_cell_entry<RangeControl, decltype(&RangeControl::value), &RangeControl::value>,
          &write_cell_entry<RangeControl, decltype(&RangeControl::value), &RangeControl::value>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<RangeControl, decltype(&RangeControl::value_changed_), &RangeControl::value_changed_>},
-        {"minimum", &describe_range_control_minimum,
+        {"minimum", &describe_property<range_control_minimum_spec>,
          &read_cell_entry<RangeControl, decltype(&RangeControl::minimum), &RangeControl::minimum>,
          &write_cell_entry<RangeControl, decltype(&RangeControl::minimum), &RangeControl::minimum>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<RangeControl, decltype(&RangeControl::range_changed_), &RangeControl::range_changed_>},
-        {"maximum", &describe_range_control_maximum,
+        {"maximum", &describe_property<range_control_maximum_spec>,
          &read_cell_entry<RangeControl, decltype(&RangeControl::maximum), &RangeControl::maximum>,
          &write_cell_entry<RangeControl, decltype(&RangeControl::maximum), &RangeControl::maximum>,
          nullptr, nullptr, nullptr,

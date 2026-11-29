@@ -627,30 +627,22 @@ VisualInspectorOverlay::States VisualInspectorOverlay::states() const {
 
 namespace {
 
-PropertyDescriptor visual_inspector_view_target_stable_id_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "target_stable_id";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Behavior";
-    descriptor.description = "Stable ID of the control the view inspects; empty for none.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_visual_inspector_view_target_stable_id() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        visual_inspector_view_target_stable_id_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec visual_inspector_view_target_stable_id_spec{
+    .name = "target_stable_id",
+    .kind = BindingValueKind::text,
+    .category = "Behavior",
+    .description = "Stable ID of the control the view inspects; empty for none.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, VisualInspectorView::visual_inspector_view_property_count>& VisualInspectorView::visual_inspector_view_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"target_stable_id", &describe_visual_inspector_view_target_stable_id,
+        {"target_stable_id", &describe_property<visual_inspector_view_target_stable_id_spec>,
          &read_cell_entry<VisualInspectorView, decltype(&VisualInspectorView::target_stable_id), &VisualInspectorView::target_stable_id>,
          &write_cell_entry<VisualInspectorView, decltype(&VisualInspectorView::target_stable_id), &VisualInspectorView::target_stable_id>,
          nullptr, nullptr, nullptr,
@@ -673,30 +665,22 @@ std::span<const PropertyEntry> VisualInspectorView::property_table() const noexc
 
 namespace {
 
-PropertyDescriptor visual_inspector_overlay_target_stable_id_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "target_stable_id";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Behavior";
-    descriptor.description = "Stable ID of the control the overlay outlines; empty for none.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_visual_inspector_overlay_target_stable_id() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        visual_inspector_overlay_target_stable_id_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec visual_inspector_overlay_target_stable_id_spec{
+    .name = "target_stable_id",
+    .kind = BindingValueKind::text,
+    .category = "Behavior",
+    .description = "Stable ID of the control the overlay outlines; empty for none.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, VisualInspectorOverlay::visual_inspector_overlay_property_count>& VisualInspectorOverlay::visual_inspector_overlay_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"target_stable_id", &describe_visual_inspector_overlay_target_stable_id,
+        {"target_stable_id", &describe_property<visual_inspector_overlay_target_stable_id_spec>,
          &read_cell_entry<VisualInspectorOverlay, decltype(&VisualInspectorOverlay::target_stable_id), &VisualInspectorOverlay::target_stable_id>,
          &write_cell_entry<VisualInspectorOverlay, decltype(&VisualInspectorOverlay::target_stable_id), &VisualInspectorOverlay::target_stable_id>,
          nullptr, nullptr, nullptr,

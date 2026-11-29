@@ -226,62 +226,40 @@ void PictureBox::append_interactions(std::vector<InteractionDeclaration>& intera
 
 namespace {
 
-PropertyDescriptor picture_box_image_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "image";
-    descriptor.kind = BindingValueKind::image;
-    descriptor.category = "Appearance";
-    descriptor.description = "Generational image resource displayed by this control.";
-    descriptor.default_value = BindingValue{ImageId{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec picture_box_image_spec{
+    .name = "image",
+    .kind = BindingValueKind::image,
+    .category = "Appearance",
+    .description = "Generational image resource displayed by this control.",
+    .default_value = PropertyDefault::image(ImageId{}),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .operations = {true, true, true, true},
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_picture_box_image() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        picture_box_image_descriptor(), PropertyOperations{true, true, true, true});
-    return descriptor;
-}
+constexpr PropertySpec picture_box_size_mode_spec{
+    .name = "size_mode",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "Image placement and scaling policy.",
+    .default_value = PropertyDefault::enumerator("picture_box_size_mode", "normal", 0),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .enumeration = picture_box_size_mode_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor picture_box_size_mode_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "size_mode";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "Image placement and scaling policy.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"picture_box_size_mode", "normal", 0}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = picture_box_size_mode_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_picture_box_size_mode() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        picture_box_size_mode_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor picture_box_image_opacity_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "image_opacity";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Appearance";
-    descriptor.description = "Image opacity from zero through one.";
-    descriptor.default_value = BindingValue{1.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_picture_box_image_opacity() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        picture_box_image_opacity_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec picture_box_image_opacity_spec{
+    .name = "image_opacity",
+    .kind = BindingValueKind::number,
+    .category = "Appearance",
+    .description = "Image opacity from zero through one.",
+    .default_value = PropertyDefault::number(1.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::between(0.0, 1.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -290,33 +268,28 @@ PropertyType PropertyValueTraits<PictureBoxSizeMode>::type() {
 }
 
 BindingValue PropertyValueTraits<PictureBoxSizeMode>::to_binding(PictureBoxSizeMode value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = picture_box_size_mode_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, picture_box_size_mode_enum());
+    return general;
 }
 
 PictureBoxSizeMode PropertyValueTraits<PictureBoxSizeMode>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<PictureBoxSizeMode>(choice.value);
+    const PictureBoxSizeMode typed = enumeration_value_from_binding<PictureBoxSizeMode>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, PictureBox::picture_box_property_count>& PictureBox::picture_box_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 3U> own{{
-        {"image", &describe_picture_box_image,
+        {"image", &describe_property<picture_box_image_spec>,
          &read_cell_entry<PictureBox, decltype(&PictureBox::image), &PictureBox::image>,
          &write_cell_entry<PictureBox, decltype(&PictureBox::image), &PictureBox::image>,
          &reset_member_entry<PictureBox, decltype(&PictureBox::clear_image), &PictureBox::clear_image>, &should_serialize_member_entry<PictureBox, decltype(&PictureBox::should_serialize_image), &PictureBox::should_serialize_image>, nullptr,
          &connect_event_entry<PictureBox, decltype(&PictureBox::image_changed_), &PictureBox::image_changed_>},
-        {"size_mode", &describe_picture_box_size_mode,
+        {"size_mode", &describe_property<picture_box_size_mode_spec>,
          &read_cell_entry<PictureBox, decltype(&PictureBox::size_mode), &PictureBox::size_mode>,
          &write_cell_entry<PictureBox, decltype(&PictureBox::size_mode), &PictureBox::size_mode>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"image_opacity", &describe_picture_box_image_opacity,
+        {"image_opacity", &describe_property<picture_box_image_opacity_spec>,
          &read_cell_entry<PictureBox, decltype(&PictureBox::image_opacity), &PictureBox::image_opacity>,
          &write_cell_entry<PictureBox, decltype(&PictureBox::image_opacity), &PictureBox::image_opacity>,
          nullptr, nullptr, nullptr,

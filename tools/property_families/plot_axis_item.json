@@ -92,6 +92,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::finite()",
         "category": "Behavior",
         "description": "The smallest value shown.",
         "default": "BindingValue{0.0}",
@@ -125,6 +126,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::finite()",
         "category": "Behavior",
         "description": "The largest value shown.",
         "default": "BindingValue{1.0}",
@@ -224,6 +226,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::at_least(0.0)",
         "category": "Behavior",
         "description": "The span a following axis shows before the newest x; 0 for none.",
         "default": "BindingValue{0.0}",

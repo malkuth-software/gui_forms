@@ -50,38 +50,25 @@ struct PainterLabelWidth final {
         return extent.logical_size.width;
     }
 };
-std::shared_ptr<const PropertyEnumDescriptor> vertical_alignment_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "vertical_alignment", {{"start", 0}, {"center", 1}, {"end", 2}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 3U> vertical_alignment_enum_choices{{{"start", 0}, {"center", 1}, {"end", 2}}};
+constexpr PropertyEnumerationSpec vertical_alignment_enum_spec{"vertical_alignment", vertical_alignment_enum_choices, false};
+constexpr PropertyEnumerationSource vertical_alignment_enum = &property_enumeration<vertical_alignment_enum_spec>;
 
-std::shared_ptr<const PropertyEnumDescriptor> text_wrapping_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "text_wrapping", {{"no_wrap", 0}, {"word", 1}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 2U> text_wrapping_enum_choices{{{"no_wrap", 0}, {"word", 1}}};
+constexpr PropertyEnumerationSpec text_wrapping_enum_spec{"text_wrapping", text_wrapping_enum_choices, false};
+constexpr PropertyEnumerationSource text_wrapping_enum = &property_enumeration<text_wrapping_enum_spec>;
 
 // Label's fore_color entry (it replaces Control's in Label's table): the
 // resolved text colour, as Label's registration described it before M-S.
-PropertyDescriptor label_fore_color_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "fore_color";
-    descriptor.kind = BindingValueKind::color;
-    descriptor.category = "Appearance";
-    descriptor.description = "Effective text color; reset resumes inherited theme color.";
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_label_fore_color() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        label_fore_color_descriptor(), PropertyOperations{true, true, true, false});
-    return descriptor;
-}
+constexpr PropertySpec label_fore_color_spec{
+    .name = "fore_color",
+    .kind = BindingValueKind::color,
+    .category = "Appearance",
+    .description = "Effective text color; reset resumes inherited theme color.",
+    .effects = Dirty::paint | Dirty::semantics,
+    .operations = {true, true, true, false},
+    .bindable = false,
+};
 
 } // namespace
 
@@ -517,120 +504,75 @@ void Label::append_interactions(std::vector<InteractionDeclaration>& interaction
 
 namespace {
 
-PropertyDescriptor label_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "Text displayed by the label.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = invalidation::text_content;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec label_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "Text displayed by the label.",
+    .default_value = PropertyDefault::text(""),
+    .effects = invalidation::text_content,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_label_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        label_text_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec label_font_spec{
+    .name = "font",
+    .kind = BindingValueKind::font,
+    .category = "Appearance",
+    .description = "Effective font; reset resumes inherited theme typography.",
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .operations = {true, true, true, false},
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor label_font_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "font";
-    descriptor.kind = BindingValueKind::font;
-    descriptor.category = "Appearance";
-    descriptor.description = "Effective font; reset resumes inherited theme typography.";
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec label_alignment_spec{
+    .name = "alignment",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "Horizontal placement of the text: start, center or end.",
+    .default_value = PropertyDefault::enumerator("horizontal_alignment", "start", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = label_detail::horizontal_alignment_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_label_font() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        label_font_descriptor(), PropertyOperations{true, true, true, false});
-    return descriptor;
-}
+constexpr PropertySpec label_vertical_alignment_spec{
+    .name = "vertical_alignment",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "Vertical placement of the text: start, center or end.",
+    .default_value = PropertyDefault::enumerator("vertical_alignment", "center", 1),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = vertical_alignment_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor label_alignment_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "alignment";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "Horizontal placement of the text: start, center or end.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"horizontal_alignment", "start", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = label_detail::horizontal_alignment_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec label_text_wrapping_spec{
+    .name = "text_wrapping",
+    .kind = BindingValueKind::enumeration,
+    .category = "Layout",
+    .description = "Whether the text wraps at word boundaries: no_wrap or word.",
+    .default_value = PropertyDefault::enumerator("text_wrapping", "no_wrap", 0),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .enumeration = text_wrapping_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_label_alignment() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        label_alignment_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor label_vertical_alignment_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "vertical_alignment";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "Vertical placement of the text: start, center or end.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"vertical_alignment", "center", 1}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = vertical_alignment_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_label_vertical_alignment() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        label_vertical_alignment_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor label_text_wrapping_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text_wrapping";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Layout";
-    descriptor.description = "Whether the text wraps at word boundaries: no_wrap or word.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"text_wrapping", "no_wrap", 0}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = text_wrapping_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_label_text_wrapping() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        label_text_wrapping_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor label_maximum_lines_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "maximum_lines";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Layout";
-    descriptor.description = "Maximum painted and measured line count; zero keeps every line.";
-    descriptor.default_value = BindingValue{std::uint64_t{0}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_label_maximum_lines() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        label_maximum_lines_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec label_maximum_lines_spec{
+    .name = "maximum_lines",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Layout",
+    .description = "Maximum painted and measured line count; zero keeps every line.",
+    .default_value = PropertyDefault::unsigned_integer(0),
+    .effects = Dirty::measure | Dirty::paint,
+    .range = PropertyRange::between(0.0, 4096.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -639,18 +581,13 @@ PropertyType PropertyValueTraits<VerticalAlignment>::type() {
 }
 
 BindingValue PropertyValueTraits<VerticalAlignment>::to_binding(VerticalAlignment value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = vertical_alignment_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, vertical_alignment_enum());
+    return general;
 }
 
 VerticalAlignment PropertyValueTraits<VerticalAlignment>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<VerticalAlignment>(choice.value);
+    const VerticalAlignment typed = enumeration_value_from_binding<VerticalAlignment>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<TextWrapping>::type() {
@@ -658,23 +595,18 @@ PropertyType PropertyValueTraits<TextWrapping>::type() {
 }
 
 BindingValue PropertyValueTraits<TextWrapping>::to_binding(TextWrapping value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = text_wrapping_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, text_wrapping_enum());
+    return general;
 }
 
 TextWrapping PropertyValueTraits<TextWrapping>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<TextWrapping>(choice.value);
+    const TextWrapping typed = enumeration_value_from_binding<TextWrapping>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, Label::label_property_count>& Label::label_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> overrides{{
-        {"fore_color", &describe_label_fore_color,
+        {"fore_color", &describe_property<label_fore_color_spec>,
          &read_member_entry<Label, decltype(&Label::fore_color_property_value), &Label::fore_color_property_value>,
          &write_member_entry<Label, decltype(&Label::write_fore_color_property), &Label::write_fore_color_property>,
          &reset_member_entry<Label, decltype(&Label::reset_fore_color_property), &Label::reset_fore_color_property>,
@@ -683,32 +615,32 @@ const std::array<PropertyEntry, Label::label_property_count>& Label::label_prope
          nullptr},
     }};
     static constexpr std::array<PropertyEntry, 6U> own{{
-        {"text", &describe_label_text,
+        {"text", &describe_property<label_text_spec>,
          &read_cell_entry<Label, decltype(&Label::text), &Label::text>,
          &write_cell_entry<Label, decltype(&Label::text), &Label::text>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<Label, decltype(&Label::text_changed_), &Label::text_changed_>},
-        {"font", &describe_label_font,
+        {"font", &describe_property<label_font_spec>,
          &read_member_entry<Label, decltype(&Label::font_property_value), &Label::font_property_value>,
          &write_cell_entry<Label, decltype(&Label::font), &Label::font>,
          &reset_member_entry<Label, decltype(&Label::reset_font), &Label::reset_font>, &should_serialize_member_entry<Label, decltype(&Label::font_serialized), &Label::font_serialized>, &origin_member_entry<Label, decltype(&Label::font_property_origin), &Label::font_property_origin>,
          nullptr},
-        {"alignment", &describe_label_alignment,
+        {"alignment", &describe_property<label_alignment_spec>,
          &read_cell_entry<Label, decltype(&Label::alignment), &Label::alignment>,
          &write_cell_entry<Label, decltype(&Label::alignment), &Label::alignment>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"vertical_alignment", &describe_label_vertical_alignment,
+        {"vertical_alignment", &describe_property<label_vertical_alignment_spec>,
          &read_cell_entry<Label, decltype(&Label::vertical_alignment), &Label::vertical_alignment>,
          &write_cell_entry<Label, decltype(&Label::vertical_alignment), &Label::vertical_alignment>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"text_wrapping", &describe_label_text_wrapping,
+        {"text_wrapping", &describe_property<label_text_wrapping_spec>,
          &read_cell_entry<Label, decltype(&Label::text_wrapping), &Label::text_wrapping>,
          &write_cell_entry<Label, decltype(&Label::text_wrapping), &Label::text_wrapping>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"maximum_lines", &describe_label_maximum_lines,
+        {"maximum_lines", &describe_property<label_maximum_lines_spec>,
          &read_cell_entry<Label, decltype(&Label::maximum_lines), &Label::maximum_lines>,
          &write_cell_entry<Label, decltype(&Label::maximum_lines), &Label::maximum_lines>,
          nullptr, nullptr, nullptr,

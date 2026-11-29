@@ -66,78 +66,56 @@ void PlotAnnotationItem::written(const decltype(y)&) {
 
 namespace {
 
-PropertyDescriptor plot_annotation_item_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The annotation's words.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec plot_annotation_item_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The annotation's words.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_plot_annotation_item_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_annotation_item_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot_annotation_item_x_spec{
+    .name = "x",
+    .kind = BindingValueKind::number,
+    .category = "Layout",
+    .description = "The anchor's x.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::finite(),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor plot_annotation_item_x_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "x";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Layout";
-    descriptor.description = "The anchor's x.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot_annotation_item_x() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_annotation_item_x_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor plot_annotation_item_y_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "y";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Layout";
-    descriptor.description = "The anchor's y.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot_annotation_item_y() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_annotation_item_y_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot_annotation_item_y_spec{
+    .name = "y",
+    .kind = BindingValueKind::number,
+    .category = "Layout",
+    .description = "The anchor's y.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::finite(),
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, PlotAnnotationItem::plot_annotation_item_property_count>& PlotAnnotationItem::plot_annotation_item_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 3U> own{{
-        {"text", &describe_plot_annotation_item_text,
+        {"text", &describe_property<plot_annotation_item_text_spec>,
          &read_cell_entry<PlotAnnotationItem, decltype(&PlotAnnotationItem::text), &PlotAnnotationItem::text>,
          &write_cell_entry<PlotAnnotationItem, decltype(&PlotAnnotationItem::text), &PlotAnnotationItem::text>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"x", &describe_plot_annotation_item_x,
+        {"x", &describe_property<plot_annotation_item_x_spec>,
          &read_cell_entry<PlotAnnotationItem, decltype(&PlotAnnotationItem::x), &PlotAnnotationItem::x>,
          &write_cell_entry<PlotAnnotationItem, decltype(&PlotAnnotationItem::x), &PlotAnnotationItem::x>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"y", &describe_plot_annotation_item_y,
+        {"y", &describe_property<plot_annotation_item_y_spec>,
          &read_cell_entry<PlotAnnotationItem, decltype(&PlotAnnotationItem::y), &PlotAnnotationItem::y>,
          &write_cell_entry<PlotAnnotationItem, decltype(&PlotAnnotationItem::y), &PlotAnnotationItem::y>,
          nullptr, nullptr, nullptr,

@@ -15,19 +15,13 @@ namespace {
 
 // The PlotAxisDirection and PlotAxisScale enumerations, numbered as
 // declared. Static storage; any thread may read them.
-std::shared_ptr<const PropertyEnumDescriptor> plot_axis_direction_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "plot_axis_direction", {{"horizontal", 0}, {"vertical", 1}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 2U> plot_axis_direction_enum_choices{{{"horizontal", 0}, {"vertical", 1}}};
+constexpr PropertyEnumerationSpec plot_axis_direction_enum_spec{"plot_axis_direction", plot_axis_direction_enum_choices, false};
+constexpr PropertyEnumerationSource plot_axis_direction_enum = &property_enumeration<plot_axis_direction_enum_spec>;
 
-std::shared_ptr<const PropertyEnumDescriptor> plot_axis_scale_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "plot_axis_scale", {{"linear", 0}, {"log10", 1}, {"symlog", 2}, {"time", 3}, {"category", 4}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 5U> plot_axis_scale_enum_choices{{{"linear", 0}, {"log10", 1}, {"symlog", 2}, {"time", 3}, {"category", 4}}};
+constexpr PropertyEnumerationSpec plot_axis_scale_enum_spec{"plot_axis_scale", plot_axis_scale_enum_choices, false};
+constexpr PropertyEnumerationSource plot_axis_scale_enum = &property_enumeration<plot_axis_scale_enum_spec>;
 
 plots::ScaleKind scale_kind(PlotAxisScale scale) noexcept {
     switch (scale) {
@@ -155,138 +149,85 @@ void PlotAxisItem::written(const decltype(follow_span)&) {
 
 namespace {
 
-PropertyDescriptor plot_axis_item_direction_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "direction";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Layout";
-    descriptor.description = "Which way the axis runs.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"plot_axis_direction", "horizontal", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = plot_axis_direction_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec plot_axis_item_direction_spec{
+    .name = "direction",
+    .kind = BindingValueKind::enumeration,
+    .category = "Layout",
+    .description = "Which way the axis runs.",
+    .default_value = PropertyDefault::enumerator("plot_axis_direction", "horizontal", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = plot_axis_direction_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_plot_axis_item_direction() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_axis_item_direction_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot_axis_item_scale_spec{
+    .name = "scale",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "How the axis maps values.",
+    .default_value = PropertyDefault::enumerator("plot_axis_scale", "linear", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = plot_axis_scale_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor plot_axis_item_scale_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "scale";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "How the axis maps values.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"plot_axis_scale", "linear", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = plot_axis_scale_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec plot_axis_item_minimum_spec{
+    .name = "minimum",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "The smallest value shown.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::finite(),
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_plot_axis_item_scale() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_axis_item_scale_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot_axis_item_maximum_spec{
+    .name = "maximum",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "The largest value shown.",
+    .default_value = PropertyDefault::number(1.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::finite(),
+    .assignable_member = true,
+};
 
-PropertyDescriptor plot_axis_item_minimum_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "minimum";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "The smallest value shown.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec plot_axis_item_label_spec{
+    .name = "label",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The axis title.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_plot_axis_item_minimum() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_axis_item_minimum_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot_axis_item_auto_fit_spec{
+    .name = "auto_fit",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the axis fits the data.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor plot_axis_item_maximum_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "maximum";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "The largest value shown.";
-    descriptor.default_value = BindingValue{1.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot_axis_item_maximum() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_axis_item_maximum_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor plot_axis_item_label_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "label";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The axis title.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot_axis_item_label() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_axis_item_label_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor plot_axis_item_auto_fit_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "auto_fit";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the axis fits the data.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot_axis_item_auto_fit() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_axis_item_auto_fit_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor plot_axis_item_follow_span_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "follow_span";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "The span a following axis shows before the newest x; 0 for none.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot_axis_item_follow_span() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_axis_item_follow_span_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot_axis_item_follow_span_spec{
+    .name = "follow_span",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "The span a following axis shows before the newest x; 0 for none.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::at_least(0.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -295,18 +236,13 @@ PropertyType PropertyValueTraits<PlotAxisDirection>::type() {
 }
 
 BindingValue PropertyValueTraits<PlotAxisDirection>::to_binding(PlotAxisDirection value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = plot_axis_direction_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, plot_axis_direction_enum());
+    return general;
 }
 
 PlotAxisDirection PropertyValueTraits<PlotAxisDirection>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<PlotAxisDirection>(choice.value);
+    const PlotAxisDirection typed = enumeration_value_from_binding<PlotAxisDirection>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<PlotAxisScale>::type() {
@@ -314,53 +250,48 @@ PropertyType PropertyValueTraits<PlotAxisScale>::type() {
 }
 
 BindingValue PropertyValueTraits<PlotAxisScale>::to_binding(PlotAxisScale value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = plot_axis_scale_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, plot_axis_scale_enum());
+    return general;
 }
 
 PlotAxisScale PropertyValueTraits<PlotAxisScale>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<PlotAxisScale>(choice.value);
+    const PlotAxisScale typed = enumeration_value_from_binding<PlotAxisScale>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, PlotAxisItem::plot_axis_item_property_count>& PlotAxisItem::plot_axis_item_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 7U> own{{
-        {"direction", &describe_plot_axis_item_direction,
+        {"direction", &describe_property<plot_axis_item_direction_spec>,
          &read_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::direction), &PlotAxisItem::direction>,
          &write_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::direction), &PlotAxisItem::direction>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"scale", &describe_plot_axis_item_scale,
+        {"scale", &describe_property<plot_axis_item_scale_spec>,
          &read_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::scale), &PlotAxisItem::scale>,
          &write_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::scale), &PlotAxisItem::scale>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"minimum", &describe_plot_axis_item_minimum,
+        {"minimum", &describe_property<plot_axis_item_minimum_spec>,
          &read_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::minimum), &PlotAxisItem::minimum>,
          &write_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::minimum), &PlotAxisItem::minimum>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"maximum", &describe_plot_axis_item_maximum,
+        {"maximum", &describe_property<plot_axis_item_maximum_spec>,
          &read_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::maximum), &PlotAxisItem::maximum>,
          &write_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::maximum), &PlotAxisItem::maximum>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"label", &describe_plot_axis_item_label,
+        {"label", &describe_property<plot_axis_item_label_spec>,
          &read_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::label), &PlotAxisItem::label>,
          &write_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::label), &PlotAxisItem::label>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"auto_fit", &describe_plot_axis_item_auto_fit,
+        {"auto_fit", &describe_property<plot_axis_item_auto_fit_spec>,
          &read_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::auto_fit), &PlotAxisItem::auto_fit>,
          &write_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::auto_fit), &PlotAxisItem::auto_fit>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"follow_span", &describe_plot_axis_item_follow_span,
+        {"follow_span", &describe_property<plot_axis_item_follow_span_spec>,
          &read_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::follow_span), &PlotAxisItem::follow_span>,
          &write_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::follow_span), &PlotAxisItem::follow_span>,
          nullptr, nullptr, nullptr,

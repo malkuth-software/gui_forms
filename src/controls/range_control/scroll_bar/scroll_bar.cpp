@@ -547,24 +547,17 @@ namespace {
 // besides the range (stage FD6.3): published in ScrollBar's table alone
 // (tools/property_families/scroll_bar.json, extra_entries). It raises no
 // change event.
-PropertyDescriptor scroll_bar_large_change_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "large_change";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "How far a click on the track or Page Up/Down moves the value.";
-    descriptor.default_value = BindingValue{10.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_scroll_bar_large_change() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        scroll_bar_large_change_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec scroll_bar_large_change_spec{
+    .name = "large_change",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "How far a click on the track or Page Up/Down moves the value.",
+    .default_value = PropertyDefault::number(10.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::positive(),
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -572,7 +565,7 @@ const PropertyDescriptor& describe_scroll_bar_large_change() {
 
 const std::array<PropertyEntry, ScrollBar::scroll_bar_property_count>& ScrollBar::scroll_bar_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"large_change", &describe_scroll_bar_large_change,
+        {"large_change", &describe_property<scroll_bar_large_change_spec>,
          &read_cell_entry<ScrollBar, decltype(&ScrollBar::large_change), &ScrollBar::large_change>,
          &write_cell_entry<ScrollBar, decltype(&ScrollBar::large_change), &ScrollBar::large_change>,
          nullptr, nullptr, nullptr,

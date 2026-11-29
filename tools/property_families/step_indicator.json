@@ -26,6 +26,7 @@
       "hooks": "generated",
       "table": {
         "kind": "unsigned_integer",
+        "range": "PropertyRange::index_below(\"steps\", 0.0)",
         "category": "Behavior",
         "description": "The step under way, counted from zero.",
         "default": "BindingValue{std::uint64_t{0U}}",

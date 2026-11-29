@@ -100,30 +100,22 @@ const ControlAnatomy& TabPage::anatomy() const noexcept {
 
 namespace {
 
-PropertyDescriptor tab_page_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The text its tab shows.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics | Dirty::measure;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_tab_page_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        tab_page_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec tab_page_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The text its tab shows.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics | Dirty::measure,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, TabPage::tab_page_property_count>& TabPage::tab_page_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"text", &describe_tab_page_text,
+        {"text", &describe_property<tab_page_text_spec>,
          &read_cell_entry<TabPage, decltype(&TabPage::text), &TabPage::text>,
          &write_cell_entry<TabPage, decltype(&TabPage::text), &TabPage::text>,
          nullptr, nullptr, nullptr,

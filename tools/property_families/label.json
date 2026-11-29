@@ -14,7 +14,7 @@
     "gui_forms/controls/label_values.hpp"
   ],
   "overrides": [
-    "{\"fore_color\", &describe_label_fore_color,\n         &read_member_entry<Label, decltype(&Label::fore_color_property_value), &Label::fore_color_property_value>,\n         &write_member_entry<Label, decltype(&Label::write_fore_color_property), &Label::write_fore_color_property>,\n         &reset_member_entry<Label, decltype(&Label::reset_fore_color_property), &Label::reset_fore_color_property>,\n         &should_serialize_member_entry<Label, decltype(&Label::fore_color_serialized), &Label::fore_color_serialized>,\n         &origin_member_entry<Label, decltype(&Label::fore_color_property_origin), &Label::fore_color_property_origin>,\n         nullptr}"
+    "{\"fore_color\", &describe_property<label_fore_color_spec>,\n         &read_member_entry<Label, decltype(&Label::fore_color_property_value), &Label::fore_color_property_value>,\n         &write_member_entry<Label, decltype(&Label::write_fore_color_property), &Label::write_fore_color_property>,\n         &reset_member_entry<Label, decltype(&Label::reset_fore_color_property), &Label::reset_fore_color_property>,\n         &should_serialize_member_entry<Label, decltype(&Label::fore_color_serialized), &Label::fore_color_serialized>,\n         &origin_member_entry<Label, decltype(&Label::fore_color_property_origin), &Label::fore_color_property_origin>,\n         nullptr}"
   ],
   "properties": [
     {
@@ -203,6 +203,7 @@
       "localizable": null,
       "table": {
         "kind": "unsigned_integer",
+        "range": "PropertyRange::between(0.0, 4096.0)",
         "category": "Layout",
         "description": "Maximum painted and measured line count; zero keeps every line.",
         "default": "BindingValue{std::uint64_t{0}}",

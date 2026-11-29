@@ -505,78 +505,55 @@ void CheckedComboBox::append_interactions(std::vector<InteractionDeclaration>& i
 
 namespace {
 
-PropertyDescriptor checked_combo_box_separator_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "separator";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "What the field's text puts between the checked items.";
-    descriptor.default_value = BindingValue{std::string(", ")};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec checked_combo_box_separator_spec{
+    .name = "separator",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "What the field's text puts between the checked items.",
+    .default_value = PropertyDefault::text(", "),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_checked_combo_box_separator() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        checked_combo_box_separator_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec checked_combo_box_placeholder_text_spec{
+    .name = "placeholder_text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The hint the field shows while nothing is checked.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor checked_combo_box_placeholder_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "placeholder_text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The hint the field shows while nothing is checked.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_checked_combo_box_placeholder_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        checked_combo_box_placeholder_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor checked_combo_box_max_drop_down_items_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "max_drop_down_items";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Behavior";
-    descriptor.description = "The items the open list shows before it scrolls.";
-    descriptor.default_value = BindingValue{std::uint64_t{8U}};
-    descriptor.invalidation_effects = Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_checked_combo_box_max_drop_down_items() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        checked_combo_box_max_drop_down_items_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec checked_combo_box_max_drop_down_items_spec{
+    .name = "max_drop_down_items",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Behavior",
+    .description = "The items the open list shows before it scrolls.",
+    .default_value = PropertyDefault::unsigned_integer(8U),
+    .effects = Dirty::semantics,
+    .range = PropertyRange::between(1.0, 64.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, CheckedComboBox::checked_combo_box_property_count>& CheckedComboBox::checked_combo_box_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 3U> own{{
-        {"separator", &describe_checked_combo_box_separator,
+        {"separator", &describe_property<checked_combo_box_separator_spec>,
          &read_cell_entry<CheckedComboBox, decltype(&CheckedComboBox::separator), &CheckedComboBox::separator>,
          &write_cell_entry<CheckedComboBox, decltype(&CheckedComboBox::separator), &CheckedComboBox::separator>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"placeholder_text", &describe_checked_combo_box_placeholder_text,
+        {"placeholder_text", &describe_property<checked_combo_box_placeholder_text_spec>,
          &read_cell_entry<CheckedComboBox, decltype(&CheckedComboBox::placeholder_text), &CheckedComboBox::placeholder_text>,
          &write_cell_entry<CheckedComboBox, decltype(&CheckedComboBox::placeholder_text), &CheckedComboBox::placeholder_text>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"max_drop_down_items", &describe_checked_combo_box_max_drop_down_items,
+        {"max_drop_down_items", &describe_property<checked_combo_box_max_drop_down_items_spec>,
          &read_cell_entry<CheckedComboBox, decltype(&CheckedComboBox::max_drop_down_items), &CheckedComboBox::max_drop_down_items>,
          &write_cell_entry<CheckedComboBox, decltype(&CheckedComboBox::max_drop_down_items), &CheckedComboBox::max_drop_down_items>,
          nullptr, nullptr, nullptr,

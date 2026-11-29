@@ -158,6 +158,7 @@
       "localizable": null,
       "table": {
         "kind": "unsigned_integer",
+        "range": "PropertyRange::index_below(\"x_axes\", 0.0)",
         "category": "Layout",
         "description": "The horizontal axis's position.",
         "default": "BindingValue{std::uint64_t{0U}}",
@@ -191,6 +192,7 @@
       "localizable": null,
       "table": {
         "kind": "unsigned_integer",
+        "range": "PropertyRange::index_below(\"y_axes\", 0.0)",
         "category": "Layout",
         "description": "The vertical axis's position.",
         "default": "BindingValue{std::uint64_t{0U}}",

@@ -26,6 +26,7 @@
       "hooks": "generated",
       "table": {
         "kind": "number",
+        "range": "PropertyRange::at_least(0.0)",
         "category": "Appearance",
         "description": "Distance in value units between scale marks.",
         "default": "BindingValue{10.0}",
@@ -92,6 +93,7 @@
       "hooks": "generated",
       "table": {
         "kind": "unsigned_integer",
+        "range": "PropertyRange::between(0.0, 6.0)",
         "category": "Appearance",
         "description": "Digits after the decimal point in the shown value.",
         "default": "BindingValue{std::uint64_t{0U}}",

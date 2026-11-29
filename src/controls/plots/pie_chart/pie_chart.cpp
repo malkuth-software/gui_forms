@@ -48,12 +48,9 @@ namespace {
 
 // The PieChartLabelStyle enumeration, numbered as declared. Static
 // storage; any thread may read it.
-std::shared_ptr<const PropertyEnumDescriptor> pie_chart_label_style_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "pie_chart_label_style", {{"inside", 0}, {"outside", 1}, {"disabled", 2}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 3U> pie_chart_label_style_enum_choices{{{"inside", 0}, {"outside", 1}, {"disabled", 2}}};
+constexpr PropertyEnumerationSpec pie_chart_label_style_enum_spec{"pie_chart_label_style", pie_chart_label_style_enum_choices, false};
+constexpr PropertyEnumerationSource pie_chart_label_style_enum = &property_enumeration<pie_chart_label_style_enum_spec>;
 
 // Metrics in logical units: the inset around the plot and the legend, the
 // gap between them, the legend's width bounds and its swatch, the distance
@@ -738,82 +735,52 @@ void PieChart::append_interactions(std::vector<InteractionDeclaration>& interact
 
 namespace {
 
-PropertyDescriptor pie_chart_doughnut_radius_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "doughnut_radius";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Appearance";
-    descriptor.description = "The hole's radius as a percentage of the pie's; 0 draws a pie.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec pie_chart_doughnut_radius_spec{
+    .name = "doughnut_radius",
+    .kind = BindingValueKind::number,
+    .category = "Appearance",
+    .description = "The hole's radius as a percentage of the pie's; 0 draws a pie.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .range = PropertyRange::between(0.0, 90.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_pie_chart_doughnut_radius() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        pie_chart_doughnut_radius_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec pie_chart_start_angle_spec{
+    .name = "start_angle",
+    .kind = BindingValueKind::number,
+    .category = "Appearance",
+    .description = "Where the first slice starts, in degrees clockwise from the top.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .range = PropertyRange::from_below(0.0, 360.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor pie_chart_start_angle_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "start_angle";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Appearance";
-    descriptor.description = "Where the first slice starts, in degrees clockwise from the top.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec pie_chart_label_style_spec{
+    .name = "label_style",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "Where each slice's share is written.",
+    .default_value = PropertyDefault::enumerator("pie_chart_label_style", "inside", 0),
+    .effects = Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .enumeration = pie_chart_label_style_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_pie_chart_start_angle() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        pie_chart_start_angle_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor pie_chart_label_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "label_style";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "Where each slice's share is written.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"pie_chart_label_style", "inside", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = pie_chart_label_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_pie_chart_label_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        pie_chart_label_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor pie_chart_legend_visible_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "legend_visible";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the legend lists the slices.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_pie_chart_legend_visible() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        pie_chart_legend_visible_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec pie_chart_legend_visible_spec{
+    .name = "legend_visible",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the legend lists the slices.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -822,38 +789,33 @@ PropertyType PropertyValueTraits<PieChartLabelStyle>::type() {
 }
 
 BindingValue PropertyValueTraits<PieChartLabelStyle>::to_binding(PieChartLabelStyle value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = pie_chart_label_style_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, pie_chart_label_style_enum());
+    return general;
 }
 
 PieChartLabelStyle PropertyValueTraits<PieChartLabelStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<PieChartLabelStyle>(choice.value);
+    const PieChartLabelStyle typed = enumeration_value_from_binding<PieChartLabelStyle>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, PieChart::pie_chart_property_count>& PieChart::pie_chart_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 4U> own{{
-        {"doughnut_radius", &describe_pie_chart_doughnut_radius,
+        {"doughnut_radius", &describe_property<pie_chart_doughnut_radius_spec>,
          &read_cell_entry<PieChart, decltype(&PieChart::doughnut_radius), &PieChart::doughnut_radius>,
          &write_cell_entry<PieChart, decltype(&PieChart::doughnut_radius), &PieChart::doughnut_radius>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"start_angle", &describe_pie_chart_start_angle,
+        {"start_angle", &describe_property<pie_chart_start_angle_spec>,
          &read_cell_entry<PieChart, decltype(&PieChart::start_angle), &PieChart::start_angle>,
          &write_cell_entry<PieChart, decltype(&PieChart::start_angle), &PieChart::start_angle>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"label_style", &describe_pie_chart_label_style,
+        {"label_style", &describe_property<pie_chart_label_style_spec>,
          &read_cell_entry<PieChart, decltype(&PieChart::label_style), &PieChart::label_style>,
          &write_cell_entry<PieChart, decltype(&PieChart::label_style), &PieChart::label_style>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"legend_visible", &describe_pie_chart_legend_visible,
+        {"legend_visible", &describe_property<pie_chart_legend_visible_spec>,
          &read_cell_entry<PieChart, decltype(&PieChart::legend_visible), &PieChart::legend_visible>,
          &write_cell_entry<PieChart, decltype(&PieChart::legend_visible), &PieChart::legend_visible>,
          nullptr, nullptr, nullptr,

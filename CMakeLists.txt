@@ -581,6 +581,7 @@ add_library(gui_forms_core STATIC
     src/core/binding/property_type/property_type.cpp
     src/core/binding/value/binding_value.cpp
     src/core/binding/property_table/property_table.cpp
+    src/core/binding/property_spec/property_spec.cpp
     src/core/binding/number_format/number_format.cpp
     src/core/binding/value/property_collection_value/property_collection_value.cpp
     src/core/binding/value/property_object_value/property_object_value.cpp

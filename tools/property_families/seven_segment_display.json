@@ -59,6 +59,7 @@
       "hooks": "generated",
       "table": {
         "kind": "unsigned_integer",
+        "range": "PropertyRange::between(0.0, 64.0)",
         "category": "Appearance",
         "description": "The digit cells shown; zero fits the text.",
         "default": "BindingValue{std::uint64_t{0U}}",

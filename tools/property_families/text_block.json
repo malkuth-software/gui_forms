@@ -15,7 +15,7 @@
     "<cmath>"
   ],
   "overrides": [
-    "{\"fore_color\", &describe_text_block_fore_color,\n         &read_member_entry<TextBlock, decltype(&TextBlock::fore_color_property_value), &TextBlock::fore_color_property_value>,\n         &write_member_entry<TextBlock, decltype(&TextBlock::write_fore_color_property), &TextBlock::write_fore_color_property>,\n         &reset_member_entry<TextBlock, decltype(&TextBlock::reset_fore_color_property), &TextBlock::reset_fore_color_property>,\n         &should_serialize_member_entry<TextBlock, decltype(&TextBlock::fore_color_serialized), &TextBlock::fore_color_serialized>,\n         &origin_member_entry<TextBlock, decltype(&TextBlock::fore_color_property_origin), &TextBlock::fore_color_property_origin>,\n         nullptr}"
+    "{\"fore_color\", &describe_property<text_block_fore_color_spec>,\n         &read_member_entry<TextBlock, decltype(&TextBlock::fore_color_property_value), &TextBlock::fore_color_property_value>,\n         &write_member_entry<TextBlock, decltype(&TextBlock::write_fore_color_property), &TextBlock::write_fore_color_property>,\n         &reset_member_entry<TextBlock, decltype(&TextBlock::reset_fore_color_property), &TextBlock::reset_fore_color_property>,\n         &should_serialize_member_entry<TextBlock, decltype(&TextBlock::fore_color_serialized), &TextBlock::fore_color_serialized>,\n         &origin_member_entry<TextBlock, decltype(&TextBlock::fore_color_property_origin), &TextBlock::fore_color_property_origin>,\n         nullptr}"
   ],
   "properties": [
     {
@@ -135,6 +135,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::positive()",
         "category": "Layout",
         "description": "CSS line-height in logical pixels at text scale 1; zero is normal.",
         "default": "BindingValue{0.0}",

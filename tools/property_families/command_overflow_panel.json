@@ -25,6 +25,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::between(0.0, 256.0)",
         "category": "Layout",
         "description": "The space between neighbouring groups and before the actuator, 0 through 256.",
         "default": "BindingValue{0.0}",

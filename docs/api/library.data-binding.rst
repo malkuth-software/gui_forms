@@ -82,17 +82,31 @@ Types
      - PropertyCollectionData is shared immutable item type/kind plus a bounded homogeneous value sequence.
    * - :cpp:class:`PropertyCollectionValue <gui_forms::PropertyCollectionValue>`
      - PropertyCollectionValue is a cheap immutable shared handle over a validated bounded homogeneous property sequence.
+   * - :cpp:class:`PropertyDefault <gui_forms::PropertyDefault>`
+     -  
    * - :cpp:class:`PropertyDescriptor <gui_forms::PropertyDescriptor>`
      - PropertyDescriptor exposes renderer/language-neutral schema, serialization, mutability, invalidation, enum, standard-value, converter, and editor metadata without executable callbacks.
    * - :cpp:class:`PropertyEntry <gui_forms::PropertyEntry>`
      - One property of a property-owning type's constant table (property- capabilities study, section 4 and decision 5): what the run-time registry, the form loader, binding, the schema export and the C ABI read, once per type instead of a registration per instance.
    * - :cpp:class:`PropertyEnumChoice <gui_forms::PropertyEnumChoice>`
      - PropertyEnumChoice maps one canonical display/name token to a signed enum value.
+   * - :cpp:class:`PropertyEnumChoiceSpec <gui_forms::PropertyEnumChoiceSpec>`
+     - One enumerator of an enumeration's choice set, as constexpr data.
    * - :cpp:class:`PropertyEnumDescriptor <gui_forms::PropertyEnumDescriptor>`
      - PropertyEnumDescriptor supplies bounded named choices and explicit flags semantics for descriptor-aware conversion.
+   * - :cpp:class:`PropertyEnumerationSpec <gui_forms::PropertyEnumerationSpec>`
+     - An enumeration's choice set as constexpr data: its registered type name, its choices (static storage) and whether it is a flags set.
+   * - :cpp:class:`PropertyEnumeratorDefault <gui_forms::PropertyEnumeratorDefault>`
+     -  
    * - :cpp:class:`PropertyEnumValue <gui_forms::PropertyEnumValue>`
      - PropertyEnumValue preserves declared enum type, canonical symbolic name, and signed numeric representation.
    * - :cpp:class:`PropertyLink <gui_forms::PropertyLink>`
+     -  
+   * - :cpp:class:`PropertyMadeDefault <gui_forms::PropertyMadeDefault>`
+     -  
+   * - :cpp:class:`PropertyNoDefault <gui_forms::PropertyNoDefault>`
+     - A default value as constexpr data.
+   * - :cpp:class:`PropertyNullDefault <gui_forms::PropertyNullDefault>`
      -  
    * - :cpp:class:`PropertyObjectData <gui_forms::PropertyObjectData>`
      - PropertyObjectData is shared immutable type identity plus bounded ordered members.
@@ -102,8 +116,20 @@ Types
      - PropertyObjectValue is a cheap immutable shared handle over a validated recursive property object tree.
    * - :cpp:class:`PropertyOperations <gui_forms::PropertyOperations>`
      - Which operations a property has, for the descriptor checks.
+   * - :cpp:class:`PropertyRange <gui_forms::PropertyRange>`
+     -  
+   * - :cpp:class:`PropertyRangeBounds <gui_forms::PropertyRangeBounds>`
+     - A finite value within numeric bounds and, where named, within the current values of other properties of the same owner (an index below a count, a value between a minimum and a maximum).
+   * - :cpp:class:`PropertyRangeUndeclared <gui_forms::PropertyRangeUndeclared>`
+     -  
+   * - :cpp:class:`PropertyRangeWholeType <gui_forms::PropertyRangeWholeType>`
+     -  
    * - :cpp:class:`PropertyRegistration <gui_forms::PropertyRegistration>`
      - PropertyRegistration privately couples an inert descriptor to explicit getter, setter, change, reset, serialization, and origin callbacks registered by a retained Control.
+   * - :cpp:class:`PropertySpec <gui_forms::PropertySpec>`
+     - One property's table data.
+   * - :cpp:class:`PropertyTextDefault <gui_forms::PropertyTextDefault>`
+     -  
    * - :cpp:class:`PropertyType <gui_forms::PropertyType>`
      - A property's runtime type (study section 15; numpy's dtype): the binding kind, whether empty is a value, and an enumeration's finite choice set.
    * - :cpp:class:`PropertyView <gui_forms::PropertyView>`
@@ -1244,6 +1270,59 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: PropertyDefault final
+
+   ``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr PropertyDefault() noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: constexpr const Form& form() const noexcept
+
+      The stored form, for property_default_value.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static constexpr PropertyDefault none() noexcept
+
+   .. cpp:function:: static constexpr PropertyDefault null() noexcept
+
+   .. cpp:function:: static constexpr PropertyDefault boolean(bool value) noexcept
+
+   .. cpp:function:: static constexpr PropertyDefault signed_integer(std::int64_t value) noexcept
+
+   .. cpp:function:: static constexpr PropertyDefault unsigned_integer(std::uint64_t value) noexcept
+
+   .. cpp:function:: static constexpr PropertyDefault number(double value) noexcept
+
+   .. cpp:function:: static constexpr PropertyDefault text(std::string_view value) noexcept
+
+   .. cpp:function:: static constexpr PropertyDefault point(Point value) noexcept
+
+   .. cpp:function:: static constexpr PropertyDefault size(Size value) noexcept
+
+   .. cpp:function:: static constexpr PropertyDefault rectangle(Rect value) noexcept
+
+   .. cpp:function:: static constexpr PropertyDefault insets(Insets value) noexcept
+
+   .. cpp:function:: static constexpr PropertyDefault color(Color value) noexcept
+
+   .. cpp:function:: static constexpr PropertyDefault image(ImageId value) noexcept
+
+   .. cpp:function:: static constexpr PropertyDefault enumerator(std::string_view type_name, std::string_view name, std::int64_t value) noexcept
+
+   .. cpp:type:: Form = std::variant<PropertyNoDefault, PropertyNullDefault, bool, std::int64_t, std::uint64_t, double, PropertyTextDefault, Point, Size, Rect, Insets, Color, ImageId, PropertyEnumeratorDefault, PropertyMadeDefault>
+
+   .. cpp:member:: constexpr PropertyDefault made(BindingValue (*make)()) noexcept
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: PropertyDescriptor final
 
    ``#include <gui_forms/binding/value/binding_value.hpp>`` (:src:`source <include/gui_forms/binding/value/binding_value.hpp>`)
@@ -1323,6 +1402,10 @@ Types
 
    .. cpp:member:: std::shared_ptr<const PropertyEnumDescriptor> enumeration
 
+   .. cpp:member:: PropertyRange range
+
+      A numeric or index property's sane values (STXC H2): its table spec's declared range. Read by the schema and the property-range engine; no write checks it. Undeclared for other kinds.
+
    .. cpp:member:: std::vector<BindingValue> standard_values
 
       Static standard values are inert typed snapshots. Dynamic/contextual providers remain named services rather than executable descriptor data.
@@ -1391,6 +1474,18 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: PropertyEnumChoiceSpec final
+
+   ``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
+
+   One enumerator of an enumeration's choice set, as constexpr data.
+
+   .. cpp:member:: std::string_view name
+
+   .. cpp:member:: std::int64_t value
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: PropertyEnumDescriptor final
 
    ``#include <gui_forms/binding/value/binding_value.hpp>`` (:src:`source <include/gui_forms/binding/value/binding_value.hpp>`)
@@ -1402,6 +1497,32 @@ Types
    .. cpp:member:: std::vector<PropertyEnumChoice> choices
 
    .. cpp:member:: bool flags
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PropertyEnumerationSpec final
+
+   ``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
+
+   An enumeration's choice set as constexpr data: its registered type name, its choices (static storage) and whether it is a flags set.
+
+   .. cpp:member:: std::string_view type_name
+
+   .. cpp:member:: std::span<const PropertyEnumChoiceSpec> choices
+
+   .. cpp:member:: bool flags
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PropertyEnumeratorDefault final
+
+   ``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
+
+   .. cpp:member:: std::string_view type_name
+
+   .. cpp:member:: std::string_view name
+
+   .. cpp:member:: std::int64_t value
 
 .. cpp:namespace:: gui_forms
 
@@ -1427,6 +1548,28 @@ Types
    .. rubric:: Construction
 
    .. cpp:function:: PropertyLink() = default
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PropertyMadeDefault final
+
+   ``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
+
+   .. cpp:member:: BindingValue (*make)(){}
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PropertyNoDefault final
+
+   ``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
+
+   A default value as constexpr data. Text and enumerator names are string literals (static storage). A default with no literal form (a font, a collection) is ``made``: a function building it, called once when the descriptor is built. ``none`` is no default at all; ``null`` is the null value of a nullable property.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PropertyNullDefault final
+
+   ``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
 
 .. cpp:namespace:: gui_forms
 
@@ -1522,6 +1665,119 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: PropertyRange final
+
+   ``#include <gui_forms/binding/property_range/property_range.hpp>`` (:src:`source <include/gui_forms/binding/property_range/property_range.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr PropertyRange() noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: constexpr bool declared() const noexcept
+
+      Whether the range says anything: the gate's question.
+
+   .. cpp:function:: constexpr bool whole() const noexcept
+
+      Whether every value of the stored type is sane.
+
+   .. cpp:function:: constexpr const PropertyRangeBounds* bounds() const noexcept
+
+      The bounds, or null for an undeclared or whole-type range.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static constexpr PropertyRange undeclared() noexcept
+
+   .. cpp:function:: static constexpr PropertyRange whole_type() noexcept
+
+      Every value of the stored type is sane.
+
+   .. cpp:function:: static constexpr PropertyRange between(double minimum, double maximum) noexcept
+
+      A finite value in [minimum, maximum].
+
+   .. cpp:function:: static constexpr PropertyRange from_below(double minimum, double maximum) noexcept
+
+      A finite value in [minimum, maximum).
+
+   .. cpp:function:: static constexpr PropertyRange above(double minimum, double maximum) noexcept
+
+      A finite value in (minimum, maximum].
+
+   .. cpp:function:: static constexpr PropertyRange at_least(double minimum) noexcept
+
+      A finite value of at least ``minimum``, up to the stored type's largest.
+
+   .. cpp:function:: static constexpr PropertyRange positive() noexcept
+
+      A finite value greater than zero.
+
+   .. cpp:function:: static constexpr PropertyRange finite() noexcept
+
+      Any finite value.
+
+   .. cpp:function:: static constexpr PropertyRange index_below(std::string_view count, double none) noexcept
+
+      An index below the current value of the property ``count`` (whose registered name it is), or ``none``.
+
+   .. cpp:function:: static constexpr PropertyRange within(std::string_view minimum, std::string_view maximum) noexcept
+
+      A finite value between the current values of the properties ``minimum`` and ``maximum``, both included.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PropertyRangeBounds final
+
+   ``#include <gui_forms/binding/property_range/property_range.hpp>`` (:src:`source <include/gui_forms/binding/property_range/property_range.hpp>`)
+
+   A finite value within numeric bounds and, where named, within the current values of other properties of the same owner (an index below a count, a value between a minimum and a maximum). Each bound applies on its own; a value is in range when it satisfies every bound stated. ``none`` is the value that means "nothing" for an index (-1 for no selection, 0 for an empty wizard's page), in range even when a property bound excludes it; NaN when the property has none.
+
+   .. cpp:member:: double minimum
+
+      Default: ``{std::numeric_limits<double>::lowest()}``.
+
+   .. cpp:member:: double maximum
+
+      Default: ``{std::numeric_limits<double>::max()}``.
+
+   .. cpp:member:: bool minimum_exclusive
+
+   .. cpp:member:: bool maximum_exclusive
+
+   .. cpp:member:: std::string_view minimum_property
+
+      Registered names of properties of the same owner, empty when none.
+
+   .. cpp:member:: std::string_view maximum_property
+
+   .. cpp:member:: bool maximum_property_exclusive
+
+      Whether the value stays strictly below maximum_property (an index below a count) rather than at most it.
+
+   .. cpp:member:: double none
+
+      Default: ``{std::numeric_limits<double>::quiet_NaN()}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PropertyRangeUndeclared final
+
+   ``#include <gui_forms/binding/property_range/property_range.hpp>`` (:src:`source <include/gui_forms/binding/property_range/property_range.hpp>`)
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PropertyRangeWholeType final
+
+   ``#include <gui_forms/binding/property_range/property_range.hpp>`` (:src:`source <include/gui_forms/binding/property_range/property_range.hpp>`)
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: PropertyRegistration final
 
    ``#include <gui_forms/binding/value/binding_value.hpp>`` (:src:`source <include/gui_forms/binding/value/binding_value.hpp>`)
@@ -1564,6 +1820,74 @@ Types
    .. cpp:member:: ShouldSerialize should_serialize
 
    .. cpp:member:: OriginProvider origin
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PropertySpec final
+
+   ``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
+
+   One property's table data. Fields follow PropertyDescriptor's; each has the descriptor's default, so a spec names only what differs. ``operations`` says which table operations the entry has (property_table_descriptor derives resettable and change_notifications from it).
+
+   .. cpp:member:: std::string_view name
+
+   .. cpp:member:: BindingValueKind kind
+
+      Default: ``{BindingValueKind::text}``.
+
+   .. cpp:member:: std::string_view category
+
+      Default: ``{"Behavior"}``.
+
+   .. cpp:member:: std::string_view description
+
+   .. cpp:member:: PropertyDefault default_value
+
+   .. cpp:member:: Dirty effects
+
+      Default: ``{Dirty::none}``.
+
+   .. cpp:member:: PropertyRange range
+
+      The sane values of a numeric or index property (PropertyRange); the gate requires one for every number, signed and unsigned integer.
+
+   .. cpp:member:: PropertyOperations operations
+
+      Default: ``{true, true, false, false}``.
+
+   .. cpp:member:: PropertyEnumerationSource enumeration
+
+   .. cpp:member:: bool invalidates_subtree
+
+   .. cpp:member:: bool bindable
+
+      Default: ``{true}``.
+
+   .. cpp:member:: bool browsable
+
+      Default: ``{true}``.
+
+   .. cpp:member:: bool nullable
+
+   .. cpp:member:: bool content_value
+
+   .. cpp:member:: bool assignable_member
+
+   .. cpp:member:: PropertySerializationVisibility serialization_visibility
+
+      Default: ``{PropertySerializationVisibility::visible}``.
+
+   .. cpp:member:: PropertyBindingDirection binding_direction
+
+      Default: ``{PropertyBindingDirection::one_way}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PropertyTextDefault final
+
+   ``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
+
+   .. cpp:member:: std::string_view text
 
 .. cpp:namespace:: gui_forms
 
@@ -2039,6 +2363,54 @@ Functions, constants and aliases
 .. cpp:function:: template <typename Declaring, typename MemberPointer, MemberPointer Origin> PropertyValueOrigin origin_member_entry(const Component& owner)
 
    A declaring-class member function as an entry's origin (``PropertyValueOrigin f() const noexcept``).
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/binding/property_range/property_range.hpp>`` (:src:`source <include/gui_forms/binding/property_range/property_range.hpp>`)
+
+.. cpp:function:: bool value_within_bounds(const PropertyRangeBounds& bounds, double value, double minimum_property_value, double maximum_property_value) noexcept
+
+   Whether ``value`` lies in ``bounds``, given the current values of the named properties (NaN where the bound names none or its value is unknown, which leaves that bound unchecked). For the engine and the schema; nothing on a write calls it.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
+
+.. cpp:function:: std::optional<BindingValue> property_default_value(const PropertyDefault& value)
+
+   The default as a descriptor holds it: nullopt for none.
+
+.. cpp:function:: PropertyDescriptor property_spec_descriptor(const PropertySpec& spec)
+
+   The checked descriptor of ``spec`` (property_table_descriptor's checks). Throws std::invalid_argument on a failed check, as that does.
+
+.. cpp:function:: template <const PropertySpec& Spec> const PropertyDescriptor& describe_property()
+
+   A table entry's describe(): the descriptor of ``Spec``, built and checked once, on first use, and kept for the program's life. Spec: a constexpr PropertySpec with static storage.
+
+.. cpp:function:: std::shared_ptr<const PropertyEnumDescriptor> make_property_enumeration(const PropertyEnumerationSpec& spec)
+
+   The choice set of ``spec`` in its descriptor form, made in library memory.
+
+.. cpp:function:: template <const PropertyEnumerationSpec& Spec> std::shared_ptr<const PropertyEnumDescriptor> property_enumeration()
+
+   An enumeration's choice set getter (a PropertyEnumerationSource): the descriptor of ``Spec``, made once on first use and kept for the program's life. Any thread may read it.
+
+.. cpp:function:: BindingValue enumeration_to_binding(std::int64_t number, const std::shared_ptr<const PropertyEnumDescriptor>& enumeration)
+
+   An enumeration property's value in its BindingValue form: the enumerator of ``enumeration`` numbered ``number``. A number outside the set can only come from corrupted storage (every write is checked against the set): it fails fast (detail::fail_retained_enumerator).
+
+.. cpp:function:: template <typename Enum> BindingValue enumeration_value_to_binding(Enum value, const std::shared_ptr<const PropertyEnumDescriptor>& enumeration)
+
+   PropertyValueTraits<Enum>::to_binding's body.
+
+.. cpp:function:: template <typename Enum> Enum enumeration_value_from_binding(const BindingValue& value)
+
+   PropertyValueTraits<Enum>::from_binding's body: ``value`` was already converted to the enumeration's kind.
+
+.. cpp:type:: PropertyEnumerationSource = std::shared_ptr<const PropertyEnumDescriptor> (*)()
+
+   An enumeration's choice set getter, as PropertyDescriptor::enumeration's source: static storage, any thread.
 
 .. cpp:namespace:: gui_forms
 

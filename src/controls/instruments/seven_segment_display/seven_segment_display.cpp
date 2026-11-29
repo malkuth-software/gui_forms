@@ -367,75 +367,53 @@ SevenSegmentDisplay::Parts SevenSegmentDisplay::parts() const {
 
 namespace {
 
-PropertyDescriptor seven_segment_display_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Behavior";
-    descriptor.description = "The reading the cells show.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec seven_segment_display_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Behavior",
+    .description = "The reading the cells show.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_seven_segment_display_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        seven_segment_display_text_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec seven_segment_display_digit_count_spec{
+    .name = "digit_count",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Appearance",
+    .description = "The digit cells shown; zero fits the text.",
+    .default_value = PropertyDefault::unsigned_integer(0U),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::between(0.0, 64.0),
+    .assignable_member = true,
+};
 
-PropertyDescriptor seven_segment_display_digit_count_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "digit_count";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Appearance";
-    descriptor.description = "The digit cells shown; zero fits the text.";
-    descriptor.default_value = BindingValue{std::uint64_t{0U}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_seven_segment_display_digit_count() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        seven_segment_display_digit_count_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor seven_segment_display_ghost_segments_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "ghost_segments";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the unlit segments are drawn faintly.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_seven_segment_display_ghost_segments() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        seven_segment_display_ghost_segments_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec seven_segment_display_ghost_segments_spec{
+    .name = "ghost_segments",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the unlit segments are drawn faintly.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::paint,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, SevenSegmentDisplay::seven_segment_display_property_count>& SevenSegmentDisplay::seven_segment_display_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 3U> own{{
-        {"text", &describe_seven_segment_display_text,
+        {"text", &describe_property<seven_segment_display_text_spec>,
          &read_cell_entry<SevenSegmentDisplay, decltype(&SevenSegmentDisplay::text), &SevenSegmentDisplay::text>,
          &write_cell_entry<SevenSegmentDisplay, decltype(&SevenSegmentDisplay::text), &SevenSegmentDisplay::text>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<SevenSegmentDisplay, decltype(&SevenSegmentDisplay::text_changed_), &SevenSegmentDisplay::text_changed_>},
-        {"digit_count", &describe_seven_segment_display_digit_count,
+        {"digit_count", &describe_property<seven_segment_display_digit_count_spec>,
          &read_cell_entry<SevenSegmentDisplay, decltype(&SevenSegmentDisplay::digit_count), &SevenSegmentDisplay::digit_count>,
          &write_cell_entry<SevenSegmentDisplay, decltype(&SevenSegmentDisplay::digit_count), &SevenSegmentDisplay::digit_count>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"ghost_segments", &describe_seven_segment_display_ghost_segments,
+        {"ghost_segments", &describe_property<seven_segment_display_ghost_segments_spec>,
          &read_cell_entry<SevenSegmentDisplay, decltype(&SevenSegmentDisplay::ghost_segments), &SevenSegmentDisplay::ghost_segments>,
          &write_cell_entry<SevenSegmentDisplay, decltype(&SevenSegmentDisplay::ghost_segments), &SevenSegmentDisplay::ghost_segments>,
          nullptr, nullptr, nullptr,

@@ -266,103 +266,77 @@ TypographySpecimen::States TypographySpecimen::states() const {
 
 namespace {
 
-PropertyDescriptor typography_specimen_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The run of text the specimen commits and measures.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
+constexpr PropertySpec typography_specimen_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The run of text the specimen commits and measures.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
+
+// typography_specimen_font's default, which has no literal form.
+BindingValue typography_specimen_font_default() {
+    BindingValue value = BindingValue{FontSpec{}};
+    return value;
 }
 
-const PropertyDescriptor& describe_typography_specimen_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        typography_specimen_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec typography_specimen_font_spec{
+    .name = "font",
+    .kind = BindingValueKind::font,
+    .category = "Appearance",
+    .description = "The FontSpec the run is committed with.",
+    .default_value = PropertyDefault::made(&typography_specimen_font_default),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .content_value = true,
+    .assignable_member = true,
+};
 
-PropertyDescriptor typography_specimen_font_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "font";
-    descriptor.kind = BindingValueKind::font;
-    descriptor.category = "Appearance";
-    descriptor.description = "The FontSpec the run is committed with.";
-    descriptor.default_value = BindingValue{FontSpec{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.content_value = true;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec typography_specimen_caption_spec{
+    .name = "caption",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The line under the run that names its font.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_typography_specimen_font() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        typography_specimen_font_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor typography_specimen_caption_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "caption";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The line under the run that names its font.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_typography_specimen_caption() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        typography_specimen_caption_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor typography_specimen_wrap_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "wrap_text";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Layout";
-    descriptor.description = "Whether the run wraps at the specimen's width.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_typography_specimen_wrap_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        typography_specimen_wrap_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec typography_specimen_wrap_text_spec{
+    .name = "wrap_text",
+    .kind = BindingValueKind::boolean,
+    .category = "Layout",
+    .description = "Whether the run wraps at the specimen's width.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, TypographySpecimen::typography_specimen_property_count>& TypographySpecimen::typography_specimen_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 4U> own{{
-        {"text", &describe_typography_specimen_text,
+        {"text", &describe_property<typography_specimen_text_spec>,
          &read_cell_entry<TypographySpecimen, decltype(&TypographySpecimen::text), &TypographySpecimen::text>,
          &write_cell_entry<TypographySpecimen, decltype(&TypographySpecimen::text), &TypographySpecimen::text>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"font", &describe_typography_specimen_font,
+        {"font", &describe_property<typography_specimen_font_spec>,
          &read_cell_entry<TypographySpecimen, decltype(&TypographySpecimen::font), &TypographySpecimen::font>,
          &write_cell_entry<TypographySpecimen, decltype(&TypographySpecimen::font), &TypographySpecimen::font>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"caption", &describe_typography_specimen_caption,
+        {"caption", &describe_property<typography_specimen_caption_spec>,
          &read_cell_entry<TypographySpecimen, decltype(&TypographySpecimen::caption), &TypographySpecimen::caption>,
          &write_cell_entry<TypographySpecimen, decltype(&TypographySpecimen::caption), &TypographySpecimen::caption>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"wrap_text", &describe_typography_specimen_wrap_text,
+        {"wrap_text", &describe_property<typography_specimen_wrap_text_spec>,
          &read_cell_entry<TypographySpecimen, decltype(&TypographySpecimen::wrap_text), &TypographySpecimen::wrap_text>,
          &write_cell_entry<TypographySpecimen, decltype(&TypographySpecimen::wrap_text), &TypographySpecimen::wrap_text>,
          nullptr, nullptr, nullptr,

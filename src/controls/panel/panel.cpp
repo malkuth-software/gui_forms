@@ -22,12 +22,9 @@ namespace gui_forms {
 
 namespace {
 
-std::shared_ptr<const PropertyEnumDescriptor> border_style_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "border_style", {{"none", 0}, {"line", 1}, {"sunken", 2}, {"raised", 3}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 4U> border_style_enum_choices{{{"none", 0}, {"line", 1}, {"sunken", 2}, {"raised", 3}}};
+constexpr PropertyEnumerationSpec border_style_enum_spec{"border_style", border_style_enum_choices, false};
+constexpr PropertyEnumerationSource border_style_enum = &property_enumeration<border_style_enum_spec>;
 
 } // namespace
 
@@ -309,24 +306,16 @@ Panel::Parts Panel::parts() const {
 
 namespace {
 
-PropertyDescriptor panel_border_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "border_style";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "The panel's border: none, a line, sunken or raised.";
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.enumeration = border_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_panel_border_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        panel_border_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec panel_border_style_spec{
+    .name = "border_style",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "The panel's border: none, a line, sunken or raised.",
+    .effects = Dirty::paint,
+    .enumeration = border_style_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -335,23 +324,18 @@ PropertyType PropertyValueTraits<BorderStyle>::type() {
 }
 
 BindingValue PropertyValueTraits<BorderStyle>::to_binding(BorderStyle value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = border_style_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, border_style_enum());
+    return general;
 }
 
 BorderStyle PropertyValueTraits<BorderStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<BorderStyle>(choice.value);
+    const BorderStyle typed = enumeration_value_from_binding<BorderStyle>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, Panel::panel_property_count>& Panel::panel_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"border_style", &describe_panel_border_style,
+        {"border_style", &describe_property<panel_border_style_spec>,
          &read_cell_entry<Panel, decltype(&Panel::border_style), &Panel::border_style>,
          &write_cell_entry<Panel, decltype(&Panel::border_style), &Panel::border_style>,
          nullptr, nullptr, nullptr,

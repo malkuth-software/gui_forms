@@ -86,6 +86,6 @@
     "include": "gui_forms/controls/block_panel.hpp"
   },
   "extra_entries": [
-    "{\"style\", &describe_block_panel_style,\n         &read_member_entry<BlockPanel, decltype(&BlockPanel::style_property), &BlockPanel::style_property>,\n         &write_member_entry<BlockPanel, decltype(&BlockPanel::set_style_property), &BlockPanel::set_style_property>,\n         nullptr, nullptr, nullptr,\n         nullptr}"
+    "{\"style\", &describe_property<block_panel_style_spec>,\n         &read_member_entry<BlockPanel, decltype(&BlockPanel::style_property), &BlockPanel::style_property>,\n         &write_member_entry<BlockPanel, decltype(&BlockPanel::set_style_property), &BlockPanel::set_style_property>,\n         nullptr, nullptr, nullptr,\n         nullptr}"
   ]
 }

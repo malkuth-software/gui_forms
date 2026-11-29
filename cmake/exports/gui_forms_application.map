@@ -298,6 +298,7 @@
     _ZGVZN9gui_forms12PropertyGrid*;
     _ZGVZN9gui_forms12PropertyLink*;
     _ZGVZN9gui_forms12PropertyList*;
+    _ZGVZN9gui_forms12PropertySpec*;
     _ZGVZN9gui_forms12PropertyType*;
     _ZGVZN9gui_forms12RadialLayout*;
     _ZGVZN9gui_forms12RangeControl*;
@@ -419,6 +420,7 @@
     _ZGVZN9gui_forms13ProgressLaser*;
     _ZGVZN9gui_forms13ProgressPulse*;
     _ZGVZN9gui_forms13PropertyEntry*;
+    _ZGVZN9gui_forms13PropertyRange*;
     _ZGVZN9gui_forms13RibbonGallery*;
     _ZGVZN9gui_forms13RibbonTabSpec*;
     _ZGVZN9gui_forms13RibbonToolTip*;
@@ -644,6 +646,7 @@
     _ZGVZN9gui_forms15ProgramIdentity*;
     _ZGVZN9gui_forms15ProgressBubbles*;
     _ZGVZN9gui_forms15ProgressStripes*;
+    _ZGVZN9gui_forms15PropertyDefault*;
     _ZGVZN9gui_forms15PropertyRowSpec*;
     _ZGVZN9gui_forms15ResolvedFontRun*;
     _ZGVZN9gui_forms15RibbonGroupSpec*;
@@ -888,6 +891,7 @@
     _ZGVZN9gui_forms17PrimitiveRegistry*;
     _ZGVZN9gui_forms17PropertyEnumValue*;
     _ZGVZN9gui_forms17PropertyGroupSpec*;
+    _ZGVZN9gui_forms17PropertyNoDefault*;
     _ZGVZN9gui_forms17RecipeDeclaration*;
     _ZGVZN9gui_forms17RetainedDrawCache*;
     _ZGVZN9gui_forms17RibbonColorPicker*;
@@ -1128,7 +1132,11 @@
     _ZGVZN9gui_forms19PreparedTextSession*;
     _ZGVZN9gui_forms19PrimitiveDescriptor*;
     _ZGVZN9gui_forms19PropertyGroupChange*;
+    _ZGVZN9gui_forms19PropertyMadeDefault*;
+    _ZGVZN9gui_forms19PropertyNullDefault*;
     _ZGVZN9gui_forms19PropertyObjectValue*;
+    _ZGVZN9gui_forms19PropertyRangeBounds*;
+    _ZGVZN9gui_forms19PropertyTextDefault*;
     _ZGVZN9gui_forms19PropertyValueChange*;
     _ZGVZN9gui_forms19ResponsiveTrackSpec*;
     _ZGVZN9gui_forms19RibbonReductionStep*;
@@ -1351,7 +1359,9 @@
     _ZGVZN9gui_forms22PresentationExtensions*;
     _ZGVZN9gui_forms22PropertyCollectionData*;
     _ZGVZN9gui_forms22PropertyEditorRegistry*;
+    _ZGVZN9gui_forms22PropertyEnumChoiceSpec*;
     _ZGVZN9gui_forms22PropertyEnumDescriptor*;
+    _ZGVZN9gui_forms22PropertyRangeWholeType*;
     _ZGVZN9gui_forms22PropertyValueConverter*;
     _ZGVZN9gui_forms22RelativePointerRequest*;
     _ZGVZN9gui_forms22RelativePointerSupport*;
@@ -1393,7 +1403,9 @@
     _ZGVZN9gui_forms23PrimitiveParameterBlock*;
     _ZGVZN9gui_forms23PrimitiveParameterValue*;
     _ZGVZN9gui_forms23PropertyCollectionValue*;
+    _ZGVZN9gui_forms23PropertyEnumerationSpec*;
     _ZGVZN9gui_forms23PropertyGridValueChange*;
+    _ZGVZN9gui_forms23PropertyRangeUndeclared*;
     _ZGVZN9gui_forms23RelativePointerSnapshot*;
     _ZGVZN9gui_forms23SubSurfaceConfiguration*;
     _ZGVZN9gui_forms23SubSurfaceContentUpdate*;
@@ -1445,6 +1457,7 @@
     _ZGVZN9gui_forms25ListViewColumnWidthChange*;
     _ZGVZN9gui_forms25LiveSurfaceWakeConnection*;
     _ZGVZN9gui_forms25PropertyConversionContext*;
+    _ZGVZN9gui_forms25PropertyEnumeratorDefault*;
     _ZGVZN9gui_forms25QuickAccessToolbarCommand*;
     _ZGVZN9gui_forms25ResponsiveTrackResolution*;
     _ZGVZN9gui_forms25TreeListColumnWidthChange*;
@@ -2049,6 +2062,7 @@
     _ZGVZNK9gui_forms12PropertyGrid*;
     _ZGVZNK9gui_forms12PropertyLink*;
     _ZGVZNK9gui_forms12PropertyList*;
+    _ZGVZNK9gui_forms12PropertySpec*;
     _ZGVZNK9gui_forms12PropertyType*;
     _ZGVZNK9gui_forms12RadialLayout*;
     _ZGVZNK9gui_forms12RangeControl*;
@@ -2170,6 +2184,7 @@
     _ZGVZNK9gui_forms13ProgressLaser*;
     _ZGVZNK9gui_forms13ProgressPulse*;
     _ZGVZNK9gui_forms13PropertyEntry*;
+    _ZGVZNK9gui_forms13PropertyRange*;
     _ZGVZNK9gui_forms13RibbonGallery*;
     _ZGVZNK9gui_forms13RibbonTabSpec*;
     _ZGVZNK9gui_forms13RibbonToolTip*;
@@ -2395,6 +2410,7 @@
     _ZGVZNK9gui_forms15ProgramIdentity*;
     _ZGVZNK9gui_forms15ProgressBubbles*;
     _ZGVZNK9gui_forms15ProgressStripes*;
+    _ZGVZNK9gui_forms15PropertyDefault*;
     _ZGVZNK9gui_forms15PropertyRowSpec*;
     _ZGVZNK9gui_forms15ResolvedFontRun*;
     _ZGVZNK9gui_forms15RibbonGroupSpec*;
@@ -2639,6 +2655,7 @@
     _ZGVZNK9gui_forms17PrimitiveRegistry*;
     _ZGVZNK9gui_forms17PropertyEnumValue*;
     _ZGVZNK9gui_forms17PropertyGroupSpec*;
+    _ZGVZNK9gui_forms17PropertyNoDefault*;
     _ZGVZNK9gui_forms17RecipeDeclaration*;
     _ZGVZNK9gui_forms17RetainedDrawCache*;
     _ZGVZNK9gui_forms17RibbonColorPicker*;
@@ -2879,7 +2896,11 @@
     _ZGVZNK9gui_forms19PreparedTextSession*;
     _ZGVZNK9gui_forms19PrimitiveDescriptor*;
     _ZGVZNK9gui_forms19PropertyGroupChange*;
+    _ZGVZNK9gui_forms19PropertyMadeDefault*;
+    _ZGVZNK9gui_forms19PropertyNullDefault*;
     _ZGVZNK9gui_forms19PropertyObjectValue*;
+    _ZGVZNK9gui_forms19PropertyRangeBounds*;
+    _ZGVZNK9gui_forms19PropertyTextDefault*;
     _ZGVZNK9gui_forms19PropertyValueChange*;
     _ZGVZNK9gui_forms19ResponsiveTrackSpec*;
     _ZGVZNK9gui_forms19RibbonReductionStep*;
@@ -3102,7 +3123,9 @@
     _ZGVZNK9gui_forms22PresentationExtensions*;
     _ZGVZNK9gui_forms22PropertyCollectionData*;
     _ZGVZNK9gui_forms22PropertyEditorRegistry*;
+    _ZGVZNK9gui_forms22PropertyEnumChoiceSpec*;
     _ZGVZNK9gui_forms22PropertyEnumDescriptor*;
+    _ZGVZNK9gui_forms22PropertyRangeWholeType*;
     _ZGVZNK9gui_forms22PropertyValueConverter*;
     _ZGVZNK9gui_forms22RelativePointerRequest*;
     _ZGVZNK9gui_forms22RelativePointerSupport*;
@@ -3144,7 +3167,9 @@
     _ZGVZNK9gui_forms23PrimitiveParameterBlock*;
     _ZGVZNK9gui_forms23PrimitiveParameterValue*;
     _ZGVZNK9gui_forms23PropertyCollectionValue*;
+    _ZGVZNK9gui_forms23PropertyEnumerationSpec*;
     _ZGVZNK9gui_forms23PropertyGridValueChange*;
+    _ZGVZNK9gui_forms23PropertyRangeUndeclared*;
     _ZGVZNK9gui_forms23RelativePointerSnapshot*;
     _ZGVZNK9gui_forms23SubSurfaceConfiguration*;
     _ZGVZNK9gui_forms23SubSurfaceContentUpdate*;
@@ -3196,6 +3221,7 @@
     _ZGVZNK9gui_forms25ListViewColumnWidthChange*;
     _ZGVZNK9gui_forms25LiveSurfaceWakeConnection*;
     _ZGVZNK9gui_forms25PropertyConversionContext*;
+    _ZGVZNK9gui_forms25PropertyEnumeratorDefault*;
     _ZGVZNK9gui_forms25QuickAccessToolbarCommand*;
     _ZGVZNK9gui_forms25ResponsiveTrackResolution*;
     _ZGVZNK9gui_forms25TreeListColumnWidthChange*;
@@ -3944,6 +3970,7 @@
     _ZN9gui_forms12PropertyGrid*;
     _ZN9gui_forms12PropertyLink*;
     _ZN9gui_forms12PropertyList*;
+    _ZN9gui_forms12PropertySpec*;
     _ZN9gui_forms12PropertyType*;
     _ZN9gui_forms12RadialLayout*;
     _ZN9gui_forms12RangeControl*;
@@ -4125,6 +4152,7 @@
     _ZN9gui_forms13ProgressLaser*;
     _ZN9gui_forms13ProgressPulse*;
     _ZN9gui_forms13PropertyEntry*;
+    _ZN9gui_forms13PropertyRange*;
     _ZN9gui_forms13RibbonGallery*;
     _ZN9gui_forms13RibbonTabSpec*;
     _ZN9gui_forms13RibbonToolTip*;
@@ -4426,6 +4454,7 @@
     _ZN9gui_forms15ProgramIdentity*;
     _ZN9gui_forms15ProgressBubbles*;
     _ZN9gui_forms15ProgressStripes*;
+    _ZN9gui_forms15PropertyDefault*;
     _ZN9gui_forms15PropertyRowSpec*;
     _ZN9gui_forms15ResolvedFontRun*;
     _ZN9gui_forms15RibbonGroupSpec*;
@@ -4802,6 +4831,7 @@
     _ZN9gui_forms17PrimitiveRegistry*;
     _ZN9gui_forms17PropertyEnumValue*;
     _ZN9gui_forms17PropertyGroupSpec*;
+    _ZN9gui_forms17PropertyNoDefault*;
     _ZN9gui_forms17RecipeDeclaration*;
     _ZN9gui_forms17RetainedDrawCache*;
     _ZN9gui_forms17RibbonColorPicker*;
@@ -5240,7 +5270,11 @@
     _ZN9gui_forms19PreparedTextSession*;
     _ZN9gui_forms19PrimitiveDescriptor*;
     _ZN9gui_forms19PropertyGroupChange*;
+    _ZN9gui_forms19PropertyMadeDefault*;
+    _ZN9gui_forms19PropertyNullDefault*;
     _ZN9gui_forms19PropertyObjectValue*;
+    _ZN9gui_forms19PropertyRangeBounds*;
+    _ZN9gui_forms19PropertyTextDefault*;
     _ZN9gui_forms19PropertyValueChange*;
     _ZN9gui_forms19ResponsiveTrackSpec*;
     _ZN9gui_forms19RibbonReductionStep*;
@@ -5408,6 +5442,8 @@
     _ZN9gui_forms19validate_host_imageE*;
     _ZN9gui_forms19validate_parametersB*;
     _ZN9gui_forms19validate_parametersE*;
+    _ZN9gui_forms19value_within_boundsB*;
+    _ZN9gui_forms19value_within_boundsE*;
     _ZN9gui_forms19wcag_contrast_ratioB*;
     _ZN9gui_forms19wcag_contrast_ratioE*;
     _ZN9gui_forms19window_capsule_lookB*;
@@ -5799,7 +5835,9 @@
     _ZN9gui_forms22PresentationExtensions*;
     _ZN9gui_forms22PropertyCollectionData*;
     _ZN9gui_forms22PropertyEditorRegistry*;
+    _ZN9gui_forms22PropertyEnumChoiceSpec*;
     _ZN9gui_forms22PropertyEnumDescriptor*;
+    _ZN9gui_forms22PropertyRangeWholeType*;
     _ZN9gui_forms22PropertyValueConverter*;
     _ZN9gui_forms22RelativePointerRequest*;
     _ZN9gui_forms22RelativePointerSupport*;
@@ -5841,6 +5879,8 @@
     _ZN9gui_forms22dock_frame_icon_boundsE*;
     _ZN9gui_forms22dock_layout_xml_limitsB*;
     _ZN9gui_forms22dock_layout_xml_limitsE*;
+    _ZN9gui_forms22enumeration_to_bindingB*;
+    _ZN9gui_forms22enumeration_to_bindingE*;
     _ZN9gui_forms22export_locale_templateB*;
     _ZN9gui_forms22export_locale_templateE*;
     _ZN9gui_forms22expression_defect_nameB*;
@@ -5885,6 +5925,8 @@
     _ZN9gui_forms22plan_frame_arrangementE*;
     _ZN9gui_forms22present_stock_specimenB*;
     _ZN9gui_forms22present_stock_specimenE*;
+    _ZN9gui_forms22property_default_valueB*;
+    _ZN9gui_forms22property_default_valueE*;
     _ZN9gui_forms22register_form_documentB*;
     _ZN9gui_forms22register_form_documentE*;
     _ZN9gui_forms22resolve_backdrop_chainB*;
@@ -5949,7 +5991,9 @@
     _ZN9gui_forms23PrimitiveParameterBlock*;
     _ZN9gui_forms23PrimitiveParameterValue*;
     _ZN9gui_forms23PropertyCollectionValue*;
+    _ZN9gui_forms23PropertyEnumerationSpec*;
     _ZN9gui_forms23PropertyGridValueChange*;
+    _ZN9gui_forms23PropertyRangeUndeclared*;
     _ZN9gui_forms23RelativePointerSnapshot*;
     _ZN9gui_forms23SubSurfaceConfiguration*;
     _ZN9gui_forms23SubSurfaceContentUpdate*;
@@ -6153,6 +6197,8 @@
     _ZN9gui_forms24parse_file_dialog_filterE*;
     _ZN9gui_forms24parse_localizable_tablesB*;
     _ZN9gui_forms24parse_localizable_tablesE*;
+    _ZN9gui_forms24property_spec_descriptorB*;
+    _ZN9gui_forms24property_spec_descriptorE*;
     _ZN9gui_forms24raise_item_content_paintB*;
     _ZN9gui_forms24raise_item_content_paintE*;
     _ZN9gui_forms24relative_position_offsetB*;
@@ -6187,6 +6233,7 @@
     _ZN9gui_forms25ListViewColumnWidthChange*;
     _ZN9gui_forms25LiveSurfaceWakeConnection*;
     _ZN9gui_forms25PropertyConversionContext*;
+    _ZN9gui_forms25PropertyEnumeratorDefault*;
     _ZN9gui_forms25QuickAccessToolbarCommand*;
     _ZN9gui_forms25ResponsiveTrackResolution*;
     _ZN9gui_forms25TreeListColumnWidthChange*;
@@ -6239,6 +6286,8 @@
     _ZN9gui_forms25load_composite_definitionE*;
     _ZN9gui_forms25load_form_document_windowB*;
     _ZN9gui_forms25load_form_document_windowE*;
+    _ZN9gui_forms25make_property_enumerationB*;
+    _ZN9gui_forms25make_property_enumerationE*;
     _ZN9gui_forms25paint_canvas_link_previewB*;
     _ZN9gui_forms25paint_canvas_link_previewE*;
     _ZN9gui_forms25paint_data_grid_view_cellB*;
@@ -7403,6 +7452,7 @@
     _ZNK[RO]9gui_forms12PropertyGrid*;
     _ZNK[RO]9gui_forms12PropertyLink*;
     _ZNK[RO]9gui_forms12PropertyList*;
+    _ZNK[RO]9gui_forms12PropertySpec*;
     _ZNK[RO]9gui_forms12PropertyType*;
     _ZNK[RO]9gui_forms12RadialLayout*;
     _ZNK[RO]9gui_forms12RangeControl*;
@@ -7524,6 +7574,7 @@
     _ZNK[RO]9gui_forms13ProgressLaser*;
     _ZNK[RO]9gui_forms13ProgressPulse*;
     _ZNK[RO]9gui_forms13PropertyEntry*;
+    _ZNK[RO]9gui_forms13PropertyRange*;
     _ZNK[RO]9gui_forms13RibbonGallery*;
     _ZNK[RO]9gui_forms13RibbonTabSpec*;
     _ZNK[RO]9gui_forms13RibbonToolTip*;
@@ -7749,6 +7800,7 @@
     _ZNK[RO]9gui_forms15ProgramIdentity*;
     _ZNK[RO]9gui_forms15ProgressBubbles*;
     _ZNK[RO]9gui_forms15ProgressStripes*;
+    _ZNK[RO]9gui_forms15PropertyDefault*;
     _ZNK[RO]9gui_forms15PropertyRowSpec*;
     _ZNK[RO]9gui_forms15ResolvedFontRun*;
     _ZNK[RO]9gui_forms15RibbonGroupSpec*;
@@ -7993,6 +8045,7 @@
     _ZNK[RO]9gui_forms17PrimitiveRegistry*;
     _ZNK[RO]9gui_forms17PropertyEnumValue*;
     _ZNK[RO]9gui_forms17PropertyGroupSpec*;
+    _ZNK[RO]9gui_forms17PropertyNoDefault*;
     _ZNK[RO]9gui_forms17RecipeDeclaration*;
     _ZNK[RO]9gui_forms17RetainedDrawCache*;
     _ZNK[RO]9gui_forms17RibbonColorPicker*;
@@ -8233,7 +8286,11 @@
     _ZNK[RO]9gui_forms19PreparedTextSession*;
     _ZNK[RO]9gui_forms19PrimitiveDescriptor*;
     _ZNK[RO]9gui_forms19PropertyGroupChange*;
+    _ZNK[RO]9gui_forms19PropertyMadeDefault*;
+    _ZNK[RO]9gui_forms19PropertyNullDefault*;
     _ZNK[RO]9gui_forms19PropertyObjectValue*;
+    _ZNK[RO]9gui_forms19PropertyRangeBounds*;
+    _ZNK[RO]9gui_forms19PropertyTextDefault*;
     _ZNK[RO]9gui_forms19PropertyValueChange*;
     _ZNK[RO]9gui_forms19ResponsiveTrackSpec*;
     _ZNK[RO]9gui_forms19RibbonReductionStep*;
@@ -8456,7 +8513,9 @@
     _ZNK[RO]9gui_forms22PresentationExtensions*;
     _ZNK[RO]9gui_forms22PropertyCollectionData*;
     _ZNK[RO]9gui_forms22PropertyEditorRegistry*;
+    _ZNK[RO]9gui_forms22PropertyEnumChoiceSpec*;
     _ZNK[RO]9gui_forms22PropertyEnumDescriptor*;
+    _ZNK[RO]9gui_forms22PropertyRangeWholeType*;
     _ZNK[RO]9gui_forms22PropertyValueConverter*;
     _ZNK[RO]9gui_forms22RelativePointerRequest*;
     _ZNK[RO]9gui_forms22RelativePointerSupport*;
@@ -8498,7 +8557,9 @@
     _ZNK[RO]9gui_forms23PrimitiveParameterBlock*;
     _ZNK[RO]9gui_forms23PrimitiveParameterValue*;
     _ZNK[RO]9gui_forms23PropertyCollectionValue*;
+    _ZNK[RO]9gui_forms23PropertyEnumerationSpec*;
     _ZNK[RO]9gui_forms23PropertyGridValueChange*;
+    _ZNK[RO]9gui_forms23PropertyRangeUndeclared*;
     _ZNK[RO]9gui_forms23RelativePointerSnapshot*;
     _ZNK[RO]9gui_forms23SubSurfaceConfiguration*;
     _ZNK[RO]9gui_forms23SubSurfaceContentUpdate*;
@@ -8550,6 +8611,7 @@
     _ZNK[RO]9gui_forms25ListViewColumnWidthChange*;
     _ZNK[RO]9gui_forms25LiveSurfaceWakeConnection*;
     _ZNK[RO]9gui_forms25PropertyConversionContext*;
+    _ZNK[RO]9gui_forms25PropertyEnumeratorDefault*;
     _ZNK[RO]9gui_forms25QuickAccessToolbarCommand*;
     _ZNK[RO]9gui_forms25ResponsiveTrackResolution*;
     _ZNK[RO]9gui_forms25TreeListColumnWidthChange*;
@@ -9154,6 +9216,7 @@
     _ZN[KRO]9gui_forms12PropertyGrid*;
     _ZN[KRO]9gui_forms12PropertyLink*;
     _ZN[KRO]9gui_forms12PropertyList*;
+    _ZN[KRO]9gui_forms12PropertySpec*;
     _ZN[KRO]9gui_forms12PropertyType*;
     _ZN[KRO]9gui_forms12RadialLayout*;
     _ZN[KRO]9gui_forms12RangeControl*;
@@ -9275,6 +9338,7 @@
     _ZN[KRO]9gui_forms13ProgressLaser*;
     _ZN[KRO]9gui_forms13ProgressPulse*;
     _ZN[KRO]9gui_forms13PropertyEntry*;
+    _ZN[KRO]9gui_forms13PropertyRange*;
     _ZN[KRO]9gui_forms13RibbonGallery*;
     _ZN[KRO]9gui_forms13RibbonTabSpec*;
     _ZN[KRO]9gui_forms13RibbonToolTip*;
@@ -9500,6 +9564,7 @@
     _ZN[KRO]9gui_forms15ProgramIdentity*;
     _ZN[KRO]9gui_forms15ProgressBubbles*;
     _ZN[KRO]9gui_forms15ProgressStripes*;
+    _ZN[KRO]9gui_forms15PropertyDefault*;
     _ZN[KRO]9gui_forms15PropertyRowSpec*;
     _ZN[KRO]9gui_forms15ResolvedFontRun*;
     _ZN[KRO]9gui_forms15RibbonGroupSpec*;
@@ -9744,6 +9809,7 @@
     _ZN[KRO]9gui_forms17PrimitiveRegistry*;
     _ZN[KRO]9gui_forms17PropertyEnumValue*;
     _ZN[KRO]9gui_forms17PropertyGroupSpec*;
+    _ZN[KRO]9gui_forms17PropertyNoDefault*;
     _ZN[KRO]9gui_forms17RecipeDeclaration*;
     _ZN[KRO]9gui_forms17RetainedDrawCache*;
     _ZN[KRO]9gui_forms17RibbonColorPicker*;
@@ -9984,7 +10050,11 @@
     _ZN[KRO]9gui_forms19PreparedTextSession*;
     _ZN[KRO]9gui_forms19PrimitiveDescriptor*;
     _ZN[KRO]9gui_forms19PropertyGroupChange*;
+    _ZN[KRO]9gui_forms19PropertyMadeDefault*;
+    _ZN[KRO]9gui_forms19PropertyNullDefault*;
     _ZN[KRO]9gui_forms19PropertyObjectValue*;
+    _ZN[KRO]9gui_forms19PropertyRangeBounds*;
+    _ZN[KRO]9gui_forms19PropertyTextDefault*;
     _ZN[KRO]9gui_forms19PropertyValueChange*;
     _ZN[KRO]9gui_forms19ResponsiveTrackSpec*;
     _ZN[KRO]9gui_forms19RibbonReductionStep*;
@@ -10207,7 +10277,9 @@
     _ZN[KRO]9gui_forms22PresentationExtensions*;
     _ZN[KRO]9gui_forms22PropertyCollectionData*;
     _ZN[KRO]9gui_forms22PropertyEditorRegistry*;
+    _ZN[KRO]9gui_forms22PropertyEnumChoiceSpec*;
     _ZN[KRO]9gui_forms22PropertyEnumDescriptor*;
+    _ZN[KRO]9gui_forms22PropertyRangeWholeType*;
     _ZN[KRO]9gui_forms22PropertyValueConverter*;
     _ZN[KRO]9gui_forms22RelativePointerRequest*;
     _ZN[KRO]9gui_forms22RelativePointerSupport*;
@@ -10249,7 +10321,9 @@
     _ZN[KRO]9gui_forms23PrimitiveParameterBlock*;
     _ZN[KRO]9gui_forms23PrimitiveParameterValue*;
     _ZN[KRO]9gui_forms23PropertyCollectionValue*;
+    _ZN[KRO]9gui_forms23PropertyEnumerationSpec*;
     _ZN[KRO]9gui_forms23PropertyGridValueChange*;
+    _ZN[KRO]9gui_forms23PropertyRangeUndeclared*;
     _ZN[KRO]9gui_forms23RelativePointerSnapshot*;
     _ZN[KRO]9gui_forms23SubSurfaceConfiguration*;
     _ZN[KRO]9gui_forms23SubSurfaceContentUpdate*;
@@ -10301,6 +10375,7 @@
     _ZN[KRO]9gui_forms25ListViewColumnWidthChange*;
     _ZN[KRO]9gui_forms25LiveSurfaceWakeConnection*;
     _ZN[KRO]9gui_forms25PropertyConversionContext*;
+    _ZN[KRO]9gui_forms25PropertyEnumeratorDefault*;
     _ZN[KRO]9gui_forms25QuickAccessToolbarCommand*;
     _ZN[KRO]9gui_forms25ResponsiveTrackResolution*;
     _ZN[KRO]9gui_forms25TreeListColumnWidthChange*;
@@ -10905,6 +10980,7 @@
     _ZT[VIST]N9gui_forms12PropertyGrid*E;
     _ZT[VIST]N9gui_forms12PropertyLink*E;
     _ZT[VIST]N9gui_forms12PropertyList*E;
+    _ZT[VIST]N9gui_forms12PropertySpec*E;
     _ZT[VIST]N9gui_forms12PropertyType*E;
     _ZT[VIST]N9gui_forms12RadialLayout*E;
     _ZT[VIST]N9gui_forms12RangeControl*E;
@@ -11026,6 +11102,7 @@
     _ZT[VIST]N9gui_forms13ProgressLaser*E;
     _ZT[VIST]N9gui_forms13ProgressPulse*E;
     _ZT[VIST]N9gui_forms13PropertyEntry*E;
+    _ZT[VIST]N9gui_forms13PropertyRange*E;
     _ZT[VIST]N9gui_forms13RibbonGallery*E;
     _ZT[VIST]N9gui_forms13RibbonTabSpec*E;
     _ZT[VIST]N9gui_forms13RibbonToolTip*E;
@@ -11251,6 +11328,7 @@
     _ZT[VIST]N9gui_forms15ProgramIdentity*E;
     _ZT[VIST]N9gui_forms15ProgressBubbles*E;
     _ZT[VIST]N9gui_forms15ProgressStripes*E;
+    _ZT[VIST]N9gui_forms15PropertyDefault*E;
     _ZT[VIST]N9gui_forms15PropertyRowSpec*E;
     _ZT[VIST]N9gui_forms15ResolvedFontRun*E;
     _ZT[VIST]N9gui_forms15RibbonGroupSpec*E;
@@ -11495,6 +11573,7 @@
     _ZT[VIST]N9gui_forms17PrimitiveRegistry*E;
     _ZT[VIST]N9gui_forms17PropertyEnumValue*E;
     _ZT[VIST]N9gui_forms17PropertyGroupSpec*E;
+    _ZT[VIST]N9gui_forms17PropertyNoDefault*E;
     _ZT[VIST]N9gui_forms17RecipeDeclaration*E;
     _ZT[VIST]N9gui_forms17RetainedDrawCache*E;
     _ZT[VIST]N9gui_forms17RibbonColorPicker*E;
@@ -11735,7 +11814,11 @@
     _ZT[VIST]N9gui_forms19PreparedTextSession*E;
     _ZT[VIST]N9gui_forms19PrimitiveDescriptor*E;
     _ZT[VIST]N9gui_forms19PropertyGroupChange*E;
+    _ZT[VIST]N9gui_forms19PropertyMadeDefault*E;
+    _ZT[VIST]N9gui_forms19PropertyNullDefault*E;
     _ZT[VIST]N9gui_forms19PropertyObjectValue*E;
+    _ZT[VIST]N9gui_forms19PropertyRangeBounds*E;
+    _ZT[VIST]N9gui_forms19PropertyTextDefault*E;
     _ZT[VIST]N9gui_forms19PropertyValueChange*E;
     _ZT[VIST]N9gui_forms19ResponsiveTrackSpec*E;
     _ZT[VIST]N9gui_forms19RibbonReductionStep*E;
@@ -11958,7 +12041,9 @@
     _ZT[VIST]N9gui_forms22PresentationExtensions*E;
     _ZT[VIST]N9gui_forms22PropertyCollectionData*E;
     _ZT[VIST]N9gui_forms22PropertyEditorRegistry*E;
+    _ZT[VIST]N9gui_forms22PropertyEnumChoiceSpec*E;
     _ZT[VIST]N9gui_forms22PropertyEnumDescriptor*E;
+    _ZT[VIST]N9gui_forms22PropertyRangeWholeType*E;
     _ZT[VIST]N9gui_forms22PropertyValueConverter*E;
     _ZT[VIST]N9gui_forms22RelativePointerRequest*E;
     _ZT[VIST]N9gui_forms22RelativePointerSupport*E;
@@ -12000,7 +12085,9 @@
     _ZT[VIST]N9gui_forms23PrimitiveParameterBlock*E;
     _ZT[VIST]N9gui_forms23PrimitiveParameterValue*E;
     _ZT[VIST]N9gui_forms23PropertyCollectionValue*E;
+    _ZT[VIST]N9gui_forms23PropertyEnumerationSpec*E;
     _ZT[VIST]N9gui_forms23PropertyGridValueChange*E;
+    _ZT[VIST]N9gui_forms23PropertyRangeUndeclared*E;
     _ZT[VIST]N9gui_forms23RelativePointerSnapshot*E;
     _ZT[VIST]N9gui_forms23SubSurfaceConfiguration*E;
     _ZT[VIST]N9gui_forms23SubSurfaceContentUpdate*E;
@@ -12052,6 +12139,7 @@
     _ZT[VIST]N9gui_forms25ListViewColumnWidthChange*E;
     _ZT[VIST]N9gui_forms25LiveSurfaceWakeConnection*E;
     _ZT[VIST]N9gui_forms25PropertyConversionContext*E;
+    _ZT[VIST]N9gui_forms25PropertyEnumeratorDefault*E;
     _ZT[VIST]N9gui_forms25QuickAccessToolbarCommand*E;
     _ZT[VIST]N9gui_forms25ResponsiveTrackResolution*E;
     _ZT[VIST]N9gui_forms25TreeListColumnWidthChange*E;
@@ -12656,6 +12744,7 @@
     _ZT[hvc]*9gui_forms12PropertyGrid*;
     _ZT[hvc]*9gui_forms12PropertyLink*;
     _ZT[hvc]*9gui_forms12PropertyList*;
+    _ZT[hvc]*9gui_forms12PropertySpec*;
     _ZT[hvc]*9gui_forms12PropertyType*;
     _ZT[hvc]*9gui_forms12RadialLayout*;
     _ZT[hvc]*9gui_forms12RangeControl*;
@@ -12777,6 +12866,7 @@
     _ZT[hvc]*9gui_forms13ProgressLaser*;
     _ZT[hvc]*9gui_forms13ProgressPulse*;
     _ZT[hvc]*9gui_forms13PropertyEntry*;
+    _ZT[hvc]*9gui_forms13PropertyRange*;
     _ZT[hvc]*9gui_forms13RibbonGallery*;
     _ZT[hvc]*9gui_forms13RibbonTabSpec*;
     _ZT[hvc]*9gui_forms13RibbonToolTip*;
@@ -13002,6 +13092,7 @@
     _ZT[hvc]*9gui_forms15ProgramIdentity*;
     _ZT[hvc]*9gui_forms15ProgressBubbles*;
     _ZT[hvc]*9gui_forms15ProgressStripes*;
+    _ZT[hvc]*9gui_forms15PropertyDefault*;
     _ZT[hvc]*9gui_forms15PropertyRowSpec*;
     _ZT[hvc]*9gui_forms15ResolvedFontRun*;
     _ZT[hvc]*9gui_forms15RibbonGroupSpec*;
@@ -13246,6 +13337,7 @@
     _ZT[hvc]*9gui_forms17PrimitiveRegistry*;
     _ZT[hvc]*9gui_forms17PropertyEnumValue*;
     _ZT[hvc]*9gui_forms17PropertyGroupSpec*;
+    _ZT[hvc]*9gui_forms17PropertyNoDefault*;
     _ZT[hvc]*9gui_forms17RecipeDeclaration*;
     _ZT[hvc]*9gui_forms17RetainedDrawCache*;
     _ZT[hvc]*9gui_forms17RibbonColorPicker*;
@@ -13486,7 +13578,11 @@
     _ZT[hvc]*9gui_forms19PreparedTextSession*;
     _ZT[hvc]*9gui_forms19PrimitiveDescriptor*;
     _ZT[hvc]*9gui_forms19PropertyGroupChange*;
+    _ZT[hvc]*9gui_forms19PropertyMadeDefault*;
+    _ZT[hvc]*9gui_forms19PropertyNullDefault*;
     _ZT[hvc]*9gui_forms19PropertyObjectValue*;
+    _ZT[hvc]*9gui_forms19PropertyRangeBounds*;
+    _ZT[hvc]*9gui_forms19PropertyTextDefault*;
     _ZT[hvc]*9gui_forms19PropertyValueChange*;
     _ZT[hvc]*9gui_forms19ResponsiveTrackSpec*;
     _ZT[hvc]*9gui_forms19RibbonReductionStep*;
@@ -13709,7 +13805,9 @@
     _ZT[hvc]*9gui_forms22PresentationExtensions*;
     _ZT[hvc]*9gui_forms22PropertyCollectionData*;
     _ZT[hvc]*9gui_forms22PropertyEditorRegistry*;
+    _ZT[hvc]*9gui_forms22PropertyEnumChoiceSpec*;
     _ZT[hvc]*9gui_forms22PropertyEnumDescriptor*;
+    _ZT[hvc]*9gui_forms22PropertyRangeWholeType*;
     _ZT[hvc]*9gui_forms22PropertyValueConverter*;
     _ZT[hvc]*9gui_forms22RelativePointerRequest*;
     _ZT[hvc]*9gui_forms22RelativePointerSupport*;
@@ -13751,7 +13849,9 @@
     _ZT[hvc]*9gui_forms23PrimitiveParameterBlock*;
     _ZT[hvc]*9gui_forms23PrimitiveParameterValue*;
     _ZT[hvc]*9gui_forms23PropertyCollectionValue*;
+    _ZT[hvc]*9gui_forms23PropertyEnumerationSpec*;
     _ZT[hvc]*9gui_forms23PropertyGridValueChange*;
+    _ZT[hvc]*9gui_forms23PropertyRangeUndeclared*;
     _ZT[hvc]*9gui_forms23RelativePointerSnapshot*;
     _ZT[hvc]*9gui_forms23SubSurfaceConfiguration*;
     _ZT[hvc]*9gui_forms23SubSurfaceContentUpdate*;
@@ -13803,6 +13903,7 @@
     _ZT[hvc]*9gui_forms25ListViewColumnWidthChange*;
     _ZT[hvc]*9gui_forms25LiveSurfaceWakeConnection*;
     _ZT[hvc]*9gui_forms25PropertyConversionContext*;
+    _ZT[hvc]*9gui_forms25PropertyEnumeratorDefault*;
     _ZT[hvc]*9gui_forms25QuickAccessToolbarCommand*;
     _ZT[hvc]*9gui_forms25ResponsiveTrackResolution*;
     _ZT[hvc]*9gui_forms25TreeListColumnWidthChange*;
@@ -14407,6 +14508,7 @@
     _ZZN9gui_forms12PropertyGrid*;
     _ZZN9gui_forms12PropertyLink*;
     _ZZN9gui_forms12PropertyList*;
+    _ZZN9gui_forms12PropertySpec*;
     _ZZN9gui_forms12PropertyType*;
     _ZZN9gui_forms12RadialLayout*;
     _ZZN9gui_forms12RangeControl*;
@@ -14528,6 +14630,7 @@
     _ZZN9gui_forms13ProgressLaser*;
     _ZZN9gui_forms13ProgressPulse*;
     _ZZN9gui_forms13PropertyEntry*;
+    _ZZN9gui_forms13PropertyRange*;
     _ZZN9gui_forms13RibbonGallery*;
     _ZZN9gui_forms13RibbonTabSpec*;
     _ZZN9gui_forms13RibbonToolTip*;
@@ -14753,6 +14856,7 @@
     _ZZN9gui_forms15ProgramIdentity*;
     _ZZN9gui_forms15ProgressBubbles*;
     _ZZN9gui_forms15ProgressStripes*;
+    _ZZN9gui_forms15PropertyDefault*;
     _ZZN9gui_forms15PropertyRowSpec*;
     _ZZN9gui_forms15ResolvedFontRun*;
     _ZZN9gui_forms15RibbonGroupSpec*;
@@ -14997,6 +15101,7 @@
     _ZZN9gui_forms17PrimitiveRegistry*;
     _ZZN9gui_forms17PropertyEnumValue*;
     _ZZN9gui_forms17PropertyGroupSpec*;
+    _ZZN9gui_forms17PropertyNoDefault*;
     _ZZN9gui_forms17RecipeDeclaration*;
     _ZZN9gui_forms17RetainedDrawCache*;
     _ZZN9gui_forms17RibbonColorPicker*;
@@ -15237,7 +15342,11 @@
     _ZZN9gui_forms19PreparedTextSession*;
     _ZZN9gui_forms19PrimitiveDescriptor*;
     _ZZN9gui_forms19PropertyGroupChange*;
+    _ZZN9gui_forms19PropertyMadeDefault*;
+    _ZZN9gui_forms19PropertyNullDefault*;
     _ZZN9gui_forms19PropertyObjectValue*;
+    _ZZN9gui_forms19PropertyRangeBounds*;
+    _ZZN9gui_forms19PropertyTextDefault*;
     _ZZN9gui_forms19PropertyValueChange*;
     _ZZN9gui_forms19ResponsiveTrackSpec*;
     _ZZN9gui_forms19RibbonReductionStep*;
@@ -15460,7 +15569,9 @@
     _ZZN9gui_forms22PresentationExtensions*;
     _ZZN9gui_forms22PropertyCollectionData*;
     _ZZN9gui_forms22PropertyEditorRegistry*;
+    _ZZN9gui_forms22PropertyEnumChoiceSpec*;
     _ZZN9gui_forms22PropertyEnumDescriptor*;
+    _ZZN9gui_forms22PropertyRangeWholeType*;
     _ZZN9gui_forms22PropertyValueConverter*;
     _ZZN9gui_forms22RelativePointerRequest*;
     _ZZN9gui_forms22RelativePointerSupport*;
@@ -15502,7 +15613,9 @@
     _ZZN9gui_forms23PrimitiveParameterBlock*;
     _ZZN9gui_forms23PrimitiveParameterValue*;
     _ZZN9gui_forms23PropertyCollectionValue*;
+    _ZZN9gui_forms23PropertyEnumerationSpec*;
     _ZZN9gui_forms23PropertyGridValueChange*;
+    _ZZN9gui_forms23PropertyRangeUndeclared*;
     _ZZN9gui_forms23RelativePointerSnapshot*;
     _ZZN9gui_forms23SubSurfaceConfiguration*;
     _ZZN9gui_forms23SubSurfaceContentUpdate*;
@@ -15554,6 +15667,7 @@
     _ZZN9gui_forms25ListViewColumnWidthChange*;
     _ZZN9gui_forms25LiveSurfaceWakeConnection*;
     _ZZN9gui_forms25PropertyConversionContext*;
+    _ZZN9gui_forms25PropertyEnumeratorDefault*;
     _ZZN9gui_forms25QuickAccessToolbarCommand*;
     _ZZN9gui_forms25ResponsiveTrackResolution*;
     _ZZN9gui_forms25TreeListColumnWidthChange*;
@@ -16158,6 +16272,7 @@
     _ZZNK9gui_forms12PropertyGrid*;
     _ZZNK9gui_forms12PropertyLink*;
     _ZZNK9gui_forms12PropertyList*;
+    _ZZNK9gui_forms12PropertySpec*;
     _ZZNK9gui_forms12PropertyType*;
     _ZZNK9gui_forms12RadialLayout*;
     _ZZNK9gui_forms12RangeControl*;
@@ -16279,6 +16394,7 @@
     _ZZNK9gui_forms13ProgressLaser*;
     _ZZNK9gui_forms13ProgressPulse*;
     _ZZNK9gui_forms13PropertyEntry*;
+    _ZZNK9gui_forms13PropertyRange*;
     _ZZNK9gui_forms13RibbonGallery*;
     _ZZNK9gui_forms13RibbonTabSpec*;
     _ZZNK9gui_forms13RibbonToolTip*;
@@ -16504,6 +16620,7 @@
     _ZZNK9gui_forms15ProgramIdentity*;
     _ZZNK9gui_forms15ProgressBubbles*;
     _ZZNK9gui_forms15ProgressStripes*;
+    _ZZNK9gui_forms15PropertyDefault*;
     _ZZNK9gui_forms15PropertyRowSpec*;
     _ZZNK9gui_forms15ResolvedFontRun*;
     _ZZNK9gui_forms15RibbonGroupSpec*;
@@ -16748,6 +16865,7 @@
     _ZZNK9gui_forms17PrimitiveRegistry*;
     _ZZNK9gui_forms17PropertyEnumValue*;
     _ZZNK9gui_forms17PropertyGroupSpec*;
+    _ZZNK9gui_forms17PropertyNoDefault*;
     _ZZNK9gui_forms17RecipeDeclaration*;
     _ZZNK9gui_forms17RetainedDrawCache*;
     _ZZNK9gui_forms17RibbonColorPicker*;
@@ -16988,7 +17106,11 @@
     _ZZNK9gui_forms19PreparedTextSession*;
     _ZZNK9gui_forms19PrimitiveDescriptor*;
     _ZZNK9gui_forms19PropertyGroupChange*;
+    _ZZNK9gui_forms19PropertyMadeDefault*;
+    _ZZNK9gui_forms19PropertyNullDefault*;
     _ZZNK9gui_forms19PropertyObjectValue*;
+    _ZZNK9gui_forms19PropertyRangeBounds*;
+    _ZZNK9gui_forms19PropertyTextDefault*;
     _ZZNK9gui_forms19PropertyValueChange*;
     _ZZNK9gui_forms19ResponsiveTrackSpec*;
     _ZZNK9gui_forms19RibbonReductionStep*;
@@ -17211,7 +17333,9 @@
     _ZZNK9gui_forms22PresentationExtensions*;
     _ZZNK9gui_forms22PropertyCollectionData*;
     _ZZNK9gui_forms22PropertyEditorRegistry*;
+    _ZZNK9gui_forms22PropertyEnumChoiceSpec*;
     _ZZNK9gui_forms22PropertyEnumDescriptor*;
+    _ZZNK9gui_forms22PropertyRangeWholeType*;
     _ZZNK9gui_forms22PropertyValueConverter*;
     _ZZNK9gui_forms22RelativePointerRequest*;
     _ZZNK9gui_forms22RelativePointerSupport*;
@@ -17253,7 +17377,9 @@
     _ZZNK9gui_forms23PrimitiveParameterBlock*;
     _ZZNK9gui_forms23PrimitiveParameterValue*;
     _ZZNK9gui_forms23PropertyCollectionValue*;
+    _ZZNK9gui_forms23PropertyEnumerationSpec*;
     _ZZNK9gui_forms23PropertyGridValueChange*;
+    _ZZNK9gui_forms23PropertyRangeUndeclared*;
     _ZZNK9gui_forms23RelativePointerSnapshot*;
     _ZZNK9gui_forms23SubSurfaceConfiguration*;
     _ZZNK9gui_forms23SubSurfaceContentUpdate*;
@@ -17305,6 +17431,7 @@
     _ZZNK9gui_forms25ListViewColumnWidthChange*;
     _ZZNK9gui_forms25LiveSurfaceWakeConnection*;
     _ZZNK9gui_forms25PropertyConversionContext*;
+    _ZZNK9gui_forms25PropertyEnumeratorDefault*;
     _ZZNK9gui_forms25QuickAccessToolbarCommand*;
     _ZZNK9gui_forms25ResponsiveTrackResolution*;
     _ZZNK9gui_forms25TreeListColumnWidthChange*;

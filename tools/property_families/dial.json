@@ -28,6 +28,7 @@
       "hooks": "generated",
       "table": {
         "kind": "number",
+        "range": "PropertyRange::at_least(0.0)",
         "category": "Appearance",
         "description": "Distance in value units between scale marks.",
         "default": "BindingValue{10.0}",

@@ -27,6 +27,7 @@
       "table": {
         "binding_direction": "two_way",
         "kind": "number",
+        "range": "PropertyRange::within(\"minimum\", \"maximum\")",
         "category": "Behavior",
         "description": "Current numeric value.",
         "default": "BindingValue{0.0}",
@@ -60,6 +61,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::finite()",
         "category": "Data",
         "description": "The lowest value; a minimum above the maximum raises the maximum to it, and the value is clamped into the range.",
         "default": "BindingValue{0.0}",
@@ -94,6 +96,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::finite()",
         "category": "Data",
         "description": "The highest value; a maximum below the minimum lowers the minimum to it, and the value is clamped into the range.",
         "default": "BindingValue{100.0}",
@@ -128,6 +131,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::positive()",
         "category": "Data",
         "description": "How far one step moves the value; finite and positive.",
         "default": "BindingValue{1.0}",
@@ -165,6 +169,7 @@
       "localizable": null,
       "table": {
         "kind": "unsigned_integer",
+        "range": "PropertyRange::between(0.0, 12.0)",
         "category": "Data",
         "description": "Decimal places the editor shows, at most 12; any turn hexadecimal off.",
         "default": "BindingValue{std::uint64_t{0U}}",

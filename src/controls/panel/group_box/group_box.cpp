@@ -214,53 +214,44 @@ void GroupBox::append_interactions(std::vector<InteractionDeclaration>& interact
 
 namespace {
 
-PropertyDescriptor group_box_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "Caption shown in the group's frame.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
+constexpr PropertySpec group_box_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "Caption shown in the group's frame.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
+
+// group_box_font's default, which has no literal form.
+BindingValue group_box_font_default() {
+    BindingValue value = BindingValue{FontSpec{FontRole::control, 12.0, 600, false, 0.24}};
+    return value;
 }
 
-const PropertyDescriptor& describe_group_box_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        group_box_text_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
-
-PropertyDescriptor group_box_font_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "font";
-    descriptor.kind = BindingValueKind::font;
-    descriptor.category = "Appearance";
-    descriptor.description = "Font used for the caption.";
-    descriptor.default_value = BindingValue{FontSpec{FontRole::control, 12.0, 600, false, 0.24}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_group_box_font() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        group_box_font_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec group_box_font_spec{
+    .name = "font",
+    .kind = BindingValueKind::font,
+    .category = "Appearance",
+    .description = "Font used for the caption.",
+    .default_value = PropertyDefault::made(&group_box_font_default),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, GroupBox::group_box_property_count>& GroupBox::group_box_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 2U> own{{
-        {"text", &describe_group_box_text,
+        {"text", &describe_property<group_box_text_spec>,
          &read_cell_entry<GroupBox, decltype(&GroupBox::text), &GroupBox::text>,
          &write_cell_entry<GroupBox, decltype(&GroupBox::text), &GroupBox::text>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<GroupBox, decltype(&GroupBox::text_changed_), &GroupBox::text_changed_>},
-        {"font", &describe_group_box_font,
+        {"font", &describe_property<group_box_font_spec>,
          &read_cell_entry<GroupBox, decltype(&GroupBox::font), &GroupBox::font>,
          &write_cell_entry<GroupBox, decltype(&GroupBox::font), &GroupBox::font>,
          nullptr, nullptr, nullptr,

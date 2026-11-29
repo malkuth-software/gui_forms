@@ -416,80 +416,48 @@ void InfoBanner::written(const decltype(closable)&) {
 
 namespace {
 
-PropertyDescriptor info_banner_severity_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "severity";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "How much the message matters.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"notice_severity", "information", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = notice_severity_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec info_banner_severity_spec{
+    .name = "severity",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "How much the message matters.",
+    .default_value = PropertyDefault::enumerator("notice_severity", "information", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = notice_severity_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_info_banner_severity() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        info_banner_severity_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec info_banner_title_spec{
+    .name = "title",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The banner's title.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .assignable_member = true,
+};
 
-PropertyDescriptor info_banner_title_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "title";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The banner's title.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec info_banner_message_spec{
+    .name = "message",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The banner's message.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_info_banner_title() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        info_banner_title_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor info_banner_message_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "message";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The banner's message.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_info_banner_message() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        info_banner_message_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor info_banner_closable_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "closable";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the banner can be closed by the user.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_info_banner_closable() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        info_banner_closable_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec info_banner_closable_spec{
+    .name = "closable",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the banner can be closed by the user.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -498,38 +466,33 @@ PropertyType PropertyValueTraits<NoticeSeverity>::type() {
 }
 
 BindingValue PropertyValueTraits<NoticeSeverity>::to_binding(NoticeSeverity value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = notice_severity_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, notice_severity_enum());
+    return general;
 }
 
 NoticeSeverity PropertyValueTraits<NoticeSeverity>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<NoticeSeverity>(choice.value);
+    const NoticeSeverity typed = enumeration_value_from_binding<NoticeSeverity>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, InfoBanner::info_banner_property_count>& InfoBanner::info_banner_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 4U> own{{
-        {"severity", &describe_info_banner_severity,
+        {"severity", &describe_property<info_banner_severity_spec>,
          &read_cell_entry<InfoBanner, decltype(&InfoBanner::severity), &InfoBanner::severity>,
          &write_cell_entry<InfoBanner, decltype(&InfoBanner::severity), &InfoBanner::severity>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"title", &describe_info_banner_title,
+        {"title", &describe_property<info_banner_title_spec>,
          &read_cell_entry<InfoBanner, decltype(&InfoBanner::title), &InfoBanner::title>,
          &write_cell_entry<InfoBanner, decltype(&InfoBanner::title), &InfoBanner::title>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"message", &describe_info_banner_message,
+        {"message", &describe_property<info_banner_message_spec>,
          &read_cell_entry<InfoBanner, decltype(&InfoBanner::message), &InfoBanner::message>,
          &write_cell_entry<InfoBanner, decltype(&InfoBanner::message), &InfoBanner::message>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"closable", &describe_info_banner_closable,
+        {"closable", &describe_property<info_banner_closable_spec>,
          &read_cell_entry<InfoBanner, decltype(&InfoBanner::closable), &InfoBanner::closable>,
          &write_cell_entry<InfoBanner, decltype(&InfoBanner::closable), &InfoBanner::closable>,
          nullptr, nullptr, nullptr,

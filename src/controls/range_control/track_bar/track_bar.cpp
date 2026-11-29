@@ -23,12 +23,9 @@ namespace {
 
 // The TrackBarVisualStyle enumeration, numbered as declared. Static storage; any thread
 // may read it.
-std::shared_ptr<const PropertyEnumDescriptor> track_bar_visual_style_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "track_bar_visual_style", {{"classic", 0}, {"filled", 1}, {"compact", 2}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 3U> track_bar_visual_style_enum_choices{{{"classic", 0}, {"filled", 1}, {"compact", 2}}};
+constexpr PropertyEnumerationSpec track_bar_visual_style_enum_spec{"track_bar_visual_style", track_bar_visual_style_enum_choices, false};
+constexpr PropertyEnumerationSource track_bar_visual_style_enum = &property_enumeration<track_bar_visual_style_enum_spec>;
 
 } // namespace
 
@@ -463,63 +460,41 @@ bool TrackBar::on_semantic_action(SemanticAction action, std::string_view value_
 
 namespace {
 
-PropertyDescriptor track_bar_tick_frequency_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "tick_frequency";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Appearance";
-    descriptor.description = "Distance in value units between tick marks.";
-    descriptor.default_value = BindingValue{10.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec track_bar_tick_frequency_spec{
+    .name = "tick_frequency",
+    .kind = BindingValueKind::number,
+    .category = "Appearance",
+    .description = "Distance in value units between tick marks.",
+    .default_value = PropertyDefault::number(10.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::positive(),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_track_bar_tick_frequency() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        track_bar_tick_frequency_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec track_bar_visual_style_spec{
+    .name = "visual_style",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "How the rail and thumb draw: classic ticks, a filled rail or a compact rail.",
+    .default_value = PropertyDefault::enumerator("track_bar_visual_style", "classic", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = track_bar_visual_style_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor track_bar_visual_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "visual_style";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "How the rail and thumb draw: classic ticks, a filled rail or a compact rail.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"track_bar_visual_style", "classic", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = track_bar_visual_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_track_bar_visual_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        track_bar_visual_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor track_bar_thumb_extent_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "thumb_extent";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Appearance";
-    descriptor.description = "The thumb's side in pixels; 0 takes the visual style's.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_track_bar_thumb_extent() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        track_bar_thumb_extent_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec track_bar_thumb_extent_spec{
+    .name = "thumb_extent",
+    .kind = BindingValueKind::number,
+    .category = "Appearance",
+    .description = "The thumb's side in pixels; 0 takes the visual style's.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::between(0.0, 64.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -528,33 +503,28 @@ PropertyType PropertyValueTraits<TrackBarVisualStyle>::type() {
 }
 
 BindingValue PropertyValueTraits<TrackBarVisualStyle>::to_binding(TrackBarVisualStyle value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = track_bar_visual_style_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, track_bar_visual_style_enum());
+    return general;
 }
 
 TrackBarVisualStyle PropertyValueTraits<TrackBarVisualStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<TrackBarVisualStyle>(choice.value);
+    const TrackBarVisualStyle typed = enumeration_value_from_binding<TrackBarVisualStyle>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, TrackBar::track_bar_property_count>& TrackBar::track_bar_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 3U> own{{
-        {"tick_frequency", &describe_track_bar_tick_frequency,
+        {"tick_frequency", &describe_property<track_bar_tick_frequency_spec>,
          &read_cell_entry<TrackBar, decltype(&TrackBar::tick_frequency), &TrackBar::tick_frequency>,
          &write_cell_entry<TrackBar, decltype(&TrackBar::tick_frequency), &TrackBar::tick_frequency>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"visual_style", &describe_track_bar_visual_style,
+        {"visual_style", &describe_property<track_bar_visual_style_spec>,
          &read_cell_entry<TrackBar, decltype(&TrackBar::visual_style), &TrackBar::visual_style>,
          &write_cell_entry<TrackBar, decltype(&TrackBar::visual_style), &TrackBar::visual_style>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"thumb_extent", &describe_track_bar_thumb_extent,
+        {"thumb_extent", &describe_property<track_bar_thumb_extent_spec>,
          &read_cell_entry<TrackBar, decltype(&TrackBar::thumb_extent), &TrackBar::thumb_extent>,
          &write_cell_entry<TrackBar, decltype(&TrackBar::thumb_extent), &TrackBar::thumb_extent>,
          nullptr, nullptr, nullptr,

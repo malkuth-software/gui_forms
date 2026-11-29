@@ -292,29 +292,23 @@ StepIndicator::Parts StepIndicator::parts() const {
 
 namespace {
 
-PropertyDescriptor step_indicator_current_step_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "current_step";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Behavior";
-    descriptor.description = "The step under way, counted from zero.";
-    descriptor.default_value = BindingValue{std::uint64_t{0U}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_step_indicator_current_step() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        step_indicator_current_step_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec step_indicator_current_step_spec{
+    .name = "current_step",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Behavior",
+    .description = "The step under way, counted from zero.",
+    .default_value = PropertyDefault::unsigned_integer(0U),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::index_below("steps", 0.0),
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, StepIndicator::step_indicator_property_count>& StepIndicator::step_indicator_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"current_step", &describe_step_indicator_current_step,
+        {"current_step", &describe_property<step_indicator_current_step_spec>,
          &read_cell_entry<StepIndicator, decltype(&StepIndicator::current_step), &StepIndicator::current_step>,
          &write_cell_entry<StepIndicator, decltype(&StepIndicator::current_step), &StepIndicator::current_step>,
          nullptr, nullptr, nullptr,

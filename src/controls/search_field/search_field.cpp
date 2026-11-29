@@ -540,77 +540,54 @@ void SearchField::written(const decltype(busy)&) {
 
 namespace {
 
-PropertyDescriptor search_field_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The query text.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec search_field_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The query text.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_search_field_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        search_field_text_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec search_field_placeholder_text_spec{
+    .name = "placeholder_text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The hint the empty field shows.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor search_field_placeholder_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "placeholder_text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The hint the empty field shows.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_search_field_placeholder_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        search_field_placeholder_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor search_field_busy_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "busy";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether a search is running.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_search_field_busy() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        search_field_busy_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec search_field_busy_spec{
+    .name = "busy",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether a search is running.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, SearchField::search_field_property_count>& SearchField::search_field_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 3U> own{{
-        {"text", &describe_search_field_text,
+        {"text", &describe_property<search_field_text_spec>,
          &read_cell_entry<SearchField, decltype(&SearchField::text), &SearchField::text>,
          &write_cell_entry<SearchField, decltype(&SearchField::text), &SearchField::text>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<SearchField, decltype(&SearchField::text_changed_), &SearchField::text_changed_>},
-        {"placeholder_text", &describe_search_field_placeholder_text,
+        {"placeholder_text", &describe_property<search_field_placeholder_text_spec>,
          &read_cell_entry<SearchField, decltype(&SearchField::placeholder_text), &SearchField::placeholder_text>,
          &write_cell_entry<SearchField, decltype(&SearchField::placeholder_text), &SearchField::placeholder_text>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"busy", &describe_search_field_busy,
+        {"busy", &describe_property<search_field_busy_spec>,
          &read_cell_entry<SearchField, decltype(&SearchField::busy), &SearchField::busy>,
          &write_cell_entry<SearchField, decltype(&SearchField::busy), &SearchField::busy>,
          nullptr, nullptr, nullptr,

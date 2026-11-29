@@ -23,12 +23,9 @@ namespace ic = detail::ic::button;
 
 namespace {
 
-std::shared_ptr<const PropertyEnumDescriptor> visual_style_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "button_visual_style", {{"standard", 0}, {"flat", 1}, {"accent", 2}, {"command", 3}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 4U> visual_style_enum_choices{{{"standard", 0}, {"flat", 1}, {"accent", 2}, {"command", 3}}};
+constexpr PropertyEnumerationSpec visual_style_enum_spec{"button_visual_style", visual_style_enum_choices, false};
+constexpr PropertyEnumerationSource visual_style_enum = &property_enumeration<visual_style_enum_spec>;
 
 } // namespace
 
@@ -325,62 +322,39 @@ void Button::append_interactions(std::vector<InteractionDeclaration>& interactio
 
 namespace {
 
-PropertyDescriptor button_visual_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "visual_style";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "Standard, flat, accent or command button.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"button_visual_style", "standard", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = visual_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec button_visual_style_spec{
+    .name = "visual_style",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "Standard, flat, accent or command button.",
+    .default_value = PropertyDefault::enumerator("button_visual_style", "standard", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = visual_style_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_button_visual_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        button_visual_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec button_flat_border_width_spec{
+    .name = "flat_border_width",
+    .kind = BindingValueKind::number,
+    .category = "Appearance",
+    .description = "Border width in logical pixels of a flat button.",
+    .default_value = PropertyDefault::number(1.0),
+    .effects = Dirty::paint,
+    .range = PropertyRange::at_least(0.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor button_flat_border_width_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "flat_border_width";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Appearance";
-    descriptor.description = "Border width in logical pixels of a flat button.";
-    descriptor.default_value = BindingValue{1.0};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_button_flat_border_width() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        button_flat_border_width_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor button_danger_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "danger";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the button marks a dangerous or irreversible action.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_button_danger() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        button_danger_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec button_danger_spec{
+    .name = "danger",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the button marks a dangerous or irreversible action.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -389,33 +363,28 @@ PropertyType PropertyValueTraits<ButtonVisualStyle>::type() {
 }
 
 BindingValue PropertyValueTraits<ButtonVisualStyle>::to_binding(ButtonVisualStyle value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = visual_style_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, visual_style_enum());
+    return general;
 }
 
 ButtonVisualStyle PropertyValueTraits<ButtonVisualStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<ButtonVisualStyle>(choice.value);
+    const ButtonVisualStyle typed = enumeration_value_from_binding<ButtonVisualStyle>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, Button::button_property_count>& Button::button_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 3U> own{{
-        {"visual_style", &describe_button_visual_style,
+        {"visual_style", &describe_property<button_visual_style_spec>,
          &read_cell_entry<Button, decltype(&Button::visual_style), &Button::visual_style>,
          &write_cell_entry<Button, decltype(&Button::visual_style), &Button::visual_style>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"flat_border_width", &describe_button_flat_border_width,
+        {"flat_border_width", &describe_property<button_flat_border_width_spec>,
          &read_cell_entry<Button, decltype(&Button::flat_border_width), &Button::flat_border_width>,
          &write_cell_entry<Button, decltype(&Button::flat_border_width), &Button::flat_border_width>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"danger", &describe_button_danger,
+        {"danger", &describe_property<button_danger_spec>,
          &read_cell_entry<Button, decltype(&Button::danger), &Button::danger>,
          &write_cell_entry<Button, decltype(&Button::danger), &Button::danger>,
          nullptr, nullptr, nullptr,

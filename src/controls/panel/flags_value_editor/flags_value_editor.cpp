@@ -745,79 +745,59 @@ namespace {
 // The form properties (stage FD6.3), over descriptor and value: hand table
 // entries (flags_value_editor.json extra_entries). None raises a change
 // event of its own; value_changed reports user commits only.
-PropertyDescriptor flags_value_editor_enumeration_name_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "enumeration_name";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Data";
-    descriptor.description = "The flags enumeration's name, which the value carries.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::semantics;
-    descriptor.bindable = false;
-    return descriptor;
+constexpr PropertySpec flags_value_editor_enumeration_name_spec{
+    .name = "enumeration_name",
+    .kind = BindingValueKind::text,
+    .category = "Data",
+    .description = "The flags enumeration's name, which the value carries.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::semantics,
+    .bindable = false,
+};
+
+// flags_value_editor_flag_names's default, which has no literal form.
+BindingValue flags_value_editor_flag_names_default() {
+    BindingValue value = text_collection({});
+    return value;
 }
 
-const PropertyDescriptor& describe_flags_value_editor_enumeration_name() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        flags_value_editor_enumeration_name_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
+constexpr PropertySpec flags_value_editor_flag_names_spec{
+    .name = "flag_names",
+    .kind = BindingValueKind::collection,
+    .category = "Data",
+    .description = "The flags' names in order, each the next bit: 1, 2, 4 and so on.",
+    .default_value = PropertyDefault::made(&flags_value_editor_flag_names_default),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .serialization_visibility = PropertySerializationVisibility::content,
+};
+
+constexpr PropertySpec flags_value_editor_none_name_spec{
+    .name = "none_name",
+    .kind = BindingValueKind::text,
+    .category = "Data",
+    .description = "The name of the value with no flag set; empty when it has none.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+};
+
+// flags_value_editor_checked_flags's default, which has no literal form.
+BindingValue flags_value_editor_checked_flags_default() {
+    BindingValue value = text_collection({});
+    return value;
 }
 
-PropertyDescriptor flags_value_editor_flag_names_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "flag_names";
-    descriptor.kind = BindingValueKind::collection;
-    descriptor.category = "Data";
-    descriptor.description = "The flags' names in order, each the next bit: 1, 2, 4 and so on.";
-    descriptor.default_value = text_collection({});
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.serialization_visibility = PropertySerializationVisibility::content;
-    descriptor.bindable = false;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_flags_value_editor_flag_names() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        flags_value_editor_flag_names_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor flags_value_editor_none_name_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "none_name";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Data";
-    descriptor.description = "The name of the value with no flag set; empty when it has none.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_flags_value_editor_none_name() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        flags_value_editor_none_name_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor flags_value_editor_checked_flags_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "checked_flags";
-    descriptor.kind = BindingValueKind::collection;
-    descriptor.category = "Data";
-    descriptor.description = "The names of the flags the value sets, among flag_names.";
-    descriptor.default_value = text_collection({});
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.serialization_visibility = PropertySerializationVisibility::content;
-    descriptor.bindable = false;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_flags_value_editor_checked_flags() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        flags_value_editor_checked_flags_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec flags_value_editor_checked_flags_spec{
+    .name = "checked_flags",
+    .kind = BindingValueKind::collection,
+    .category = "Data",
+    .description = "The names of the flags the value sets, among flag_names.",
+    .default_value = PropertyDefault::made(&flags_value_editor_checked_flags_default),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .serialization_visibility = PropertySerializationVisibility::content,
+};
 
 } // namespace
 
@@ -825,22 +805,22 @@ const PropertyDescriptor& describe_flags_value_editor_checked_flags() {
 
 const std::array<PropertyEntry, FlagsValueEditor::flags_value_editor_property_count>& FlagsValueEditor::flags_value_editor_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 4U> own{{
-        {"enumeration_name", &describe_flags_value_editor_enumeration_name,
+        {"enumeration_name", &describe_property<flags_value_editor_enumeration_name_spec>,
          &read_member_entry<FlagsValueEditor, decltype(&FlagsValueEditor::enumeration_name_property), &FlagsValueEditor::enumeration_name_property>,
          &write_member_entry<FlagsValueEditor, decltype(&FlagsValueEditor::set_enumeration_name_property), &FlagsValueEditor::set_enumeration_name_property>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"flag_names", &describe_flags_value_editor_flag_names,
+        {"flag_names", &describe_property<flags_value_editor_flag_names_spec>,
          &read_member_entry<FlagsValueEditor, decltype(&FlagsValueEditor::flag_names_property), &FlagsValueEditor::flag_names_property>,
          &write_member_entry<FlagsValueEditor, decltype(&FlagsValueEditor::set_flag_names_property), &FlagsValueEditor::set_flag_names_property>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"none_name", &describe_flags_value_editor_none_name,
+        {"none_name", &describe_property<flags_value_editor_none_name_spec>,
          &read_member_entry<FlagsValueEditor, decltype(&FlagsValueEditor::none_name_property), &FlagsValueEditor::none_name_property>,
          &write_member_entry<FlagsValueEditor, decltype(&FlagsValueEditor::set_none_name_property), &FlagsValueEditor::set_none_name_property>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"checked_flags", &describe_flags_value_editor_checked_flags,
+        {"checked_flags", &describe_property<flags_value_editor_checked_flags_spec>,
          &read_member_entry<FlagsValueEditor, decltype(&FlagsValueEditor::checked_flags_property), &FlagsValueEditor::checked_flags_property>,
          &write_member_entry<FlagsValueEditor, decltype(&FlagsValueEditor::set_checked_flags_property), &FlagsValueEditor::set_checked_flags_property>,
          nullptr, nullptr, nullptr,

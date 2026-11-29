@@ -827,23 +827,15 @@ namespace {
 
 // The container settings as one CSS inline style text: a hand table entry
 // (extra_entries) over the panel's settings.
-PropertyDescriptor flex_panel_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "style";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Layout";
-    descriptor.description = "The flex container's settings as a CSS inline style: flex-direction, flex-wrap, justify-content, align-content, align-items and the gaps.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_flex_panel_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        flex_panel_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec flex_panel_style_spec{
+    .name = "style",
+    .kind = BindingValueKind::text,
+    .category = "Layout",
+    .description = "The flex container's settings as a CSS inline style: flex-direction, flex-wrap, justify-content, align-content, align-items and the gaps.",
+    .default_value = PropertyDefault::text(""),
+    .effects = invalidation::bounds,
+    .bindable = false,
+};
 
 } // namespace
 
@@ -851,7 +843,7 @@ const PropertyDescriptor& describe_flex_panel_style() {
 
 const std::array<PropertyEntry, FlexPanel::flex_panel_property_count>& FlexPanel::flex_panel_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"style", &describe_flex_panel_style,
+        {"style", &describe_property<flex_panel_style_spec>,
          &read_member_entry<FlexPanel, decltype(&FlexPanel::style_property), &FlexPanel::style_property>,
          &write_member_entry<FlexPanel, decltype(&FlexPanel::set_style_property), &FlexPanel::set_style_property>,
          nullptr, nullptr, nullptr,

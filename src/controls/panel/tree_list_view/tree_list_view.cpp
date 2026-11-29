@@ -2772,54 +2772,38 @@ std::optional<std::string> TreeListView::read_view(const decltype(selected_id)&)
 
 namespace {
 
-PropertyDescriptor tree_list_view_check_boxes_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "check_boxes";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether each row shows its node's check box.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec tree_list_view_check_boxes_spec{
+    .name = "check_boxes",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether each row shows its node's check box.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_tree_list_view_check_boxes() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        tree_list_view_check_boxes_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor tree_list_view_cascading_checks_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "cascading_checks";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether a check cascades to the node's subtree and ancestors.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::none;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_tree_list_view_cascading_checks() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        tree_list_view_cascading_checks_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec tree_list_view_cascading_checks_spec{
+    .name = "cascading_checks",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether a check cascades to the node's subtree and ancestors.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::none,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, TreeListView::tree_list_view_property_count>& TreeListView::tree_list_view_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 2U> own{{
-        {"check_boxes", &describe_tree_list_view_check_boxes,
+        {"check_boxes", &describe_property<tree_list_view_check_boxes_spec>,
          &read_cell_entry<TreeListView, decltype(&TreeListView::check_boxes), &TreeListView::check_boxes>,
          &write_cell_entry<TreeListView, decltype(&TreeListView::check_boxes), &TreeListView::check_boxes>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"cascading_checks", &describe_tree_list_view_cascading_checks,
+        {"cascading_checks", &describe_property<tree_list_view_cascading_checks_spec>,
          &read_cell_entry<TreeListView, decltype(&TreeListView::cascading_checks), &TreeListView::cascading_checks>,
          &write_cell_entry<TreeListView, decltype(&TreeListView::cascading_checks), &TreeListView::cascading_checks>,
          nullptr, nullptr, nullptr,

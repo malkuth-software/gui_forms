@@ -442,30 +442,22 @@ EasingPreview::States EasingPreview::states() const {
 
 namespace {
 
-PropertyDescriptor easing_preview_title_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "title";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The heading painted above the tracks.";
-    descriptor.default_value = BindingValue{std::string("Animation timeline and easing")};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_easing_preview_title() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        easing_preview_title_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec easing_preview_title_spec{
+    .name = "title",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The heading painted above the tracks.",
+    .default_value = PropertyDefault::text("Animation timeline and easing"),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, EasingPreview::easing_preview_property_count>& EasingPreview::easing_preview_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"title", &describe_easing_preview_title,
+        {"title", &describe_property<easing_preview_title_spec>,
          &read_cell_entry<EasingPreview, decltype(&EasingPreview::title), &EasingPreview::title>,
          &write_cell_entry<EasingPreview, decltype(&EasingPreview::title), &EasingPreview::title>,
          nullptr, nullptr, nullptr,

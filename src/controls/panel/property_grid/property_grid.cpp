@@ -1288,12 +1288,9 @@ struct PropertyGrid::Impl final {
 
 namespace {
 
-std::shared_ptr<const PropertyEnumDescriptor> property_sort_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "property_sort", {{"categorized", 0}, {"alphabetical", 1}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 2U> property_sort_enum_choices{{{"categorized", 0}, {"alphabetical", 1}}};
+constexpr PropertyEnumerationSpec property_sort_enum_spec{"property_sort", property_sort_enum_choices, false};
+constexpr PropertyEnumerationSource property_sort_enum = &property_enumeration<property_sort_enum_spec>;
 
 } // namespace
 
@@ -1617,25 +1614,17 @@ void PropertyGrid::append_interactions(std::vector<InteractionDeclaration>& inte
 
 namespace {
 
-PropertyDescriptor property_grid_property_sort_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "property_sort";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Behavior";
-    descriptor.description = "Properties grouped by category, or alphabetical.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"property_sort", "categorized", 0}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.enumeration = property_sort_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_property_grid_property_sort() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        property_grid_property_sort_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec property_grid_property_sort_spec{
+    .name = "property_sort",
+    .kind = BindingValueKind::enumeration,
+    .category = "Behavior",
+    .description = "Properties grouped by category, or alphabetical.",
+    .default_value = PropertyDefault::enumerator("property_sort", "categorized", 0),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint,
+    .enumeration = property_sort_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -1644,23 +1633,18 @@ PropertyType PropertyValueTraits<PropertySort>::type() {
 }
 
 BindingValue PropertyValueTraits<PropertySort>::to_binding(PropertySort value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = property_sort_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, property_sort_enum());
+    return general;
 }
 
 PropertySort PropertyValueTraits<PropertySort>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<PropertySort>(choice.value);
+    const PropertySort typed = enumeration_value_from_binding<PropertySort>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, PropertyGrid::property_grid_property_count>& PropertyGrid::property_grid_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"property_sort", &describe_property_grid_property_sort,
+        {"property_sort", &describe_property<property_grid_property_sort_spec>,
          &read_cell_entry<PropertyGrid, decltype(&PropertyGrid::property_sort), &PropertyGrid::property_sort>,
          &write_cell_entry<PropertyGrid, decltype(&PropertyGrid::property_sort), &PropertyGrid::property_sort>,
          nullptr, nullptr, nullptr,

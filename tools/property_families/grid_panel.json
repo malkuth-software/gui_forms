@@ -262,6 +262,6 @@
     "include": "gui_forms/controls/grid_panel.hpp"
   },
   "extra_entries": [
-    "{\"style\", &describe_grid_panel_style,\n         &read_member_entry<GridPanel, decltype(&GridPanel::style_property), &GridPanel::style_property>,\n         &write_member_entry<GridPanel, decltype(&GridPanel::set_style_property), &GridPanel::set_style_property>,\n         nullptr, nullptr, nullptr,\n         nullptr}"
+    "{\"style\", &describe_property<grid_panel_style_spec>,\n         &read_member_entry<GridPanel, decltype(&GridPanel::style_property), &GridPanel::style_property>,\n         &write_member_entry<GridPanel, decltype(&GridPanel::set_style_property), &GridPanel::set_style_property>,\n         nullptr, nullptr, nullptr,\n         nullptr}"
   ]
 }

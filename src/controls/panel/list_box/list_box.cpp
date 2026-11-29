@@ -27,12 +27,9 @@ namespace {
 
 // The ListSelectionMode enumeration, numbered as declared. Static storage;
 // any thread may read it.
-std::shared_ptr<const PropertyEnumDescriptor> list_selection_mode_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "list_selection_mode", {{"one", 0}, {"multiple_extended", 1}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 2U> list_selection_mode_enum_choices{{{"one", 0}, {"multiple_extended", 1}}};
+constexpr PropertyEnumerationSpec list_selection_mode_enum_spec{"list_selection_mode", list_selection_mode_enum_choices, false};
+constexpr PropertyEnumerationSource list_selection_mode_enum = &property_enumeration<list_selection_mode_enum_spec>;
 
 // The list's insets (audit F6), named once for measure, paint, hit testing,
 // damage and semantics. Logical units, not scaled by the text scale.
@@ -903,25 +900,17 @@ const PropertyDescriptor& describe_list_box_items() {
 
 namespace {
 
-PropertyDescriptor list_box_selection_mode_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "selection_mode";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Behavior";
-    descriptor.description = "One selected item, or an extended selection with Shift and Ctrl.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"list_selection_mode", "one", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = list_selection_mode_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_list_box_selection_mode() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        list_box_selection_mode_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec list_box_selection_mode_spec{
+    .name = "selection_mode",
+    .kind = BindingValueKind::enumeration,
+    .category = "Behavior",
+    .description = "One selected item, or an extended selection with Shift and Ctrl.",
+    .default_value = PropertyDefault::enumerator("list_selection_mode", "one", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = list_selection_mode_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -930,23 +919,18 @@ PropertyType PropertyValueTraits<ListSelectionMode>::type() {
 }
 
 BindingValue PropertyValueTraits<ListSelectionMode>::to_binding(ListSelectionMode value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = list_selection_mode_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, list_selection_mode_enum());
+    return general;
 }
 
 ListSelectionMode PropertyValueTraits<ListSelectionMode>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<ListSelectionMode>(choice.value);
+    const ListSelectionMode typed = enumeration_value_from_binding<ListSelectionMode>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, ListBox::list_box_property_count>& ListBox::list_box_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 2U> own{{
-        {"selection_mode", &describe_list_box_selection_mode,
+        {"selection_mode", &describe_property<list_box_selection_mode_spec>,
          &read_cell_entry<ListBox, decltype(&ListBox::selection_mode), &ListBox::selection_mode>,
          &write_cell_entry<ListBox, decltype(&ListBox::selection_mode), &ListBox::selection_mode>,
          nullptr, nullptr, nullptr,

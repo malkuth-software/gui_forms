@@ -122,101 +122,71 @@ SemanticDescriptor GaugeBase::semantic_descriptor() const {
 
 namespace {
 
-PropertyDescriptor gauge_base_tick_frequency_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "tick_frequency";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Appearance";
-    descriptor.description = "Distance in value units between scale marks.";
-    descriptor.default_value = BindingValue{10.0};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec gauge_base_tick_frequency_spec{
+    .name = "tick_frequency",
+    .kind = BindingValueKind::number,
+    .category = "Appearance",
+    .description = "Distance in value units between scale marks.",
+    .default_value = PropertyDefault::number(10.0),
+    .effects = Dirty::paint,
+    .range = PropertyRange::at_least(0.0),
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_gauge_base_tick_frequency() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        gauge_base_tick_frequency_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec gauge_base_units_spec{
+    .name = "units",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The unit shown after the value.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor gauge_base_units_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "units";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The unit shown after the value.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec gauge_base_decimal_places_spec{
+    .name = "decimal_places",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Appearance",
+    .description = "Digits after the decimal point in the shown value.",
+    .default_value = PropertyDefault::unsigned_integer(0U),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::between(0.0, 6.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_gauge_base_units() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        gauge_base_units_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor gauge_base_decimal_places_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "decimal_places";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Appearance";
-    descriptor.description = "Digits after the decimal point in the shown value.";
-    descriptor.default_value = BindingValue{std::uint64_t{0U}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_gauge_base_decimal_places() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        gauge_base_decimal_places_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor gauge_base_show_value_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "show_value";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the value is shown as text.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_gauge_base_show_value() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        gauge_base_show_value_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec gauge_base_show_value_spec{
+    .name = "show_value",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the value is shown as text.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, GaugeBase::gauge_base_property_count>& GaugeBase::gauge_base_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 4U> own{{
-        {"tick_frequency", &describe_gauge_base_tick_frequency,
+        {"tick_frequency", &describe_property<gauge_base_tick_frequency_spec>,
          &read_cell_entry<GaugeBase, decltype(&GaugeBase::tick_frequency), &GaugeBase::tick_frequency>,
          &write_cell_entry<GaugeBase, decltype(&GaugeBase::tick_frequency), &GaugeBase::tick_frequency>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"units", &describe_gauge_base_units,
+        {"units", &describe_property<gauge_base_units_spec>,
          &read_cell_entry<GaugeBase, decltype(&GaugeBase::units), &GaugeBase::units>,
          &write_cell_entry<GaugeBase, decltype(&GaugeBase::units), &GaugeBase::units>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"decimal_places", &describe_gauge_base_decimal_places,
+        {"decimal_places", &describe_property<gauge_base_decimal_places_spec>,
          &read_cell_entry<GaugeBase, decltype(&GaugeBase::decimal_places), &GaugeBase::decimal_places>,
          &write_cell_entry<GaugeBase, decltype(&GaugeBase::decimal_places), &GaugeBase::decimal_places>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"show_value", &describe_gauge_base_show_value,
+        {"show_value", &describe_property<gauge_base_show_value_spec>,
          &read_cell_entry<GaugeBase, decltype(&GaugeBase::show_value), &GaugeBase::show_value>,
          &write_cell_entry<GaugeBase, decltype(&GaugeBase::show_value), &GaugeBase::show_value>,
          nullptr, nullptr, nullptr,
