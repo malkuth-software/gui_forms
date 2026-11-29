@@ -4039,6 +4039,10 @@ Functions, constants and aliases
 
    Value: ``32U``.
 
+.. cpp:var:: constexpr std::size_t maximum_overlay_depth
+
+   How deep overlays may nest: an overlay whose owner sits inside another overlay is one level deeper (a submenu's menu, a tooltip or drop-down opened inside a popup). Sized for a full menu chain (maximum_menu_depth) with room for the popups opened from its items. open_overlay refuses an owner already this deep, so closing an overlay, which closes the overlays owned inside it, recurses at most this many levels (STXC E1). Value: ``16U``.
+
 .. cpp:namespace:: gui_forms
 
 ``#include <gui_forms/window/backdrop/backdrop_chain.hpp>`` (:src:`source <include/gui_forms/window/backdrop/backdrop_chain.hpp>`)

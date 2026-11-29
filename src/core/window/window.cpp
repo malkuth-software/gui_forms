@@ -1,3 +1,4 @@
+#include "../failure/fail_fast.hpp"
 #include "model_sign/model_sign_state.hpp"
 #include "native_popup/popup_standby.hpp"
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
@@ -802,6 +803,9 @@ OverlayToken SurfaceRoot::open_overlay(const Control::Ptr& owner,
     if (!overlay || (*overlay).surface_root_ != nullptr || (*overlay).parent() || !(*overlay).is_alive()) {
         throw std::logic_error("GUI.Forms overlay must be a live detached root");
     }
+    if (overlay_depth_of(owner) >= maximum_overlay_depth) {
+        throw std::logic_error("GUI.Forms overlays nest at most maximum_overlay_depth deep");
+    }
     // Overlays are window-owned roots, not children in the consumer's layout
     // vocabulary. Attaching one to root_ lets a TableLayoutPanelCompat, Flow panel,
     // or docking root assign it an application cell and silently collapse the
@@ -814,6 +818,33 @@ OverlayToken SurfaceRoot::open_overlay(const Control::Ptr& owner,
     return OverlayToken(std::move(attachment));
 }
 
+std::size_t SurfaceRoot::overlay_depth_of(const Control::Ptr& owner) const noexcept {
+    std::size_t depth = 0U;
+    Control::Ptr current = owner;
+    while (current && depth <= maximum_overlay_depth) {
+        Control::Ptr top = current;
+        Control::Ptr above = (*top).parent();
+        while (above) {
+            top = above;
+            above = (*top).parent();
+        }
+        if (top == root_) return depth;
+        current = Control::Ptr{};
+        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& attachment : overlays_) {
+            if ((*attachment).overlay() == top) {
+                current = (*attachment).owner();
+                break;
+            }
+        }
+        if (!current) return depth;
+        ++depth;
+    }
+    return depth;
+}
+
+// Closing an overlay detaches its subtree, which closes the overlays owned
+// inside it; open_overlay keeps that nesting within maximum_overlay_depth.
+// recursion-bound: maximum_overlay_depth; stack 176 bytes per level
 void SurfaceRoot::close_overlay(detail::OverlayAttachment& overlay) noexcept {
     OverlayList::iterator found = overlays_.begin();
     while (found != overlays_.end() && (*found).get() != &overlay) {
@@ -823,6 +854,10 @@ void SurfaceRoot::close_overlay(detail::OverlayAttachment& overlay) noexcept {
         overlay.revoke();
         return;
     }
+    if (overlay_close_depth_ >= maximum_overlay_depth) {
+        detail::fail_fast("overlay.close_depth", "overlays nested past maximum_overlay_depth while closing");
+    }
+    ++overlay_close_depth_;
     const std::shared_ptr<gui_forms::detail::OverlayAttachment> attachment = *found;
     const Control::Ptr owner = (*attachment).owner();
     const Control::Ptr overlay_root = (*attachment).overlay();
@@ -844,8 +879,10 @@ void SurfaceRoot::close_overlay(detail::OverlayAttachment& overlay) noexcept {
     } else {
         publish_closed();
     }
+    --overlay_close_depth_;
 }
 
+// recursion-bound: maximum_overlay_depth; stack 160 bytes per level
 void SurfaceRoot::close_overlays_for_subtree(const Control::Ptr& control, PassiveOverlays passive) noexcept {
     std::vector<std::shared_ptr<detail::OverlayAttachment>> closing;
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
@@ -3348,6 +3385,7 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
     }
 }
 
+// recursion-bound: maximum_overlay_depth; stack 96 bytes per level
 void SurfaceRoot::detach_subtree(const Control::Ptr& control) {
     require_root_thread("visual-tree detachment");
     clear_dialog_targets_for_subtree(control);

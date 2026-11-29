@@ -20,6 +20,7 @@ class SurfaceHandleAccess final {
 public:
     SurfaceHandleAccess() = delete;
 
+    // recursion-bound: maximum_overlay_depth; stack 0 bytes per level
     static void close_overlay(SurfaceRoot& root, OverlayAttachment& overlay) noexcept { root.close_overlay(overlay); }
     static void close_accelerator(SurfaceRoot& root, AcceleratorAttachment& accelerator) noexcept {
         root.close_accelerator(accelerator);
