@@ -58,7 +58,9 @@ private:
                                  ArrayStride& stride);
 };
 
-namespace detail {
+// Not `detail`: inside gui_forms::abi1 that name would hide gui_forms::detail
+// from every `detail::` the ABI sources write.
+namespace records_detail {
 
 // The element at `index` of an array whose stride the caller of this
 // function has already checked (check_array, before it accepts it).
@@ -70,7 +72,7 @@ const Record& element_at_checked(const Record* first, std::uint32_t stride, std:
     return *element;
 }
 
-} // namespace detail
+} // namespace records_detail
 
 // Element index of a caller's array whose stride is its first element's
 // struct_size (the caller's sizeof, so a record that grows in a later minor
@@ -81,7 +83,7 @@ const Record& element_at_checked(const Record* first, std::uint32_t stride, std:
 // overflow.
 template <typename Record>
 const Record& element_at(const Record* first, const ArrayStride stride, std::uint64_t index) noexcept {
-    const Record& result = detail::element_at_checked(first, stride.bytes(), index);
+    const Record& result = records_detail::element_at_checked(first, stride.bytes(), index);
     return result;
 }
 
@@ -121,7 +123,7 @@ gf_status check_array(const Record* first, std::uint64_t count, std::uint32_t mi
                     "an array's stride is a multiple of its record's alignment");
     }
     for (std::uint64_t index = 1U; index < count; ++index) {
-        if (detail::element_at_checked(first, declared, index).struct_size != declared) {
+        if (records_detail::element_at_checked(first, declared, index).struct_size != declared) {
             return fail(GF_STATUS_INVALID_ARGUMENT, slot, "every element of an array repeats its struct_size");
         }
     }
