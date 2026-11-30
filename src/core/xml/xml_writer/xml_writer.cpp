@@ -3,9 +3,12 @@
 // formats; this file walks GUI.Forms' public XmlElement tree in explicit
 // work storage and describes it to the writer, strict content only, so an
 // element with both children and text is refused with mixed_content as
-// before. A failed write returns no text.
+// before. A failed write returns no text. Not compiled in a high-integrity
+// build, whose writers write into fixed blocks (src/core/xml/xml_document).
 
 #include "gui_forms/xml/xml_writer/xml_writer.hpp"
+
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
 
 #include "../xml_bridge/xml_bridge.hpp"
 
@@ -83,3 +86,5 @@ XmlWriteResult write_xml(const XmlElement& root, const XmlWriteOptions& options,
 }
 
 } // namespace gui_forms
+
+#endif

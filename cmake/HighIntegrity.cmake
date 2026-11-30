@@ -113,6 +113,7 @@ set(_gf_high_integrity_settings
     "GUI_FORMS_INSTALL_GALLERY_MODEL|OFF|BOOL|the Gallery model calls entries this configuration removes"
     "STXLIB_MATH_DISPATCH|OFF|BOOL|STXlib's math takes one code path, chosen at build time"
     "STXLIB_CRC32C_DISPATCH|OFF|BOOL|STXlib's CRC-32C takes one code path, chosen at build time"
+    "STXLIB_XML_BOUNDED_ONLY|ON|BOOL|XML is read and written only in storage set up at start-up (src/core/xml/xml_document)"
     "GUI_FORMS_LTO|ON|BOOL|link-time optimisation prunes across modules where the toolchain allows")
 if(NOT _gf_high_integrity_sanitized)
     list(APPEND _gf_high_integrity_settings
@@ -166,8 +167,13 @@ if(NOT _gf_high_integrity_conflicts STREQUAL "")
 endif()
 
 # What cmake/Stx.cmake passes to the stx package build, and records in its
-# stamp.
-set(GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS -DSTXLIB_MATH_DISPATCH=OFF -DSTXLIB_CRC32C_DISPATCH=OFF)
+# stamp. STXLIB_XML_BOUNDED_ONLY leaves stxlib::xml with only its bounded
+# forms (Storage and the Writer over a caller's block), a PUBLIC definition
+# of stxlib_algorithms that GUI.Forms' XML consumers check
+# (xml_document.hpp refuses a high-integrity build without it); sanitized
+# trees too, since the bounded forms allocate nothing either way.
+set(GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS -DSTXLIB_MATH_DISPATCH=OFF -DSTXLIB_CRC32C_DISPATCH=OFF
+    -DSTXLIB_XML_BOUNDED_ONLY=ON)
 if(NOT GUI_FORMS_HIGH_INTEGRITY_MEMORY MATCHES "^(OFF|static|main|reserved)$")
     message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY_MEMORY must be OFF, static, main or reserved")
 endif()

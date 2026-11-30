@@ -46,7 +46,7 @@
 #include "../../form_language/form_model/form_model.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../theme_language/source_text/theme_source_text.hpp"
-#include "../../xml/xml_reader/xml_located_reader.hpp"
+#include "../../xml/xml_document/xml_document.hpp"
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/dirty.hpp"
@@ -76,19 +76,27 @@ inline constexpr std::string_view control_namespace = "urn:gui-forms:control:1";
 inline constexpr std::size_t maximum_control_parts = gui_forms::maximum_control_parts - 2U;
 inline constexpr std::size_t maximum_custom_states = 16U;
 
-// One read document: the elements, where each was written, and the line
-// table for diagnostics. Caller-owned and reused; replaced whole by
-// read_control_syntax, left empty by one that refuses.
+// One read document and the line table for diagnostics. Caller-owned and
+// reused; replaced whole by read_control_syntax, left empty by one that
+// refuses. The document is held on the control reader's storage (see
+// xml_document.hpp) until release(), a new read, or destruction, so a
+// caller releases it once its model is built: a second document cannot be
+// read into that storage while this one holds it.
 struct ControlSyntax final {
-    XmlElement root{};
-    detail::XmlLocations locations{};
+    detail::XmlHeldDocument held{};
     theme_language::LineStartTable lines{};
+
+    [[nodiscard]] bool read() const noexcept { return held.held(); }
+    [[nodiscard]] const stxlib::xml::Document& document() const& noexcept { return held.document(); }
+    const stxlib::xml::Document& document() const&& = delete;
+    void release() noexcept { held.release(); }
 };
 
 enum class ControlSyntaxOutcome : std::uint8_t {
     read,
     // Not a document of the subset: one E900 whose detail is the reader's
-    // XmlError name, at the reader's position.
+    // error name (an XmlError name, or a storage refusal such as
+    // node_storage_exceeded or xml_storage_busy), at the reader's position.
     refused,
 };
 
@@ -140,8 +148,8 @@ enum class ControlBindable : std::uint8_t {
     two_way,
 };
 
-// Where an element was written: its position in ControlSyntax::locations
-// and where its start tag begins.
+// Where an element was written: its position among the document's elements
+// in order of start tags, and where its start tag begins.
 struct ControlSource final {
     std::uint32_t element{};
     theme_language::SourcePosition position{};

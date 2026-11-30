@@ -752,6 +752,7 @@ add_library(gui_forms_core STATIC
     src/core/schema/types/schema_types.cpp
     src/core/xml/types/xml_types.cpp
     src/core/xml/xml_characters/xml_characters.cpp
+    src/core/xml/xml_document/xml_document.cpp
     src/core/xml/xml_reader/xml_reader.cpp
     src/core/xml/xml_writer/xml_writer.cpp
     src/core/theme_language/source_text/theme_source_text.cpp

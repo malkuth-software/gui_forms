@@ -1,15 +1,17 @@
-// read_xml and read_xml_located: thin adapters over stxlib::xml's strict
-// reader (STXC audit item J8; the reader itself moved to STXlib in 1.0.7).
-// The subset, every limit, every refusal and every reported position are
-// stxlib::xml's strict mode; this file only converts its flat document into
-// GUI.Forms' public XmlElement tree (and, for the located read, its
-// recorded offsets into XmlLocations), so the public types stay the
-// standard ones the interface reflects.
+// read_xml: a thin adapter over stxlib::xml's strict reader (STXC audit
+// item J8; the reader itself moved to STXlib in 1.0.7). The subset, every
+// limit, every refusal and every reported position are stxlib::xml's strict
+// mode; this file only converts its flat document into GUI.Forms' public
+// XmlElement tree, so the public types stay the standard ones the interface
+// reflects. GUI.Forms' own readers read the flat document directly
+// (src/core/xml/xml_document). Not compiled in a high-integrity build, which
+// reads XML only into fixed storage (xml_reader.hpp).
 
 #include "gui_forms/xml/xml_reader/xml_reader.hpp"
 
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
+
 #include "../xml_bridge/xml_bridge.hpp"
-#include "xml_located_reader.hpp"
 
 #include <stxlib/optional.hpp>
 #include <stxlib/xml.hpp>
@@ -86,38 +88,8 @@ XmlElement convert(const Document& document) {
     return root;
 }
 
-// Every element's recorded offsets, in document order of its start tag
-// (the order of the document's element nodes).
-void copy_locations(const Document& document, detail::XmlLocations& locations) {
-    locations.elements.reserve(document.element_count());
-    for (std::size_t index = 0; index < document.node_count(); ++index) {
-        const NodeRef node{static_cast<stxlib::u32>(index)};
-        if (!document.is_element(node)) continue;
-        const stxlib::xml::ElementLocation where = document.location(node);
-        detail::XmlElementLocation record{};
-        record.start_offset = where.start_offset;
-        record.start_tag_end = where.start_tag_end;
-        record.end_tag_offset = where.end_tag_offset;
-        record.end_offset = where.end_offset;
-        record.empty_element_tag = where.empty_element_tag;
-        const std::size_t attribute_count = document.attribute_count(node);
-        record.attributes.reserve(attribute_count);
-        for (std::size_t attribute = 0; attribute < attribute_count; ++attribute) {
-            const stxlib::xml::AttributeLocation written = document.attribute_location(node, attribute);
-            detail::XmlAttributeLocation location{};
-            location.name_offset = written.name_offset;
-            location.value_offset = written.value_offset;
-            location.value_end = written.value_end;
-            record.attributes.push_back(location);
-        }
-        locations.elements.push_back(std::move(record));
-    }
-}
-
-// One strict read; `locations`, when given, is filled on success and left
-// empty on failure.
-XmlReadResult read_document(std::string_view utf8, const XmlLimits& limits, detail::XmlLocations* locations) {
-    if (locations != nullptr) (*locations).elements.clear();
+// One strict read.
+XmlReadResult read_document(std::string_view utf8, const XmlLimits& limits) {
     const stxlib::xml::ReadResult read =
         stxlib::xml::read(detail::library_bytes(utf8), detail::library_xml_limits(limits), stxlib::xml::ReadMode::strict);
     XmlReadResult result{};
@@ -132,24 +104,16 @@ XmlReadResult read_document(std::string_view utf8, const XmlLimits& limits, deta
     }
     const Document& document = *read.document();
     result.root = convert(document);
-    if (locations != nullptr) copy_locations(document, *locations);
     return result;
 }
 
 } // namespace
 
 XmlReadResult read_xml(std::string_view utf8, const XmlLimits& limits) {
-    XmlReadResult result = read_document(utf8, limits, nullptr);
+    XmlReadResult result = read_document(utf8, limits);
     return result;
 }
-
-namespace detail {
-
-XmlReadResult read_xml_located(std::string_view utf8, const XmlLimits& limits, XmlLocations& locations) {
-    XmlReadResult result = read_document(utf8, limits, &locations);
-    return result;
-}
-
-} // namespace detail
 
 } // namespace gui_forms
+
+#endif

@@ -278,10 +278,15 @@ struct GUI_FORMS_API LocaleReadResult final {
 GUI_FORMS_API void normalize_locale_help_body(std::string_view raw, std::string& body);
 
 // Reads a `locales-<tag>.xml` file. Expected faults never throw: a refused
-// file gives its error, rejected fields are listed and left out. The walk
-// over `<control>` elements recurses once per nesting level and is bounded
-// by xml_limits.maximum_depth, capped at locale_maximum_xml_depth, which
-// the XML reader enforced before the walk began.
+// file gives its error, rejected fields are listed and left out. The
+// document's depth is bounded by xml_limits.maximum_depth, capped at
+// locale_maximum_xml_depth, which the XML reader enforces; the walk over
+// `<control>` elements does not recurse. In a high-integrity build the file
+// is read into the locale reader's fixed storage, which one read holds at
+// a time: a read while another holds it gives LocaleFileError::xml with
+// XmlError::invalid_limits, and a file past the storage's nodes,
+// attributes or text gives element_limit_exceeded, attribute_limit_exceeded
+// or input_too_large.
 [[nodiscard]] GUI_FORMS_API LocaleReadResult read_locale(std::string_view utf8, const LocaleLimits& limits = {},
                                            const XmlLimits& xml_limits = locale_xml_limits());
 

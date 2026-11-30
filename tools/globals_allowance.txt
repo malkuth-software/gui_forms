@@ -26,6 +26,13 @@ src/core/help/help_contents/help_contents.cpp declared_first
 src/core/help/help_contents/help_contents.cpp declared_last
 src/core/resources/fonts/app_font_registry.cpp app_font_counters_storage
 src/core/resources/fonts/app_font_registry.cpp app_font_table_storage
+src/core/xml/xml_document/xml_document.cpp composite_writer_slot
+src/core/xml/xml_document/xml_document.cpp control_slot
+src/core/xml/xml_document/xml_document.cpp dock_slot
+src/core/xml/xml_document/xml_document.cpp dock_writer_slot
+src/core/xml/xml_document/xml_document.cpp form_slot
+src/core/xml/xml_document/xml_document.cpp locale_slot
+src/core/xml/xml_document/xml_document.cpp locale_writer_slot
 src/surface/linux/accessibility/linux_accessibility.cpp application_root
 src/surface/linux/accessibility/linux_accessibility.cpp bridge_count
 src/surface/linux/accessibility/linux_accessibility.cpp bus_status

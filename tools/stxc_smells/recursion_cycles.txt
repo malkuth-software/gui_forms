@@ -87,21 +87,9 @@ gui_forms::(anonymous namespace)::valid_property_value_tree_impl @ src/core/bind
 
 gui_forms::(anonymous namespace)::append_node @ src/core/semantics/snapshot/semantic_snapshot.cpp
 
-gui_forms::form_language::(anonymous namespace)::ModelBuilder::read_object @ src/core/form_language/form_model/form_model.cpp
-
 gui_forms::control_language::(anonymous namespace)::Parser::unary @ src/core/control_language/control_expression/control_expression.cpp
 
-gui_forms::control_language::(anonymous namespace)::DefinitionCompiler::copy_child @ src/core/control_language/composite_definition/composite_definition.cpp
-
-gui_forms::form_language::(anonymous namespace)::FixtureReader::read_item @ src/core/form_language/form_fixture/form_fixture.cpp
-
 gui_forms::(anonymous namespace)::node_element @ src/core/docking/dock_layout/dock_layout_persistence.cpp
-
-gui_forms::(anonymous namespace)::migrate_format_1 @ src/core/docking/dock_layout/dock_layout_persistence.cpp
-
-gui_forms::(anonymous namespace)::DockLayoutLoader::holds_panels @ src/core/docking/dock_layout/dock_layout_persistence.cpp
-
-gui_forms::(anonymous namespace)::DockLayoutLoader::harvest_panels @ src/core/docking/dock_layout/dock_layout_persistence.cpp
 
 gui_forms::(anonymous namespace)::translate_sub_surface_nodes @ src/core/surface_root/sub_surface/sub_surface_host.cpp
 
@@ -273,11 +261,6 @@ gui_forms::layout_style::(anonymous namespace)::read_calc_product @ src/core/lay
 gui_forms::layout_style::(anonymous namespace)::read_calc_sum @ src/core/layout/style_reader/layout_style_reader.cpp
 gui_forms::layout_style::(anonymous namespace)::read_calc_group @ src/core/layout/style_reader/layout_style_reader.cpp
 
-gui_forms::(anonymous namespace)::DockLayoutLoader::load_document_area @ src/core/docking/dock_layout/dock_layout_persistence.cpp
-gui_forms::(anonymous namespace)::DockLayoutLoader::load_children @ src/core/docking/dock_layout/dock_layout_persistence.cpp
-gui_forms::(anonymous namespace)::DockLayoutLoader::load_split @ src/core/docking/dock_layout/dock_layout_persistence.cpp
-gui_forms::(anonymous namespace)::DockLayoutLoader::load_node @ src/core/docking/dock_layout/dock_layout_persistence.cpp
-
 gui_forms::DockSite::show_guest_drag @ src/controls/docking/dock_site/dock_site_drag.cpp
 gui_forms::DockSite::route_drag @ src/controls/docking/dock_site/dock_site_drag.cpp
 gui_forms::DockSite::update_drag_pointer @ src/controls/docking/dock_site/dock_site_drag.cpp
@@ -307,9 +290,6 @@ gui_forms::RibbonToolTip::show_now @ src/controls/ribbon_tool_tip/ribbon_tool_ti
 gui_forms::BlockPanel::resolve_item_inputs @ src/controls/scrollable_control/container_control/block_panel/block_panel.cpp
 gui_forms::BlockPanel::solve @ src/controls/scrollable_control/container_control/block_panel/block_panel.cpp
 gui_forms::BlockPanel::shared_margins @ src/controls/scrollable_control/container_control/block_panel/block_panel.cpp
-
-gui_forms::(anonymous namespace)::read_control @ src/core/text/locale_file/locale_file.cpp
-gui_forms::(anonymous namespace)::read_controls @ src/core/text/locale_file/locale_file.cpp
 
 gui_forms::abi1::(anonymous namespace)::read_collection @ src/abi/stable/values/abi_values.cpp
 gui_forms::abi1::read_value @ src/abi/stable/values/abi_values.cpp
