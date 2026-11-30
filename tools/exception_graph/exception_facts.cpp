@@ -135,20 +135,30 @@ public:
         return Id;
     }
 
+    // A type's name; "..." (any type: the gate assumes it may be anything,
+    // and only catch (...) holds it) when there is no type to name: a null
+    // QualType (catch (...)'s caught type, an unresolved expression) or a
+    // dependent one.
     std::string typeName(QualType Type) {
-        if (Type.isNull()) return "...";
+        if (Type.isNull() || (*Type).isDependentType()) return "...";
         Type = Type.getNonReferenceType().getCanonicalType().getUnqualifiedType();
+        if (Type.isNull()) return "...";
         return clean(Type.getAsString(*Policy));
     }
 
-    // Writes the bases of the class `Type` names, once per unit.
+    // Writes the bases of the class `Type` names, once per unit. Nothing for
+    // a null type (catch (...): every unit with one crashed here on a null
+    // QualType, 197 of 827 in round 4), a dependent one or a non-class.
     void bases(QualType Type) {
+        if (Type.isNull() || (*Type).isDependentType()) return;
         Type = Type.getNonReferenceType().getCanonicalType().getUnqualifiedType();
+        if (Type.isNull()) return;
         const CXXRecordDecl *Record = (*Type).getAsCXXRecordDecl();
         if (Record == nullptr || !(*Record).hasDefinition()) return;
         Record = (*Record).getDefinition();
         if (!BasesWritten.insert(Record).second) return;
         for (const CXXBaseSpecifier &Base : (*Record).bases()) {
+            if (Base.getType().isNull()) continue;
             Out << "B\t" << typeName(Type) << '\t' << typeName(Base.getType()) << '\n';
             bases(Base.getType());
         }
@@ -215,6 +225,7 @@ public:
 
     bool VisitCXXThrowExpr(CXXThrowExpr *Throw) {
         if (const Expr *Thrown = (*Throw).getSubExpr()) {
+            // typeName and bases take a null or dependent type as "...".
             F.out() << "T\t" << Id << '\t' << current() << '\t' << F.typeName((*Thrown).getType()) << '\n';
             F.bases((*Thrown).getType());
         } else {
@@ -227,7 +238,17 @@ public:
     bool VisitCallExpr(CallExpr *Call) {
         if (const Expr *Callee = (*Call).getCallee()) Callees.insert((*Callee).IgnoreParenImpCasts());
         const FunctionDecl *Target = (*Call).getDirectCallee();
-        if (Target == nullptr) return true;
+        if (Target == nullptr) {
+            // A call through a pointer or a member pointer is followed from
+            // where the function's name was taken (A records). A call the
+            // compiler could not resolve (a dependent or invalid callee) has
+            // no such record: it may throw anything.
+            const Expr *Callee = (*Call).getCallee();
+            if (Callee == nullptr || (*Callee).getType().isNull() || (*Callee).isTypeDependent() ||
+                (*Call).containsErrors())
+                unknown();
+            return true;
+        }
         if (isStdFunctionCall(Target)) {
             F.out() << "I\t" << Id << '\t' << current() << "\tstd_function\n";
             return true;
@@ -238,11 +259,17 @@ public:
     }
 
     bool VisitCXXConstructExpr(CXXConstructExpr *Construct) {
+        if ((*Construct).getConstructor() == nullptr) {
+            unknown();
+            return true;
+        }
         call((*Construct).getConstructor());
         return true;
     }
 
     bool VisitCXXNewExpr(CXXNewExpr *New) {
+        // No operator new resolved: an allocation that may fail like any.
+        if ((*New).getOperatorNew() == nullptr) F.out() << "T\t" << Id << '\t' << current() << "\tstd::bad_alloc\n";
         allocation((*New).getOperatorNew());
         if (const CXXConstructExpr *Construct = (*New).getConstructExpr()) call((*Construct).getConstructor());
         return true;
@@ -272,10 +299,18 @@ public:
 private:
     unsigned current() const { return Regions.empty() ? 0U : Regions.back(); }
 
+    // A call to a function with no id (no USR) is not dropped: it may throw anything.
     void call(const FunctionDecl *Target) {
+        if (Target == nullptr) return;
         const std::string To = F.idOf(Target);
-        if (!To.empty()) F.out() << "C\t" << Id << '\t' << current() << '\t' << To << '\n';
+        if (!To.empty())
+            F.out() << "C\t" << Id << '\t' << current() << '\t' << To << '\n';
+        else
+            unknown();
     }
+
+    // A site whose target or type cannot be resolved: conservatively, any type may leave it.
+    void unknown() { F.out() << "T\t" << Id << '\t' << current() << "\t...\n"; }
 
     // The replaceable operator new (not its nothrow form) and the builtin
     // libc++ reaches it through throw std::bad_alloc without a body here.
@@ -285,7 +320,8 @@ private:
         const bool Replaceable = (*Target).isReplaceableGlobalAllocationFunction() &&
                                  ((*Target).getOverloadedOperator() == OO_New ||
                                   (*Target).getOverloadedOperator() == OO_Array_New);
-        const FunctionProtoType *Prototype = (*(*Target).getType()).getAs<FunctionProtoType>();
+        const QualType TargetType = (*Target).getType();
+        const FunctionProtoType *Prototype = TargetType.isNull() ? nullptr : (*TargetType).getAs<FunctionProtoType>();
         const bool Nothrow = Prototype != nullptr && (*Prototype).isNothrow();
         if ((Builtin || Replaceable) && !Nothrow)
             F.out() << "T\t" << Id << '\t' << current() << "\tstd::bad_alloc\n";
@@ -313,8 +349,9 @@ public:
         if ((*Function).isInvalidDecl() || (*Function).getBody() == nullptr) return true;
         const std::string Id = F.idOf(Function);
         if (Id.empty() || !Written.insert((*Function).getCanonicalDecl()).second) return true;
-        const FunctionProtoType *Prototype = (*(*Function).getType()).getAs<FunctionProtoType>();
-        const char *Noexcept = "0";
+        const QualType FunctionType = (*Function).getType();
+        const FunctionProtoType *Prototype = FunctionType.isNull() ? nullptr : (*FunctionType).getAs<FunctionProtoType>();
+        const char *Noexcept = "0"; // no prototype: assumed to throw
         if (Prototype != nullptr) {
             const ExceptionSpecificationType Specification = (*Prototype).getExceptionSpecType();
             if (isa<CXXDestructorDecl>(Function) &&
