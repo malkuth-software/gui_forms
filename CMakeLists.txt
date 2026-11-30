@@ -2864,6 +2864,13 @@ function(gui_forms_use_library_allocator target)
     target_link_libraries(${target} PRIVATE GUIForms::Memory stxlib::boundary stxlib::state)
 endfunction()
 install(FILES "${GUI_FORMS_PROGRAM_ALLOCATOR_SOURCE}" DESTINATION ${CMAKE_INSTALL_DATADIR}/GUIForms/program_allocator)
+# The reference custom control (examples/link_page, docs/user/custom-controls.md), as source: the
+# devkit's example app and app template build their interaction tests from these files
+# (GUIForms_REFERENCE_DIR) instead of keeping copies of them (STXC J6).
+install(FILES examples/link_page/link_page.hpp examples/link_page/link_page.cpp
+              examples/link_page/sample_document.hpp examples/link_page/sample_document.cpp
+              examples/link_page/README.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/GUIForms/reference/link_page)
 # The proof that the opt-in binds (tools/allocator_probe/allocator_probe.cpp):
 # one program that opts in and one that does not, which tools/ci_build.py
 # runs on every desktop host.
