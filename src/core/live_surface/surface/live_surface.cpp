@@ -241,7 +241,11 @@ void LiveSurface::notify_presented(const std::uint64_t generation, const LiveDis
     (*state_).presented.notify_all();
     for (const std::shared_ptr<gui_forms::detail::LiveSurfaceWake>& wake : wakes) {
         if (!wake || !(*wake).connected.load(std::memory_order_acquire) || !(*wake).callback) continue;
-        (*wake).callback();
+        // A presented wake is application code (connect_presented_wake takes
+        // any callable), called from this noexcept path: behind the fail-fast
+        // gate, so its exception is reported and ends the process (STXC A5,
+        // class (b)) instead of escaping noexcept.
+        detail::call_object_failing_fast("live_surface.presented_wake", (*wake).callback);
     }
 }
 

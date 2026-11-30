@@ -222,8 +222,15 @@ void on_accepted(void* context, io::ListenerId, io::StreamId stream, stxlib::i64
         (*connection).server = &state;
         (*connection).stream = stream;
         (*connection).peer_process = static_cast<std::int64_t>(peer_process);
-        const stxlib::ScopedLock lock(state.mutex);
-        state.connections.push_back(std::move(connection));
+        bool stopped = false;
+        {
+            // stop is read again under the mutex: the destructor sets it under
+            // the mutex and then owns the list, so nothing is added after.
+            const stxlib::ScopedLock lock(state.mutex);
+            stopped = state.stop.load();
+            if (!stopped) state.connections.push_back(std::move(connection));
+        }
+        if (stopped) static_cast<void>((*state.loop).close(stream, io::CloseMode::discard));
     } catch (const std::exception&) {
         static_cast<void>(std::fputs("GUI.Forms: attach: a connection could not be taken\n", stderr));
         static_cast<void>((*state.loop).close(stream, io::CloseMode::discard));
@@ -648,16 +655,18 @@ AttachServer::~AttachServer() {
             endpoint = std::move(state.endpoint);
         }
     }
-    std::vector<AttachConnection*> connections{};
+    // The destructor allocates nothing (a destructor must not throw): with
+    // stop set under the mutex, reap and on_accepted leave state.connections
+    // alone, so the list is walked in place instead of copied. Other threads
+    // only read it (all_ended, find), and reads need no lock between them.
     {
         const stxlib::ScopedLock lock(state.mutex);
         for (const std::unique_ptr<AttachConnection>& connection : state.connections) {
-            connections.push_back(connection.get());
             (*connection).inbox.interrupt();
             if ((*connection).live != nullptr) (*(*connection).live).request_stop();
         }
     }
-    for (AttachConnection* const connection : connections) {
+    for (const std::unique_ptr<AttachConnection>& connection : state.connections) {
         {
             const stxlib::ScopedLock lock((*connection).send_mutex);
             (*connection).send_ended = true;
@@ -669,7 +678,9 @@ AttachServer::~AttachServer() {
     }
     // Then join: each thread's waits were ended above.
     // stxc-wait: join stop then join: each inbox interrupted, each send ended, each MCP server stopped, each stream closed
-    for (AttachConnection* const connection : connections) static_cast<void>((*connection).thread.join());
+    for (const std::unique_ptr<AttachConnection>& connection : state.connections) {
+        static_cast<void>((*connection).thread.join());
+    }
     // And each stream's ended event, which the loop delivers for the close
     // (the listener is closed, so no connection is added meanwhile).
     {

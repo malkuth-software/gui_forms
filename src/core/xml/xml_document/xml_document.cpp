@@ -312,7 +312,37 @@ std::string_view xml_document_error_name(const XmlDocumentRead& read) noexcept {
         const std::string_view storage = xml_view(stxlib::xml::error_name(read.error));
         return storage;
     }
-    default:
+    case stxlib::xml::Error::none:
+    case stxlib::xml::Error::invalid_limits:
+    case stxlib::xml::Error::input_too_large:
+    case stxlib::xml::Error::unsupported_encoding:
+    case stxlib::xml::Error::invalid_utf8:
+    case stxlib::xml::Error::invalid_character:
+    case stxlib::xml::Error::unexpected_end:
+    case stxlib::xml::Error::syntax_error:
+    case stxlib::xml::Error::invalid_name:
+    case stxlib::xml::Error::name_too_long:
+    case stxlib::xml::Error::value_too_long:
+    case stxlib::xml::Error::depth_exceeded:
+    case stxlib::xml::Error::element_limit_exceeded:
+    case stxlib::xml::Error::attribute_limit_exceeded:
+    case stxlib::xml::Error::duplicate_attribute:
+    case stxlib::xml::Error::mismatched_end_tag:
+    case stxlib::xml::Error::unknown_entity:
+    case stxlib::xml::Error::invalid_character_reference:
+    case stxlib::xml::Error::doctype_refused:
+    case stxlib::xml::Error::processing_instruction_refused:
+    case stxlib::xml::Error::cdata_refused:
+    case stxlib::xml::Error::invalid_declaration:
+    case stxlib::xml::Error::invalid_comment:
+    case stxlib::xml::Error::missing_root_element:
+    case stxlib::xml::Error::content_after_root:
+    case stxlib::xml::Error::mixed_content:
+    case stxlib::xml::Error::out_of_memory:
+    case stxlib::xml::Error::writer_misuse:
+    case stxlib::xml::Error::entity_refused:
+    case stxlib::xml::Error::expansion_limit_exceeded:
+        // Not a storage refusal: named below by its XmlError name.
         break;
     }
     // Every other error by its XmlError name, as read_xml's callers wrote it.
@@ -328,7 +358,39 @@ XmlError public_xml_error(const stxlib::xml::Error error) noexcept {
     case stxlib::xml::Error::output_storage_exceeded: return XmlError::input_too_large;
     case stxlib::xml::Error::storage_not_ready: return XmlError::invalid_limits;
     case stxlib::xml::Error::generation_exhausted: return XmlError::invalid_limits;
-    default: break;
+    case stxlib::xml::Error::none:
+    case stxlib::xml::Error::invalid_limits:
+    case stxlib::xml::Error::input_too_large:
+    case stxlib::xml::Error::unsupported_encoding:
+    case stxlib::xml::Error::invalid_utf8:
+    case stxlib::xml::Error::invalid_character:
+    case stxlib::xml::Error::unexpected_end:
+    case stxlib::xml::Error::syntax_error:
+    case stxlib::xml::Error::invalid_name:
+    case stxlib::xml::Error::name_too_long:
+    case stxlib::xml::Error::value_too_long:
+    case stxlib::xml::Error::depth_exceeded:
+    case stxlib::xml::Error::element_limit_exceeded:
+    case stxlib::xml::Error::attribute_limit_exceeded:
+    case stxlib::xml::Error::duplicate_attribute:
+    case stxlib::xml::Error::mismatched_end_tag:
+    case stxlib::xml::Error::unknown_entity:
+    case stxlib::xml::Error::invalid_character_reference:
+    case stxlib::xml::Error::doctype_refused:
+    case stxlib::xml::Error::processing_instruction_refused:
+    case stxlib::xml::Error::cdata_refused:
+    case stxlib::xml::Error::invalid_declaration:
+    case stxlib::xml::Error::invalid_comment:
+    case stxlib::xml::Error::missing_root_element:
+    case stxlib::xml::Error::content_after_root:
+    case stxlib::xml::Error::mixed_content:
+    case stxlib::xml::Error::out_of_memory:
+    case stxlib::xml::Error::writer_misuse:
+    case stxlib::xml::Error::entity_refused:
+    case stxlib::xml::Error::expansion_limit_exceeded:
+    case stxlib::xml::Error::entity_storage_exceeded:
+        // Not one of the storage refusals above: standard_xml_error maps it below.
+        break;
     }
     // Every other error is one XmlError names (xml_bridge.hpp).
     const XmlError result = standard_xml_error(error);
