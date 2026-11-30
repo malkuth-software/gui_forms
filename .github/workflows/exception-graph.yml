@@ -13,9 +13,9 @@ name: Exception escape graph
 # merge queue, so the pull request's run is the gate). It is its own job, in
 # parallel with the native builds, so it adds nothing to their wall time: it
 # configures the same tree the state-machine gate configures (Linux, the
-# shared engine, no native host or Skia; the stx package from that gate's
-# cache) and builds only the generated headers, instead of waiting for the
-# Linux x64 build's tree. The graph is whole-program, so every run covers
+# shared engine, no native host or Skia; the stx package restored from
+# that gate's cache, never saved here) and builds only the generated
+# headers, instead of waiting for the Linux x64 build's tree. The graph is whole-program, so every run covers
 # every unit of that tree; a change to no C or C++ file passes at once.
 # Expected: about 20 minutes cold (the state-machine gate's front-end pass
 # over the same 290 units took 19 to 21, runs 46367053001 and 46370624271),
@@ -146,11 +146,9 @@ jobs:
             -DGUI_FORMS_ENABLE_WINDOWS_HOST=OFF -DGUI_FORMS_ENABLE_MACOS_HOST=OFF \
             -DGUI_FORMS_ENABLE_LINUX_HOST=OFF -DGUI_FORMS_ENABLE_SKIA=OFF \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-      - uses: actions/cache/save@v4
-        if: always() && steps.scope.outputs.scope != 'none' && steps.stx-package.outputs.cache-hit != 'true' && hashFiles('.ci/stx-package/gui-forms-stx-package.stamp') != ''
-        with:
-          path: .ci/stx-package
-          key: ${{ steps.stx-package.outputs.cache-primary-key }}
+      # This job saves no cache: it only restores the state-machine gate's stx
+      # package (same configure, same key), which that gate saves. On a miss it
+      # builds the package for itself (about 60 s) and leaves the entry to the gate.
       # Generated headers (custom-command outputs) that a unit reads; the
       # state-machine checker's own builder, so the two gates read one tree.
       - name: Build the generated headers
