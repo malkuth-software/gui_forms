@@ -1901,11 +1901,11 @@ Types
 
    .. cpp:function:: int channel_descriptor() const noexcept
 
-      The channel's descriptor, for a program that waits on it with its own loop (and for tests that write malformed bytes); -1 once closed, and always on Windows, which has channel_handle() instead.
+      The channel's descriptor, for tests that write bytes outside the protocol; -1 once closed, and always on Windows, which has channel_handle() instead. The client's io loop reads and writes it, so a program neither reads it nor waits on it; write() on it goes between the client's own sends.
 
    .. cpp:function:: std::uintptr_t channel_handle() const noexcept
 
-      Windows: the channel's HANDLE value, for the same uses; 0 once closed, and always elsewhere. It is the child end of a named pipe opened with FILE_FLAG_OVERLAPPED, so every ReadFile and WriteFile on it passes an OVERLAPPED; the client may have a read of its own pending on it.
+      Windows: the channel's HANDLE value, for the same use; 0 once closed, and always elsewhere. It is the child end of a named pipe opened with FILE_FLAG_OVERLAPPED and served by the client's io loop through its completion port, so a WriteFile of one's own passes an OVERLAPPED whose hEvent has its low bit set (no completion packet reaches the loop).
 
 
    .. rubric:: Methods

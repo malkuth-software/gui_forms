@@ -4,10 +4,13 @@
 // overlapped named pipe (the channel), a pagefile-backed section (the frame
 // region) and its standard input, output and error. It runs in a job object of its own that kills
 // it when the job's last handle closes, so it ends with the application
-// even when the application crashes. The content worker's thread watches it
-// with WaitForMultipleObjects; the UI thread never waits on any of it:
-// frames are copied into the surface's LiveSurface by the worker, and input
-// sends never block (an overlapped write in flight and a backlog behind it).
+// even when the application crashes. The channel is a stream of the
+// process's hosted io loop (hosted_channel.hpp; the I/O migration,
+// 2026-11-29), which serves the pipe through its completion port; the
+// content worker's thread waits on the channel and looks at the process
+// each idle turn. The UI thread never waits on any of it: frames are copied
+// into the surface's LiveSurface by the worker, and input sends never block
+// (the loop's lanes and a backlog behind them).
 //
 // The Microsoft documentation this follows (learn.microsoft.com, read
 // 2026-11-15):
@@ -20,9 +23,8 @@
 //   - "Handle Inheritance": an inherited handle has the same value in the
 //     child, which is why the environment can name it.
 //   - CreateNamedPipeW (PIPE_REJECT_REMOTE_CLIENTS, one instance,
-//     FILE_FLAG_FIRST_PIPE_INSTANCE), CreateFileW on a pipe, ReadFile,
-//     WriteFile, GetOverlappedResult, CancelIoEx and OVERLAPPED (ReadFile
-//     and WriteFile set the event to nonsignaled before they start).
+//     FILE_FLAG_FIRST_PIPE_INSTANCE, byte mode, overlapped, as the io
+//     loop's pipe streams require) and CreateFileW on a pipe.
 //     ConnectNamedPipe is not called: the child end is opened before the
 //     process starts, so the pipe is already connected, and a second client
 //     cannot open the single instance (ERROR_PIPE_BUSY).
@@ -37,7 +39,7 @@
 //     exception ends the process with the exception code as its exit status
 //     instead of opening an error box. AssignProcessToJobObject on the
 //     suspended process, then ResumeThread.
-//   - GetExitCodeProcess, TerminateProcess, WaitForMultipleObjects.
+//   - GetExitCodeProcess, TerminateProcess, WaitForSingleObject.
 //   - "Parsing C++ command-line arguments" (the quoting rules) and
 //     "Changing Environment Variables" (a block sorted by name without
 //     regard to case).
@@ -62,6 +64,8 @@
 #include "gui_forms/content/hosted/hosted_content.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include "../../../core/content/hosted/hosted_channel.hpp"
+
 #include <stxlib/stop_token.hpp>
 #include <stxlib/threads.hpp>
 #include <windows.h>
@@ -84,45 +88,14 @@
 
 namespace gui_forms {
 
-namespace detail {
-
-// The input channel's state, shared by the HostedInput copies and the
-// program while it runs, guarded by `mutex`. While the process is
-// connected, `channel` is the parent's pipe end and `write_event` its
-// writes' event, both owned by the running program; null otherwise. Writes
-// are overlapped: `in_flight` holds the bytes of the one write the system is
-// carrying out (whole messages, in order), untouched while `writing`;
-// `backlog` holds the whole messages queued behind it.
-struct HostedInputState final {
-    stxlib::Mutex mutex{};
-    HANDLE channel{};
-    HANDLE write_event{};
-    OVERLAPPED write_overlapped{};
-    bool writing{};
-    std::vector<std::byte> in_flight{};
-    std::vector<std::byte> backlog{};
-    std::atomic<std::uint64_t> dropped{0U};
-    std::atomic<bool> connected{false};
-};
-
-} // namespace detail
-
 namespace {
 
-// Input waiting behind more than this is dropped rather than queued.
-constexpr std::size_t hosted_input_backlog_limit = 1024U * 1024U;
-// The whole backlog's bound, for the messages that may not be dropped
-// (releases, configure, focus): past it the program has stopped reading,
-// which is a protocol failure (A-gf-host-02-F8, as on POSIX).
-constexpr std::size_t hosted_input_backlog_hard_limit = 8U * hosted_input_backlog_limit;
 // The longest start timeout and stop grace: a day. Longer ones are taken
 // as this, so now() + timeout cannot overflow (A-gf-host-02-F13).
 constexpr std::chrono::milliseconds hosted_maximum_timeout = std::chrono::hours(24);
-// The most one overlapped write carries, so its count fits a DWORD; the
-// rest follows when it completes.
-constexpr std::size_t hosted_write_limit = 1024U * 1024U;
-// How often the worker looks at the surface's request while idle.
-constexpr DWORD hosted_wait_milliseconds = 50U;
+// How often the worker looks at the surface's request and the process
+// while idle (a process's exit wakes no wait on the channel).
+constexpr std::chrono::milliseconds hosted_idle_look{50};
 // How long a killed process may take to end before its handle is closed
 // regardless (Windows keeps no zombie to reap).
 constexpr DWORD hosted_reap_milliseconds = 200U;
@@ -130,7 +103,6 @@ constexpr DWORD hosted_reap_milliseconds = 200U;
 // that inherited it by accident holds it) before the session ends anyway,
 // beyond the stop grace.
 constexpr std::chrono::milliseconds hosted_exit_drain{100};
-constexpr std::size_t hosted_read_chunk = 64U * 1024U;
 // The pipe's buffer in each direction (a size the system may round).
 constexpr DWORD hosted_pipe_buffer_bytes = 64U * 1024U;
 // CreateProcessW's command line limit, its terminator included.
@@ -209,174 +181,13 @@ private:
     std::size_t size_{};
 };
 
-// A manual-reset event, initially nonsignaled.
-HANDLE make_event() {
-    const HANDLE event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (event == nullptr) fail_system("CreateEventW");
-    return event;
-}
-
-// A wait bound for WaitForSingleObject and WaitForMultipleObjects: never
+// A wait bound for WaitForSingleObject: never
 // negative and never INFINITE.
 DWORD wait_bound(std::int64_t milliseconds) noexcept {
     const std::int64_t clamped = std::clamp<std::int64_t>(milliseconds, 0, static_cast<std::int64_t>(INFINITE) - 1);
     const DWORD bound = static_cast<DWORD>(clamped);
     return bound;
 }
-
-// -- writes (any thread, under the input state's mutex) ------------------------
-
-// Starts writing the front of `state.in_flight`. False when the channel is
-// broken. Called with the state's mutex held and no write in flight.
-bool start_write_locked(detail::HostedInputState& state) noexcept {
-    const std::size_t size = std::min(state.in_flight.size(), hosted_write_limit);
-    state.write_overlapped = OVERLAPPED{};
-    state.write_overlapped.hEvent = state.write_event;
-    const BOOL written =
-        WriteFile(state.channel, state.in_flight.data(), static_cast<DWORD>(size), nullptr, &state.write_overlapped);
-    if (written == FALSE && GetLastError() != ERROR_IO_PENDING) return false;
-    // Finished at once or pending: either way finish_write_locked collects it.
-    state.writing = true;
-    return true;
-}
-
-// Collects the write in flight if it has finished, then starts the next:
-// the rest of the in-flight bytes, else the backlog. False when the channel
-// is broken. Called with the state's mutex held.
-bool finish_write_locked(detail::HostedInputState& state) noexcept {
-    if (!state.writing) return true;
-    DWORD transferred = 0U;
-    if (GetOverlappedResult(state.channel, &state.write_overlapped, &transferred, FALSE) == FALSE) {
-        if (GetLastError() == ERROR_IO_INCOMPLETE) return true;
-        state.writing = false;
-        return false;
-    }
-    state.writing = false;
-    const std::ptrdiff_t written = static_cast<std::ptrdiff_t>(transferred);
-    state.in_flight.erase(state.in_flight.begin(), state.in_flight.begin() + written);
-    // The backlog becomes the next write; the emptied buffer keeps its
-    // capacity as the new backlog.
-    if (state.in_flight.empty()) state.in_flight.swap(state.backlog);
-    if (state.in_flight.empty()) return true;
-    const bool started = start_write_locked(state);
-    return started;
-}
-
-// Cancels the write in flight and waits for it to complete, so the system
-// no longer reads `in_flight` or the OVERLAPPED. Called with the state's
-// mutex held, before the channel closes.
-void cancel_write_locked(detail::HostedInputState& state) noexcept {
-    if (!state.writing) return;
-    static_cast<void>(CancelIoEx(state.channel, &state.write_overlapped));
-    DWORD transferred = 0U;
-    static_cast<void>(GetOverlappedResult(state.channel, &state.write_overlapped, &transferred, TRUE));
-    state.writing = false;
-}
-
-// Queues one whole message behind the write in flight and the backlog, or
-// starts writing it when nothing is in flight, so messages are never
-// interleaved. `droppable` input is dropped instead when the backlog is
-// over its limit, and any message when it is over the hard limit. Called
-// with the state's mutex held.
-bool enqueue_locked(detail::HostedInputState& state, std::span<const std::byte> message, bool droppable) {
-    if (state.channel == nullptr) return false;
-    if (!finish_write_locked(state)) return false;
-    if (state.writing) {
-        if (droppable && state.backlog.size() > hosted_input_backlog_limit) return false;
-        if (state.backlog.size() > hosted_input_backlog_hard_limit) return false;
-        state.backlog.insert(state.backlog.end(), message.begin(), message.end());
-        return true;
-    }
-    state.in_flight.assign(message.begin(), message.end());
-    const bool started = start_write_locked(state);
-    return started;
-}
-
-// Moves the writes along without waiting. False when the channel is broken.
-bool pump_writes(detail::HostedInputState& state) {
-    const stxlib::ScopedLock lock(state.mutex);
-    const bool healthy = finish_write_locked(state);
-    return healthy;
-}
-
-bool write_in_flight(detail::HostedInputState& state) {
-    const stxlib::ScopedLock lock(state.mutex);
-    const bool writing = state.writing;
-    return writing;
-}
-
-// -- reads (the worker's thread) -----------------------------------------------
-
-// What collecting the pending read found.
-enum class ReadOutcome : std::uint8_t {
-    // Still pending.
-    pending,
-    // bytes() holds what arrived (possibly nothing).
-    received,
-    // The channel closed or broke; nothing more will arrive.
-    closed,
-};
-
-// The worker's overlapped reads of the channel. A read stays pending across
-// waits; cancel() waits for a pending one to complete, so the system no
-// longer writes the buffer or the OVERLAPPED, and the destructor does so on
-// every exit. Declare it after the pipe handle it reads, so it is destroyed
-// first.
-class ChannelReader final {
-public:
-    ChannelReader(HANDLE channel, HANDLE event) : channel_(channel), event_(event), chunk_(hosted_read_chunk) {}
-    ChannelReader(const ChannelReader&) = delete;
-    ChannelReader& operator=(const ChannelReader&) = delete;
-    ~ChannelReader() { cancel(); }
-
-    // Starts a read unless one is pending. False when the channel is closed
-    // or broken.
-    [[nodiscard]] bool start() noexcept {
-        if (pending_) return true;
-        overlapped_ = OVERLAPPED{};
-        overlapped_.hEvent = event_;
-        const BOOL read = ReadFile(channel_, chunk_.data(), static_cast<DWORD>(chunk_.size()), nullptr, &overlapped_);
-        if (read == FALSE && GetLastError() != ERROR_IO_PENDING) return false;
-        pending_ = true;
-        return true;
-    }
-    // The pending read's outcome, without waiting. Only while pending().
-    [[nodiscard]] ReadOutcome collect() noexcept {
-        DWORD transferred = 0U;
-        if (GetOverlappedResult(channel_, &overlapped_, &transferred, FALSE) == FALSE) {
-            if (GetLastError() == ERROR_IO_INCOMPLETE) return ReadOutcome::pending;
-            pending_ = false;
-            return ReadOutcome::closed;
-        }
-        pending_ = false;
-        received_ = static_cast<std::size_t>(transferred);
-        return ReadOutcome::received;
-    }
-    // The bytes the last collected read received; valid until the next start().
-    [[nodiscard]] std::span<const std::byte> bytes() const& noexcept {
-        const std::span<const std::byte> view(chunk_.data(), received_);
-        return view;
-    }
-    std::span<const std::byte> bytes() const&& = delete;
-    [[nodiscard]] bool pending() const noexcept { return pending_; }
-    // The event a pending read signals.
-    [[nodiscard]] HANDLE event() const noexcept { return event_; }
-    void cancel() noexcept {
-        if (!pending_) return;
-        static_cast<void>(CancelIoEx(channel_, &overlapped_));
-        DWORD transferred = 0U;
-        static_cast<void>(GetOverlappedResult(channel_, &overlapped_, &transferred, TRUE));
-        pending_ = false;
-    }
-
-private:
-    HANDLE channel_{};
-    HANDLE event_{};
-    OVERLAPPED overlapped_{};
-    std::vector<std::byte> chunk_;
-    std::size_t received_{};
-    bool pending_{};
-};
 
 // -- the process ---------------------------------------------------------------
 
@@ -808,12 +619,10 @@ void spawn_child(const LaunchPlan& plan, std::uint64_t slot_bytes, HANDLE channe
     child.adopt(process.release(), job.release());
 }
 
-// Sets the stop event when the surface asks the program to stop, so the
-// worker's wait returns at once: a StopCallback's function, whose
-// `context` is the event's HANDLE.
+// Wakes the worker's wait on the channel when the surface asks the program
+// to stop: a StopCallback's function, whose `context` is the channel.
 void wake_on_stop(void* const context) noexcept {
-    const HANDLE event = *static_cast<const HANDLE*>(context);
-    static_cast<void>(SetEvent(event));
+    (*static_cast<detail::HostedChannel*>(context)).wake();
 }
 
 // The running program, on the content worker's thread.
@@ -836,14 +645,12 @@ private:
     // Handles one message; throws std::runtime_error for a protocol breach.
     void handle(const HostedMessage& message, ContentFrameSink& sink, std::span<const std::byte> region);
     // Stops the process: a stop message, the grace, then TerminateProcess.
-    void stop_process(ChannelReader& reader, HANDLE write_event);
+    void stop_process(detail::HostedChannel& channel);
     // The channel closed (or the process ended and its channel stayed
     // open): turns the process's end into the program's outcome (returns
     // for a clean exit, throws otherwise).
     void end_after_disconnect();
     [[noreturn]] void fail_protocol(const std::string& reason);
-    void connect_input(HANDLE channel, HANDLE write_event);
-    void disconnect_input() noexcept;
 
     HostedContentOptions options_;
     LaunchPlan plan_;
@@ -861,35 +668,10 @@ struct ChildGuard final {
     ~ChildGuard() { child.kill_and_wait(); }
 };
 
-void WindowsHostedProgram::connect_input(HANDLE channel, HANDLE write_event) {
-    const stxlib::ScopedLock lock((*input_).mutex);
-    (*input_).channel = channel;
-    (*input_).write_event = write_event;
-    (*input_).writing = false;
-    (*input_).in_flight.clear();
-    (*input_).backlog.clear();
-}
-
-void WindowsHostedProgram::disconnect_input() noexcept {
-    const stxlib::ScopedLock lock((*input_).mutex);
-    cancel_write_locked(*input_);
-    (*input_).channel = nullptr;
-    (*input_).write_event = nullptr;
-    (*input_).in_flight.clear();
-    (*input_).backlog.clear();
-    (*input_).connected.store(false, std::memory_order_release);
-}
-
 bool WindowsHostedProgram::queue_control(HostedMessageKind kind, std::span<const std::byte> payload) {
     outgoing_.clear();
     append_hosted_message(outgoing_, kind, payload);
-    bool stalled = false;
-    {
-        const stxlib::ScopedLock lock((*input_).mutex);
-        const bool queued = enqueue_locked(*input_, outgoing_, false);
-        stalled = !queued && (*input_).channel != nullptr &&
-                  (*input_).backlog.size() > hosted_input_backlog_hard_limit;
-    }
+    const bool stalled = detail::hosted_queue_message(*input_, outgoing_, false) == detail::HostedQueued::stalled;
     return stalled;
 }
 
@@ -972,35 +754,25 @@ void WindowsHostedProgram::handle(const HostedMessage& message, ContentFrameSink
     fail_protocol("a parent's message kind");
 }
 
-void WindowsHostedProgram::stop_process(ChannelReader& reader, HANDLE write_event) {
+void WindowsHostedProgram::stop_process(detail::HostedChannel& channel) {
     // Stopping anyway: a stalled reader only shortens the grace's use.
     static_cast<void>(queue_control(HostedMessageKind::stop, {}));
-    // The grace: the program may exit on its own. Its writes are read and
+    static_cast<void>(detail::hosted_flush_backlog(*input_));
+    // The grace: the program may exit on its own. Its writes are taken and
     // discarded meanwhile, so a program blocked writing to a full channel
-    // can still see the stop and leave.
+    // can still see the stop and leave. The process is looked at each idle
+    // turn (its exit wakes no wait on the channel).
     const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + options_.stop_grace;
+    std::vector<std::byte> discard{};
     for (;;) {
         if (child_.poll().ended) return;
         const std::chrono::steady_clock::duration left = deadline - std::chrono::steady_clock::now();
-        const std::int64_t milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(left).count();
-        if (milliseconds <= 0) break;
-        std::array<HANDLE, 3> watched{};
-        DWORD count = 0U;
-        watched[count] = child_.process();
-        ++count;
-        if (reader.pending()) {
-            watched[count] = reader.event();
-            ++count;
-        }
-        if (write_in_flight(*input_)) {
-            watched[count] = write_event;
-            ++count;
-        }
-        static_cast<void>(WaitForMultipleObjects(count, watched.data(), FALSE, wait_bound(milliseconds)));
-        static_cast<void>(pump_writes(*input_));
-        if (!reader.pending()) continue;
-        const ReadOutcome outcome = reader.collect();
-        if (outcome == ReadOutcome::received) static_cast<void>(reader.start());
+        const std::chrono::milliseconds bound = std::chrono::duration_cast<std::chrono::milliseconds>(left);
+        if (bound.count() <= 0) break;
+        static_cast<void>(channel.wait(std::min(bound, hosted_idle_look), detail::hosted_backlog_pending(*input_)));
+        static_cast<void>(detail::hosted_flush_backlog(*input_));
+        discard.clear();
+        static_cast<void>(channel.take(discard));
     }
     child_.kill_and_wait();
 }
@@ -1020,13 +792,15 @@ void WindowsHostedProgram::end_after_disconnect() {
 
 void WindowsHostedProgram::run(ContentContext& context) {
     ContentFrameSink sink = context.sink();
+    // The process's hosted loop, declared first so it is released last,
+    // after the channel's stream closed.
+    std::string loop_error{};
+    const std::shared_ptr<stxlib::io::LoopThread> loop = detail::acquire_hosted_loop(loop_error);
+    if (!loop) throw std::runtime_error("hosted content: " + loop_error);
     const std::uint64_t region_bytes = options_.slot_bytes * hosted_slot_count;
     const OwnedHandle frames(create_frame_region(region_bytes));
     ReadMapping mapping;
     if (!mapping.map(frames.get(), static_cast<std::size_t>(region_bytes))) fail_system("MapViewOfFile");
-    const OwnedHandle stop_event(make_event());
-    const OwnedHandle read_event(make_event());
-    const OwnedHandle write_event(make_event());
     OwnedHandle parent_end;
     OwnedHandle child_end;
     create_channel(parent_end, child_end);
@@ -1038,29 +812,35 @@ void WindowsHostedProgram::run(ContentContext& context) {
     // closed, the channel breaks when the child's closes.
     child_end.reset();
     child_frames.reset();
-    connect_input(parent_end.get(), write_event.get());
-    // Disconnects the input (cancelling a write in flight) before the pipe
-    // handle closes, on every exit.
+    // The loop owns the parent's end from here (and closed it on failure).
+    std::string channel_error{};
+    const std::int64_t handle_value = static_cast<std::int64_t>(reinterpret_cast<std::uintptr_t>(parent_end.release()));
+    const std::shared_ptr<detail::HostedChannel> channel = detail::HostedChannel::adopt(
+        (*loop).loop(), handle_value, stxlib::io::HandleKind::pipe, channel_error);
+    if (!channel) throw std::runtime_error("hosted content: " + channel_error);
+    detail::hosted_connect_input(*input_, channel);
+    // Disconnects the input and closes the stream, on every exit.
     struct InputGuard final {
-        WindowsHostedProgram& program;
-        ~InputGuard() { program.disconnect_input(); }
+        detail::HostedInputState& input;
+        detail::HostedChannel& channel;
+        ~InputGuard() {
+            detail::hosted_connect_input(input, nullptr);
+            channel.close(stxlib::io::CloseMode::discard);
+        }
     };
-    const InputGuard input_guard{*this};
-    ChannelReader reader(parent_end.get(), read_event.get());
-    // Declared before the callback that borrows it.
-    HANDLE wake_event = stop_event.get();
-    const stxlib::StopCallback wake(context.stop_token(), &wake_on_stop, &wake_event);
+    const InputGuard input_guard{*input_, *channel};
+    const stxlib::StopCallback wake(context.stop_token(), &wake_on_stop, channel.get());
 
     HostedMessageReader messages(true);
     HostedMessage message{};
+    std::vector<std::byte> chunk{};
     std::uint64_t configured_generation = 0U;
     const std::chrono::steady_clock::time_point start_deadline =
         std::chrono::steady_clock::now() + options_.start_timeout;
     std::optional<std::chrono::steady_clock::time_point> exited_at{};
-    bool disconnected = !reader.start();
     for (;;) {
         if (context.stop_requested()) {
-            stop_process(reader, write_event.get());
+            stop_process(*channel);
             return;
         }
         const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
@@ -1075,7 +855,7 @@ void WindowsHostedProgram::run(ContentContext& context) {
             throw std::runtime_error("hosted program sent no hello within " +
                                      std::to_string(options_.start_timeout.count()) + " ms");
         }
-        if (disconnected) {
+        if ((*channel).finished()) {
             end_after_disconnect();
             return;
         }
@@ -1084,40 +864,20 @@ void WindowsHostedProgram::run(ContentContext& context) {
             end_after_disconnect();
             return;
         }
-        std::array<HANDLE, 4> watched{};
-        DWORD count = 0U;
-        watched[count] = stop_event.get();
-        ++count;
-        if (reader.pending()) {
-            watched[count] = read_event.get();
-            ++count;
-        }
-        if (!exited_at) {
-            watched[count] = child_.process();
-            ++count;
-        }
-        if (write_in_flight(*input_)) {
-            watched[count] = write_event.get();
-            ++count;
-        }
-        const DWORD waited = WaitForMultipleObjects(count, watched.data(), FALSE, hosted_wait_milliseconds);
-        if (waited == WAIT_FAILED) fail_system("WaitForMultipleObjects");
-        // Whatever woke the wait, every source is looked at without waiting.
-        static_cast<void>(pump_writes(*input_));
+        // Until bytes arrive, the channel ends, lanes free for the backlog,
+        // the stop wakes it, or the idle look at the request and the process.
+        static_cast<void>((*channel).wait(hosted_idle_look, detail::hosted_backlog_pending(*input_)));
+        static_cast<void>(detail::hosted_flush_backlog(*input_));
         if (!exited_at && child_.poll().ended) exited_at = std::chrono::steady_clock::now();
-        if (!reader.pending()) continue;
-        const ReadOutcome outcome = reader.collect();
-        if (outcome == ReadOutcome::closed) {
-            disconnected = true;
-        } else if (outcome == ReadOutcome::received) {
-            messages.feed(reader.bytes());
-            for (;;) {
-                const HostedReadResult result = messages.next(message);
-                if (result == HostedReadResult::need_more) break;
-                if (result != HostedReadResult::message) fail_protocol(std::string(hosted_read_result_name(result)));
-                handle(message, sink, mapping.bytes());
-            }
-            if (!reader.start()) disconnected = true;
+        chunk.clear();
+        static_cast<void>((*channel).take(chunk));
+        if (chunk.empty()) continue;
+        messages.feed(chunk);
+        for (;;) {
+            const HostedReadResult result = messages.next(message);
+            if (result == HostedReadResult::need_more) break;
+            if (result != HostedReadResult::message) fail_protocol(std::string(hosted_read_result_name(result)));
+            handle(message, sink, mapping.bytes());
         }
     }
 }
@@ -1130,15 +890,12 @@ HostedContentSupport hosted_content_support() noexcept {
 
 HostedInput::HostedInput(std::shared_ptr<detail::HostedInputState> state) noexcept : state_(std::move(state)) {}
 
-bool HostedInput::send(HostedMessageKind kind, std::span<const std::byte> payload, bool droppable) {
+bool HostedInput::forward(HostedMessageKind kind, std::span<const std::byte> payload, bool droppable) {
     if (!state_) return false;
     std::vector<std::byte> message{};
     append_hosted_message(message, kind, payload);
-    bool queued = false;
-    {
-        const stxlib::ScopedLock lock((*state_).mutex);
-        if ((*state_).connected.load(std::memory_order_acquire)) queued = enqueue_locked(*state_, message, droppable);
-    }
+    const bool queued = (*state_).connected.load(std::memory_order_acquire) &&
+                        detail::hosted_queue_message(*state_, message, droppable) == detail::HostedQueued::queued;
     if (!queued) (*state_).dropped.fetch_add(1U, std::memory_order_relaxed);
     return queued;
 }
@@ -1152,7 +909,7 @@ bool HostedInput::send_key(const KeyEvent& event) {
     std::vector<std::byte> payload{};
     encode_hosted_key(payload, record);
     const bool droppable = event.action != KeyAction::up;
-    const bool sent = send(HostedMessageKind::key, payload, droppable);
+    const bool sent = forward(HostedMessageKind::key, payload, droppable);
     return sent;
 }
 
@@ -1165,7 +922,7 @@ bool HostedInput::send_text(std::string_view text, bool composing) {
     }
     std::vector<std::byte> payload{};
     encode_hosted_text(payload, text, composing);
-    const bool sent = send(HostedMessageKind::text, payload, true);
+    const bool sent = forward(HostedMessageKind::text, payload, true);
     return sent;
 }
 
@@ -1182,14 +939,14 @@ bool HostedInput::send_pointer(const PointerEvent& event, Point device_position)
     std::vector<std::byte> payload{};
     encode_hosted_pointer(payload, record);
     const bool droppable = event.action != PointerAction::up;
-    const bool sent = send(HostedMessageKind::pointer, payload, droppable);
+    const bool sent = forward(HostedMessageKind::pointer, payload, droppable);
     return sent;
 }
 
 bool HostedInput::send_focus(bool focused) {
     std::vector<std::byte> payload{};
     encode_hosted_focus(payload, focused);
-    const bool sent = send(HostedMessageKind::focus, payload, false);
+    const bool sent = forward(HostedMessageKind::focus, payload, false);
     return sent;
 }
 

@@ -279,9 +279,11 @@ Win32 primitives in place of the POSIX ones:
    (the application's, or the NUL device where it has none). The arguments are quoted by the C
    runtime's rules, so the program's `argv` holds them unchanged.
 3. **The channel.** A one-instance, local-only named pipe in byte mode,
-   opened with `FILE_FLAG_OVERLAPPED` at both ends. The application's
-   sends never block: one overlapped write is in flight, and whole
-   messages queue behind it, never interleaved. Above 1 MiB of backlog,
+   opened with `FILE_FLAG_OVERLAPPED` at both ends. Each end is a stream
+   of an STXlib io loop, which serves the pipe through its completion
+   port: the application's hosted programs share one loop, and the
+   program runs its own. The application's sends never block: the loop's
+   lanes take them, and whole messages queue behind, never interleaved. Above 1 MiB of backlog,
    key downs, text and pointer events other than releases are dropped and
    counted; key ups, pointer releases and focus are not. A backlog past
    8 MiB means the program stopped reading, and ends it as `failed`.
@@ -300,9 +302,10 @@ Win32 primitives in place of the POSIX ones:
    even when the application crashes, and with
    `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`, so a crash ends the
    process at once, without an error dialog.
-7. **The worker loop.** The content worker waits with
-   `WaitForMultipleObjects` on the channel's read, the process, a stop
-   event and a write in flight. It validates every message as the POSIX
+7. **The worker loop.** The content worker waits on the channel: bytes
+   arriving, its end, lanes freeing for a backlog, or a stop request end
+   the wait, and every 50 ms it looks at the process and the surface's
+   requested size. It validates every message as the POSIX
    loop does: hello first and once, within the start timeout; frames
    against their slot; semantic text as UTF-8 within the limit. It copies
    each frame out of the region and then sends `release` for the slot,
@@ -327,9 +330,9 @@ Win32 primitives in place of the POSIX ones:
     keeps the region), stops its channel from being inherited by the
     program's own children, and sends hello. `channel_descriptor()` is -1
     on Windows; `channel_handle()` gives the channel's `HANDLE` value
-    instead, for a program with its own wait loop. The handle is
-    overlapped, so every `ReadFile` and `WriteFile` on it passes an
-    `OVERLAPPED`. `gui_forms_hosted_client` is built and installed on
+    instead, for tests that write bytes outside the protocol. The client's
+    own io loop serves the handle through its completion port, so such a
+    `WriteFile` passes an `OVERLAPPED` whose event has its low bit set. `gui_forms_hosted_client` is built and installed on
     Windows too, and `tests/hosted_client_consumer` runs there.
 12. **The tests.** gui_forms_tests' `tests/hosted_content_tests.cpp` runs
     every case on Windows with `tests/hosted_child.cpp`: frames, input order, crash,

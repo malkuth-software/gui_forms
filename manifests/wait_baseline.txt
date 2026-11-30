@@ -29,8 +29,6 @@ src/surface/linux/services/x11_tray_icons.cpp x-round-trip 6 host-unbounded an X
 src/surface/linux/settings/xsettings_watch.cpp x-round-trip 9 host-unbounded an Xlib round trip (Xlib has no deadline)
 src/surface/macos/application/macos_application_run.mm host-modal 1 host-modal a host modal loop the user ends
 src/surface/macos/services/appkit_host_services.mm host-modal 8 host-modal a host modal loop the user ends
-src/surface/posix/hosted/hosted_client_posix.cpp posix-io 6 peer the hosted channel: polled with bounds, the child killed after stop_grace (sweep: pass, :121 T); moves onto the io layer with hosted content
-src/surface/posix/hosted/hosted_content_posix.cpp posix-io 9 peer the hosted channel: polled with bounds, the child killed after stop_grace (sweep: pass, :121 T); moves onto the io layer with hosted content
 src/surface/posix/hosted/hosted_content_posix.cpp waitpid 1 abandoned the LateReaper's waitpid after SIGKILL, on a thread abandoned by design
 src/surface/windows/application/windows_host.cpp host-modal 1 host-modal a host modal loop the user ends
 src/surface/windows/application/windows_host.cpp send-message 1 host-unbounded SendMessage to a window of this thread or a host control
@@ -38,8 +36,6 @@ src/surface/windows/application/windows_host.cpp win-infinite-wait 1 host-idle t
 src/surface/windows/application/windows_host.cpp win-sync-io 3 disk a local file's WriteFile
 src/surface/windows/display/windows_vblank_clock.cpp driver-wait 1 host-unbounded a driver wait (WaitForVBlank)
 src/surface/windows/display/windows_vblank_clock.cpp join 1 join stop then join: stopping_ and request_stop end the idle waits; WaitForVBlank, a driver wait, is not reached (driver-wait line)
-src/surface/windows/hosted/hosted_client_windows.cpp win-overlapped-wait 2 peer overlapped I/O after CancelIoEx or with the parent's TerminateProcess behind it (sweep: hosted_client_windows.cpp:181 T)
-src/surface/windows/hosted/hosted_content_windows.cpp win-overlapped-wait 2 peer overlapped I/O after CancelIoEx or with the parent's TerminateProcess behind it (sweep: hosted_client_windows.cpp:181 T)
 src/surface/windows/paint_endpoint/windows_compatibility_paint_endpoint.cpp join 1 join stop then join: stop_ ends the publisher's idle wait
 src/surface/windows/services/windows_drag_drop.cpp host-modal 1 host-modal a host modal loop the user ends
 src/surface/windows/services/windows_host_services.hpp send-message 4 host-unbounded SendMessage to a window of this thread or a host control

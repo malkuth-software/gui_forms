@@ -756,6 +756,7 @@ add_library(gui_forms_core STATIC
     src/core/content/channel/content_channel.cpp
     src/core/content/frame_sink/content_frame_sink.cpp
     src/core/content/editing/content_text_layout.cpp
+    src/core/content/hosted/hosted_channel.cpp
     src/core/content/hosted/hosted_protocol.cpp
     src/core/content/operation/content_worker.cpp
     src/core/content/types/content_types.cpp
@@ -1001,9 +1002,11 @@ set_target_properties(gui_forms_sealed_pages_objects PROPERTIES POSITION_INDEPEN
 # what a program started by make_hosted_content links. macOS, Linux and
 # Windows.
 if(WIN32)
-    add_library(gui_forms_hosted_client STATIC src/surface/windows/hosted/hosted_client_windows.cpp)
+    add_library(gui_forms_hosted_client STATIC src/surface/windows/hosted/hosted_client_windows.cpp
+                src/core/content/hosted/hosted_client_common.cpp)
 else()
-    add_library(gui_forms_hosted_client STATIC src/surface/posix/hosted/hosted_client_posix.cpp)
+    add_library(gui_forms_hosted_client STATIC src/surface/posix/hosted/hosted_client_posix.cpp
+                src/core/content/hosted/hosted_client_common.cpp)
 endif()
 target_link_libraries(gui_forms_hosted_client PUBLIC gui_forms_core)
 set_target_properties(gui_forms_hosted_client PROPERTIES POSITION_INDEPENDENT_CODE ON)
