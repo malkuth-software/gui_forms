@@ -167,7 +167,7 @@ gui_forms::TextBoxBase
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 11 supported, 0 deferred, 0 excluded, 40 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 12 supported, 0 deferred, 0 excluded, 39 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -281,7 +281,7 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 11 s
    * - event
      - ``MouseClick``
      - ``mouse_click``
-     - unclassified (untested)
+     - supported
    * - event
      - ``MultilineChanged``
      - none
