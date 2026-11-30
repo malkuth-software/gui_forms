@@ -1,0 +1,57 @@
+#pragma once
+
+#include "gui_forms/export/application_export.hpp"
+
+#include <stxlib/error.hpp>
+#include <stxlib/gate.hpp>
+
+#include <type_traits>
+
+// The fail-fast gate for calls into application code that public headers
+// make: an event's handler, a delegate's target, a binding adapter's
+// callable. Such a call is a call into foreign code (STXC A5, class (b);
+// tools/check_exception_edges.py: "std::function dispatch is an edge"). An
+// exception leaving the callee is a defect in it: STXlib records it, GUI.Forms'
+// reporter writes the whole record to standard error, and the process ends
+// (owner: "I accept fail fast stop"). Nothing unwinds into the library's
+// frames, so a noexcept frame above never meets an exception it cannot pass.
+//
+// The gate is inline and allocates nothing: one call to install the reporter
+// (a function-local static after the first), one shadow frame on the
+// thread's fixed frame stack, and the call. Event dispatch pays that per
+// handler.
+//
+// Not public API (namespace detail). The library's own boundary header,
+// src/core/failure/fail_fast.hpp, includes this one and adds the gates for
+// native callback entries (call_failing_fast).
+
+namespace gui_forms::detail {
+
+// Installs GUI.Forms' reporter as the process's STXlib fail-fast reporter,
+// once; later calls do nothing. Every fail-fast gate calls it first, so the
+// reporter is in place before any of them can fail fast. When another
+// reporter was installed first, it stays and reports. Any thread.
+GUI_FORMS_API void ensure_fail_fast_reporter() noexcept;
+
+// The fail-fast gates' classifier: it keeps STXlib's standard classification
+// and copies the exception's whole what() (failure_snapshot_message_capacity
+// bytes) into the calling thread's fail-fast message, which the reporter
+// prints in place of the record's 200 bytes.
+extern GUI_FORMS_API const stxlib::ExceptionClassifier fail_fast_classifier;
+
+// Calls a callable object the caller holds (a std::function a component
+// keeps, a named function object) behind the fail-fast gate and returns its
+// result; an exception ends the process. For a noexcept path that calls out
+// (STXC-CPP-2; STXC A5, class (b)): the callee's exception is a defect,
+// reported and stopped, never swallowed. The caller checks that a
+// std::function is set; an empty one reaching the gate is reported as
+// std::bad_function_call. The arguments reach the target as lvalues.
+template <typename Target, typename... Arguments>
+std::invoke_result_t<Target&, Arguments&...> call_object_failing_fast(const stxlib::Operation site, Target& target,
+                                                                      Arguments&... arguments) noexcept {
+    ensure_fail_fast_reporter();
+    const stxlib::GateFrame frame{.operation = site};
+    return stxlib::invoke_callback_classified(fail_fast_classifier, frame, target, arguments...);
+}
+
+} // namespace gui_forms::detail

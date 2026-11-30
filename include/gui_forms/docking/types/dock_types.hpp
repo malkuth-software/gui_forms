@@ -409,11 +409,14 @@ struct GUI_FORMS_API DockUnknownOwner final {
 // One unknown child element, whole, and how many of its parent's known
 // children came before it in the file; it is written back after that many
 // known children (or last, when there are fewer now).
+// Comparing unknown children compares whole XML elements, which walks the
+// trees with a heap-held stack (operator== for XmlElement), so the
+// comparisons that reach it may throw std::bad_alloc and are not noexcept.
 struct GUI_FORMS_API DockUnknownChild final {
     std::size_t after_known{};
     XmlElement element{};
 
-    friend bool operator==(const DockUnknownChild& left, const DockUnknownChild& right) noexcept {
+    friend bool operator==(const DockUnknownChild& left, const DockUnknownChild& right) {
         return left.after_known == right.after_known && left.element == right.element;
     }
 };
@@ -425,7 +428,7 @@ struct GUI_FORMS_API DockUnknownFields final {
     std::vector<XmlAttribute> attributes{};
     std::vector<DockUnknownChild> children{};
 
-    friend bool operator==(const DockUnknownFields& left, const DockUnknownFields& right) noexcept {
+    friend bool operator==(const DockUnknownFields& left, const DockUnknownFields& right) {
         return left.owner == right.owner && left.attributes == right.attributes && left.children == right.children;
     }
 };
@@ -455,7 +458,7 @@ struct GUI_FORMS_API DockLayoutState final {
     // a restore brings the presentation back.
     DockDocumentPresentation document_presentation{DockDocumentPresentation::tabs};
 
-    friend bool operator==(const DockLayoutState& left, const DockLayoutState& right) noexcept {
+    friend bool operator==(const DockLayoutState& left, const DockLayoutState& right) {
         return left.nodes == right.nodes && left.main_root == right.main_root &&
                left.main_window == right.main_window &&
                left.floating_sites == right.floating_sites &&

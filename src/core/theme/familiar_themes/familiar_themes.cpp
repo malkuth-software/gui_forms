@@ -11,7 +11,9 @@
 #include "perceptual_sheets.hpp"
 #include "windows_professional_floor.hpp"
 #include "windows_professional_sheets.hpp"
+#include "../../failure/fail_fast.hpp"
 
+#include <exception>
 #include <stxlib/optional.hpp>
 #include <array>
 #include <chrono>
@@ -2320,21 +2322,32 @@ stxlib::Optional<FamiliarTheme> familiar_theme_named(std::string_view id) noexce
 }
 
 std::string_view familiar_theme_floor_sheet(FamiliarTheme theme) noexcept {
-    const std::size_t index = static_cast<std::size_t>(theme);
-    if (index >= familiar_theme_count) return {};
-    if (theme == FamiliarTheme::lodestone) return lodestone_build().floor_sheet;
-    if (theme == FamiliarTheme::candy) return candy_build().floor_sheet;
-    if (theme == FamiliarTheme::gui_material) return gui_material_build().floor_sheet;
-    return descriptions[index].sheet;
+    // The built themes are made on first use; failing to allocate them is
+    // exhaustion, reported and stopped (STXC A5).
+    try {
+        const std::size_t index = static_cast<std::size_t>(theme);
+        if (index >= familiar_theme_count) return {};
+        if (theme == FamiliarTheme::lodestone) return lodestone_build().floor_sheet;
+        if (theme == FamiliarTheme::candy) return candy_build().floor_sheet;
+        if (theme == FamiliarTheme::gui_material) return gui_material_build().floor_sheet;
+        return descriptions[index].sheet;
+    } catch (const std::exception& error) {
+        detail::fail_fast("familiar_themes.floor_sheet", error.what());
+    }
 }
 
 std::string_view familiar_theme_dark_floor_sheet(FamiliarTheme theme) noexcept {
-    const std::size_t index = static_cast<std::size_t>(theme);
-    if (index >= familiar_theme_count) return {};
-    if (theme == FamiliarTheme::lodestone) return lodestone_build().dark_floor_sheet;
-    if (theme == FamiliarTheme::candy) return candy_build().dark_floor_sheet;
-    if (theme == FamiliarTheme::gui_material) return gui_material_build().dark_floor_sheet;
-    return descriptions[index].dark_sheet;
+    // As familiar_theme_floor_sheet.
+    try {
+        const std::size_t index = static_cast<std::size_t>(theme);
+        if (index >= familiar_theme_count) return {};
+        if (theme == FamiliarTheme::lodestone) return lodestone_build().dark_floor_sheet;
+        if (theme == FamiliarTheme::candy) return candy_build().dark_floor_sheet;
+        if (theme == FamiliarTheme::gui_material) return gui_material_build().dark_floor_sheet;
+        return descriptions[index].dark_sheet;
+    } catch (const std::exception& error) {
+        detail::fail_fast("familiar_themes.floor_sheet", error.what());
+    }
 }
 
 const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme) {

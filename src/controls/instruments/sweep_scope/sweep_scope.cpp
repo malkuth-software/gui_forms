@@ -4,6 +4,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <array>
@@ -79,7 +80,10 @@ constexpr ControlAnatomy sweep_scope_anatomy{
 
 // The registered scope_sweep effect.
 const EffectEntry* scope_sweep_entry() noexcept {
-    const EffectEntry* const entry = built_in_effect_registry().find(ScopeSweep::declaration.name);
+    // The registry is made on first use; failing to allocate it is
+    // exhaustion, reported and stopped at the gate (STXC A5).
+    const EffectRegistry& registry = detail::call_failing_fast("sweep_scope.effect", &built_in_effect_registry);
+    const EffectEntry* const entry = registry.find(ScopeSweep::declaration.name);
     return entry;
 }
 

@@ -14,6 +14,7 @@
 
 #include "tree-and-object-views_form.hpp"
 #include "gui_forms_lab/correspondence_view.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <array>
@@ -313,8 +314,13 @@ public:
 
     // The message view borrows messages_source_'s targets; the view may
     // outlive the page in its surface, so the page takes them back first.
+    // A destructor never throws: taking the callbacks back off the UI thread
+    // or without memory is a defect, reported and stopped at the gate.
     ~TreeAndObjectViewsPage() override {
-        if (messages_) (*messages_).set_row_callbacks(VirtualRowsCallbacks{});
+        if (messages_) {
+            VirtualRowsCallbacks none{};
+            gui_forms::detail::call_failing_fast("gallery.tree_views.end", &VirtualRowsView::set_row_callbacks, *messages_, none);
+        }
     }
 
     TreeAndObjectViewsPage(const TreeAndObjectViewsPage&) = delete;

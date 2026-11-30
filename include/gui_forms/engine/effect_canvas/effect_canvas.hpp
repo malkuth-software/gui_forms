@@ -30,6 +30,11 @@
 //
 // Execution: UI thread, inside the parent's paint. The canvas borrows the
 // painter for the frame and is discarded with it.
+//
+// The drawing calls pass on what the painter throws (a recording painter's
+// allocation failure): they are not noexcept, as the painter's own calls are
+// not. The destructor never throws: a painter failure while it restores the
+// save depth is reported and ends the process.
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/engine/effect/effect.hpp"
@@ -101,32 +106,32 @@ public:
     EffectCanvas& operator=(const EffectCanvas&) = delete;
 
     GUI_FORMS_EFFECT_VOCABULARY(4, 1)
-    void fill_rect(Rect rect, Color color) noexcept;
+    void fill_rect(Rect rect, Color color);
     GUI_FORMS_EFFECT_VOCABULARY(6, 2)
-    void fill_rounded_rect(Rect rect, double radius, Color color) noexcept;
+    void fill_rounded_rect(Rect rect, double radius, Color color);
     GUI_FORMS_EFFECT_VOCABULARY(6, 2)
-    void fill_circle(Point center, double radius, Color color) noexcept;
+    void fill_circle(Point center, double radius, Color color);
     GUI_FORMS_EFFECT_VOCABULARY(6, 2)
-    void stroke_rect(Rect rect, Color color, double width) noexcept;
+    void stroke_rect(Rect rect, Color color, double width);
     GUI_FORMS_EFFECT_VOCABULARY(8, 2)
-    void stroke_circle(Point center, double radius, Color color, double width) noexcept;
+    void stroke_circle(Point center, double radius, Color color, double width);
     GUI_FORMS_EFFECT_VOCABULARY(6, 2)
-    void stroke_line(Point from, Point to, Color color, double width) noexcept;
+    void stroke_line(Point from, Point to, Color color, double width);
     // A linear gradient over `rect` from `start` to `end`; `repeat` repeats
     // it past them instead of extending its end colours.
     GUI_FORMS_EFFECT_VOCABULARY(10, 3)
     void fill_linear_gradient(Rect rect, Point start, Point end, const EffectGradient& gradient,
-                              bool repeat) noexcept;
+                              bool repeat);
     GUI_FORMS_EFFECT_VOCABULARY(10, 4)
-    void fill_radial_gradient(Rect rect, Point center, Size radii, const EffectGradient& gradient) noexcept;
+    void fill_radial_gradient(Rect rect, Point center, Size radii, const EffectGradient& gradient);
     // A soft round dot: `color` at its centre fading to transparent at
     // `radius` (PlaySuite's mist puffs and glints, drawn source-over).
     GUI_FORMS_EFFECT_VOCABULARY(12, 4)
-    void soft_dot(Point center, double radius, Color color) noexcept;
+    void soft_dot(Point center, double radius, Color color);
     // A streak: a line of `width` from `tail` to `head` with a soft dot at
     // the head (PlaySuite's particle streaks, simplified).
     GUI_FORMS_EFFECT_VOCABULARY(18, 4)
-    void streak(Point head, Point tail, double width, Color color) noexcept;
+    void streak(Point head, Point tail, double width, Color color);
 
     // Version 2. Each batched call's fixed cost covers maximum_effect_batch
     // elements; its pixels are charged on the batch's bounds, held to the
@@ -134,52 +139,52 @@ public:
     // An open polyline through 2 or more points with `style`'s joins, caps
     // and dashes (valid_stroke_style).
     GUI_FORMS_EFFECT_VOCABULARY(72, 2)
-    void stroke_polyline(const EffectPoints& points, const StrokeStyle& style) noexcept;
+    void stroke_polyline(const EffectPoints& points, const StrokeStyle& style);
     // A closed polygon through 3 or more points.
     GUI_FORMS_EFFECT_VOCABULARY(72, 2)
-    void fill_polygon(const EffectPoints& points, Color color, PolygonFillRule rule) noexcept;
+    void fill_polygon(const EffectPoints& points, Color color, PolygonFillRule rule);
     // The area between two polylines of the same count, 2 or more.
     GUI_FORMS_EFFECT_VOCABULARY(140, 2)
-    void fill_band(const EffectPoints& upper, const EffectPoints& lower, Color color) noexcept;
+    void fill_band(const EffectPoints& upper, const EffectPoints& lower, Color color);
     // Each of 1 or more rectangles in one colour.
     GUI_FORMS_EFFECT_VOCABULARY(72, 1)
-    void fill_rects(const EffectRects& rects, Color color) noexcept;
+    void fill_rects(const EffectRects& rects, Color color);
     // Each of 1 or more segments with `style`'s caps and dashes, no joins.
     GUI_FORMS_EFFECT_VOCABULARY(72, 2)
-    void stroke_segments(const EffectSegments& segments, const StrokeStyle& style) noexcept;
+    void stroke_segments(const EffectSegments& segments, const StrokeStyle& style);
     // A marker centred on each of 1 or more points (valid_marker_style).
     GUI_FORMS_EFFECT_VOCABULARY(140, 3)
-    void draw_markers(const EffectPoints& centers, const MarkerStyle& style) noexcept;
+    void draw_markers(const EffectPoints& centers, const MarkerStyle& style);
     // A conic (sweep) gradient over `rect`: one turn clockwise from
     // `start_degrees` about `center` (piece C9).
     GUI_FORMS_EFFECT_VOCABULARY(12, 4)
-    void fill_conic_gradient(Rect rect, Point center, double start_degrees, const EffectGradient& gradient) noexcept;
+    void fill_conic_gradient(Rect rect, Point center, double start_degrees, const EffectGradient& gradient);
     // `rect` filled with a checkerboard (piece C7).
     GUI_FORMS_EFFECT_VOCABULARY(8, 2)
-    void fill_checker(Rect rect, const CheckerPattern& pattern) noexcept;
+    void fill_checker(Rect rect, const CheckerPattern& pattern);
 
     // Saves the clip and the offset; refused past maximum_effect_save_depth.
     GUI_FORMS_EFFECT_VOCABULARY(2, 0)
     void save() noexcept;
     // Restores the last save; a restore without a save does nothing.
     GUI_FORMS_EFFECT_VOCABULARY(2, 0)
-    void restore() noexcept;
+    void restore();
     // Narrows the clip to `rect` (in the current offset's coordinates).
     GUI_FORMS_EFFECT_VOCABULARY(4, 0)
-    void clip_rect(Rect rect) noexcept;
+    void clip_rect(Rect rect);
     // Narrows the clip to `rect` with every corner rounded by `radius`
     // (clamped to half the shorter side; 0 is a plain clip_rect), in the
     // current offset's coordinates: a fill's inner shape, inside its rim.
     GUI_FORMS_EFFECT_VOCABULARY(6, 0)
-    void clip_rounded_rect(Rect rect, double radius) noexcept;
+    void clip_rounded_rect(Rect rect, double radius);
     GUI_FORMS_EFFECT_VOCABULARY(2, 0)
-    void translate(Point offset) noexcept;
+    void translate(Point offset);
     // Narrows the clip to the part's own shape (EP-6): its box with the
     // corners its host gives it (EffectInstance::paint), so an effect drawn
     // over a rounded part stays inside its corners. It gives up the
     // outsets until the next restore.
     GUI_FORMS_EFFECT_VOCABULARY(6, 0)
-    void clip_part_shape() noexcept;
+    void clip_part_shape();
     // Draws the window's backplane under the part, blurred as the effect
     // declares (EffectDeclaration::backdrop, EP-7), within `rect` (in the
     // current coordinates) at `opacity` in [0, 1], device-aligned and never
@@ -187,7 +192,7 @@ public:
     // a backdrop or a part whose host lends none (a part in the backplane
     // plane, a headless paint, or a backplane that could not be made).
     GUI_FORMS_EFFECT_VOCABULARY(10, 2)
-    void draw_backdrop(Rect rect, double opacity) noexcept;
+    void draw_backdrop(Rect rect, double opacity);
 
     // For the host: what the frame charged and refused.
     [[nodiscard]] const EffectCanvasMeter& meter() const noexcept { return meter_; }

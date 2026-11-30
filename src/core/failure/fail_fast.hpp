@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/diagnostics/fail_fast/fail_fast.hpp"
 #include "gui_forms/export/application_export.hpp"
 
@@ -40,17 +41,9 @@
 
 namespace gui_forms::detail {
 
-// Installs GUI.Forms' reporter as the process's STXlib fail-fast reporter,
-// once; later calls do nothing. Every fail-fast gate below calls it first, so
-// the reporter is in place before any of them can fail fast. When another
-// reporter was installed first, it stays and reports. Any thread.
-GUI_FORMS_API void ensure_fail_fast_reporter() noexcept;
-
-// The fail-fast gates' classifier: it keeps STXlib's standard classification
-// and copies the exception's whole what() (failure_snapshot_message_capacity
-// bytes) into the calling thread's fail-fast message, which the reporter
-// prints in place of the record's 200 bytes.
-extern GUI_FORMS_API const stxlib::ExceptionClassifier fail_fast_classifier;
+// ensure_fail_fast_reporter, fail_fast_classifier and
+// call_object_failing_fast are in gui_forms/detail/fail_fast_gate.hpp, which
+// public headers (event dispatch, delegates) share.
 
 // Fails fast at site with message, without an exception: an internal
 // invariant a caller found broken (a reserved capacity missing). The record
@@ -124,21 +117,6 @@ Result call_failing_fast(const stxlib::Operation site, Result (Owner::*target)(P
     const FailingFastMember<Result, Owner, Parameters...> call{target, &owner};
     const stxlib::GateFrame frame{.operation = site};
     return stxlib::invoke_callback_classified(fail_fast_classifier, frame, call, arguments...);
-}
-
-// Calls a callable object the caller holds (a std::function a component
-// keeps, a named function object) behind the fail-fast gate and returns its
-// result; an exception ends the process. For a noexcept path that calls out
-// (STXC-CPP-2; STXC A5, class (b)): the callee's exception is a defect,
-// reported and stopped, never swallowed. The caller checks that a
-// std::function is set; an empty one reaching the gate is reported as
-// std::bad_function_call.
-template <typename Target, typename... Arguments>
-std::invoke_result_t<Target&, Arguments&...> call_object_failing_fast(const stxlib::Operation site, Target& target,
-                                                                      Arguments&... arguments) noexcept {
-    ensure_fail_fast_reporter();
-    const stxlib::GateFrame frame{.operation = site};
-    return stxlib::invoke_callback_classified(fail_fast_classifier, frame, target, arguments...);
 }
 
 // The fail-fast gate's target for an event's emission.

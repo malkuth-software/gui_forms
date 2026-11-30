@@ -1,6 +1,7 @@
 #include "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp"
 
 #include "../buffer/live_surface_buffer.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <atomic>
 #include <stxlib/threads.hpp>
@@ -92,8 +93,9 @@ std::uint64_t LiveSurfaceWriteLease::publish(Rect damage, const std::uint64_t co
             !(*wake).callback) {
             continue;
         }
-        // A wake is housekeeping, no-throw by construction (LiveSurface).
-        (*wake).callback();
+        // A wake is housekeeping, no-throw by construction (LiveSurface):
+        // one that throws is a defect, reported and stopped at the gate.
+        detail::call_object_failing_fast("live_surface.wake", (*wake).callback);
     }
     return published;
 }

@@ -12,7 +12,9 @@
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "gui_forms/types/string/string.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "../../failure/fail_fast.hpp"
 
+#include <exception>
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -808,25 +810,31 @@ void place_images(const MaterialDeclaration* sizes, const MaterialDeclaration* r
 // A scale that is not a number (from a size the admission refuses) stays
 // so, and the material that holds it is not valid.
 std::optional<MaterialOverlay> placed_overlay(const MaterialDeclaration& declaration, Size box) noexcept {
-    if (declaration.fills.empty()) return std::nullopt;
-    MaterialFillLayer layer = declaration.fills.front();
-    if (!declaration.image_sizes.empty()) size_image(declaration.image_sizes.front(), box, layer);
-    MaterialOverlay overlay{};
-    overlay.image = layer.image;
-    overlay.image_pixel_size = layer.image_pixel_size;
-    // Held within an image fill's scales (1/8 to 8), so that `cover` on a
-    // small part or `contain` on a huge one never makes the face's
-    // material invalid: at 8 the image still covers any box it would need
-    // more for, and the overlay is ornament, never a reason to refuse it.
-    overlay.image_scale = std::clamp(layer.image_scale, 0.125, 8.0);
-    overlay.stretch = layer.image_mode == MaterialImageMode::stretch;
-    if (!declaration.image_positions.empty()) {
-        const MaterialImagePosition& position = declaration.image_positions.front();
-        overlay.image_anchor = Point{position.across.fraction, position.down.fraction};
-        overlay.image_offset = Point{position.across.units, position.down.units};
+    // Copying the fill layer allocates; failing to on the paint path is
+    // exhaustion, reported and stopped (STXC A5).
+    try {
+        if (declaration.fills.empty()) return std::nullopt;
+        MaterialFillLayer layer = declaration.fills.front();
+        if (!declaration.image_sizes.empty()) size_image(declaration.image_sizes.front(), box, layer);
+        MaterialOverlay overlay{};
+        overlay.image = layer.image;
+        overlay.image_pixel_size = layer.image_pixel_size;
+        // Held within an image fill's scales (1/8 to 8), so that `cover` on a
+        // small part or `contain` on a huge one never makes the face's
+        // material invalid: at 8 the image still covers any box it would need
+        // more for, and the overlay is ornament, never a reason to refuse it.
+        overlay.image_scale = std::clamp(layer.image_scale, 0.125, 8.0);
+        overlay.stretch = layer.image_mode == MaterialImageMode::stretch;
+        if (!declaration.image_positions.empty()) {
+            const MaterialImagePosition& position = declaration.image_positions.front();
+            overlay.image_anchor = Point{position.across.fraction, position.down.fraction};
+            overlay.image_offset = Point{position.across.units, position.down.units};
+        }
+        if (!declaration.blend_modes.empty()) overlay.blend = declaration.blend_modes.front();
+        return overlay;
+    } catch (const std::exception& error) {
+        detail::fail_fast("theme_rules.placed_overlay", error.what());
     }
-    if (!declaration.blend_modes.empty()) overlay.blend = declaration.blend_modes.front();
-    return overlay;
 }
 
 // The overlay as declared, else the floor's, already in `material`.

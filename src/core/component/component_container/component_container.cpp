@@ -1,4 +1,5 @@
 #include "gui_forms/component/component_container/component_container.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <stdexcept>
@@ -6,8 +7,11 @@
 
 namespace gui_forms {
 
+// A destructor never throws: disposing the owned components off their
+// thread (WrongThreadError) or without memory is a defect, reported and
+// stopped at the gate (STXC A5, class (b)).
 ComponentContainer::~ComponentContainer() {
-    dispose();
+    detail::call_failing_fast("component_container.end", &ComponentContainer::dispose, *this);
 }
 
 void ComponentContainer::add(Component::Ptr component) {

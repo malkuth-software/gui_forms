@@ -14,7 +14,9 @@
 #include "../../surface_root/access/surface_engine_access.hpp"
 #include "../primitives/material/material_primitive.hpp"
 #include "../../resources/bundled_images/bundled_images.hpp"
+#include "../../failure/fail_fast.hpp"
 
+#include <exception>
 #include <stdexcept>
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -1016,109 +1018,116 @@ ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint&
 
 ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const PartPaint& part,
                                                    bool& reads_ancestor_states) const noexcept {
-    reads_ancestor_states = false;
-    PartPlan result{};
-    if (rules_.empty()) return result;
-    const SurfaceRoot* const window = control.attached_surface_root();
-    if (window == nullptr || !part_bounds_paintable(part.bounds)) {
-        result.drawing = PartDrawing::not_paintable;
-        return result;
-    }
-    CompiledThemeRules::PartFacts facts{};
-    facts.control_type = part.control_type.empty() ? control.anatomy().control_id : part.control_type;
-    facts.stable_id = control.stable_id().value();
-    facts.classes = control.classes.read();
-    facts.inline_rules = control.inline_style_rules();
-    facts.look_rules = control.look_rules();
-    if (part.key.present()) facts.part = (*part.key.value()).part;
-    facts.role = part.role;
-    facts.states = part.states;
-    facts.family = control_visual_role_name(part.family);
-    facts.media = window_media_facts(*window);
-    facts.user_rules = (*window).user_theme_rules();
-    std::vector<AncestorFacts> ancestors{};
-    detail::attach_ancestor_facts(control, rules_, ancestors, facts);
-    // Forced high contrast's pass (E1): only an important inline style's
-    // drawing stands over it.
-    const ControlVisualContext context = part_visual_context(control, part.states);
-    facts.forced_high_contrast = context.high_contrast;
-    result.resolution = rules_.resolve(facts);
-    if (context.high_contrast) {
-        // The pass leaves out every theme rule, so the fields a content
-        // part shows (show_content_in_high_contrast) are resolved again
-        // without it.
-        facts.forced_high_contrast = false;
-        const CompiledThemeRules::Resolution unforced = rules_.resolve(facts);
-        result.content_materials = unforced.materials;
-        result.content_materials_authored = unforced.materials_authored;
-    }
-    if (result.resolution.outcome == CompiledThemeRules::Outcome::role_mismatch) {
-        result.drawing = PartDrawing::role_mismatch;
-        return result;
-    }
-    if (result.resolution.outcome != CompiledThemeRules::Outcome::primitive) {
-        if (context.high_contrast) result.drawing = PartDrawing::forced_high_contrast;
-        return result;
-    }
-    if (result.resolution.parameters_read_em) {
-        // A number parameter in em, at the part's em within its range (P8c).
-        if (result.resolution.font.inherit) reads_ancestor_states = true;
-        const double em = text_role_em(control, resolved_text_role(control, result.resolution.font));
-        const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
-        for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
-            const double coefficient = result.resolution.parameter_em[index];
-            if (coefficient == 0.0 || index >= described.parameters.size()) continue;
-            const PrimitiveParameterDeclaration& declared = described.parameters[index];
-            PrimitiveParameterValue& value = result.resolution.parameters.values[index];
-            const double taken = value.number + em * coefficient;
-            value.number = std::min(std::max(taken, declared.minimum), declared.maximum);
-        }
-    }
-    if (context.high_contrast) {
-        // The pass's colours stand over every declaration's: each colour
-        // parameter takes the high-contrast colour of its origin, drawn as
-        // a fill.
-        const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
-        for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
-            if (index >= described.parameters.size()) break;
-            if (described.parameters[index].kind != PrimitiveParameterKind::colour) continue;
-            result.resolution.parameters.values[index].colour =
-                high_contrast_colour(result.resolution.parameter_origins[index], ColourPosition::fill,
-                                     context.surface, context.selected);
-        }
-    } else if (context.dark && derives_dark(control.effective_theme())) {
-        // The dark variant (T4 phase 5): a theme that derives it writes its
-        // rules in light terms, and each colour parameter darkens by rule.
-        const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
-        for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
-            if (index >= described.parameters.size()) break;
-            if (described.parameters[index].kind != PrimitiveParameterKind::colour) continue;
-            PrimitiveParameterValue& value = result.resolution.parameters.values[index];
-            value.colour =
-                detail::dark_parameter_colour(value.colour, result.resolution.parameter_origins[index], part.family);
-        }
-    }
-    const double scale = (*window).scale();
-    result.scale = DeviceScale{scale};
-    const PrimitiveDescriptor& descriptor = (*result.resolution.primitive).descriptor();
-    const Size logical{part.bounds.width, part.bounds.height};
-    result.extent = raster_extent(logical, descriptor.outsets, scale);
-    if (result.extent.width == 0U || result.extent.height == 0U) {
-        result.drawing = PartDrawing::not_paintable;
-        return result;
-    }
-    if (animated(descriptor)) {
-        const std::uint64_t pixels =
-            static_cast<std::uint64_t>(result.extent.width) * static_cast<std::uint64_t>(result.extent.height);
-        const std::uint64_t operations =
-            pixels * static_cast<std::uint64_t>(descriptor.cost.per_device_pixel) + descriptor.cost.fixed;
-        if (operations > maximum_animated_operations_per_frame) {
-            result.drawing = PartDrawing::over_frame_budget;
+    // Planning allocates (facts, ancestor lists); failing to allocate on the
+    // paint path is exhaustion, reported and stopped (the owner accepts a
+    // fail-fast stop on it; STXC A5).
+    try {
+        reads_ancestor_states = false;
+        PartPlan result{};
+        if (rules_.empty()) return result;
+        const SurfaceRoot* const window = control.attached_surface_root();
+        if (window == nullptr || !part_bounds_paintable(part.bounds)) {
+            result.drawing = PartDrawing::not_paintable;
             return result;
         }
+        CompiledThemeRules::PartFacts facts{};
+        facts.control_type = part.control_type.empty() ? control.anatomy().control_id : part.control_type;
+        facts.stable_id = control.stable_id().value();
+        facts.classes = control.classes.read();
+        facts.inline_rules = control.inline_style_rules();
+        facts.look_rules = control.look_rules();
+        if (part.key.present()) facts.part = (*part.key.value()).part;
+        facts.role = part.role;
+        facts.states = part.states;
+        facts.family = control_visual_role_name(part.family);
+        facts.media = window_media_facts(*window);
+        facts.user_rules = (*window).user_theme_rules();
+        std::vector<AncestorFacts> ancestors{};
+        detail::attach_ancestor_facts(control, rules_, ancestors, facts);
+        // Forced high contrast's pass (E1): only an important inline style's
+        // drawing stands over it.
+        const ControlVisualContext context = part_visual_context(control, part.states);
+        facts.forced_high_contrast = context.high_contrast;
+        result.resolution = rules_.resolve(facts);
+        if (context.high_contrast) {
+            // The pass leaves out every theme rule, so the fields a content
+            // part shows (show_content_in_high_contrast) are resolved again
+            // without it.
+            facts.forced_high_contrast = false;
+            const CompiledThemeRules::Resolution unforced = rules_.resolve(facts);
+            result.content_materials = unforced.materials;
+            result.content_materials_authored = unforced.materials_authored;
+        }
+        if (result.resolution.outcome == CompiledThemeRules::Outcome::role_mismatch) {
+            result.drawing = PartDrawing::role_mismatch;
+            return result;
+        }
+        if (result.resolution.outcome != CompiledThemeRules::Outcome::primitive) {
+            if (context.high_contrast) result.drawing = PartDrawing::forced_high_contrast;
+            return result;
+        }
+        if (result.resolution.parameters_read_em) {
+            // A number parameter in em, at the part's em within its range (P8c).
+            if (result.resolution.font.inherit) reads_ancestor_states = true;
+            const double em = text_role_em(control, resolved_text_role(control, result.resolution.font));
+            const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
+            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
+                const double coefficient = result.resolution.parameter_em[index];
+                if (coefficient == 0.0 || index >= described.parameters.size()) continue;
+                const PrimitiveParameterDeclaration& declared = described.parameters[index];
+                PrimitiveParameterValue& value = result.resolution.parameters.values[index];
+                const double taken = value.number + em * coefficient;
+                value.number = std::min(std::max(taken, declared.minimum), declared.maximum);
+            }
+        }
+        if (context.high_contrast) {
+            // The pass's colours stand over every declaration's: each colour
+            // parameter takes the high-contrast colour of its origin, drawn as
+            // a fill.
+            const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
+            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
+                if (index >= described.parameters.size()) break;
+                if (described.parameters[index].kind != PrimitiveParameterKind::colour) continue;
+                result.resolution.parameters.values[index].colour =
+                    high_contrast_colour(result.resolution.parameter_origins[index], ColourPosition::fill,
+                                         context.surface, context.selected);
+            }
+        } else if (context.dark && derives_dark(control.effective_theme())) {
+            // The dark variant (T4 phase 5): a theme that derives it writes its
+            // rules in light terms, and each colour parameter darkens by rule.
+            const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
+            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
+                if (index >= described.parameters.size()) break;
+                if (described.parameters[index].kind != PrimitiveParameterKind::colour) continue;
+                PrimitiveParameterValue& value = result.resolution.parameters.values[index];
+                value.colour =
+                    detail::dark_parameter_colour(value.colour, result.resolution.parameter_origins[index], part.family);
+            }
+        }
+        const double scale = (*window).scale();
+        result.scale = DeviceScale{scale};
+        const PrimitiveDescriptor& descriptor = (*result.resolution.primitive).descriptor();
+        const Size logical{part.bounds.width, part.bounds.height};
+        result.extent = raster_extent(logical, descriptor.outsets, scale);
+        if (result.extent.width == 0U || result.extent.height == 0U) {
+            result.drawing = PartDrawing::not_paintable;
+            return result;
+        }
+        if (animated(descriptor)) {
+            const std::uint64_t pixels =
+                static_cast<std::uint64_t>(result.extent.width) * static_cast<std::uint64_t>(result.extent.height);
+            const std::uint64_t operations =
+                pixels * static_cast<std::uint64_t>(descriptor.cost.per_device_pixel) + descriptor.cost.fixed;
+            if (operations > maximum_animated_operations_per_frame) {
+                result.drawing = PartDrawing::over_frame_budget;
+                return result;
+            }
+        }
+        result.drawing = PartDrawing::primitive;
+        return result;
+    } catch (const std::exception& error) {
+        detail::fail_fast("theme_engine.plan_from_rules", error.what());
     }
-    result.drawing = PartDrawing::primitive;
-    return result;
 }
 
 PartHitRegion ThemeEngine::hit_region(const Control& control, const PartPaint& part) const noexcept {

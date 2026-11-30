@@ -198,7 +198,10 @@ private:
         }
     }
 
-    [[nodiscard]] Delegate<> plain_delegate() noexcept {
+    // Not noexcept: it names fire_plain, which throws, and a name taken is a
+    // call as the exception graph reads it (G-EXC-1). Its callers subscribe,
+    // which throws anyway.
+    [[nodiscard]] Delegate<> plain_delegate() {
         const Delegate<> forward = Delegate<>::bind<RuleTap, &RuleTap::fire_plain>(*this);
         return forward;
     }

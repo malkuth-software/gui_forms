@@ -1,6 +1,7 @@
 #include "gui_forms/metrics/metrics/metrics.hpp"
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 #include "gui_forms/metrics/font_sources/bundled_font_sources.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -34,7 +35,14 @@ void Metrics::reset_activity() noexcept {
     const std::uint64_t display_generation = values_.display_generation;
     const std::uint64_t engine_part_records = values_.engine_part_records;
     const std::uint64_t motion_values_moving = values_.motion_values_moving;
-    values_ = {};
+    // The fresh snapshot's renderer name ("unbound") fits every standard
+    // library's small-string buffer, so this allocates nothing; were it to
+    // fail, the proof is broken and the gate's report says so.
+    try {
+        values_ = {};
+    } catch (const std::exception& error) {
+        detail::fail_fast("metrics.reset_activity", error.what());
+    }
     values_.engine_part_records = engine_part_records;
     values_.motion_values_moving = motion_values_moving;
     values_.control_count = controls;

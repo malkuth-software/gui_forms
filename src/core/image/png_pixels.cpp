@@ -197,6 +197,11 @@ PngPixelResult PngPixelDecoder::decode(std::span<const std::byte> encoded,
         } catch (const std::bad_alloc&) {
             result.error = PngPixelError::allocation_failed;
             return result;
+        } catch (const std::length_error&) {
+            // The colour work's storage past its vector's limit: as for
+            // allocation failure, as the decode's own storage above.
+            result.error = PngPixelError::allocation_failed;
+            return result;
         }
     }
     const bool converted = convert_rgba16_samples(samples_, result.width, result.height,

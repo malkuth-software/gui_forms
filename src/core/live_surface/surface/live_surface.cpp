@@ -75,8 +75,9 @@ bool LiveSurface::reconfigure(LiveSurfaceDescription description) {
             continue;
         }
         // Wakes are host and core housekeeping (a posted message, a
-        // re-armed drain): no-throw by construction, so nothing is caught.
-        (*wake).callback();
+        // re-armed drain): no-throw by construction, so one that throws is
+        // a defect, reported and stopped at the gate.
+        detail::call_object_failing_fast("live_surface.wake", (*wake).callback);
     }
     return true;
 }
@@ -241,7 +242,9 @@ void LiveSurface::notify_presented(const std::uint64_t generation, const LiveDis
     (*state_).presented.notify_all();
     for (const std::shared_ptr<gui_forms::detail::LiveSurfaceWake>& wake : wakes) {
         if (!wake || !(*wake).connected.load(std::memory_order_acquire) || !(*wake).callback) continue;
-        (*wake).callback();
+        // A wake is housekeeping, no-throw by construction: one that throws
+        // is a defect, reported and stopped at the gate.
+        detail::call_object_failing_fast("live_surface.presented_wake", (*wake).callback);
     }
 }
 

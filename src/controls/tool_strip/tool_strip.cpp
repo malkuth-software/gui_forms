@@ -12,6 +12,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "tool_strip_ic_checks.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <array>
@@ -139,7 +140,12 @@ ToolStrip::~ToolStrip() {
 
 void ToolStrip::on_dispose() noexcept {
     close_drop_down();
-    if (overlay_) (*overlay_).dispose();
+    // An overlay that cannot be disposed (wrong thread, no memory) is a
+    // defect, reported and stopped at the gate.
+    if (overlay_) {
+        Component& overlay = *overlay_;
+        detail::call_failing_fast("tool_strip.dispose", &Component::dispose, overlay);
+    }
 }
 
 // -- items -----------------------------------------------------------------

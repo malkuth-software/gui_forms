@@ -12,6 +12,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "menu_strip_ic_checks.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <vector>
 #include <string>
@@ -1022,7 +1023,13 @@ bool MenuStrip::process_mnemonic_self(char32_t character) {
 
 void MenuStrip::on_dispose() noexcept {
     close();
-    if (overlay_) (*overlay_).dispose();
+    // Disposal runs on the UI thread with the strip's; an overlay that
+    // cannot be disposed (wrong thread, no memory) is a defect, reported
+    // and stopped at the gate.
+    if (overlay_) {
+        Component& overlay = *overlay_;
+        detail::call_failing_fast("menu_strip.dispose", &Component::dispose, overlay);
+    }
 }
 
 namespace {

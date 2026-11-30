@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../../core/failure/proven_calls.hpp"
+
 #include <charconv>
 #include <cmath>
 #include <cstddef>
@@ -29,7 +31,7 @@ namespace gui_forms::number_text {
 [[nodiscard]] inline std::string_view without_leading_blanks(std::string_view text) noexcept {
     std::size_t first = 0U;
     while (first < text.size() && (text[first] == ' ' || text[first] == '\t')) ++first;
-    return text.substr(first);
+    return text_slice(text, first);
 }
 
 // Reads a finite decimal number. `value` is written only on success.
@@ -62,7 +64,7 @@ namespace gui_forms::number_text {
                                    text[first] == '\v' || text[first] == '\f' || text[first] == '\r')) {
         ++first;
     }
-    std::string_view rest = text.substr(first);
+    std::string_view rest = text_slice(text, first);
     // from_chars accepts '-' but not '+'; a '+' followed by another sign reads nothing.
     if (!rest.empty() && rest.front() == '+') {
         rest.remove_prefix(1U);

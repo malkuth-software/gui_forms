@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../../core/failure/proven_calls.hpp"
+
 #include <array>
 #include <cstddef>
 #include <span>
@@ -39,9 +41,9 @@ inline constexpr std::array<std::string_view, 7> composition_pages{"lookups-and-
 // The file name of `path` without its directory and extension.
 [[nodiscard]] inline std::string_view path_stem(std::string_view path) noexcept {
     const std::size_t slash = path.rfind('/');
-    const std::string_view name = slash == std::string_view::npos ? path : path.substr(slash + 1U);
+    const std::string_view name = slash == std::string_view::npos ? path : text_slice(path, slash + 1U);
     const std::size_t dot = name.rfind('.');
-    return dot == std::string_view::npos ? name : name.substr(0U, dot);
+    return dot == std::string_view::npos ? name : text_slice(name, 0U, dot);
 }
 
 [[nodiscard]] inline bool listed(std::string_view page_id, std::span<const std::string_view> pages) noexcept {

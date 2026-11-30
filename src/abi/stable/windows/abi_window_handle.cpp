@@ -1,6 +1,7 @@
 // The object windows.create makes. See abi_window_handle.hpp.
 
 #include "abi_window_handle.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <memory>
 #include <utility>
@@ -20,8 +21,11 @@ std::unique_ptr<Window> WindowHandle::take_for_run() noexcept {
 
 void WindowHandle::end_run() noexcept {
     window_ = nullptr;
+    // The run ends on the UI thread; a disposal that fails (wrong thread, no
+    // memory) is a defect, reported and stopped at the gate.
     if (is_alive()) {
-        dispose();
+        Component& handle = *this;
+        detail::call_failing_fast("abi.window_handle.end_run", &Component::dispose, handle);
     }
 }
 
