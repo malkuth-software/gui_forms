@@ -29,6 +29,9 @@ if [ ! -x "$tool" ] || [ "$(cat "$tool.stamp" 2>/dev/null || true)" != "$stamp" 
     sh "$here/build.sh" "$(dirname "$tool")"
     printf '%s\n' "$stamp" > "$tool.stamp"
 fi
+# The tool's regression fixtures (check_fixtures.py: catch (...) handlers,
+# dependent types, lambdas, structured bindings, a C unit) before any unit.
+python3 -B "$here/check_fixtures.py" --tool "$tool"
 rm -rf "$facts"
 mkdir -p "$facts/log"
 python3 -B - "$build/compile_commands.json" "$root" "$facts" <<'PY'

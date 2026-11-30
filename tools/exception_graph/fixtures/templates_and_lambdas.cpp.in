@@ -1,0 +1,30 @@
+// Template instantiations, a lambda in a handler, a structured binding and
+// a new in a template: the shapes whose types are dependent before
+// instantiation or implicit after it. The tool must finish and write END.
+// expect: T	*	*	Failure
+// expect: T	*	*	std::bad_alloc
+#include <new>
+
+struct Failure {};
+struct Pair {
+    int first;
+    int second;
+};
+
+template <typename T> T *make() { return new T(); }
+
+template <typename T> void raise(const T &value) { throw value; }
+
+int run() {
+    int *number = make<int>();
+    const Pair pair{1, 2};
+    const auto [first, second] = pair;
+    try {
+        raise(Failure{});
+    } catch (...) {
+        const auto report = [first]() { return first; };
+        static_cast<void>(report());
+    }
+    delete number;
+    return second;
+}
