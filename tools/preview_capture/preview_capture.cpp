@@ -350,7 +350,8 @@ int main(int argc, char** argv) {
     try {
         return run_program(argc, argv);
     } catch (const std::exception& error) {
-        std::fprintf(stderr, "preview_capture: %s\n", error.what());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "preview_capture: %s\n", error.what()));
         return EXIT_FAILURE;
     }
 }

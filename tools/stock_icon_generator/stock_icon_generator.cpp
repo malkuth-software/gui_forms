@@ -1123,7 +1123,8 @@ int main(int argument_count, char** arguments) {
     try {
         return run_program(argument_count, arguments);
     } catch (const std::exception& error) {
-        std::fprintf(stderr, "stock_icon_generator: %s\n", error.what());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "stock_icon_generator: %s\n", error.what()));
         return EXIT_FAILURE;
     }
 }

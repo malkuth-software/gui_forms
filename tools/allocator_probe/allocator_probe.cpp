@@ -129,7 +129,8 @@ int main() {
     try {
         return run_program();
     } catch (const std::exception& error) {
-        std::fprintf(stderr, "allocator_probe: %s\n", error.what());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "allocator_probe: %s\n", error.what()));
         return EXIT_FAILURE;
     }
 }
