@@ -19,6 +19,7 @@ public:
     OverlayAttachment(SurfaceRoot& window, Control::Ptr owner, Control::Ptr overlay, bool passive)
         : window_(&window), owner_(std::move(owner)), overlay_(std::move(overlay)), passive_(passive) {}
 
+    // recursion-bound: maximum_overlay_depth; stack 0 bytes per level
     void disconnect() noexcept override {
         if (connected_ && window_ != nullptr) {
             SurfaceHandleAccess::close_overlay(*window_, *this);

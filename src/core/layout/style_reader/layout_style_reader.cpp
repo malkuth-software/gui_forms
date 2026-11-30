@@ -617,6 +617,7 @@ bool finite_calc_value(const CalcValue& value) noexcept {
 
 // A parenthesised sum, `( ... )` or a nested `calc( ... )`; `index` is at
 // the opener.
+// recursion-bound: maximum_nesting_depth; stack 176 bytes per level
 bool read_calc_group(ValueReader& reader, std::size_t& index, CalcValue& value) {
     const std::size_t closer = reader.closers[index];
     std::size_t inner = index + 1U;
@@ -627,6 +628,7 @@ bool read_calc_group(ValueReader& reader, std::size_t& index, CalcValue& value) 
     return true;
 }
 
+// recursion-bound: maximum_nesting_depth; stack 64 bytes per level
 bool read_calc_factor(ValueReader& reader, std::size_t& index, std::size_t last, CalcValue& value) {
     if (index == last) return refuse_missing(reader, index);
     const TokenKind kind = value_token(reader, index).kind;
@@ -655,6 +657,7 @@ bool read_calc_factor(ValueReader& reader, std::size_t& index, std::size_t last,
     return refuse_token(reader, DiagnosticCode::value_syntax, index);
 }
 
+// recursion-bound: maximum_nesting_depth; stack 144 bytes per level
 bool read_calc_product(ValueReader& reader, std::size_t& index, std::size_t last, CalcValue& value) {
     if (!read_calc_factor(reader, index, last, value)) return false;
     while (is_delim(reader, index, last, '*') || is_delim(reader, index, last, '/')) {
@@ -696,6 +699,7 @@ bool read_calc_product(ValueReader& reader, std::size_t& index, std::size_t last
 // The sum of products. CSS requires whitespace on both sides of `+` and
 // `-` (`100%-24px` is a percentage and a negative length, not a
 // difference).
+// recursion-bound: maximum_nesting_depth; stack 0 bytes per level (inlined into its caller at -O3)
 bool read_calc_sum(ValueReader& reader, std::size_t& index, std::size_t last, CalcValue& value) {
     if (!read_calc_product(reader, index, last, value)) return false;
     while (index < last) {

@@ -1239,6 +1239,7 @@ std::optional<FontFaceId> TextShapeEngine::register_fallback_typeface(
     return result;
 }
 
+// recursion-bound: maximum_app_font_families; stack 1424 bytes per level
 ShapedText TextShapeEngine::shape(std::string_view utf8, FontSpec font) {
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
     TextLayoutDiagnostics& counters = (*impl_).diagnostics;

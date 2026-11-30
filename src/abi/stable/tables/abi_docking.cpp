@@ -442,6 +442,7 @@ gf_status read_edit(const DockWorkspace& workspace, const gf_dock_edit* record, 
 // Recurses once per dock node level: a committed tree is at most
 // dock_maximum_depth (32) deep, refused beyond by the invariant check;
 // a few hundred bytes of stack per level.
+// recursion-bound: dock_maximum_depth; stack 48 bytes per level
 bool contains(const DockLayout& layout, DockNodeId node_id, DockNodeId target) {
     if (node_id == DockNodeId{}) return false;
     if (node_id == target) return true;

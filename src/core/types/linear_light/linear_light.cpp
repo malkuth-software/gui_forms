@@ -80,6 +80,7 @@ struct SpanPart final {
     std::uint32_t depth{};
 };
 
+// recursion-bound: maximum_split_depth; stack 112 bytes per level
 void split_span(const GradientStop& low, const GradientStop& high, SpanPart part, StopWriter& writer) noexcept {
     if (part.depth >= maximum_split_depth || part.to - part.from < 2U) return;
     if (!room_to_add(writer)) return;

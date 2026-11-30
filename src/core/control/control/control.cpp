@@ -252,6 +252,7 @@ BindingValue current_enum_property_value_impl(
 // child's measure cache, as the window's measure pass asks it, so the
 // answer that pass stored is reused instead of measuring the subtree again.
 // An extent the cache cannot key (not finite) is measured uncached.
+// recursion-bound: maximum_control_tree_depth; stack 0 bytes per level (inlined into its caller at -O3)
 [[nodiscard]] Size measure_child_cached(Control& child, Size available) {
     const LayoutConstraint constraint = layout_constraint_at_most(available);
     if (valid_layout_constraint(constraint)) {
@@ -4005,6 +4006,7 @@ bool Control::tab_order_less(const Ptr& left, const Ptr& right) noexcept {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 160 bytes per level
 void Control::collect_tab_order_controls(const Control& owner,
                                          std::vector<Ptr>& ordered) {
     std::vector<Ptr> children(owner.children_.begin(), owner.children_.end());
@@ -4252,6 +4254,7 @@ CursorKind Control::effective_cursor() const noexcept {
     return kind;
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 112 bytes per level
 const Control::InheritedValues& Control::inherited_values() const noexcept {
     const std::uint64_t now = current_inherited_generation();
     // The kept values are a copy, so they are used only while current and
@@ -4536,6 +4539,7 @@ void Control::invalidate_subtree(Dirty requested_dirty) {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 48 bytes per level
 void Control::apply_subtree_dirty(Control& control, Dirty requested_dirty) {
     control.add_dirty(requested_dirty);
     control.subtree_dirty_ |= requested_dirty;
@@ -4633,6 +4637,7 @@ void Control::end_init() {
     initialization_completed_.emit(pending, subtree);
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 256 bytes per level
 Size Control::measure(Size available) {
     available = {std::max(0.0, available.width),
                  std::max(0.0, available.height)};
@@ -4672,6 +4677,7 @@ Size Control::measure(Size available) {
     return result;
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
 Size Control::measure_for_layout(const LayoutConstraint& constraint) {
     // The cache is UI-thread state, like the tree the answer reads.
     if (surface_root_ != nullptr) detail::SurfaceTreeAccess::require_root_thread(*surface_root_, "layout measurement");
@@ -4735,6 +4741,7 @@ stxlib::Optional<double> Control::last_baseline(double width) {
     return stxlib::Optional<double>::none();
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
 Size Control::measure_intrinsic(const LayoutConstraint& constraint) {
     const Size available = measure_available_size(constraint);
     Size measured = measure(available);
@@ -5142,6 +5149,7 @@ bool Control::process_mnemonic(char32_t character) {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
 void Control::collect_mnemonic_candidates(const Ptr& control,
                                           char32_t character,
                                           std::vector<Ptr>& candidates) {

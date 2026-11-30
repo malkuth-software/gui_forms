@@ -205,6 +205,11 @@ jobs:
           # STXC F4: the globals gate, STXlib's tools/check_globals.py copied;
           # tools/globals_allowance.txt only shrinks.
           python3 -I tools/check_globals.py --root . --allowance tools/globals_allowance.txt src include
+          # STXC group E: the smell triggers (E1 recursion bounds, E2 float
+          # equality, E3 unowned new, E5 implicit constructors, E6 dynamic_cast),
+          # each with its baseline of reviewed verdicts in tools/stxc_smells/.
+          python3 -B -m unittest discover -s tools -p test_check_stxc_smells.py
+          python3 -B tools/check_stxc_smells.py
           # The std:: census of the C++ surface (manifests/std_surface_census.json)
           # is a change report: std types in public signatures are fine (owner,
           # 2026-11-17, restated 2026-11-24; D15 V2 to V6 dropped), so it reports

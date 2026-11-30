@@ -160,6 +160,7 @@ static bool publishes_text_ranges(const SemanticNode& node) noexcept {
 
 namespace gui_forms::host::macos {
 
+// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 32 bytes per level
 bool contains_text_ranges(const SemanticNode& node) {
     if (publishes_text_ranges(node)) return true;
     for (const SemanticNode& child : node.children) {
@@ -168,6 +169,7 @@ bool contains_text_ranges(const SemanticNode& node) {
     return false;
 }
 
+// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 32 bytes per level
 bool contains_live_region(const SemanticNode& node) {
     if (node.role == SemanticRole::live_region) return true;
     for (const SemanticNode& child : node.children) {
@@ -1243,6 +1245,7 @@ static NSString* accessibility_element_key(std::uint64_t control, std::string_vi
 
 namespace gui_forms::host::macos {
 
+// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 240 bytes per level
 GUIFormsAccessibilityElement* reconcile_accessibility_element(
     SemanticNode& node,
     GUIFormsView* owner,

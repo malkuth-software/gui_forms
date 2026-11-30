@@ -40,7 +40,7 @@ namespace gui_forms::gallery::pages {
 // and the last accepted value are page state, not shell state.
 class HostServicesPage final : public gui_forms::Component {
 public:
-    HostServicesPage(const std::shared_ptr<Surface>& body);
+    explicit HostServicesPage(const std::shared_ptr<Surface>& body);
     ~HostServicesPage() override;
     HostServicesPage(const HostServicesPage&) = delete;
     HostServicesPage& operator=(const HostServicesPage&) = delete;

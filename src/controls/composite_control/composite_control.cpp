@@ -258,6 +258,7 @@ BindingValue CompositeControl::read_property(const std::size_t index) const {
     return values_[index];
 }
 
+// recursion-bound: maximum_composite_rule_depth; stack 336 bytes per level
 CompositeControl::WriteOutcome CompositeControl::write_property(const std::size_t index, const BindingValue& value) {
     const CompositePropertyDefinition& property = (*definition_).properties[index];
     if (property.command) {
@@ -299,6 +300,7 @@ CompositeControl::WriteOutcome CompositeControl::write_property(const std::size_
     return WriteOutcome::written;
 }
 
+// recursion-bound: maximum_composite_rule_depth; stack 160 bytes per level
 void CompositeControl::property_changed(const std::size_t index) {
     const CompositePropertyDefinition& property = (*definition_).properties[index];
     invalidate_geometry();
@@ -355,6 +357,7 @@ void CompositeControl::bind_command(const std::string_view name, Command* comman
 
 // -- commands and rules ------------------------------------------------------------
 
+// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 96 bytes per level
 bool CompositeControl::command_enabled_at(const std::size_t command) const {
     if (!effectively_enabled()) return false;
     const CompositeEvaluator evaluator(*this, CompositeFiring{});
@@ -370,6 +373,7 @@ bool CompositeControl::command_enabled(const std::string_view name) const {
 
 // A command run by a rule or by another command's run(...) counts in the rule
 // depth, so a command that runs itself ends (A-gf-controls-02-F2).
+// recursion-bound: maximum_composite_rule_depth; stack 96 bytes per level
 bool CompositeControl::run_command(const std::size_t command) {
     if (firing_depth_ >= maximum_composite_rule_depth) {
         ++statistics_.refused_firings;
@@ -392,6 +396,7 @@ bool CompositeControl::perform(const std::string_view name) {
     return false;
 }
 
+// recursion-bound: maximum_composite_rule_depth; stack 112 bytes per level
 void CompositeControl::fire(const std::size_t rule, const double wheel_notches) {
     const CompositeRuleDefinition& declared = (*definition_).rules[rule];
     if (firing_depth_ >= maximum_composite_rule_depth) {
@@ -407,6 +412,7 @@ void CompositeControl::fire(const std::size_t rule, const double wheel_notches) 
     CompositeInstanceAccess::run_actions(*this, declared.first_action, declared.action_count, firing);
 }
 
+// recursion-bound: maximum_composite_rule_depth; stack 192 bytes per level
 void CompositeInstanceAccess::fire_trigger(CompositeControl& control, const CompositeTrigger trigger,
                                            const std::string_view child, const std::optional<std::size_t> property,
                                            const double wheel_notches) {
@@ -460,6 +466,7 @@ std::optional<BindingValue> CompositeInstanceAccess::property_value_of(const Com
     }
 }
 
+// recursion-bound: maximum_composite_rule_depth; stack 448 bytes per level
 void CompositeInstanceAccess::run_actions(CompositeControl& control, const std::size_t first, const std::size_t count,
                                           const CompositeFiring firing) {
     const CompositeDefinition& definition = *control.definition_;
@@ -514,6 +521,7 @@ void CompositeInstanceAccess::run_actions(CompositeControl& control, const std::
     }
 }
 
+// recursion-bound: maximum_composite_rule_depth; stack 464 bytes per level
 void CompositeInstanceAccess::run_calls(CompositeControl& control, const CompositeExpression& calls,
                                         const CompositeFiring firing) {
     const CompositeDefinition& definition = *control.definition_;
@@ -580,6 +588,7 @@ void CompositeControl::invalidate_geometry() noexcept {
     geometry_.valid = false;
 }
 
+// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 128 bytes per level
 void CompositeControl::ensure_geometry() const {
     if (geometry_.valid) return;
     const CompositeEvaluator evaluator(*this, CompositeFiring{});

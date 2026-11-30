@@ -55,6 +55,7 @@ constexpr std::string_view request_item_prefix = "sub-surface-request.";
 // Recurses once per semantic level: at most the control nesting limit
 // (64) plus maximum_virtual_semantic_depth (16) levels, both enforced
 // before a snapshot is published (semantic_types.hpp).
+// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 208 bytes per level
 void translate_sub_surface_nodes(std::vector<SemanticNode>& nodes, const std::string& prefix, Point offset,
                                  double scale, bool keep_focus) {
     for (SemanticNode& node : nodes) {
@@ -89,6 +90,7 @@ struct SubSurfaceNodeTarget final {
 // Recurses once per semantic level: at most the control nesting limit
 // (64) plus maximum_virtual_semantic_depth (16) levels, both enforced
 // before a snapshot is published (semantic_types.hpp).
+// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 80 bytes per level
 bool find_sub_surface_node(const std::vector<SemanticNode>& nodes, std::string_view inner, RuntimeId owner,
                            SubSurfaceNodeTarget& found) {
     for (const SemanticNode& node : nodes) {

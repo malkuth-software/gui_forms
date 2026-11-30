@@ -143,6 +143,7 @@ void append_json_string(std::string_view value, std::string& text) {
     text += stream.str();
 }
 
+// recursion-bound: json_depth_ceiling; stack 64 bytes per level
 void append_json(const JsonValue& value, std::string& text) {
     switch (value.kind) {
     case JsonKind::null:

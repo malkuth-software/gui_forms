@@ -203,6 +203,7 @@ private:
     // The first focusable Tab stop under `root` in Tab order (siblings by
     // tab_index, then insertion), depth first; null when there is none.
     // Recurses once per control level: bounded by maximum_control_tree_depth.
+    // recursion-bound: maximum_control_tree_depth; stack 112 bytes per level
     [[nodiscard]] static Control::Ptr first_tab_stop(const Control::Ptr& root) {
         if (!(*root).eligible_for_input()) return nullptr;
         if ((*root).focusable.read() && (*root).tab_stop.read()) return root;
@@ -530,6 +531,7 @@ namespace {
 // `stable_id`, depth first, or null.
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 80 bytes per level
 Control::Ptr find_gallery_control(const Control::Ptr& control, std::string_view stable_id) {
     if ((*control).stable_id().value() == stable_id) return control;
     for (const Control::Ptr& child : (*control).children()) {

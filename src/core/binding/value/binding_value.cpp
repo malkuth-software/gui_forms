@@ -320,6 +320,7 @@ bool valid_nested_kind(BindingValueKind kind) noexcept {
         kind == BindingValueKind::collection;
 }
 
+// recursion-bound: maximum_property_value_depth; stack 576 bytes per level
 bool valid_property_value_tree_impl(const BindingValue& value,
                                     std::size_t depth,
                                     std::size_t& nodes) {
@@ -411,6 +412,7 @@ bool valid_property_value_tree_impl(const BindingValue& value,
 }
 
 struct BindingValueKindVisitor final {
+    // recursion-bound: maximum_property_value_depth; stack 288 bytes per level
     template <typename Value>
     BindingValueKind operator()(const Value&) const noexcept {
         using Type = std::remove_cv_t<std::remove_reference_t<Value>>;
@@ -451,6 +453,7 @@ struct BindingValueKindVisitor final {
 };
 
 struct BindingValueTextVisitor final {
+    // recursion-bound: maximum_property_value_depth; stack 288 bytes per level
     template <typename Value>
     std::string operator()(const Value& item) const {
         using Type = std::remove_cv_t<std::remove_reference_t<Value>>;
@@ -524,6 +527,7 @@ bool equals_lower_ascii(std::string_view text, std::string_view lower) noexcept 
 }
 
 struct BindingValueBoolVisitor final {
+    // recursion-bound: maximum_property_value_depth; stack 288 bytes per level
     template <typename Value>
     std::optional<bool> operator()(const Value& item) const noexcept {
         using Type = std::remove_cv_t<std::remove_reference_t<Value>>;
@@ -549,6 +553,7 @@ struct BindingValueBoolVisitor final {
 };
 
 struct BindingValueSignedVisitor final {
+    // recursion-bound: maximum_property_value_depth; stack 288 bytes per level
     template <typename Value>
     std::optional<std::int64_t> operator()(const Value& item) const noexcept {
         using Type = std::remove_cv_t<std::remove_reference_t<Value>>;
@@ -581,6 +586,7 @@ struct BindingValueSignedVisitor final {
 };
 
 struct BindingValueUnsignedVisitor final {
+    // recursion-bound: maximum_property_value_depth; stack 288 bytes per level
     template <typename Value>
     std::optional<std::uint64_t> operator()(const Value& item) const noexcept {
         using Type = std::remove_cv_t<std::remove_reference_t<Value>>;
@@ -615,6 +621,7 @@ struct BindingValueUnsignedVisitor final {
 };
 
 struct BindingValueNumberVisitor final {
+    // recursion-bound: maximum_property_value_depth; stack 288 bytes per level
     template <typename Value>
     std::optional<double> operator()(const Value& item) const noexcept {
         using Type = std::remove_cv_t<std::remove_reference_t<Value>>;
@@ -638,6 +645,7 @@ struct BindingValueNumberVisitor final {
 struct PropertyValueNormalizer final {
     const PropertyDescriptor* descriptor{};
 
+    // recursion-bound: maximum_property_value_depth; stack 288 bytes per level
     std::optional<BindingValue> operator()(
         const BindingValue& candidate) const {
         if (binding_value_kind(candidate) == BindingValueKind::null) {
@@ -713,6 +721,7 @@ stxlib::Optional<double> binding_value_to_number(const BindingValue& value) noex
     return gui_forms::platform::stxlib_optional(visit_held(BindingValueNumberVisitor{}, value, "binding_value.to_number"));
 }
 
+// recursion-bound: maximum_property_value_depth; stack 160 bytes per level
 std::optional<BindingValue> convert_binding_value(
     const BindingValue& value, BindingValueKind target_kind) {
     if (target_kind == BindingValueKind::null) return BindingValue{};
@@ -814,6 +823,7 @@ std::optional<BindingValue> convert_binding_value(
     return std::nullopt;
 }
 
+// recursion-bound: maximum_property_value_depth; stack 32 bytes per level
 bool valid_property_value_tree(const BindingValue& value) noexcept {
     try {
         std::size_t nodes{};
@@ -911,6 +921,7 @@ void detail::fail_retained_enumerator(const PropertyDescriptor& descriptor) noex
               std::string_view(text.data(), static_cast<std::size_t>(cursor - text.data())));
 }
 
+// recursion-bound: maximum_property_value_depth; stack 240 bytes per level
 std::optional<BindingValue> convert_property_value(
     const BindingValue& value, const PropertyDescriptor& descriptor) {
     const PropertyValueNormalizer normalize{&descriptor};

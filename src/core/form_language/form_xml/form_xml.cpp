@@ -11,6 +11,7 @@ namespace gui_forms::form_language {
 XmlLimits form_xml_limits() noexcept {
     XmlLimits limits{};
     limits.maximum_input_bytes = theme_language::maximum_sheet_bytes;
+    limits.maximum_depth = form_xml_maximum_depth;
     return limits;
 }
 
