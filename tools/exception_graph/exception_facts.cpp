@@ -37,6 +37,17 @@
 // appended, so two helpers of one name in two files stay apart. Types are
 // printed fully qualified, without class keywords or inline namespaces.
 // The extractor never judges: tools/check_exception_edges.py propagates.
+//
+// The unit's own compile command is adjusted before parsing (adjust_command):
+// the Clang headers come from the LLVM the tool was built against
+// (-resource-dir, set at build time by build.sh: libtooling would otherwise
+// look beside this binary and find none, which failed every unit); compiler
+// plugins (-fplugin, -fpass-plugin, -Xclang -load) are dropped, since they
+// are built for the compiler, not for this process, and only diagnose;
+// warnings are off and never errors, so a project's -Werror cannot fail the
+// parse of a unit the compiler itself accepts. A C or Objective-C unit (no
+// exceptions exist there) is written as an empty facts file, and run.sh
+// lists such units apart as "C unit, no edges".
 
 #include "clang/AST/ASTConsumer.h"
 #include "clang/AST/ASTContext.h"
@@ -50,12 +61,14 @@
 #include "clang/Frontend/CompilerInstance.h"
 #include "clang/Frontend/FrontendAction.h"
 #include "clang/Index/USRGeneration.h"
+#include "clang/Tooling/ArgumentsAdjusters.h"
 #include "clang/Tooling/CommonOptionsParser.h"
 #include "clang/Tooling/Tooling.h"
 #include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/Support/CommandLine.h"
 #include "llvm/Support/FileSystem.h"
+#include "llvm/Support/Path.h"
 #include "llvm/Support/raw_ostream.h"
 
 #include <string>
@@ -350,9 +363,12 @@ public:
     explicit Consumer(std::unique_ptr<llvm::raw_fd_ostream> Stream) : Stream(std::move(Stream)) {}
 
     void HandleTranslationUnit(ASTContext &Context) override {
-        Facts Out(Context, *Stream);
-        UnitVisitor Visitor(Out);
-        Visitor.TraverseDecl(Context.getTranslationUnitDecl());
+        // C and Objective-C have no exceptions: no edges, an empty facts file.
+        if (Context.getLangOpts().CPlusPlus) {
+            Facts Out(Context, *Stream);
+            UnitVisitor Visitor(Out);
+            Visitor.TraverseDecl(Context.getTranslationUnitDecl());
+        }
         *Stream << "END\n";
         (*Stream).flush();
     }
@@ -374,6 +390,41 @@ public:
     }
 };
 
+// Whether `Argument` names a plugin for the compiler (see the head comment).
+bool plugin_argument(const std::string &Argument) {
+    const llvm::StringRef Text(Argument);
+    const bool Result = Text.starts_with("-fplugin=") || Text.starts_with("-fplugin-arg-") ||
+                        Text.starts_with("-fpass-plugin=") || Text.starts_with("/clang:-fplugin");
+    return Result;
+}
+
+// The unit's compile command as this tool parses it (see the head comment).
+tooling::CommandLineArguments adjust_command(const tooling::CommandLineArguments &Arguments, StringRef) {
+    tooling::CommandLineArguments Result;
+    for (std::size_t Index = 0; Index < Arguments.size(); ++Index) {
+        const std::string &Argument = Arguments[Index];
+        const llvm::StringRef Text(Argument);
+        if (plugin_argument(Argument) || Text.starts_with("-Werror")) continue;
+        // -Xclang -load -Xclang <plugin>, -Xclang -add-plugin -Xclang <name>, -Xclang -plugin-arg-<name> -Xclang <value>
+        if (Argument == "-Xclang" && Index + 1 < Arguments.size()) {
+            const llvm::StringRef Next(Arguments[Index + 1]);
+            if (Next == "-load" || Next == "-add-plugin" || Next == "-plugin" || Next.starts_with("-plugin-arg-")) {
+                Index += 3; // the pair and its -Xclang <value>
+                continue;
+            }
+        }
+        Result.push_back(Argument);
+    }
+    // A launcher recorded before the compiler (ccache): the compiler is the command.
+    if (!Result.empty() && llvm::sys::path::stem(Result[0]) == "ccache") Result.erase(Result.begin());
+#ifdef EXCEPTION_FACTS_RESOURCE_DIR
+    Result.push_back(std::string("-resource-dir=") + EXCEPTION_FACTS_RESOURCE_DIR);
+#endif
+    Result.push_back("-w");
+    Result.push_back("-Wno-error");
+    return Result;
+}
+
 } // namespace
 
 int main(int argc, const char **argv) {
@@ -389,5 +440,6 @@ int main(int argc, const char **argv) {
         if (!gRoot.empty() && gRoot.back() != '/') gRoot += '/';
     }
     tooling::ClangTool Tool((*Parser).getCompilations(), (*Parser).getSourcePathList());
+    Tool.appendArgumentsAdjuster(adjust_command);
     return Tool.run(tooling::newFrontendActionFactory<Action>().get());
 }
