@@ -470,9 +470,9 @@ void fill_surface_material(State& state, std::size_t slot, Color color) {
     if (holes) options.hidden_cells = state.hidden_scratch;
     options.part = part;
     options.color = raster_color(color);
-    const stx_raster3d::Status made =
+    const stx_raster3d::Status tessellated =
         stx_raster3d::tessellate_surface(item.conv, options, stx_raster3d::system_allocator(), state.mesh);
-    return check_of(made);
+    return check_of(tessellated);
 }
 
 // Places line `slot` in the box: a strip per run of finite points (a lone

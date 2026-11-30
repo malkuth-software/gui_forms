@@ -727,7 +727,7 @@ void ModelBuilder::read_declarations(ControlModel& scratch) {
                    "style belongs in <look>");
         } else {
             report(DiagnosticCode::control_element_unknown, element_offset(index), name, {},
-                   "<control> has no element <" + name + ">");
+                   "<control> has no element <" + std::string(name) + ">");
         }
     }
 }

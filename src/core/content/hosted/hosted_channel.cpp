@@ -23,10 +23,6 @@ namespace {
 stxlib::Mutex hosted_loop_mutex{};
 std::weak_ptr<stxlib::io::LoopThread> hosted_loop STXLIB_GUARDED_BY(hosted_loop_mutex){};
 
-bool same_stream(stxlib::io::StreamId left, stxlib::io::StreamId right) noexcept {
-    return left.slot == right.slot && left.generation == right.generation;
-}
-
 } // namespace
 
 stxlib::io::LoopLimits hosted_loop_limits(std::uint32_t streams) noexcept {
