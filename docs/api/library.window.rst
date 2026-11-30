@@ -3817,6 +3817,12 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
+``#include <gui_forms/diagnostics/fail_fast/fail_fast.hpp>`` (:src:`source <include/gui_forms/diagnostics/fail_fast/fail_fast.hpp>`)
+
+.. cpp:function:: void fail_fast(stxlib::Operation site, std::string_view message) noexcept
+
+.. cpp:namespace:: gui_forms
+
 ``#include <gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp>`` (:src:`source <include/gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp>`)
 
 .. cpp:function:: InvalidationOutlineStyle invalidation_outline_style(InvalidationCause cause) noexcept
