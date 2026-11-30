@@ -7,7 +7,6 @@
 #include "../../platform/stxlib_bridge.hpp"
 
 #include <stxlib/casts.hpp>
-#include <stxlib/console.hpp>
 #include <stxlib/fail_fast.hpp>
 #include <stxlib/images.hpp>
 #include <stxlib/result.hpp>
@@ -20,7 +19,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
 #include <exception>
 #include <string_view>
@@ -113,13 +111,18 @@ bool classify_fail_fast_exception(void* const context, stxlib::ExceptionClass& d
     return false;
 }
 
-// One line of the report, built in fixed storage and written whole through
-// STXlib's console (one call, so another thread's text never comes between
-// its pieces). Text past the capacity is cut at a whole UTF-8 sequence.
+// One line of the report, built in fixed storage and written whole with one
+// raw host write (stxlib::write_fail_fast_report: write(2) on descriptor 2,
+// WriteFile on the error handle), so another thread's text never comes
+// between its pieces, and no lock is taken: no STXlib console lock, no C
+// stream lock or flush, no iostream. The report must finish whatever
+// another thread holds. Numbers are formatted here, not by snprintf (which
+// may take the locale's lock). Text past the capacity is cut at a whole
+// UTF-8 sequence.
 class ReportLine final {
 public:
     void append(const std::string_view text) noexcept {
-        const std::size_t room = text_.size() - size_;
+        const std::size_t room = line_capacity - size_;
         const std::size_t taken = whole_prefix(text, room);
         if (taken != 0U) {
             std::memcpy(text_.data() + size_, text.data(), taken);
@@ -129,37 +132,56 @@ public:
 
     void append_number(const unsigned long long value) noexcept {
         std::array<char, 24U> digits{};
-        const int written = std::snprintf(digits.data(), digits.size(), "%llu", value);
-        if (written > 0) {
-            append(std::string_view(digits.data(), static_cast<std::size_t>(written)));
-        }
+        std::size_t first = digits.size();
+        unsigned long long left = value;
+        do {
+            first = first - 1U;
+            digits[first] = static_cast<char>('0' + static_cast<int>(left % 10U));
+            left = left / 10U;
+        } while (left != 0U);
+        append(std::string_view(digits.data() + first, digits.size() - first));
     }
 
+    // "0x" and lower-case hexadecimal digits, as "%llx" printed them.
     void append_hex(const unsigned long long value) noexcept {
+        constexpr std::string_view hex_digits = "0123456789abcdef";
         std::array<char, 24U> digits{};
-        const int written = std::snprintf(digits.data(), digits.size(), "0x%llx", value);
-        if (written > 0) {
-            append(std::string_view(digits.data(), static_cast<std::size_t>(written)));
-        }
+        std::size_t first = digits.size();
+        unsigned long long left = value;
+        do {
+            first = first - 1U;
+            digits[first] = hex_digits[static_cast<std::size_t>(left & 0xFU)];
+            left = left >> 4U;
+        } while (left != 0U);
+        append("0x");
+        append(std::string_view(digits.data() + first, digits.size() - first));
     }
 
-    // Writes the line and its newline; a failed write is ignored (the
-    // process is ending and has nowhere else to report it).
-    void write() const noexcept {
+    // Writes the line and its newline in one write; a failed write is
+    // ignored (the process is ending and has nowhere else to report it).
+    void write() noexcept {
         const std::string_view view(text_.data(), size_);
-        const stxlib::OperationStatus written = stxlib::write_console_line(stxlib::ConsoleStream::error, well_formed_text(view));
-        static_cast<void>(written);
+        const stxlib::TextView valid = well_formed_text(view);
+        if (valid.count() == size_) {
+            text_[size_] = '\n';
+            const stxlib::TextView line = well_formed_text(std::string_view(text_.data(), size_ + 1U));
+            stxlib::write_fail_fast_report(line);
+            return;
+        }
+        stxlib::write_fail_fast_report(valid);
+        stxlib::write_fail_fast_report("\n");
     }
 
     // Writes the text without a newline.
     void write_partial() const noexcept {
         const std::string_view view(text_.data(), size_);
-        const stxlib::OperationStatus written = stxlib::write_console(stxlib::ConsoleStream::error, well_formed_text(view));
-        static_cast<void>(written);
+        stxlib::write_fail_fast_report(well_formed_text(view));
     }
 
 private:
-    std::array<char, 1024U> text_{};
+    // The line's text; one byte more holds its newline.
+    static constexpr std::size_t line_capacity = 1024U;
+    std::array<char, line_capacity + 1U> text_{};
     std::size_t size_ = 0U;
 };
 
@@ -386,6 +408,18 @@ void fail_fast(const stxlib::Operation site, const std::string_view message) noe
 
 void write_fail_fast_stack() noexcept {
     write_stack();
+}
+
+void write_fail_fast_text(const std::string_view text) noexcept {
+    ReportLine line;
+    line.append(text);
+    line.write_partial();
+}
+
+void write_fail_fast_number(const unsigned long long value) noexcept {
+    ReportLine line;
+    line.append_number(value);
+    line.write_partial();
 }
 
 void write_code_address(const void* address) noexcept {
