@@ -144,7 +144,7 @@ gf_status read_row(const gf_data_grid_row& record, std::size_t column_count, Slo
     if (record.cell_count > column_count) {
         return fail(GF_STATUS_INVALID_ARGUMENT, slot, "a row has at most one value per column");
     }
-    std::uint32_t stride = 0U;
+    ArrayStride stride{};
     const gf_status checked = check_array(record.cells, record.cell_count, value_size_1_0, slot, stride);
     if (checked != GF_STATUS_OK) {
         return checked;
@@ -179,7 +179,7 @@ gf_status read_rows(const gf_data_grid_row* rows, std::uint64_t count, std::size
     if (count > GF_DATA_GRID_MAXIMUM_ROWS_PER_CALL) {
         return fail(GF_STATUS_LIMIT_EXCEEDED, slot, "one call adds at most 65536 rows");
     }
-    std::uint32_t stride = 0U;
+    ArrayStride stride{};
     const gf_status checked = check_array(rows, count, row_size_1_1, slot, stride);
     if (checked != GF_STATUS_OK) {
         return checked;
@@ -760,7 +760,7 @@ gf_status data_grid_read_cells_body(gf_object grid, std::uint64_t column, std::u
     if (row_count > GF_DATA_GRID_MAXIMUM_ROWS_PER_CALL) {
         return fail(GF_STATUS_LIMIT_EXCEEDED, read_cells_slot, "one call reads at most 65536 rows");
     }
-    std::uint32_t stride = 0U;
+    ArrayStride stride{};
     const gf_status checked = check_array(values, row_count, value_size_1_0, read_cells_slot, stride);
     if (checked != GF_STATUS_OK) {
         return checked;

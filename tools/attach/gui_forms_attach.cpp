@@ -31,6 +31,7 @@
 
 #include "../../src/runtime/automation/attach_endpoint.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/pipes.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/text.hpp>
@@ -72,7 +73,7 @@ bool read_message(stxlib::PipeReader& input, std::string& message) {
 }
 
 bool write_text(stxlib::PipeWriter& output, std::string_view text) {
-    const stxlib::View<stxlib::Byte> bytes(reinterpret_cast<const stxlib::Byte*>(text.data()), text.size());
+    const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(text.data()), text.size());
     return output.write_all(bytes).succeeded();
 }
 

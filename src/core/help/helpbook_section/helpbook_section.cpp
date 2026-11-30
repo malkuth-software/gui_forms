@@ -6,12 +6,14 @@
 #include "../../failure/proven_calls.hpp"
 #include "gui_forms/types/string/string.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <span>
 #include <utility>
 
 namespace gui_forms {
@@ -154,8 +156,8 @@ struct SectionWriter final {
     void u64(std::uint64_t value) { unsigned_value(value, 8U); }
     void text(std::string_view value) {
         u32(static_cast<std::uint32_t>(value.size()));
-        const std::byte* first = reinterpret_cast<const std::byte*>(value.data());
-        (*bytes).insert((*bytes).end(), first, first + value.size());
+        const std::span<const std::byte> spelled = std::as_bytes(std::span<const char>(value.data(), value.size()));
+        (*bytes).insert((*bytes).end(), spelled.begin(), spelled.end());
     }
     // Starts a sub-section and returns where its length goes.
     [[nodiscard]] std::size_t open(std::uint32_t tag) {
@@ -211,7 +213,7 @@ struct SectionReader final {
         std::uint32_t length = 0U;
         if (!u32(length)) return false;
         if (bytes.size() - offset < length) return false;
-        value.assign(reinterpret_cast<const char*>(bytes.data() + offset), length);
+        value.assign(stxlib::byte_view<const char>(bytes.data() + offset), length);
         offset += length;
         const Utf8ValidationResult validation = validate_utf8(value);
         return validation.valid();
@@ -521,7 +523,7 @@ void fold_help_text(std::string_view text, std::string& folded) {
         const unicode_data::SearchFoldRecord* const found =
             std::lower_bound(first, last, decoded.code_point, fold_record_before);
         if (found != last && (*found).code_point == decoded.code_point) {
-            const char* const pool = reinterpret_cast<const char*>(unicode_data::search_fold_pool.data());
+            const char* const pool = stxlib::byte_view<const char>(unicode_data::search_fold_pool.data());
             folded.append(pool + (*found).offset, (*found).length);
         } else {
             folded.append(text.substr(index, decoded.length));

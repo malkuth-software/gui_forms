@@ -1775,8 +1775,7 @@ TextResolutionStatus TextShapeEngine::fill_line_break_opportunities_utf8(
     static_assert(std::is_trivially_destructible_v<Decision>);
     static_assert(std::is_trivially_destructible_v<LineBreakOpportunity>);
     const std::size_t size = utf8.size();
-    std::byte* const storage = reinterpret_cast<std::byte*>(opportunities.data());
-    Decision* const decisions = ::new (static_cast<void*>(storage)) Decision[size];
+    Decision* const decisions = ::new (static_cast<void*>(opportunities.data())) Decision[size];
     const stxlib::MutableView<Decision> output(decisions, size);
     // The whole text is one piece, as libunibreak read it: its end is
     // mandatory (LB3), so no forcing is needed. CJ is NS, which is what

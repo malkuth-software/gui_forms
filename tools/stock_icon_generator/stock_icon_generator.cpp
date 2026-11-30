@@ -39,6 +39,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <stxlib/casts.hpp>
 #include <stxlib/files.hpp>
 #include <stxlib/path.hpp>
 #include <stxlib/result.hpp>
@@ -881,7 +882,7 @@ std::string read_file(const std::filesystem::path& path) {
     const std::optional<std::vector<std::byte>> read =
         gui_forms::platform::read_file_bytes(path, std::numeric_limits<std::size_t>::max());
     if (!read.has_value()) throw CodecError(path.string() + ": cannot be read");
-    std::string contents(reinterpret_cast<const char*>((*read).data()), (*read).size());
+    std::string contents(stxlib::byte_view<const char>((*read).data()), (*read).size());
     return contents;
 }
 
@@ -1069,7 +1070,7 @@ void write_whole(const std::filesystem::path& output, const std::string& text) {
     // renames it over, as the .partial file and rename did.
     const stxlib::OperationResult<stxlib::Path> target = gui_forms::platform::stxlib_path(output);
     if (target.failed()) throw CodecError(output.string() + ": cannot be named");
-    const stxlib::View<stxlib::Byte> content(reinterpret_cast<const stxlib::Byte*>(text.data()),
+    const stxlib::View<stxlib::Byte> content(stxlib::byte_view<const stxlib::Byte>(text.data()),
                                              static_cast<stxlib::usize>(text.size()));
     const stxlib::OperationStatus written = stxlib::write_file(*target.value(), content, stxlib::Durability::none);
     if (written.failed()) throw CodecError(output.string() + ": cannot be replaced");

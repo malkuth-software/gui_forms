@@ -6,6 +6,7 @@
 #include "../session/drag_items.hpp"
 #include "../session/session_directory.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cmath>
@@ -34,7 +35,7 @@ bool valid_monitor_rectangle(Rect rectangle) noexcept {
 }
 
 bool valid_utf8(std::string_view text) noexcept {
-    const unsigned char* bytes = reinterpret_cast<const unsigned char*>(text.data());
+    const unsigned char* bytes = stxlib::byte_view<const unsigned char>(text.data());
     std::size_t index = 0;
     while (index < text.size()) {
         const unsigned char lead = bytes[index];

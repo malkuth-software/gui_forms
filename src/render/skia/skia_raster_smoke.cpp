@@ -24,6 +24,7 @@
 #include <vector>
 
 #include <stxlib/buffer.hpp>
+#include <stxlib/casts.hpp>
 #include <stxlib/files.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/types.hpp>
@@ -51,8 +52,9 @@ std::vector<std::byte> read_file(const char* path) {
         gui_forms::platform::read_whole_file(std::filesystem::path(path), std::numeric_limits<std::size_t>::max());
     if (read.failed()) return {};
     const stxlib::View<stxlib::Byte> view = (*read.value()).view();
-    const std::byte* const first = reinterpret_cast<const std::byte*>(view.data());
-    std::vector<std::byte> bytes(first, first + view.count());
+    const std::span<const std::byte> read_bytes =
+        std::as_bytes(std::span<const stxlib::Byte>(view.data(), static_cast<std::size_t>(view.count())));
+    std::vector<std::byte> bytes(read_bytes.begin(), read_bytes.end());
     return bytes;
 }
 
@@ -106,7 +108,7 @@ bool unreadable_font_files_are_refused() {
         temporary / std::u8string_view(u8"gui_forms_skia_smoke_\u00e9t\u00e9.ttf");
     if (!gui_forms::platform::copy_file_replacing(GUI_FORMS_TEST_CONTROL_FONT, utf8_path)) return false;
     const std::u8string utf8_name = utf8_path.u8string();
-    const std::string utf8_bytes(reinterpret_cast<const char*>(utf8_name.data()), utf8_name.size());
+    const std::string utf8_bytes(stxlib::byte_view<const char>(utf8_name.data()), utf8_name.size());
     const bool accepted_utf8 =
         raster.register_fallback_typeface_file(400, false, utf8_bytes.c_str());
     static_cast<void>(gui_forms::platform::remove_file(utf8_path));

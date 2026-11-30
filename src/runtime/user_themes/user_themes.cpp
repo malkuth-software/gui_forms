@@ -7,6 +7,7 @@
 #include "../../core/theme_language/package/theme_manifest.hpp"
 #include "theme_files.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cstddef>
@@ -439,7 +440,7 @@ ThemeExportReport export_user_themes(const ThemeLibrary& program, const Applicat
         }
         const std::span<const std::byte> encoded = ((*view.value())).encoded;
         icon_paths.push_back(path);
-        icon_bytes.push_back(std::string_view(reinterpret_cast<const char*>(encoded.data()), encoded.size()));
+        icon_bytes.push_back(std::string_view(stxlib::byte_view<const char>(encoded.data()), encoded.size()));
     }
     for (const ThemePackageExport& theme : exports) {
         write_one(files::join_path(folder, theme.files.name + std::string(sheet_suffix)), theme.files.main_sheet,

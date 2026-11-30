@@ -25,7 +25,7 @@ import tempfile
 from pathlib import Path
 
 HERE: Path = Path(__file__).resolve().parent
-SOURCES: tuple[str, ...] = ('localizable_plugin.cpp', 'effect_pass.cpp')
+SOURCES: tuple[str, ...] = ('localizable_plugin.cpp', 'effect_pass.cpp', 'cast_pass.cpp')
 TOPS: tuple[str, ...] = ('llvm', 'llvm-c', 'clang', 'clang-c')
 WINDOWS_LIBRARIES: tuple[str, ...] = ('lib/libclang-cpp.dll.a', 'lib/libLLVM-22.dll.a')
 

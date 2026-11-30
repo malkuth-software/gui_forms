@@ -1,0 +1,7 @@
+# Cast smell verdicts (tools/cast_smells.py, STXC B4). One smell per line:
+# smell<TAB>path<TAB>the cast's line, spaces collapsed<TAB>verdict
+# 'unreviewed' marks a smell recorded with the baseline and still to be looked at.
+S5	src/abi/stable/tables/abi_bindings.cpp	const gf_binding_record* record = reinterpret_cast<const gf_binding_record*>(cursor);	sound: the stride is struct_size, checked at least 40 and a multiple of 8 before the walk; alignof(gf_binding_record) is 8
+S5	src/abi/stable/tables/abi_records.hpp	const Record* element = reinterpret_cast<const Record*>(base + offset);	sound: the stride is an ArrayStride, which only check_array makes after refusing a stride or first record off alignof(Record) (STXC B4, fixed at the edge)
+S5	src/abi/stable/tables/abi_records.hpp	Record* element = reinterpret_cast<Record*>(base + offset);	sound: the stride is an ArrayStride, which only check_array makes after refusing a stride or first record off alignof(Record) (STXC B4, fixed at the edge)
+S5	src/surface/windows/drawing/drawing_platform_windows.cpp	std::uint32_t* row = reinterpret_cast<std::uint32_t*>(pixels + static_cast<std::size_t>(y) * row_bytes);	sound: pixels is a DIB section (page-aligned) and row_bytes is bmWidthBytes, which GDI keeps a multiple of 4

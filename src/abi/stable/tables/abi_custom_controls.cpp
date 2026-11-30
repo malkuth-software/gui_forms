@@ -17,6 +17,8 @@
 #include "../../../core/control_language/composite_definition/composite_definition.hpp"
 #include "../ic/abi_custom_controls_ic_checks.hpp"
 
+#include <stxlib/casts.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -183,6 +185,14 @@ gf_status read_spec(const gf_custom_control_spec& spec, std::vector<CustomProper
         (spec.property_count != 0U && (spec.properties == nullptr || spec.property_size < property_size_1_0))) {
         return fail(GF_STATUS_INVALID_ARGUMENT, create_slot,
                     "at most 256 properties, of property_size at least 96 bytes when there are any");
+    }
+    // The caller's stride and array must keep every record aligned: a
+    // stride or a first record off alignof(gf_custom_property) is refused,
+    // not trusted (STXC B4, smell S5).
+    if (spec.property_count != 0U && (spec.property_size % alignof(gf_custom_property) != 0U ||
+                                      stxlib::address_value(spec.properties) % alignof(gf_custom_property) != 0U)) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, create_slot,
+                    "property_size and the properties array keep every property aligned (a multiple of 8)");
     }
     definitions.reserve(static_cast<std::size_t>(spec.property_count));
     bool writable = false;

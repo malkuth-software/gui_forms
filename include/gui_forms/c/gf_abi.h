@@ -3887,8 +3887,9 @@ typedef struct gf_custom_layout_callbacks {
 
 /*
  * A custom control's definition. property_size is the size of one
- * gf_custom_property as the caller declares it (at least the 1.0 size); the
- * library steps through properties by it. properties may be null when
+ * gf_custom_property as the caller declares it (at least the 1.0 size and a
+ * multiple of 8, so every property stays aligned); the library steps
+ * through properties by it. properties may be null when
  * property_count is 0; at most GF_CUSTOM_MAXIMUM_PROPERTIES. callbacks is
  * read up to its own struct_size; fields past it are taken as zero.
  *

@@ -1,7 +1,10 @@
-// The GUI.Forms Clang 22 plugin, with two passes (owner's choice,
-// 2026-11-02: one plugin): the localizable-literal pass below, and the
+// The GUI.Forms Clang 22 plugin, with three passes (owner's choice,
+// 2026-11-02: one plugin): the localizable-literal pass below, the
 // effect pass (effect_pass.cpp), which verifies every effect program
-// registered in the unit and records what it proved.
+// registered in the unit and records what it proved, and the cast pass
+// (cast_pass.cpp, STXC G3), a separate action (gui_forms_casts) that
+// fails the compile on a provably unsound pointer cast. Each action runs
+// only when given its arguments (-fplugin-arg-<action>-...).
 //
 // The localizable pass. Loaded with -fplugin during the normal compile, it finds every string
 // literal that reaches a parameter or field annotated
@@ -43,6 +46,7 @@
 //   effects=off       skip the effect pass (GUI_FORMS_EFFECT_VERIFY=OFF):
 //                     the unit's effects get no record and count unverified.
 
+#include "cast_pass.hpp"
 #include "effect_pass.hpp"
 
 #include "clang/AST/ASTConsumer.h"
@@ -554,6 +558,10 @@ protected:
     }
 
     bool ParseArgs(const clang::CompilerInstance& instance, const std::vector<std::string>& arguments) override {
+        // No arguments: the plugin was loaded for its cast pass only
+        // (CastAction below), and this action stays out of the compile.
+        // Every compile that wants literals recorded passes root=.
+        if (arguments.empty()) return false;
         for (const std::string& argument : arguments) {
             const llvm::StringRef text(argument);
             if (text.starts_with("root=")) {
@@ -580,7 +588,99 @@ private:
     bool effects_{true};
 };
 
+// A directory's real path ending in '/', or empty when it names nothing.
+std::string real_directory(const std::string& root, const llvm::StringRef subdirectory) {
+    llvm::SmallString<256> joined(root);
+    llvm::sys::path::append(joined, subdirectory);
+    llvm::SmallString<256> real;
+    if (llvm::sys::fs::real_path(joined, real)) return std::string();
+    std::string directory = real.str().str();
+    if (directory.empty() || !llvm::sys::path::is_separator(directory.back())) {
+        directory.append(llvm::sys::path::get_separator().str());
+    }
+    return directory;
+}
+
+// The cast pass (cast_pass.hpp, STXC G3) as its own action, so the toolkit
+// can run it on every compile without recording literals there.
+class CastConsumer final : public clang::ASTConsumer {
+public:
+    CastConsumer(clang::CompilerInstance& instance, std::vector<std::string> directories,
+                 std::vector<std::string> skipped)
+        : instance_(instance), directories_(std::move(directories)), skipped_(std::move(skipped)) {}
+
+    void HandleTranslationUnit(clang::ASTContext& context) override {
+        if (instance_.getDiagnostics().hasErrorOccurred()) return;
+        gui_forms_plugin::check_casts(context, instance_.getDiagnostics(), directories_, skipped_);
+    }
+
+private:
+    clang::CompilerInstance& instance_;
+    std::vector<std::string> directories_;
+    std::vector<std::string> skipped_;
+};
+
+class CastAction final : public clang::PluginASTAction {
+protected:
+    std::unique_ptr<clang::ASTConsumer> CreateASTConsumer(clang::CompilerInstance& instance,
+                                                          llvm::StringRef) override {
+        return std::make_unique<CastConsumer>(instance, directories_, skipped_);
+    }
+
+    bool ParseArgs(const clang::CompilerInstance& instance, const std::vector<std::string>& arguments) override {
+        // No arguments: loaded for the localizable pass only.
+        if (arguments.empty()) return false;
+        std::string root;
+        std::vector<llvm::StringRef> checked;
+        std::vector<llvm::StringRef> exempt;
+        clang::DiagnosticsEngine& diagnostics = instance.getDiagnostics();
+        for (const std::string& argument : arguments) {
+            const llvm::StringRef text(argument);
+            if (text.starts_with("root=")) {
+                root = text.drop_front(5).str();
+                continue;
+            }
+            if (text.starts_with("dir=")) {
+                checked.push_back(text.drop_front(4));
+                continue;
+            }
+            if (text.starts_with("skip=")) {
+                exempt.push_back(text.drop_front(5));
+                continue;
+            }
+            const unsigned id = diagnostics.getCustomDiagID(clang::DiagnosticsEngine::Error,
+                                                            "unknown gui_forms_casts argument '%0'");
+            diagnostics.Report(id) << argument;
+            return false;
+        }
+        if (root.empty() || checked.empty()) {
+            const unsigned id = diagnostics.getCustomDiagID(clang::DiagnosticsEngine::Error,
+                                                            "gui_forms_casts needs root= and at least one dir=");
+            diagnostics.Report(id);
+            return false;
+        }
+        for (const llvm::StringRef subdirectory : checked) {
+            std::string directory = real_directory(root, subdirectory);
+            if (!directory.empty()) directories_.push_back(std::move(directory));
+        }
+        for (const llvm::StringRef subdirectory : exempt) {
+            std::string directory = real_directory(root, subdirectory);
+            if (!directory.empty()) skipped_.push_back(std::move(directory));
+        }
+        return !directories_.empty();
+    }
+
+    ActionType getActionType() override { return AddBeforeMainAction; }
+
+private:
+    std::vector<std::string> directories_;
+    std::vector<std::string> skipped_;
+};
+
 } // namespace
+
+static clang::FrontendPluginRegistry::Add<CastAction> cast_registration(
+    "gui_forms_casts", "check first-party pointer casts against the house rule's aliasing and constness parts");
 
 static clang::FrontendPluginRegistry::Add<Action> registration(
     "gui_forms_localizable",

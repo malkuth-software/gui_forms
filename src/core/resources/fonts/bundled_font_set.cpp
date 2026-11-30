@@ -20,6 +20,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <stxlib/casts.hpp>
 #include <stxlib/files.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/threads.hpp>
@@ -130,7 +131,7 @@ void record_pack_refusal(const std::string& text) {
 // Appends `directory` to `text` as UTF-8.
 void append_directory(std::string& text, const std::filesystem::path& directory) {
     const std::u8string spelled = directory.u8string();
-    text.append(reinterpret_cast<const char*>(spelled.data()), spelled.size());
+    text.append(stxlib::byte_view<const char>(spelled.data()), spelled.size());
 }
 
 // Appends the directories of `candidates` the lookup tried, each with its source, to `text`.
@@ -809,7 +810,7 @@ FontFaceLoad BundledFontSet::load(std::size_t index) const {
         return FontFaceLoad::failed(FontSetError::unreadable);
 
     const std::span<const std::uint8_t> read(
-        reinterpret_cast<const std::uint8_t*>(reservation.storage()), size_bytes);
+        stxlib::byte_view<const std::uint8_t>(reservation.storage()), size_bytes);
     if (sha256(read) != digests_[index]) return FontFaceLoad::failed(FontSetError::digest_mismatch);
     if (!(*pages_.seal)(reservation.storage(), size_bytes))
         return FontFaceLoad::failed(FontSetError::page_failure);

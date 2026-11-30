@@ -45,6 +45,15 @@ option(GUI_FORMS_EFFECT_VERIFY_REQUIRED
 # clang-cl, which takes the plugin's driver options behind /clang:. Plain
 # cl.exe cannot load the plugin and is refused for effect sources
 # (gui_forms_verify_effects).
+# STXC G3 (ledger B3): the plugin's cast pass (tools/localizable_plugin/
+# cast_pass.hpp) checks every first-party pointer cast left after the cast
+# zone gate (tools/check_casts.py) against the house rule's aliasing and
+# constness parts, failing the compile on a provable violation. It runs on
+# every toolkit compile while the plugin is usable; it adds a walk of the
+# unit's casts to the compile and nothing to the object.
+option(GUI_FORMS_CAST_CHECK
+       "Check first-party pointer casts with the gui_forms Clang plugin's cast pass (STXC G3)"
+       ON)
 set(GUI_FORMS_CLANG_DRIVER_PREFIX "")
 if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     set(GUI_FORMS_CLANG_DRIVER_PREFIX "/clang:")
@@ -126,6 +135,76 @@ function(_gui_forms_probe_localizable_plugin plugin_dir plugin_path result reaso
     endif()
     set(${result} TRUE PARENT_SCOPE)
     set(${reason} "" PARENT_SCOPE)
+endfunction()
+
+# The gui_forms source tree, wherever this file is included from
+# (gui_forms_tests includes it from the test cache's source tree).
+get_filename_component(_GUI_FORMS_PLUGIN_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+
+# The tree `source` as the plugin should see it: relative to the build tree
+# under Ninja, which runs every compile there (so ccache can share objects
+# between worktrees), absolute otherwise; see
+# gui_forms_compile_with_localizable_plugin below.
+function(_gui_forms_plugin_root result source)
+    set(_gf_root "${source}")
+    if(CMAKE_GENERATOR MATCHES "Ninja")
+        file(REAL_PATH "${CMAKE_BINARY_DIR}" _gf_binary_real)
+        file(REAL_PATH "${source}" _gf_source_real)
+        file(RELATIVE_PATH _gf_root "${_gf_binary_real}" "${_gf_source_real}")
+        if(_gf_root STREQUAL "")
+            set(_gf_root ".")
+        endif()
+    endif()
+    set(${result} "${_gf_root}" PARENT_SCOPE)
+endfunction()
+
+# The options that load the plugin's cast pass (gui_forms_casts) for the
+# files under ROOT's DIRECTORIES, apart from those under its SKIPPED ones.
+# Without arguments for gui_forms_localizable the literal pass stays out of
+# these compiles.
+function(_gui_forms_cast_pass_flags result plugin_path prefix)
+    cmake_parse_arguments(PARSE_ARGV 3 _gf "" "ROOT" "DIRECTORIES;SKIPPED")
+    _gui_forms_plugin_root(_gf_root "${_gf_ROOT}")
+    set(_gf_flags "${prefix}-fplugin=${plugin_path}" "${prefix}-fplugin-arg-gui_forms_casts-root=${_gf_root}")
+    foreach(_gf_dir IN LISTS _gf_DIRECTORIES)
+        list(APPEND _gf_flags "${prefix}-fplugin-arg-gui_forms_casts-dir=${_gf_dir}")
+    endforeach()
+    foreach(_gf_dir IN LISTS _gf_SKIPPED)
+        list(APPEND _gf_flags "${prefix}-fplugin-arg-gui_forms_casts-skip=${_gf_dir}")
+    endforeach()
+    set(${result} "${_gf_flags}" PARENT_SCOPE)
+endfunction()
+
+# Loads the cast pass into every C++ and Objective-C++ compile from here
+# down. It checks the toolkit's own directories and skips the host-surface
+# zones, which the house rule exempts, and the vendored Skia (the same ones
+# tools/cast_zones.toml names).
+function(_gui_forms_check_casts plugin_path prefix)
+    _gui_forms_cast_pass_flags(_gf_flags "${plugin_path}" "${prefix}" ROOT "${_GUI_FORMS_PLUGIN_SOURCE_DIR}"
+        DIRECTORIES src include lab demo examples file_manager_demoboard
+        SKIPPED src/surface src/host/linux src/abi src/render/skia/skia)
+    add_compile_options("$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:${_gf_flags}>")
+    # Every compile loads the plugin, which the build may be rebuilding
+    # (BUILD_ALWAYS below): once the directory is read, each target that
+    # compiles waits for it.
+    cmake_language(DEFER CALL _gui_forms_wait_for_plugin "${CMAKE_CURRENT_SOURCE_DIR}")
+    message(STATUS "GUI.Forms cast pass (STXC G3): on")
+endfunction()
+
+# Makes each compiling target defined in `directory` and below depend on
+# the plugin's build.
+function(_gui_forms_wait_for_plugin directory)
+    get_property(_gf_targets DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(_gf_target IN LISTS _gf_targets)
+        get_target_property(_gf_type ${_gf_target} TYPE)
+        if(_gf_type MATCHES "^(EXECUTABLE|STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY)$")
+            add_dependencies(${_gf_target} gui_forms_localizable_plugin)
+        endif()
+    endforeach()
+    get_property(_gf_subdirectories DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
+    foreach(_gf_subdirectory IN LISTS _gf_subdirectories)
+        _gui_forms_wait_for_plugin("${_gf_subdirectory}")
+    endforeach()
 endfunction()
 
 set(GUI_FORMS_LOCALIZABLE_PLUGIN_PATH "")
@@ -214,6 +293,9 @@ if(GUI_FORMS_LOCALIZABLE_PLUGIN)
             install(FILES "${GUI_FORMS_LOCALIZABLE_PLUGIN_PATH}" DESTINATION ${CMAKE_INSTALL_LIBDIR}/gui_forms)
         endif()
         message(STATUS "GUI.Forms localizable-literal plugin: ${GUI_FORMS_LOCALIZABLE_PLUGIN_PATH}")
+        if(GUI_FORMS_CAST_CHECK)
+            _gui_forms_check_casts("${GUI_FORMS_LOCALIZABLE_PLUGIN_PATH}" "${GUI_FORMS_CLANG_DRIVER_PREFIX}")
+        endif()
     endif()
 endif()
 
@@ -233,20 +315,12 @@ function(gui_forms_compile_with_localizable_plugin target)
     # but not inside a plugin argument, so an absolute root would keep two
     # worktrees from sharing any object compiled with the plugin. Other
     # generators compile in each target's own directory and keep it absolute.
-    set(_gf_root "${CMAKE_SOURCE_DIR}")
-    if(CMAKE_GENERATOR MATCHES "Ninja")
-        # From the real paths: the compiler resolves the root against its
-        # working directory, which is the build tree's real path, so a tree
-        # reached through a symbolic link (the M4's sanitizer trees on an
-        # external drive) would otherwise get a root that names nothing and
-        # the plugin would record absolute file names.
-        file(REAL_PATH "${CMAKE_BINARY_DIR}" _gf_binary_real)
-        file(REAL_PATH "${CMAKE_SOURCE_DIR}" _gf_source_real)
-        file(RELATIVE_PATH _gf_root "${_gf_binary_real}" "${_gf_source_real}")
-        if(_gf_root STREQUAL "")
-            set(_gf_root ".")
-        endif()
-    endif()
+    # From the real paths: the compiler resolves the root against its
+    # working directory, which is the build tree's real path, so a tree
+    # reached through a symbolic link (the M4's sanitizer trees on an
+    # external drive) would otherwise get a root that names nothing and the
+    # plugin would record absolute file names.
+    _gui_forms_plugin_root(_gf_root "${CMAKE_SOURCE_DIR}")
     set(_gf_flags
         "${_gf_prefix}-fplugin=${_gf_plugin_path}"
         "${_gf_prefix}-fplugin-arg-gui_forms_localizable-root=${_gf_root}")
@@ -262,6 +336,24 @@ function(gui_forms_compile_with_localizable_plugin target)
         target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:${_gf_flags}>")
     endif()
     # The compiler loads the plugin: a new plugin recompiles the sources.
+    set_property(SOURCE ${_gf_sources} TARGET_DIRECTORY ${target} APPEND PROPERTY
+                 OBJECT_DEPENDS "${_gf_plugin_path}")
+endfunction()
+
+# Compiles every C++ source of `target` with the plugin's cast pass over the
+# files under ROOT's DIRECTORIES (gui_forms_tests' tests/cast_pass cases).
+# Does nothing when the plugin is not built.
+function(gui_forms_compile_with_cast_pass target)
+    cmake_parse_arguments(PARSE_ARGV 1 _gf "" "ROOT" "DIRECTORIES")
+    get_property(_gf_plugin_path GLOBAL PROPERTY GUI_FORMS_LOCALIZABLE_PLUGIN_PATH)
+    if(NOT _gf_plugin_path)
+        return()
+    endif()
+    get_property(_gf_prefix GLOBAL PROPERTY GUI_FORMS_CLANG_DRIVER_PREFIX)
+    _gui_forms_cast_pass_flags(_gf_flags "${_gf_plugin_path}" "${_gf_prefix}" ROOT "${_gf_ROOT}"
+                               DIRECTORIES ${_gf_DIRECTORIES})
+    target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:${_gf_flags}>")
+    get_target_property(_gf_sources ${target} SOURCES)
     set_property(SOURCE ${_gf_sources} TARGET_DIRECTORY ${target} APPEND PROPERTY
                  OBJECT_DEPENDS "${_gf_plugin_path}")
 endfunction()

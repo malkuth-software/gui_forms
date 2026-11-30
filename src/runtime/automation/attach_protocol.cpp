@@ -7,6 +7,7 @@
 #include "attach_endpoint.hpp"
 #include "../../core/failure/proven_calls.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/json.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/text.hpp>
@@ -455,7 +456,7 @@ bool read_attach_line(stxlib::PipeReader& input, std::string& line, std::size_t 
 }
 
 bool write_attach_line(stxlib::PipeWriter& output, std::string_view text) {
-    const stxlib::View<stxlib::Byte> bytes(reinterpret_cast<const stxlib::Byte*>(text.data()), text.size());
+    const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(text.data()), text.size());
     const stxlib::OperationStatus written = output.write_all(bytes);
     return written.succeeded();
 }

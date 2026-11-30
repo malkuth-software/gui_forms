@@ -350,7 +350,10 @@ constexpr std::uintmax_t maximum_font_file_bytes = 64U * 1024U * 1024U;
 sk_sp<SkData> read_font_file(const char* path) {
     if (path == nullptr) return nullptr;
 #ifdef _WIN32
-    const std::u8string_view utf8_path(reinterpret_cast<const char8_t*>(path));
+    // Copied unit by unit: the path's objects are char, which char8_t may
+    // not read in place (STXC B5).
+    const std::string_view narrow_path(path);
+    const std::u8string utf8_path(narrow_path.begin(), narrow_path.end());
     const std::filesystem::path file_path(utf8_path);
 #else
     const std::filesystem::path file_path(path);

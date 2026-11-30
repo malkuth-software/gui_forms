@@ -266,6 +266,29 @@ with the change that needs it.
   `manifests/platform_header_allowance.json` may only shrink.
   `python3 -B tools/check_platform_headers.py check`
 
+`tools/check_casts.py`
+: The cast zone gate (STXC G1): refuses a raw `reinterpret_cast`, C-style
+  pointer cast or pointer-to-integer cast outside STXlib's cast helpers
+  (`stxlib/casts.hpp`: `byte_view`, `address_value`, `storage_as`,
+  `first_member_of`, the erased function handle), the host surface and the
+  allocator zone, all named in `tools/cast_zones.toml`, whose allowance may
+  only shrink. STXlib runs the same script on its own tree.
+  `python3 -B tools/check_casts.py check`
+
+`tools/cast_smells.py`
+: The cast smell triggers (STXC S1-S5): lifetime, alignment,
+  representation, provenance and caller-supplied layout. A smell is a cast a
+  person looks at once; the verdict goes in `tools/cast_smells_baseline.txt`,
+  and only a smell missing from it fails. `baseline` rewrites the file,
+  keeping the verdicts of entries still found.
+  `python3 -B tools/cast_smells.py check`
+
+The plugin's cast pass (`tools/localizable_plugin/cast_pass.hpp`, STXC G3)
+runs inside every toolkit compile while the plugin is usable
+(`GUI_FORMS_CAST_CHECK`, on by default): a cast that reads `char16_t`,
+`char8_t`, `char32_t` or `wchar_t` objects as another type in place, or
+removes `const` and writes through the result at once, fails the compile.
+
 `tools/warning_baseline.py`
 : Counts the distinct warning sites per directory in a build's compiler
   output and compares them with `tools/warning_baseline.json`, per host.

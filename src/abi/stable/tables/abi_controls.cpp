@@ -691,7 +691,7 @@ gf_status controls_set_content_effect_body(gf_object object, const gf_content_ef
         if (!std::isfinite(given.blur) || given.blur < 0.0 || given.blur > GF_CONTENT_EFFECT_MAXIMUM_BLUR) {
             return fail(GF_STATUS_INVALID_ARGUMENT, slot, "the blur is not finite or is out of range");
         }
-        std::uint32_t stride = 0U;
+        ArrayStride stride{};
         const gf_status arrayed =
             check_array(given.masks, given.mask_count, static_cast<std::uint32_t>(sizeof(gf_effect_mask_layer)), slot,
                         stride);

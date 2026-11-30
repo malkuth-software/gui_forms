@@ -6,6 +6,7 @@
 #include "../diagnostics/shadow_frames/shadow_frame_records.hpp"
 #include "../../platform/stxlib_bridge.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/console.hpp>
 #include <stxlib/fail_fast.hpp>
 #include <stxlib/images.hpp>
@@ -168,12 +169,13 @@ private:
 // call it). The offset printed is the address's own, so a symbolizer reads
 // it as before; a return address is looked up one byte back. An address no
 // image holds, or a host without address lookup, prints the bare address.
-void append_code_address(ReportLine& line, const void* const address, const CodeAddressKind kind) noexcept {
-    if (address == nullptr) {
+// The address is an integer throughout (a captured frame is one already);
+// it is never a pointer again (STXC B1).
+void append_code_address(ReportLine& line, const stxlib::uptr value, const CodeAddressKind kind) noexcept {
+    if (value == 0U) {
         line.append("unknown");
         return;
     }
-    const stxlib::uptr value = reinterpret_cast<stxlib::uptr>(address);
     stxlib::uptr looked_up = value;
     if (kind == CodeAddressKind::return_address) {
         looked_up = value - 1U;
@@ -219,7 +221,7 @@ void write_stack() noexcept {
         line.append("  #");
         line.append_number(static_cast<unsigned long long>(index));
         line.append(" ");
-        append_code_address(line, reinterpret_cast<const void*>(frames[index]), CodeAddressKind::return_address);
+        append_code_address(line, frames[index], CodeAddressKind::return_address);
         line.write();
     }
 }
@@ -320,7 +322,7 @@ void write_throw_trace(const stxlib::ErrorRecord& record) noexcept {
         line.append("  #");
         line.append_number(static_cast<unsigned long long>(index));
         line.append(" ");
-        append_code_address(line, reinterpret_cast<const void*>(trace[index]), CodeAddressKind::return_address);
+        append_code_address(line, trace[index], CodeAddressKind::return_address);
         line.write();
     }
 }
@@ -388,7 +390,7 @@ void write_fail_fast_stack() noexcept {
 
 void write_code_address(const void* address) noexcept {
     ReportLine line;
-    append_code_address(line, address, CodeAddressKind::exact);
+    append_code_address(line, stxlib::address_value(address), CodeAddressKind::exact);
     line.write_partial();
 }
 

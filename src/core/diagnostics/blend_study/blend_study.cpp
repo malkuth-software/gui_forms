@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <new>
 #include <string_view>
+#include <stxlib/casts.hpp>
 #include <stxlib/files.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/threads.hpp>
@@ -219,7 +220,7 @@ void append_blend_study_log(const std::string_view window, const std::uint64_t f
         if (!log.file.is_open()) return;
         // Each line goes to the host whole, unbuffered, as the flushed line
         // did; a failed write is dropped.
-        const stxlib::View<stxlib::Byte> bytes(reinterpret_cast<const stxlib::Byte*>(line.data()),
+        const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(line.data()),
                                                static_cast<stxlib::usize>(line.size()));
         static_cast<void>(log.file.write_all(bytes));
     } catch (const std::exception&) {

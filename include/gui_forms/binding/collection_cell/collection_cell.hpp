@@ -6,6 +6,7 @@
 
 #include "gui_forms/surface_root/control_table/control_table.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/optional.hpp>
 
 #include <cstddef>
@@ -334,9 +335,10 @@ private:
     Capability& capability() noexcept {
         static_assert(std::is_standard_layout_v<Capability>,
                       "a collection capability is standard layout, with its cell as its only member");
-        // Defined: a standard-layout class and its first non-static member
-        // are pointer-interconvertible.
-        Capability& owner = *reinterpret_cast<Capability*>(this);
+        // Defined: a standard-layout class and its only non-static member
+        // are pointer-interconvertible (stxlib::first_member_of checks
+        // standard layout and that this is the only member, at offset 0).
+        Capability& owner = stxlib::first_member_of<Capability>(*this);
         return owner;
     }
 

@@ -1,5 +1,7 @@
 #include "gui_forms/integrity/sha256/sha256.hpp"
 
+#include <stxlib/casts.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -171,7 +173,7 @@ void Sha256Hasher::update(std::span<const std::uint8_t> bytes) noexcept {
 }
 
 void Sha256Hasher::update(std::string_view bytes) noexcept {
-    const std::span<const std::uint8_t> view(reinterpret_cast<const std::uint8_t*>(bytes.data()),
+    const std::span<const std::uint8_t> view(stxlib::byte_view<const std::uint8_t>(bytes.data()),
                                              bytes.size());
     update(view);
 }
