@@ -1,6 +1,7 @@
 #include "bundled_images.hpp"
 
 #include "gui_forms/resources/image_registry/image_registry.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <array>
 #include <cstddef>
@@ -8,6 +9,7 @@
 #include <new>
 #include <span>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -90,13 +92,17 @@ BundleStore make_store() noexcept {
     return store;
 }
 
+// The store's static: built in place, never destroyed (process_static.hpp).
+using HeldBundleStore = ProcessStatic<const BundleStore>;
+static_assert(std::is_trivially_destructible_v<HeldBundleStore>);
+
 // The store, made on the first call (thread-safe) and kept for the process.
 // It is never destroyed: a theme or a window may still look an image up
 // while statics are destroyed at exit, and the registry's counted storage
 // must not outlive its accounting.
 const BundleStore& bundle_store() noexcept {
-    static const BundleStore* const store = new BundleStore(make_store());
-    return *store;
+    static const HeldBundleStore store{make_store};
+    return store.get();
 }
 
 // The index `image` names, or the record count where it is no bundled

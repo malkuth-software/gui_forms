@@ -1,4 +1,5 @@
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 #include "gui_forms/resources/image_registry/image_registry.hpp"
 #include "gui_forms/theme/perception/perception.hpp"
@@ -22,6 +23,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -2126,11 +2128,20 @@ const FamiliarThemeBuild& macos_style_build() {
     static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[4]));
     return *build;
 }
+// The statics of the builds below and of the packages' image registry: each
+// built in place on first use, never destroyed (rule 1; process_static.hpp).
+using HeldFamiliarBuild = detail::ProcessStatic<const FamiliarThemeBuild>;
+using HeldPerceptualBuild = detail::ProcessStatic<const PerceptualThemeBuild>;
+using HeldImageRegistry = detail::ProcessStatic<ImageRegistry>;
+static_assert(std::is_trivially_destructible_v<HeldFamiliarBuild>);
+static_assert(std::is_trivially_destructible_v<HeldPerceptualBuild>);
+static_assert(std::is_trivially_destructible_v<HeldImageRegistry>);
+
 const FamiliarThemeBuild& glossy_messenger_build() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(
-        build_familiar_theme(descriptions[static_cast<std::size_t>(FamiliarTheme::glossy_messenger)]));
-    return *build;
+    static const HeldFamiliarBuild build{build_familiar_theme,
+                                         descriptions[static_cast<std::size_t>(FamiliarTheme::glossy_messenger)]};
+    return build.get();
 }
 const FamiliarThemeBuild& windows_professional_build() {
     const ProfessionalFloor& evaluated = professional_floor();
@@ -2169,15 +2180,15 @@ FamiliarStructure perceptual_structure(const PerceptualPalette& palette) noexcep
 // lodestone at its default seed, built on first use and never changed.
 const PerceptualThemeBuild& lodestone_build() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const PerceptualThemeBuild* const build = new const PerceptualThemeBuild(build_perceptual_theme(PerceptualSeed{}));
-    return *build;
+    static const HeldPerceptualBuild build{build_perceptual_theme, PerceptualSeed{}};
+    return build.get();
 }
 
 // candy at its default flavour, built on first use and never changed.
 const PerceptualThemeBuild& candy_build() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const PerceptualThemeBuild* const build = new const PerceptualThemeBuild(build_candy_theme(CandySeed{}));
-    return *build;
+    static const HeldPerceptualBuild build{build_candy_theme, CandySeed{}};
+    return build.get();
 }
 
 // A built-in theme package compiled with `accent` as the host's accent hint
@@ -2202,9 +2213,10 @@ PerceptualThemeBuild build_from_package(std::string_view id, Color accent, Theme
     options.accent_seeding = seeding;
     // The process's registry for the packages' images (they name only
     // bundled ones, which no registry holds); never destroyed (rule 1).
-    static ImageRegistry* const images = new ImageRegistry();
+    static HeldImageRegistry images{};
     std::uint64_t operations = 0U;
-    const ThemeCompileResult compiled = detail::compile_theme_package_counted(package, *images, options, operations);
+    const ThemeCompileResult compiled =
+        detail::compile_theme_package_counted(package, images.get(), options, operations);
     result.build.compile_operations = operations;
     const std::span<const ThemeCompileDiagnostic> found = compiled.diagnostics();
     result.build.diagnostics.assign(found.begin(), found.end());
@@ -2237,8 +2249,8 @@ PerceptualThemeBuild build_gui_material_from(const GuiMaterialSeed& seed) {
 // gui.material, built on first use and never changed.
 const PerceptualThemeBuild& gui_material_build() {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const PerceptualThemeBuild* const build = new const PerceptualThemeBuild(build_gui_material_from(GuiMaterialSeed{}));
-    return *build;
+    static const HeldPerceptualBuild build{build_gui_material_from, GuiMaterialSeed{}};
+    return build.get();
 }
 
 } // namespace

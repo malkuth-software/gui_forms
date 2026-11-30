@@ -50,6 +50,7 @@
 #include "include/effects/SkDashPathEffect.h"
 #include "include/effects/SkShaderMaskFilter.h"
 #include "include/effects/SkGradient.h"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 
 #include <stxlib/conv.hpp>
@@ -65,11 +66,11 @@
 #include <filesystem>
 #include <limits>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -78,11 +79,10 @@ namespace gui_forms::render {
 namespace {
 
 // The images that ship with GUI.Forms (bundled_images.hpp), decoded once for
-// the process on first need and shared by every raster: a raster keeps a
-// reference to the decoded image, not a copy of its pixels, so a window
-// light of 1720 x 1080 is held once however many windows draw it. The
-// decoded images live for the process, as the bundled stores do. Null for
-// an image that cannot be decoded.
+// the process and shared by every raster: a raster keeps a reference to the
+// decoded image, not a copy of its pixels, so a window light of 1720 x 1080
+// is held once however many windows draw it. A record with `decoded` false
+// is an image that could not be decoded.
 struct BundledDecoded final {
     std::uint64_t content_hash{};
     sk_sp<SkImage> image;
@@ -90,15 +90,8 @@ struct BundledDecoded final {
     bool decoded{};
 };
 
-const BundledDecoded* bundled_decoded(const ImageResourceView& resource) {
-    // Never destroyed (rule 1: no static is destroyed at exit): a raster may
-    // draw during static destruction.
-    static std::mutex* const guard = new std::mutex();
-    static std::unordered_map<std::uint64_t, BundledDecoded>* const cache =
-        new std::unordered_map<std::uint64_t, BundledDecoded>();
-    const std::lock_guard<std::mutex> held(*guard);
-    const std::unordered_map<std::uint64_t, BundledDecoded>::const_iterator found = (*cache).find(resource.image.value);
-    if (found != (*cache).end()) return (*found).second.decoded ? &(*found).second : nullptr;
+// One bundled image, decoded to the rasters' premultiplied BGRA8.
+BundledDecoded decode_bundled(const ImageResourceView& resource) {
     BundledDecoded record{};
     const SkImageInfo info = SkImageInfo::Make(static_cast<int>(resource.metadata.width),
                                                static_cast<int>(resource.metadata.height), kBGRA_8888_SkColorType,
@@ -122,9 +115,44 @@ const BundledDecoded* bundled_decoded(const ImageResourceView& resource) {
             record.decoded = static_cast<bool>(record.image);
         }
     }
-    const std::pair<std::unordered_map<std::uint64_t, BundledDecoded>::iterator, bool> placed =
-        (*cache).emplace(resource.image.value, std::move(record));
-    return (*placed.first).second.decoded ? &(*placed.first).second : nullptr;
+    return record;
+}
+
+// Every bundled image, decoded; keyed by ImageId value.
+using BundledDecodedTable = std::unordered_map<std::uint64_t, BundledDecoded>;
+
+// The table, built in full on the first call and read-only after. Built
+// once, not filled image by image under a lock: the set of bundled images
+// is fixed at build time, and SkiaRaster::synchronize_images asks for every
+// one of them on a raster's first synchronization anyway, so building them
+// all at that first call decodes the same images at the same moment as
+// filling on demand did. After the build no thread writes the table, so
+// rasters on any thread read it without a lock; the build itself is the
+// language's once-only initialization of a local static (process_static.hpp).
+BundledDecodedTable make_bundled_table() {
+    BundledDecodedTable table;
+    const std::vector<ImageId> ids = gui_forms::detail::bundled_image_ids();
+    table.reserve(ids.size());
+    for (const ImageId id : ids) {
+        const stxlib::Optional<ImageResourceView> resource = gui_forms::detail::bundled_image_view(id);
+        if (resource.absent()) continue;
+        table.emplace(id.value, decode_bundled(*resource.value()));
+    }
+    return table;
+}
+
+using HeldBundledTable = gui_forms::detail::ProcessStatic<const BundledDecodedTable>;
+static_assert(std::is_trivially_destructible_v<HeldBundledTable>);
+
+// The decoded bundled image `image`, or null for one that is not shipped or
+// could not be decoded. Never destroyed (rule 1: no static is destroyed at
+// exit): a raster may draw during static destruction.
+const BundledDecoded* bundled_decoded(const ImageId image) {
+    static const HeldBundledTable held{make_bundled_table};
+    const BundledDecodedTable& table = held.get();
+    const BundledDecodedTable::const_iterator found = table.find(image.value);
+    if (found == table.end() || !(*found).second.decoded) return nullptr;
+    return &(*found).second;
 }
 
 // Every raster is premultiplied BGRA8 (SK2), which stx_skia's build makes
@@ -1593,7 +1621,7 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
         }
         // A bundled image: a reference to the process's one decode.
         if (gui_forms::detail::is_bundled_image(id)) {
-            const BundledDecoded* const shared = bundled_decoded(*resource.value());
+            const BundledDecoded* const shared = bundled_decoded(id);
             if (shared == nullptr) {
                 (*impl_).images.erase(id.value);
                 synchronized = false;

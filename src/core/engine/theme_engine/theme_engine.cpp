@@ -16,6 +16,7 @@
 #include "../../resources/bundled_images/bundled_images.hpp"
 
 #include <stdexcept>
+#include <stxlib/math.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
@@ -1225,12 +1226,14 @@ void clip_to_outline(Painter& painter, const SurfaceMaterial& material, const Re
 // The point at which a CSS angle's gradient line meets the box's corner
 // lines, as the material primitive resolves it: the line through the
 // box's centre in the angle's direction (0 up, 90 right), long enough that
-// its ends' perpendiculars pass through opposite corners.
+// its ends' perpendiculars pass through opposite corners. STXlib's sincosd
+// takes the angle in degrees and gives exact zeros and ones at the quarter
+// turns, so the snap below only catches what is left of other angles.
 void css_gradient_line(const double angle_degrees, const Rect box, Point& start, Point& end) {
-    constexpr double degrees_to_radians = 3.14159265358979323846264338327950288 / 180.0;
-    const double radians = angle_degrees * degrees_to_radians;
-    double across = std::sin(radians);
-    double down = -std::cos(radians);
+    double across = 0.0;
+    double cosine = 1.0;
+    stxlib::math::sincosd(angle_degrees, across, cosine);
+    double down = -cosine;
     if (std::abs(across) < 1e-12) across = 0.0;
     if (std::abs(down) < 1e-12) down = 0.0;
     const Point centre{box.x + box.width * 0.5, box.y + box.height * 0.5};

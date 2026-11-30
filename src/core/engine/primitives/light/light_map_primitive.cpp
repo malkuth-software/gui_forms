@@ -9,6 +9,7 @@
 #include "gui_forms/theme/perception/perception.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 
+#include <stxlib/math.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
@@ -663,7 +664,7 @@ double rounded_coverage(double x, double y, double left, double top, double righ
     const double r = std::max(0.0, std::min({radius, half_x, half_y}));
     const double qx = std::abs(x - 0.5 * (left + right)) - (half_x - r);
     const double qy = std::abs(y - 0.5 * (top + bottom)) - (half_y - r);
-    const double outside = std::hypot(std::max(qx, 0.0), std::max(qy, 0.0));
+    const double outside = stxlib::math::hypot(std::max(qx, 0.0), std::max(qy, 0.0));
     const double distance = outside + std::min(std::max(qx, qy), 0.0) - r;
     return std::clamp(0.5 - distance, 0.0, 1.0);
 }
