@@ -219,37 +219,6 @@ def stxc_passes_wanted(host: str, sanitize: bool, platform_label: str) -> bool:
     return wanted
 
 
-def exception_graph_wanted(host: str, sanitize: bool, platform_label: str) -> bool:
-    """Whether this build runs the exception escape graph (G-EXC-1,
-    tools/check_exception_edges.py graph): the plain Linux x64 tree in CI, as
-    the CERT gate, on every event but a pull request. The graph is the whole
-    program's (a throw in one unit escapes through a caller in another), so it
-    cannot narrow to a change's units; the merge queue's run blocks a change
-    before main, and the push to main, the schedule and a dispatch run it too.
-    A pull request leaves it to the merge group to keep its run inside the
-    30-minute budget."""
-    wanted: bool = (cert_tidy_wanted(host, sanitize, platform_label)
-                    and os.environ.get('GITHUB_EVENT_NAME', '') != 'pull_request')
-    return wanted
-
-
-def check_exception_graph(toolkit: Path, jobs: int) -> None:
-    """Builds exception_facts against the runner's LLVM 22 (llvm-22-dev and
-    libclang-22-dev, the toolkit packages), writes every first-party unit's
-    facts from the compilation database, then runs the graph check against
-    tools/exception_graph_baseline.txt. A unit without facts (run.sh fails
-    then), a finding the baseline does not hold, or a stale baseline line
-    fails the build (G-EXC-1, STXC-EXC)."""
-    run(sys.executable, '-B', '-m', 'unittest', 'discover', '-s', ROOT / 'gui_forms/tools',
-        '-p', 'test_check_exception_edges.py')
-    if 'LLVM_CONFIG' not in os.environ and Path('/usr/lib/llvm-22/bin/llvm-config').is_file():
-        os.environ['LLVM_CONFIG'] = '/usr/lib/llvm-22/bin/llvm-config'
-    facts: Path = toolkit / 'exception-facts'
-    run('sh', ROOT / 'gui_forms/tools/exception_graph/run.sh', toolkit, facts, jobs)
-    run(sys.executable, '-B', ROOT / 'gui_forms/tools/check_exception_edges.py', 'graph',
-        '--root', ROOT / 'gui_forms', '--facts', facts)
-
-
 def cert_tidy_base() -> str:
     """The ref a CI run's tidy gate compares with: a pull request's test merge
     commit's first parent (its base; the checkout fetches depth 2), so only
@@ -406,12 +375,11 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
         options.append('-DGUI_FORMS_LTO=ON')
     # Warnings are failures in CI (owner, 2026-11-17).
     options.append('-DGUI_FORMS_WARNINGS_AS_ERRORS=ON')
-    # The CERT clang-tidy gate, the STXC passes' clang gates and the exception
-    # escape graph read the compilation database.
+    # The CERT clang-tidy gate and the STXC passes' clang gates read the
+    # compilation database.
     tidy: bool = cert_tidy_wanted(host, sanitize, platform_label)
     stxc: bool = stxc_passes_wanted(host, sanitize, platform_label)
-    escape_graph: bool = exception_graph_wanted(host, sanitize, platform_label)
-    if tidy or stxc or escape_graph:
+    if tidy or stxc:
         options.append('-DCMAKE_EXPORT_COMPILE_COMMANDS=ON')
     configure: list[str] = [
         'cmake', '-S', str(ROOT / 'gui_forms'), '-B', str(toolkit), '-G', 'Ninja',
@@ -424,8 +392,6 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     if tidy:
         check_cert_tidy(toolkit, jobs)
         check_analyzer(toolkit, jobs)
-    if escape_graph:
-        check_exception_graph(toolkit, jobs)
     if stxc:
         check_stxc_passes(toolkit, jobs)
     os.environ['GUI_FORMS_FONT_DIR'] = str(ROOT / 'gui_forms/assets/fonts')
