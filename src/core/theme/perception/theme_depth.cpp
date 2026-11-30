@@ -5,6 +5,7 @@
 
 #include "../contrast/theme_contrast.hpp"
 #include "../theme/floor_sheet.hpp"
+#include "stxlib/math.hpp"
 
 #include <algorithm>
 #include <array>
@@ -83,11 +84,16 @@ std::string kebab(std::string_view registered) {
 double oklab_distance(Color first, Color second) noexcept {
     const OklchColour one = oklch_of(first);
     const OklchColour two = oklch_of(second);
-    const double radians = 3.14159265358979323846 / 180.0;
-    const double a1 = one.chroma * std::cos(one.hue_degrees * radians);
-    const double b1 = one.chroma * std::sin(one.hue_degrees * radians);
-    const double a2 = two.chroma * std::cos(two.hue_degrees * radians);
-    const double b2 = two.chroma * std::sin(two.hue_degrees * radians);
+    double sine_one = 0.0;
+    double cosine_one = 1.0;
+    double sine_two = 0.0;
+    double cosine_two = 1.0;
+    stxlib::math::sincosd(one.hue_degrees, sine_one, cosine_one);
+    stxlib::math::sincosd(two.hue_degrees, sine_two, cosine_two);
+    const double a1 = one.chroma * cosine_one;
+    const double b1 = one.chroma * sine_one;
+    const double a2 = two.chroma * cosine_two;
+    const double b2 = two.chroma * sine_two;
     const double dl = one.lightness - two.lightness;
     const double distance = std::sqrt(dl * dl + (a1 - a2) * (a1 - a2) + (b1 - b2) * (b1 - b2));
     return distance;

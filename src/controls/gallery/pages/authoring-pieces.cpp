@@ -12,6 +12,7 @@
 #include "gui_forms/types/paint_recipes/paint_recipes.hpp"
 #include "gui_forms/window/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "stxlib/math.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1332,7 +1333,7 @@ private:
         double nearest_distance = 7.0;
         for (std::size_t point = 0; point < state.points.size(); ++point) {
             const Point local = curve_to_local(plot, state.points[point]);
-            const double distance = std::hypot(local.x - arguments.location.x, local.y - arguments.location.y);
+            const double distance = stxlib::math::hypot(local.x - arguments.location.x, local.y - arguments.location.y);
             if (distance <= nearest_distance) {
                 nearest = static_cast<int>(point);
                 nearest_distance = distance;
