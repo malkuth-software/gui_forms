@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 2523 | 3 | 370 | 4147 | 2649 |
+| 2524 | 3 | 370 | 4147 | 2650 |
 
 ## GUI.Forms types
 
@@ -166,7 +166,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `HelpProvider` | `HelpProvider` | 16 | 0 | 0 | 7 | 10 |
 | `HelpBook` | GUI.Forms-only | 21 | 0 | 0 | 14 | 35 |
 | `HelpBookViewer` | GUI.Forms-only | 28 | 0 | 0 | 14 | 42 |
-| `HelpBookSystem` | `Help` | 35 | 0 | 0 | 11 | 43 |
+| `HelpBookSystem` | `Help` | 36 | 0 | 0 | 11 | 44 |
 | `SemanticFeedback` | GUI.Forms-only | 7 | 0 | 0 | 1 | 8 |
 | `Binding` | `Binding` | 10 | 0 | 0 | 20 | 7 |
 | `BindingSource` | `BindingSource` | 46 | 0 | 0 | 59 | 28 |
