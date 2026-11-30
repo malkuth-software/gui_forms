@@ -2,6 +2,7 @@
 
 #include "binding_view.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -116,8 +117,9 @@ std::uint32_t BindingView::allocate_slot() {
         throw std::length_error("GUI.Forms binding view is past binding_maximum_rows");
     }
     const std::uint32_t slot = static_cast<std::uint32_t>(live_.size());
-    // Room for every slot on the free list, so release_slot never allocates.
-    free_slots_.reserve(live_.size() + 1U);
+    // Room for every slot on the free list, so release_slot never allocates
+    // (grown geometrically, not one slot at a time).
+    detail::reserve_at_least(free_slots_, live_.size() + 1U);
     cells_.resize(cells_.size() + keys_.size());
     member_.push_back(0U);
     live_.push_back(1U);
@@ -190,10 +192,14 @@ void BindingView::build(std::size_t row_count, BindingKeyReader& reader) {
     if (row_count > binding_maximum_rows) {
         throw std::length_error("GUI.Forms binding view is past binding_maximum_rows");
     }
+    // The free list's capacity covers every slot (free_slots_.capacity() >=
+    // live_.size(), kept here and in allocate_slot), so release_slot never
+    // allocates: each slot is on the free list at most once.
+    free_slots_.clear();
+    free_slots_.reserve(row_count);
     cells_.assign(row_count * keys_.size(), KeyCell{});
     member_.assign(row_count, 0U);
     live_.assign(row_count, 1U);
-    free_slots_.clear();
     text_.clear();
     dead_text_ = 0U;
     erasures_since_build_ = 0U;

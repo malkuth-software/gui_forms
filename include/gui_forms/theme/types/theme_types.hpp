@@ -379,8 +379,9 @@ struct GUI_FORMS_API ControlRoleRecipes final {
 // default recipes, and a copy copies every recipe. Moving takes the
 // families without allocating, and leaves the source empty: an empty table
 // answers every query as a table of default recipes does (each role's
-// lookup misses, finding no recipes), compares equal to one, and copies as
-// one. Writing through the non-const accessors gives an empty table its own
+// lookup misses the table's own storage and answers the default recipes,
+// which are not blank: a default material has one white fill), compares
+// equal to one, and copies as one. Writing through the non-const accessors gives an empty table its own
 // default families first, so those accessors may allocate.
 class GUI_FORMS_API ControlRoleTable final {
 public:
