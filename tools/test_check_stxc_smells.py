@@ -151,6 +151,13 @@ class FloatEqualityTests(unittest.TestCase):
                 '    return m == Mode::wide;\n}\n')
         self.assertEqual(self.check(text), [])
 
+    def test_an_enumerator_clears_a_member_named_like_a_float(self) -> None:
+        text = ('struct R { double maximum; };\nstruct T { double maximum; };\n'
+                'bool f(const F& function) {\n    return function.maximum == Breadth::fixed;\n}\n')
+        self.assertEqual(self.check(text), [])
+        called = 'struct I { double height; };\nbool g(double estimate) {\n    return I::height(2.0) * 2.0 == estimate;\n}\n'
+        self.assertEqual(self.check(called), [3])
+
     def test_a_local_declaration_wins_over_other_files(self) -> None:
         text = 'struct S { double count; };\nbool f(int count) {\n    return count == 4;\n}\n'
         self.assertEqual(self.check(text), [])
