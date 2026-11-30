@@ -2128,14 +2128,12 @@ const FamiliarThemeBuild& macos_style_build() {
     static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[4]));
     return *build;
 }
-// The statics of the builds below and of the packages' image registry: each
-// built in place on first use, never destroyed (rule 1; process_static.hpp).
+// The statics of the builds below: each built in place on first use, never
+// destroyed (rule 1; process_static.hpp).
 using HeldFamiliarBuild = detail::ProcessStatic<const FamiliarThemeBuild>;
 using HeldPerceptualBuild = detail::ProcessStatic<const PerceptualThemeBuild>;
-using HeldImageRegistry = detail::ProcessStatic<ImageRegistry>;
 static_assert(std::is_trivially_destructible_v<HeldFamiliarBuild>);
 static_assert(std::is_trivially_destructible_v<HeldPerceptualBuild>);
-static_assert(std::is_trivially_destructible_v<HeldImageRegistry>);
 
 const FamiliarThemeBuild& glossy_messenger_build() {
     // Never destroyed (rule 1: process termination releases none of our state).
@@ -2211,12 +2209,16 @@ PerceptualThemeBuild build_from_package(std::string_view id, Color accent, Theme
     options.controls = stock_control_anatomies();
     options.system_colours.accent = stxlib::Optional<Color>::of(accent);
     options.accent_seeding = seeding;
-    // The process's registry for the packages' images (they name only
-    // bundled ones, which no registry holds); never destroyed (rule 1).
-    static HeldImageRegistry images{};
+    // A registry of this compile's own, as compile_theme_packages makes:
+    // the shipped packages name only bundled images, which no registry
+    // holds, so nothing is loaded into it; an image a package did load is
+    // held by the theme through a lease that sees the registry expire.
+    // Not a process static: a registry is not safe to share between
+    // threads, and two threads may build packages at once.
+    ImageRegistry images{};
     std::uint64_t operations = 0U;
     const ThemeCompileResult compiled =
-        detail::compile_theme_package_counted(package, images.get(), options, operations);
+        detail::compile_theme_package_counted(package, images, options, operations);
     result.build.compile_operations = operations;
     const std::span<const ThemeCompileDiagnostic> found = compiled.diagnostics();
     result.build.diagnostics.assign(found.begin(), found.end());

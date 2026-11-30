@@ -356,7 +356,7 @@ one of:
   lamp along the floor under it. Only the well's opening is its coverage,
   and it sits down the middle of a frame the proportions of a scroll thumb,
   so it is laid over a part's own face with `over-material: 1` and
-  `inset: 1`. Baked up only.
+  `inlay: 1`. Baked up only.
 - `candy`: candy's key body: the same lit acrylic key as `key` at half
   its profile height, so less of its front sidewall shows; made to carry a
   `cap` (below) as its top, its walls lit. Baked up and down.
@@ -386,7 +386,7 @@ measured, to 2), `cap-gloss-height` how far down it the gloss reaches (a
 share of its height, 0.46 by default), `cap-cloud-scale` the cloud's
 coarsest cell in logical units (28 by default) and `cap-press-shade` how
 far a pressed cap darkens and its bands turn over (1 fully, 0 not at all).
-`inset: 1` (with `over-material: 1`) lays the bake over the face by its own
+`inlay: 1` (with `over-material: 1`) lays the bake over the face by its own
 coverage, as an object set into it, dark where it is dark, where the default
 screens it (light only). `turn: 1` lays the bake turned a quarter, its
 length down the part, so one bake serves a vertical and a horizontal scroll

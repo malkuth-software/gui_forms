@@ -273,7 +273,7 @@
           {"name": "cap_gloss_height", "kind": "number", "minimum": 0, "maximum": 1, "default": 0.46, "animated": false},
           {"name": "cap_cloud_scale", "kind": "number", "minimum": 4, "maximum": 128, "default": 28, "animated": false},
           {"name": "cap_press_shade", "kind": "number", "minimum": 0, "maximum": 1, "default": 1, "animated": false},
-          {"name": "inset", "kind": "number", "minimum": 0, "maximum": 1, "default": 0, "animated": false},
+          {"name": "inlay", "kind": "number", "minimum": 0, "maximum": 1, "default": 0, "animated": false},
           {"name": "turn", "kind": "number", "minimum": 0, "maximum": 1, "default": 0, "animated": false}
         ]
       }

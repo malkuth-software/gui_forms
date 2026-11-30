@@ -154,7 +154,7 @@ h-scroll-bar::part(thumb), v-scroll-bar::part(thumb) {
   primitive: light-map;
   bake: slot;
   over-material: 1;
-  inset: 1;
+  inlay: 1;
   lamp-colour: oklch(from var(--dye) 0.6552 0.1814 h);
   lamp-power: 0.015;
 }

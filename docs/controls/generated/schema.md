@@ -67,7 +67,7 @@ Theme engine 0.3 (T2): the primitives a theme's rules may select, the atoms each
 | `overlay_shadow` | 0.2 | `shadow` | none | 512 | none |
 | `sheen` | 0.2 | `sheen` | none | 16 | `colour`, `width`, `rest` |
 | `glass` | 0.2 | `region`, `face`, `well`, `plot` | none | 48 | `blur`, `tint`, `corner`, `recipe`, `layers` |
-| `light_map` | 0.3 | `region`, `face`, `well`, `actuator`, `thumb` | none | 512 | `bake`, `lamp_colour`, `lamp_power`, `press`, `room`, `over_material`, `filter_colour`, `cap`, `cap_colour`, `cap_cloud`, `cap_gloss`, `cap_lamp`, `travel`, `cap_bands`, `cap_gloss_height`, `cap_cloud_scale`, `cap_press_shade`, `inset`, `turn` |
+| `light_map` | 0.3 | `region`, `face`, `well`, `actuator`, `thumb` | none | 512 | `bake`, `lamp_colour`, `lamp_power`, `press`, `room`, `over_material`, `filter_colour`, `cap`, `cap_colour`, `cap_cloud`, `cap_gloss`, `cap_lamp`, `travel`, `cap_bands`, `cap_gloss_height`, `cap_cloud_scale`, `cap_press_shade`, `inlay`, `turn` |
 
 Bounded expressions: at most 64 operations and a stack of 16, from `constant`, `input`, `state`, `parameter`, `negate`, `add`, `subtract`, `multiply`, `divide`, `minimum`, `maximum`, `less`, `less_equal`, `greater`, `greater_equal`, `equal`, `not_equal`, `clamp`, `mix`, `smoothstep`, `choose`.
 
