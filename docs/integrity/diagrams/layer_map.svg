@@ -1,0 +1,308 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1090 1158" width="1090" height="1158" role="img" aria-labelledby="t d">
+<title id="t">Layer map: the module graph folded into its layer groups</title>
+<desc id="d">Module-level references of STXlib, stx, GUI.Forms, the devkit and the tests, summed by layer group, from the ecosystem audit.</desc>
+<style>
+svg { --bg:#ffffff; --ink:#1a1a1a; --ink2:#555b63; --rule:#c9ced6; --diag:#eceef1;
+      --b1:#dbe8f6; --b2:#a9c8ea; --b3:#3f7fc4; --b4:#1d4f8f;
+      --w1:#fbe1d0; --w2:#f3ae84; --w3:#d9622f; --w4:#a5350f;
+      --amber:#f2c14e; --amber-ink:#1a1a1a; --forbid:#f4f5f7; --lo:#111111; --hi:#ffffff; }
+@media (prefers-color-scheme: dark) {
+  svg { --bg:#15171b; --ink:#e9eaec; --ink2:#a4aab3; --rule:#3a3f47; --diag:#24272d;
+        --b1:#1b2b40; --b2:#26466c; --b3:#5c95d6; --b4:#9cc4f0;
+        --w1:#3f2417; --w2:#6f3a1f; --w3:#e47a48; --w4:#f6ae86;
+        --amber:#c9971f; --amber-ink:#111111; --forbid:#1d2025; --lo:#eeeeee; --hi:#111111; }
+}
+text { font-family: -apple-system, "Segoe UI", system-ui, sans-serif; fill: var(--ink); }
+.bg { fill: var(--bg); }
+.title { font-size: 15px; font-weight: 600; }
+.note { font-size: 11px; fill: var(--ink2); }
+.label { font-size: 12px; }
+.num { font-size: 11px; font-variant-numeric: tabular-nums; }
+.small { font-size: 10px; }
+.rule { stroke: var(--rule); stroke-width: 1; fill: none; }
+.diag { fill: var(--diag); }
+.empty { fill: var(--bg); }
+.b1 { fill: var(--b1); } .b2 { fill: var(--b2); } .b3 { fill: var(--b3); } .b4 { fill: var(--b4); }
+.w1 { fill: var(--w1); } .w2 { fill: var(--w2); } .w3 { fill: var(--w3); } .w4 { fill: var(--w4); }
+.amber { fill: var(--amber); } .forbid { fill: var(--forbid); }
+.lo { fill: var(--lo); } .hi { fill: var(--hi); } .amber-ink { fill: var(--amber-ink); }
+.warn { fill: var(--w4); font-weight: 600; }
+.dashed { stroke: var(--ink2); stroke-width: 1.2; stroke-dasharray: 4 3; fill: none; }
+.solid { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+.bar-b { fill: var(--b3); } .bar-w { fill: var(--w3); } .bar-a { fill: var(--amber); } .bar-n { fill: var(--rule); }
+</style>
+<rect class="bg" x="0" y="0" width="1090" height="1158"/>
+<text class="title" x="16" y="26" text-anchor="start">Layer map: the module graph folded into its layer groups</text>
+<text class="note" x="16" y="44" text-anchor="start">Row uses column. Lowest area first: below the diagonal is downward (allowed), above is upward.</text>
+<text class="label" x="169" y="110" text-anchor="middle">STXlib</text>
+<text class="label" x="120" y="161" text-anchor="end">STXlib</text>
+<text class="label" x="247" y="96" text-anchor="middle">stx</text>
+<text class="label" x="247" y="110" text-anchor="middle">packages</text>
+<text class="label" x="120" y="239" text-anchor="end">stx packages</text>
+<text class="label" x="325" y="110" text-anchor="middle">Skia fork</text>
+<text class="label" x="120" y="317" text-anchor="end">Skia fork</text>
+<text class="label" x="403" y="110" text-anchor="middle">core</text>
+<text class="label" x="120" y="395" text-anchor="end">core</text>
+<text class="label" x="481" y="110" text-anchor="middle">platform</text>
+<text class="label" x="120" y="473" text-anchor="end">platform</text>
+<text class="label" x="559" y="110" text-anchor="middle">controls</text>
+<text class="label" x="120" y="551" text-anchor="end">controls</text>
+<text class="label" x="637" y="110" text-anchor="middle">C ABI</text>
+<text class="label" x="120" y="629" text-anchor="end">C ABI</text>
+<text class="label" x="715" y="110" text-anchor="middle">generated</text>
+<text class="label" x="120" y="707" text-anchor="end">generated</text>
+<text class="label" x="793" y="96" text-anchor="middle">Gallery</text>
+<text class="label" x="793" y="110" text-anchor="middle">model</text>
+<text class="label" x="120" y="785" text-anchor="end">Gallery model</text>
+<text class="label" x="871" y="96" text-anchor="middle">in-tree</text>
+<text class="label" x="871" y="110" text-anchor="middle">programs</text>
+<text class="label" x="120" y="863" text-anchor="end">in-tree programs</text>
+<text class="label" x="949" y="110" text-anchor="middle">devkit</text>
+<text class="label" x="120" y="941" text-anchor="end">devkit</text>
+<text class="label" x="1027" y="110" text-anchor="middle">tests</text>
+<text class="label" x="120" y="1019" text-anchor="end">tests</text>
+<rect class="diag" x="130" y="118" width="78" height="78"/>
+<text class="num" x="169" y="161" text-anchor="middle">16,460</text>
+<rect class="empty" x="208" y="118" width="78" height="78"/>
+<rect class="empty" x="286" y="118" width="78" height="78"/>
+<rect class="empty" x="364" y="118" width="78" height="78"/>
+<rect class="empty" x="442" y="118" width="78" height="78"/>
+<rect class="empty" x="520" y="118" width="78" height="78"/>
+<rect class="empty" x="598" y="118" width="78" height="78"/>
+<rect class="empty" x="676" y="118" width="78" height="78"/>
+<rect class="empty" x="754" y="118" width="78" height="78"/>
+<rect class="empty" x="832" y="118" width="78" height="78"/>
+<rect class="empty" x="910" y="118" width="78" height="78"/>
+<rect class="empty" x="988" y="118" width="78" height="78"/>
+<rect class="b1" x="130" y="196" width="78" height="78"/>
+<text class="num lo" x="169" y="239" text-anchor="middle">3</text>
+<rect class="diag" x="208" y="196" width="78" height="78"/>
+<text class="num" x="247" y="239" text-anchor="middle">144</text>
+<rect class="w1" x="286" y="196" width="78" height="78"/>
+<text class="num lo" x="325" y="239" text-anchor="middle">12</text>
+<rect class="empty" x="364" y="196" width="78" height="78"/>
+<rect class="empty" x="442" y="196" width="78" height="78"/>
+<rect class="empty" x="520" y="196" width="78" height="78"/>
+<rect class="empty" x="598" y="196" width="78" height="78"/>
+<rect class="empty" x="676" y="196" width="78" height="78"/>
+<rect class="empty" x="754" y="196" width="78" height="78"/>
+<rect class="empty" x="832" y="196" width="78" height="78"/>
+<rect class="empty" x="910" y="196" width="78" height="78"/>
+<rect class="empty" x="988" y="196" width="78" height="78"/>
+<rect class="empty" x="130" y="274" width="78" height="78"/>
+<rect class="empty" x="208" y="274" width="78" height="78"/>
+<rect class="diag" x="286" y="274" width="78" height="78"/>
+<text class="num" x="325" y="317" text-anchor="middle">0</text>
+<rect class="empty" x="364" y="274" width="78" height="78"/>
+<rect class="empty" x="442" y="274" width="78" height="78"/>
+<rect class="empty" x="520" y="274" width="78" height="78"/>
+<rect class="empty" x="598" y="274" width="78" height="78"/>
+<rect class="empty" x="676" y="274" width="78" height="78"/>
+<rect class="empty" x="754" y="274" width="78" height="78"/>
+<rect class="empty" x="832" y="274" width="78" height="78"/>
+<rect class="empty" x="910" y="274" width="78" height="78"/>
+<rect class="empty" x="988" y="274" width="78" height="78"/>
+<rect class="b3" x="130" y="352" width="78" height="78"/>
+<text class="num hi" x="169" y="395" text-anchor="middle">3,818</text>
+<rect class="b2" x="208" y="352" width="78" height="78"/>
+<text class="num lo" x="247" y="395" text-anchor="middle">189</text>
+<rect class="empty" x="286" y="352" width="78" height="78"/>
+<rect class="diag" x="364" y="352" width="78" height="78"/>
+<text class="num" x="403" y="395" text-anchor="middle">40,042</text>
+<rect class="w2" x="442" y="352" width="78" height="78"/>
+<text class="num lo" x="481" y="395" text-anchor="middle">39</text>
+<rect class="w2" x="520" y="352" width="78" height="78"/>
+<text class="num lo" x="559" y="395" text-anchor="middle">61</text>
+<rect class="empty" x="598" y="352" width="78" height="78"/>
+<rect class="w2" x="676" y="352" width="78" height="78"/>
+<text class="num lo" x="715" y="395" text-anchor="middle">19</text>
+<rect class="empty" x="754" y="352" width="78" height="78"/>
+<rect class="w2" x="832" y="352" width="78" height="78"/>
+<text class="num lo" x="871" y="395" text-anchor="middle">56</text>
+<rect class="empty" x="910" y="352" width="78" height="78"/>
+<rect class="w1" x="988" y="352" width="78" height="78"/>
+<text class="num lo" x="1027" y="395" text-anchor="middle">2</text>
+<rect class="b3" x="130" y="430" width="78" height="78"/>
+<text class="num hi" x="169" y="473" text-anchor="middle">1,862</text>
+<rect class="b2" x="208" y="430" width="78" height="78"/>
+<text class="num lo" x="247" y="473" text-anchor="middle">54</text>
+<rect class="b3" x="286" y="430" width="78" height="78"/>
+<text class="num hi" x="325" y="473" text-anchor="middle">1,627</text>
+<rect class="b4" x="364" y="430" width="78" height="78"/>
+<text class="num hi" x="403" y="473" text-anchor="middle">8,819</text>
+<rect class="diag" x="442" y="430" width="78" height="78"/>
+<text class="num" x="481" y="473" text-anchor="middle">335</text>
+<rect class="w3" x="520" y="430" width="78" height="78"/>
+<text class="num hi" x="559" y="473" text-anchor="middle">345</text>
+<rect class="empty" x="598" y="430" width="78" height="78"/>
+<rect class="empty" x="676" y="430" width="78" height="78"/>
+<rect class="empty" x="754" y="430" width="78" height="78"/>
+<rect class="empty" x="832" y="430" width="78" height="78"/>
+<rect class="empty" x="910" y="430" width="78" height="78"/>
+<rect class="w1" x="988" y="430" width="78" height="78"/>
+<text class="num lo" x="1027" y="473" text-anchor="middle">2</text>
+<rect class="b3" x="130" y="508" width="78" height="78"/>
+<text class="num hi" x="169" y="551" text-anchor="middle">5,576</text>
+<rect class="b2" x="208" y="508" width="78" height="78"/>
+<text class="num lo" x="247" y="551" text-anchor="middle">290</text>
+<rect class="empty" x="286" y="508" width="78" height="78"/>
+<rect class="b4" x="364" y="508" width="78" height="78"/>
+<text class="num hi" x="403" y="551" text-anchor="middle">74,833</text>
+<rect class="b1" x="442" y="508" width="78" height="78"/>
+<text class="num lo" x="481" y="551" text-anchor="middle">13</text>
+<rect class="diag" x="520" y="508" width="78" height="78"/>
+<text class="num" x="559" y="551" text-anchor="middle">7,260</text>
+<rect class="empty" x="598" y="508" width="78" height="78"/>
+<rect class="w1" x="676" y="508" width="78" height="78"/>
+<text class="num lo" x="715" y="551" text-anchor="middle">2</text>
+<rect class="empty" x="754" y="508" width="78" height="78"/>
+<rect class="empty" x="832" y="508" width="78" height="78"/>
+<rect class="empty" x="910" y="508" width="78" height="78"/>
+<rect class="w1" x="988" y="508" width="78" height="78"/>
+<text class="num lo" x="1027" y="551" text-anchor="middle">2</text>
+<rect class="b3" x="130" y="586" width="78" height="78"/>
+<text class="num hi" x="169" y="629" text-anchor="middle">411</text>
+<rect class="empty" x="208" y="586" width="78" height="78"/>
+<rect class="empty" x="286" y="586" width="78" height="78"/>
+<rect class="b4" x="364" y="586" width="78" height="78"/>
+<text class="num hi" x="403" y="629" text-anchor="middle">7,175</text>
+<rect class="b2" x="442" y="586" width="78" height="78"/>
+<text class="num lo" x="481" y="629" text-anchor="middle">45</text>
+<rect class="b3" x="520" y="586" width="78" height="78"/>
+<text class="num hi" x="559" y="629" text-anchor="middle">2,722</text>
+<rect class="diag" x="598" y="586" width="78" height="78"/>
+<text class="num" x="637" y="629" text-anchor="middle">0</text>
+<rect class="empty" x="676" y="586" width="78" height="78"/>
+<rect class="empty" x="754" y="586" width="78" height="78"/>
+<rect class="empty" x="832" y="586" width="78" height="78"/>
+<rect class="empty" x="910" y="586" width="78" height="78"/>
+<rect class="empty" x="988" y="586" width="78" height="78"/>
+<rect class="empty" x="130" y="664" width="78" height="78"/>
+<rect class="empty" x="208" y="664" width="78" height="78"/>
+<rect class="empty" x="286" y="664" width="78" height="78"/>
+<rect class="b3" x="364" y="664" width="78" height="78"/>
+<text class="num hi" x="403" y="707" text-anchor="middle">952</text>
+<rect class="empty" x="442" y="664" width="78" height="78"/>
+<rect class="b3" x="520" y="664" width="78" height="78"/>
+<text class="num hi" x="559" y="707" text-anchor="middle">1,611</text>
+<rect class="empty" x="598" y="664" width="78" height="78"/>
+<rect class="diag" x="676" y="664" width="78" height="78"/>
+<text class="num" x="715" y="707" text-anchor="middle">0</text>
+<rect class="w1" x="754" y="664" width="78" height="78"/>
+<text class="num lo" x="793" y="707" text-anchor="middle">14</text>
+<rect class="w2" x="832" y="664" width="78" height="78"/>
+<text class="num lo" x="871" y="707" text-anchor="middle">23</text>
+<rect class="empty" x="910" y="664" width="78" height="78"/>
+<rect class="empty" x="988" y="664" width="78" height="78"/>
+<rect class="b2" x="130" y="742" width="78" height="78"/>
+<text class="num lo" x="169" y="785" text-anchor="middle">160</text>
+<rect class="empty" x="208" y="742" width="78" height="78"/>
+<rect class="empty" x="286" y="742" width="78" height="78"/>
+<rect class="b3" x="364" y="742" width="78" height="78"/>
+<text class="num hi" x="403" y="785" text-anchor="middle">4,219</text>
+<rect class="empty" x="442" y="742" width="78" height="78"/>
+<rect class="b3" x="520" y="742" width="78" height="78"/>
+<text class="num hi" x="559" y="785" text-anchor="middle">2,811</text>
+<rect class="empty" x="598" y="742" width="78" height="78"/>
+<rect class="b3" x="676" y="742" width="78" height="78"/>
+<text class="num hi" x="715" y="785" text-anchor="middle">734</text>
+<rect class="diag" x="754" y="742" width="78" height="78"/>
+<text class="num" x="793" y="785" text-anchor="middle">0</text>
+<rect class="w2" x="832" y="742" width="78" height="78"/>
+<text class="num lo" x="871" y="785" text-anchor="middle">78</text>
+<rect class="empty" x="910" y="742" width="78" height="78"/>
+<rect class="empty" x="988" y="742" width="78" height="78"/>
+<rect class="b2" x="130" y="820" width="78" height="78"/>
+<text class="num lo" x="169" y="863" text-anchor="middle">176</text>
+<rect class="b1" x="208" y="820" width="78" height="78"/>
+<text class="num lo" x="247" y="863" text-anchor="middle">2</text>
+<rect class="empty" x="286" y="820" width="78" height="78"/>
+<rect class="b3" x="364" y="820" width="78" height="78"/>
+<text class="num hi" x="403" y="863" text-anchor="middle">3,359</text>
+<rect class="b2" x="442" y="820" width="78" height="78"/>
+<text class="num lo" x="481" y="863" text-anchor="middle">53</text>
+<rect class="b3" x="520" y="820" width="78" height="78"/>
+<text class="num hi" x="559" y="863" text-anchor="middle">582</text>
+<rect class="empty" x="598" y="820" width="78" height="78"/>
+<rect class="empty" x="676" y="820" width="78" height="78"/>
+<rect class="empty" x="754" y="820" width="78" height="78"/>
+<rect class="diag" x="832" y="820" width="78" height="78"/>
+<text class="num" x="871" y="863" text-anchor="middle">14</text>
+<rect class="w1" x="910" y="820" width="78" height="78"/>
+<text class="num lo" x="949" y="863" text-anchor="middle">6</text>
+<rect class="w2" x="988" y="820" width="78" height="78"/>
+<text class="num lo" x="1027" y="863" text-anchor="middle">40</text>
+<rect class="b2" x="130" y="898" width="78" height="78"/>
+<text class="num lo" x="169" y="941" text-anchor="middle">332</text>
+<rect class="empty" x="208" y="898" width="78" height="78"/>
+<rect class="empty" x="286" y="898" width="78" height="78"/>
+<rect class="b3" x="364" y="898" width="78" height="78"/>
+<text class="num hi" x="403" y="941" text-anchor="middle">4,343</text>
+<rect class="b2" x="442" y="898" width="78" height="78"/>
+<text class="num lo" x="481" y="941" text-anchor="middle">41</text>
+<rect class="b3" x="520" y="898" width="78" height="78"/>
+<text class="num hi" x="559" y="941" text-anchor="middle">1,734</text>
+<rect class="empty" x="598" y="898" width="78" height="78"/>
+<rect class="empty" x="676" y="898" width="78" height="78"/>
+<rect class="b1" x="754" y="898" width="78" height="78"/>
+<text class="num lo" x="793" y="941" text-anchor="middle">11</text>
+<rect class="b2" x="832" y="898" width="78" height="78"/>
+<text class="num lo" x="871" y="941" text-anchor="middle">328</text>
+<rect class="diag" x="910" y="898" width="78" height="78"/>
+<text class="num" x="949" y="941" text-anchor="middle">47</text>
+<rect class="empty" x="988" y="898" width="78" height="78"/>
+<rect class="b3" x="130" y="976" width="78" height="78"/>
+<text class="num hi" x="169" y="1019" text-anchor="middle">3,482</text>
+<rect class="b3" x="208" y="976" width="78" height="78"/>
+<text class="num hi" x="247" y="1019" text-anchor="middle">702</text>
+<rect class="empty" x="286" y="976" width="78" height="78"/>
+<rect class="b4" x="364" y="976" width="78" height="78"/>
+<text class="num hi" x="403" y="1019" text-anchor="middle">111,930</text>
+<rect class="b3" x="442" y="976" width="78" height="78"/>
+<text class="num hi" x="481" y="1019" text-anchor="middle">3,481</text>
+<rect class="b4" x="520" y="976" width="78" height="78"/>
+<text class="num hi" x="559" y="1019" text-anchor="middle">27,571</text>
+<rect class="b3" x="598" y="976" width="78" height="78"/>
+<text class="num hi" x="637" y="1019" text-anchor="middle">3,932</text>
+<rect class="b1" x="676" y="976" width="78" height="78"/>
+<text class="num lo" x="715" y="1019" text-anchor="middle">1</text>
+<rect class="b2" x="754" y="976" width="78" height="78"/>
+<text class="num lo" x="793" y="1019" text-anchor="middle">147</text>
+<rect class="b2" x="832" y="976" width="78" height="78"/>
+<text class="num lo" x="871" y="1019" text-anchor="middle">317</text>
+<rect class="b2" x="910" y="976" width="78" height="78"/>
+<text class="num lo" x="949" y="1019" text-anchor="middle">23</text>
+<rect class="diag" x="988" y="976" width="78" height="78"/>
+<text class="num" x="1027" y="1019" text-anchor="middle">0</text>
+<line class="rule" x1="130" y1="118" x2="1066" y2="118"/>
+<line class="rule" x1="130" y1="118" x2="130" y2="1054"/>
+<line class="rule" x1="130" y1="196" x2="1066" y2="196"/>
+<line class="rule" x1="208" y1="118" x2="208" y2="1054"/>
+<line class="rule" x1="130" y1="274" x2="1066" y2="274"/>
+<line class="rule" x1="286" y1="118" x2="286" y2="1054"/>
+<line class="rule" x1="130" y1="352" x2="1066" y2="352"/>
+<line class="rule" x1="364" y1="118" x2="364" y2="1054"/>
+<line class="rule" x1="130" y1="430" x2="1066" y2="430"/>
+<line class="rule" x1="442" y1="118" x2="442" y2="1054"/>
+<line class="rule" x1="130" y1="508" x2="1066" y2="508"/>
+<line class="rule" x1="520" y1="118" x2="520" y2="1054"/>
+<line class="rule" x1="130" y1="586" x2="1066" y2="586"/>
+<line class="rule" x1="598" y1="118" x2="598" y2="1054"/>
+<line class="rule" x1="130" y1="664" x2="1066" y2="664"/>
+<line class="rule" x1="676" y1="118" x2="676" y2="1054"/>
+<line class="rule" x1="130" y1="742" x2="1066" y2="742"/>
+<line class="rule" x1="754" y1="118" x2="754" y2="1054"/>
+<line class="rule" x1="130" y1="820" x2="1066" y2="820"/>
+<line class="rule" x1="832" y1="118" x2="832" y2="1054"/>
+<line class="rule" x1="130" y1="898" x2="1066" y2="898"/>
+<line class="rule" x1="910" y1="118" x2="910" y2="1054"/>
+<line class="rule" x1="130" y1="976" x2="1066" y2="976"/>
+<line class="rule" x1="988" y1="118" x2="988" y2="1054"/>
+<line class="rule" x1="130" y1="1054" x2="1066" y2="1054"/>
+<line class="rule" x1="1066" y1="118" x2="1066" y2="1054"/>
+<text class="note" x="16" y="1076" text-anchor="start">Cell: distinct entity-to-entity references (calls, type uses, bases, member access) from the row&#x27;s modules</text>
+<text class="note" x="16" y="1092" text-anchor="start">to the column&#x27;s. Diagonal: references between different modules of one group (the audit does not count</text>
+<text class="note" x="16" y="1108" text-anchor="start">references inside one module). Warm cells are upward references (a lower layer naming a higher one);</text>
+<text class="note" x="16" y="1124" text-anchor="start">rows from the devkit and the tests are never counted as upward, as on the audit&#x27;s page.</text>
+<text class="note" x="16" y="1140" text-anchor="start">Modules per group: STXlib 7, stx packages 8, Skia fork 1, core 69, platform 13, controls 87, C ABI 1, generated 1, Gallery model 1, in-tree programs 5, devkit 3, tests 1.</text>
+</svg>
