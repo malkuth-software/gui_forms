@@ -29,9 +29,12 @@ struct BuiltInThemeCompilation final {
 // package's does. `floor` is read, never changed; a refused sheet makes no
 // theme. The built-in theme `gui-forms` is made this way (stage T4,
 // decision T4-3: its sheets compiled at first use).
+// `colours` are the host's colour hints the sheet's env() reads (a package's
+// floor follows the host's accent as its sheets do); none by default.
 [[nodiscard]] BuiltInThemeCompilation compile_built_in_theme(const ThemeDefinition& floor, std::string_view file,
                                                              std::string_view sheet,
-                                                             std::span<const ControlAnatomy> controls);
+                                                             std::span<const ControlAnatomy> controls,
+                                                             const SystemColourHints& colours = {});
 
 // What evaluating a floor sheet found (evaluate_floor_sheet): every
 // diagnostic in the order found, the compiler's work, and whether the
@@ -51,6 +54,41 @@ struct FloorSheetEvaluation final {
 // floors this way.
 [[nodiscard]] FloorSheetEvaluation evaluate_floor_sheet(std::string_view file, std::string_view sheet,
                                                         const ControlVisualRecipe& structure,
-                                                        ThemeDefinition& definition);
+                                                        ThemeDefinition& definition,
+                                                        const SystemColourHints& colours = {});
+
+// A theme's floor, evaluated (evaluate_floor_theme): its definition (the
+// floor sheet's recipes over windows-professional's structural definition,
+// its structure, and its dark sheet's records as authored dark ones), what
+// evaluating it found, and whether the light floor compiled.
+struct FloorTheme final {
+    std::unique_ptr<ThemeDefinition> definition{};
+    std::vector<ThemeCompileDiagnostic> diagnostics{};
+    std::uint64_t operations{};
+    bool evaluated{};
+};
+
+// Evaluates a theme's floor (runtime themes, owner 2026-11-29): the light
+// floor sheet `sheet` (named `file`), and the dark one where `dark_sheet` is
+// not empty, onto windows-professional's structural definition, as id `id`.
+// The structure is `structure` when given, else the light floor's own
+// `@structure` (SheetStructure; its defaults where it declares none): its
+// compatibility colours and scroll arrows set the definition, its focus ring
+// and pressed offset the recipes. A dark floor that compiles makes the
+// theme light and dark, its records the authored dark ones; a refused one
+// leaves it light only. A theme package with a floor and the
+// Windows-familiar themes are built this way, one code path.
+[[nodiscard]] FloorTheme evaluate_floor_theme(std::string_view id, std::string_view file, std::string_view sheet,
+                                              std::string_view dark_file, std::string_view dark_sheet,
+                                              const SheetStructure* structure,
+                                              const SystemColourHints& colours = {});
+
+// compile_theme_package with no library, adding the compiler's work (the
+// floor's evaluation and each sheet compiled) to `operations`: for the
+// built-in packages, whose builds report their work as every familiar
+// theme's does.
+[[nodiscard]] ThemeCompileResult compile_theme_package_counted(const ThemePackage& package, ImageRegistry& images,
+                                                               const ThemeCompileOptions& options,
+                                                               std::uint64_t& operations);
 
 } // namespace gui_forms::detail

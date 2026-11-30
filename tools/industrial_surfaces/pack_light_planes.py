@@ -55,11 +55,17 @@ HEADER = struct.Struct("<4sIIIIf")
 # (the study's demo.html and dialog_demo.cpp, place_indicator).
 INDICATOR_APERTURE = 0.19 / (2.6 * math.tan(9.5 * math.pi / 180.0))
 
-# The shipped bakes: stem, states, aperture. The indicators do not press
-# (their down bake equals the up one), so only the up state ships.
+# The shipped bakes: stem, states, aperture. The indicators and the bezel
+# do not press (the baker writes the bezel's up bake alone), so only the up
+# state ships. The key and the bezel are the baker's `lit` family, whose
+# stems carry no family prefix (the light_map primitive's bake names).
 SHIPPED = [
     ("dialog_ok", ("up", "down"), 0.0),
     ("dialog_cancel", ("up", "down"), 0.0),
+    ("key", ("up", "down"), 0.0),
+    ("bezel", ("up",), 0.0),
+    ("candy", ("up", "down"), 0.0),
+    ("slot", ("up",), 0.0),
     ("indicator_backed", ("up",), INDICATOR_APERTURE),
     ("indicator_clear", ("up",), INDICATOR_APERTURE),
 ]

@@ -995,16 +995,21 @@ void ButtonBase::paint_flat_button(Painter& painter, Rect bounds, double border_
     cue.role = PartRole::focus;
     cue.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, cue);
+    // The text's ground (the polarity rule, owner 2026-11-29: text holds
+    // against the ground it sits on): a flat button with no face of its own
+    // shows its parent, so its content takes the panel family's ink, not the
+    // raised button's, which a theme may tie to a coloured key top.
+    const bool own_ground = own_face != nullptr || (authored && (*override_style).face_light.alpha != 0U);
+    const ControlVisualRole ink_family = own_ground ? ControlVisualRole::button : ControlVisualRole::panel;
     ButtonContentInk content_ink;
-    content_ink.family = ControlVisualRole::button;
+    content_ink.family = ink_family;
     content_ink.states = states;
     if (own_ink || authored) content_ink.authored.set(ink);
     // A flat button draws no face to light; its content and mark still
     // take the layer's state.
     const FaceLayer layer = face_layer();
     if (layer.state.present()) content_ink.states.insert(*layer.state.value());
-    paint_leading_mark(painter, bounds, layer.leading_mark, false, ControlVisualRole::button, content_ink.states,
-                       Point{});
+    paint_leading_mark(painter, bounds, layer.leading_mark, false, ink_family, content_ink.states, Point{});
     const std::string display = display_text();
     paint_button_content(painter, bounds, display, content_ink, Point{}, false, false);
 }

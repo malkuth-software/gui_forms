@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/theme/perception/perception.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
@@ -10,6 +11,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -56,13 +58,37 @@ enum class FamiliarTheme : std::uint8_t {
     // 2007's light blue gloss, made crisper toward Windows 10; light and
     // dark.
     windows_professional,
+    // `glossy-messenger`: the lavender instant-messenger look of the late
+    // 2000s, matched exactly to the owner's reference (2026-11-28): warm
+    // off-white stock, a glass menu bar in the caption's purple, lilac
+    // rows and tabs, light only.
+    glossy_messenger,
+    // `lodestone`: the self-adjusting theme (owner, 2026-11-28 and
+    // 2026-11-29), derived from one colour by the perceptual depth rules
+    // (gui_forms/theme/perception): layers, states, text and accent, light
+    // and dark, correct by construction. This entry is its default seed;
+    // build_perceptual_theme builds it from any colour.
+    lodestone,
+    // `candy`: one dye washed over white paper (owner, 2026-11-29), fitted
+    // to a 2009 desktop messenger's lavender chrome: every surface is the
+    // accent at a strength, the washes receding under content. This entry
+    // is its default (the messenger's dye, #675884); build_candy_theme
+    // builds any flavour, and as a program theme it follows the host's
+    // accent. Light only.
+    candy,
+    // `gui-material`: gui.material (owner, 2026-11-29), one near-neutral
+    // plane with a faint GOST 397 blue-green bias, shelves sunk into it whose
+    // rims are drawn by the dithered bulge law, and illuminated keys lit by a
+    // soft green lamp; light and dark.
+    gui_material,
     count,
 };
 
 inline constexpr std::size_t familiar_theme_count = static_cast<std::size_t>(FamiliarTheme::count);
 
 // The theme's id (`classic`, `modern-flat`, `xp-style`, `windows7-style`,
-// `macos-style`, `windows-professional`); empty for `count`.
+// `macos-style`, `windows-professional`, `glossy-messenger`, `lodestone`,
+// `candy`, `gui-material`); empty for `count`.
 [[nodiscard]] GUI_FORMS_API std::string_view familiar_theme_id(FamiliarTheme theme) noexcept;
 
 // The theme `id` names, or none.
@@ -90,6 +116,71 @@ struct GUI_FORMS_API FamiliarThemeBuild final {
     // Wall time of the build, on the first call's thread.
     std::chrono::nanoseconds build_time{};
 };
+
+// A seeded theme's build (build_perceptual_theme): the theme and what
+// building it measured, the palettes it was derived from, its relations
+// checked against them, the sheets written from them (kept with the build:
+// the theme's compiled rules came from them) and the readable depth report.
+struct GUI_FORMS_API PerceptualThemeBuild final {
+    FamiliarThemeBuild build{};
+    PerceptualPalette light{};
+    PerceptualPalette dark{};
+    std::vector<RelationRow> relations{};
+    std::string floor_sheet{};
+    std::string dark_floor_sheet{};
+    std::string parts_sheet{};
+    std::string report{};
+};
+
+// The `lodestone` theme from `seed`, light and dark: derived, written as
+// sheets, built as the familiar themes are, and checked. Built when the
+// seed changes (a user's colour choice), never per frame. Every relation
+// holds for any seed (the derivation's construction; tests/
+// perception_tests); a broken one is reported in `relations` and `report`
+// and does not refuse the theme.
+[[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_perceptual_theme(const PerceptualSeed& seed);
+
+// A candy flavour: its dye (the accent) and how strongly it washes (0 to
+// 1: 0.5 to 1.5 times the measured strengths; 0.5 is the reference).
+struct GUI_FORMS_API CandySeed final {
+    // The messenger lavender's purple, the dye a flavour not following the
+    // host takes (owner 2026-11-29).
+    Color accent{Color::rgba(0x66, 0x41, 0xbf)};
+    double tint_strength{0.5};
+    // As PerceptualSeed::follows_host.
+    bool follows_host{true};
+};
+
+// The `candy` theme of `seed` (light only): derived, written as sheets,
+// built as the familiar themes are, and checked (`relations`, `report`;
+// `light` holds the accent's perceptual palette, `dark` a copy of it).
+// Built when the flavour changes, never per frame.
+[[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_candy_theme(const CandySeed& seed);
+
+// gui.material's accent: the colour its keys' lamps take the hue of
+// (candidate 1's green the reference). It colours the lamps alone; the
+// materials are candidate 1's neutrals.
+struct GUI_FORMS_API GuiMaterialSeed final {
+    Color accent{Color::rgba(0x48, 0xaa, 0x32)};
+    // As PerceptualSeed::follows_host.
+    bool follows_host{true};
+};
+
+// The `gui-material` theme of `seed`, light and dark: derived, written as
+// sheets, built as the familiar themes are, and checked. Built when the
+// seed changes, never per frame.
+[[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_gui_material_theme(const GuiMaterialSeed& seed);
+
+// A seed from the host's accent (ApplicationResources::system_colour_hints,
+// which macOS and Windows report; Linux reports none): the accent the user
+// picked in the host's settings, or the default seed's where the host
+// reports none. Rebuild on system_colour_hints_changed.
+[[nodiscard]] GUI_FORMS_API PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept;
+// A candy flavour from the host's accent, at `tint_strength`: the host's
+// accent colours candy as Windows' accent colours its chrome.
+[[nodiscard]] GUI_FORMS_API CandySeed host_accent_candy(const SystemColourHints& hints, double tint_strength) noexcept;
+// gui.material's accent from the host's.
+[[nodiscard]] GUI_FORMS_API GuiMaterialSeed host_accent_gui_material(const SystemColourHints& hints) noexcept;
 
 // The theme, built on its first call (thread-safe; later calls return the
 // same build) and kept for the life of the program. `theme` is below

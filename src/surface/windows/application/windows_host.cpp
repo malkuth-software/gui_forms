@@ -2845,7 +2845,7 @@ private:
         frame_capture_completed_ = true;
         std::vector<std::byte> encoded;
         if (!raster_.encode_png(encoded)) encoded.clear();
-        frame_capture_saved_ = detail::complete_frame_capture(options_.capture_path, encoded);
+        frame_capture_saved_ = detail::complete_frame_capture(options_.capture_path, encoded, scale_);
         PostMessageW(hwnd_, WM_CLOSE, 0, 0);
 #endif
     }

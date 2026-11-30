@@ -33,7 +33,7 @@
       bounds="24 92 300 360">
     <list-box id="gallery.theme-settings.themes"
         accessible-name="Themes"
-        items="gui-forms windows-professional classic modern-flat xp-style windows7-style macos-style"
+        items="gui-forms windows-professional classic modern-flat xp-style windows7-style macos-style glossy-messenger lodestone candy gui-material"
         bounds="16 36 268 200"/>
     <label id="gallery.theme-settings.themes.note"
         text="gui-forms and windows-professional carry the Gallery's own sheet; the familiar themes show their own look alone."
@@ -110,8 +110,8 @@
   <scaled-group-box id="gallery.theme-settings.preview"
       text="Preview"
       classes="paper group-caption"
-      design-size="630 170"
-      bounds="344 300 630 170">
+      design-size="630 188"
+      bounds="344 300 630 188">
     <button id="gallery.theme-settings.preview.button"
         text="Button"
         bounds="16 40 120 32"/>
@@ -133,12 +133,29 @@
     <combo-box id="gallery.theme-settings.preview.choice"
         items="'First choice' 'Second choice' 'Third choice'"
         bounds="284 88 200 30"/>
+    <color-value-editor id="gallery.theme-settings.preview.seed"
+        accessible-name="Seed colour for lodestone and candy"
+        bounds="496 88 118 30"/>
+    <check-box id="gallery.theme-settings.preview.host-accent"
+        text="Use the system accent"
+        indicator-style="toggle"
+        bounds="16 126 260 26">
+      <bind property="checked" to="host_accent_"/>
+    </check-box>
+    <track-bar id="gallery.theme-settings.preview.tint"
+        accessible-name="Candy tint strength in percent"
+        maximum="100"
+        minimum="0"
+        tick-frequency="25"
+        bounds="496 122 118 34">
+      <bind property="value" to="tint_"/>
+    </track-bar>
     <label id="gallery.theme-settings.preview.caption"
         text="Every stock control here takes the theme the scope selects."
         classes="muted body"
         text-wrapping="word"
         vertical-alignment="start"
-        bounds="16 130 598 24"/>
+        bounds="16 158 598 24"/>
   </scaled-group-box>
 
   <scaled-group-box id="gallery.theme-settings.state-group"

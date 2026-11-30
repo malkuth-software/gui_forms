@@ -837,6 +837,15 @@ struct EnumerationChoices<MaterialReflectionSource> {
 };
 
 template <>
+struct EnumerationChoices<MaterialRimReliefMode> {
+    static constexpr bool flags = false;
+    static constexpr std::array<EnumerationChoice, 2> choices{{
+        {"sunk", static_cast<std::int64_t>(MaterialRimReliefMode::sunk)},
+        {"raised", static_cast<std::int64_t>(MaterialRimReliefMode::raised)},
+    }};
+};
+
+template <>
 struct EnumerationChoices<MenuStripFrameButton> {
     static constexpr bool flags = false;
     static constexpr std::array<EnumerationChoice, 3> choices{{
@@ -1535,7 +1544,9 @@ void append_field(EventFields& fields, std::string_view name, const MaterialFill
 void append_field(EventFields& fields, std::string_view name, const MaterialGlow& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialKeyline& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialMaskLayer& value);
+void append_field(EventFields& fields, std::string_view name, const MaterialOverlay& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialReflection& value);
+void append_field(EventFields& fields, std::string_view name, const MaterialRimRelief& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialShadow& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialTransform& value);
 void append_field(EventFields& fields, std::string_view name, const MdiChildActivation& value);
@@ -2950,6 +2961,18 @@ inline void append_field(EventFields& fields, std::string_view name, const Mater
     fields.leave(prefix);
 }
 
+inline void append_field(EventFields& fields, std::string_view name, const MaterialOverlay& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    append_field(fields, "image", value.image);
+    append_field(fields, "image_pixel_size", value.image_pixel_size);
+    append_field(fields, "image_scale", value.image_scale);
+    append_field(fields, "image_anchor", value.image_anchor);
+    append_field(fields, "image_offset", value.image_offset);
+    append_field(fields, "stretch", value.stretch);
+    append_field(fields, "blend", value.blend);
+    fields.leave(prefix);
+}
+
 inline void append_field(EventFields& fields, std::string_view name, const MaterialReflection& value) {
     const EventFieldPrefix prefix = fields.enter(name);
     append_field(fields, "edge", value.edge);
@@ -2958,6 +2981,17 @@ inline void append_field(EventFields& fields, std::string_view name, const Mater
     append_field(fields, "start_opacity", value.start_opacity);
     append_field(fields, "end_opacity", value.end_opacity);
     append_field(fields, "source", value.source);
+    fields.leave(prefix);
+}
+
+inline void append_field(EventFields& fields, std::string_view name, const MaterialRimRelief& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    append_field(fields, "mode", value.mode);
+    append_field(fields, "band", value.band);
+    append_field(fields, "strength", value.strength);
+    append_field(fields, "shade", value.shade);
+    append_field(fields, "light", value.light);
+    append_field(fields, "face", value.face);
     fields.leave(prefix);
 }
 
@@ -3681,6 +3715,9 @@ inline void append_field(EventFields& fields, std::string_view name, const Surfa
     append_field(fields, "dither", value.dither);
     append_field(fields, "transform", value.transform);
     append_field(fields, "clip_path", value.clip_path);
+    append_field(fields, "stucco", value.stucco);
+    append_field(fields, "rim_relief", value.rim_relief);
+    append_field(fields, "overlay", value.overlay);
     fields.leave(prefix);
 }
 

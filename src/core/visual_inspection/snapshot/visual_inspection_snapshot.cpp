@@ -524,6 +524,38 @@ void append_material(std::ostringstream& output,
         output << ",\"dither\":";
         append_json_string(output, material.dither == MaterialDither::ordered ? "ordered" : "blue-noise");
     }
+    // The stucco cell (SurfaceMaterial::stucco), likewise only when set.
+    if (material.stucco > 0.0) output << ",\"stucco\":" << material.stucco;
+    // The rim relief (SurfaceMaterial::rim_relief), likewise only when set;
+    // its colours only where the theme gave them.
+    if (material.rim_relief.has_value()) {
+        const MaterialRimRelief& relief = *material.rim_relief;
+        output << ",\"rim_relief\":{\"mode\":";
+        append_json_string(output, relief.mode == MaterialRimReliefMode::raised ? "raised" : "sunk");
+        output << ",\"band\":" << relief.band << ",\"strength\":" << relief.strength;
+        if (relief.shade.has_value()) {
+            output << ",\"shade\":";
+            append_color(output, *relief.shade);
+        }
+        if (relief.light.has_value()) {
+            output << ",\"light\":";
+            append_color(output, *relief.light);
+        }
+        output << '}';
+    }
+    // The overlay image (SurfaceMaterial::overlay), likewise only when set.
+    if (material.overlay.has_value()) {
+        const MaterialOverlay& overlay = *material.overlay;
+        output << ",\"overlay\":{\"image_id\":" << overlay.image.value << ",\"image_pixel_size\":";
+        append_size(output, overlay.image_pixel_size);
+        output << ",\"image_scale\":" << overlay.image_scale << ",\"image_anchor\":";
+        append_point(output, overlay.image_anchor);
+        output << ",\"image_offset\":";
+        append_point(output, overlay.image_offset);
+        output << ",\"stretch\":" << (overlay.stretch ? "true" : "false") << ",\"blend\":";
+        append_json_string(output, blend_mode_name(overlay.blend));
+        output << '}';
+    }
     output << '}';
 }
 

@@ -1,0 +1,226 @@
+/* The dye: the host's accent, or the theme's own where the host reports none. */
+* { --dye: env(system-accent, #6641bf); }
+/* The key top's dye, bright, and its lamp-out shade: the grounds the keys'
+   text is derived against (text-on, the polarity rule). */
+* { --cap: oklch(from var(--dye) calc(l + 0.07) calc(c * 1.2) h); }
+* { --cap-out: oklch(from var(--dye) 0.42 calc(c * 0.35) h); }
+
+/* The palette: the roles the text and edges below are drawn in, so forced
+   high contrast replaces each by what it means (EC4), not by its position. */
+:root {
+  ink-on-chrome: oklch(from var(--dye) 0.1024 0.0118 calc(h + 10.32)) on oklch(from var(--dye) 0.8794 0.0451 calc(h + 9.68));
+  ink-on-soft-paper: oklch(from var(--dye) 0.4987 0.0806 calc(h + 0.76)) on #ffffff;
+  on-accent-on-accent: text-on(var(--cap)) on var(--cap);
+  disabled-ink-on-chrome: text-on(var(--cap-out)) on var(--cap-out);
+  chrome-highlight: #ffffff90;
+  chrome-middle: oklch(from var(--dye) 0.7401 0.0790 calc(h + 8.29));
+  ordinary-line: oklch(from var(--dye) 0.5798 0.0815 calc(h + 5.33));
+  dark-line: oklch(from var(--dye) 0.5494 0.0806 calc(h + 2.73));
+  selection-line: oklch(from var(--dye) 0.5494 0.1002 calc(h + 2.72));
+}
+
+/* candy: parts. Tahoma 8 pt stands as the bundled body face at 11 px. */
+* {
+  font-family: content;
+  font-size: 11px;
+}
+menu-strip::part(face) {
+  primitive: material;
+  background: linear-gradient(to right, oklch(from var(--dye) 0.8794 0.0451 calc(h + 9.68)), oklch(from var(--dye) 0.8794 0.0451 calc(h + 9.68)) 42%, oklch(from var(--dye) 0.7401 0.0790 calc(h + 8.29)) 72%, oklch(from var(--dye) 0.4987 0.0806 calc(h + 0.76)));
+  gradient-stucco: 3px;
+  border: none;
+  box-shadow: inset 0 1px 0 #ffffff80;
+}
+menu-strip {
+  color: role(ink-on-chrome foreground);
+  glyph-color: role(ink-on-chrome foreground);
+}
+menu-strip::role(divider) {
+  border: 1px solid oklch(from role(chrome-middle) l c h / 0);
+}
+menu-strip::part(menu-item):hover, menu-strip::part(menu-item):open {
+  background: linear-gradient(to bottom, #ffffff70, #ffffff30);
+  border: 1px solid role(chrome-highlight);
+  border-radius: 3px;
+}
+menu-strip::part(gutter) {
+  background: oklch(from var(--dye) 0.9186 0.0269 calc(h + 13.37));
+}
+tool-strip::part(face), tool-strip-panel::part(face) {
+  background: linear-gradient(to bottom, oklch(from var(--dye) 0.9186 0.0269 calc(h + 13.37)), #ffffff);
+  border: none;
+}
+status-strip::part(face) {
+  background: linear-gradient(to bottom, #ffffff, oklch(from var(--dye) 0.9186 0.0269 calc(h + 13.37)));
+  border: none;
+}
+tab-control::part(tab), page-strip::part(tab) {
+  background: linear-gradient(to bottom, #faf8fc, oklch(from var(--dye) 0.9403 0.0223 calc(h + 11.47)));
+  border: 1px solid role(ordinary-line);
+  border-radius: 5px 5px 0 0;
+}
+tab-control::part(tab):hover, page-strip::part(tab):hover {
+  background: linear-gradient(to bottom, oklch(from var(--dye) 0.9592 0.0155 calc(h + 14.96)), oklch(from var(--dye) 0.8984 0.0380 calc(h + 10.99)));
+  border-color: role(dark-line);
+}
+tab-control::part(tab):state(selected), page-strip::part(tab):state(selected) {
+  background: linear-gradient(to bottom, oklch(from var(--dye) 0.8288 0.1000 calc(h + 9.82)), oklch(from var(--dye) 0.7808 0.0998 calc(h + 9.28)) 55%, oklch(from var(--dye) 0.8791 0.0705 calc(h + 9.94)));
+  border-color: role(selection-line);
+}
+h-scroll-bar::part(track), v-scroll-bar::part(track) {
+  background: oklch(from var(--dye) 0.9692 0.0102 calc(h + 19.72));
+  border: none;
+}
+h-scroll-bar::part(thumb), h-scroll-bar::part(increment-arrow), h-scroll-bar::part(decrement-arrow) {
+  background: linear-gradient(to bottom, #faf8fc, oklch(from var(--dye) 0.9403 0.0223 calc(h + 11.47)));
+  border: 1px solid role(ordinary-line);
+  border-radius: 4px;
+  keylines: none;
+}
+v-scroll-bar::part(thumb), v-scroll-bar::part(increment-arrow), v-scroll-bar::part(decrement-arrow) {
+  background: linear-gradient(to right, #faf8fc, oklch(from var(--dye) 0.9403 0.0223 calc(h + 11.47)));
+  border: 1px solid role(ordinary-line);
+  border-radius: 4px;
+  keylines: none;
+}
+h-scroll-bar::part(thumb):hover, v-scroll-bar::part(thumb):hover {
+  background: linear-gradient(to bottom, oklch(from var(--dye) 0.9592 0.0155 calc(h + 14.96)), oklch(from var(--dye) 0.8984 0.0380 calc(h + 10.99)));
+  border-color: role(dark-line);
+}
+h-scroll-bar::part(thumb):active, v-scroll-bar::part(thumb):active {
+  background: oklch(from var(--dye) 0.8590 0.0527 calc(h + 11.06));
+}
+combo-box::part(drop-down), numeric-up-down::part(increment-arrow), numeric-up-down::part(decrement-arrow), domain-up-down::part(up-arrow), domain-up-down::part(down-arrow) {
+  background: linear-gradient(to bottom, #faf8fc, oklch(from var(--dye) 0.9403 0.0223 calc(h + 11.47)));
+  border: 1px solid role(ordinary-line);
+  border-radius: 3px;
+  keylines: none;
+}
+combo-box::part(drop-down):hover, numeric-up-down::part(increment-arrow):hover, numeric-up-down::part(decrement-arrow):hover, domain-up-down::part(up-arrow):hover, domain-up-down::part(down-arrow):hover {
+  background: linear-gradient(to bottom, oklch(from var(--dye) 0.9592 0.0155 calc(h + 14.96)), oklch(from var(--dye) 0.8984 0.0380 calc(h + 10.99)));
+  border-color: role(dark-line);
+}
+list-view::part(column-header), tree-list-view::part(column-header), data-grid-view::part(column-header), object-view::part(column-header) {
+  background: linear-gradient(to bottom, #faf8fc, oklch(from var(--dye) 0.9403 0.0223 calc(h + 11.47)));
+}
+list-view::part(group-band), property-list::part(group-header) {
+  background: linear-gradient(to right, #ffffff, #ffffff 35%, oklch(from var(--dye) 0.9186 0.0269 calc(h + 13.37)));
+  border: none;
+  color: role(ink-on-soft-paper foreground);
+}
+button:family(button), button:family(accent-button) {
+  color: role(on-accent-on-accent foreground);
+  glyph-color: role(on-accent-on-accent foreground);
+}
+button:family(button):disabled, button:family(accent-button):disabled {
+  color: role(disabled-ink-on-chrome foreground);
+  glyph-color: role(disabled-ink-on-chrome foreground);
+}
+button:family(button)::part(face), button:family(accent-button)::part(face) {
+  primitive: light-map;
+  /* The illuminated button's body (owner 2026-11-29: "you keep the sidewalls
+     from the illuminated buttons. so that the walls are illuminated") at
+     half its profile height ("it does read as cropped ... about half the
+     profile height on the illumination"): the candy bake, its lamp the dye. */
+  bake: candy;
+  lamp-colour: oklch(from var(--dye) calc(l + 0.1) calc(c * 1.15) h);
+  room: 1;
+  lamp-power: 1;
+  /* The top comes from the other type, the candy button ("as a top. only as
+     a top"; "the *top* of the buttons comes from the OTHER type"): the dye's
+     glass, clouded and glossed, its own surface kept (no lamp through it). */
+  cap: glass-cloud;
+  cap-colour: var(--cap);
+  cap-cloud: 1;
+  cap-gloss: 0.6;
+}
+button:family(button):default::part(face) {
+  primitive: light-map;
+  lamp-power: 1.3;
+}
+button:family(button):hover::part(face) {
+  primitive: light-map;
+  lamp-power: 1.6;
+}
+button:family(accent-button)::part(face) {
+  primitive: light-map;
+  lamp-power: 1.5;
+}
+button:family(accent-button):hover::part(face) {
+  primitive: light-map;
+  lamp-power: 2;
+}
+/* Pressed, an illuminated button is not illuminated (owner 2026-11-29):
+   the key sinks and its lamp falls to 8% ("i think 8% is fine"). */
+button:family(button):active::part(face), button:family(accent-button):active::part(face) {
+  primitive: light-map;
+  press: 1;
+  lamp-power: 0.08;
+  /* A little more travel than the bake's own ("could also have a little
+     more vertical travel"): a theme setting. */
+  travel: 2;
+}
+button:family(button):disabled::part(face), button:family(accent-button):disabled::part(face) {
+  primitive: light-map;
+  lamp-power: 0;
+  /* Its lamp out, the key goes dark: the top's dye dimmed and greyed. */
+  cap-colour: var(--cap-out);
+  cap-gloss: 0.25;
+}
+group-box::part(caption) {
+  color: role(ink-on-soft-paper foreground);
+}
+splitter::part(face), split-container::part(seam) {
+  background: oklch(from var(--dye) 0.9692 0.0102 calc(h + 19.72));
+}
+window {
+  band-lit-color: oklch(from var(--dye) 0.5494 0.1002 calc(h + 2.72));
+}
+/* The lavender candidate's ladder (mockups/gui-material-candidate-3.html;
+   owner: "candidate 2 + the scattered light"), each tone the candidate's own,
+   written from the dye:
+   - the ground is plain and light, and a top-level panel (a program's
+     page) is the ground too: no rim, no tone of its own, nothing bounding
+     the wells (owner: "top level bounding around wells was wrong"; the
+     candidate's near-white pane is a specimen artifact);
+   - each section: a colour well, its stippled rim hugging every edge,
+     deepening in lavender toward its empty lower right, where the scattered
+     light fills the void (a different light in each well);
+   - a section inside a section is flat: wells do not nest. */
+:family(panel)::role(face), :family(card)::role(face), :family(notice)::role(face) {
+  primitive: material;
+  background: oklch(from var(--dye) 0.9707 0.0095 calc(h + 7.79));
+  rim-relief: none;
+  overlay-image: none;
+}
+panel :family(panel)::role(face), panel :family(card)::role(face), panel :family(notice)::role(face) {
+  primitive: material;
+  background: oklch(from var(--dye) 0.9707 0.0095 calc(h + 7.79));
+  rim-relief: none;
+  overlay-image: none;
+}
+panel panel :family(panel)::role(face), panel panel :family(card)::role(face), panel panel :family(notice)::role(face) {
+  primitive: material;
+  background: oklch(from var(--dye) 0.9707 0.0095 calc(h + 7.79));
+  rim-relief: none;
+  overlay-image: none;
+}
+panel panel scaled-group-box:family(panel)::role(face), panel panel group-box:family(panel)::role(face) {
+  primitive: material;
+  background: linear-gradient(150deg, oklch(from var(--dye) 0.9403 0.0223 calc(h + 11.47)), oklch(from var(--dye) 0.9403 0.0223 calc(h + 11.47)) 35%, oklch(from var(--dye) 0.8484 0.0595 calc(h + 8.90)));
+  /* The candidate's law (drawGround): the light scaled to cover the whole
+     well, from its lower right, so its spread follows the well's own size
+     and shape; each well takes its own light. */
+  overlay-image: url("bundle:window-light") right bottom / cover screen;
+  rim-relief: sunk 9px 0.8;
+  rim-shade: oklch(from var(--dye) 0.6977 0.0885 calc(h + 6.39));
+  rim-light: #ffffff;
+}
+panel panel scaled-group-box scaled-group-box:family(panel)::role(face), panel panel scaled-group-box group-box:family(panel)::role(face), panel panel group-box group-box:family(panel)::role(face), panel panel group-box scaled-group-box:family(panel)::role(face) {
+  primitive: material;
+  rim-relief: none;
+  overlay-image: none;
+}
+@relations {
+  depth-recede: recede(back, raised, 0.002);
+}

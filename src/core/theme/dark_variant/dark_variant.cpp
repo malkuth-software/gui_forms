@@ -455,6 +455,24 @@ void darken_planned(SurfaceMaterial& material, const DarkRecipePlan& plan) noexc
         (*material.drop_shadow.value()).color = detail::dark_colour((*material.drop_shadow.value()).color,
                                                                     DarkColourClass::shade);
     }
+    // A rim relief's colours keep their sides, as a glow's and a drop
+    // shadow's do: the shaded step stays a shade and the lit step a
+    // highlight, so the relief still faces the light from the upper left.
+    // An absent colour follows the darkened face at bake time.
+    if (material.rim_relief.has_value()) {
+        MaterialRimRelief& relief = *material.rim_relief;
+        if (relief.shade.has_value()) relief.shade = detail::dark_colour(*relief.shade, DarkColourClass::shade);
+        if (relief.light.has_value()) relief.light = detail::dark_colour(*relief.light, DarkColourClass::highlight);
+    }
+    // An overlay image (SurfaceMaterial::overlay) joined normally keeps its
+    // pixels, as an image fill does. One joined by another blend is light
+    // measured against the light face it was authored over (candy's window
+    // light, screened onto pale lavender): over the darkened face the same
+    // image is a bright patch, not a soft lift, so the derived variant drops
+    // it; a theme that writes its own dark scheme may author one for it.
+    if (material.overlay.has_value() && (*material.overlay).blend != MaterialBlendMode::normal) {
+        material.overlay.reset();
+    }
 }
 
 // Text's class: light text on a darker face stays light; disabled text

@@ -511,7 +511,8 @@ include(cmake/FontPack.cmake)
 # finds its bake without a directory or an environment variable. The
 # target gui_forms_light_planes (below, beside the baker) makes them again.
 set(GUI_FORMS_SHIPPED_LIGHT_PLANES
-    dialog_ok_up dialog_ok_down dialog_cancel_up dialog_cancel_down indicator_backed_up indicator_clear_up)
+    dialog_ok_up dialog_ok_down dialog_cancel_up dialog_cancel_down indicator_backed_up indicator_clear_up
+    key_up key_down bezel_up candy_up candy_down slot_up)
 set(GUI_FORMS_LIGHT_PLANE_STORES)
 foreach(_gf_store IN LISTS GUI_FORMS_SHIPPED_LIGHT_PLANES)
     list(APPEND GUI_FORMS_LIGHT_PLANE_STORES ${CMAKE_CURRENT_SOURCE_DIR}/assets/light_planes/${_gf_store}.gflp)
@@ -530,6 +531,64 @@ add_custom_command(
         ${GUI_FORMS_LIGHT_PLANE_STORES}
         ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_light_planes.cmake
     COMMENT "Embedding the shipped light-plane bakes"
+    VERBATIM)
+
+# The bundled theme images (src/core/resources/bundled_images/): images that
+# ship with GUI.Forms for any theme, built-in or packaged, to name as
+# url("bundle:<name>"), compiled into Core as the light-plane bakes are. A
+# file's @<n>x suffix is its density (window-light@2x: 2 pixels a logical
+# pixel). window-light is the photonic engine's reflected window light
+# (theme-perception study, 2026-11-29), in six variants (window-light-0 to
+# -5: the same window and walls, their ripples' seeds shifted), so that each
+# well draws its own (bundled_image_variants; tools/extract_window_light.py
+# from the reflection probe's light maps, 1040 x 654 at 2 pixels a unit).
+# colour-splash is candidate 1's sprayed flow, baked stronger in six variants
+# (tools/bake_colour_splash.py), gui.material's shelves' splash.
+set(GUI_FORMS_THEME_BUNDLE_FILES window-light-0@2x window-light-1@2x window-light-2@2x window-light-3@2x
+    window-light-4@2x window-light-5@2x colour-splash-0@2x colour-splash-1@2x colour-splash-2@2x
+    colour-splash-3@2x colour-splash-4@2x colour-splash-5@2x)
+set(GUI_FORMS_THEME_BUNDLE_IMAGES)
+foreach(_gf_bundle IN LISTS GUI_FORMS_THEME_BUNDLE_FILES)
+    list(APPEND GUI_FORMS_THEME_BUNDLE_IMAGES ${CMAKE_CURRENT_SOURCE_DIR}/assets/theme_bundles/${_gf_bundle}.png)
+endforeach()
+set(GUI_FORMS_THEME_BUNDLE_RECORDS ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_bundles/bundled_images.inc)
+string(REPLACE ";" "|" _gf_bundle_files "${GUI_FORMS_THEME_BUNDLE_FILES}")
+add_custom_command(
+    OUTPUT ${GUI_FORMS_THEME_BUNDLE_RECORDS}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_bundles
+    COMMAND ${CMAKE_COMMAND}
+        -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/assets/theme_bundles
+        "-DFILES=${_gf_bundle_files}"
+        -DOUTPUT=${GUI_FORMS_THEME_BUNDLE_RECORDS}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_bundles.cmake
+    DEPENDS ${GUI_FORMS_THEME_BUNDLE_IMAGES} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_bundles.cmake
+    COMMENT "Embedding the bundled theme images"
+    VERBATIM)
+
+# The theme packages that ship with GUI.Forms (runtime themes, owner
+# 2026-11-29): each built-in theme is a package directory in assets/themes
+# (theme.json, floor.css, floor-dark.css where it has one, parts.css),
+# compiled into Core as bytes and built through compile_theme_package, the
+# path a program loading a theme from disk takes too
+# (src/core/theme/familiar_themes/theme_packages.hpp).
+set(GUI_FORMS_THEME_PACKAGES candy gui-material)
+set(GUI_FORMS_THEME_PACKAGE_FILES)
+foreach(_gf_theme IN LISTS GUI_FORMS_THEME_PACKAGES)
+    file(GLOB _gf_theme_files ${CMAKE_CURRENT_SOURCE_DIR}/assets/themes/${_gf_theme}/*)
+    list(APPEND GUI_FORMS_THEME_PACKAGE_FILES ${_gf_theme_files})
+endforeach()
+set(GUI_FORMS_THEME_PACKAGE_RECORDS ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_packages/theme_packages.inc)
+string(REPLACE ";" "|" _gf_theme_names "${GUI_FORMS_THEME_PACKAGES}")
+add_custom_command(
+    OUTPUT ${GUI_FORMS_THEME_PACKAGE_RECORDS}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_packages
+    COMMAND ${CMAKE_COMMAND}
+        -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/assets/themes
+        "-DTHEMES=${_gf_theme_names}"
+        -DOUTPUT=${GUI_FORMS_THEME_PACKAGE_RECORDS}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_packages.cmake
+    DEPENDS ${GUI_FORMS_THEME_PACKAGE_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_packages.cmake
+    COMMENT "Embedding the built-in theme packages"
     VERBATIM)
 
 # The stock icon records (src/core/resources/stock_icons/stock_icon_records.hpp):
@@ -625,6 +684,10 @@ add_library(gui_forms_core STATIC
     src/core/theme/contrast/theme_contrast.cpp
     src/core/theme/dark_variant/dark_variant.cpp
     src/core/theme/familiar_themes/familiar_themes.cpp
+    src/core/theme/familiar_themes/theme_packages.cpp
+    src/core/theme/familiar_themes/perceptual_sheets.cpp
+    src/core/theme/perception/perception.cpp
+    src/core/theme/perception/theme_depth.cpp
     src/core/theme/gui_forms_theme/gui_forms_theme.cpp
     src/core/theme/stock_anatomies/stock_anatomies.cpp
     src/core/theme/theme_overrides/theme_overrides.cpp
@@ -647,6 +710,9 @@ add_library(gui_forms_core STATIC
     src/core/engine/primitives/finish/finish_kernel.cpp
     src/core/engine/primitives/finish/finish_world.cpp
     src/core/engine/light_planes/light_planes.cpp
+    src/core/resources/bundled_images/bundled_images.cpp
+    ${GUI_FORMS_THEME_BUNDLE_RECORDS}
+    ${GUI_FORMS_THEME_PACKAGE_RECORDS}
     ${GUI_FORMS_LIGHT_PLANE_RECORDS}
     src/core/engine/primitives/procedural/procedural_pattern.cpp
     src/core/engine/primitives/light/sheen_primitive.cpp
@@ -819,6 +885,7 @@ add_library(gui_forms_core STATIC
     src/core/image/png_pixels.cpp
     src/core/image/resource_pixels.cpp
     src/core/image/png_color.cpp
+    src/core/image/png_scale.cpp
     src/core/image/color_conversion.cpp
     src/core/interpolation/interpolation.cpp
     # Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
@@ -972,6 +1039,8 @@ target_include_directories(gui_forms_core PUBLIC
 target_include_directories(gui_forms_core PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}/generated/bundled_fonts
     ${CMAKE_CURRENT_BINARY_DIR}/generated/light_planes
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_bundles
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_packages
     ${CMAKE_CURRENT_BINARY_DIR}/generated/stock_icons)
 target_compile_features(gui_forms_core PUBLIC cxx_std_20)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
@@ -1874,6 +1943,7 @@ if(GUI_FORMS_ENABLE_SKIA)
             COMMAND ${CMAKE_COMMAND} -E make_directory ${_gf_bakes}
             COMMAND gui_forms_lamp_keys ${_gf_bakes} 240 dialog
             COMMAND gui_forms_lamp_keys ${_gf_bakes} 112 indicator
+            COMMAND gui_forms_lamp_keys ${_gf_bakes} 240 lit
             COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tools/industrial_surfaces/pack_light_planes.py
                 pack ${_gf_bakes} ${CMAKE_CURRENT_SOURCE_DIR}/assets/light_planes
             COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tools/industrial_surfaces/pack_light_planes.py
@@ -2456,6 +2526,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/dialogs-and-host-services.cpp
         src/controls/gallery/pages/retained-layout-panels.cpp
         src/controls/gallery/pages/css-layout-panels.cpp
+        src/controls/gallery/pages/perceptual-depth.cpp
         src/controls/gallery/pages/dock-and-anchor.cpp
         src/controls/gallery/pages/docking-workspace.cpp
         src/controls/gallery/pages/docking-panels.cpp
@@ -2482,6 +2553,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/media-and-motion.cpp
         src/controls/gallery/pages/navigation-patterns.cpp
         src/controls/gallery/pages/dashboard-pieces.cpp
+        src/controls/gallery/pages/authoring-pieces.cpp
         src/controls/gallery/pages/workspaces-and-themes.cpp
         src/controls/gallery/pages/ui-templates.cpp
     )
@@ -2640,6 +2712,9 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     gui_forms_add_form(gui_forms_gallery_model demo/pages/css-layout-panels.form
         CLASS CssLayoutDocument NAMESPACE gui_forms::gallery::pages
         USED_BY src/controls/gallery/pages/css-layout-panels.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/perceptual-depth.form
+        CLASS PerceptualDepthDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/perceptual-depth.cpp)
     gui_forms_add_form(gui_forms_gallery_model demo/pages/dock-and-anchor.form
         CLASS DockAnchorDocument NAMESPACE gui_forms::gallery::pages
         USED_BY src/controls/gallery/pages/dock-and-anchor.cpp)
@@ -2710,7 +2785,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
             demo/pages/spinners-and-rings.form
             demo/pages/instruments.form demo/pages/guided-tasks.form demo/pages/help-book.form
             demo/pages/retained-layout-panels.form demo/pages/responsive-layouts.form
-            demo/pages/css-layout-panels.form
+            demo/pages/css-layout-panels.form demo/pages/perceptual-depth.form
             demo/pages/checked-collections.form demo/pages/choices-and-sections.form
             demo/pages/tree-and-object-views.form demo/pages/text-and-input.form
             demo/pages/states-and-diagnostics.form demo/pages/timing-and-tooltips.form

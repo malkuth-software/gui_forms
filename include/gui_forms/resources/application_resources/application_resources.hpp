@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/event/event/event.hpp"
 #include "gui_forms/host/types/host_locale/host_locale.hpp"
 #include "gui_forms/resources/image_registry/image_registry.hpp"
 #include "gui_forms/window/presentation/colour_scheme.hpp"
@@ -130,6 +131,15 @@ public:
     // variants), which compile_theme_package and compile_user_theme pass to
     // the sheets' env() where the options give none. Empty before any.
     [[nodiscard]] const SystemColourHints& system_colour_hints() const noexcept { return system_colour_hints_; }
+    // Raised on the UI thread when a window's report changes the hints
+    // (the user picked another accent in the host's settings: macOS's
+    // accent colour, Windows' "Accent colour"), after system_colour_hints()
+    // holds the new ones, with them. A program deriving its theme from the
+    // host's accent (host_accent_seed, host_accent_candy) rebuilds it here,
+    // once per change.
+    [[nodiscard]] Event<const SystemColourHints&>& system_colour_hints_changed() noexcept {
+        return system_colour_hints_changed_;
+    }
     // Whether the warning W403 `theme_variant_missing` has been written for
     // `theme_id` in `scheme` by these resources' windows.
     [[nodiscard]] bool theme_variant_missing_reported(std::string_view theme_id, ColourScheme scheme) const noexcept;
@@ -292,7 +302,8 @@ private:
     void seed_host_locale(const HostLocale& locale);
     void adopt_locale(HostLocale locale);
     // A window's host reported `hints` (Window::set_compositor_state).
-    void note_system_colour_hints(const SystemColourHints& hints) noexcept { system_colour_hints_ = hints; }
+    void note_system_colour_hints(const SystemColourHints& hints);
+    void follow_host_accent();
     // Window's consumer-scoped operations reach the registry directly.
     [[nodiscard]] ImageRegistry& registry() noexcept { return images_; }
 
@@ -310,6 +321,9 @@ private:
     std::unique_ptr<ThemeRequestReport> theme_request_report_{};
     bool automatic_colour_scheme_{};
     SystemColourHints system_colour_hints_{};
+    Event<const SystemColourHints&> system_colour_hints_changed_{};
+    // Set while follow_host_accent installs its rebuilt theme.
+    bool following_host_accent_{};
     // The (theme, scheme) pairs W403 was written for. Bounded by the themes
     // the program makes, two schemes each.
     struct VariantReport final {

@@ -1,0 +1,323 @@
+/* The dye: the host's accent, or the theme's own where the host reports none. */
+* { --dye: env(system-accent, #48aa32); }
+
+/* The palette: the roles the text and edges below are drawn in, so forced
+   high contrast replaces each by what it means (EC4), not by its position.
+   The button inks hold in both schemes (the keys are lit alike); the lines
+   have each scheme's own. */
+:root {
+  on-accent-on-accent: oklch(from var(--dye) 0.2950 0.0552 calc(h - 2.03)) on oklch(from var(--dye) 0.6552 0.1814 h);
+  disabled-ink-on-chrome: #8a919b on #f4f5f6;
+  focus: #59606a;
+  ordinary-line: #81868c;
+  dark-line: #59606a;
+  chrome-middle: #c0c5cd;
+  selection-line: #81868c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    focus: #c8ced6;
+    ordinary-line: #737a81;
+    dark-line: #a8aeb6;
+    chrome-middle: #0a0b0d;
+    selection-line: #737a81;
+  }
+}
+
+/* gui.material: parts, both schemes. */
+:root {
+  color-scheme: light dark;
+}
+* {
+  font-family: content;
+  font-size: 12px;
+}
+button:family(button), button:family(accent-button) {
+  color: role(on-accent-on-accent foreground);
+  glyph-color: role(on-accent-on-accent foreground);
+}
+button:family(button):disabled, button:family(accent-button):disabled {
+  color: role(disabled-ink-on-chrome foreground);
+  glyph-color: role(disabled-ink-on-chrome foreground);
+}
+button:family(button)::part(face) {
+  primitive: light-map;
+  bake: key;
+  lamp-power: 0.45;
+}
+button:family(button):default::part(face) {
+  primitive: light-map;
+  lamp-power: 0.8;
+}
+button:family(button):hover::part(face) {
+  primitive: light-map;
+  lamp-power: 1;
+}
+button:family(accent-button)::part(face) {
+  primitive: light-map;
+  bake: key;
+  lamp-power: 1.1;
+}
+button:family(accent-button):hover::part(face) {
+  primitive: light-map;
+  lamp-power: 1.6;
+}
+button:family(button):active::part(face), button:family(accent-button):active::part(face) {
+  primitive: light-map;
+  press: 1;
+  /* Pressed, an illuminated button is not illuminated (owner 2026-11-29):
+     its lamp falls to 8% ("i think 8% is fine"). */
+  lamp-power: 0.08;
+  travel: 2;
+}
+button:family(button):disabled::part(face), button:family(accent-button):disabled::part(face) {
+  primitive: light-map;
+  lamp-power: 0;
+}
+/* Candidate 1's ladder (mockups/gui-material-candidate-1.html), its own
+   tones: a plain ground, a top-level panel (a program's page) the ground
+   too, with no rim and no tone of its own (owner: "top level bounding around
+   wells was wrong"); each section a shallow well whose stippled
+   rim hugs its edges, the colour splash spread through its empty space (a
+   different one in each well); a section inside a section is flat. Depth
+   only where it is earned. */
+:family(panel)::role(face), :family(card)::role(face), :family(notice)::role(face) {
+  primitive: material;
+  background: #f4f5f6;
+  rim-relief: none;
+  overlay-image: none;
+}
+panel :family(panel)::role(face), panel :family(card)::role(face), panel :family(notice)::role(face) {
+  primitive: material;
+  background: #f4f5f6;
+  rim-relief: none;
+  overlay-image: none;
+}
+panel panel :family(panel)::role(face), panel panel :family(card)::role(face), panel panel :family(notice)::role(face) {
+  primitive: material;
+  background: #f4f5f6;
+  rim-relief: none;
+  overlay-image: none;
+}
+panel panel scaled-group-box:family(panel)::role(face), panel panel group-box:family(panel)::role(face) {
+  primitive: material;
+  background: linear-gradient(to bottom, #e6e8eb, #eceef0 28px, #eceef0);
+  rim-relief: sunk 8px 0.7;
+  rim-shade: #c0c5cd;
+  rim-light: #ffffff;
+  overlay-image: url("bundle:colour-splash") right bottom / cover;
+}
+panel panel scaled-group-box scaled-group-box:family(panel)::role(face), panel panel scaled-group-box group-box:family(panel)::role(face), panel panel group-box group-box:family(panel)::role(face), panel panel group-box scaled-group-box:family(panel)::role(face) {
+  primitive: material;
+  rim-relief: none;
+  overlay-image: none;
+}
+button:family(button)::part(face) {
+  primitive: light-map;
+  lamp-colour: oklch(from var(--dye) 0.6552 0.1814 h);
+}
+button:family(accent-button)::part(face) {
+  primitive: light-map;
+  lamp-colour: oklch(from var(--dye) 0.8694 0.2063 calc(h - 3.12));
+}
+:family(editor)::role(well):focus {
+  border-color: role(focus);
+  glow: #59606a38 4px;
+}
+h-scroll-bar::part(track), v-scroll-bar::part(track) {
+  background: #eceef0;
+  border: none;
+  border-radius: 8px;
+  box-shadow: inset 0 1px 2px #161c241c, 0 1px 0 #ffffffe6;
+}
+v-scroll-bar::part(thumb) {
+  background: linear-gradient(to right, #f7f8f9, #e3e6e9);
+  border: 1px solid role(ordinary-line);
+  border-radius: 6px;
+  keylines: none;
+  box-shadow: inset 0 1px 0 #ffffffe6, 0 1px 2px #161c2429;
+}
+h-scroll-bar::part(thumb) {
+  background: linear-gradient(to bottom, #f7f8f9, #e3e6e9);
+  border: 1px solid role(ordinary-line);
+  border-radius: 6px;
+  keylines: none;
+  box-shadow: inset 0 1px 0 #ffffffe6, 0 1px 2px #161c2429;
+}
+/* The thumb's glint (owner 2026-11-29): not a stripe of colour but an object
+   with body, "an illuminated 'tiny spyglass' vertical slice ... an inset that
+   lights up when you bring the mouse over it, and even more so when you
+   click and drag it". The baked slot is set into the thumb's own face: a
+   recess with a crowned lens and a lamp on its floor, the accent its colour.
+   At rest the lamp is an ember; over it, lit; dragged, bright. */
+h-scroll-bar::part(thumb), v-scroll-bar::part(thumb) {
+  primitive: light-map;
+  bake: slot;
+  over-material: 1;
+  inset: 1;
+  lamp-colour: oklch(from var(--dye) 0.6552 0.1814 h);
+  lamp-power: 0.015;
+}
+v-scroll-bar::part(thumb) {
+  primitive: light-map;
+  turn: 1;
+}
+h-scroll-bar::part(thumb):hover, v-scroll-bar::part(thumb):hover {
+  primitive: light-map;
+  lamp-power: 0.12;
+}
+h-scroll-bar::part(thumb):active, v-scroll-bar::part(thumb):active {
+  primitive: light-map;
+  lamp-power: 0.45;
+}
+combo-box::part(drop-down), numeric-up-down::part(increment-arrow), numeric-up-down::part(decrement-arrow), domain-up-down::part(up-arrow), domain-up-down::part(down-arrow) {
+  background: linear-gradient(to bottom, #f7f8f9, #e3e6e9);
+  border: 1px solid role(dark-line);
+  border-radius: 4px;
+  keylines: none;
+}
+menu-strip::part(face), tool-strip::part(face), tool-strip-panel::part(face), status-strip::part(face) {
+  background: #f4f5f6;
+  border: none;
+}
+menu-strip::part(gutter) {
+  background: #f4f5f6;
+}
+tab-control::part(tab), page-strip::part(tab) {
+  background: #f4f5f6;
+  border: 1px solid role(chrome-middle);
+  border-radius: 6px 6px 0 0;
+}
+tab-control::part(tab):hover, page-strip::part(tab):hover {
+  background: #e7e9ea;
+}
+tab-control::part(tab):state(selected), page-strip::part(tab):state(selected) {
+  background: #fcfcfd;
+  border-color: role(selection-line);
+}
+list-view::part(group-band), property-list::part(group-header) {
+  background: #f4f5f6;
+  border: none;
+}
+splitter::part(face), split-container::part(seam) {
+  background: #f4f5f6;
+}
+window {
+  band-lit-color: #59606a;
+}
+@media (prefers-color-scheme: dark) {
+:family(panel)::role(face), :family(card)::role(face), :family(notice)::role(face) {
+  primitive: material;
+  background: #1c1f23;
+  rim-relief: none;
+  overlay-image: none;
+}
+panel :family(panel)::role(face), panel :family(card)::role(face), panel :family(notice)::role(face) {
+  primitive: material;
+  background: #1c1f23;
+  rim-relief: none;
+  overlay-image: none;
+}
+panel panel :family(panel)::role(face), panel panel :family(card)::role(face), panel panel :family(notice)::role(face) {
+  primitive: material;
+  background: #1c1f23;
+  rim-relief: none;
+  overlay-image: none;
+}
+panel panel scaled-group-box:family(panel)::role(face), panel panel group-box:family(panel)::role(face) {
+  primitive: material;
+  background: linear-gradient(to bottom, #141619, #17191c 28px, #17191c);
+  rim-relief: sunk 8px 0.7;
+  rim-shade: #0a0b0d;
+  rim-light: #383d43;
+  overlay-image: none;
+}
+panel panel scaled-group-box scaled-group-box:family(panel)::role(face), panel panel scaled-group-box group-box:family(panel)::role(face), panel panel group-box group-box:family(panel)::role(face), panel panel group-box scaled-group-box:family(panel)::role(face) {
+  primitive: material;
+  rim-relief: none;
+  overlay-image: none;
+}
+button:family(button)::part(face) {
+  primitive: light-map;
+  lamp-colour: oklch(from var(--dye) 0.7883 0.1952 calc(h - 2.09));
+}
+button:family(accent-button)::part(face) {
+  primitive: light-map;
+  lamp-colour: oklch(from var(--dye) 0.8694 0.2063 calc(h - 3.12));
+}
+:family(editor)::role(well):focus {
+  border-color: role(focus);
+  glow: #a8aeb638 4px;
+}
+h-scroll-bar::part(track), v-scroll-bar::part(track) {
+  background: #17191c;
+  border: none;
+  border-radius: 8px;
+  box-shadow: inset 0 1px 2px #0000001c, 0 1px 0 #ffffff0d;
+}
+v-scroll-bar::part(thumb) {
+  background: linear-gradient(to right, #353b40, #2a2f34);
+  border: 1px solid role(ordinary-line);
+  border-radius: 6px;
+  keylines: none;
+  box-shadow: inset 0 1px 0 #ffffff0d, 0 1px 2px #00000029;
+}
+h-scroll-bar::part(thumb) {
+  background: linear-gradient(to bottom, #353b40, #2a2f34);
+  border: 1px solid role(ordinary-line);
+  border-radius: 6px;
+  keylines: none;
+  box-shadow: inset 0 1px 0 #ffffff0d, 0 1px 2px #00000029;
+}
+h-scroll-bar::part(thumb), v-scroll-bar::part(thumb) {
+  primitive: light-map;
+  lamp-colour: oklch(from var(--dye) 0.7883 0.1952 calc(h - 2.09));
+}
+combo-box::part(drop-down), numeric-up-down::part(increment-arrow), numeric-up-down::part(decrement-arrow), domain-up-down::part(up-arrow), domain-up-down::part(down-arrow) {
+  background: linear-gradient(to bottom, #353b40, #2a2f34);
+  border: 1px solid role(dark-line);
+  border-radius: 4px;
+  keylines: none;
+}
+menu-strip::part(face), tool-strip::part(face), tool-strip-panel::part(face), status-strip::part(face) {
+  background: #1c1f23;
+  border: none;
+}
+menu-strip::part(gutter) {
+  background: #1c1f23;
+}
+tab-control::part(tab), page-strip::part(tab) {
+  background: #1c1f23;
+  border: 1px solid role(chrome-middle);
+  border-radius: 6px 6px 0 0;
+}
+tab-control::part(tab):hover, page-strip::part(tab):hover {
+  background: #272a2e;
+}
+tab-control::part(tab):state(selected), page-strip::part(tab):state(selected) {
+  background: #22262b;
+  border-color: role(selection-line);
+}
+list-view::part(group-band), property-list::part(group-header) {
+  background: #1c1f23;
+  border: none;
+}
+splitter::part(face), split-container::part(seam) {
+  background: #1c1f23;
+}
+window {
+  band-lit-color: #a8aeb6;
+}
+}
+:root {
+  reserved: active-gold #ffcf66;
+}
+@media (prefers-color-scheme: dark) {
+:root {
+  reserved: active-gold #ffcf66;
+}
+}
+@relations {
+  text-on-layers: contrast(ink, every-layer, 4.5);
+  accent-apart: distinct(accent, reserved(active-gold), 0.03);
+}

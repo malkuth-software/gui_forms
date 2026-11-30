@@ -10,7 +10,11 @@
 //
 // Usage: gui_forms_lamp_keys <output directory> <size in pixels> <family>
 //        gui_forms_lamp_keys --legend-test
-// The second checks the legend masks and exits.
+// The second checks the legend masks and exits. The families are keycap,
+// annunciator, dialog (the OK and CANCEL keys, dialog_<key>_<up|down>),
+// indicator, and lit: the legend-free key and bezel (key_up, key_down,
+// bezel_up; no family prefix, as the light_map primitive names them),
+// laid over a part in nine slices (light_planes.hpp, key_bake_slices).
 //
 // Dialog keys lit from within (a copy of lamps.cpp for the OK and CANCEL keys,
 // with what the engine renders taught: the colour is the lamp's; a clear key
@@ -49,6 +53,7 @@
 #include "gui_forms/drawing/graphics_recorder/graphics_recorder.hpp"
 #include "gui_forms/drawing/string_format/string_format.hpp"
 #include "gui_forms/drawing/types/drawing_types.hpp"
+#include "gui_forms/engine/light_planes/light_planes.hpp"
 
 #include <exception>
 #include <algorithm>
@@ -62,6 +67,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -146,6 +152,13 @@ struct Lamp final {
     double pitch{0.011};
     double wire_radius{0.0032};
     double lead_radius{0.0045};
+    // A loop lamp (the bezel's): its axis is not the segment a–b but a
+    // rounded rectangle in the plane z = a.z, a and b its opposite
+    // corners, its corners quarter circles of loop_radius, so its light
+    // runs all round a ring. It is always a hidden coil (Scene::hidden_coil):
+    // only its diffused glow and its irradiance are modelled, no wire.
+    bool loop{};
+    double loop_radius{};
 };
 
 constexpr int max_lamps = 2;
@@ -207,6 +220,13 @@ struct Scene final {
     // ±frame_half_x by ±frame_half_y at z = 0; rays that miss the lens are
     // transparent.
     bool control_only{false};
+    // The panel, its well and the lens seen through the control camera's
+    // frame (control_eye, frame_half_x, frame_half_y), with only the well's
+    // opening as coverage: an inset to lay over another part's face.
+    bool framed{false};
+    // How far the lens's top rises along its centre line, falling to nothing
+    // at its long edges: a crowned (half-cylinder) top.
+    double crown{0.0};
     double frame_half_x{};
     double frame_half_y{};
     // The control camera's eye: straight above by default; moved toward the
@@ -228,9 +248,17 @@ struct Scene final {
     // the coil gives its light but is not seen: no wire in the medium, only
     // its diffused glow
     bool hidden_coil{};
+    // The bezel's open centre (0: a solid key): a rounded-rectangle hole
+    // through the box lens's whole height, leaving a ring ring_width wide
+    // inside the top face's edge; ring_radius rounds the hole's corners.
+    // Rays through the hole miss the lens, so its coverage is 0 there.
+    double ring_width{};
+    double ring_radius{};
 };
 
 Vec3 lowered(const Scene& scene, Vec3 p) { return Vec3{p.x, p.y, p.z + scene.press}; }
+
+double rounded_rect(double x, double y, double half_x, double half_y, double radius);
 
 double box_lens_distance(const Scene& scene, Vec3 world) {
     const Vec3 p = lowered(scene, world);
@@ -242,7 +270,8 @@ double box_lens_distance(const Scene& scene, Vec3 world) {
     const double side_norm = 1.0 / std::sqrt(1.0 + slope * slope);
     const double half_here = scene.half_base - slope * (p.z - scene.bottom);
     const double across = std::min(1.0, ax / scene.half_top);
-    const double top_here = scene.top - scene.dish * (1.0 - across * across);
+    const double over = std::min(1.0, ay / scene.half_top);
+    const double top_here = scene.top - scene.dish * (1.0 - across * across) + scene.crown * (1.0 - over * over);
     const double k = scene.softness;
     double d = p.z - top_here;
     d = smooth_max(d, scene.bottom - p.z, k);
@@ -252,6 +281,12 @@ double box_lens_distance(const Scene& scene, Vec3 world) {
     d = smooth_max(d, (ax + p.z - (scene.half_top + scene.top - c)) * 0.7071067811865476, k);
     d = smooth_max(d, (std::abs(p.y) + p.z - (scene.half_top * scene.aspect + scene.top - c)) * 0.7071067811865476, k);
     d = smooth_max(d, (ax + std::abs(p.y) - (half_here * (1.0 + scene.aspect) - scene.corner)) * 0.7071067811865476, k);
+    if (scene.ring_width > 0.0) {
+        // The bezel's hole, its rims softened as the key's edges are.
+        const double hole_x = scene.half_top - scene.ring_width;
+        const double hole_y = scene.half_top * scene.aspect - scene.ring_width;
+        d = smooth_max(d, -rounded_rect(p.x, p.y, hole_x, hole_y, scene.ring_radius), k);
+    }
     return d;
 }
 
@@ -715,6 +750,16 @@ double room_on_upward_surface() {
 // ---- the participating medium -----------------------------------------------------------
 
 double axis_distance(const Scene& scene, const Lamp& lamp, Vec3 p) {
+    if (lamp.loop) {
+        // The distance to the loop: its outline's distance in the plane,
+        // and the height above or below it.
+        const double centre_x = 0.5 * (lamp.a.x + lamp.b.x);
+        const double centre_y = 0.5 * (lamp.a.y + lamp.b.y);
+        const double outline = std::abs(rounded_rect(p.x - centre_x, p.y - centre_y, 0.5 * (lamp.b.x - lamp.a.x),
+                                                     0.5 * (lamp.b.y - lamp.a.y), lamp.loop_radius));
+        const double rise = p.z - (lamp.a.z - scene.press);
+        return std::sqrt(outline * outline + rise * rise);
+    }
     const Vec3 a = sub(lamp.a, Vec3{0.0, 0.0, scene.press});
     const Vec3 b = sub(lamp.b, Vec3{0.0, 0.0, scene.press});
     const Vec3 ba = sub(b, a);
@@ -926,17 +971,23 @@ Coat coat_at(const Scene& scene, Vec3 p, Vec3 n) {
 // filament_radiance, summed over eight lengths, each its projected area times
 // the cosine at the surface over the squared distance. Lamps behind the
 // divider do not reach the other half.
+// A loop lamp's length and its point at a fraction of the way round
+// (defined below, beside the bezel's geometry).
+double loop_length(const Lamp& lamp);
+Vec3 loop_point(const Scene& scene, const Lamp& lamp, double u);
+
 double lamp_irradiance(const Scene& scene, const Lamp& lamp, Vec3 p, Vec3 outward) {
     if (scene.divider && (p.y > 0.0) != (lamp.a.y > 0.0)) {
         return 0.0;
     }
     const Vec3 a = sub(lamp.a, Vec3{0.0, 0.0, scene.press});
     const Vec3 b = sub(lamp.b, Vec3{0.0, 0.0, scene.press});
-    const int pieces = 8;
-    const double piece = length(sub(b, a)) / pieces;
+    // A loop is summed the same way, round its whole length in 64 lengths.
+    const int pieces = lamp.loop ? 64 : 8;
+    const double piece = (lamp.loop ? loop_length(lamp) : length(sub(b, a))) / pieces;
     double e = 0.0;
     for (int j = 0; j < pieces; ++j) {
-        const Vec3 q = add(a, scale(sub(b, a), (j + 0.5) / pieces));
+        const Vec3 q = lamp.loop ? loop_point(scene, lamp, (j + 0.5) / pieces) : add(a, scale(sub(b, a), (j + 0.5) / pieces));
         const Vec3 to = sub(q, p);
         const double d2 = dot(to, to);
         const double cos_surface = -dot(to, outward) / std::sqrt(d2);  // the lamp is inside, opposite the outward normal
@@ -945,6 +996,75 @@ double lamp_irradiance(const Scene& scene, const Lamp& lamp, Vec3 p, Vec3 outwar
         }
     }
     return scene.filament_radiance * e;
+}
+
+// The point a share `u` (0 to 1) of the way round a loop lamp's axis
+// (Lamp::loop), clockwise from the left end of its top side: its top
+// side, top-right arc, right side, bottom-right arc, bottom side,
+// bottom-left arc, left side and top-left arc, by length.
+Vec3 loop_point(const Scene& scene, const Lamp& lamp, double u) {
+    const double r = lamp.loop_radius;
+    const double centre_x = 0.5 * (lamp.a.x + lamp.b.x);
+    const double centre_y = 0.5 * (lamp.a.y + lamp.b.y);
+    const double straight_x = 0.5 * (lamp.b.x - lamp.a.x) - r;
+    const double straight_y = 0.5 * (lamp.b.y - lamp.a.y) - r;
+    const double arc = 0.5 * pi * r;
+    const std::array<double, 8> lengths = {2.0 * straight_x, arc, 2.0 * straight_y, arc,
+                                           2.0 * straight_x, arc, 2.0 * straight_y, arc};
+    double total = 0.0;
+    for (const double length_of : lengths) total += length_of;
+    double along = std::clamp(u, 0.0, 1.0) * total;
+    std::size_t piece = 0U;
+    while (piece + 1U < lengths.size() && along > lengths[piece]) {
+        along -= lengths[piece];
+        ++piece;
+    }
+    const double share = lengths[piece] > 0.0 ? along / lengths[piece] : 0.0;
+    double x = 0.0;
+    double y = 0.0;
+    // Each arc turns a quarter circle clockwise about its corner's centre.
+    switch (piece) {
+    case 0U:
+        x = -straight_x + 2.0 * straight_x * share;
+        y = straight_y + r;
+        break;
+    case 1U:
+        x = straight_x + r * std::sin(0.5 * pi * share);
+        y = straight_y + r * std::cos(0.5 * pi * share);
+        break;
+    case 2U:
+        x = straight_x + r;
+        y = straight_y - 2.0 * straight_y * share;
+        break;
+    case 3U:
+        x = straight_x + r * std::cos(0.5 * pi * share);
+        y = -straight_y - r * std::sin(0.5 * pi * share);
+        break;
+    case 4U:
+        x = straight_x - 2.0 * straight_x * share;
+        y = -straight_y - r;
+        break;
+    case 5U:
+        x = -straight_x - r * std::sin(0.5 * pi * share);
+        y = -straight_y - r * std::cos(0.5 * pi * share);
+        break;
+    case 6U:
+        x = -straight_x - r;
+        y = -straight_y + 2.0 * straight_y * share;
+        break;
+    default:
+        x = -straight_x - r * std::cos(0.5 * pi * share);
+        y = straight_y + r * std::sin(0.5 * pi * share);
+        break;
+    }
+    return Vec3{centre_x + x, centre_y + y, lamp.a.z - scene.press};
+}
+
+// A loop lamp's axis length: its four sides less their rounding, and a
+// circle of loop_radius.
+double loop_length(const Lamp& lamp) {
+    const double r = lamp.loop_radius;
+    return 2.0 * (lamp.b.x - lamp.a.x - 2.0 * r) + 2.0 * (lamp.b.y - lamp.a.y - 2.0 * r) + 2.0 * pi * r;
 }
 
 double room_light = 0.0;  // set once in main: room_on_upward_surface()
@@ -1186,6 +1306,21 @@ void render_rows(RowJob job) {
                     }
                     continue;
                 }
+                if (scene.framed) {
+                    // Through the frame, and only where the ray enters the
+                    // well's opening: the panel round it is not the bake's.
+                    const Vec3 on_panel{sx * scene.frame_half_x, scene.frame_centre_y + sy * scene.frame_half_y, 0.0};
+                    const double opening =
+                        scene.round_well ? std::sqrt(on_panel.x * on_panel.x + on_panel.y * on_panel.y) - scene.well_half
+                                         : rounded_rect(on_panel.x, on_panel.y, scene.well_half,
+                                                        scene.well_half * scene.aspect, scene.well_radius);
+                    if (opening < 0.0) {
+                        const Vec3 direction = normalized(sub(on_panel, above));
+                        sum = radiance_add(sum, outside_radiance(scene, above, direction, 3, true));
+                        ++covered;
+                    }
+                    continue;
+                }
                 const Vec3 direction = normalized(add(forward, add(scale(right, sx * half), scale(up, sy * half))));
                 sum = radiance_add(sum, outside_radiance(scene, camera.eye, direction, maximum_light_bounces, true));
                 ++covered;
@@ -1392,6 +1527,9 @@ struct Style final {
     double relief{};        // the top's orange-peel slope
     double grain{};         // the top's grain slope
     double height_share{};  // a dialog key's height over its short side (shape_key); 0: use sidewall
+    bool bezel{};           // the lit bezel ring alone (make_bezel), seen from straight above; it does not press
+    bool edge_loop{};       // a loop lamp round inside the sidewalls (make_edge_loop): candy's acrylic key
+    bool slot{};            // a lit recess with a crowned lens (make_slot), seen from straight above; it does not press
 };
 
 // Long, open coils lying just above the caption's back face, one per half.
@@ -1446,6 +1584,165 @@ void tilt_control_camera(Scene& scene, double degrees) {
     scene.frame_half_x = 0.5 * (high_x - low_x) + 0.004;
     scene.frame_half_y = 0.5 * (high_y - low_y) + 0.004;
     scene.frame_centre_y = 0.5 * (high_y + low_y);
+}
+
+// The lit bezel (light_planes.hpp, the legend-free bakes): edge-lit
+// acrylic (owner, 2026-11-29: "a real edge light. not an outline that looks
+// lighter"). The key's whole face is one clear slab, with no hole, and one
+// loop lamp runs round just inside its rim, low over its frosted back. Its
+// light enters at the edge and the medium carries it inward (the diffused
+// glow over the grade's glow_reach, and the back's re-emission), so the face
+// is brightest at its rim, a little more so where the rounded corners
+// gather it, and falls off smoothly across a third of its half-height to a
+// dim centre. The loop's corners are rounded enough to stay inside the
+// key's corner cut. Called after shape_key, whose top it reads.
+void make_bezel(Scene& scene) {
+    scene.ring_width = 0.0;
+    scene.ring_radius = 0.0;
+    scene.hidden_coil = true;
+    const double z = scene.bottom + 0.022;
+    const double in_from_wall = 0.006;
+    const double half_x = scene.half_base - in_from_wall;
+    const double half_y = scene.half_base * scene.aspect - in_from_wall;
+    Lamp loop{Vec3{-half_x, -half_y, z}, Vec3{half_x, half_y, z}, 0.008, 0.019, 0.0028, 0.0035};
+    loop.loop = true;
+    loop.loop_radius = 0.04;
+    scene.lamps[0] = loop;
+    scene.lamp_count = 1;
+}
+
+// The lit slot (owner 2026-11-29, of the scroll bar's glint: a flat lit strip
+// "reads as a stripe of green color. no depth, no body. so, like our button
+// sidewalls/buttons or jewels, there's an illuminated 'tiny spyglass'
+// vertical slice possible here. an inset that lights up when you bring the
+// mouse over it, and even more so when you click and drag it"). A long narrow
+// well cut into the panel, a clear lens set below its lip whose top is
+// crowned across its width (a half cylinder, the spyglass), and one fine
+// straight lamp along the floor under it. Seen from straight above through a
+// frame the proportions of a scroll thumb, the well down its middle; only the
+// well's opening is the bake's coverage (Scene::framed), so the thumb's own
+// face shows everywhere else. It does not press.
+void make_slot(Scene& scene) {
+    scene.control_only = false;
+    scene.framed = true;
+    scene.round_well = false;
+    scene.aspect = 0.16;            // the slot's width over its length
+    scene.half_base = 0.125;
+    scene.half_top = 0.121;
+    scene.bottom = -0.110;
+    scene.top = -0.014;             // the lens sits below the panel's surface
+    scene.chamfer = 0.006;
+    scene.corner = 0.016;
+    scene.softness = 0.006;
+    scene.dish = 0.0;
+    scene.crown = 0.012;
+    scene.well_half = 0.130;
+    scene.well_radius = scene.well_half * scene.aspect;   // rounded ends: a stadium
+    scene.well_floor = -0.125;
+    scene.hidden_coil = true;
+    const double z = scene.bottom + 0.014;
+    scene.lamps[0] = Lamp{Vec3{-0.095, 0.0, z}, Vec3{0.095, 0.0, z}, 0.004, 0.008, 0.0018, 0.0022};
+    scene.lamp_count = 1;
+    scene.control_eye = Vec3{0.0, 0.0, 2.6};
+    scene.frame_half_x = 0.175;
+    scene.frame_half_y = 0.058;     // the well is 0.36 of the frame's width, as the slot is of a thumb's
+    scene.frame_centre_y = 0.0;
+}
+
+// Candy's acrylic key (owner, 2026-11-29: "illumination of a button with a
+// solid surface is easy to do when the acrylic model pushes the glossy to
+// the top of the button and so it has sidewalls"). The key is a solid box
+// lens of opal acrylic whose polished top is its gloss (the softbox's
+// reflection); one loop lamp runs round inside its sidewalls, a third of the
+// way up the body and a little in from the leaning walls, a hidden coil. Its
+// light is carried by the scattering medium: it leaves through the
+// sidewalls, which glow, rises up their edges to the top's rim, and falls
+// off across the top, so the top stays the room's white glass at its centre.
+// The frosted back sends the lamp's light back up into the body. Called
+// after shape_key, whose top and lean it reads.
+void make_edge_loop(Scene& scene) {
+    scene.hidden_coil = true;
+    const double z = scene.bottom + (scene.top - scene.bottom) / 3.0;
+    // The wall's half extent at height z: the base's, leaning in to the top's.
+    const double t = (z - scene.bottom) / (scene.top - scene.bottom);
+    const double wall_x = scene.half_base + (scene.half_top - scene.half_base) * t;
+    const double in_from_wall = 0.018;
+    const double half_x = wall_x - in_from_wall;
+    const double half_y = wall_x * scene.aspect - in_from_wall;
+    Lamp loop{Vec3{-half_x, -half_y, z}, Vec3{half_x, half_y, z}, 0.008, 0.019, 0.0028, 0.0035};
+    loop.loop = true;
+    loop.loop_radius = 0.035;
+    scene.lamps[0] = loop;
+    scene.lamp_count = 1;
+}
+
+// The nine-slice margins a control_only bake of `scene` needs, as shares of
+// its width and height in the order left, top, right, bottom
+// (engine_light::key_bake_slices): from each frame edge in to where the
+// key's edge stops varying along it. That is the corner cut (`corner`,
+// widened by two softnesses for the smooth maxima), at the top's level and
+// at the base's where that sidewall shows (its base projects outside its
+// top), and the bezel's hole less its rounding and a softness, at the
+// base's level (the hole's walls face the eye). Points are carried to
+// z = 0 along the rays from the eye, as tilt_control_camera fits the frame.
+std::array<double, 4> required_slices(const Scene& scene) {
+    const Vec3 eye = scene.control_eye;
+    const double k_top = eye.z / (eye.z - scene.top);
+    const double k_base = eye.z / (eye.z - scene.bottom);
+    const double margin = scene.corner + 2.0 * scene.softness;
+    const double top_x = scene.half_top;
+    const double base_x = scene.half_base;
+    const double top_y = scene.half_top * scene.aspect;
+    const double base_y = scene.half_base * scene.aspect;
+    // x: the eye is over x = 0, so x projects as x · k.
+    double inner_x = (top_x - margin) * k_top;
+    if (base_x * k_base > top_x * k_top) inner_x = std::min(inner_x, (base_x - margin) * k_base);
+    // y: y projects as eye.y + (y − eye.y) · k; the far edge is +y (the
+    // bake's top row), the near edge −y.
+    double far_y = eye.y + (top_y - margin - eye.y) * k_top;
+    if (eye.y + (base_y - eye.y) * k_base > eye.y + (top_y - eye.y) * k_top) {
+        far_y = std::min(far_y, eye.y + (base_y - margin - eye.y) * k_base);
+    }
+    double near_y = eye.y + (-(top_y - margin) - eye.y) * k_top;
+    if (eye.y + (-base_y - eye.y) * k_base < eye.y + (-top_y - eye.y) * k_top) {
+        near_y = std::max(near_y, eye.y + (-(base_y - margin) - eye.y) * k_base);
+    }
+    if (scene.ring_width > 0.0) {
+        const double hole_x = scene.half_top - scene.ring_width - scene.ring_radius - scene.softness;
+        const double hole_y = scene.half_top * scene.aspect - scene.ring_width - scene.ring_radius - scene.softness;
+        inner_x = std::min(inner_x, hole_x * k_base);
+        far_y = std::min(far_y, eye.y + (hole_y - eye.y) * k_base);
+        near_y = std::max(near_y, eye.y + (-hole_y - eye.y) * k_base);
+    }
+    const double top_edge = scene.frame_centre_y + scene.frame_half_y;
+    const double bottom_edge = scene.frame_centre_y - scene.frame_half_y;
+    const double across = (scene.frame_half_x - inner_x) / (2.0 * scene.frame_half_x);
+    const std::array<double, 4> shares = {across, (top_edge - far_y) / (2.0 * scene.frame_half_y), across,
+                                          (near_y - bottom_edge) / (2.0 * scene.frame_half_y)};
+    return shares;
+}
+
+// The flat top inside the chamfers of a control_only bake of `scene`, as
+// shares of its width (left, right) and height (top, bottom), and its corner
+// radius (the smooth maxima's rounding, two softnesses) as a share of the
+// width (engine_light::candy_top_up, candy_top_down, candy_top_radius): the
+// top's edges carried to z = 0 along the rays from the eye at the top's
+// level less the press, as required_slices carries the corners.
+std::array<double, 5> key_top_shares(const Scene& scene) {
+    const Vec3 eye = scene.control_eye;
+    const double z = scene.top - scene.press;
+    const double k = eye.z / (eye.z - z);
+    const double flat_x = scene.half_top - scene.chamfer;
+    const double flat_y = scene.half_top * scene.aspect - scene.chamfer;
+    const double far_y = eye.y + (flat_y - eye.y) * k;
+    const double near_y = eye.y + (-flat_y - eye.y) * k;
+    const double top_edge = scene.frame_centre_y + scene.frame_half_y;
+    const double bottom_edge = scene.frame_centre_y - scene.frame_half_y;
+    const double across = (scene.frame_half_x - flat_x * k) / (2.0 * scene.frame_half_x);
+    const std::array<double, 5> shares = {across, (top_edge - far_y) / (2.0 * scene.frame_half_y), across,
+                                          (near_y - bottom_edge) / (2.0 * scene.frame_half_y),
+                                          2.0 * scene.softness * k / (2.0 * scene.frame_half_x)};
+    return shares;
 }
 
 // One large, sparse coil across a single-line key: few wide turns low in the
@@ -1519,7 +1816,7 @@ int run_program(int argc, char** argv) {
     }
     if (argc == 2 && std::string(argv[1]) == "--legend-test") return lamps::legend_test(writer);
     if (argc < 4) {
-        static_cast<void>(std::fprintf(stderr, "usage: gui_forms_lamp_keys <output directory> <size> <keycap|annunciator|dialog|indicator>\n"
+        static_cast<void>(std::fprintf(stderr, "usage: gui_forms_lamp_keys <output directory> <size> <keycap|annunciator|dialog|indicator|lit>\n"
                                                "       gui_forms_lamp_keys --legend-test\n"));
         return 2;
     }
@@ -1530,6 +1827,12 @@ int run_program(int argc, char** argv) {
     // name, σ per channel, albedo, glow reach, room source, silvered back, glow gain
     const lamps::Grade clear{"clear", lamps::Vec3{0.05, 0.05, 0.05}, 0.9, 0.03, 0.02, 0.0, 1.0};
     const lamps::Grade clear_frosted_back{"clear", lamps::Vec3{0.05, 0.05, 0.05}, 0.9, 0.03, 0.02, 0.0, 1.0, 0.85};
+    // Edge-lit acrylic for the bezel: clear, its lamp's diffused light
+    // carried a long way in (glow_reach 0.045, about a third of a dialog
+    // key's half-height) and re-emitted by the frosted back; the lens holds
+    // no room light of its own, so screened over a face only its edge light
+    // adds.
+    const lamps::Grade edge_lit{"edge", lamps::Vec3{0.05, 0.05, 0.05}, 0.9, 0.045, 0.0, 0.0, 1.0, 0.85};
     const lamps::Grade backed{"backed", lamps::Vec3{0.05, 0.05, 0.05}, 0.9, 0.04, 0.02, 0.85, 2.0};
     const lamps::Grade opaque{"opaque", lamps::Vec3{22.0, 22.0, 22.0}, 0.97, 0.18, 0.10, 0.0, 6.0};
     std::vector<lamps::Style> styles;
@@ -1562,6 +1865,25 @@ int run_program(int argc, char** argv) {
             lamps::Style{"cancel", white_near, lamps::Legend::grey_ink, false, "CANCEL", "", false, 0.24, false, true, 0.05, 0.05, 0.57},
             lamps::Style{"ok", clear_frosted_back, lamps::Legend::white_ink, false, "OK", "", false, 0.24, true, false, 0.05, 0.05, 0.57},
         };
+    } else if (family == "lit") {
+        // The legend-free bakes (light_planes.hpp): the OK key's style with
+        // no legend, and its bezel ring alone (make_bezel) at the owner's
+        // flush caption's height (0.28), so its inner walls stay low.
+        styles = {
+            lamps::Style{"key", clear_frosted_back, lamps::Legend::none, false, "", "", false, 0.24, true, false, 0.05, 0.05, 0.57},
+            lamps::Style{"bezel", edge_lit, lamps::Legend::none, false, "", "", false, 0.24, false, false, 0.05, 0.05, 0.28, true},
+            // The lit slot (make_slot): clear acrylic over a frosted back in a
+            // narrow well; no height share, its shape is its own.
+            lamps::Style{"slot", clear_frosted_back, lamps::Legend::none, false, "", "", false, 0.24, false, false, 0.0, 0.0, 0.0, false, false, true},
+            // Candy's key body (owner 2026-11-29: "you keep the sidewalls from
+            // the illuminated buttons"; then, of the key's full height, "it
+            // does read as cropped. i would say about half the profile height
+            // on the illumination"): the illuminated key itself (the same
+            // clear acrylic, frosted back and one coil) at half its profile,
+            // 0.285 of its short side. The light_map primitive lays candy's
+            // cap into its top.
+            lamps::Style{"candy", clear_frosted_back, lamps::Legend::none, false, "", "", false, 0.24, true, false, 0.05, 0.05, 0.285},
+        };
     } else if (family == "indicator") {
         styles = {
             lamps::Style{"backed", backed, lamps::Legend::none, false, "", ""},
@@ -1579,7 +1901,8 @@ int run_program(int argc, char** argv) {
     }
     const std::array<lamps::Vec3, lamps::max_lamps> colours = {lamps::Vec3{1.0, 0.55, 0.10}, lamps::Vec3{1.0, 0.16, 0.05}};
     for (const lamps::Style& style : styles) {
-        lamps::Scene shape = (family == "annunciator" || family == "dialog") ? lamps::make_annunciator(writer, style.upper, style.lower, style.sidewall)
+        const bool keyed = family == "annunciator" || family == "dialog" || family == "lit";
+        lamps::Scene shape = keyed ? lamps::make_annunciator(writer, style.upper, style.lower, style.sidewall)
                              : family == "indicator" ? lamps::make_indicator()
                                                      : lamps::make_keycap();
         shape.grade = style.grade;
@@ -1600,27 +1923,89 @@ int run_program(int argc, char** argv) {
         }
         shape.relief = style.relief;
         shape.grain = style.grain;
-        if (family == "dialog") {
+        if (family == "dialog" || family == "lit") {
             shape.aspect = 0.36;  // as wide as a program dialog's buttons (about 2.8 : 1)
         }
         if (style.height_share > 0.0) {
             lamps::shape_key(shape, style.height_share);
         }
-        if (family == "dialog") {
-            lamps::tilt_control_camera(shape, 16.0);
+        if (style.bezel) {
+            lamps::make_bezel(shape);
+        }
+        if (style.edge_loop) {
+            lamps::make_edge_loop(shape);
+        }
+
+        if (family == "dialog" || family == "lit") {
+            // The bezel lies over a face seen head on: straight above.
+            lamps::tilt_control_camera(shape, style.bezel ? 0.0 : 16.0);
+        }
+        if (style.slot) {
+            // After the camera: the slot frames itself.
+            lamps::make_slot(shape);
+        }
+        if (family == "lit" && !style.slot) {
+            // The nine-slice margins this geometry needs, against those the
+            // light_map primitive lays the bake with.
+            const std::array<double, 4> needed = lamps::required_slices(shape);
+            const std::array<double, 4>& declared =
+                style.bezel                                 ? gui_forms::engine_light::bezel_bake_slices
+                : std::string_view(style.name) == "candy"   ? gui_forms::engine_light::candy_bake_slices
+                                                            : gui_forms::engine_light::key_bake_slices;
+            std::printf("%-12s %-22s slices needed %.3f %.3f %.3f %.3f (declared %.3f %.3f %.3f %.3f)\n", family.c_str(),
+                        style.name, needed[0], needed[1], needed[2], needed[3], declared[0], declared[1], declared[2],
+                        declared[3]);
+            for (std::size_t side = 0U; side < needed.size(); ++side) {
+                if (needed[side] > declared[side]) {
+                    std::fprintf(stderr, "lamps: %s needs a nine-slice margin of %.3f on side %zu, past the %.3f "
+                                         "declared in light_planes.hpp; widen it there\n",
+                                 style.name, needed[side], side, declared[side]);
+                    return 1;
+                }
+            }
+        }
+        if (family == "lit" && !style.bezel && !style.slot) {
+            // The key's and candy's tops, up and pressed, against what the
+            // light_map primitive lays its cap into.
+            for (int pressed = 0; pressed < 2; ++pressed) {
+                lamps::Scene sunk = shape;
+                sunk.press = pressed != 0 ? 0.04 : 0.0;
+                const std::array<double, 5> top = lamps::key_top_shares(sunk);
+                const bool candy = std::string_view(style.name) == "candy";
+                const std::array<double, 4>& declared =
+                    candy ? (pressed != 0 ? gui_forms::engine_light::candy_top_down
+                                          : gui_forms::engine_light::candy_top_up)
+                          : (pressed != 0 ? gui_forms::engine_light::key_top_down
+                                          : gui_forms::engine_light::key_top_up);
+                std::printf("%-12s %-22s top %s %.4f %.4f %.4f %.4f radius %.4f\n", family.c_str(), style.name,
+                            pressed != 0 ? "down" : "up", top[0], top[1], top[2], top[3], top[4]);
+                for (std::size_t side = 0U; side < declared.size(); ++side) {
+                    if (std::abs(top[side] - declared[side]) > 0.002) {
+                        std::fprintf(stderr, "lamps: %s's top is %.4f on side %zu, not the %.4f declared in "
+                                             "light_planes.hpp; set it there\n",
+                                     style.name, top[side], side, declared[side]);
+                        return 1;
+                    }
+                }
+            }
         }
         for (int pressed = 0; pressed < 2; ++pressed) {
+            if (pressed != 0 && (style.bezel || style.slot)) {
+                break;  // the bezel does not press: its up bake alone
+            }
             lamps::Scene scene = shape;
             scene.press = pressed != 0 ? (family == "indicator" ? 0.0 : 0.04) : 0.0;
             const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
             int width = size;
             int height = size;
-            if (scene.control_only) {
+            if (scene.control_only || scene.framed) {
                 height = std::max(1, static_cast<int>(std::lround(size * scene.frame_half_y / scene.frame_half_x)));
             }
             const lamps::Image image = lamps::render(scene, width, height, 2);
             const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-            const std::string stem = directory + "/" + family + "_" + style.name + (pressed != 0 ? "_down" : "_up");
+            // The lit family's stems are the light_map primitive's bake names.
+            const std::string prefix = family == "lit" ? std::string() : family + "_";
+            const std::string stem = directory + "/" + prefix + style.name + (pressed != 0 ? "_down" : "_up");
             const bool written = lamps::write_buffers(stem + ".f32", image) &&
                                  lamps::write_preview(stem + "_off.bmp", image, colours, 0.0) &&
                                  lamps::write_preview(stem + "_on.bmp", image, colours, 1.0);

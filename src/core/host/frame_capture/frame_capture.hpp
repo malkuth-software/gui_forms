@@ -16,7 +16,9 @@ namespace gui_forms::host::detail {
 // exactly one JSON line {"automation":"capture","saved":true|false,"path":"..."}
 // to stdout and flushes it, and returns whether the file was written. An
 // empty encoding is reported as not saved without touching the filesystem.
-bool complete_frame_capture(std::string_view path, std::span<const std::byte> encoded_png);
+// `scale` is the frame's device pixels a logical point: the file declares
+// it as its density (image::mark_png_scale), so it opens at its real size.
+bool complete_frame_capture(std::string_view path, std::span<const std::byte> encoded_png, double scale);
 
 [[nodiscard]] std::string frame_capture_report_json(bool saved, std::string_view path);
 #endif

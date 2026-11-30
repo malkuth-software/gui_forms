@@ -611,6 +611,23 @@ struct GUI_FORMS_API ThemeWindowBackdrop final {
 // (a familiar theme's dark floor sheet, T4 phase 7).
 enum class ThemeDarkVariant : std::uint8_t { none, derived, authored };
 
+// Which accent derivation made a theme (ThemeDefinition::accent_seeding).
+enum class ThemeAccentDerivation : std::uint8_t { none, lodestone, candy, gui_material };
+
+struct GUI_FORMS_API ThemeAccentSeeding final {
+    ThemeAccentDerivation derivation{ThemeAccentDerivation::none};
+    // candy's tint strength, 0 to 1; not read for lodestone or
+    // gui.material.
+    double tint_strength{};
+    // Whether the theme takes the host's accent; false for a theme built
+    // from a colour the program or its user chose.
+    bool follows_host{};
+    friend bool operator==(const ThemeAccentSeeding& left, const ThemeAccentSeeding& right) noexcept {
+        return left.derivation == right.derivation && left.tint_strength == right.tint_strength &&
+               left.follows_host == right.follows_host;
+    }
+};
+
 // A theme's whole authored description. Its role recipes are held out of
 // line (ControlRoleTable), so the definition itself is a small value, but
 // copying one still copies every recipe: pass it by reference, and let
@@ -659,6 +676,14 @@ struct GUI_FORMS_API ThemeDefinition final {
     // automation's wash, MCP round 1; Window::set_content_wash): 0 is grey,
     // 1 is no wash. Clamped to [0, 1] where it is used.
     double model_wash_saturation{0.12};
+    // A theme derived from an accent (lodestone, candy; owner 2026-11-29):
+    // which derivation, candy's tint strength, and whether it follows the
+    // host's accent. ApplicationResources rebuilds such a program theme
+    // from the accent the host reports, when it first reports one and at
+    // each change (system_colour_hints_changed), so the theme is the shade
+    // of its derivation nearest the system accent. `none` for every other
+    // theme.
+    ThemeAccentSeeding accent_seeding{};
     friend bool operator==(const ThemeDefinition& left,
                            const ThemeDefinition& right) noexcept(noexcept(
         left.id == right.id && left.compatibility == right.compatibility &&
@@ -673,7 +698,8 @@ struct GUI_FORMS_API ThemeDefinition final {
                left.window_backdrop == right.window_backdrop &&
                left.dark_variant == right.dark_variant && left.colour_schemes == right.colour_schemes &&
                left.stock_icons == right.stock_icons &&
-               left.model_wash_saturation == right.model_wash_saturation;
+               left.model_wash_saturation == right.model_wash_saturation &&
+               left.accent_seeding == right.accent_seeding;
     }
 };
 

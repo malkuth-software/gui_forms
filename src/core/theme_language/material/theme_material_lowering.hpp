@@ -84,6 +84,19 @@ enum class MaterialProperty : std::uint8_t {
     // The final quantization's dither (MaterialDither): `none`, `ordered`
     // or `blue-noise`.
     gradient_dither,
+    // A gradient's transitions as a coarse ordered dither: `gradient-stucco:
+    // none | <length>` (owner 2026-11-29).
+    gradient_stucco,
+    // A static rim relief (MaterialRimRelief): `rim-relief: none | <sunk |
+    // raised> <length> <strength>`, and its colours, `rim-shade: <colour>`
+    // and `rim-light: <colour>` (owner 2026-11-29).
+    rim_relief,
+    rim_shade,
+    rim_light,
+    // An image composited over the finished face (MaterialOverlay):
+    // `overlay-image: none | url(...) <position> [/ <size>] [<blend-mode>]`
+    // (owner 2026-11-29).
+    overlay_image,
     // The material's own transform (MaterialTransform): `transform: none |
     // rotate() | scale()`, owner 2026-11-16.
     transform,

@@ -1,0 +1,18 @@
+{
+  "format": "gui-forms-theme/1",
+  "name": "gui-material",
+  "version": "1.0.0",
+  "engine": ">=0.3",
+  "floor": {
+    "path": "floor.css",
+    "sha256": "cf624d1668c6cd4fda291b2a5d2a550df59e2e3a3a6823a7306132af34dc020e"
+  },
+  "sheet": {
+    "path": "parts.css",
+    "sha256": "dc956f855b9a87d0fea3a5d7d621f273bb00ef714a2156c2db5e71ea65826af2"
+  },
+  "floor-dark": {
+    "path": "floor-dark.css",
+    "sha256": "e0c653d70734abc2d4912354ffa013ae404b0a83bdea7e7130384477d46b3940"
+  }
+}

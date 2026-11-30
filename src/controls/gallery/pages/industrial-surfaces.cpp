@@ -46,6 +46,25 @@ constexpr std::string_view lamp_off_class = "lamp-off";
 // (`primitive: light-map`): CANCEL white plastic over red lamps, always
 // lit, and OK clear over a frosted back, lit by the Lamps check box with
 // the status lamps (the `lamp-off` class puts it out).
+// The dialog keys' own look, as inline styles (owner 2026-11-29: "the
+// industrial buttons arent supposed to follow the accent"): each names its
+// bake and lamp colour and sets every light-map parameter, so no theme's
+// button rules (gui.material's accent lamp, candy's cap) reach them, and
+// they look alike under every theme. The gallery theme's `.lit-key` rules
+// say the same for its own sheet.
+constexpr std::string_view cancel_key_style =
+    "::part(face) { primitive: light-map; bake: dialog-cancel; lamp-colour: #ff6138; lamp-power: 1; press: 0; "
+    "room: 1; over-material: 0; filter-colour: #ffffff; cap: none } "
+    "::part(face):active { primitive: light-map; press: 1 }";
+constexpr std::string_view ok_key_lit_style =
+    "::part(face) { primitive: light-map; bake: dialog-ok; lamp-colour: #6fff89; lamp-power: 1; press: 0; "
+    "room: 1; over-material: 0; filter-colour: #ffffff; cap: none } "
+    "::part(face):active { primitive: light-map; press: 1 }";
+constexpr std::string_view ok_key_out_style =
+    "::part(face) { primitive: light-map; bake: dialog-ok; lamp-colour: #6fff89; lamp-power: 0; press: 0; "
+    "room: 1; over-material: 0; filter-colour: #ffffff; cap: none } "
+    "::part(face):active { primitive: light-map; press: 1 }";
+
 struct DialogLamp final {
     std::string_view bake{};
     Color colour{};
@@ -66,6 +85,7 @@ public:
 private:
     void mount_document(const std::shared_ptr<Surface>& body);
     void light_dialog();
+    void dress_keys(bool lamps_on);
     void on_lamps_changed(bool on);
     void on_theme_changed(bool on);
     // Start and Stop switch the Running lamp; the Coolant check box its
@@ -86,6 +106,7 @@ IndustrialSurfacesPage::IndustrialSurfacesPage(const std::shared_ptr<Surface>& b
     document_.initialize_component(*this);
     mount_document(body);
     light_dialog();
+    dress_keys(true);
     on((*document_.gallery_industrial_lamps).checked_changed(), *this, &IndustrialSurfacesPage::on_lamps_changed);
     on((*document_.gallery_industrial_theme).checked_changed(), *this, &IndustrialSurfacesPage::on_theme_changed);
     on((*document_.gallery_industrial_preview_start).clicked(), *this, &IndustrialSurfacesPage::on_start);
@@ -147,6 +168,23 @@ void IndustrialSurfacesPage::on_lamps_changed(bool on) {
     } else {
         static_cast<void>(ok.add_class(lamp_off_class));
     }
+    dress_keys(on);
+}
+
+// Gives the dialog's keys their own look (cancel_key_style and the OK key's,
+// lit or out). A refused style leaves the key to the theme and says so.
+void IndustrialSurfacesPage::dress_keys(const bool lamps_on) {
+    const InlineStyleResult cancel = (*document_.gallery_industrial_key_cancel).set_inline_style(cancel_key_style);
+    const InlineStyleResult ok =
+        (*document_.gallery_industrial_key_ok).set_inline_style(lamps_on ? ok_key_lit_style : ok_key_out_style);
+    const InlineStyleResult* const refused = !cancel.succeeded() ? &cancel : (!ok.succeeded() ? &ok : nullptr);
+    if (refused == nullptr) return;
+    std::string text = "A dialog key's own look was refused";
+    if (!(*refused).diagnostics().empty()) {
+        const ThemeCompileDiagnostic& first = (*refused).diagnostics().front();
+        text += ": " + first.code + " " + first.name + " " + first.detail;
+    }
+    (*document_.gallery_industrial_preview_state).text = std::move(text);
 }
 
 std::shared_ptr<const Theme> IndustrialSurfacesPage::build_industrial_theme(Window& window) {

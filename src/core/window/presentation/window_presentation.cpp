@@ -13,6 +13,7 @@
 #include "../../display/recording_painter/recording_painter.hpp"
 #include "../../display/replay/replay_display_chunk.hpp"
 #include "../../engine/primitives/material/material_raster.hpp"
+#include "../../image/png_scale.hpp"
 #include "../../image/png_writer.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
@@ -437,8 +438,13 @@ bool encode_window_capture_png(const WindowCapture& capture, std::vector<std::by
     input.order = image::PngChannelOrder::bgra;
     input.alpha = image::PngSourceAlpha::premultiplied;
     const bool encoded = image::encode_png(input, png);
-    if (!encoded) png.clear();
-    return encoded;
+    if (!encoded) {
+        png.clear();
+        return false;
+    }
+    // The capture opens at its real size: its density is its scale.
+    static_cast<void>(image::mark_png_scale(png, capture.scale));
+    return true;
 }
 
 std::unique_ptr<PaintFramebuffer> SurfaceRoot::create_framebuffer(const Size logical_size, const double scale) {

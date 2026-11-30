@@ -866,6 +866,25 @@ enum class MaterialField : std::uint8_t {
     mask_positions,
     mask_sizes,
     mask_repeats,
+    // A gradient's transitions drawn as a coarse ordered dither
+    // (`gradient-stucco: none | <length>`, owner 2026-11-29): the cell, in
+    // logical units, in `number`; 0 draws them smooth.
+    gradient_stucco,
+    // A static rim relief (`rim-relief: none | <sunk|raised> <length>
+    // <strength>`, owner 2026-11-29; MaterialRimRelief): its mode, band and
+    // strength in `rim_relief`, empty for none. Its colours are the two
+    // fields after it, which cascade on their own and are written into a
+    // relief already in place (they are assembled after it).
+    rim_relief,
+    // The relief's deepest shaded step (`rim-shade: <colour>`): `colour`.
+    rim_shade,
+    // The relief's brightest lit step (`rim-light: <colour>`): `colour`.
+    rim_light,
+    // An image composited over the finished face (`overlay-image: none |
+    // url(...) <position> [/ <size>] [<blend-mode>]`, owner 2026-11-29;
+    // MaterialOverlay): drawn by the theme engine after the part's raster,
+    // never by the material primitive.
+    overlay_image,
     count,
 };
 
@@ -918,7 +937,13 @@ inline constexpr std::size_t material_field_count = static_cast<std::size_t>(Mat
 //   the material is assembled (seat_shadows).
 // - gradient_dither: `dither` (MaterialDither, `gradient-dither`);
 // - transform: `transform` (MaterialTransform), the identity for none;
-// - clip_path: `clip_path` (MaterialClipPath), empty for none.
+// - clip_path: `clip_path` (MaterialClipPath), empty for none;
+// - rim_relief: `rim_relief` (MaterialRimRelief, its colours not read),
+//   empty for none; rim_shade and rim_light: `colour`;
+// - overlay_image: `fills`, the one image layer (an image resource's tiled
+//   layer at its own size), empty for none, with one entry each in
+//   `image_positions`, `image_sizes` and `blend_modes`, placed for the
+//   part's box when the material is assembled (SurfaceMaterial::overlay).
 // `initial`, set, is CSS's `initial`: the field keeps the floor's value,
 // and the declaration still wins over those beneath it; its value members
 // are not read.
@@ -950,6 +975,7 @@ struct GUI_FORMS_API MaterialDeclaration final {
     MaterialDither dither{MaterialDither::none};
     MaterialTransform transform{};
     std::optional<MaterialClipPath> clip_path{};
+    std::optional<MaterialRimRelief> rim_relief{};
     // Where the declaration's colours came from (EC4).
     ColourOrigin origin{};
     // Its lengths in em (T3 P8c, owner decision D4): empty, or one
@@ -977,7 +1003,7 @@ struct GUI_FORMS_API MaterialDeclaration final {
                left.mask_composites == right.mask_composites && left.reflection == right.reflection &&
                left.dither == right.dither &&
                left.transform == right.transform && left.clip_path == right.clip_path &&
-               left.origin == right.origin &&
+               left.rim_relief == right.rim_relief && left.origin == right.origin &&
                left.em_lengths == right.em_lengths &&
                left.current_colours == right.current_colours;
     }
@@ -989,7 +1015,8 @@ struct GUI_FORMS_API MaterialDeclaration final {
 // authored gradient's centre, radii and stop positions (their units); the
 // image positions' and the image sizes' units; each shadow's offset, blur
 // and spread; each glow's blur and spread; each keyline's width and inset;
-// the drop shadow's offset and blur; the reflection's gap and reach.
+// the drop shadow's offset and blur; the reflection's gap and reach; the
+// rim relief's band.
 GUI_FORMS_API void material_declaration_lengths(const MaterialDeclaration& declaration, std::vector<double>& lengths);
 // Sets the lengths of `declaration` from `lengths`, in that order; a length
 // past the end of `lengths` is kept.
@@ -1654,6 +1681,158 @@ struct GUI_FORMS_API ThemeRule final {
     }
 };
 
+// Perceptual depth as a sheet declares it (owner, 2026-11-29; the theme
+// perception study's DESIGN.md, rulings 3 to 5 accepted as proposed).
+// The compiler records it; the package compiler checks the relations
+// against the compiled theme (check_theme_relations) and derives a seeded
+// base from the seed.
+//
+// The layers, back to front, and the two marks drawn on a layer.
+enum class SheetDepthLayer : std::uint8_t { back, surface, raised, overlay, ink, accent };
+
+// `layer: <layer>` in a `:family()` rule, or `layer(<layer>)` after a
+// palette role's colours: the family or role named, kebab case.
+struct GUI_FORMS_API SheetLayerTag final {
+    std::string name{};
+    SheetDepthLayer layer{SheetDepthLayer::surface};
+
+    friend bool operator==(const SheetLayerTag& left, const SheetLayerTag& right) noexcept {
+        return left.name == right.name && left.layer == right.layer;
+    }
+};
+
+// `reserved: <name> role(<role> [side])` or `reserved: <name> <colour>`
+// on `:root`: a colour the theme keeps for one meaning (the active gold),
+// as resolved in each scheme (the dark one the light one's where the sheet
+// writes none for dark).
+struct GUI_FORMS_API SheetReservedColour final {
+    std::string name{};
+    Color light{};
+    Color dark{};
+
+    friend bool operator==(const SheetReservedColour& left, const SheetReservedColour& right) noexcept {
+        return left.name == right.name && left.light == right.light && left.dark == right.dark;
+    }
+};
+
+// One `@relations` rule's form. `recede` is atmospheric order (owner,
+// 2026-11-29): the further back a layer, the greyer its ground, each layer
+// behind carrying less OKLab chroma than the one in front by at least the
+// step.
+enum class RelationForm : std::uint8_t { order, step, near, distinct, contrast, recede };
+
+// One argument of a relation: a layer, a state, a family, a reserved
+// colour (`reserved(<name>)`) or every layer (`every-layer`).
+enum class RelationTermKind : std::uint8_t { layer, state, family, reserved, every_layer };
+enum class RelationState : std::uint8_t { rest, hover, pressed, selected, disabled };
+
+struct GUI_FORMS_API RelationTerm final {
+    RelationTermKind kind{RelationTermKind::layer};
+    SheetDepthLayer layer{SheetDepthLayer::surface};
+    RelationState state{RelationState::rest};
+    // The family (kebab case) or the reserved colour's name.
+    std::string name{};
+
+    friend bool operator==(const RelationTerm& left, const RelationTerm& right) noexcept {
+        return left.kind == right.kind && left.layer == right.layer && left.state == right.state &&
+               left.name == right.name;
+    }
+};
+
+// `<name>: <form>(<terms>, <numbers>) [within(<family>)];` in `@relations`.
+// `numbers` holds a step's or near's least and greatest distance, a
+// contrast's ratio, a distinct's margin or a recede's chroma step, in the
+// order written.
+struct GUI_FORMS_API RelationDeclaration final {
+    std::string name{};
+    RelationForm form{RelationForm::contrast};
+    std::vector<RelationTerm> terms{};
+    std::vector<double> numbers{};
+    // The family the rule is checked within, empty for every family the
+    // form applies to.
+    std::string within{};
+    // The declaration's byte offset in the compiled text, where a broken
+    // rule's diagnostic is placed.
+    std::uint32_t source_offset{};
+
+    friend bool operator==(const RelationDeclaration& left, const RelationDeclaration& right) noexcept {
+        return left.name == right.name && left.form == right.form && left.terms == right.terms &&
+               left.numbers == right.numbers && left.within == right.within &&
+               left.source_offset == right.source_offset;
+    }
+};
+
+// `@seed { accent: <colour>; elevation-step: <number>; gold: <colour>;
+// gold-margin: <degrees>; }`: the theme is derived from one colour, as
+// lodestone is (PerceptualSeed); the sheet's own rules stand over it.
+struct GUI_FORMS_API SheetSeed final {
+    Color accent{Color::rgba(47, 105, 190)};
+    double elevation_step{0.035};
+    Color gold{Color::rgba(255, 207, 102)};
+    double gold_margin_degrees{30.0};
+    std::uint32_t source_offset{};
+
+    friend bool operator==(const SheetSeed& left, const SheetSeed& right) noexcept {
+        return left.accent == right.accent && left.elevation_step == right.elevation_step &&
+               left.gold == right.gold && left.gold_margin_degrees == right.gold_margin_degrees &&
+               left.source_offset == right.source_offset;
+    }
+};
+
+// Everything a sheet declares about depth; empty for a sheet that uses
+// none of it, which compiles as it did before.
+struct GUI_FORMS_API SheetDepth final {
+    std::vector<SheetLayerTag> family_layers{};
+    std::vector<SheetLayerTag> role_layers{};
+    std::vector<SheetReservedColour> reserved{};
+    std::vector<RelationDeclaration> relations{};
+    stxlib::Optional<SheetSeed> seed{};
+
+    friend bool operator==(const SheetDepth& left, const SheetDepth& right) noexcept {
+        return left.family_layers == right.family_layers && left.role_layers == right.role_layers &&
+               left.reserved == right.reserved && left.relations == right.relations && left.seed == right.seed;
+    }
+};
+
+// What a floor sheet's recipes cannot say (`@structure`, runtime themes,
+// owner 2026-11-29): its focus ring (`focus: dotted | solid <width>`),
+// whether pressed content moves (`pressed-offset: <x> <y>`), whether scroll
+// bars draw arrow buttons (`scroll-arrows: auto | none`), and the
+// compatibility colours controls outside the role model read (`face`,
+// `face-light`, `paper`, `border`, `dark-border`, `text`, `disabled-text`,
+// `accent`, `accent-light`, `link`, `visited-link`). A theme package with a
+// floor (its manifest's `floor`) declares it in the floor sheet; the
+// Windows-familiar themes are such packages. Each field holds its default
+// where the sheet does not set it.
+struct GUI_FORMS_API SheetStructure final {
+    bool dotted_focus{};
+    double focus_width{1.0};
+    Point pressed_content_offset{};
+    bool scroll_arrows{true};
+    Color face{Color::rgba(240, 240, 240)};
+    Color face_light{Color::rgba(255, 255, 255)};
+    Color paper{Color::rgba(255, 255, 255)};
+    Color border{Color::rgba(160, 160, 160)};
+    Color dark_border{Color::rgba(100, 100, 100)};
+    Color text{Color::rgba(0, 0, 0)};
+    Color disabled_text{Color::rgba(128, 128, 128)};
+    Color accent{Color::rgba(0, 120, 215)};
+    Color accent_light{Color::rgba(204, 228, 247)};
+    Color link{Color::rgba(0, 102, 204)};
+    Color visited_link{Color::rgba(128, 0, 128)};
+
+    friend bool operator==(const SheetStructure& left, const SheetStructure& right) noexcept {
+        return left.dotted_focus == right.dotted_focus && left.focus_width == right.focus_width &&
+               left.pressed_content_offset == right.pressed_content_offset &&
+               left.scroll_arrows == right.scroll_arrows && left.face == right.face &&
+               left.face_light == right.face_light && left.paper == right.paper && left.border == right.border &&
+               left.dark_border == right.dark_border && left.text == right.text &&
+               left.disabled_text == right.disabled_text && left.accent == right.accent &&
+               left.accent_light == right.accent_light && left.link == right.link &&
+               left.visited_link == right.visited_link;
+    }
+};
+
 // A theme's rules, as authored, with the engine version the theme declares
 // it needs and the values an application publishes that its expressions
 // read (E6; Window::publish_value). The name at position n of the list is
@@ -1671,11 +1850,16 @@ struct GUI_FORMS_API ThemeRuleSheet final {
     // The application colour roles the sheet declares (`color-roles`), in
     // declaration order; at most maximum_application_colour_roles.
     std::vector<ApplicationColourRole> application_roles{};
+    // What the sheet declares about perceptual depth (SheetDepth).
+    SheetDepth depth{};
+    // The floor's structure (`@structure`, SheetStructure), or none.
+    stxlib::Optional<SheetStructure> structure{};
 
     friend bool operator==(const ThemeRuleSheet& left, const ThemeRuleSheet& right) noexcept {
         return left.requires_engine == right.requires_engine && left.rules == right.rules &&
                left.published_values == right.published_values && left.colour_schemes == right.colour_schemes &&
-               left.application_roles == right.application_roles;
+               left.application_roles == right.application_roles && left.depth == right.depth &&
+               left.structure == right.structure;
     }
 };
 
