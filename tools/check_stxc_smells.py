@@ -42,6 +42,15 @@ Detectors (baseline files in tools/stxc_smells/):
                    that belongs on `as_type`, STXC H1). A downcast made only
                    because a typed accessor is missing is fixed instead.
 
+Other repositories (STXlib, stx, the devkit) carry a copy of this script and
+of tools/check_globals.py, byte for byte, and say what differs in
+tools/stxc_smells/scope.json: the scanned roots ("roots"), path parts left out
+("skipped_parts"), the detectors a plain run checks ("detectors"), the type
+names that own a new expression besides the standard ones ("owners", Skia's
+sk_sp in stx), the files E6 exempts ("dynamic_cast_exempt") and the prefix
+of the repository's entries in the audit's analysis.json ("repository").
+Without the file the GUI.Forms defaults below hold.
+
 Baseline lines are `<path> | <key> | <verdict>`. The key is the finding's
 code line with comments and literals blanked and spaces collapsed, plus
 ` #<n>` for the n-th identical line in a file. Lines starting with `#` are
@@ -82,6 +91,27 @@ DYNAMIC_CAST_EXEMPT = {'src/abi/stable/events/abi_event_catalog.hpp'}
 BASELINE_DIR = Path('tools/stxc_smells')
 CYCLES_FILE = BASELINE_DIR / 'recursion_cycles.txt'
 DETECTORS = ('recursion', 'float_equality', 'raw_new', 'implicit_ctor', 'dynamic_cast')
+SCOPE_FILE = BASELINE_DIR / 'scope.json'
+# What a plain run checks, and whose cycles --import-cycles keeps.
+DEFAULT_DETECTORS = DETECTORS
+REPOSITORY = 'gui_forms'
+OWNERS: tuple[str, ...] = ()
+
+
+def apply_scope(root: Path) -> None:
+    """Reads tools/stxc_smells/scope.json when there is one (see the module text)."""
+    global ROOTS, SKIPPED_PARTS, DYNAMIC_CAST_EXEMPT, DEFAULT_DETECTORS, REPOSITORY, OWNERS, OWNER_BEFORE
+    path = root / SCOPE_FILE
+    if not path.is_file():
+        return
+    scope = json.loads(path.read_text(encoding='utf-8'))
+    ROOTS = tuple(scope.get('roots', ROOTS))
+    SKIPPED_PARTS = tuple(scope.get('skipped_parts', SKIPPED_PARTS))
+    DYNAMIC_CAST_EXEMPT = set(scope.get('dynamic_cast_exempt', DYNAMIC_CAST_EXEMPT))
+    DEFAULT_DETECTORS = tuple(scope.get('detectors', DEFAULT_DETECTORS))
+    REPOSITORY = scope.get('repository', REPOSITORY)
+    OWNERS = tuple(scope.get('owners', OWNERS))
+    OWNER_BEFORE = owner_pattern(OWNERS)
 
 
 @dataclass(frozen=True)
@@ -204,10 +234,17 @@ NEW = re.compile(r'(?<![\w.>:])new\b')
 # What a new expression may be handed to straight away: an owner's
 # constructor (a smart pointer, or a type named ...Ptr or ...Owner), the
 # declaration of a named owner, or an owner's reset.
-OWNER_BEFORE = re.compile(
-    r'(?:\b(?:std::)?(?:unique_ptr|shared_ptr)\b|\b(?:stxlib::)?(?:Unique|Shared)\b|\b\w*(?:Ptr|Owner)\b)'
-    r'\s*(?:<(?:[^<>;]|<(?:[^<>;]|<[^<>;]*>)*>)*>)?\s*(?:const\s+)?(?:\w+\s*)?[({]\s*$'
-    r'|\.reset\s*\(\s*$')
+# A repository's scope may name more owners (stx: Skia's sk_sp).
+def owner_pattern(extra: tuple[str, ...]) -> re.Pattern[str]:
+    names = ''.join('|\\b' + re.escape(name) + '\\b' for name in extra)
+    return re.compile(
+        r'(?:\b(?:std::)?(?:unique_ptr|shared_ptr)\b|\b(?:stxlib::)?(?:Unique|Shared)\b|\b\w*(?:Ptr|Owner)\b'
+        + names + r')'
+        r'\s*(?:<(?:[^<>;]|<(?:[^<>;]|<[^<>;]*>)*>)*>)?\s*(?:const\s+)?(?:\w+\s*)?[({]\s*$'
+        r'|\.reset\s*\(\s*$')
+
+
+OWNER_BEFORE = owner_pattern(())
 
 
 def statement_before(shown: str, index: int) -> str:
@@ -237,11 +274,28 @@ def find_raw_new(source: Source) -> list[Finding]:
 CLASS_HEAD = re.compile(r'\b(?:class|struct)\s+(?:[A-Z_]+\s+)*(\w+)\s*(?:final\s*)?(?::[^;{()]*)?\{')
 
 
-def class_bodies(shown: str) -> list[tuple[str, int, int]]:
-    out: list[tuple[str, int, int]] = []
+TEMPLATE_HEAD = re.compile(r'\btemplate\s*<((?:[^<>;{}]|<(?:[^<>;{}]|<[^<>;{}]*>)*>)*)>\s*$')
+
+
+def template_parameters(shown: str, head: int) -> tuple[str, ...]:
+    """The parameter names of the template head just before a class head, if any."""
+    match = TEMPLATE_HEAD.search(shown[max(0, head - 400):head])
+    if not match:
+        return ()
+    names = []
+    for item in split_top(match.group(1)):
+        found = re.findall(r'[A-Za-z_]\w*', item.split('=', 1)[0])
+        if found:
+            names.append(found[-1])
+    return tuple(names)
+
+
+def class_bodies(shown: str) -> list[tuple[str, int, int, tuple[str, ...]]]:
+    out: list[tuple[str, int, int, tuple[str, ...]]] = []
     for match in CLASS_HEAD.finditer(shown):
         open_index = match.end() - 1
-        out.append((match.group(1), open_index + 1, balanced(shown, open_index, '{', '}') - 1))
+        out.append((match.group(1), open_index + 1, balanced(shown, open_index, '{', '}') - 1,
+                    template_parameters(shown, match.start())))
     return out
 
 
@@ -268,18 +322,21 @@ def required_parameters(parameters: list[str]) -> int:
     return sum(1 for item in parameters if '=' not in item and not item.endswith('...') and '...' not in item)
 
 
-def is_copy_or_move(name: str, parameter: str) -> bool:
+def is_copy_or_move(name: str, parameter: str, own: tuple[str, ...] = ()) -> bool:
     flat = ' '.join(parameter.replace('&', ' & ').split())
     flat = re.sub(r'\s+\w+$', '', flat) if not flat.endswith('&') else flat
     # A constructor template taking another specialisation (an allocator's
-    # rebinding constructor) is a converting constructor, never a copy.
-    return bool(re.fullmatch(r'(?:const\s+)?' + re.escape(name) + r'\s*&(?:\s*&)?(?:\s*\w+)?', flat))
+    # rebinding constructor) is a converting constructor, never a copy; the
+    # class's own specialisation spelt out (Plan<Scalar>&& in a template
+    # <class Scalar> class Plan) is its copy or move.
+    spelt = r'(?:\s*<\s*' + r'\s*,\s*'.join(re.escape(item) for item in own) + r'\s*>)?' if own else ''
+    return bool(re.fullmatch(r'(?:const\s+)?' + re.escape(name) + spelt + r'\s*&(?:\s*&)?(?:\s*\w+)?', flat))
 
 
 def find_implicit_ctors(source: Source) -> list[Finding]:
     lines: list[int] = []
     shown = source.shown
-    for name, begin, end in class_bodies(shown):
+    for name, begin, end, own in class_bodies(shown):
         constructor = re.compile(r'(?<![\w~:])' + re.escape(name) + r'\s*\(')
         for span_begin, span_end in depth_one(shown, begin, end):
             for match in constructor.finditer(shown, span_begin, span_end):
@@ -288,6 +345,9 @@ def find_implicit_ctors(source: Source) -> list[Finding]:
                 if re.search(r'\bexplicit\b', statement_head):
                     continue
                 statement_head = re.sub(r'\btemplate\s*<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>', ' ', statement_head)
+                # A constraint between the template head and the name (requires(...) or requires Concept<T>).
+                statement_head = re.sub(r'\brequires\s*(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)'
+                                        r'|[\w:]+(?:\s*<(?:[^<>]|<[^<>]*>)*>)?(?:::\w+)?)', ' ', statement_head)
                 if statement_head.strip() and not re.fullmatch(
                         r'(?:\s*(?:constexpr|consteval|inline|'
                         r'\[\[[^\]]*\]\]|[A-Z][A-Z0-9_]*(?:\([^()]*\))?))*\s*', statement_head):
@@ -298,7 +358,7 @@ def find_implicit_ctors(source: Source) -> list[Finding]:
                     continue
                 if required_parameters(parameters) > 1:
                     continue
-                if len(parameters) == 1 and is_copy_or_move(name, parameters[0]):
+                if len(parameters) == 1 and is_copy_or_move(name, parameters[0], own):
                     continue
                 tail = shown[close:close + 80]
                 if re.match(r'\s*(?:noexcept\s*(?:\([^()]*\))?\s*)?=\s*delete\b', tail):
@@ -554,13 +614,13 @@ def import_cycles(root: Path, analysis: Path) -> int:
     groups: list[list[dict[str, str]]] = [[item] for item in data['direct']] + [cycle['members'] for cycle in data['cycles']]
     lines = ['# The call-graph cycles of the audit (~/Developer/work/audit, out/analysis.json, recursion),',
              '# one block per cycle (a one-line block is a function that calls itself), written by',
-             '# `tools/check_stxc_smells.py --import-cycles`. GUI.Forms entries only; refresh it from',
+             f'# `tools/check_stxc_smells.py --import-cycles`. {REPOSITORY} entries only; refresh it from',
              '# each audit re-run (STXC K1). Lines: <qualified name> @ <file at the audit\'s commit>.', '']
     for group in groups:
-        members = [m for m in group if m['file'].startswith('gui_forms:') and
+        members = [m for m in group if m['file'].startswith(REPOSITORY + ':') and
                    m['file'].split(':', 1)[1].split('/', 1)[0] in ROOTS + ('tools',)]
         if len(members) != len(group):
-            continue  # STXlib's, or stx's (stx_fontpack moved there), each checked in its own repository
+            continue  # another repository's, each checked in its own repository (scope.json)
         for member in members:
             lines.append(f"{member['name']} @ {member['file'].split(':', 1)[1]}")
         lines.append('')
@@ -729,7 +789,7 @@ def write_baseline(path: Path, detector: str, findings: list[Finding], old: dict
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description='STXC smell triggers (summary group E).')
     parser.add_argument('--root', default='.')
-    parser.add_argument('--only', default=','.join(DETECTORS))
+    parser.add_argument('--only', help='detectors to run (default: all, or scope.json\'s "detectors")')
     parser.add_argument('--write-baseline', action='store_true')
     parser.add_argument('--list', action='store_true', help='print every finding, baselined or not')
     parser.add_argument('--import-cycles', metavar='ANALYSIS_JSON')
@@ -737,9 +797,10 @@ def main(argv: list[str]) -> int:
                         help='recursion: print each annotated cycle\'s limit, stack per level and worst case')
     arguments = parser.parse_args(argv)
     root = Path(arguments.root).resolve()
+    apply_scope(root)
     if arguments.import_cycles:
         return import_cycles(root, Path(arguments.import_cycles))
-    chosen = [name for name in arguments.only.split(',') if name]
+    chosen = [name for name in (arguments.only or ','.join(DEFAULT_DETECTORS)).split(',') if name]
     unknown = [name for name in chosen if name not in DETECTORS]
     if unknown:
         print('check_stxc_smells: unknown detector ' + ', '.join(unknown), file=sys.stderr)

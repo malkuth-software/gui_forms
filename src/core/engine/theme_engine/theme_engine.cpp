@@ -1501,8 +1501,11 @@ void ThemeEngine::note_part_paint(Painter& painter, const Control& control, cons
                             (*resolution.primitive).theme_material(resolution.parameters, part.family).absent();
     run.primitive_draws = run.decided.drawing == PartDrawing::primitive && window != nullptr && !groundless;
     // Where the part lands, and what it reads: the inputs are delivered and
-    // damaged only for a part with a record (E6).
-    if (run.record.present() || run.primitive_draws) run.place = detail::SurfaceEngineAccess::paint_place(*window, control, painter);
+    // damaged only for a part with a record (E6). Both need the window,
+    // which the test spells out (STXC F6).
+    if (window != nullptr && (run.record.present() || run.primitive_draws)) {
+        run.place = detail::SurfaceEngineAccess::paint_place(*window, control, painter);
+    }
     run.reduced_motion = window != nullptr && (*window).presentation_settings().reduced_motion;
     // Glass (E9-B) samples the window's backplane, the backplane plane
     // alone; a part recorded in the backplane plane would sample itself, so

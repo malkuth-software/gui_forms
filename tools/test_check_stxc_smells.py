@@ -78,9 +78,46 @@ class ImplicitConstructorTests(unittest.TestCase):
                 '    Alloc(const Alloc<U>&) noexcept {}\n    Alloc(int a, int b = 0);\n};\n')
         self.assertEqual(lines(smells.find_implicit_ctors(source(text))), [4, 5])
 
+    def test_own_specialisation_spelt_out_is_a_copy_or_move(self) -> None:
+        text = ('template <class Scalar, int N = 2> class Plan {\npublic:\n'
+                '    Plan(Plan<Scalar, N>&& other) noexcept;\n    Plan(const Plan<Scalar, N>& other);\n'
+                '    template <class Other> Plan(const Plan<Other, N>& other);\n};\n')
+        self.assertEqual(lines(smells.find_implicit_ctors(source(text))), [5])
+
+    def test_constrained_converting_constructor_counts(self) -> None:
+        text = ('template <class T> class Weak {\npublic:\n    template <class U>\n'
+                '        requires(Converts<U, T>::value)\n    Weak(const Shared<U>& owner) noexcept;\n'
+                '    template <class U> requires Same<U, T> Weak(U* raw);\n};\n')
+        self.assertEqual(lines(smells.find_implicit_ctors(source(text))), [5, 6])
+
     def test_member_function_named_like_a_type_is_not_a_constructor(self) -> None:
         text = 'struct A {\n    B make(int value);\n    static A A_from(int);\n};\n'
         self.assertEqual(smells.find_implicit_ctors(source(text)), [])
+
+
+class ScopeTests(unittest.TestCase):
+    def test_scope_file_sets_roots_owners_and_detectors(self) -> None:
+        saved = (smells.ROOTS, smells.SKIPPED_PARTS, smells.DYNAMIC_CAST_EXEMPT, smells.DEFAULT_DETECTORS,
+                 smells.REPOSITORY, smells.OWNERS, smells.OWNER_BEFORE)
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / smells.BASELINE_DIR).mkdir(parents=True)
+                (root / smells.SCOPE_FILE).write_text(
+                    '{"roots": ["pkg"], "owners": ["sk_sp"], "detectors": ["raw_new"], "repository": "stx"}',
+                    encoding='utf-8')
+                (root / 'pkg').mkdir()
+                (root / 'pkg/a.cpp').write_text('sk_sp<A> a(new A());\nA* b = new A();\n', encoding='utf-8')
+                (root / 'src').mkdir()
+                (root / 'src/b.cpp').write_text('A* c = new A();\n', encoding='utf-8')
+                smells.apply_scope(root)
+                self.assertEqual(smells.source_files(root), ['pkg/a.cpp'])
+                self.assertEqual(smells.DEFAULT_DETECTORS, ('raw_new',))
+                self.assertEqual(smells.REPOSITORY, 'stx')
+                self.assertEqual(lines(smells.find_raw_new(smells.load(root, 'pkg/a.cpp'))), [2])
+        finally:
+            (smells.ROOTS, smells.SKIPPED_PARTS, smells.DYNAMIC_CAST_EXEMPT, smells.DEFAULT_DETECTORS,
+             smells.REPOSITORY, smells.OWNERS, smells.OWNER_BEFORE) = saved
 
 
 class FloatEqualityTests(unittest.TestCase):

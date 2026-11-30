@@ -345,7 +345,8 @@ NS_ASSUME_NONNULL_BEGIN
 @interface GUIFormsView (Input)
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
-- (DragEvent)dragEventFor:(id<NSDraggingInfo>)sender action:(DragAction)action;
+// sender may be nil (AppKit's draggingExited: allows it); its fields then read as zero.
+- (DragEvent)dragEventFor:(nullable id<NSDraggingInfo>)sender action:(DragAction)action;
 #endif
 // macOS's own keyboard context request (owner's ruling, 2026-11-08): the
 // accessibility show-menu action (NSAccessibilityShowMenuAction, VoiceOver

@@ -56,7 +56,8 @@
     _publishesTextRanges = text_ranges ? YES : NO;
     _semanticAccessibilityElements = next;
     _semanticAccessibilityElementsByStableId = byStableId;
-    _semanticAccessibilityChildren = [result copy];
+    NSArray* const children = [result copy];
+    _semanticAccessibilityChildren = children != nil ? children : @[];
     _accessibilityCacheKey = after;
     [self postAccessibilityChanges:changes];
     return _semanticAccessibilityChildren;
@@ -111,12 +112,15 @@
     return _semanticAccessibilityElements.count > 0U ? YES : NO;
 }
 
+// accessibilityChildren may answer nil; these answer an array (STXC F6).
 - (NSArray*)answerAccessibilityChildrenInNavigationOrder {
-    return [self accessibilityChildren];
+    NSArray* const children = [self accessibilityChildren];
+    return children != nil ? children : @[];
 }
 
 - (NSArray*)answerAccessibilityVisibleChildren {
-    return [self accessibilityChildren];
+    NSArray* const children = [self accessibilityChildren];
+    return children != nil ? children : @[];
 }
 
 - (NSRect)answerAccessibilityFrameForSemanticBounds:(GFRect)bounds {

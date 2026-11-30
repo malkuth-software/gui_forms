@@ -248,7 +248,9 @@ int run_macos(std::unique_ptr<Window> model, MacHostOptions options) {
                                             closedHandler:std::move(options.closed)];
         [nativeWindow setDelegate:delegate];
         [delegate rememberFrameOriginOf:nativeWindow];
-        [nativeWindow setTitle:[NSString stringWithUTF8String:options.title.c_str()]];
+        // A title that is not UTF-8 shows as empty; setTitle: refuses nil (STXC F6).
+        NSString* const title = [NSString stringWithUTF8String:options.title.c_str()];
+        [nativeWindow setTitle:title != nil ? title : @""];
         if (transparentFullSizeContent) {
             [nativeWindow setTitlebarAppearsTransparent:YES];
             [nativeWindow setTitleVisibility:NSWindowTitleHidden];
