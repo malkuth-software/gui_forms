@@ -12,7 +12,8 @@
 #     definition of Core, so a consumer compiles the same declarations
 #     (GUIFormsConfig.cmake carries it to an installed consumer);
 #   - each setting in _gf_high_integrity_settings below takes its required
-#     value; a cache entry that already holds another value (given with -D,
+#     value (the XML storage sizes in _gf_high_integrity_xml_sizes are the
+#     exception: sizes with defaults a deployment may change); a cache entry that already holds another value (given with -D,
 #     or left by an earlier configure) stops the configure, naming the
 #     setting, the value it needs and why;
 #   - the stx package is built with STXlib's own allocator (stx_minmallocpp)
@@ -117,6 +118,7 @@ set(_gf_high_integrity_settings
     "GUI_FORMS_INSTALL_GALLERY_MODEL|OFF|BOOL|the Gallery model calls entries this configuration removes"
     "STXLIB_MATH_DISPATCH|OFF|BOOL|STXlib's math takes one code path, chosen at build time"
     "STXLIB_CRC32C_DISPATCH|OFF|BOOL|STXlib's CRC-32C takes one code path, chosen at build time"
+    "STXLIB_XML_BOUNDED_ONLY|ON|BOOL|XML is read and written only in storage set up at start-up (src/core/xml/xml_document)"
     "GUI_FORMS_LTO|ON|BOOL|link-time optimisation prunes across modules (lld of the pinned LLVM on every platform)")
 if(NOT _gf_high_integrity_sanitized)
     list(APPEND _gf_high_integrity_settings
@@ -170,8 +172,13 @@ if(NOT _gf_high_integrity_conflicts STREQUAL "")
 endif()
 
 # What cmake/Stx.cmake passes to the stx package build, and records in its
-# stamp.
-set(GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS -DSTXLIB_MATH_DISPATCH=OFF -DSTXLIB_CRC32C_DISPATCH=OFF)
+# stamp. STXLIB_XML_BOUNDED_ONLY leaves stxlib::xml with only its bounded
+# forms (Storage and the Writer over a caller's block), a PUBLIC definition
+# of stxlib_algorithms that GUI.Forms' XML consumers check
+# (xml_document.hpp refuses a high-integrity build without it); sanitized
+# trees too, since the bounded forms allocate nothing either way.
+set(GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS -DSTXLIB_MATH_DISPATCH=OFF -DSTXLIB_CRC32C_DISPATCH=OFF
+    -DSTXLIB_XML_BOUNDED_ONLY=ON)
 if(NOT GUI_FORMS_HIGH_INTEGRITY_MEMORY MATCHES "^(OFF|static|main|reserved)$")
     message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY_MEMORY must be OFF, static, main or reserved")
 endif()
@@ -192,7 +199,50 @@ else()
                    "the sanitizers intercept")
 endif()
 
-add_compile_definitions(GUI_FORMS_HIGH_INTEGRITY=1)
+# The XML storage sizes (src/core/xml/xml_document/xml_document.hpp). Unlike
+# the settings above, which a configuration must hold, these are sizes a
+# deployment picks for its own forms: each has a default and any positive
+# value is accepted. Each record: the cache entry (GUI_FORMS_HIGH_INTEGRITY_
+# prefix left off), its default and what it sizes. The value reaches the
+# code as GUI_FORMS_<name> (a definition of every target here and a PUBLIC
+# definition of Core), which the named constants of xml_document.hpp read;
+# their static_asserts still hold each reader's depth. A document past a
+# size gets that reader's named refusal (xml.too_many_nodes and its kin).
+# The defaults hold about 4.5 MiB of static storage on a 64-bit host.
+set(_gf_high_integrity_xml_sizes
+    "XML_FORM_NODES|2048|elements and text nodes of one form document"
+    "XML_FORM_ATTRIBUTES|8192|attributes of one form document"
+    "XML_FORM_ARENA_BYTES|262144|decoded text and names of one form document"
+    "XML_CONTROL_NODES|2048|elements and text nodes of one control document"
+    "XML_CONTROL_ATTRIBUTES|8192|attributes of one control document"
+    "XML_CONTROL_ARENA_BYTES|262144|decoded text and names of one control document"
+    "XML_LOCALE_NODES|8192|elements and text nodes of one locale file"
+    "XML_LOCALE_ATTRIBUTES|16384|attributes of one locale file"
+    "XML_LOCALE_ARENA_BYTES|262144|decoded text and names of one locale file (a realistic locale, not the 1 MiB input ceiling)"
+    "XML_DOCK_NODES|4096|elements and text nodes of one dock layout"
+    "XML_DOCK_ATTRIBUTES|16384|attributes of one dock layout"
+    "XML_DOCK_ARENA_BYTES|262144|decoded text and names of one dock layout"
+    "XML_COMPOSITE_WRITER_BYTES|262144|the text one composite's children write"
+    "XML_LOCALE_WRITER_BYTES|262144|the text one locale file writes"
+    "XML_DOCK_WRITER_BYTES|262144|the text one dock layout writes")
+set(GUI_FORMS_HIGH_INTEGRITY_XML_DEFINITIONS "")
+foreach(_gf_high_integrity_record IN LISTS _gf_high_integrity_xml_sizes)
+    string(REPLACE "|" ";" _gf_high_integrity_fields "${_gf_high_integrity_record}")
+    list(GET _gf_high_integrity_fields 0 _gf_high_integrity_name)
+    list(GET _gf_high_integrity_fields 1 _gf_high_integrity_value)
+    list(GET _gf_high_integrity_fields 2 _gf_high_integrity_reason)
+    set(GUI_FORMS_HIGH_INTEGRITY_${_gf_high_integrity_name} "${_gf_high_integrity_value}" CACHE STRING
+        "With GUI_FORMS_HIGH_INTEGRITY: ${_gf_high_integrity_reason}")
+    set(_gf_high_integrity_given "${GUI_FORMS_HIGH_INTEGRITY_${_gf_high_integrity_name}}")
+    if(NOT _gf_high_integrity_given MATCHES "^[1-9][0-9]*$")
+        message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY_${_gf_high_integrity_name}=${_gf_high_integrity_given}: "
+                            "needs a positive decimal count (${_gf_high_integrity_reason})")
+    endif()
+    list(APPEND GUI_FORMS_HIGH_INTEGRITY_XML_DEFINITIONS
+         "GUI_FORMS_${_gf_high_integrity_name}=${_gf_high_integrity_given}")
+endforeach()
+
+add_compile_definitions(GUI_FORMS_HIGH_INTEGRITY=1 ${GUI_FORMS_HIGH_INTEGRITY_XML_DEFINITIONS})
 if(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT)
     add_compile_definitions(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT=1)
 endif()

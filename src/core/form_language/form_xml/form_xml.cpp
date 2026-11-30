@@ -18,24 +18,22 @@ XmlLimits form_xml_limits() noexcept {
 FormSyntaxOutcome read_form_syntax(const theme_language::ThemeSource& source, FormSyntax& syntax,
                                    theme_language::ThemeDiagnosticList& diagnostics) {
     const XmlLimits limits = form_xml_limits();
-    XmlReadResult read = detail::read_xml_located(source.text, limits, syntax.locations);
-    if (!read) {
+    const detail::XmlDocumentRead read = detail::read_xml_document(detail::XmlReader::form, source.text, limits, syntax.held);
+    if (!read.succeeded()) {
         theme_language::ThemeDiagnostic diagnostic{};
         diagnostic.code = theme_language::DiagnosticCode::form_xml_invalid;
         diagnostic.file = std::string(source.file);
         diagnostic.position.offset = theme_language::ByteOffset{static_cast<std::uint32_t>(read.position.byte_offset)};
         diagnostic.position.line = theme_language::LineNumber{read.position.line};
         diagnostic.position.column = theme_language::ColumnNumber{read.position.column};
-        diagnostic.detail = std::string(xml_error_name(read.error));
+        diagnostic.detail = std::string(detail::xml_document_error_name(read));
         diagnostics.add(std::move(diagnostic));
-        syntax.root = XmlElement{};
         syntax.lines.clear();
         return FormSyntaxOutcome::refused;
     }
     // The reader admitted the input, so it is within maximum_sheet_bytes,
     // the line table's bound.
     syntax.lines.reset(source.text);
-    syntax.root = std::move(read.root);
     return FormSyntaxOutcome::read;
 }
 

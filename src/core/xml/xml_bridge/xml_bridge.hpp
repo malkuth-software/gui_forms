@@ -104,9 +104,10 @@ inline void throw_unrepresented_xml_error(const stxlib::xml::Error error) {
     }
     // The fallback: out_of_memory and writer_misuse are thrown before this
     // is called; entity_refused and expansion_limit_exceeded come only from
-    // lenient reads, and the storage errors only from the bounded Storage
-    // and Writer, neither of which the adapters use; an unknown value is a
-    // malformed input to the adapter.
+    // lenient reads, which the adapters never make; the storage errors come
+    // only from bounded reads and writes, which public_xml_error
+    // (xml_document.hpp) maps first; an unknown value is a malformed input
+    // to the adapter.
     return XmlError::syntax_error;
 }
 

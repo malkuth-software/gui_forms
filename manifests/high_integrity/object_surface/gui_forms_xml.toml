@@ -1,0 +1,77 @@
+# The object surface of GUI.Forms' XML storage layer in a high-integrity
+# build (src/core/xml/xml_document: every reader's Storage and every
+# writer's block, set up at start-up in static blocks), as a component file
+# for check_object_surface.py (STXlib's tools/check_object_surface.py, and
+# template_harness's harness/check_object_surface.py once it is there). The
+# hardened row beside gui_forms.toml: STXlib's own row for the bounded core
+# is its tools/object_surface/xml_bounded.toml.
+#
+# The statement it proves: in a high-integrity build every XML read and
+# write GUI.Forms makes goes through these objects, and they allocate
+# nothing. They leave undefined only STXlib's bounded XML (Storage,
+# Document, Walk and the Writer over a block, which xml_bounded.toml proves
+# allocation-free), STXlib's requirement report, GUI.Forms' fail-fast exit
+# and XmlError names, libc++'s hardened-assertion exit, and the compiler's
+# own helpers. No operator new, no malloc, no stxlib::memory call, no
+# Utf8String member is a leaf. The consumers (the form, control, locale and
+# dock readers) build their models in standard containers at the API
+# membrane; this file speaks for the XML they read and write, not for the
+# models.
+#
+# Only for a high-integrity tree: an ordinary build compiles the owning
+# read and the string writer into these objects, by design.
+#
+# DRAFT, written without a build: the first run on the M4 checks the list.
+# Itanium names, so the posix family only.
+
+[component]
+name = "gui_forms_xml_storage"
+
+[objects]
+# CMake keeps a target's objects in <build>/CMakeFiles/<target>.dir; only
+# the storage layer's object is scanned.
+targets = ["gui_forms_core"]
+under = "src/core/xml/xml_document"
+
+[families.posix]
+# stxlib::xml::Storage::read: every reader slot reads through it.
+must_see = "_ZN6stxlib3xml7Storage4readENS_4ViewIcEERKNS0_6LimitsENS0_8ReadModeE"
+allowed = [
+  { pattern = "ZN6stxlib3xml*", reason = "STXlib's bounded XML (Storage, Document, Walk, the block Writer; xml_bounded.toml)" },
+  { pattern = "ZNK6stxlib3xml*", reason = "STXlib's bounded XML's const members (the document's queries)" },
+  { pattern = "ZN6stxlib3xml6detail*", reason = "the bounded XML's internal tables, defined in its core objects" },
+  { symbol = "_ZN6stxlib6detail18requirement_failedEPKcS2_i", reason = "STXlib's requirement report (require.hpp), which allocates nothing" },
+  { pattern = "ZN6stxlib6detail21optional_guarded_copy*", reason = "Optional's copy of a value, should the compiler not fold it (optional.hpp)" },
+  { pattern = "ZN9gui_forms6detail9fail_fast*", reason = "the fail-fast exit for a storage refused at set-up (src/core/failure/fail_fast.hpp)" },
+  { pattern = "ZN9gui_forms9fail_fast*", reason = "the same exit once it is public (include/gui_forms/diagnostics/fail_fast, STXC wave 2)" },
+  { pattern = "ZN9gui_forms14xml_error_name*", reason = "XmlError's names (src/core/xml/types/xml_types.cpp), a switch of literals" },
+  { pattern = "ZNSt3__122__libcpp_verbose_abort*", reason = "libc++'s hardened-assertion exit (bounds of string_view and vector reads)" },
+  { pattern = "aarch64_*", reason = "the outline-atomics helpers of the holds' exchange, defined by STXlib (outline_atomics_aarch64.cpp)" },
+]
+
+[toolchain]
+# Calls a compiler emits on its own, on every family.
+allowed = [
+  { symbol = "memset", reason = "the compiler lowers zeroing loops and large stores to it" },
+  { symbol = "memcpy", reason = "the compiler lowers aggregate copies to it" },
+  { symbol = "memmove", reason = "the compiler lowers overlapping copies to it" },
+  { symbol = "bzero", reason = "Apple's compiler lowers zeroing to it" },
+  { symbol = "stack_chk_fail", reason = "stack protector failure exit" },
+  { symbol = "stack_chk_guard", reason = "stack protector canary" },
+  { symbol = "GLOBAL_OFFSET_TABLE_", reason = "ELF position-independent code base" },
+]
+
+[sanitized]
+# Only with --sanitized: the instrumentation's runtime entries.
+allowed = [
+  { pattern = "asan_*", reason = "AddressSanitizer runtime" },
+  { pattern = "lsan_*", reason = "LeakSanitizer runtime" },
+  { pattern = "msan_*", reason = "MemorySanitizer runtime" },
+  { pattern = "tsan_*", reason = "ThreadSanitizer runtime" },
+  { pattern = "ubsan_*", reason = "UndefinedBehaviorSanitizer runtime" },
+  { pattern = "sanitizer_*", reason = "the sanitizers' common runtime" },
+  { symbol = "cxa_atexit", reason = "the instrumented globals register their teardown" },
+  { symbol = "dso_handle", reason = "the instrumented globals name their module" },
+  { symbol = "start_asan_globals", reason = "AddressSanitizer's globals section start" },
+  { symbol = "stop_asan_globals", reason = "AddressSanitizer's globals section end" },
+]

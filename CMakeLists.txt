@@ -767,6 +767,7 @@ add_library(gui_forms_core STATIC
     src/core/schema/types/schema_types.cpp
     src/core/xml/types/xml_types.cpp
     src/core/xml/xml_characters/xml_characters.cpp
+    src/core/xml/xml_document/xml_document.cpp
     src/core/xml/xml_reader/xml_reader.cpp
     src/core/xml/xml_writer/xml_writer.cpp
     src/core/theme_language/source_text/theme_source_text.cpp
@@ -939,7 +940,8 @@ endif()
 # headers (entries are compiled out), so a consumer compiles them the same way
 # (cmake/HighIntegrity.cmake).
 if(GUI_FORMS_HIGH_INTEGRITY)
-    target_compile_definitions(gui_forms_core PUBLIC GUI_FORMS_HIGH_INTEGRITY=1)
+    target_compile_definitions(gui_forms_core PUBLIC GUI_FORMS_HIGH_INTEGRITY=1
+                                                    ${GUI_FORMS_HIGH_INTEGRITY_XML_DEFINITIONS})
     if(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT)
         target_compile_definitions(gui_forms_core PUBLIC GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT=1)
     endif()

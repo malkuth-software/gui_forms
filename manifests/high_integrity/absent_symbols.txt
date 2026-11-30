@@ -87,3 +87,13 @@ apply_theme_request\(
 hold_process_theme_request\(
 scan_user_themes\(
 compile_user_theme\(
+# XML that grows its own memory (compiled out): read_xml, read_xml_located
+# and write_xml, and STXlib's owning read and the Writer over a string
+# (STXLIB_XML_BOUNDED_ONLY). Every reader and writer uses the storage set
+# up at start-up (src/core/xml/xml_document).
+gui_forms::read_xml\(
+gui_forms::detail::read_xml_located\(
+gui_forms::write_xml\(
+stxlib::xml::read\(
+stxlib::xml::Writer::Writer\(stxlib::Utf8String
+stxlib::xml::\(anonymous namespace\)::grow_table\(
