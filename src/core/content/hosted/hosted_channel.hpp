@@ -151,6 +151,9 @@ public:
     // Waits for the stream's ended event: after close(flush), until the
     // peer took everything or went away.
     void wait_ended() noexcept;
+    // The stream's states and counts in the loop (io::Loop::stream_progress),
+    // for tests and diagnostics; all closed once the stream is gone.
+    [[nodiscard]] stxlib::io::StreamProgress progress() const noexcept;
 
 private:
     static stxlib::io::Take on_message(void* context, const stxlib::io::Message& message) noexcept;

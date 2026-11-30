@@ -341,6 +341,12 @@ void HostedChannel::wait_ended() noexcept {
     changed_.wait(lock, &HostedChannel::ended_now, this);
 }
 
+stxlib::io::StreamProgress HostedChannel::progress() const noexcept {
+    stxlib::io::StreamProgress result{};
+    static_cast<void>((*loop_).stream_progress(stream_, result));
+    return result;
+}
+
 HostedQueued hosted_queue_message(HostedInputState& state, std::span<const std::byte> message, bool droppable) {
     const stxlib::ScopedLock lock(state.mutex);
     if (!state.channel) return HostedQueued::dropped;
