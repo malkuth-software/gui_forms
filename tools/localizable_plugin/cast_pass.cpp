@@ -50,8 +50,20 @@ bool byte_type(const clang::QualType type) {
     }
     const clang::TagDecl* tag = (*type).getAsTagDecl();
     if (tag == nullptr) return false;
-    const bool standard_byte = (*tag).isInStdNamespace() && (*tag).getName() == "byte";
+    const bool standard_byte = in_standard_library(*tag) && (*tag).getName() == "byte";
     return standard_byte;
+}
+
+// Whether `declaration` belongs to the standard library: declared in std
+// (or an inline namespace of it, libc++'s std::__1), directly or as a
+// member of a class there. Decl::isInStdNamespace looks at the immediate
+// context only, which misses members such as a constructor of
+// std::basic_string_view.
+bool in_standard_library(const clang::Decl& declaration) {
+    const clang::DeclContext* context = declaration.getDeclContext();
+    while (context != nullptr && !(*context).isFileContext()) context = (*context).getParent();
+    if (context == nullptr || !(*context).isNamespace()) return false;
+    return (*context).isStdNamespace();
 }
 
 // The standard library's byte copies and compares, which read bytes, not
@@ -148,16 +160,60 @@ private:
     // foreign interface's (a system header outside std) is not provable.
     bool reading_callee(const clang::FunctionDecl* function) {
         if (function == nullptr) return false;
-        if ((*function).isInStdNamespace()) return !byte_function(*function);
+        if (in_standard_library(*function)) return !byte_function(*function);
         if (byte_function(*function)) return false;
         const bool foreign = sources_.isInSystemHeader((*function).getLocation());
         return !foreign;
     }
 
-    // Whether the cast's pointer result is read or written in place.
+    // Whether the cast's pointer result is read or written in place: at
+    // once, or through a local variable the cast initialises (each use of
+    // the variable in its function is judged the same way). A pointer kept
+    // anywhere else (a member, a global, a returned value) is not followed.
     bool accessed_in_place(const clang::Expr& cast) {
         const clang::Expr* used = nullptr;
         const clang::DynTypedNode user = user_of(cast, used);
+        if (const clang::VarDecl* variable = user.get<clang::VarDecl>()) {
+            return variable_accessed((*variable), used);
+        }
+        return use_accessed(user, used);
+    }
+
+    // Whether a local pointer variable initialised by the cast is read or
+    // written in place anywhere in its function.
+    bool variable_accessed(const clang::VarDecl& variable, const clang::Expr* initialiser) {
+        if (!variable.isLocalVarDecl() || variable.getInit() == nullptr) return false;
+        if ((*variable.getInit()).IgnoreParenImpCasts() != (*initialiser).IgnoreParenImpCasts()) return false;
+        const clang::FunctionDecl* function = llvm::dyn_cast_or_null<clang::FunctionDecl>(
+            variable.getParentFunctionOrMethod());
+        if (function == nullptr || !(*function).hasBody()) return false;
+        VariableUses uses(variable);
+        uses.TraverseStmt((*function).getBody());
+        for (const clang::DeclRefExpr* reference : uses.references) {
+            const clang::Expr* used = nullptr;
+            const clang::DynTypedNode user = user_of(*reference, used);
+            if (use_accessed(user, used)) return true;
+        }
+        return false;
+    }
+
+    // The references to one variable in a body.
+    class VariableUses final : public clang::RecursiveASTVisitor<VariableUses> {
+    public:
+        explicit VariableUses(const clang::VarDecl& variable) : variable_(variable) {}
+        bool VisitDeclRefExpr(clang::DeclRefExpr* reference) {
+            if ((*reference).getDecl() == &variable_) references.push_back(reference);
+            return true;
+        }
+        std::vector<const clang::DeclRefExpr*> references;
+
+    private:
+        const clang::VarDecl& variable_;
+    };
+
+    // Whether `user`, the node using the pointer value `used`, reads or
+    // writes the pointee in place.
+    bool use_accessed(const clang::DynTypedNode& user, const clang::Expr* used) {
         if (const clang::UnaryOperator* unary = user.get<clang::UnaryOperator>()) {
             return (*unary).getOpcode() == clang::UO_Deref;
         }

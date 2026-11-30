@@ -11,10 +11,13 @@
 //   char32_t or wchar_t, the other is a different type, the target is not
 //   a byte type (char, unsigned char, std::byte), and the result is read
 //   or written in place: dereferenced, subscripted, or handed to the
-//   standard library (other than memcpy, memmove, memcmp and memset) or to
-//   a first-party function. Handing it to a foreign interface (a system
-//   header's function) or keeping it in a variable is not provable and is
-//   left to the smell triggers (tools/cast_smells.py);
+//   standard library (other than memcpy, memmove, memcmp and memset; a
+//   member of a std class counts, a std::basic_string_view constructor
+//   among them) or to a first-party function, at once or through a local
+//   variable the cast initialises. Handing it to a foreign interface (a
+//   system header's function) or keeping it anywhere else (a member, a
+//   global, a return value) is not provable and is left to the smell
+//   triggers (tools/cast_smells.py);
 // - constness: a const_cast or C-style cast that removes const and whose
 //   result is written through at once: assigned, compound-assigned,
 //   incremented or decremented, through a dereference, a subscript or a
