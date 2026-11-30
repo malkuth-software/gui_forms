@@ -32,8 +32,11 @@ the compiler-cache contract. You also need CMake 3.25 or newer, Ninja, Git,
 Python 3.12 or newer and, optionally, `ccache`.
 
 macOS
-: Install the Xcode command-line tools and `brew install cmake ninja ccache llvm@22`.
-  Put `$(brew --prefix llvm@22)/bin` first on `PATH`. Homebrew's prebuilt
+: Install the Xcode command-line tools and `brew install cmake ninja ccache llvm@22 lld@22`.
+  Put `$(brew --prefix llvm@22)/bin` first on `PATH`. GUI.Forms links with
+  `ld64.lld` of the same LLVM release, never Xcode's linker;
+  `cmake/llvm22.cmake` finds it in the `lld@22` keg, so it need not be on
+  `PATH`. Homebrew's prebuilt
   libc++ targets a newer OS than GUI.Forms supports, so build the matching
   runtimes once and point the toolchain file at them:
 
@@ -45,7 +48,7 @@ macOS
 
 Linux (Ubuntu 24.04)
 : Add the `llvm-toolchain-noble-22` repository from apt.llvm.org, then
-  install `clang-22 libc++-22-dev libc++abi-22-dev libunwind-22-dev cmake ninja-build ccache
+  install `clang-22 lld-22 libc++-22-dev libc++abi-22-dev libunwind-22-dev cmake ninja-build ccache
   generate-ninja pkg-config libx11-dev libxext-dev libxrandr-dev
   libxcursor-dev libxfixes-dev libatk1.0-dev libatk-bridge2.0-dev`. Put
   `/usr/lib/llvm-22/bin` first on `PATH`. GUI.Forms builds against LLVM's
@@ -71,8 +74,9 @@ Linux (Ubuntu 24.04)
   libc++ and need no C++ runtime library installed, and `gui_forms_abi`
   carries it too. A C++ program that uses the SDK builds with the same
   toolchain file and runtime. On musl (Alpine 3.24) install `clang22
-  compiler-rt` as the bootstrap compiler; the toolchain file also links
-  compiler-rt there.
+  lld22 compiler-rt` as the bootstrap compiler; the toolchain file also links
+  compiler-rt there. Every Linux build links with `ld.lld` of the
+  compiler's release, found beside clang, never the system linker.
 
 Windows
 : GUI.Forms builds for x86_64-pc-windows-msvc on STXlib's own runtime

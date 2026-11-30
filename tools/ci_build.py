@@ -322,14 +322,15 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     if host in ('macos', 'linux'):
         options.append('-DGUI_FORMS_BUILD_MODULE=ON')
     # No link-time optimisation in the tree the test cache is packed from
-    # (owner, 2026-11-17: build times). With GUI_FORMS_LTO the archives hold
-    # bitcode, and each of the several hundred test programs ran ThinLTO's
-    # code generation over the whole toolkit at its link: on the Windows
-    # runner about 79 of the build's 112 minutes went to linking. Release
-    # builds of the SDK (build_sdk.py) keep LTO; GUI_FORMS_CI_LTO=1 keeps it
-    # here too.
-    if os.environ.get('GUI_FORMS_CI_LTO') != '1':
-        options.append('-DGUI_FORMS_LTO=OFF')
+    # (owner, 2026-11-17: build times), nor in the SDK and build-<sha> caches
+    # consumers link (owner, 2026-11-29: plain machine code;
+    # toolkit_configure.toolkit_options passes GUI_FORMS_LTO=OFF). With
+    # GUI_FORMS_LTO the archives hold bitcode, and each of the several
+    # hundred test programs ran ThinLTO's code generation over the whole
+    # toolkit at its link: on the Windows runner about 79 of the build's 112
+    # minutes went to linking. GUI_FORMS_CI_LTO=1 turns it on here.
+    if os.environ.get('GUI_FORMS_CI_LTO') == '1':
+        options.append('-DGUI_FORMS_LTO=ON')
     # Warnings are failures in CI (owner, 2026-11-17).
     options.append('-DGUI_FORMS_WARNINGS_AS_ERRORS=ON')
     # The CERT clang-tidy gate reads the compilation database.
