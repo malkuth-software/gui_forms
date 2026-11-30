@@ -14,6 +14,7 @@
 
 #include "gui_forms/live_surface/surface/live_surface.hpp"
 #include "gui_forms/platform/windows_compatibility_paint_endpoint/windows_compatibility_paint_endpoint.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -191,9 +192,9 @@ gf_status endpoint_acquire_body(gf_object control, std::uint32_t width, std::uin
     EndpointRegistry& endpoints = endpoint_registry();
     {
         const stxlib::ScopedLock lock(endpoints.mutex);
-        endpoints.endpoints.reserve(endpoints.endpoints.size() + 1U);
-        endpoints.tokens_by_handle.reserve(endpoints.tokens_by_handle.size() + 1U);
-        endpoints.tokens_by_device_context.reserve(endpoints.tokens_by_device_context.size() + 1U);
+        gui_forms::detail::reserve_one_more(endpoints.endpoints);
+        gui_forms::detail::reserve_one_more(endpoints.tokens_by_handle);
+        gui_forms::detail::reserve_one_more(endpoints.tokens_by_device_context);
     }
     if (!bind_custom_surface(*target, surface)) {
         (*made).release();

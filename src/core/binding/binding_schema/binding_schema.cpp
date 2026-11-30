@@ -4,6 +4,7 @@
 #include "gui_forms/binding/binding_schema/binding_schema.hpp"
 
 #include "binding_key_order.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <stxlib/optional.hpp>
 #include <cmath>
@@ -65,8 +66,8 @@ std::size_t BindingSchema::append(BindingColumn column) {
     }
     // Both vectors grow before either changes, so a refused allocation
     // leaves the schema as it was; the moves below do not throw.
-    columns_.reserve(columns_.size() + 1U);
-    spellings_.reserve(spellings_.size() + 1U);
+    detail::reserve_one_more(columns_);
+    detail::reserve_one_more(spellings_);
     columns_.push_back(std::move(column));
     spellings_.push_back(std::move(spelling));
     const std::size_t index = columns_.size() - 1U;

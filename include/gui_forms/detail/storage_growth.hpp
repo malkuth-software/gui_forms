@@ -6,7 +6,9 @@
 // insertions copy O(n^2) elements. These reserve room for one more element
 // by at least doubling the capacity, so the reallocations are O(log n) and
 // the strong guarantee is kept: after reserve_one_more returns, the next
-// insertion does not allocate the container's storage.
+// insertion does not allocate the container's storage (after reserve_more,
+// the next `extra`). The smell trigger tools/check_exact_reserve.py flags
+// the exact form; its verdicts are in tools/exact_reserve_verdicts.txt.
 
 #include <cstddef>
 #include <limits>
@@ -58,6 +60,26 @@ void reserve_at_least(std::vector<Element, Allocator>& values, std::size_t count
     }
     std::size_t capacity = grown_capacity(values.capacity(), values.capacity());
     if (count > capacity) capacity = count;
+    values.reserve(capacity);
+}
+
+// Room in values for `extra` elements more than it holds (a batch append),
+// growing geometrically: at least double the capacity when it grows at all.
+// reserve(size() + extra) before each batch has the same O(n^2) cost as
+// reserve(size() + 1) when batches keep arriving. Throws std::length_error
+// when size() + extra overflows. No-op when the capacity already has room.
+template <typename Element, typename Allocator>
+void reserve_more(std::vector<Element, Allocator>& values, std::size_t extra) {
+    const std::size_t live = values.size();
+    if (extra > std::numeric_limits<std::size_t>::max() - live) {
+        throw std::length_error("GUI.Forms storage cannot grow past the address space");
+    }
+    const std::size_t needed = live + extra;
+    if (needed <= values.capacity()) {
+        return;
+    }
+    std::size_t capacity = grown_capacity(values.capacity(), values.capacity());
+    if (needed > capacity) capacity = needed;
     values.reserve(capacity);
 }
 

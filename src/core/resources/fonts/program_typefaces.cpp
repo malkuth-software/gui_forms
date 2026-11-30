@@ -17,6 +17,7 @@
 
 #include "gui_forms/allocation/statistics/allocation_statistics.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <stxlib/error.hpp>
 #include <stxlib/result.hpp>
@@ -205,7 +206,7 @@ TypefaceBorrow program_typeface(const std::span<const std::byte> bytes, std::sha
     if (opened.failed()) return result;
     stxlib::Shared<stxlib::glyphs::Typeface> typeface = std::move(opened).take_value();
     // Room for the entry first, so that a failure leaves the table as it was.
-    table.entries.reserve(table.entries.size() + 1U);
+    detail::reserve_one_more(table.entries);
     // An unregistered typeface holds the bytes' owner itself and is shared by
     // the executors that draw it, so it is its own keeper.
     std::shared_ptr<const ProgramTypeface> created =

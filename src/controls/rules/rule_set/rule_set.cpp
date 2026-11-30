@@ -17,6 +17,7 @@
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/drag_engine/drag_engine.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -496,7 +497,7 @@ RuleAddResult RuleSet::add(const Rule& rule) {
     // slot is reserved, the record copied, the anchor registered (a weak
     // registration left behind by a throw observes a dead anchor) and the
     // tap connected.
-    entries_.reserve(entries_.size() + 1U);
+    gui_forms::detail::reserve_one_more(entries_);
     std::shared_ptr<detail::RuleEntry> entry = gui_forms::detail::make_library_shared<detail::RuleEntry>();
     (*entry).rules = this;
     (*entry).order = next_order_;
@@ -532,7 +533,7 @@ detail::RuleTap* RuleSet::acquire_tap(const RuleTrigger& trigger) {
         ++(*tap).users;
         return tap.get();
     }
-    taps_.reserve(taps_.size() + 1U);
+    gui_forms::detail::reserve_one_more(taps_);
     std::unique_ptr<detail::RuleTap> made = std::make_unique<detail::RuleTap>(*this, trigger);
     (*made).connect();
     (*made).users = 1U;

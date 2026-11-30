@@ -5,6 +5,7 @@
 #include "gui_forms/detail/algorithm/binary_search.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <algorithm>
 #include <array>
@@ -38,7 +39,7 @@ void CheckedListBox::on_items_changing(const CollectionEdit& edit) {
         check_states_.reserve(edit.count());
         break;
     case CollectionEditKind::insert:
-        check_states_.reserve(check_states_.size() + edit.count());
+        detail::reserve_more(check_states_, edit.count());
         break;
     case CollectionEditKind::erase:
     case CollectionEditKind::replace:
