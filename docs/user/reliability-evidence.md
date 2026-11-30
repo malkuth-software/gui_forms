@@ -152,6 +152,6 @@ its reason.
 - The sanitizer figures above are from macOS arm64; GUI.Forms' Linux and
   Windows sanitizer runs were not part of that run.
 - While CI builds without running tests, the cross-host pixel and text
-  comparisons and the state-machine gate do not block there; they are held
-  at each checkpoint.
+  comparisons do not block there; they are held at each checkpoint. The
+  state-machine gate blocks in CI since rollup 2.
 - Nothing here is a certification against a safety standard.
