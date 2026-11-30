@@ -186,6 +186,7 @@ void reap(AttachServer::State& state) {
         }
     }
     for (const std::unique_ptr<AttachConnection>& connection : finished) {
+        // stxc-wait: join a thread whose done flag, its last store, is already set
         static_cast<void>((*connection).thread.join());
     }
 }
@@ -665,6 +666,7 @@ AttachServer::~AttachServer() {
         (*state.loop).resume((*connection).stream);
     }
     // Then join: each thread's waits were ended above.
+    // stxc-wait: join stop then join: each inbox interrupted, each send ended, each MCP server stopped, each stream closed
     for (AttachConnection* const connection : connections) static_cast<void>((*connection).thread.join());
     // And each stream's ended event, which the loop delivers for the close
     // (the listener is closed, so no connection is added meanwhile).
@@ -758,6 +760,7 @@ DoorServer::~DoorServer() {
     State& state = *state_;
     state.stop.store(true);
     (*state.door).interrupt();
+    // stxc-wait: join stop then join: the door's interrupt ends read_command
     if (state.joinable) static_cast<void>(state.thread.join());
 }
 

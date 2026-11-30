@@ -189,6 +189,7 @@ bool read_small_file(const std::string& path, std::size_t limit, std::string& te
     text.clear();
     char buffer[4096] = {};
     for (;;) {
+        // stxc-wait: disk a small file in the private run directory
         const ssize_t read_count = read(descriptor, buffer, sizeof(buffer));
         if (read_count < 0 && errno == EINTR) continue;
         if (read_count <= 0) break;
@@ -207,6 +208,7 @@ bool write_file_whole(const std::string& path, std::string_view text) {
     if (descriptor < 0) return false;
     std::size_t done = 0U;
     while (done < text.size()) {
+        // stxc-wait: disk a small file in the private run directory
         const ssize_t wrote = write(descriptor, text.data() + done, text.size() - done);
         if (wrote < 0 && errno == EINTR) continue;
         if (wrote <= 0) break;
@@ -422,6 +424,7 @@ std::string fresh_door_id() {
 bool write_all(int descriptor, std::string_view text) noexcept {
     std::size_t done = 0U;
     while (done < text.size()) {
+        // stxc-wait: peer the out FIFO is non-blocking; each wait for room is at most door_write_wait_milliseconds
         const ssize_t wrote = write(descriptor, text.data() + done, text.size() - done);
         if (wrote > 0) {
             done += static_cast<std::size_t>(wrote);
@@ -443,6 +446,7 @@ bool write_all(int descriptor, std::string_view text) noexcept {
 
 void drain(int descriptor) noexcept {
     char buffer[64] = {};
+    // stxc-wait: peer the wake pipe is non-blocking
     while (read(descriptor, buffer, sizeof(buffer)) > 0) {
     }
 }
@@ -651,8 +655,10 @@ CommandDoor::~CommandDoor() {
     }
     if (state.writer_wake[1] >= 0) {
         const char wake = 'w';
+        // stxc-wait: peer the wake pipe is non-blocking
         static_cast<void>(write(state.writer_wake[1], &wake, 1U));
     }
+    // stxc-wait: join stop then join: stopping and the wake byte end the writer's poll
     if (state.writer_joinable) static_cast<void>(state.writer.join());
     // A reader waiting on `out` gets the replies still waiting (the reply to
     // the call that ended the program) and then its end, never a wait that
@@ -715,6 +721,7 @@ void CommandDoor::reply(std::string framed) {
         while (state.replies.size() > door_reply_limit) state.replies.pop_front();
     }
     const char wake = 'w';
+    // stxc-wait: peer the wake pipe is non-blocking
     static_cast<void>(write(state.writer_wake[1], &wake, 1U));
 }
 

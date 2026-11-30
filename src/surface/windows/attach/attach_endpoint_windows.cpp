@@ -223,6 +223,7 @@ bool read_small_file(const std::string& path, std::size_t limit, std::string& te
     char buffer[4096] = {};
     for (;;) {
         DWORD read_count = 0U;
+        // stxc-wait: disk a small file in the private run directory
         if (!ReadFile(file.get(), buffer, sizeof(buffer), &read_count, nullptr) || read_count == 0U) break;
         text.append(buffer, read_count);
         if (text.size() > limit) return false;
@@ -237,6 +238,7 @@ bool write_file_whole(const std::string& path, std::string_view text) {
             CreateFileW(staged.c_str(), GENERIC_WRITE, 0U, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
         if (!file.valid()) return false;
         DWORD wrote = 0U;
+        // stxc-wait: disk a small file in the private run directory
         if (!WriteFile(file.get(), text.data(), static_cast<DWORD>(text.size()), &wrote, nullptr) ||
             wrote != text.size()) {
             static_cast<void>(DeleteFileW(staged.c_str()));

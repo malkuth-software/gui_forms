@@ -173,6 +173,10 @@ jobs:
           python3 -B tools/check_casts.py check
           python3 -B -m unittest discover -s tools -p test_cast_smells.py
           python3 -B tools/cast_smells.py check
+          # The wait rule (STXC-CONC-W): every blocking wait can be ended by its owner; a new one
+          # carries `// stxc-wait: <class> <reason>` (manifests/wait_baseline.txt only shrinks).
+          python3 -B -m unittest discover -s tools -p test_check_wait_rules.py
+          python3 -B tools/check_wait_rules.py --baseline manifests/wait_baseline.txt --exclude 'src/abi/conformance/*' --exclude '*_fixture.inc' src tools
           # Theme variants stage B: the colour relocation instrument.
           python3 -B -m unittest discover -s tools -p test_relocate_colours.py
           python3 -B -m unittest discover -s tools -p test_generate_library_docs.py

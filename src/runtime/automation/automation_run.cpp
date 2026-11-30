@@ -337,6 +337,7 @@ AutomationRun::~AutomationRun() {
     // Then the attach loop they served on: stop, then join (its run closes
     // what is left, discarding, and returns).
     if (attach_loop_) {
+        // stxc-wait: join stop then join: Loop::stop ends the attach loop's run
         static_cast<void>((*attach_loop_).stop().join());
         attach_loop_.reset();
     }
