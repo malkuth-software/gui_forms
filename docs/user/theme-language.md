@@ -18,7 +18,25 @@ resources and the themes it imports, each with its SHA-256 hash.
 sheets it imports (imported sheets first, as in CSS) and returns either a
 `Theme` with any warnings or a refusal with its diagnostics.
 
-The sheets compile onto a built-in theme, whose recipes stand wherever they
+A package can carry a whole theme (runtime themes, owner 2026-11-29: a
+theme that cannot be loaded at run time is a design fault). Its manifest's
+`floor` (and optionally `floor-dark`) names its floor sheet, checked by its
+hash as `sheet` is. The floor is evaluated into the base recipes per family,
+over windows-professional's structural definition, with the floor's
+`@structure` (focus ring, pressed offset, scroll arrows, compatibility
+colours); a dark floor that compiles makes the theme light and dark, its
+records the authored dark ones. The package's `sheet` (and the content parts'
+rules) then compile over that floor, as a familiar theme's parts sheet does.
+So the familiar themes are packages of files, which a program loads, and
+loads again, at run time:
+
+```json
+{"format": "gui-forms-theme/1", "name": "candy", "version": "1.0.0", "engine": ">=0.3",
+ "floor": {"path": "floor.css", "sha256": "..."},
+ "sheet": {"path": "parts.css", "sha256": "..."}}
+```
+
+Without a floor, the sheets compile onto a built-in theme, whose recipes stand wherever they
 set nothing: `ThemeCompileOptions::base`, which defaults to
 `default_theme_base`, GUI.Forms' own theme `gui-forms`; or
 `ThemeBase::windows_professional`, the stock Windows-familiar theme
@@ -203,10 +221,38 @@ specificity.
   (`:root { ink-on-paper: #1b2733 on #ffffff }`); a role the palette does
   not define is an error. Literals: `#rgb`, `#rgba`, `#rrggbb`,
   `#rrggbbaa`, `rgb()`, `rgba()`, `hsl()`, `hsla()` (comma and space
-  forms), `transparent`, `color-mix(in srgb, ...)` and every CSS named
-  colour. A literal colour in a text or edge position (`color`, borders,
-  outlines) is a warning: forced high contrast can only replace it by its
-  position.
+  forms), `transparent`, `color-mix(in srgb, ...)` and
+  `color-mix(in oklab, ...)` (perceptual), `oklch(<l> <c> <h> [/ <alpha>])`
+  and every CSS named colour.
+- **Computed colours** (runtime themes, owner 2026-11-29): a colour can be
+  derived from another, so a theme follows the accent by itself.
+  `oklch(from <colour> <l> <c> <h> [/ <alpha>])` keeps or replaces each
+  OKLCH channel of `<colour>`: a channel is a number (lightness and alpha 0
+  to 1, chroma; a percentage reads lightness and alpha from 0% to 100% and
+  chroma to 0.4), `calc()` of numbers, or the source's own `l`, `c`, `h` or
+  `alpha` (`oklch(from var(--dye) calc(1 - 0.058) 0.022 h)`: the dye's hue
+  at a set lightness and chroma). `contrast-hold(<colour>, <ratio>,
+  <ground>, ...)` (up to six grounds) moves `<colour>` in lightness, away
+  from the grounds (darker where it is darker than the first, lighter where
+  lighter), until it holds `<ratio>` (1 to 21) against every one; a colour
+  that holds already is unchanged. `text-on(<ground> [, <ratio>])` is the
+  text colour a ground takes by the polarity rule: dark text on a ground
+  brighter than the polarity luminance (0.179, where dark and light text
+  reach the same contrast), light text on a darker one, in the ground's hue
+  at a third of its chroma, at `<ratio>` against it (4.5 where none is
+  written); a theme that draws text over a ground of its own (a key's cap)
+  derives the text from that ground with it. All fold when the sheet is compiled, as
+  every colour function does, after custom properties are substituted and
+  `env()` is read, so a theme compiled again with a new accent derives
+  again. A colour derived from a role keeps the role, as a mix of roles
+  does (`oklch(from role(ordinary-line) l c h / 0.5)`,
+  `contrast-hold(role(ink-on-paper), 7, ...)`), so a theme can shade its
+  roles and forced high contrast still replaces each by what it means; a
+  derivation of a literal is a literal. A literal colour in a text or edge
+  position (`color`, borders, outlines) is a warning (W201): forced high
+  contrast can only replace it by its position. The built-in packages
+  (assets/themes) declare a `:root` palette and draw their text and edges
+  in its roles.
 - **Application colour roles:** a theme package may declare roles of its
   own beside the built-in ones, for colours its program means, in an
   unconditional `:root` block:
@@ -254,7 +300,13 @@ specificity.
   logical pixel. A name of either kind that names no image is an error
   (`E413`, `resource_unknown`; for a bundle the detail is `bundle:<name>`).
   For example,
-  `background: url("bundle:window-light") right bottom / cover no-repeat`.
+  `overlay-image: url("bundle:window-light") right bottom / 520px screen`
+  (one length: the height follows the image's proportions), or the same
+  image as a fill layer,
+  `background: url("bundle:window-light") right bottom / 520px no-repeat`. An image drawn
+  once (`no-repeat`) at a corner or an edge, at a fixed size, lets a large
+  material part still be baked from a short slice reference; `cover`, a
+  repeated image or a position between the edges makes it bake whole.
   The bundled images:
   - `window-light`: a baked window light, white light whose alpha is its
     strength (perceptually encoded), 860 by 540 logical pixels.
@@ -291,17 +343,60 @@ one of:
 - `key`: the same lit acrylic key as `dialog-ok` (its body, bezel and
   internal lamp) with no legend, so the control draws its own text over
   it; baked up and down;
-- `bezel`: edge lighting alone, a lit acrylic ring round the inside of a
-  rounded key's border whose glow falls off inward. Its centre is
-  transparent, so the part's own face (a glossy material drawn under it)
-  shows through. Baked up only, so `press` does not move it.
+- `bezel`: edge lighting alone: a clear edge-lit acrylic slab whose loop
+  lamp runs round inside its rim, brightest at the rim and falling off
+  inward. It carries no room light, so where its lamp's light does not
+  reach it is black: it is meant for `over-material: 1`, where its light
+  is added to the part's own face (screened: light only adds). Baked up
+  only, so `press` does not move it;
+- `slot`: a lit recess (the scroll thumb's glint, owner 2026-11-29: "an
+  illuminated 'tiny spyglass' ... an inset that lights up when you bring the
+  mouse over it, and even more so when you click and drag it"): a long narrow
+  well, a clear lens below its lip crowned across its width, and one fine
+  lamp along the floor under it. Only the well's opening is its coverage,
+  and it sits down the middle of a frame the proportions of a scroll thumb,
+  so it is laid over a part's own face with `over-material: 1` and
+  `inset: 1`. Baked up only.
+- `candy`: candy's key body: the same lit acrylic key as `key` at half
+  its profile height, so less of its front sidewall shows; made to carry a
+  `cap` (below) as its top, its walls lit. Baked up and down.
 
 `lamp-colour` is the lamps'
 colour (its alpha scales their power), `lamp-power` their power from 0 to
 2 (1 as baked, 0 by default), `press` how far the key is down from 0 to 1,
 mixing the up bake toward the down one, and `room` the room light's gain
-from 0 to 2 (1 by default). The bake's coverage is the part's alpha. The
-dialog keys stretch over the part whole. `key` and `bezel` are laid in
+from 0 to 2 (1 by default), and `filter-colour` the body's own colour
+(white by default, the bake's clear or white medium): the room's light
+crosses the body twice, in and out, and a lamp's once, so a coloured
+filter makes a pigmented key whose lamp's light shows through it. `cap`
+lays a surface into the key's flat top, under the control's text, keeping
+the bake's chamfers and sidewalls with their lamp light: `none` (the
+default) leaves the bake's own top; `glass-cloud` (candy's top, owner
+2026-11-29) is a glass key's two bands, the upper falling to a midline step
+and the lower rising, in `cap-colour`, clouded through by `cap-cloud` (0 to
+1, 1 by default) and glossed over its upper half by `cap-gloss` (0 to 1,
+0.6 by default). `press` sinks the cap with the key, its bands turning over
+and its gloss dimming. `cap-lamp` (0 to 1, 0 by default) is the share of
+the lamps' light that shows through the cap, screened over it (light only
+adds): at 0 the cap keeps its own surface and the key's walls alone are
+lit; raised, the top glows with them. `key` and `candy` declare a top for a
+cap; on another bake `cap` draws nothing. The cap's own look is the
+theme's to set: `cap-bands` the strength of its glass bands (0 none, 1 as
+measured, to 2), `cap-gloss-height` how far down it the gloss reaches (a
+share of its height, 0.46 by default), `cap-cloud-scale` the cloud's
+coarsest cell in logical units (28 by default) and `cap-press-shade` how
+far a pressed cap darkens and its bands turn over (1 fully, 0 not at all).
+`inset: 1` (with `over-material: 1`) lays the bake over the face by its own
+coverage, as an object set into it, dark where it is dark, where the default
+screens it (light only). `turn: 1` lays the bake turned a quarter, its
+length down the part, so one bake serves a vertical and a horizontal scroll
+thumb; a turned bake carries no cap. The light map draws faces, wells,
+regions, actuators and thumbs.
+`travel` is how far a key's top moves down as it is pressed, in logical
+units, beyond the bake's own sinking (0 by default, to 8): at `press` 1 the
+key is laid that much lower in its box, its foot kept. The
+bake's coverage is the part's alpha. The
+dialog keys stretch over the part whole. `key`, `bezel` and `candy` are laid in
 nine slices, so they fit buttons of any proportions: their corners keep
 their shape (scaled alike both ways, to the largest size at which the
 whole bake fits the part), their top and bottom edges stretch across
@@ -324,9 +419,31 @@ The legend-free bakes take the same parameters:
 .edge-lit::part(face) { primitive: light-map; bake: bezel; lamp-colour: #7fd8ff; lamp-power: 1; }
 ```
 
+A part draws one primitive, so a bake cannot be layered over a material
+primitive's face. `over-material: 1` (0 by default) draws that face first
+instead: the part's own material, as `primitive: material` would draw it
+for the part's family (its fills, `surface-finish`, shadows, glows,
+border and keylines), with the bake screened over it: light only adds,
+so where the bake is dark the material shows unchanged and where it is
+lit the face brightens toward the lamp's light. With the bezel, whose
+light falls off from the rim inward, the edge light lies round the border
+and fades across the face. The material's fields come from
+the rules that set them for the control, as for `primitive: material`.
+The light map's raster reaches 8 units past the part on every side, as
+the material's does, for the material's outer shadows and glows; with
+`over-material: 0` that margin is clear. The material's bake and the
+light map's count together against the one bake budget: a part past it
+is drawn by the built-in recipe. Glossy keys with lit edges:
+
+```css
+:family(button) { background: linear-gradient(to bottom, #fbfbff, #e4e2f0); border-radius: 4px; surface-finish: 0.55; }
+button:family(button)::part(face) { primitive: light-map; bake: bezel; over-material: 1; lamp-colour: #48aa32; lamp-power: 0.35; }
+button:family(button):hover::part(face) { primitive: light-map; lamp-power: 0.9; }
+```
+
 | Area | Properties |
 |---|---|
-| fills | `background-color`, `background-image` (linear, radial and conic gradients and their `repeating-` and `reflecting-` forms, images, `pattern()`, `finish()`), `background` (up to 8 layers), `background-blend-mode`, `background-size`, `background-repeat` (`repeat`, `no-repeat`, and the GUI.Forms additions `mirror` and `extend`), `background-position`, `gradient-dither` (`none`, `ordered`, `blue-noise`) |
+| fills | `background-color`, `background-image` (linear, radial and conic gradients and their `repeating-` and `reflecting-` forms, images, `pattern()`, `finish()`), `background` (up to 8 layers), `background-blend-mode`, `background-size`, `background-repeat` (`repeat`, `no-repeat`, and the GUI.Forms additions `mirror` and `extend`), `background-position`, `gradient-dither` (`none`, `ordered`, `blue-noise`), `overlay-image` (one image composited over the finished face) |
 | borders | `border`, `border-<edge>`, `border-width`, `border-color`, `border-style` (`solid`, `dashed`, `dotted`, `double`, `groove`, `ridge`), `border-radius` (1 to 4 values), `border-image`, `outline`, `outline-style` (`auto`, `solid`, `dotted`, `none`), `outline-offset`, `default-outline: <width> <colour>` (the default button's second perimeter, on a control), `keylines` (`none`, or one or two comma-separated rings of one to four colours in box order: lines one unit wide, the first ring one unit inside the border and the second inside it), `shape` |
 | shadows and light | `box-shadow` (up to 4, `inset` admitted), `seat`, `text-shadow` (on a control), `glow`, `glow-placement`, `surface-finish`, `reflection`, `rim-relief`, `rim-shade`, `rim-light` |
 | filters and blending | `filter` (`brightness()`, `contrast()`, `saturate()`, `grayscale()`, `sepia()`, `invert()`, `hue-rotate()`, `blur()`, `drop-shadow()`, and the GUI.Forms additions `fill()`, `duotone()` and `tritone()`), `mix-blend-mode` and `background-blend-mode` (`normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`), `isolation`, `mask-image` (up to 4 layers), `mask-mode`, `mask-composite`, `mask-size`, `mask-position`, `mask-repeat` |
@@ -601,6 +718,29 @@ image with every other tile reflected, so its neighbours join without a
 seam; `extend` draws the one tile, placed as `no-repeat` places it, with its
 edge pixels carried out to the box's edges. For example,
 `background: url("resource:grain") mirror`.
+
+`overlay-image: none | url(...) <position> [/ <size>] [<blend-mode>]`
+(a GUI.Forms addition, not CSS) composites one image over a part's
+finished face: a light, a glare or a stain that lies on the surface rather
+than in it, such as candy's baked window light,
+`overlay-image: url("bundle:window-light") right bottom / 520px screen`.
+The image is a `resource:` or `bundle:` url. Its position and size are a
+background layer's (`background-position` and `background-size`): the
+position is required, the size is one length (the other side follows the
+image's proportions), `cover`, `contain` or `100% 100%`, and without one
+the image is drawn at its natural size. The blend mode is one of
+`background-blend-mode`'s (`screen` adds light; `normal`, the default,
+lays the image over the face). The image is drawn once, never tiled,
+inside the part's box and clipped to its rounded outline, and fades with
+the part's opacity. Unlike a fill layer it is not baked into the part's
+material: the engine draws it as an image after the part's face, so it
+costs the material bake nothing and a large panel with it is still baked
+(or sliced) as its fills alone allow. It takes no colour, so the dark
+scheme draws it as written; forced high contrast leaves it out. It is
+not drawn under a material's own `transform` or `clip-path` when the
+built-in recipe draws the part. An
+image that is not a url, a missing position, an unknown blend mode or a
+word after it is an error.
 
 `finish(<name>, <paint>, <second> [, <seed> [, <grain>]])` is a surface
 finish: paint or metal lit by one light from the upper left, painted for
@@ -1002,6 +1142,15 @@ near(rest, hover, 0, 0.14)` and `accent-apart: distinct(accent,
 reserved(active-gold), 0.03)`, which every package compiled onto it
 inherits. It states no depth order: its window and panel share one ground,
 and in dark a pressed command button or menu item is lighter than at rest.
+
+**Structure.** `@structure { ... }` declares what a floor's recipes cannot
+say, for a theme package with its own floor (below): `focus: dotted |
+solid <width>` (its focus ring, 0 to 8px), `pressed-offset: <x> <y>`
+(whether pressed content moves, -8 to 8px each), `scroll-arrows: auto |
+none`, and the compatibility colours controls outside the role model read:
+`face`, `face-light`, `paper`, `border`, `dark-border`, `text`,
+`disabled-text`, `accent`, `accent-light`, `link`, `visited-link`. Another
+property is a warning; a value of the wrong kind refuses the sheet.
 
 **Seed.** `@seed { accent: <colour>; elevation-step: <number>; gold:
 <colour>; gold-margin: <degrees>; }` derives the theme from one colour, as

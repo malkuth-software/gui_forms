@@ -23,12 +23,12 @@ constexpr std::size_t disabled = static_cast<std::size_t>(DepthState::disabled);
 // surface either way).
 constexpr std::string_view pending_light_edge = "#8a6100";
 constexpr std::string_view invalid_light_edge = "#b00000";
-constexpr std::string_view pending_light_fill = "#fffbe5";
-constexpr std::string_view invalid_light_fill = "#fff0f0";
+constexpr Color pending_light_fill = Color::rgba(0xff, 0xfb, 0xe5);
+constexpr Color invalid_light_fill = Color::rgba(0xff, 0xf0, 0xf0);
 constexpr std::string_view pending_dark_edge = "#e0b040";
 constexpr std::string_view invalid_dark_edge = "#ff7a70";
-constexpr std::string_view pending_dark_fill = "#3a3322";
-constexpr std::string_view invalid_dark_fill = "#3d2626";
+constexpr Color pending_dark_fill = Color::rgba(0x3a, 0x33, 0x22);
+constexpr Color invalid_dark_fill = Color::rgba(0x3d, 0x26, 0x26);
 
 // Appends `selector {` and its declarations one at a time, then `}`.
 void open_rule(std::string& sheet, std::string_view selector) {
@@ -129,27 +129,38 @@ void append_floor(std::string& sheet, const PerceptualPalette& palette) {
     accent.ground = palette.accent;
     accent.ink = palette.on_accent;
     accent.muted_ink = palette.on_accent;
+    // The accent's edge is the palette's (held at the boundary gate on
+    // every layer), and its focus ring is its text: the focus colour is the
+    // accent, which would vanish on its face.
     open_rule(sheet, ":family(accent-button)");
     declare_plate(sheet, accent);
-    declare_border(sheet, palette.accent);
+    declare_border(sheet, palette.accent_edge);
+    declare_colour(sheet, "outline-color", palette.on_accent);
     declare(sheet, "border-radius", "5px");
     declare(sheet, "keylines", "none");
     close_rule(sheet);
     accent.ground = palette.accent_hover;
     open_rule(sheet, ":family(accent-button):hover");
     declare_plate(sheet, accent);
-    declare(sheet, "border-color", colour_hex(palette.accent_hover));
+    declare(sheet, "border-color", colour_hex(palette.accent_hover_edge));
     close_rule(sheet);
     accent.ground = palette.accent_pressed;
     open_rule(sheet, ":family(accent-button):active");
     declare_plate(sheet, accent);
-    declare(sheet, "border-color", colour_hex(palette.accent_pressed));
+    declare(sheet, "border-color", colour_hex(palette.accent_pressed_edge));
     close_rule(sheet);
 
     const std::string_view pending_edge = palette.dark ? pending_dark_edge : pending_light_edge;
     const std::string_view invalid_edge = palette.dark ? invalid_dark_edge : invalid_light_edge;
-    const std::string_view pending_fill = palette.dark ? pending_dark_fill : pending_light_fill;
-    const std::string_view invalid_fill = palette.dark ? invalid_dark_fill : invalid_light_fill;
+    const Color pending_fill = palette.dark ? pending_dark_fill : pending_light_fill;
+    const Color invalid_fill = palette.dark ? invalid_dark_fill : invalid_light_fill;
+    // The raised layer's muted ink, held 4.5:1 on both cue fills (a field's
+    // placeholder text stays readable while it is pending or invalid). Both
+    // fills lie on the same side of the ink (light in light, dark in dark),
+    // and each step only moves the ink away from both, so the second step
+    // never undoes the first: together they solve for both.
+    Color cue_muted = with_contrast(palette.plates[raised][rest].muted_ink, invalid_fill, 4.5, !palette.dark);
+    cue_muted = with_contrast(cue_muted, pending_fill, 4.5, !palette.dark);
     open_rule(sheet, ":family(button):state(pending), :family(accent-button):state(pending)");
     declare(sheet, "border-color", pending_edge);
     close_rule(sheet);
@@ -182,7 +193,8 @@ void append_floor(std::string& sheet, const PerceptualPalette& palette) {
     gold.muted_ink = palette.on_gold;
     open_rule(sheet, ":family(command-button):state(selected)");
     declare_plate(sheet, gold);
-    declare(sheet, "border-color", colour_hex(palette.gold));
+    declare(sheet, "border-color", colour_hex(palette.gold_edge));
+    declare_colour(sheet, "outline-color", palette.on_gold);
     close_rule(sheet);
 
     // Fields and choices: the raised layer in the boundary; hot and open,
@@ -198,8 +210,10 @@ void append_floor(std::string& sheet, const PerceptualPalette& palette) {
     declare_border(sheet, palette.boundary);
     declare(sheet, "border-radius", "3px");
     close_rule(sheet);
+    // Open, a choice is the raised layer's pressed plate: its ground and the
+    // inks the derivation holds on it.
     open_rule(sheet, ":family(choice):active");
-    declare_colour(sheet, "background", palette.plates[raised][pressed].ground);
+    declare_plate(sheet, palette.plates[raised][pressed]);
     close_rule(sheet);
     open_rule(sheet, ":family(progress)");
     declare_plate(sheet, surface_rest);
@@ -212,12 +226,14 @@ void append_floor(std::string& sheet, const PerceptualPalette& palette) {
     declare(sheet, "border-color", colour_hex(palette.focus));
     close_rule(sheet);
     open_rule(sheet, ":family(choice):state(pending), :family(editor):state(pending), :family(progress):state(pending)");
-    declare(sheet, "background", pending_fill);
+    declare_colour(sheet, "background", pending_fill);
     declare(sheet, "border-color", pending_edge);
+    declare_colour(sheet, "muted-color", cue_muted);
     close_rule(sheet);
     open_rule(sheet, ":family(choice):invalid, :family(editor):invalid, :family(progress):invalid");
-    declare(sheet, "background", invalid_fill);
+    declare_colour(sheet, "background", invalid_fill);
     declare(sheet, "border-color", invalid_edge);
+    declare_colour(sheet, "muted-color", cue_muted);
     close_rule(sheet);
     open_rule(sheet, ":family(choice):disabled, :family(editor):disabled, :family(progress):disabled");
     declare_colour(sheet, "background", palette.plates[surface][disabled].ground);

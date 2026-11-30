@@ -40,6 +40,8 @@ const ThemePackageEntry* entry_at(const ThemePackageBytes& bytes, std::string_vi
 // Whether the manifest lists `path`, as the sheet or a resource.
 bool listed(const ThemeManifest& manifest, std::string_view path) noexcept {
     if (manifest.sheet.path == path) return true;
+    if (manifest.floor.has_value() && (*manifest.floor).path == path) return true;
+    if (manifest.floor_dark.has_value() && (*manifest.floor_dark).path == path) return true;
     for (const ThemeManifestResource& resource : manifest.resources) {
         if (resource.file.path == path) return true;
     }
@@ -134,6 +136,20 @@ ThemePackageOutcome verify_theme_package(const ThemePackageBytes& bytes, EngineV
         return ThemePackageOutcome::refused;
     }
     if (!listed_bytes(bytes, pack.manifest.sheet, pack.sheet, problem)) return ThemePackageOutcome::refused;
+    pack.floor.clear();
+    pack.floor_dark.clear();
+    if (pack.manifest.floor.has_value() && !listed_bytes(bytes, *pack.manifest.floor, pack.floor, problem)) {
+        return ThemePackageOutcome::refused;
+    }
+    if (pack.manifest.floor_dark.has_value() &&
+        !listed_bytes(bytes, *pack.manifest.floor_dark, pack.floor_dark, problem)) {
+        return ThemePackageOutcome::refused;
+    }
+    if (pack.floor.size() > maximum_sheet_bytes || pack.floor_dark.size() > maximum_sheet_bytes) {
+        problem = package_problem(DiagnosticCode::sheet_too_large, (*pack.manifest.floor).path,
+                                  std::to_string(maximum_sheet_bytes));
+        return ThemePackageOutcome::refused;
+    }
     pack.resources.assign(pack.manifest.resources.size(), std::string{});
     for (std::size_t index = 0U; index < pack.manifest.resources.size(); ++index) {
         const ThemePackageFile& file = pack.manifest.resources[index].file;

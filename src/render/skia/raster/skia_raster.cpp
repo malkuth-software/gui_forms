@@ -11,6 +11,7 @@
 #if defined(GUI_FORMS_PREPARED_TEXT)
 #include "prepared_skia_frame.hpp"
 #endif
+#include "../../../core/resources/bundled_images/bundled_images.hpp"
 #include "../../../platform/library_files.hpp"
 
 #include "../../text/shaping/bundled_face_loader.hpp"
@@ -63,6 +64,7 @@
 #include <filesystem>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <string>
@@ -73,6 +75,56 @@
 
 namespace gui_forms::render {
 namespace {
+
+// The images that ship with GUI.Forms (bundled_images.hpp), decoded once for
+// the process on first need and shared by every raster: a raster keeps a
+// reference to the decoded image, not a copy of its pixels, so a window
+// light of 1720 x 1080 is held once however many windows draw it. The
+// decoded images live for the process, as the bundled stores do. Null for
+// an image that cannot be decoded.
+struct BundledDecoded final {
+    std::uint64_t content_hash{};
+    sk_sp<SkImage> image;
+    bool opaque{};
+    bool decoded{};
+};
+
+const BundledDecoded* bundled_decoded(const ImageResourceView& resource) {
+    // Never destroyed (rule 1: no static is destroyed at exit): a raster may
+    // draw during static destruction.
+    static std::mutex* const guard = new std::mutex();
+    static std::unordered_map<std::uint64_t, BundledDecoded>* const cache =
+        new std::unordered_map<std::uint64_t, BundledDecoded>();
+    const std::lock_guard<std::mutex> held(*guard);
+    const std::unordered_map<std::uint64_t, BundledDecoded>::const_iterator found = (*cache).find(resource.image.value);
+    if (found != (*cache).end()) return (*found).second.decoded ? &(*found).second : nullptr;
+    BundledDecoded record{};
+    const SkImageInfo info = SkImageInfo::Make(static_cast<int>(resource.metadata.width),
+                                               static_cast<int>(resource.metadata.height), kBGRA_8888_SkColorType,
+                                               kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
+    const std::size_t row_bytes = info.minRowBytes();
+    const std::optional<std::size_t> bytes = info.checkedByteSize(row_bytes);
+    if (bytes && *bytes == resource.metadata.decoded_byte_count &&
+        resource.metadata.width <= static_cast<std::uint32_t>(std::numeric_limits<int>::max()) &&
+        resource.metadata.height <= static_cast<std::uint32_t>(std::numeric_limits<int>::max())) {
+        sk_sp<SkData> pixels = SkData::MakeUninitialized(*bytes);
+        gui_forms::image::ResourcePixelDecoder decoder{};
+        const gui_forms::image::PixelTarget target{gui_forms::image::PixelOrder::bgra,
+                                                   gui_forms::image::PixelAlpha::premultiplied};
+        const std::span<std::byte> view(static_cast<std::byte*>((*pixels).writable_data()), *bytes);
+        const gui_forms::image::ResourcePixelResult result = decoder.decode(resource, target, view, row_bytes);
+        if (result.error == gui_forms::image::ResourcePixelError::none && result.width == resource.metadata.width &&
+            result.height == resource.metadata.height) {
+            record.image = SkImages::RasterFromData(info, pixels, row_bytes);
+            record.opaque = result.every_pixel_opaque;
+            record.content_hash = resource.content_hash;
+            record.decoded = static_cast<bool>(record.image);
+        }
+    }
+    const std::pair<std::unordered_map<std::uint64_t, BundledDecoded>::iterator, bool> placed =
+        (*cache).emplace(resource.image.value, std::move(record));
+    return (*placed.first).second.decoded ? &(*placed.first).second : nullptr;
+}
 
 // Every raster is premultiplied BGRA8 (SK2), which stx_skia's build makes
 // Skia's native order on every host so that fills take its N32 blitters.
@@ -1516,7 +1568,14 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
     // One shared owned decoder for the batch (src/core/image/resource_pixels).
     gui_forms::image::ResourcePixelDecoder decoder{};
     std::unordered_set<std::uint64_t> active;
-    for (const ImageId id : registry.image_ids()) {
+    // The registry's own images, then those that ship with GUI.Forms, which
+    // no registry lists but every registry finds by id (bundled_images.hpp):
+    // a theme's overlay image draws one by id. A bundled one is decoded once
+    // for the process, on first need, and shared (bundled_decoded).
+    std::vector<ImageId> ids = registry.image_ids();
+    const std::vector<ImageId> bundled = gui_forms::detail::bundled_image_ids();
+    ids.insert(ids.end(), bundled.begin(), bundled.end());
+    for (const ImageId id : ids) {
         active.insert(id.value);
         const stxlib::Optional<ImageResourceView> resource = registry.find(id);
         if (resource.absent()) {
@@ -1526,6 +1585,22 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
         const Impl::ImageMap::const_iterator existing = (*impl_).images.find(id.value);
         if (existing != (*impl_).images.end() &&
             (*existing).second.content_hash == ((*resource.value())).content_hash) {
+            continue;
+        }
+        // A bundled image: a reference to the process's one decode.
+        if (gui_forms::detail::is_bundled_image(id)) {
+            const BundledDecoded* const shared = bundled_decoded(*resource.value());
+            if (shared == nullptr) {
+                (*impl_).images.erase(id.value);
+                synchronized = false;
+                continue;
+            }
+            Impl::DecodedImage record{};
+            record.content_hash = (*shared).content_hash;
+            record.image = (*shared).image;
+            record.pixels_opaque = (*shared).opaque;
+            record.drawn_as_copy = false;
+            (*impl_).images[id.value] = std::move(record);
             continue;
         }
         if (apply_image_patch((*resource.value()))) {

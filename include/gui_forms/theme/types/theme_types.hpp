@@ -582,11 +582,12 @@ struct GUI_FORMS_API ThemeWindowBackdrop final {
 enum class ThemeDarkVariant : std::uint8_t { none, derived, authored };
 
 // Which accent derivation made a theme (ThemeDefinition::accent_seeding).
-enum class ThemeAccentDerivation : std::uint8_t { none, lodestone, candy };
+enum class ThemeAccentDerivation : std::uint8_t { none, lodestone, candy, gui_material };
 
 struct GUI_FORMS_API ThemeAccentSeeding final {
     ThemeAccentDerivation derivation{ThemeAccentDerivation::none};
-    // candy's tint strength, 0 to 1; not read for lodestone.
+    // candy's tint strength, 0 to 1; not read for lodestone or
+    // gui.material.
     double tint_strength{};
     // Whether the theme takes the host's accent; false for a theme built
     // from a colour the program or its user chose.

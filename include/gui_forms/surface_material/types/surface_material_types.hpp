@@ -350,9 +350,43 @@ struct GUI_FORMS_API MaterialRimRelief final {
     double strength{1.0};
     std::optional<Color> shade;
     std::optional<Color> light;
+    // The face colour the steps mix from; absent, the face's first coloured
+    // fill. The theme engine sets it when it paints a large part's wash
+    // apart from the bake (lift_material_wash), so the rim still mixes from
+    // the wash it lies on.
+    std::optional<Color> face;
     friend constexpr bool operator==(const MaterialRimRelief& left, const MaterialRimRelief& right) noexcept {
         return left.mode == right.mode && left.band == right.band && left.strength == right.strength &&
-               left.shade == right.shade && left.light == right.light;
+               left.shade == right.shade && left.light == right.light && left.face == right.face;
+    }
+};
+// An image composited over the finished face (`overlay-image`, owner
+// 2026-11-29), such as candy's baked window light: not a fill, so the
+// material primitive never rasterises it and it weighs nothing in the bake
+// budget or the slicing. The theme engine records it as one painter image
+// draw after the part's raster or built-in recipe, within the part's box,
+// clipped to its rounded outline, joined to the face by `blend` (an
+// isolated paint group with that composite where it is not normal). Placed
+// as one tile of a background layer is: its size is image_pixel_size /
+// image_scale logical units, its top-left corner at `image_anchor` of the
+// room the box leaves around it (fractions in [0, 1] across and down) plus
+// `image_offset` in logical units; with `stretch` it covers the box (CSS
+// `100% 100%`). Drawn once, never tiled. paint_surface_material and the
+// material primitive draw none of it.
+struct GUI_FORMS_API MaterialOverlay final {
+    ImageId image{};
+    Size image_pixel_size{};
+    // Source pixels per logical unit of the drawn size.
+    double image_scale{1.0};
+    Point image_anchor{};
+    Point image_offset{};
+    bool stretch{};
+    MaterialBlendMode blend{MaterialBlendMode::normal};
+    friend constexpr bool operator==(const MaterialOverlay& left, const MaterialOverlay& right) noexcept {
+        return left.image == right.image && left.image_pixel_size == right.image_pixel_size &&
+               left.image_scale == right.image_scale && left.image_anchor == right.image_anchor &&
+               left.image_offset == right.image_offset && left.stretch == right.stretch &&
+               left.blend == right.blend;
     }
 };
 struct GUI_FORMS_API SurfaceMaterial final {
@@ -438,6 +472,9 @@ struct GUI_FORMS_API SurfaceMaterial final {
     double stucco{};
     // A static rim relief (MaterialRimRelief), or none.
     std::optional<MaterialRimRelief> rim_relief;
+    // An image composited over the finished face (MaterialOverlay), or
+    // none.
+    std::optional<MaterialOverlay> overlay;
     [[nodiscard]] static SurfaceMaterial from_parts(
         const MaterialFillLayer* fills, std::size_t fill_count,
         const MaterialShadow* shadows, std::size_t shadow_count,
@@ -466,7 +503,8 @@ struct GUI_FORMS_API SurfaceMaterial final {
         left.filter_blur == right.filter_blur && left.finish == right.finish &&
         left.masks == right.masks && left.reflection == right.reflection &&
         left.dither == right.dither && left.stucco == right.stucco && left.transform == right.transform &&
-        left.clip_path == right.clip_path && left.rim_relief == right.rim_relief)) {
+        left.clip_path == right.clip_path && left.rim_relief == right.rim_relief &&
+        left.overlay == right.overlay)) {
         return left.fills == right.fills && left.shadows == right.shadows &&
                left.glows == right.glows &&
                left.border == right.border &&
@@ -480,7 +518,8 @@ struct GUI_FORMS_API SurfaceMaterial final {
                left.finish == right.finish && left.masks == right.masks &&
                left.reflection == right.reflection &&
                left.dither == right.dither && left.stucco == right.stucco && left.transform == right.transform &&
-               left.clip_path == right.clip_path && left.rim_relief == right.rim_relief;
+               left.clip_path == right.clip_path && left.rim_relief == right.rim_relief &&
+               left.overlay == right.overlay;
     }
 };
 

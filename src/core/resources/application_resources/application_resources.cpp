@@ -145,7 +145,7 @@ void ApplicationResources::note_system_colour_hints(const SystemColourHints& hin
 }
 
 // A program theme derived from an accent that follows the host (lodestone,
-// candy; ThemeDefinition::accent_seeding) is rebuilt from the host's accent:
+// candy, gui.material; ThemeDefinition::accent_seeding) is rebuilt from the host's accent:
 // the shade of its derivation nearest the system accent, candy keeping its
 // tint. Nothing happens while the host reports no accent.
 void ApplicationResources::follow_host_accent() {
@@ -155,6 +155,8 @@ void ApplicationResources::follow_host_accent() {
     std::shared_ptr<const Theme> rebuilt{};
     if (seeding.derivation == ThemeAccentDerivation::candy) {
         rebuilt = build_candy_theme(host_accent_candy(system_colour_hints_, seeding.tint_strength)).build.theme;
+    } else if (seeding.derivation == ThemeAccentDerivation::gui_material) {
+        rebuilt = build_gui_material_theme(host_accent_gui_material(system_colour_hints_)).build.theme;
     } else {
         rebuilt = build_perceptual_theme(host_accent_seed(system_colour_hints_)).build.theme;
     }

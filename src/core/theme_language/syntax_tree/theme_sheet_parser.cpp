@@ -43,7 +43,17 @@ enum class GroupScan : std::uint8_t { component_values, any_balanced };
     return TokenKind::right_paren;
 }
 
-enum class AtRuleName : std::uint8_t { import_rule, media, keyframes, theme, filter, relations, seed, unknown };
+enum class AtRuleName : std::uint8_t {
+    import_rule,
+    media,
+    keyframes,
+    theme,
+    filter,
+    relations,
+    seed,
+    structure,
+    unknown
+};
 
 [[nodiscard]] AtRuleName at_rule_name(std::string_view name) noexcept {
     if (equals_ascii_folded(name, "import")) return AtRuleName::import_rule;
@@ -53,6 +63,7 @@ enum class AtRuleName : std::uint8_t { import_rule, media, keyframes, theme, fil
     if (equals_ascii_folded(name, "filter")) return AtRuleName::filter;
     if (equals_ascii_folded(name, "relations")) return AtRuleName::relations;
     if (equals_ascii_folded(name, "seed")) return AtRuleName::seed;
+    if (equals_ascii_folded(name, "structure")) return AtRuleName::structure;
     return AtRuleName::unknown;
 }
 
@@ -280,6 +291,10 @@ void SheetParser::parse_at_rule() {
     }
     if (known == AtRuleName::seed) {
         parse_declarations_at_rule(at, SyntaxNodeKind::seed_rule);
+        return;
+    }
+    if (known == AtRuleName::structure) {
+        parse_declarations_at_rule(at, SyntaxNodeKind::structure_rule);
         return;
     }
     parse_unknown_at_rule(at);

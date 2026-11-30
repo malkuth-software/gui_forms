@@ -143,7 +143,9 @@ struct GUI_FORMS_API PerceptualThemeBuild final {
 // A candy flavour: its dye (the accent) and how strongly it washes (0 to
 // 1: 0.5 to 1.5 times the measured strengths; 0.5 is the reference).
 struct GUI_FORMS_API CandySeed final {
-    Color accent{Color::rgba(0x67, 0x58, 0x84)};
+    // The messenger lavender's purple, the dye a flavour not following the
+    // host takes (owner 2026-11-29).
+    Color accent{Color::rgba(0x66, 0x41, 0xbf)};
     double tint_strength{0.5};
     // As PerceptualSeed::follows_host.
     bool follows_host{true};
@@ -155,6 +157,20 @@ struct GUI_FORMS_API CandySeed final {
 // Built when the flavour changes, never per frame.
 [[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_candy_theme(const CandySeed& seed);
 
+// gui.material's accent: the colour its keys' lamps take the hue of
+// (candidate 1's green the reference). It colours the lamps alone; the
+// materials are candidate 1's neutrals.
+struct GUI_FORMS_API GuiMaterialSeed final {
+    Color accent{Color::rgba(0x48, 0xaa, 0x32)};
+    // As PerceptualSeed::follows_host.
+    bool follows_host{true};
+};
+
+// The `gui-material` theme of `seed`, light and dark: derived, written as
+// sheets, built as the familiar themes are, and checked. Built when the
+// seed changes, never per frame.
+[[nodiscard]] GUI_FORMS_API PerceptualThemeBuild build_gui_material_theme(const GuiMaterialSeed& seed);
+
 // A seed from the host's accent (ApplicationResources::system_colour_hints,
 // which macOS and Windows report; Linux reports none): the accent the user
 // picked in the host's settings, or the default seed's where the host
@@ -163,6 +179,8 @@ struct GUI_FORMS_API CandySeed final {
 // A candy flavour from the host's accent, at `tint_strength`: the host's
 // accent colours candy as Windows' accent colours its chrome.
 [[nodiscard]] GUI_FORMS_API CandySeed host_accent_candy(const SystemColourHints& hints, double tint_strength) noexcept;
+// gui.material's accent from the host's.
+[[nodiscard]] GUI_FORMS_API GuiMaterialSeed host_accent_gui_material(const SystemColourHints& hints) noexcept;
 
 // The theme, built on its first call (thread-safe; later calls return the
 // same build) and kept for the life of the program. `theme` is below

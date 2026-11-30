@@ -6,6 +6,7 @@
 
 #include <stxlib/optional.hpp>
 #include <string_view>
+#include <vector>
 
 // Internal: the images that ship with GUI.Forms itself, which a theme names
 // as `url("bundle:<name>")` (familiar themes and packaged themes alike).
@@ -41,7 +42,9 @@ struct BundledImage final {
 };
 
 // The bundled image `name` (without its `@<n>x` and `.png`), or null for a
-// name not shipped or an image that could not be loaded. The images are
+// name not shipped or an image that could not be loaded. A name shipped only
+// as numbered variants (`window-light-0`, `window-light-1`, ...) is its
+// variant 0. The images are
 // loaded on the first call (thread-safe), and the record lives for the
 // process.
 [[nodiscard]] const BundledImage* find_bundled_image(std::string_view name) noexcept;
@@ -54,5 +57,21 @@ struct BundledImage final {
 // none where it names none. Its storage is static and never changes, so the
 // view does not expire; its `image` is `image`.
 [[nodiscard]] stxlib::Optional<ImageResourceView> bundled_image_view(ImageId image) noexcept;
+
+// The variants of bundled image `image`: every loaded bundled image whose
+// name is the same stem with a variant number (`window-light-0`, `-1`, ...)
+// and whose pixel size and density are `image`'s, in their numbers' order.
+// One image (`image` alone) for an image shipped without variants, and none
+// for an id that names no bundled image. A theme names the stem; the theme
+// engine draws one variant per part (owner 2026-11-29: each well its own
+// light, not one repeated fingerprint).
+[[nodiscard]] std::vector<ImageId> bundled_image_variants(ImageId image);
+
+// The ids of every bundled image that loaded, in their records' order. A
+// painter that decodes the images it draws ahead of time from a window's
+// registry (SkiaRaster::synchronize_images, which walks
+// ImageRegistry::image_ids) decodes these too: they are in no registry's
+// list, but a theme draws them by id (an overlay image, owner 2026-11-29).
+[[nodiscard]] std::vector<ImageId> bundled_image_ids();
 
 } // namespace gui_forms::detail

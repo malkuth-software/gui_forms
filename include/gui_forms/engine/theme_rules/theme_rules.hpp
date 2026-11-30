@@ -879,6 +879,11 @@ enum class MaterialField : std::uint8_t {
     rim_shade,
     // The relief's brightest lit step (`rim-light: <colour>`): `colour`.
     rim_light,
+    // An image composited over the finished face (`overlay-image: none |
+    // url(...) <position> [/ <size>] [<blend-mode>]`, owner 2026-11-29;
+    // MaterialOverlay): drawn by the theme engine after the part's raster,
+    // never by the material primitive.
+    overlay_image,
     count,
 };
 
@@ -933,7 +938,11 @@ inline constexpr std::size_t material_field_count = static_cast<std::size_t>(Mat
 // - transform: `transform` (MaterialTransform), the identity for none;
 // - clip_path: `clip_path` (MaterialClipPath), empty for none;
 // - rim_relief: `rim_relief` (MaterialRimRelief, its colours not read),
-//   empty for none; rim_shade and rim_light: `colour`.
+//   empty for none; rim_shade and rim_light: `colour`;
+// - overlay_image: `fills`, the one image layer (an image resource's tiled
+//   layer at its own size), empty for none, with one entry each in
+//   `image_positions`, `image_sizes` and `blend_modes`, placed for the
+//   part's box when the material is assembled (SurfaceMaterial::overlay).
 // `initial`, set, is CSS's `initial`: the field keeps the floor's value,
 // and the declaration still wins over those beneath it; its value members
 // are not read.
@@ -1784,6 +1793,45 @@ struct GUI_FORMS_API SheetDepth final {
     }
 };
 
+// What a floor sheet's recipes cannot say (`@structure`, runtime themes,
+// owner 2026-11-29): its focus ring (`focus: dotted | solid <width>`),
+// whether pressed content moves (`pressed-offset: <x> <y>`), whether scroll
+// bars draw arrow buttons (`scroll-arrows: auto | none`), and the
+// compatibility colours controls outside the role model read (`face`,
+// `face-light`, `paper`, `border`, `dark-border`, `text`, `disabled-text`,
+// `accent`, `accent-light`, `link`, `visited-link`). A theme package with a
+// floor (its manifest's `floor`) declares it in the floor sheet; the
+// Windows-familiar themes are such packages. Each field holds its default
+// where the sheet does not set it.
+struct GUI_FORMS_API SheetStructure final {
+    bool dotted_focus{};
+    double focus_width{1.0};
+    Point pressed_content_offset{};
+    bool scroll_arrows{true};
+    Color face{Color::rgba(240, 240, 240)};
+    Color face_light{Color::rgba(255, 255, 255)};
+    Color paper{Color::rgba(255, 255, 255)};
+    Color border{Color::rgba(160, 160, 160)};
+    Color dark_border{Color::rgba(100, 100, 100)};
+    Color text{Color::rgba(0, 0, 0)};
+    Color disabled_text{Color::rgba(128, 128, 128)};
+    Color accent{Color::rgba(0, 120, 215)};
+    Color accent_light{Color::rgba(204, 228, 247)};
+    Color link{Color::rgba(0, 102, 204)};
+    Color visited_link{Color::rgba(128, 0, 128)};
+
+    friend bool operator==(const SheetStructure& left, const SheetStructure& right) noexcept {
+        return left.dotted_focus == right.dotted_focus && left.focus_width == right.focus_width &&
+               left.pressed_content_offset == right.pressed_content_offset &&
+               left.scroll_arrows == right.scroll_arrows && left.face == right.face &&
+               left.face_light == right.face_light && left.paper == right.paper && left.border == right.border &&
+               left.dark_border == right.dark_border && left.text == right.text &&
+               left.disabled_text == right.disabled_text && left.accent == right.accent &&
+               left.accent_light == right.accent_light && left.link == right.link &&
+               left.visited_link == right.visited_link;
+    }
+};
+
 // A theme's rules, as authored, with the engine version the theme declares
 // it needs and the values an application publishes that its expressions
 // read (E6; Window::publish_value). The name at position n of the list is
@@ -1803,11 +1851,14 @@ struct GUI_FORMS_API ThemeRuleSheet final {
     std::vector<ApplicationColourRole> application_roles{};
     // What the sheet declares about perceptual depth (SheetDepth).
     SheetDepth depth{};
+    // The floor's structure (`@structure`, SheetStructure), or none.
+    stxlib::Optional<SheetStructure> structure{};
 
     friend bool operator==(const ThemeRuleSheet& left, const ThemeRuleSheet& right) noexcept {
         return left.requires_engine == right.requires_engine && left.rules == right.rules &&
                left.published_values == right.published_values && left.colour_schemes == right.colour_schemes &&
-               left.application_roles == right.application_roles && left.depth == right.depth;
+               left.application_roles == right.application_roles && left.depth == right.depth &&
+               left.structure == right.structure;
     }
 };
 

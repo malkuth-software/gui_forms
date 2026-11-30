@@ -1545,6 +1545,27 @@ bool valid_surface_material(const SurfaceMaterial& material) noexcept {
             static_cast<std::uint8_t>(relief.mode) <= static_cast<std::uint8_t>(MaterialRimReliefMode::raised);
         if (!band || !strength || !mode) return false;
     }
+    if (material.overlay.has_value()) {
+        // An image (a nonzero id, a whole pixel size up to 32768 on a side),
+        // a scale as an image fill's, from 1/8 to 8, an anchor in [0, 1] and
+        // an offset within 4096 units, and a known blend (MaterialOverlay).
+        const MaterialOverlay& overlay = *material.overlay;
+        const Size pixels = overlay.image_pixel_size;
+        const bool image = overlay.image.value != 0U && finite(pixels) && pixels.width > 0.0 &&
+                           pixels.height > 0.0 && std::floor(pixels.width) == pixels.width &&
+                           std::floor(pixels.height) == pixels.height && pixels.width <= 32768.0 &&
+                           pixels.height <= 32768.0;
+        const bool scale = std::isfinite(overlay.image_scale) && overlay.image_scale >= 0.125 &&
+                           overlay.image_scale <= 8.0;
+        const Point anchor = overlay.image_anchor;
+        const Point offset = overlay.image_offset;
+        const bool anchored = finite(anchor) && anchor.x >= 0.0 && anchor.x <= 1.0 && anchor.y >= 0.0 &&
+                              anchor.y <= 1.0;
+        const bool offset_bounded = finite(offset) && std::abs(offset.x) <= 4096.0 && std::abs(offset.y) <= 4096.0;
+        const bool blend =
+            static_cast<std::uint8_t>(overlay.blend) <= static_cast<std::uint8_t>(material_blend_mode_last);
+        if (!image || !scale || !anchored || !offset_bounded || !blend) return false;
+    }
     return true;
 }
 
@@ -1753,6 +1774,9 @@ stxlib::Optional<double> surface_material_resize_band(const SurfaceMaterial& mat
     // A rim relief's lattice is anchored at the box's top-left corner, so
     // its dots along the far edges move with the size.
     if (material.rim_relief.has_value()) return stxlib::Optional<double>::none();
+    // An overlay image is placed in the box's room, so it moves with the
+    // size wherever it lies.
+    if (material.overlay.has_value()) return stxlib::Optional<double>::none();
     if (material.corner_radii.present()) return stxlib::Optional<double>::none();
     if (!material.shadows.empty() || !material.glows.empty() || !material.keylines.empty()) return stxlib::Optional<double>::none();
     if (!material.border_edges.empty()) return stxlib::Optional<double>::none();
@@ -1932,6 +1956,9 @@ void forced_material_fields(const std::array<const MaterialDeclaration*, materia
         case MaterialField::rim_relief:
         case MaterialField::rim_shade:
         case MaterialField::rim_light:
+        // An overlay image is ornament too (candy's window light): the
+        // high-contrast face draws none.
+        case MaterialField::overlay_image:
         case MaterialField::mask:
         case MaterialField::mask_modes:
         case MaterialField::mask_composites:

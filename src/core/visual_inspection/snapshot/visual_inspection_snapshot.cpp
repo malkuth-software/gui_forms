@@ -543,6 +543,19 @@ void append_material(std::ostringstream& output,
         }
         output << '}';
     }
+    // The overlay image (SurfaceMaterial::overlay), likewise only when set.
+    if (material.overlay.has_value()) {
+        const MaterialOverlay& overlay = *material.overlay;
+        output << ",\"overlay\":{\"image_id\":" << overlay.image.value << ",\"image_pixel_size\":";
+        append_size(output, overlay.image_pixel_size);
+        output << ",\"image_scale\":" << overlay.image_scale << ",\"image_anchor\":";
+        append_point(output, overlay.image_anchor);
+        output << ",\"image_offset\":";
+        append_point(output, overlay.image_offset);
+        output << ",\"stretch\":" << (overlay.stretch ? "true" : "false") << ",\"blend\":";
+        append_json_string(output, blend_mode_name(overlay.blend));
+        output << '}';
+    }
     output << '}';
 }
 

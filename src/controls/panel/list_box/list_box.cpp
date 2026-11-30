@@ -518,9 +518,14 @@ void ListBox::list_pointer(MouseEventArgs& arguments) {
     if (arguments.action == PointerAction::wheel) {
         if (!items.read().empty() && arguments.wheel_delta.y != 0.0) {
             const int direction = arguments.wheel_delta.y > 0.0 ? -1 : 1;
+            // The wheel stops where the last item reaches the bottom: the
+            // list never scrolls past its end, leaving empty rows below.
+            const std::size_t count = items.read().size();
+            const std::size_t visible = std::max<std::size_t>(1U, visible_row_count());
+            const std::size_t last_top = count > visible ? count - visible : 0U;
             const std::ptrdiff_t next = std::clamp<std::ptrdiff_t>(
                 static_cast<std::ptrdiff_t>(top_index_) + direction * 3,
-                0, static_cast<std::ptrdiff_t>(items.read().size() - 1U));
+                0, static_cast<std::ptrdiff_t>(std::max(last_top, std::min(top_index_, count - 1U))));
             top_index = static_cast<std::size_t>(next);
             // The pointer is where the wheel turned: the item now under it
             // is hot.

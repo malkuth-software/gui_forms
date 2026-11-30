@@ -606,6 +606,7 @@ private:
     [[nodiscard]] bool read_relation(const SyntaxNode& node, RelationDeclaration& relation);
     [[nodiscard]] bool read_relation_term(std::uint32_t token, RelationTerm& term);
     [[nodiscard]] bool collect_seed(std::size_t index);
+    [[nodiscard]] bool collect_structure(std::size_t index);
     // The offsets a keyframe block's selectors name, into `offsets`.
     [[nodiscard]] bool keyframe_offsets(const SyntaxNode& block, std::vector<double>& offsets);
     // One keyframe declaration's values into `definition` at `offsets`;
@@ -859,6 +860,9 @@ CompileOutcome CompilePass::run() {
             return CompileOutcome::refused;
         }
         if (nodes[index].kind == SyntaxNodeKind::seed_rule && !collect_seed(index)) return CompileOutcome::refused;
+        if (nodes[index].kind == SyntaxNodeKind::structure_rule && !collect_structure(index)) {
+            return CompileOutcome::refused;
+        }
     }
     // The filters first, as the keyframes: `filter: url(#id)` may name a
     // filter declared after its rule.
@@ -4175,6 +4179,98 @@ bool CompilePass::collect_seed(std::size_t index) {
         return false;
     }
     sheet_.depth.seed.set(seed);
+    rule_.clear();
+    property_.clear();
+    return true;
+}
+
+// `@structure { ... }` (SheetStructure): a floor's focus ring, pressed
+// offset, scroll arrows and compatibility colours. A property outside them
+// is reported (property_not_admitted) and skipped; a value of the wrong kind
+// refuses the sheet, as `@seed`'s do.
+bool CompilePass::collect_structure(std::size_t index) {
+    const SyntaxNode& rule = tree_.nodes[index];
+    rule_ = "@structure";
+    SheetStructure structure{};
+    std::string name{};
+    std::string word{};
+    const std::size_t end = rule.subtree_end.value;
+    for (std::size_t child = index + 1U; child < end; child = tree_.nodes[child].subtree_end.value) {
+        const SyntaxNode& node = tree_.nodes[child];
+        const std::uint32_t property = node.tokens.first.value;
+        property_ = clipped_theme_detail(token_text(property));
+        fold_ascii(token_text(property), name);
+        Color* colour = nullptr;
+        if (name == "face") colour = &structure.face;
+        if (name == "face-light") colour = &structure.face_light;
+        if (name == "paper") colour = &structure.paper;
+        if (name == "border") colour = &structure.border;
+        if (name == "dark-border") colour = &structure.dark_border;
+        if (name == "text") colour = &structure.text;
+        if (name == "disabled-text") colour = &structure.disabled_text;
+        if (name == "accent") colour = &structure.accent;
+        if (name == "accent-light") colour = &structure.accent_light;
+        if (name == "link") colour = &structure.link;
+        if (name == "visited-link") colour = &structure.visited_link;
+        const bool known =
+            colour != nullptr || name == "focus" || name == "pressed-offset" || name == "scroll-arrows";
+        if (!known) {
+            report(DiagnosticCode::property_not_admitted, property, property_ + " in @structure");
+            continue;
+        }
+        parameter_names_.clear();
+        if (!read_value(node)) return false;
+        const std::vector<ValueComponent>& components = value_.components;
+        if (colour != nullptr) {
+            if (components.size() != 1U || !writes_colour(components[0])) {
+                report(DiagnosticCode::value_wrong_kind, property, "one colour");
+                return false;
+            }
+            *colour = components[0].kind == ValueComponentKind::colour ? components[0].colour
+                                                                       : *named_colour(components[0].text);
+            continue;
+        }
+        if (name == "focus") {
+            // `focus: dotted | solid <width>`.
+            const bool shaped = components.size() == 2U && components[0].kind == ValueComponentKind::keyword &&
+                                components[1].kind == ValueComponentKind::number &&
+                                (components[1].unit == ValueUnit::px || components[1].unit == ValueUnit::none);
+            if (shaped) fold_ascii(components[0].text, word);
+            if (!shaped || (word != "dotted" && word != "solid") || !(components[1].number >= 0.0) ||
+                components[1].number > 8.0) {
+                report(DiagnosticCode::value_wrong_kind, property, "dotted or solid, then a width from 0 to 8px");
+                return false;
+            }
+            structure.dotted_focus = word == "dotted";
+            structure.focus_width = components[1].number;
+            continue;
+        }
+        if (name == "pressed-offset") {
+            // `pressed-offset: <x> <y>`, each from -8 to 8 units.
+            bool shaped = components.size() == 2U;
+            for (std::size_t at = 0U; shaped && at < components.size(); ++at) {
+                const ValueComponent& part = components[at];
+                shaped = part.kind == ValueComponentKind::number &&
+                         (part.unit == ValueUnit::px || part.unit == ValueUnit::none) && part.number >= -8.0 &&
+                         part.number <= 8.0;
+            }
+            if (!shaped) {
+                report(DiagnosticCode::value_wrong_kind, property, "two lengths from -8 to 8px");
+                return false;
+            }
+            structure.pressed_content_offset = Point{components[0].number, components[1].number};
+            continue;
+        }
+        // `scroll-arrows: auto | none`.
+        const bool keyword = components.size() == 1U && components[0].kind == ValueComponentKind::keyword;
+        if (keyword) fold_ascii(components[0].text, word);
+        if (!keyword || (word != "auto" && word != "none")) {
+            report(DiagnosticCode::value_wrong_kind, property, "auto or none");
+            return false;
+        }
+        structure.scroll_arrows = word == "auto";
+    }
+    sheet_.structure.set(structure);
     rule_.clear();
     property_.clear();
     return true;

@@ -64,6 +64,8 @@ SHIPPED = [
     ("dialog_cancel", ("up", "down"), 0.0),
     ("key", ("up", "down"), 0.0),
     ("bezel", ("up",), 0.0),
+    ("candy", ("up", "down"), 0.0),
+    ("slot", ("up",), 0.0),
     ("indicator_backed", ("up",), INDICATOR_APERTURE),
     ("indicator_clear", ("up",), INDICATOR_APERTURE),
 ]

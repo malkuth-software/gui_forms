@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <stxlib/optional.hpp>
 #include <vector>
 #include <utility>
@@ -487,7 +488,8 @@ constexpr std::array<std::string_view, material_field_count> material_field_name
     "gradient_stucco",
     "rim_relief",
     "rim_shade",
-    "rim_light"};
+    "rim_light",
+    "overlay_image"};
 
 // The edge fields: four edges of three fields each, from border_top_style.
 constexpr std::size_t first_edge_field = static_cast<std::size_t>(MaterialField::border_top_style);
@@ -560,6 +562,7 @@ ColourPosition material_field_colour_position(MaterialField field) noexcept {
     case MaterialField::rim_relief:
     case MaterialField::rim_shade:
     case MaterialField::rim_light:
+    case MaterialField::overlay_image:
     case MaterialField::count:
     default: return ColourPosition::none;
     }
@@ -670,6 +673,9 @@ void apply_material_declaration(const MaterialDeclaration& declaration, SurfaceM
     case MaterialField::mask_positions:
     case MaterialField::mask_sizes:
     case MaterialField::mask_repeats:
+    // Placed for the part's box when the material is assembled
+    // (compose_overlay).
+    case MaterialField::overlay_image:
     case MaterialField::count: return;
     // A value outside the enumeration names no field: nothing is written,
     // as for the composed fields above.
@@ -790,6 +796,43 @@ void place_images(const MaterialDeclaration* sizes, const MaterialDeclaration* r
         MaterialFillLayer& layer = material.fills[material.fills.size() - 1U - from_top];
         place_image_layer(sizes, repeats, positions, from_top, box, layer);
     }
+}
+
+// The overlay image `declaration` sets (MaterialField::overlay_image),
+// placed for `box`: its one layer sized as a background layer's is
+// (size_image) and anchored by its position, with its blend; none for
+// `none`. The anchor stays a fraction of the room the box leaves, so only
+// a size that reads the box (cover, contain, a percentage) depends on it.
+// A scale that is not a number (from a size the admission refuses) stays
+// so, and the material that holds it is not valid.
+std::optional<MaterialOverlay> placed_overlay(const MaterialDeclaration& declaration, Size box) noexcept {
+    if (declaration.fills.empty()) return std::nullopt;
+    MaterialFillLayer layer = declaration.fills.front();
+    if (!declaration.image_sizes.empty()) size_image(declaration.image_sizes.front(), box, layer);
+    MaterialOverlay overlay{};
+    overlay.image = layer.image;
+    overlay.image_pixel_size = layer.image_pixel_size;
+    // Held within an image fill's scales (1/8 to 8), so that `cover` on a
+    // small part or `contain` on a huge one never makes the face's
+    // material invalid: at 8 the image still covers any box it would need
+    // more for, and the overlay is ornament, never a reason to refuse it.
+    overlay.image_scale = std::clamp(layer.image_scale, 0.125, 8.0);
+    overlay.stretch = layer.image_mode == MaterialImageMode::stretch;
+    if (!declaration.image_positions.empty()) {
+        const MaterialImagePosition& position = declaration.image_positions.front();
+        overlay.image_anchor = Point{position.across.fraction, position.down.fraction};
+        overlay.image_offset = Point{position.across.units, position.down.units};
+    }
+    if (!declaration.blend_modes.empty()) overlay.blend = declaration.blend_modes.front();
+    return overlay;
+}
+
+// The overlay as declared, else the floor's, already in `material`.
+void compose_overlay(const std::array<const MaterialDeclaration*, material_field_count>& fields, Size box,
+                     SurfaceMaterial& material) noexcept {
+    const MaterialDeclaration* const declared = set_field(fields, MaterialField::overlay_image);
+    if (declared == nullptr) return;
+    material.overlay = placed_overlay(*declared, box);
 }
 
 // The mask's layers (E9.6) as declared or the floor's, already in
@@ -1085,6 +1128,23 @@ bool material_declaration_admitted(const MaterialDeclaration& declaration) {
         }
         return true;
     }
+    if (declaration.field == MaterialField::overlay_image) {
+        // None, or one image layer with at most one position, size and
+        // blend, which the assembled material admits for a sample box.
+        if (declaration.fills.empty()) return true;
+        const bool single = declaration.fills.size() == 1U && declaration.image_positions.size() <= 1U &&
+                            declaration.image_sizes.size() <= 1U && declaration.blend_modes.size() <= 1U;
+        if (!single || declaration.fills.front().kind != MaterialFillKind::image) return false;
+        for (const MaterialImagePosition& position : declaration.image_positions) {
+            if (!image_position_admitted(position)) return false;
+        }
+        for (const MaterialImageSize& size : declaration.image_sizes) {
+            if (!image_size_admitted(size)) return false;
+        }
+        checked.overlay = placed_overlay(declaration, sample_box);
+        const bool admitted = valid_surface_material(checked);
+        return admitted;
+    }
     if (declaration.field == MaterialField::fill_blend_modes) {
         for (const MaterialBlendMode mode : declaration.blend_modes) {
             if (static_cast<std::uint8_t>(mode) > static_cast<std::uint8_t>(material_blend_mode_last)) return false;
@@ -1166,7 +1226,8 @@ bool material_fields_read_box(
         if (corner_field((*declaration).field) && (*declaration).relative) return true;
         if ((*declaration).field == MaterialField::seat && (*declaration).relative) return true;
         const bool sizes = (*declaration).field == MaterialField::fill_sizes ||
-                           (*declaration).field == MaterialField::mask_sizes;
+                           (*declaration).field == MaterialField::mask_sizes ||
+                           (*declaration).field == MaterialField::overlay_image;
         if (sizes) {
             for (const MaterialImageSize& size : (*declaration).image_sizes) {
                 const bool proportional = size.sizing == MaterialImageSizing::cover ||
@@ -1492,6 +1553,7 @@ void assemble_material(const SurfaceMaterial& floor,
     if (placements != nullptr) apply_material_declaration(*placements, material);
     compose_masks(fields, box, material);
     if (fills) compose_fills(floor, fields, box, material);
+    compose_overlay(fields, box, material);
     if (corners) compose_corners(floor, fields, std::min(box.width, box.height), material);
     // The seat's shadows go after the authored ones, at the part's size.
     const MaterialDeclaration* const seat = set_field(fields, MaterialField::seat);

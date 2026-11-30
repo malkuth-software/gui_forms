@@ -1282,7 +1282,7 @@ void prepare_rim(const SurfaceMaterial& material, const PrimitiveTarget& target,
     }
     // The steps mixed from the face's first-fill colour toward each side's
     // deepest colour, at 1/3, 2/3 and 1.
-    const Color face = rim_face_colour(material);
+    const Color face = relief.face.has_value() ? *relief.face : rim_face_colour(material);
     const Color shade = relief.shade.has_value() ? *relief.shade : rim_moved(face, -rim_default_lightness);
     const Color light = relief.light.has_value() ? *relief.light : rim_moved(face, rim_default_lightness);
     for (std::size_t step = 0U; step < 3U; ++step) {
@@ -2488,11 +2488,16 @@ BakeEffort material_bake_effort(const SurfaceMaterial& authored, const Primitive
 namespace {
 
 // How a material's pixels vary along one axis of its box, in device
-// pixels: how far in from the box's start and from its end they change
-// with position along the axis, and the shortest box at which every layer
-// is drawn as in a longer one (a keyline, an inset shadow's hole or the
-// border's inner edge that would vanish in a shorter box, or a radius that
-// would be clamped). `varies` when a layer changes all along the axis.
+// pixels: how far in from the box's start (the leading reach, `start`) and
+// from its end (the trailing reach, `end`) they change with position along
+// the axis, and the shortest box at which every layer is drawn as in a
+// longer one (a keyline, an inset shadow's hole or the border's inner edge
+// that would vanish in a shorter box, or a radius that would be clamped).
+// `varies` when a layer changes all along the axis. The two reaches are
+// apart: most layers widen both alike, but one that lies against a single
+// edge (a single edge's band, an image anchored at a corner) widens only
+// that edge's, so the reference holds a short leading band, the repeated
+// middle and a long trailing band, or the reverse.
 struct AxisReach final {
     double start{};
     double end{};
@@ -2541,6 +2546,46 @@ bool fill_varies(const MaterialFillLayer& layer, Rect box, double scale, bool ac
     return varies;
 }
 
+// The reach along the axis of an image fill drawn once (MaterialImageMode::
+// single, CSS `no-repeat`) and anchored at the box's start or end along it
+// (image_anchor 0 or 1): it shows only within its placed tile, and nothing
+// around it, so it changes only within the tile. Anchored at the start, the
+// tile lies a fixed distance from the box's start, whatever the box's
+// length, and widens only the leading reach, to the tile's far edge; at the
+// end, likewise the trailing reach, to its near edge. The placement is the
+// bake's own (image_placement_across/down), so the reach is measured on the
+// tile the bake draws, its size fixed by the fill's image scale and its
+// offset included. One more pixel covers a pixel whose centre lies on the
+// tile's edge. False when the layer changes all along the axis: another
+// mode (tiled, mirrored, extended, stretched or a nine-patch, each filling
+// the box), or an anchor between the ends, whose tile moves with the box's
+// length. A tile longer than the box gives a reach past it, which the plan
+// finds too small to slice.
+bool image_reach(const MaterialFillLayer& layer, Rect box, double scale, bool across, AxisReach& reach) noexcept {
+    if (layer.kind != MaterialFillKind::image || layer.image_mode != MaterialImageMode::single) return false;
+    const double anchor = across ? layer.image_anchor.x : layer.image_anchor.y;
+    const bool at_start = anchor == 0.0;
+    const bool at_end = anchor == 1.0;
+    if (!at_start && !at_end) return false;
+    const double box_start = across ? box.x : box.y;
+    const double box_length = across ? box.width : box.height;
+    const ImageAxisPlacement placement =
+        across ? image_placement_across(layer, box_start, box_length, scale, layer.image_pixel_size.width)
+               : image_placement_down(layer, box_start, box_length, scale, layer.image_pixel_size.height);
+    const double tile = placement.tile_length;
+    if (!std::isfinite(tile) || !std::isfinite(placement.tile_origin)) return false;
+    // An empty tile shows nothing anywhere: no reach.
+    if (!(tile > 0.0)) return true;
+    if (at_start) {
+        const double far_edge = placement.tile_origin + tile - box_start;
+        reach_at_least(reach, std::max(0.0, far_edge) + 1.0, 0.0, 0.0);
+        return true;
+    }
+    const double near_edge = box_start + box_length - placement.tile_origin;
+    reach_at_least(reach, 0.0, std::max(0.0, near_edge) + 1.0, 0.0);
+    return true;
+}
+
 AxisReach axis_reach(const SurfaceMaterial& material, const PrimitiveTarget& target, bool across,
                      double outset, PartShapeKind kind) noexcept {
     const double scale = target.scale.value;
@@ -2557,7 +2602,11 @@ AxisReach axis_reach(const SurfaceMaterial& material, const PrimitiveTarget& tar
         (*material.border.value()).style != MaterialBorderStyle::solid) reach.varies = true;
     // The box's own edge, and its corners' arcs.
     reach_at_least(reach, radius + 1.0, radius + 1.0, radius * 2.0 + 1.0);
+    // A fill varies all along the axis unless it is solid, a gradient
+    // across it, or an image drawn once at one end of it (image_reach),
+    // which widens only that end's reach.
     for (const MaterialFillLayer& layer : material.fills) {
+        if (image_reach(layer, box, scale, across, reach)) continue;
         if (fill_varies(layer, box, scale, across)) reach.varies = true;
     }
     // A stuccoed gradient's cells change along both axes.
@@ -2568,7 +2617,8 @@ AxisReach axis_reach(const SurfaceMaterial& material, const PrimitiveTarget& tar
     // Between the bands it draws nothing, and within the bands of the edges
     // along the axis its dots repeat by the lattice's own period, which
     // the slices and repeated spans keep (pattern_period): a nine-patch,
-    // never varying all along the axis.
+    // never varying all along the axis. Its band lies at both ends, so it
+    // widens the leading and trailing reach alike.
     if (material.rim_relief.has_value()) {
         const double side = static_cast<double>(rim_dot_side(scale));
         const double band = (*material.rim_relief).band * scale;
@@ -2784,6 +2834,30 @@ MaterialDither material_affordable_dither(const SurfaceMaterial& material, const
         dither = weaker_dither(dither);
     }
     return MaterialDither::none;
+}
+
+bool lift_material_wash(const SurfaceMaterial& material, SurfaceMaterial& washless) {
+    if (material.fills.empty()) return false;
+    bool graded = false;
+    for (const MaterialFillLayer& layer : material.fills) {
+        const bool plain = layer.kind == MaterialFillKind::solid || layer.kind == MaterialFillKind::linear_gradient;
+        if (!plain || layer.blend != MaterialBlendMode::normal || layer.opacity < 1.0) return false;
+        if (layer.kind == MaterialFillKind::linear_gradient) {
+            if (layer.linear_geometry != MaterialLinearGeometry::css_angle || layer.stops.empty()) return false;
+            graded = true;
+        }
+    }
+    const bool whole_face_read = !material.masks.empty() || static_cast<bool>(material.colour_filter) ||
+                                 material.drop_shadow.present() || material.filter_blur > 0.0 ||
+                                 material.reflection.present() || material.finish > 0.0 || material.stucco > 0.0 ||
+                                 !material.transform.identity() || material.clip_path.has_value();
+    if (!graded || whole_face_read) return false;
+    washless = material;
+    if (washless.rim_relief.has_value() && !(*washless.rim_relief).face.has_value()) {
+        (*washless.rim_relief).face = rim_face_colour(material);
+    }
+    washless.fills.assign(1U, MaterialFillLayer::solid(Color::rgba(0, 0, 0, 0)));
+    return true;
 }
 
 // -- MaterialPrimitive -------------------------------------------------------------

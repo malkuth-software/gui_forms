@@ -1,0 +1,14 @@
+{
+  "format": "gui-forms-theme/1",
+  "name": "candy",
+  "version": "1.0.0",
+  "engine": ">=0.3",
+  "floor": {
+    "path": "floor.css",
+    "sha256": "1405b36f3771d06acb5e4bc234e9cda879c83012059996e9ea3539d50ad17320"
+  },
+  "sheet": {
+    "path": "parts.css",
+    "sha256": "fc8bdf9085fb573a7d147eea782f2242bef1c878fb4254338523fea638ae61cd"
+  }
+}

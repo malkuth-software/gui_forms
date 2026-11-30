@@ -61,6 +61,7 @@ DiagnosticSeverity diagnostic_severity(DiagnosticCode code) noexcept {
     case DiagnosticCode::variable_cannot_vary:
     case DiagnosticCode::effect_unknown:
     case DiagnosticCode::relation_contrast_broken:
+    case DiagnosticCode::floor_invalid:
     case DiagnosticCode::resource_unknown:
     case DiagnosticCode::sheet_too_large:
     case DiagnosticCode::too_many_rules:
@@ -202,6 +203,7 @@ std::string_view diagnostic_code_name(DiagnosticCode code) noexcept {
     case DiagnosticCode::variable_cannot_vary: return "variable_cannot_vary";
     case DiagnosticCode::effect_unknown: return "effect_unknown";
     case DiagnosticCode::relation_contrast_broken: return "relation_contrast_broken";
+    case DiagnosticCode::floor_invalid: return "floor_invalid";
     case DiagnosticCode::resource_unknown: return "resource_unknown";
     case DiagnosticCode::sheet_too_large: return "sheet_too_large";
     case DiagnosticCode::too_many_rules: return "too_many_rules";

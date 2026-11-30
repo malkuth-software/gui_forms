@@ -95,6 +95,14 @@ struct GUI_FORMS_API PerceptualPalette final {
     Color accent_hover{};
     Color accent_pressed{};
     Color on_accent{};
+    // The accent's edge at rest, hot and pressed: each face moved until it
+    // stands 3:1 against every layer's resting ground, so a filled control's
+    // outline holds where its face alone would not (a mid blue on a dark
+    // layer). A focused accent control's ring is its text (on_accent): the
+    // focus colour is the accent, which would vanish on its face.
+    Color accent_edge{};
+    Color accent_hover_edge{};
+    Color accent_pressed_edge{};
     // The focus ring and marks: 3:1 against every layer's resting ground.
     Color focus{};
     // Link text: the accent's hue, 4.5:1 on the raised layer.
@@ -102,6 +110,9 @@ struct GUI_FORMS_API PerceptualPalette final {
     // The reserved gold as resolved in this scheme, and its text.
     Color gold{};
     Color on_gold{};
+    // The gold's edge, 3:1 against every layer's resting ground (a light
+    // gold on a light layer needs a deeper line); its focus ring is on_gold.
+    Color gold_edge{};
     // The user's colour as given, and whether the derivation moved its hue
     // off the resolved gold.
     Color seed_accent{};

@@ -545,6 +545,7 @@
     _ZGVZN9gui_forms14ScrollSnapshot*;
     _ZGVZN9gui_forms14ShapingFeature*;
     _ZGVZN9gui_forms14ShapingRequest*;
+    _ZGVZN9gui_forms14SheetStructure*;
     _ZGVZN9gui_forms14SparklineStyle*;
     _ZGVZN9gui_forms14SplitContainer*;
     _ZGVZN9gui_forms14StockIconImage*;
@@ -610,6 +611,7 @@
     _ZGVZN9gui_forms15FramePollResult*;
     _ZGVZN9gui_forms15GraphLoadResult*;
     _ZGVZN9gui_forms15GraphSaveResult*;
+    _ZGVZN9gui_forms15GuiMaterialSeed*;
     _ZGVZN9gui_forms15HelpBookSection*;
     _ZGVZN9gui_forms15HelpFieldLimits*;
     _ZGVZN9gui_forms15HelpPageSection*;
@@ -632,6 +634,7 @@
     _ZGVZN9gui_forms15LayoutAuthority*;
     _ZGVZN9gui_forms15LocaleRejection*;
     _ZGVZN9gui_forms15MaterialKeyline*;
+    _ZGVZN9gui_forms15MaterialOverlay*;
     _ZGVZN9gui_forms15MetricsSnapshot*;
     _ZGVZN9gui_forms15NodeEditRequest*;
     _ZGVZN9gui_forms15NodeGraphEdited*;
@@ -2312,6 +2315,7 @@
     _ZGVZNK9gui_forms14ScrollSnapshot*;
     _ZGVZNK9gui_forms14ShapingFeature*;
     _ZGVZNK9gui_forms14ShapingRequest*;
+    _ZGVZNK9gui_forms14SheetStructure*;
     _ZGVZNK9gui_forms14SparklineStyle*;
     _ZGVZNK9gui_forms14SplitContainer*;
     _ZGVZNK9gui_forms14StockIconImage*;
@@ -2377,6 +2381,7 @@
     _ZGVZNK9gui_forms15FramePollResult*;
     _ZGVZNK9gui_forms15GraphLoadResult*;
     _ZGVZNK9gui_forms15GraphSaveResult*;
+    _ZGVZNK9gui_forms15GuiMaterialSeed*;
     _ZGVZNK9gui_forms15HelpBookSection*;
     _ZGVZNK9gui_forms15HelpFieldLimits*;
     _ZGVZNK9gui_forms15HelpPageSection*;
@@ -2399,6 +2404,7 @@
     _ZGVZNK9gui_forms15LayoutAuthority*;
     _ZGVZNK9gui_forms15LocaleRejection*;
     _ZGVZNK9gui_forms15MaterialKeyline*;
+    _ZGVZNK9gui_forms15MaterialOverlay*;
     _ZGVZNK9gui_forms15MetricsSnapshot*;
     _ZGVZNK9gui_forms15NodeEditRequest*;
     _ZGVZNK9gui_forms15NodeGraphEdited*;
@@ -4307,6 +4313,7 @@
     _ZN9gui_forms14ScrollSnapshot*;
     _ZN9gui_forms14ShapingFeature*;
     _ZN9gui_forms14ShapingRequest*;
+    _ZN9gui_forms14SheetStructure*;
     _ZN9gui_forms14SparklineStyle*;
     _ZN9gui_forms14SplitContainer*;
     _ZN9gui_forms14StockIconImage*;
@@ -4430,6 +4437,7 @@
     _ZN9gui_forms15FramePollResult*;
     _ZN9gui_forms15GraphLoadResult*;
     _ZN9gui_forms15GraphSaveResult*;
+    _ZN9gui_forms15GuiMaterialSeed*;
     _ZN9gui_forms15HelpBookSection*;
     _ZN9gui_forms15HelpFieldLimits*;
     _ZN9gui_forms15HelpPageSection*;
@@ -4452,6 +4460,7 @@
     _ZN9gui_forms15LayoutAuthority*;
     _ZN9gui_forms15LocaleRejection*;
     _ZN9gui_forms15MaterialKeyline*;
+    _ZN9gui_forms15MaterialOverlay*;
     _ZN9gui_forms15MetricsSnapshot*;
     _ZN9gui_forms15NodeEditRequest*;
     _ZN9gui_forms15NodeGraphEdited*;
@@ -6180,6 +6189,8 @@
     _ZN9gui_forms24SubSurfaceSemanticAction*;
     _ZN9gui_forms24VisualInspectionSnapshot*;
     _ZN9gui_forms24WindowBackdropConditions*;
+    _ZN9gui_forms24build_gui_material_themeB*;
+    _ZN9gui_forms24build_gui_material_themeE*;
     _ZN9gui_forms24built_in_effect_registryB*;
     _ZN9gui_forms24built_in_effect_registryE*;
     _ZN9gui_forms24bundled_font_diagnosticsB*;
@@ -6204,6 +6215,8 @@
     _ZN9gui_forms24grapheme_unicode_versionE*;
     _ZN9gui_forms24helpbook_read_error_nameB*;
     _ZN9gui_forms24helpbook_read_error_nameE*;
+    _ZN9gui_forms24host_accent_gui_materialB*;
+    _ZN9gui_forms24host_accent_gui_materialE*;
     _ZN9gui_forms24host_dialog_outcome_nameB*;
     _ZN9gui_forms24host_dialog_outcome_nameE*;
     _ZN9gui_forms24host_dispatch_error_nameB*;
@@ -7728,6 +7741,7 @@
     _ZNK[RO]9gui_forms14ScrollSnapshot*;
     _ZNK[RO]9gui_forms14ShapingFeature*;
     _ZNK[RO]9gui_forms14ShapingRequest*;
+    _ZNK[RO]9gui_forms14SheetStructure*;
     _ZNK[RO]9gui_forms14SparklineStyle*;
     _ZNK[RO]9gui_forms14SplitContainer*;
     _ZNK[RO]9gui_forms14StockIconImage*;
@@ -7793,6 +7807,7 @@
     _ZNK[RO]9gui_forms15FramePollResult*;
     _ZNK[RO]9gui_forms15GraphLoadResult*;
     _ZNK[RO]9gui_forms15GraphSaveResult*;
+    _ZNK[RO]9gui_forms15GuiMaterialSeed*;
     _ZNK[RO]9gui_forms15HelpBookSection*;
     _ZNK[RO]9gui_forms15HelpFieldLimits*;
     _ZNK[RO]9gui_forms15HelpPageSection*;
@@ -7815,6 +7830,7 @@
     _ZNK[RO]9gui_forms15LayoutAuthority*;
     _ZNK[RO]9gui_forms15LocaleRejection*;
     _ZNK[RO]9gui_forms15MaterialKeyline*;
+    _ZNK[RO]9gui_forms15MaterialOverlay*;
     _ZNK[RO]9gui_forms15MetricsSnapshot*;
     _ZNK[RO]9gui_forms15NodeEditRequest*;
     _ZNK[RO]9gui_forms15NodeGraphEdited*;
@@ -9495,6 +9511,7 @@
     _ZN[KRO]9gui_forms14ScrollSnapshot*;
     _ZN[KRO]9gui_forms14ShapingFeature*;
     _ZN[KRO]9gui_forms14ShapingRequest*;
+    _ZN[KRO]9gui_forms14SheetStructure*;
     _ZN[KRO]9gui_forms14SparklineStyle*;
     _ZN[KRO]9gui_forms14SplitContainer*;
     _ZN[KRO]9gui_forms14StockIconImage*;
@@ -9560,6 +9577,7 @@
     _ZN[KRO]9gui_forms15FramePollResult*;
     _ZN[KRO]9gui_forms15GraphLoadResult*;
     _ZN[KRO]9gui_forms15GraphSaveResult*;
+    _ZN[KRO]9gui_forms15GuiMaterialSeed*;
     _ZN[KRO]9gui_forms15HelpBookSection*;
     _ZN[KRO]9gui_forms15HelpFieldLimits*;
     _ZN[KRO]9gui_forms15HelpPageSection*;
@@ -9582,6 +9600,7 @@
     _ZN[KRO]9gui_forms15LayoutAuthority*;
     _ZN[KRO]9gui_forms15LocaleRejection*;
     _ZN[KRO]9gui_forms15MaterialKeyline*;
+    _ZN[KRO]9gui_forms15MaterialOverlay*;
     _ZN[KRO]9gui_forms15MetricsSnapshot*;
     _ZN[KRO]9gui_forms15NodeEditRequest*;
     _ZN[KRO]9gui_forms15NodeGraphEdited*;
@@ -11262,6 +11281,7 @@
     _ZT[VIST]N9gui_forms14ScrollSnapshot*E;
     _ZT[VIST]N9gui_forms14ShapingFeature*E;
     _ZT[VIST]N9gui_forms14ShapingRequest*E;
+    _ZT[VIST]N9gui_forms14SheetStructure*E;
     _ZT[VIST]N9gui_forms14SparklineStyle*E;
     _ZT[VIST]N9gui_forms14SplitContainer*E;
     _ZT[VIST]N9gui_forms14StockIconImage*E;
@@ -11327,6 +11347,7 @@
     _ZT[VIST]N9gui_forms15FramePollResult*E;
     _ZT[VIST]N9gui_forms15GraphLoadResult*E;
     _ZT[VIST]N9gui_forms15GraphSaveResult*E;
+    _ZT[VIST]N9gui_forms15GuiMaterialSeed*E;
     _ZT[VIST]N9gui_forms15HelpBookSection*E;
     _ZT[VIST]N9gui_forms15HelpFieldLimits*E;
     _ZT[VIST]N9gui_forms15HelpPageSection*E;
@@ -11349,6 +11370,7 @@
     _ZT[VIST]N9gui_forms15LayoutAuthority*E;
     _ZT[VIST]N9gui_forms15LocaleRejection*E;
     _ZT[VIST]N9gui_forms15MaterialKeyline*E;
+    _ZT[VIST]N9gui_forms15MaterialOverlay*E;
     _ZT[VIST]N9gui_forms15MetricsSnapshot*E;
     _ZT[VIST]N9gui_forms15NodeEditRequest*E;
     _ZT[VIST]N9gui_forms15NodeGraphEdited*E;
@@ -13029,6 +13051,7 @@
     _ZT[hvc]*9gui_forms14ScrollSnapshot*;
     _ZT[hvc]*9gui_forms14ShapingFeature*;
     _ZT[hvc]*9gui_forms14ShapingRequest*;
+    _ZT[hvc]*9gui_forms14SheetStructure*;
     _ZT[hvc]*9gui_forms14SparklineStyle*;
     _ZT[hvc]*9gui_forms14SplitContainer*;
     _ZT[hvc]*9gui_forms14StockIconImage*;
@@ -13094,6 +13117,7 @@
     _ZT[hvc]*9gui_forms15FramePollResult*;
     _ZT[hvc]*9gui_forms15GraphLoadResult*;
     _ZT[hvc]*9gui_forms15GraphSaveResult*;
+    _ZT[hvc]*9gui_forms15GuiMaterialSeed*;
     _ZT[hvc]*9gui_forms15HelpBookSection*;
     _ZT[hvc]*9gui_forms15HelpFieldLimits*;
     _ZT[hvc]*9gui_forms15HelpPageSection*;
@@ -13116,6 +13140,7 @@
     _ZT[hvc]*9gui_forms15LayoutAuthority*;
     _ZT[hvc]*9gui_forms15LocaleRejection*;
     _ZT[hvc]*9gui_forms15MaterialKeyline*;
+    _ZT[hvc]*9gui_forms15MaterialOverlay*;
     _ZT[hvc]*9gui_forms15MetricsSnapshot*;
     _ZT[hvc]*9gui_forms15NodeEditRequest*;
     _ZT[hvc]*9gui_forms15NodeGraphEdited*;
@@ -14796,6 +14821,7 @@
     _ZZN9gui_forms14ScrollSnapshot*;
     _ZZN9gui_forms14ShapingFeature*;
     _ZZN9gui_forms14ShapingRequest*;
+    _ZZN9gui_forms14SheetStructure*;
     _ZZN9gui_forms14SparklineStyle*;
     _ZZN9gui_forms14SplitContainer*;
     _ZZN9gui_forms14StockIconImage*;
@@ -14861,6 +14887,7 @@
     _ZZN9gui_forms15FramePollResult*;
     _ZZN9gui_forms15GraphLoadResult*;
     _ZZN9gui_forms15GraphSaveResult*;
+    _ZZN9gui_forms15GuiMaterialSeed*;
     _ZZN9gui_forms15HelpBookSection*;
     _ZZN9gui_forms15HelpFieldLimits*;
     _ZZN9gui_forms15HelpPageSection*;
@@ -14883,6 +14910,7 @@
     _ZZN9gui_forms15LayoutAuthority*;
     _ZZN9gui_forms15LocaleRejection*;
     _ZZN9gui_forms15MaterialKeyline*;
+    _ZZN9gui_forms15MaterialOverlay*;
     _ZZN9gui_forms15MetricsSnapshot*;
     _ZZN9gui_forms15NodeEditRequest*;
     _ZZN9gui_forms15NodeGraphEdited*;
@@ -16563,6 +16591,7 @@
     _ZZNK9gui_forms14ScrollSnapshot*;
     _ZZNK9gui_forms14ShapingFeature*;
     _ZZNK9gui_forms14ShapingRequest*;
+    _ZZNK9gui_forms14SheetStructure*;
     _ZZNK9gui_forms14SparklineStyle*;
     _ZZNK9gui_forms14SplitContainer*;
     _ZZNK9gui_forms14StockIconImage*;
@@ -16628,6 +16657,7 @@
     _ZZNK9gui_forms15FramePollResult*;
     _ZZNK9gui_forms15GraphLoadResult*;
     _ZZNK9gui_forms15GraphSaveResult*;
+    _ZZNK9gui_forms15GuiMaterialSeed*;
     _ZZNK9gui_forms15HelpBookSection*;
     _ZZNK9gui_forms15HelpFieldLimits*;
     _ZZNK9gui_forms15HelpPageSection*;
@@ -16650,6 +16680,7 @@
     _ZZNK9gui_forms15LayoutAuthority*;
     _ZZNK9gui_forms15LocaleRejection*;
     _ZZNK9gui_forms15MaterialKeyline*;
+    _ZZNK9gui_forms15MaterialOverlay*;
     _ZZNK9gui_forms15MetricsSnapshot*;
     _ZZNK9gui_forms15NodeEditRequest*;
     _ZZNK9gui_forms15NodeGraphEdited*;

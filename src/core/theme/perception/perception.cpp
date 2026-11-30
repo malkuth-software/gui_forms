@@ -482,9 +482,32 @@ PerceptualPalette derive_perceptual_palette(const PerceptualSeed& seed, bool dar
     const double base = dark ? dark_back_lightness : light_back_lightness;
     const std::array<double, depth_layer_count>& tints = dark ? dark_layer_chroma : light_layer_chroma;
     const double step = seed.elevation_step;
+    // Atmospheric order holds for the chroma each ground can reach: a light
+    // layer near white cannot hold its whole tint in sRGB (a strong blue or
+    // red seed's raised layer falls below the surface's). So each layer's
+    // reachable chroma is measured first, and from the front back each is
+    // held a recession step below the reachable chroma of the layer in front.
+    std::array<double, depth_layer_count> chromas{};
     for (std::size_t layer = 0U; layer < depth_layer_count; ++layer) {
         const double lightness = std::min(1.0, base + step * static_cast<double>(layer));
-        const double chroma = tints[layer] * tint_scale;
+        chromas[layer] = oklch_of(ground_at(lightness, tints[layer] * tint_scale, hue)).chroma;
+    }
+    if (tint_scale > 0.0) {
+        for (std::size_t layer = depth_layer_count - 2U; layer < depth_layer_count; --layer) {
+            // The front ground as it will be built from its (possibly capped)
+            // chroma: gamut mapping is not exactly idempotent, so the chroma
+            // it reaches is measured again, not assumed.
+            const double front_lightness = std::min(1.0, base + step * static_cast<double>(layer + 1U));
+            const double front = oklch_of(ground_at(front_lightness, chromas[layer + 1U], hue)).chroma;
+            if (front > 0.002 && layer + 1U < 3U) {
+                chromas[layer] = std::max(0.0, std::min(chromas[layer], front - recession_chroma_step));
+            }
+            if (layer == 0U) break;
+        }
+    }
+    for (std::size_t layer = 0U; layer < depth_layer_count; ++layer) {
+        const double lightness = std::min(1.0, base + step * static_cast<double>(layer));
+        const double chroma = chromas[layer];
         const Color rest = ground_at(lightness, chroma, hue);
         const double hover_lightness = lightness + (dark ? hover_dark_lightness : hover_light_lightness);
         const Color hover = ground_at(hover_lightness, chroma + hover_chroma * tint_scale, hue);
@@ -528,6 +551,10 @@ PerceptualPalette derive_perceptual_palette(const PerceptualSeed& seed, bool dar
     palette.accent_hover = with_contrast_against(palette.accent_hover, on_accent, text_contrast_floor, on_accent_light);
     palette.accent_pressed = with_contrast_against(palette.accent_pressed, on_accent, text_contrast_floor, on_accent_light);
     palette.focus = with_contrast_against(palette.accent, grounds, boundary_target, !dark);
+    palette.accent_edge = with_contrast_against(palette.accent, grounds, boundary_target, !dark);
+    palette.accent_hover_edge = with_contrast_against(palette.accent_hover, grounds, boundary_target, !dark);
+    palette.accent_pressed_edge = with_contrast_against(palette.accent_pressed, grounds, boundary_target, !dark);
+    palette.gold_edge = with_contrast_against(palette.gold, grounds, boundary_target, !dark);
     const std::vector<Color> raised{palette.plates[2][0].ground};
     palette.link = with_contrast_against(palette.accent, raised, link_target, !dark);
     return palette;
@@ -588,7 +615,24 @@ void check_perceptual_relations(const PerceptualPalette& palette, std::vector<Re
                 detail::contrast_ratio(palette.boundary, rest.ground), boundary_contrast_floor, 21.0);
         add_row(rows, "focus", RelationKind::contrast, dark, plate_subject("focus", layer, 0U),
                 detail::contrast_ratio(palette.focus, rest.ground), boundary_contrast_floor, 21.0);
+        add_row(rows, "accent-edge", RelationKind::contrast, dark, plate_subject("accent edge", layer, 0U),
+                detail::contrast_ratio(palette.accent_edge, rest.ground), boundary_contrast_floor, 21.0);
+        add_row(rows, "accent-edge", RelationKind::contrast, dark, plate_subject("accent:hover edge", layer, 0U),
+                detail::contrast_ratio(palette.accent_hover_edge, rest.ground), boundary_contrast_floor, 21.0);
+        add_row(rows, "accent-edge", RelationKind::contrast, dark, plate_subject("accent:pressed edge", layer, 0U),
+                detail::contrast_ratio(palette.accent_pressed_edge, rest.ground), boundary_contrast_floor, 21.0);
+        add_row(rows, "gold-edge", RelationKind::contrast, dark, plate_subject("gold edge", layer, 0U),
+                detail::contrast_ratio(palette.gold_edge, rest.ground), boundary_contrast_floor, 21.0);
     }
+    // A focused filled control's ring is its text, 3:1 on each of its faces.
+    add_row(rows, "focus-on-accent", RelationKind::contrast, dark, "on-accent ring on accent",
+            detail::contrast_ratio(palette.on_accent, palette.accent), boundary_contrast_floor, 21.0);
+    add_row(rows, "focus-on-accent", RelationKind::contrast, dark, "on-accent ring on accent:hover",
+            detail::contrast_ratio(palette.on_accent, palette.accent_hover), boundary_contrast_floor, 21.0);
+    add_row(rows, "focus-on-accent", RelationKind::contrast, dark, "on-accent ring on accent:pressed",
+            detail::contrast_ratio(palette.on_accent, palette.accent_pressed), boundary_contrast_floor, 21.0);
+    add_row(rows, "focus-on-gold", RelationKind::contrast, dark, "on-gold ring on gold",
+            detail::contrast_ratio(palette.on_gold, palette.gold), boundary_contrast_floor, 21.0);
     add_row(rows, "accent-text", RelationKind::contrast, dark, "on-accent on accent",
             detail::contrast_ratio(palette.on_accent, palette.accent), text_contrast_floor, 21.0);
     add_row(rows, "accent-text", RelationKind::contrast, dark, "on-accent on accent:hover",

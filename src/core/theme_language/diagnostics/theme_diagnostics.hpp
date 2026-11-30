@@ -112,6 +112,10 @@ enum class DiagnosticCode : std::uint16_t {
     // 2026-11-29, ruling 4) that the compiled theme breaks: text below its
     // ratio on a layer in some state and scheme. It refuses the theme.
     relation_contrast_broken = 420,
+    // A theme package's floor (its manifest's `floor`, runtime themes,
+    // owner 2026-11-29) whose evaluated recipes do not make a valid theme.
+    // It refuses the package; a runtime theme never stops the program.
+    floor_invalid = 421,
     // E5xx limits (T3 decision E2).
     sheet_too_large = 501,
     too_many_rules = 502,

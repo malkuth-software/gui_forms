@@ -46,7 +46,7 @@ struct NamedMaterialProperty final {
 };
 
 // Sorted by name.
-constexpr std::array<NamedMaterialProperty, 104> material_properties{{
+constexpr std::array<NamedMaterialProperty, 105> material_properties{{
     {.name = "background", .property = MaterialProperty::background},
     {.name = "background-blend-mode", .property = MaterialProperty::background_blend_mode},
     {.name = "background-color", .property = MaterialProperty::background_color},
@@ -126,6 +126,7 @@ constexpr std::array<NamedMaterialProperty, 104> material_properties{{
     {.name = "outline-offset", .property = MaterialProperty::outline_offset},
     {.name = "outline-style", .property = MaterialProperty::outline_style},
     {.name = "outline-width", .property = MaterialProperty::outline_width},
+    {.name = "overlay-image", .property = MaterialProperty::overlay_image},
     {.name = "padding-inline", .property = MaterialProperty::padding_inline},
     {.name = "reflection", .property = MaterialProperty::reflection},
     {.name = "rim-light", .property = MaterialProperty::rim_light},
@@ -1017,6 +1018,7 @@ private:
     bool lower_gradient_stucco();
     bool lower_rim_relief();
     bool lower_rim_colour(MaterialField field);
+    bool lower_overlay_image();
     bool lower_transform();
     bool lower_clip_path();
     bool read_scale_factor(ComponentRange part, double& factor);
@@ -2756,6 +2758,80 @@ bool MaterialReader::lower_rim_colour(MaterialField field) {
     MaterialDeclaration declaration{};
     declaration.field = field;
     if (!read_colour(0U, declaration.colour)) return false;
+    lowering_.declarations.push_back(std::move(declaration));
+    return true;
+}
+
+// `overlay-image: none | url(...) <position> [/ <size>] [<blend-mode>]`
+// (owner 2026-11-29; MaterialOverlay): an image resource or a bundled
+// image, drawn once over the finished face, placed by the background
+// layer's position and size (read_image_position, read_image_size: one
+// length, `cover`, `contain` or `100% 100%`), joined to the face by one of
+// background-blend-mode's modes (normal when none is named). It is not a
+// fill: the theme engine composites it after the part's raster, so it
+// weighs nothing in the material bake.
+bool MaterialReader::lower_overlay_image() {
+    MaterialDeclaration declaration{};
+    declaration.field = MaterialField::overlay_image;
+    const ComponentRange whole{0U, value_.components.size()};
+    if (count(whole) == 1U && keyword(0U, "none")) {
+        lowering_.declarations.push_back(std::move(declaration));
+        return true;
+    }
+    const ValueComponent& image = value_.components[0];
+    if (image.kind != ValueComponentKind::resource) {
+        return fail(DiagnosticCode::value_wrong_kind, image.token, "none or an image url()");
+    }
+    MaterialFillLayer layer{};
+    if (!read_resource_image(0U, layer)) return false;
+    constexpr std::string_view grammar = "overlay-image: none | url(...) <position> [/ <size>] [<blend-mode>]";
+    // The position: the components after the image up to a slash, a blend
+    // mode or the end.
+    std::size_t index = next(0U);
+    const std::size_t position_first = index;
+    while (index < whole.end && (value_.components[index].kind == ValueComponentKind::number ||
+                                 position_word(index) != PositionWord::none)) {
+        index = next(index);
+    }
+    if (index == position_first) {
+        const std::uint32_t token = index < whole.end ? value_.components[index].token : image.token;
+        return fail(DiagnosticCode::value_syntax, token, std::string(grammar));
+    }
+    MaterialImagePosition position{};
+    if (!read_image_position(ComponentRange{position_first, index}, position)) return false;
+    MaterialImageSize size{};
+    if (index < whole.end && value_.components[index].kind == ValueComponentKind::slash) {
+        index = next(index);
+        const std::size_t size_first = index;
+        while (index < whole.end && size_component(index)) index = next(index);
+        if (!read_image_size(ComponentRange{size_first, index}, size)) return false;
+    }
+    MaterialBlendMode blend = MaterialBlendMode::normal;
+    if (index < whole.end) {
+        const ValueComponent& mode = value_.components[index];
+        std::optional<MaterialBlendMode> named{};
+        for (std::size_t named_position = 0U; named_position < material_blend_names.size(); ++named_position) {
+            if (!keyword(index, material_blend_names[named_position])) continue;
+            named = static_cast<MaterialBlendMode>(static_cast<std::uint8_t>(named_position));
+        }
+        if (named) {
+            blend = *named;
+        } else if (mode.kind == ValueComponentKind::keyword && css_blend_mode_not_admitted(mode.text)) {
+            return fail(DiagnosticCode::value_form_not_admitted, mode.token, clipped_theme_detail(mode.text));
+        } else if (mode.kind == ValueComponentKind::keyword) {
+            return fail(DiagnosticCode::keyword_unknown, mode.token, clipped_theme_detail(mode.text));
+        } else {
+            return fail(DiagnosticCode::value_syntax, mode.token, std::string(grammar));
+        }
+        index = next(index);
+    }
+    if (index < whole.end) {
+        return fail(DiagnosticCode::value_syntax, value_.components[index].token, std::string(grammar));
+    }
+    declaration.fills.push_back(layer);
+    declaration.image_positions.push_back(position);
+    declaration.image_sizes.push_back(size);
+    declaration.blend_modes.push_back(blend);
     lowering_.declarations.push_back(std::move(declaration));
     return true;
 }
@@ -4508,6 +4584,7 @@ void MaterialReader::lower(MaterialProperty property) {
     case MaterialProperty::rim_relief: static_cast<void>(lower_rim_relief()); return;
     case MaterialProperty::rim_shade: static_cast<void>(lower_rim_colour(MaterialField::rim_shade)); return;
     case MaterialProperty::rim_light: static_cast<void>(lower_rim_colour(MaterialField::rim_light)); return;
+    case MaterialProperty::overlay_image: static_cast<void>(lower_overlay_image()); return;
     case MaterialProperty::transform: static_cast<void>(lower_transform()); return;
     case MaterialProperty::clip_path: static_cast<void>(lower_clip_path()); return;
     case MaterialProperty::keylines: static_cast<void>(lower_keylines()); return;
@@ -4707,6 +4784,7 @@ void material_property_fields(MaterialProperty property, std::vector<MaterialFie
     case MaterialProperty::rim_relief: fields.push_back(MaterialField::rim_relief); return;
     case MaterialProperty::rim_shade: fields.push_back(MaterialField::rim_shade); return;
     case MaterialProperty::rim_light: fields.push_back(MaterialField::rim_light); return;
+    case MaterialProperty::overlay_image: fields.push_back(MaterialField::overlay_image); return;
     case MaterialProperty::transform: fields.push_back(MaterialField::transform); return;
     case MaterialProperty::clip_path: fields.push_back(MaterialField::clip_path); return;
     case MaterialProperty::keylines: fields.push_back(MaterialField::keylines); return;

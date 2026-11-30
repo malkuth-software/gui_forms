@@ -268,6 +268,7 @@ private:
     [[nodiscard]] bool lend_part_material(const Control& control, const PartPaint& part, PartPaintRun& run) const;
     // The backplane borrowed for glass and backplane reflections.
     void borrow_part_backplane(const PartPaint& part, PartPaintRun& run) const;
+    void lend_washless(PartPaintRun& run) const;
     // The raster baked or taken from the record, or the built-in fallback.
     void bake_part(const PartPaint& part, PartPaintRun& run) const;
     // A refused part of one finish, from the window's world finish tiles
@@ -277,6 +278,11 @@ private:
     // Draws what the stages decided; reads the run only.
     void draw_part_paint(Painter& painter, const Control& control, const PartPaint& part,
                          const PartPaintRun& run) const;
+    void draw_part_face(Painter& painter, const Control& control, const PartPaint& part,
+                        const PartPaintRun& run) const;
+    void paint_part_overlay(Painter& painter, const Control& control, const PartPaint& part,
+                            const PartPaintRun& run) const;
+    [[nodiscard]] Rect overlay_box(const PartPaint& part, const PartPaintRun& run) const;
     // E7: an ambient part's time_in_state for this paint, starting its
     // effect on the window's clock, or stopping it and returning the pose
     // when the effect is refused for its area (`area_ok` false) or ambient

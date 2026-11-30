@@ -119,12 +119,86 @@ const BundledImage* find_bundled_image(std::string_view name) noexcept {
     for (std::size_t index = 0U; index < store.images.size(); ++index) {
         if (store.images[index].name == name && store.loaded[index]) return &store.images[index];
     }
+    // Shipped only as variants: the stem names variant 0.
+    for (std::size_t index = 0U; index < store.images.size(); ++index) {
+        const std::string_view candidate = store.images[index].name;
+        if (store.loaded[index] && candidate.size() == name.size() + 2U && candidate.substr(0U, name.size()) == name &&
+            candidate.substr(name.size()) == "-0") {
+            return &store.images[index];
+        }
+    }
     return nullptr;
+}
+
+namespace {
+
+// `name`'s stem and variant number, when it ends in "-<digits>"; false for a
+// name without one.
+bool variant_of(std::string_view name, std::string_view& stem, std::size_t& number) noexcept {
+    const std::size_t dash = name.rfind('-');
+    if (dash == std::string_view::npos || dash + 1U >= name.size()) return false;
+    std::size_t value = 0U;
+    for (std::size_t at = dash + 1U; at < name.size(); ++at) {
+        const char digit = name[at];
+        if (digit < '0' || digit > '9') return false;
+        value = value * 10U + static_cast<std::size_t>(digit - '0');
+    }
+    stem = name.substr(0U, dash);
+    number = value;
+    return true;
+}
+
+} // namespace
+
+std::vector<ImageId> bundled_image_variants(ImageId image) {
+    const std::size_t index = bundled_index(image);
+    const BundleStore& store = bundle_store();
+    std::vector<ImageId> variants{};
+    if (index >= store.images.size() || !store.loaded[index]) return variants;
+    const BundledImage& named = store.images[index];
+    std::string_view stem{};
+    std::size_t own = 0U;
+    if (!variant_of(named.name, stem, own)) {
+        variants.push_back(image);
+        return variants;
+    }
+    // Variants 0, 1, 2, ... while each is shipped, loaded and the same size.
+    for (std::size_t number = 0U;; ++number) {
+        bool found = false;
+        for (std::size_t other = 0U; other < store.images.size(); ++other) {
+            std::string_view other_stem{};
+            std::size_t other_number = 0U;
+            const BundledImage& candidate = store.images[other];
+            if (!store.loaded[other] || !variant_of(candidate.name, other_stem, other_number)) continue;
+            if (other_stem != stem || other_number != number) continue;
+            if (candidate.pixel_size.width != named.pixel_size.width ||
+                candidate.pixel_size.height != named.pixel_size.height ||
+                candidate.pixels_per_logical_pixel != named.pixels_per_logical_pixel) {
+                continue;
+            }
+            variants.push_back(candidate.image);
+            found = true;
+            break;
+        }
+        if (!found) break;
+    }
+    if (variants.empty()) variants.push_back(image);
+    return variants;
 }
 
 bool is_bundled_image(ImageId image) noexcept {
     const bool tagged = (image.value & bundled_image_tag) == bundled_image_tag;
     return tagged;
+}
+
+std::vector<ImageId> bundled_image_ids() {
+    const BundleStore& store = bundle_store();
+    std::vector<ImageId> ids{};
+    ids.reserve(store.images.size());
+    for (std::size_t index = 0U; index < store.images.size(); ++index) {
+        if (store.loaded[index]) ids.push_back(store.images[index].image);
+    }
+    return ids;
 }
 
 stxlib::Optional<ImageResourceView> bundled_image_view(ImageId image) noexcept {

@@ -35,7 +35,11 @@ namespace gui_forms::detail {
 // and a notice is #8a8a88 (the reference's pane frame #a2a2a2 is 2.4:1,
 // its button frame #b6b6b4 1.9:1); a hot or selected row is framed in
 // #8466cc (its #caa5e8 is 1.8:1); the accent button's gloss starts at
-// #7d5fcb (the caption's #b4a0e0 under white text is 2.3:1). Panels and
+// #7d5fcb (the caption's #b4a0e0 under white text is 2.3:1), and hot at
+// #7a5bc9 (the #8466cc hover top under white text is 4.4:1); muted text is
+// #4f4f4f (the reference's #5b5b5b is 4.0:1 on the selected #d4bcf8 gloss)
+// and #faf8fd on the accent (#f2edfb is 4.2:1 on #7d5fcb); a focused accent
+// button's ring is white (black is 2.6:1 on its pressed #5a37b0). Panels and
 // strips, which the gate does not hold, keep #a2a2a2. Disabled controls
 // keep the reference's disabled Send button: face #efefe8, frame #ccccc9,
 // text #999998 (WCAG exempts inactive components).
@@ -51,7 +55,7 @@ inline constexpr std::string_view glossy_messenger_floor_sheet =
 
 * {
   color: #000000;
-  muted-color: #5b5b5b;
+  muted-color: #4f4f4f;
   glyph-color: #3b3a3b;
   outline-color: #000000;
   default-outline: 1px #6641bf;
@@ -110,11 +114,12 @@ inline constexpr std::string_view glossy_messenger_floor_sheet =
   border-radius: 3px;
   keylines: #ffffff40 #ffffff00 #ffffff00 #ffffff40;
   color: #ffffff;
-  muted-color: #f2edfb;
+  muted-color: #faf8fd;
   glyph-color: #ffffff;
+  outline-color: #ffffff;
 }
 :family(accent-button):hover {
-  background: linear-gradient(to bottom, #8466cc, #7d5fcb 49%, #6a45c1 50%, #7857c7);
+  background: linear-gradient(to bottom, #7a5bc9, #7d5fcb 49%, #6a45c1 50%, #7857c7);
   border-color: #4f2fa3;
 }
 :family(accent-button):active {

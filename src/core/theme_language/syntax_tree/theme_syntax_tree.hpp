@@ -77,6 +77,8 @@ enum class SyntaxNodeKind : std::uint8_t {
     // theme's layers and states are derived from. Content: the empty
     // prelude.
     seed_rule,
+    // `@structure { ... }`: a floor's structure (SheetStructure).
+    structure_rule,
 };
 
 [[nodiscard]] std::string_view syntax_node_kind_name(SyntaxNodeKind kind) noexcept;

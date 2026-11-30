@@ -100,6 +100,13 @@ struct ThemeManifest final {
     std::string author{};
     std::string provenance{};
     ThemePackageFile sheet{};
+    // The package's own floor (runtime themes, owner 2026-11-29): its light
+    // floor sheet and, optionally, its dark one, evaluated into the base
+    // recipes the sheet compiles over, as a familiar theme's are; the floor
+    // sheet declares the theme's @structure. Without a floor the package
+    // compiles onto the built-in base.
+    std::optional<ThemePackageFile> floor{};
+    std::optional<ThemePackageFile> floor_dark{};
     // In the manifest's order.
     std::vector<ThemeManifestImport> imports{};
     std::vector<ThemeManifestResource> resources{};
@@ -109,6 +116,7 @@ struct ThemeManifest final {
     friend bool operator==(const ThemeManifest& left, const ThemeManifest& right) noexcept {
         return left.name == right.name && left.version == right.version && left.engine == right.engine &&
                left.author == right.author && left.provenance == right.provenance && left.sheet == right.sheet &&
+               left.floor == right.floor && left.floor_dark == right.floor_dark &&
                left.imports == right.imports && left.resources == right.resources &&
                left.published_values == right.published_values && left.coverage == right.coverage;
     }

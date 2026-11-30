@@ -93,6 +93,10 @@ enum class MaterialProperty : std::uint8_t {
     rim_relief,
     rim_shade,
     rim_light,
+    // An image composited over the finished face (MaterialOverlay):
+    // `overlay-image: none | url(...) <position> [/ <size>] [<blend-mode>]`
+    // (owner 2026-11-29).
+    overlay_image,
     // The material's own transform (MaterialTransform): `transform: none |
     // rotate() | scale()`, owner 2026-11-16.
     transform,
