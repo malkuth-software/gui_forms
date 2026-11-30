@@ -169,6 +169,40 @@ const std::optional<gf::BindingValue> visible = gf::as_type(gf::BindingValue{std
   that type. A write by name converts the same way, so the property, the
   free form and the write always agree.
 
+### Index properties
+
+An index property holds a value type, not a bare integer, so it cannot hold
+an index that a read could use past the end of what it indexes:
+
+- `gf::RequestedIndex` (`PlotSeriesItem.x_axis` and `y_axis`,
+  `LookupComboBox.display_column`) is a position stated apart from the
+  collection, which may grow or shrink after the write. It becomes an index
+  only against the collection's current count: `within(count)` gives an
+  optional index, `within_or_first(count)` the first element when the
+  collection has no such position.
+- `gf::SelectionIndex` is an index or none, in the binding form that spells
+  none as `-1` (`ComboBox.selected_index` by name). Nothing below `-1` has
+  a form.
+
+`within` and `within_or_first` are index operations. The raw number is a
+conversion, so it goes through `as_type` like any other property's value;
+neither type has an accessor of its own:
+
+```cpp
+const std::uint32_t requested = (*series).x_axis.as_type(gf::types::uint32);     // the position as written
+const std::string column_text = (*lookup).display_column.as_type(gf::types::string);
+const std::size_t axis = (*series).x_axis.read().within_or_first(axes.size());  // an index, never past the end
+const stxlib::Optional<std::size_t> column = (*lookup).display_column.read().within(row.size());
+```
+
+A `RequestedIndex` converts exactly as the `uint32` it replaced (the tag
+form offers `uint32`, `uint64`, `int64`, `float64`, `string`, `binding_value`)
+and a `SelectionIndex` as an `int64`. Code that read one of these
+properties as a `std::uint32_t` before reads it with
+`as_type(gf::types::uint32)` now; a write of a plain number still compiles
+(`(*series).x_axis = std::uint32_t{1U};`), and the binding form, the schema,
+the C ABI and saved forms are unchanged.
+
 The repository's check `tools/check_value_conversions.py` flags a new
 hand-written conversion; a site that must stay at the kind level carries a
 reviewed verdict in `tools/value_conversion_verdicts.txt`.

@@ -1964,13 +1964,6 @@ Types
       A plain position is a request. Implicit, so ``(*series).x_axis = std::uint32_t{1U};`` and other writes of a number keep compiling (a recorded E5 verdict: the conversion does not change the meaning).
 
 
-   .. rubric:: Properties
-
-   .. cpp:function:: constexpr std::uint32_t requested() const noexcept
-
-      The position as written, for display, serialization and comparison. Not an index: use within or within_or_first to index.
-
-
    .. rubric:: Methods
 
    .. cpp:function:: constexpr stxlib::Optional<std::size_t> within(std::size_t count) const noexcept
@@ -2000,10 +1993,6 @@ Types
    .. cpp:function:: constexpr stxlib::Optional<std::size_t> index() const noexcept
 
    .. cpp:function:: constexpr bool selected() const noexcept
-
-   .. cpp:function:: constexpr std::int64_t number() const noexcept
-
-      The binding form's number: -1 for none. An index past int64 cannot be an index into storage, so it never arises.
 
 
    .. rubric:: Methods

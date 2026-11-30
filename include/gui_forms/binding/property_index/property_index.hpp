@@ -34,6 +34,13 @@ namespace gui_forms {
 //   The count check stays with the owner, which refuses an index past its
 //   items on the write (house style section 2: the write validates).
 //
+// Neither has a bespoke reader of its raw number: a raw read goes through
+// as_type, the one property-value conversion path (STXC H1), as any other
+// property's does: `(*series).x_axis.as_type(types::uint32)`,
+// `as_type(value, types::int64)` for a SelectionIndex. Those are total
+// conversions, so they compile in the tag form; the PropertyType form works
+// too. within and within_or_first are index operations, not conversions.
+//
 // Neither costs anything at runtime beyond the comparison the reads did by
 // hand before.
 
@@ -45,10 +52,6 @@ public:
     // std::uint32_t{1U};` and other writes of a number keep compiling (a
     // recorded E5 verdict: the conversion does not change the meaning).
     constexpr RequestedIndex(std::uint32_t position) noexcept : position_(position) {}
-
-    // The position as written, for display, serialization and comparison.
-    // Not an index: use within or within_or_first to index.
-    [[nodiscard]] constexpr std::uint32_t requested() const noexcept { return position_; }
 
     // The position as an index into a collection of `count` elements, or
     // none when the collection has no such element.
@@ -79,6 +82,8 @@ public:
     }
 
 private:
+    friend struct detail::PropertyNumberForm<RequestedIndex>;
+
     std::uint32_t position_{};
 };
 
@@ -119,15 +124,6 @@ public:
         return present;
     }
 
-    // The binding form's number: -1 for none. An index past int64 cannot be
-    // an index into storage, so it never arises.
-    [[nodiscard]] constexpr std::int64_t number() const noexcept {
-        const std::size_t* const present = index_.value();
-        if (present == nullptr) return std::int64_t{-1};
-        const std::int64_t number = static_cast<std::int64_t>(*present);
-        return number;
-    }
-
     friend constexpr bool operator==(SelectionIndex left, SelectionIndex right) noexcept {
         const bool same = left.number() == right.number();
         return same;
@@ -138,17 +134,47 @@ public:
     }
 
 private:
+    friend struct detail::PropertyNumberForm<SelectionIndex>;
+
     explicit constexpr SelectionIndex(stxlib::Optional<std::size_t> index) noexcept : index_(index) {}
+
+    // The binding form's number: -1 for none. An index past int64 cannot be
+    // an index into storage, so it never arises. Read it with as_type.
+    [[nodiscard]] constexpr std::int64_t number() const noexcept {
+        const std::size_t* const present = index_.value();
+        if (present == nullptr) return std::int64_t{-1};
+        const std::int64_t number = static_cast<std::int64_t>(*present);
+        return number;
+    }
 
     stxlib::Optional<std::size_t> index_{};
 };
+
+namespace detail {
+
+// The number forms as_type converts through (property_type.hpp).
+template <>
+struct PropertyNumberForm<RequestedIndex> {
+    static constexpr bool present = true;
+    using Number = std::uint32_t;
+    [[nodiscard]] static constexpr Number number(RequestedIndex value) noexcept { return value.position_; }
+};
+
+template <>
+struct PropertyNumberForm<SelectionIndex> {
+    static constexpr bool present = true;
+    using Number = std::int64_t;
+    [[nodiscard]] static constexpr Number number(SelectionIndex value) noexcept { return value.number(); }
+};
+
+} // namespace detail
 
 // A requested index's binding form is an unsigned integer, as the uint32
 // it replaces: the schema, the C ABI and saved forms are unchanged.
 template <>
 struct PropertyValueTraits<RequestedIndex> {
     static PropertyType type() { return PropertyType{BindingValueKind::unsigned_integer, false, nullptr}; }
-    static BindingValue to_binding(RequestedIndex value) { return BindingValue{std::uint64_t{value.requested()}}; }
+    static BindingValue to_binding(RequestedIndex value) { return BindingValue{std::uint64_t{detail::PropertyNumberForm<RequestedIndex>::number(value)}}; }
     static RequestedIndex from_binding(const BindingValue& value) {
         const std::uint32_t position = PropertyValueTraits<std::uint32_t>::from_binding(value);
         const RequestedIndex requested{position};
@@ -162,7 +188,7 @@ struct PropertyValueTraits<RequestedIndex> {
 template <>
 struct PropertyValueTraits<SelectionIndex> {
     static PropertyType type() { return PropertyType{BindingValueKind::signed_integer, false, nullptr}; }
-    static BindingValue to_binding(SelectionIndex value) { return BindingValue{value.number()}; }
+    static BindingValue to_binding(SelectionIndex value) { return BindingValue{detail::PropertyNumberForm<SelectionIndex>::number(value)}; }
     static SelectionIndex from_binding(const BindingValue& value) {
         const std::int64_t number = std::get<std::int64_t>(value);
         const stxlib::Optional<SelectionIndex> read = SelectionIndex::from_number(number);
