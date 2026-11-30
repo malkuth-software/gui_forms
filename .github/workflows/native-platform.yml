@@ -339,6 +339,39 @@ jobs:
       - name: Restore content-checked objects without reusing test results
         if: steps.seed.outputs.seeded == 'true'
         run: python template_harness/harness/ci_promote.py restore-seed
+      # A push to main still builds here: it publishes this commit's build-<sha>
+      # consumer cache, SDK and runtime, which a pull request does not make (its
+      # build links the stx package from a cache instead of compiling it, runs
+      # the CERT tidy over its changed units only and installs no SDK record).
+      # What it need not do is compile the merged pull request's objects again:
+      # when that pull request's run built this same tree and completed with
+      # success (tools/ci_main_coverage.py; never a cancelled run), its compiler
+      # cache archive joins the restored one. ccache checks every hit against
+      # the compiler and inputs, so the union only saves compiles; every check
+      # still runs, and main's own eviction and save below keep main's scope warm.
+      - name: Find the merged pull request's objects of this tree
+        id: pr-objects
+        if: steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && inputs.cold_build != true && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python gui_forms/tools/ci_main_coverage.py lookup --kind "native-${{ inputs.platform }}"
+          --job "native (${{ inputs.runner }}, ${{ inputs.platform }}, ${{ inputs.shell }}) / build"
+          --needs-artifact "gui-forms-cache-${{ inputs.platform }}"
+      - uses: actions/download-artifact@v4
+        if: steps.pr-objects.outputs.covered == 'true'
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.pr-objects.outputs.producer-run }}
+          name: gui-forms-cache-${{ inputs.platform }}
+          path: .ci/pr-objects
+      - name: Add the merged pull request's objects to the compiler cache
+        if: steps.pr-objects.outputs.covered == 'true'
+        run: |
+          mkdir -p .ccache
+          tar -xzf .ci/pr-objects/gui-forms-cache-${{ inputs.platform }}.tar.gz .ccache
+          rm -rf .ci/pr-objects
       # Windows builds x86_64-pc-windows-msvc on STXlib's own runtime
       # (owner, 2026-11-24: no MinGW, Visual C++ tools or Windows SDK; cmake/
       # llvm22-windows-msvc-own.cmake). The MSYS2 CLANG64 package above gives
@@ -628,6 +661,21 @@ jobs:
           run-id: ${{ steps.promotion.outputs.producer-run || steps.reuse.outputs.producer-run }}
           name: gui-forms-test-cache-${{ inputs.platform }}
           path: .ci/test-cache
+      # What the push to main that merges this tree takes from this run
+      # (tools/ci_main_coverage.py): the compiler cache archive above, named by
+      # a receipt a pull request writes once its build and checks passed.
+      - name: Record this tree's native build for main
+        id: pr-record
+        if: success() && github.event_name == 'pull_request'
+        shell: bash
+        run: python gui_forms/tools/ci_tree_receipt.py write --kind "native-${{ inputs.platform }}" --out .ci/tree-receipt
+      - uses: actions/upload-artifact@v4
+        if: success() && steps.pr-record.outcome == 'success'
+        with:
+          name: ${{ steps.pr-record.outputs.artifact }}
+          path: .ci/tree-receipt/receipt.json
+          include-hidden-files: true
+          retention-days: 30
       - name: Publish the test cache for this commit
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/checkpoint/'))
         shell: bash

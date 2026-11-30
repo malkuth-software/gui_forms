@@ -82,6 +82,16 @@ jobs:
         if: steps.nightly.outputs.run != 'false'
         with:
           python-version: '3.14'
+      # A push to main whose tree the merged pull request's run already checked
+      # here (tools/ci_main_coverage.py: that whole run completed with success,
+      # never a cancelled one) skips the checks below; the job still reports
+      # success under its own name. The daily schedule always checks.
+      - name: Find the merged pull request's house-style checks of this tree
+        id: covered
+        if: steps.nightly.outputs.run != 'false' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/ci_main_coverage.py lookup --kind house-style --job house-style
       # The pinned harness's own tests (the checkers, the reuse, cache and
       # toolchain tools GUI.Forms moved there, and the FranSushi plugins, about
       # 140 s): template_harness has no CI of its own yet. They give the same
@@ -90,27 +100,27 @@ jobs:
       # schedule and a manual run (the check efficiency audit, 3a).
       - uses: actions/cache/restore@v4
         id: harness-receipt
-        if: steps.nightly.outputs.run != 'false' && github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+        if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true' && github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         with:
           path: .ci/harness-tests-passed
           key: gui-harness-tests-v1-${{ steps.harness.outputs.commit }}
       - name: Check the pinned harness
-        if: steps.nightly.outputs.run != 'false' && steps.harness-receipt.outputs.cache-hit != 'true'
+        if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true' && steps.harness-receipt.outputs.cache-hit != 'true'
         run: |
           python3 -B -m unittest discover -s ../template_harness/harness -p "test_*.py"
           mkdir -p ../.ci
           echo "${{ steps.harness.outputs.commit }}" > ../.ci/harness-tests-passed
       - uses: actions/cache/save@v4
-        if: steps.nightly.outputs.run != 'false' && steps.harness-receipt.outputs.cache-hit != 'true' && hashFiles('.ci/harness-tests-passed') != ''
+        if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true' && steps.harness-receipt.outputs.cache-hit != 'true' && hashFiles('.ci/harness-tests-passed') != ''
         with:
           path: .ci/harness-tests-passed
           key: gui-harness-tests-v1-${{ steps.harness.outputs.commit }}
       # The forwarding shims at the old tool paths, on every run.
       - name: Check the shims that reach the harness
-        if: steps.nightly.outputs.run != 'false'
+        if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true'
         run: python3 -B -m unittest discover -s tools -p test_harness_shims.py
       - name: Check scanner fixtures and corrected authoring scope
-        if: steps.nightly.outputs.run != 'false'
+        if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true'
         run: |
           python3 -B -m unittest discover -s tools -p test_readthedocs_build.py
           python3 -B -m unittest discover -s tools -p test_stack_frames.py
@@ -187,6 +197,7 @@ jobs:
           python3 -B ../template_harness/harness/check_house_style.py include src lab demo examples tools
           python3 -B -m unittest discover -s tools -p test_ci_build.py
           python3 -B -m unittest discover -s tools -p test_ci_docs_only.py
+          python3 -B -m unittest discover -s tools -p test_ci_main_coverage.py
           python3 -B -m unittest discover -s tools -p test_ninja_phases.py
           python3 -B -m unittest discover -s tools -p test_profile_cache.py
           # The shim: the harness's lifetime rules, then GUI.Forms' member-view
@@ -221,6 +232,20 @@ jobs:
           # 1.0 condition 3: every control and member, supported, deferred or excluded.
           python3 -B -m unittest discover -s tools -p test_member_manifest.py
           python3 -B tools/control_registry.py members --check
+      # What a push to main that merges this tree takes instead of checking it
+      # again (tools/ci_main_coverage.py): a receipt of a pull request's or a
+      # merge group's checks, written only when every check above ran here.
+      - name: Record this tree's house-style checks
+        id: record
+        if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        run: python3 -B tools/ci_tree_receipt.py write --kind house-style --out ../.ci/tree-receipt
+      - uses: actions/upload-artifact@v4
+        if: steps.covered.outputs.covered != 'true' && steps.record.outcome == 'success'
+        with:
+          name: ${{ steps.record.outputs.artifact }}
+          path: .ci/tree-receipt/receipt.json
+          include-hidden-files: true
+          retention-days: 30
   # Documentation-only pull requests (owner, 2026-11-09): when every changed
   # path is documentation no test reads (tools/ci_docs_only.py), the four
   # native jobs report success without building (their build job is
@@ -603,6 +628,11 @@ jobs:
   # platform's native objects as soon as its native job passes. The
   # demonstration programs are malkuth-software/gui_forms_devkit's
   # (devkit-dispatch, below).
+  # On a push to main whose tree the merged pull request's run built and
+  # packed (release.yml, the decision; tools/ci_main_coverage.py), a
+  # deployment job builds nothing: it publishes that run's deployment test
+  # cache, saves its compiler cache into main's scope and packages the
+  # source SDK, so publish below still releases this commit.
   deployment-macos-arm64:
     needs: [changes, native-macos-arm64]
     if: inputs.cold_build != true && needs.changes.outputs.docs_only != 'true'
