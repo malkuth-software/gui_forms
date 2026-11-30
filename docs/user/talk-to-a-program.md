@@ -121,8 +121,11 @@ A door that could not be made adds a line such as
   dotted path works as the command itself; `call` is optional here.
 - Each reply goes to `out` and ends with a line of its own: `. ok` or
   `. error` (a reply line that begins with `.` gets another). `cat out`
-  ends after the reply. A reply waits up to 60 seconds for a reader, so the
-  write and the read can be separate shells. An empty or blank line is
+  ends after the reply. A reply waits for a reader until the program ends
+  (up to 16 replies wait at once; past that the oldest goes), so the
+  write and the read can be separate shells. There is no timer: a reader
+  that stops reading holds the replies behind it, and the program's exit
+  discards what no reader took. An empty or blank line is
   answered too (`error: empty command`, on the socket console as well), so
   `cat out` never waits for nothing.
 - One line may chain commands, as a shell does: `a && b` runs `b` only if

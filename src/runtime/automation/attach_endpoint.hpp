@@ -178,10 +178,12 @@ inline constexpr std::size_t attach_send_piece = 64U * 1024U;
 // a connection whose lines are commands, each reader of `out` a connection
 // that is sent the waiting replies and then closed, flushing, so a `type`
 // of it ends after them. `help` and `info` sit in %TEMP%\<id> (per user).
-// On POSIX `in` is a stream of the io loop; `out` is opened only while a
-// reply waits and a reader has it open (a FIFO says nothing when a reader
-// arrives, so the folder's writer thread looks again each
-// door_reader_slice; its waits end at the door's stop). The folder goes when the program ends;
+// On POSIX `in` is a stream of the io loop; `out` is opened by the
+// folder's writer thread only while a reply waits, and the open itself
+// waits for a reader (the door's stop ends it by opening a reader of its
+// own). Replies are flushed while a reader reads, with no timer; the
+// program's exit is the escalation that discards what no reader took. The
+// folder goes when the program ends;
 // the discovery entry names it (`door: <id>`), so the listing that removes
 // an ended program's entry removes its folder too (remove_door_folder, only
 // a folder whose info names that process). No other folder is touched.
@@ -261,8 +263,9 @@ public:
     // Ends a wait in read_command, and every later one. Any thread.
     void interrupt() noexcept;
     // Queues a framed reply for `out`, delivered when a reader opens it;
-    // never blocks. Replies nobody reads within door_reply_seconds, or past
-    // door_reply_limit queued, are dropped. Any thread.
+    // never blocks. A reply waits for a reader until the program ends (no
+    // timer); past door_reply_limit queued, the oldest is dropped. Any
+    // thread.
     void reply(std::string framed);
     // Rewrites `help` or `info` whole. Any thread.
     void write_help(std::string_view text);
@@ -275,8 +278,7 @@ private:
     std::unique_ptr<State> state_;
 };
 
-// How long a reply waits for a reader of `out`, and how many wait at once.
-inline constexpr std::int64_t door_reply_seconds = 60;
+// How many replies wait for a reader of `out` at once.
 inline constexpr std::size_t door_reply_limit = 16U;
 
 // The folder of the command door `id`, which need not exist: /tmp/<id>, or

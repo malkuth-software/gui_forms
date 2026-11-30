@@ -312,10 +312,11 @@ public:
     // and unbind sends the client list_changed). Nothing before serve. Any
     // thread.
     void bind_tools(const std::vector<ToolSpec>& specs);
-    // Stops serving and waits for the handler tasks.
+    // Stops serving and waits for the handler tasks. Program exit: what is
+    // queued for the client is discarded (Server::abort), never waited on.
     void stop() noexcept;
-    // Asks serving to end and returns; wait (or stop) does the rest. Any
-    // thread.
+    // Asks serving to end at once (Server::abort, discarding what is queued)
+    // and returns; wait (or stop) does the rest. Any thread.
     void request_stop() noexcept;
     // Blocks until serving ends: the input ended or failed, the output
     // failed, or request_stop. Once; the thread that served calls it.

@@ -207,9 +207,10 @@ std::unique_ptr<McpTransport> McpTransport::over(AutomationRun& run, const McpSt
 }
 
 void McpTransport::request_stop() noexcept {
-    // Server::stop is safe from any thread at any time; the attach server
-    // calls this only once serve has returned.
-    if (state_) (*state_).server.stop();
+    // Server::abort is safe from any thread at any time; the attach server
+    // calls this only once serve has returned. Every caller is program exit
+    // or a forced stop, so queued output is discarded, never waited on.
+    if (state_) (*state_).server.abort();
 }
 
 void McpTransport::wait() noexcept {
@@ -288,7 +289,8 @@ McpTransport::~McpTransport() {
 
 void McpTransport::stop() noexcept {
     if (!state_ || !serving()) return;
-    (*state_).server.stop();
+    // Program exit: the escalated close, which no client holds.
+    (*state_).server.abort();
     static_cast<void>((*state_).server.wait());
     const stxlib::ScopedLock lock((*state_).mutex);
     (*state_).serving = false;

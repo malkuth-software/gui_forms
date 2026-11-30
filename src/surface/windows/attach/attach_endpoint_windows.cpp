@@ -464,7 +464,6 @@ bool plain_directory(const std::string& path) {
 
 struct WaitingReply final {
     std::string text{};
-    ULONGLONG deadline{};
 };
 
 } // namespace
@@ -506,8 +505,6 @@ void deliver(DoorState& state) {
     io::Loop& loop = *state.loop;
     for (;;) {
         if (!state.sending.present()) {
-            const ULONGLONG now = GetTickCount64();
-            while (!state.replies.empty() && state.replies.front().deadline <= now) state.replies.pop_front();
             if (state.readers.empty() || state.replies.empty() || state.stopping) return;
             state.sending = state.readers.front();
             state.readers.pop_front();
@@ -766,7 +763,6 @@ void CommandDoor::reply(std::string framed) {
     const stxlib::ScopedLock lock(state.mutex);
     WaitingReply waiting{};
     waiting.text = std::move(framed);
-    waiting.deadline = GetTickCount64() + static_cast<ULONGLONG>(door_reply_seconds) * 1000U;
     state.replies.push_back(std::move(waiting));
     while (state.replies.size() > door_reply_limit) state.replies.pop_front();
     deliver(state);

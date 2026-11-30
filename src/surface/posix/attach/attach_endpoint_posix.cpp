@@ -33,12 +33,15 @@
 //   to the folder's inbox, which pushes back when the reader lags), held
 //   open for writing by the program too, so a writer's close is never an
 //   end of input; its `out` FIFO is
-//   opened for writing, non-blocking, only while a reply waits and a
-//   reader has it open, written, then closed, so a `cat` of it ends after
-//   the reply. A reply waits at most door_reply_seconds for a reader. A
-//   FIFO says nothing when a reader opens it, so the writer thread looks
-//   each door_reader_slice_milliseconds while a reply waits (and sleeps
-//   on its wake pipe otherwise); its waits end at the door's stop.
+//   opened for writing by the writer thread only while a reply waits: the
+//   open waits for a reader (a FIFO's writer open returns when one
+//   arrives), the replies are written, then it is closed, so a `cat` of it
+//   ends after the reply. No timer: a reply waits for a reader, and a
+//   reader that stops reading holds the writer, until the program ends.
+//   The door's stop ends every wait of the writer (its idle wait, the open
+//   by opening a reader of its own, the wait for room by the wake pipe);
+//   at exit the replies still waiting are written as far as the pipe takes
+//   them without waiting, and the rest discarded.
 
 #include "../../../runtime/automation/attach_endpoint.hpp"
 
@@ -66,6 +69,7 @@
 #include <stxlib/view.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cerrno>
 #include <charconv>
@@ -397,10 +401,6 @@ constexpr std::string_view door_base = "/tmp/";
 // C strings: the destructor removes them relative to the folder (unlinkat),
 // building no paths.
 constexpr const char* door_files[] = {"in", "out", "help", "info", "help.new", "info.new"};
-// How often a waiting reply looks for a reader of `out`.
-constexpr int door_reader_slice_milliseconds = 20;
-// How long a reader that stops reading may hold a reply's write.
-constexpr int door_write_wait_milliseconds = 5000;
 // The lines the folder holds before its writers meet backpressure.
 constexpr std::size_t door_inbox_lines = 16U;
 
@@ -418,26 +418,31 @@ std::string fresh_door_id() {
     return id;
 }
 
-// Writes all of `text` to the non-blocking `descriptor`, waiting for room
-// at most door_write_wait_milliseconds at a time; false when the reader
-// left or stalled.
-bool write_all(int descriptor, std::string_view text) noexcept {
+// Writes all of `text` to the non-blocking `descriptor`. With `wait`, a
+// full pipe waits for room or for the wake pipe `wake` (the door's stop);
+// without, it writes what the pipe takes now (exit's escalation). False
+// when the reader left, the stop came, or (without `wait`) the pipe was
+// full.
+bool write_all(int wake, int descriptor, std::string_view text, bool wait) noexcept {
     std::size_t done = 0U;
     while (done < text.size()) {
-        // stxc-wait: peer the out FIFO is non-blocking; each wait for room is at most door_write_wait_milliseconds
+        // stxc-wait: peer the out FIFO is non-blocking; a full one waits in the poll below
         const ssize_t wrote = write(descriptor, text.data() + done, text.size() - done);
         if (wrote > 0) {
             done += static_cast<std::size_t>(wrote);
             continue;
         }
         if (wrote < 0 && errno == EINTR) continue;
-        if (wrote < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-            pollfd watched{};
-            watched.fd = descriptor;
-            watched.events = POLLOUT;
-            const int ready = poll(&watched, 1U, door_write_wait_milliseconds);
-            if (ready > 0 && (watched.revents & POLLOUT) != 0) continue;
+        if (wait && wrote < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            std::array<pollfd, 2> watched{};
+            watched[0].fd = descriptor;
+            watched[0].events = POLLOUT;
+            watched[1].fd = wake;
+            watched[1].events = POLLIN;
+            // stxc-wait: peer a reader that stops reading holds this; the door's stop wakes it through the wake pipe
+            const int ready = poll(watched.data(), watched.size(), -1);
             if (ready < 0 && errno == EINTR) continue;
+            if (ready > 0 && watched[1].revents == 0 && (watched[0].revents & POLLOUT) != 0) continue;
         }
         return false;
     }
@@ -453,7 +458,6 @@ void drain(int descriptor) noexcept {
 
 struct WaitingReply final {
     std::string text{};
-    stxlib::IntervalTime deadline{};
 };
 
 void door_writer_main(const stxlib::StopSignal& signal, void* argument) noexcept;
@@ -473,6 +477,7 @@ struct CommandDoor::State final {
     LineInbox inbox{door_inbox_lines};
     // The writer thread's wake pipe.
     int writer_wake[2] = {-1, -1};
+    // Set under mutex, read by the writer's idle wait under it.
     std::atomic<bool> stopping{false};
     stxlib::Mutex mutex{};
     stxlib::ConditionVariable changed{};
@@ -526,37 +531,44 @@ bool in_done(const void* context) noexcept {
     return (*static_cast<const CommandDoor::State*>(context)).in_ended;
 }
 
-// Delivers the waiting replies whenever a reader has `out` open.
+bool replies_or_stopping(const void* context) noexcept {
+    const CommandDoor::State& state = *static_cast<const CommandDoor::State*>(context);
+    return state.stopping.load() || !state.replies.empty();
+}
+
+// Delivers the waiting replies whenever a reader opens `out`.
 void door_writer_main(const stxlib::StopSignal&, void* argument) noexcept {
     CommandDoor::State& state = *static_cast<CommandDoor::State*>(argument);
     for (;;) {
-        if (state.stopping.load()) return;
-        bool waiting = false;
         {
-            const stxlib::ScopedLock lock(state.mutex);
-            const stxlib::IntervalTime now = stxlib::IntervalTime::now();
-            while (!state.replies.empty() && state.replies.front().deadline <= now) state.replies.pop_front();
-            waiting = !state.replies.empty();
+            stxlib::ScopedLock lock(state.mutex);
+            // stxc-wait: worker-idle stopping is set under the mutex by the destructor before it notifies
+            state.changed.wait(lock, &replies_or_stopping, &state);
+            if (state.stopping.load()) return;
         }
-        pollfd watched{};
-        watched.fd = state.writer_wake[0];
-        watched.events = POLLIN;
-        static_cast<void>(poll(&watched, 1U, waiting ? door_reader_slice_milliseconds : -1));
+        // Waits for a reader; the destructor opens one of its own to end
+        // the wait.
+        // stxc-wait: peer a FIFO writer's open waits for a reader; the door's stop opens one
+        const int out = open(state.out_path.c_str(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
+        if (out < 0) {
+            if (errno == EINTR) continue;
+            return;
+        }
+        int held = out;
+        if (state.stopping.load() || !set_blocking(held, false)) {
+            close_descriptor(held);
+            return;
+        }
         drain(state.writer_wake[0]);
-        if (state.stopping.load()) return;
-        if (!waiting) continue;
-        // Opens only while a reader has it open (ENXIO otherwise).
-        int out = open(state.out_path.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
-        if (out < 0) continue;
         std::deque<WaitingReply> taken{};
         {
             const stxlib::ScopedLock lock(state.mutex);
             taken.swap(state.replies);
         }
         for (const WaitingReply& waiting_reply : taken) {
-            if (!write_all(out, waiting_reply.text)) break;
+            if (!write_all(state.writer_wake[0], held, waiting_reply.text, true)) break;
         }
-        close_descriptor(out);
+        close_descriptor(held);
     }
 }
 
@@ -643,7 +655,11 @@ std::unique_ptr<CommandDoor> CommandDoor::open(stxlib::io::Loop& loop, std::stri
 CommandDoor::~CommandDoor() {
     if (!state_) return;
     State& state = *state_;
-    state.stopping.store(true);
+    {
+        const stxlib::ScopedLock lock(state.mutex);
+        state.stopping.store(true);
+    }
+    state.changed.notify_all();
     // Stop, then join: the reader's wait, the writer's and `in`'s stream.
     interrupt();
     if (state.in.present()) {
@@ -651,24 +667,33 @@ CommandDoor::~CommandDoor() {
         (*state.loop).resume(state.in);
         // Ended by that close: the loop delivers `in`'s ended event.
         stxlib::ScopedLock lock(state.mutex);
+        // stxc-wait: join the close above ends `in`; the loop delivers its ended event
         state.changed.wait(lock, &in_done, &state);
+    }
+    // A reader of our own, held until the writer is joined, so the writer's
+    // open of `out` returns (now or later) and sees the stop.
+    int own_reader = -1;
+    if (!state.out_path.empty()) {
+        own_reader = ::open(state.out_path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
     }
     if (state.writer_wake[1] >= 0) {
         const char wake = 'w';
         // stxc-wait: peer the wake pipe is non-blocking
         static_cast<void>(write(state.writer_wake[1], &wake, 1U));
     }
-    // stxc-wait: join stop then join: stopping and the wake byte end the writer's poll
+    // stxc-wait: join stop then join: stopping, the own reader and the wake byte end the writer's waits
     if (state.writer_joinable) static_cast<void>(state.writer.join());
-    // A reader waiting on `out` gets the replies still waiting (the reply to
-    // the call that ended the program) and then its end, never a wait that
-    // outlives the folder.
+    close_descriptor(own_reader);
+    // Exit's escalation: a reader waiting on `out` gets what the pipe takes
+    // now of the replies still waiting (the reply to the call that ended
+    // the program), the rest is discarded, and it sees the end; nothing
+    // here waits on it.
     if (!state.out_path.empty()) {
         int out = ::open(state.out_path.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
         if (out >= 0) {
             const stxlib::ScopedLock lock(state.mutex);
             for (const WaitingReply& waiting : state.replies) {
-                if (!write_all(out, waiting.text)) break;
+                if (!write_all(state.writer_wake[0], out, waiting.text, false)) break;
             }
             state.replies.clear();
             close_descriptor(out);
@@ -715,14 +740,10 @@ void CommandDoor::reply(std::string framed) {
         const stxlib::ScopedLock lock(state.mutex);
         WaitingReply waiting{};
         waiting.text = std::move(framed);
-        waiting.deadline =
-            stxlib::IntervalTime::now().after(stxlib::Duration::milliseconds(door_reply_seconds * 1000));
         state.replies.push_back(std::move(waiting));
         while (state.replies.size() > door_reply_limit) state.replies.pop_front();
     }
-    const char wake = 'w';
-    // stxc-wait: peer the wake pipe is non-blocking
-    static_cast<void>(write(state.writer_wake[1], &wake, 1U));
+    state.changed.notify_all();
 }
 
 void CommandDoor::write_help(std::string_view text) {
