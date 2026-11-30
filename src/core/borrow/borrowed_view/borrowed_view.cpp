@@ -5,7 +5,6 @@
 
 #include <atomic>
 #include <cstdint>
-#include <cstdio>
 #include <cstdlib>
 #include <span>
 #include <string_view>
@@ -98,26 +97,30 @@ BorrowStamp BorrowLender::stamp() const {
 }
 
 void fail_borrow(const BorrowStamp& stamp, BorrowFault fault) noexcept {
-    // Nowhere to report a failed write to standard error.
-    static_cast<void>(std::fprintf(stderr, "GUI.Forms borrow sanitizer: %s\n", fault_text(fault)));
-    static_cast<void>(std::fputs("GUI.Forms borrow sanitizer: lent at ", stderr));
+    // Raw writes, as the fail-fast report's (no C stream lock, which another
+    // thread may hold); a failed write has nowhere to be reported.
+    write_fail_fast_text("GUI.Forms borrow sanitizer: ");
+    write_fail_fast_text(fault_text(fault));
+    write_fail_fast_text("\n");
+    write_fail_fast_text("GUI.Forms borrow sanitizer: lent at ");
     write_code_address(stamp.creation_site);
     if (stamp.owner) {
         const BorrowOwnerState& state = *stamp.owner;
         const std::uint64_t owner_generation = state.generation.load(std::memory_order_relaxed);
         const bool alive = state.alive.load(std::memory_order_relaxed);
-        static_cast<void>(std::fprintf(stderr, " at generation %llu; the owner is at generation %llu and %s\n",
-                                       static_cast<unsigned long long>(stamp.generation),
-                                       static_cast<unsigned long long>(owner_generation), alive ? "alive" : "destroyed"));
-        static_cast<void>(std::fputs("GUI.Forms borrow sanitizer: the owner last changed at ", stderr));
+        write_fail_fast_text(" at generation ");
+        write_fail_fast_number(static_cast<unsigned long long>(stamp.generation));
+        write_fail_fast_text("; the owner is at generation ");
+        write_fail_fast_number(static_cast<unsigned long long>(owner_generation));
+        write_fail_fast_text(alive ? " and alive\n" : " and destroyed\n");
+        write_fail_fast_text("GUI.Forms borrow sanitizer: the owner last changed at ");
         write_code_address(state.last_change_site.load(std::memory_order_relaxed));
-        static_cast<void>(std::fputs("\n", stderr));
+        write_fail_fast_text("\n");
     } else {
-        static_cast<void>(std::fputs("\n", stderr));
+        write_fail_fast_text("\n");
     }
-    // The facts above go out before the fail-fast report, which writes the
+    // The facts above are out before the fail-fast report, which writes the
     // stack and ends the process.
-    static_cast<void>(std::fflush(stderr));
     fail_fast("borrow.sanitizer", fault_text(fault));
 }
 

@@ -62,9 +62,16 @@ extern GUI_FORMS_API const stxlib::ExceptionClassifier fail_fast_classifier;
 // the current stack, one line per frame, and one code address as its module
 // and offset (and symbol, where the platform names one), so a symbolizer
 // can name the function after the fact. Both write to standard error only,
-// through STXlib's console.
+// with raw host writes (stxlib::write_fail_fast_report): no console or C
+// stream lock, no allocation, so a report finishes whatever another thread
+// holds.
 GUI_FORMS_API void write_fail_fast_stack() noexcept;
 GUI_FORMS_API void write_code_address(const void* address) noexcept;
+// Plain text, and a number in decimal, written the same way, one raw write
+// each (the borrow sanitizer's report lines). Text that is not UTF-8 is cut
+// at its last whole sequence.
+void write_fail_fast_text(std::string_view text) noexcept;
+void write_fail_fast_number(unsigned long long value) noexcept;
 
 // The fail-fast gate's target for a free function: calls it with the gate's
 // arguments.
