@@ -56,7 +56,7 @@ constexpr std::size_t light_map_cap_bands = 13U;
 constexpr std::size_t light_map_cap_gloss_height = 14U;
 constexpr std::size_t light_map_cap_cloud_scale = 15U;
 constexpr std::size_t light_map_cap_press_shade = 16U;
-constexpr std::size_t light_map_inset = 17U;
+constexpr std::size_t light_map_inlay = 17U;
 constexpr std::size_t light_map_turn = 18U;
 
 // The caps a key's top may carry (owner 2026-11-29): none, the bake's own
@@ -126,11 +126,13 @@ constexpr PrimitiveParameterDeclaration light_map_parameters[] = {
     // `cap_press_shade`: how far a pressed cap darkens and its bands turn
     // over (0 not at all, 1 fully).
     {"cap_press_shade", PrimitiveParameterKind::number, 0.0, 1.0, 1.0, {}},
-    // `inset` (with over_material): the bake is laid over the part's face
+    // `inlay` (with over_material): the bake is laid over the part's face
     // by its own coverage, as an object set into it, where the default
     // screens it (light only). A recess darkens the face where its walls and
-    // floor are dark, which a screen cannot; the slot is laid this way.
-    {"inset", PrimitiveParameterKind::number, 0.0, 1.0, 0.0, {}},
+    // floor are dark, which a screen cannot; the slot is laid this way. Not
+    // `inset`: a sheet's `inset` is CSS's layout shorthand, which the theme
+    // language refuses (W107) before a primitive's parameters are read.
+    {"inlay", PrimitiveParameterKind::number, 0.0, 1.0, 0.0, {}},
     // `turn`: 1 lays the bake turned a quarter, its length down the part: a
     // vertical scroll thumb's slot from the one bake a horizontal one uses.
     // A turned bake carries no cap.
@@ -475,7 +477,7 @@ void lay_over(const PartRasterView& layer, const PartRasterView& destination) no
 
 // Lays `layer` (premultiplied BGRA8, the destination's extent) over
 // `destination` by its own coverage (source over): the bake as an object set
-// into the face (`inset`), dark where it is dark.
+// into the face (`inlay`), dark where it is dark.
 void lay_inset(const PartRasterView& layer, const PartRasterView& destination) noexcept {
     const std::size_t width = destination.extent.width;
     const std::size_t height = destination.extent.height;
@@ -995,7 +997,7 @@ void LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
         std::vector<std::uint8_t> layer_pixels(row_bytes * destination.extent.height, std::uint8_t{0});
         const PartRasterView layer{std::span<std::uint8_t>(layer_pixels), destination.extent, row_bytes};
         draw_bake(parameters, key, box, layer);
-        if (parameters.values[light_map_inset].number >= 0.5) {
+        if (parameters.values[light_map_inlay].number >= 0.5) {
             lay_inset(layer, destination);
         } else {
             lay_over(layer, destination);
