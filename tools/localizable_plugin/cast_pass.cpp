@@ -39,6 +39,8 @@ bool character_unit(const clang::QualType type) {
     }
 }
 
+bool in_standard_library(const clang::Decl& declaration);
+
 // char, unsigned char and std::byte, through which any object may be read.
 bool byte_type(const clang::QualType type) {
     const clang::BuiltinType* builtin = (*type).getAs<clang::BuiltinType>();
