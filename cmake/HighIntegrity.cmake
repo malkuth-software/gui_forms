@@ -201,48 +201,81 @@ endif()
 
 # The XML storage sizes (src/core/xml/xml_document/xml_document.hpp). Unlike
 # the settings above, which a configuration must hold, these are sizes a
-# deployment picks for its own forms: each has a default and any positive
-# value is accepted. Each record: the cache entry (GUI_FORMS_HIGH_INTEGRITY_
-# prefix left off), its default and what it sizes. The value reaches the
-# code as GUI_FORMS_<name> (a definition of every target here and a PUBLIC
-# definition of Core), which the named constants of xml_document.hpp read;
-# their static_asserts still hold each reader's depth. A document past a
-# size gets that reader's named refusal (xml.too_many_nodes and its kin).
-# The defaults hold about 4.5 MiB of static storage on a 64-bit host.
+# deployment picks for its own forms: each cache entry is empty by default,
+# which keeps XmlStorageSizes' default there (the one place the defaults
+# are written), and takes any positive decimal value. Each record: the
+# cache entry (GUI_FORMS_HIGH_INTEGRITY_ prefix left off) and what it
+# sizes. The values reach the code through one generated header,
+# GUI_FORMS_HIGH_INTEGRITY_XML_CONFIGURATION_DIR/
+# gui_forms_xml_storage_configuration.hpp, not through definitions (STXC D1
+# macro pass: no size is a macro). It holds a consteval
+# configured_xml_storage_sizes that sets each size given, as the
+# XmlStorageSizes member named by the entry in lower case without XML_
+# (XML_FORM_NODES sets form_nodes), by brace initialisation, so a value too
+# large for the member does not compile. The directory is an include
+# directory of every target here and a PUBLIC one of Core, so the test
+# cache carries the header to gui_forms_tests. A document past a size gets
+# that reader's named refusal (xml.too_many_nodes and its kin). The
+# defaults hold about 4.55 MiB of static storage on a 64-bit host.
 set(_gf_high_integrity_xml_sizes
-    "XML_FORM_NODES|2048|elements and text nodes of one form document"
-    "XML_FORM_ATTRIBUTES|8192|attributes of one form document"
-    "XML_FORM_ARENA_BYTES|262144|decoded text and names of one form document"
-    "XML_CONTROL_NODES|2048|elements and text nodes of one control document"
-    "XML_CONTROL_ATTRIBUTES|8192|attributes of one control document"
-    "XML_CONTROL_ARENA_BYTES|262144|decoded text and names of one control document"
-    "XML_LOCALE_NODES|8192|elements and text nodes of one locale file"
-    "XML_LOCALE_ATTRIBUTES|16384|attributes of one locale file"
-    "XML_LOCALE_ARENA_BYTES|262144|decoded text and names of one locale file (a realistic locale, not the 1 MiB input ceiling)"
-    "XML_DOCK_NODES|4096|elements and text nodes of one dock layout"
-    "XML_DOCK_ATTRIBUTES|16384|attributes of one dock layout"
-    "XML_DOCK_ARENA_BYTES|262144|decoded text and names of one dock layout"
-    "XML_COMPOSITE_WRITER_BYTES|262144|the text one composite's children write"
-    "XML_LOCALE_WRITER_BYTES|262144|the text one locale file writes"
-    "XML_DOCK_WRITER_BYTES|262144|the text one dock layout writes")
-set(GUI_FORMS_HIGH_INTEGRITY_XML_DEFINITIONS "")
+    "XML_FORM_NODES|elements and text nodes of one form document (default 2048)"
+    "XML_FORM_ATTRIBUTES|attributes of one form document (default 8192)"
+    "XML_FORM_ARENA_BYTES|decoded text and names of one form document (default 262144)"
+    "XML_CONTROL_NODES|elements and text nodes of one control document (default 2048)"
+    "XML_CONTROL_ATTRIBUTES|attributes of one control document (default 8192)"
+    "XML_CONTROL_ARENA_BYTES|decoded text and names of one control document (default 262144)"
+    "XML_LOCALE_NODES|elements and text nodes of one locale file (default 8192)"
+    "XML_LOCALE_ATTRIBUTES|attributes of one locale file (default 16384)"
+    "XML_LOCALE_ARENA_BYTES|decoded text and names of one locale file (default 262144: a realistic locale, not the 1 MiB input ceiling)"
+    "XML_DOCK_NODES|elements and text nodes of one dock layout (default 4096)"
+    "XML_DOCK_ATTRIBUTES|attributes of one dock layout (default 16384)"
+    "XML_DOCK_ARENA_BYTES|decoded text and names of one dock layout (default 262144)"
+    "XML_COMPOSITE_WRITER_BYTES|the text one composite's children write (default 262144)"
+    "XML_LOCALE_WRITER_BYTES|the text one locale file writes (default 262144)"
+    "XML_DOCK_WRITER_BYTES|the text one dock layout writes (default 262144)")
+set(_gf_high_integrity_xml_assignments "")
 foreach(_gf_high_integrity_record IN LISTS _gf_high_integrity_xml_sizes)
     string(REPLACE "|" ";" _gf_high_integrity_fields "${_gf_high_integrity_record}")
     list(GET _gf_high_integrity_fields 0 _gf_high_integrity_name)
-    list(GET _gf_high_integrity_fields 1 _gf_high_integrity_value)
-    list(GET _gf_high_integrity_fields 2 _gf_high_integrity_reason)
-    set(GUI_FORMS_HIGH_INTEGRITY_${_gf_high_integrity_name} "${_gf_high_integrity_value}" CACHE STRING
-        "With GUI_FORMS_HIGH_INTEGRITY: ${_gf_high_integrity_reason}")
+    list(GET _gf_high_integrity_fields 1 _gf_high_integrity_reason)
+    set(GUI_FORMS_HIGH_INTEGRITY_${_gf_high_integrity_name} "" CACHE STRING
+        "With GUI_FORMS_HIGH_INTEGRITY: ${_gf_high_integrity_reason}; empty keeps the default")
     set(_gf_high_integrity_given "${GUI_FORMS_HIGH_INTEGRITY_${_gf_high_integrity_name}}")
+    if(_gf_high_integrity_given STREQUAL "")
+        continue()
+    endif()
     if(NOT _gf_high_integrity_given MATCHES "^[1-9][0-9]*$")
         message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY_${_gf_high_integrity_name}=${_gf_high_integrity_given}: "
-                            "needs a positive decimal count (${_gf_high_integrity_reason})")
+                            "needs a positive decimal count, or empty for the default (${_gf_high_integrity_reason})")
     endif()
-    list(APPEND GUI_FORMS_HIGH_INTEGRITY_XML_DEFINITIONS
-         "GUI_FORMS_${_gf_high_integrity_name}=${_gf_high_integrity_given}")
+    string(REGEX REPLACE "^XML_" "" _gf_high_integrity_member "${_gf_high_integrity_name}")
+    string(TOLOWER "${_gf_high_integrity_member}" _gf_high_integrity_member)
+    string(APPEND _gf_high_integrity_xml_assignments
+           "    sizes.${_gf_high_integrity_member} = decltype(sizes.${_gf_high_integrity_member}){"
+           "${_gf_high_integrity_given}U};\n")
 endforeach()
+set(GUI_FORMS_HIGH_INTEGRITY_XML_CONFIGURATION_DIR "${CMAKE_BINARY_DIR}/generated/high_integrity_xml")
+file(CONFIGURE OUTPUT "${GUI_FORMS_HIGH_INTEGRITY_XML_CONFIGURATION_DIR}/gui_forms_xml_storage_configuration.hpp"
+     CONTENT [=[#pragma once
 
-add_compile_definitions(GUI_FORMS_HIGH_INTEGRITY=1 ${GUI_FORMS_HIGH_INTEGRITY_XML_DEFINITIONS})
+// Generated by cmake/HighIntegrity.cmake from the
+// GUI_FORMS_HIGH_INTEGRITY_XML_* cache entries; edit those, not this file.
+// The XML storage sizes this high-integrity build was configured with:
+// each size given replaces XmlStorageSizes' default
+// (src/core/xml/xml_document/xml_document.hpp), the rest keep it.
+
+namespace gui_forms::detail::xml_storage_configuration {
+
+template <typename Sizes>
+[[nodiscard]] consteval Sizes configured_xml_storage_sizes(Sizes sizes) noexcept {
+@_gf_high_integrity_xml_assignments@    return sizes;
+}
+
+} // namespace gui_forms::detail::xml_storage_configuration
+]=] @ONLY)
+include_directories("${GUI_FORMS_HIGH_INTEGRITY_XML_CONFIGURATION_DIR}")
+
+add_compile_definitions(GUI_FORMS_HIGH_INTEGRITY=1)
 if(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT)
     add_compile_definitions(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT=1)
 endif()

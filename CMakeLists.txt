@@ -1007,8 +1007,11 @@ endif()
 # headers (entries are compiled out), so a consumer compiles them the same way
 # (cmake/HighIntegrity.cmake).
 if(GUI_FORMS_HIGH_INTEGRITY)
-    target_compile_definitions(gui_forms_core PUBLIC GUI_FORMS_HIGH_INTEGRITY=1
-                                                    ${GUI_FORMS_HIGH_INTEGRITY_XML_DEFINITIONS})
+    target_compile_definitions(gui_forms_core PUBLIC GUI_FORMS_HIGH_INTEGRITY=1)
+    # The XML storage sizes' generated header (cmake/HighIntegrity.cmake),
+    # which xml_document.hpp includes; the build tree's only.
+    target_include_directories(gui_forms_core PUBLIC
+                               $<BUILD_INTERFACE:${GUI_FORMS_HIGH_INTEGRITY_XML_CONFIGURATION_DIR}>)
     if(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT)
         target_compile_definitions(gui_forms_core PUBLIC GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT=1)
     endif()
