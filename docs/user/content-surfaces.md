@@ -126,8 +126,14 @@ The program connects with `HostedClient::connect()`, then loops:
    releases, input and stop.
 
 `pump` returns false when the application asks the program to stop or goes
-away. The client library is `gui_forms_hosted_client`. It links the
-protocol and nothing of the interface. The SDK installs it on macOS,
+away. Going away includes the application ending abnormally: the channel
+ends, `pump` returns false, later sends return false (no signal is
+raised), and the client's destructor returns once the channel has ended.
+The program then leaves its loop like any other, so its destructors and
+closing code run and its own connections close in order
+(`gui_forms_hosted_client_goodbye_tests`). The client library is
+`gui_forms_hosted_client`. It links the protocol and nothing of the
+interface. The SDK installs it on macOS,
 Linux and Windows as the `HostedClient` component:
 
 ```cmake

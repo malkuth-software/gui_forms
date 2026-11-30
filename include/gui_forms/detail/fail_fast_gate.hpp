@@ -5,6 +5,7 @@
 #include <stxlib/error.hpp>
 #include <stxlib/gate.hpp>
 
+#include <exception>
 #include <type_traits>
 
 // The fail-fast gate for calls into application code that public headers
@@ -52,6 +53,41 @@ std::invoke_result_t<Target&, Arguments&...> call_object_failing_fast(const stxl
     ensure_fail_fast_reporter();
     const stxlib::GateFrame frame{.operation = site};
     return stxlib::invoke_callback_classified(fail_fast_classifier, frame, target, arguments...);
+}
+
+// The delivering gate's target: calls `target` and keeps a standard
+// exception it throws in `delivered` instead of letting it reach the gate.
+// Anything else (an exception not derived from std::exception) passes on to
+// the gate, which reports it and ends the process.
+template <typename Target>
+struct DeliveringCall final {
+    Target* target;
+    std::exception_ptr* delivered;
+
+    template <typename... Given>
+    void operator()(Given&... given) const {
+        try {
+            (*target)(given...);
+        } catch (const std::exception&) {
+            *delivered = std::current_exception();
+        }
+    }
+};
+
+// For a call into application code whose contract gives an exception a
+// channel (a Value's validating handler rejects the write, BackgroundWorker
+// work fills its completion's error, a binding's format or parse handler
+// completes the binding with its error): calls `target(arguments...)` behind
+// the fail-fast gate, and a std::exception it throws is kept in `delivered`
+// for the caller to deliver there (owner ruling, "with clean goodbyes":
+// deliver where there is a channel, fail fast where there is none). The
+// caller passes `delivered` empty. Inline; nothing is allocated unless an
+// exception is kept.
+template <typename Target, typename... Arguments>
+void call_object_delivering(const stxlib::Operation site, Target& target, std::exception_ptr& delivered,
+                            Arguments&... arguments) noexcept {
+    const DeliveringCall<Target> call{&target, &delivered};
+    call_object_failing_fast(site, call, arguments...);
 }
 
 } // namespace gui_forms::detail

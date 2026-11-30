@@ -2,6 +2,7 @@
 
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
+#include <exception>
 #include <utility>
 
 namespace gui_forms {
@@ -15,11 +16,16 @@ namespace gui_forms {
 // exception leaving it is reported and ends the process instead of
 // unwinding into the library frame that invoked the delegate (STXC A5,
 // class (b)). Invoking a delegate therefore never throws, and allocates
-// nothing.
+// nothing. Where the caller's contract gives an exception a channel (a
+// BackgroundWorker's work, a binding's format or parse handler, a Value's
+// validating handler), the caller invokes through call_delivering instead,
+// and a std::exception from the target comes back to it to deliver there.
 template <typename... Arguments>
 class Delegate final {
 public:
-    using Thunk = void (*)(void*, Arguments...) noexcept;
+    // The thunk's second parameter is null for a plain call, or where a
+    // delivering call keeps a std::exception from the target.
+    using Thunk = void (*)(void*, std::exception_ptr*, Arguments...) noexcept;
 
     constexpr Delegate() noexcept = default;
 
@@ -46,7 +52,16 @@ public:
 
     constexpr void operator()(Arguments... arguments) const noexcept {
         if (thunk_ != nullptr) {
-            thunk_(context_, std::forward<Arguments>(arguments)...);
+            thunk_(context_, nullptr, std::forward<Arguments>(arguments)...);
+        }
+    }
+
+    // As operator(), but a std::exception the target throws is kept in
+    // `delivered` (passed empty) for the caller to deliver through its
+    // contract's channel; any other exception still fails fast.
+    void call_delivering(std::exception_ptr& delivered, Arguments... arguments) const noexcept {
+        if (thunk_ != nullptr) {
+            thunk_(context_, &delivered, std::forward<Arguments>(arguments)...);
         }
     }
 
@@ -85,22 +100,33 @@ private:
         }
     };
 
+    // Calls `call` behind the gate: plainly, or keeping a std::exception in
+    // `*delivered` when the caller delivers.
+    template <typename Call>
+    static void call_gated(const Call& call, std::exception_ptr* const delivered, Arguments&... arguments) noexcept {
+        if (delivered == nullptr) {
+            detail::call_object_failing_fast("delegate.callback", call, arguments...);
+        } else {
+            detail::call_object_delivering("delegate.callback", call, *delivered, arguments...);
+        }
+    }
+
     template <typename Object, void (Object::*Method)(Arguments...)>
-    static void invoke_member(void* context, Arguments... arguments) noexcept {
+    static void invoke_member(void* context, std::exception_ptr* delivered, Arguments... arguments) noexcept {
         const MemberCall<Object, Method> call{static_cast<Object*>(context)};
-        detail::call_object_failing_fast("delegate.callback", call, arguments...);
+        call_gated(call, delivered, arguments...);
     }
 
     template <typename Object, void (Object::*Method)(Arguments...) const>
-    static void invoke_const_member(void* context, Arguments... arguments) noexcept {
+    static void invoke_const_member(void* context, std::exception_ptr* delivered, Arguments... arguments) noexcept {
         const ConstMemberCall<Object, Method> call{static_cast<const Object*>(context)};
-        detail::call_object_failing_fast("delegate.callback", call, arguments...);
+        call_gated(call, delivered, arguments...);
     }
 
     template <void (*Function)(Arguments...)>
-    static void invoke_function(void*, Arguments... arguments) noexcept {
+    static void invoke_function(void*, std::exception_ptr* delivered, Arguments... arguments) noexcept {
         const FunctionCall<Function> call{};
-        detail::call_object_failing_fast("delegate.callback", call, arguments...);
+        call_gated(call, delivered, arguments...);
     }
 
     void* context_{};

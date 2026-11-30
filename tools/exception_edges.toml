@@ -202,3 +202,21 @@ kind = "thread"
 path = "src/surface/**"
 function = ".*"
 reason = "host surface: platform callbacks, exempt from the exception checks (recorded deviation, STXC-EXC)"
+
+# Window::invoke and Control::invoke (the inline, UI-thread path): the
+# documented contract (docs/user/threading.md) gives the callback's
+# exception a channel, the caller: it propagates inline on the UI thread as
+# it is rethrown on a worker for the posted path (DispatchOperation's
+# wait_and_rethrow). The callback's std::function call is therefore not
+# gated (owner ruling, 2026-11-30, "with clean goodbyes": deliver where
+# there is a channel). An [[exempt]], not an [[edge]]: the exceptions are
+# meant to leave these functions.
+[[exempt]]
+path = "src/core/control/dispatcher/control_dispatcher.cpp"
+function = "(gui_forms::)?Control::invoke"
+reason = "owner ruling 2026-11-30: the inline invoke rethrows the callback's exception on the calling thread, as documented"
+
+[[exempt]]
+path = "src/core/dispatcher/window_dispatcher/dispatcher_handle.cpp"
+function = "(gui_forms::)?WindowDispatcher::invoke"
+reason = "owner ruling 2026-11-30: the inline invoke rethrows the callback's exception on the calling thread, as documented"

@@ -190,7 +190,9 @@ bool Binding::update_control(bool automatic) {
         if (options_.formatting_enabled) {
             BindingConvertEvent event{
                 proposed, (*property).kind, false};
-            format_.emit(event);
+            // A format handler that throws completes the binding with its
+            // error (the catch below): emit_delivering returns it here.
+            format_.emit_delivering(event);
             proposed = std::move(event.value);
             if (!event.handled && !options_.format_string.empty()) {
                 proposed = detail::format_binding_value(
@@ -264,7 +266,9 @@ bool Binding::update_source(bool automatic) {
             ? binding_value_kind(*existing) : binding_value_kind(proposed);
         if (options_.formatting_enabled) {
             BindingConvertEvent event{proposed, desired, false};
-            parse_.emit(event);
+            // A parse handler that throws completes the binding with its
+            // error (the catch below): emit_delivering returns it here.
+            parse_.emit_delivering(event);
             const bool handled = event.handled;
             proposed = std::move(event.value);
             // Text shown under a number format ("1,234.50", "12.5 %") goes

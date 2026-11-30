@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <functional>
 #include <memory>
 #include <stdexcept>
@@ -110,7 +111,9 @@ public:
 // the slots otherwise. A handler is application code called behind the
 // fail-fast gate: an exception leaving it is reported and ends the process
 // (site "event.handler"; a delegate's target, "delegate.callback"), so
-// emission never throws from a handler.
+// emit never throws from a handler. emit_delivering serves the events whose
+// contract gives a handler's std::exception a channel: it returns it to the
+// emitter.
 template <typename... Arguments>
 class Event final {
 public:
@@ -148,27 +151,21 @@ public:
     }
 
     // Refused, running no handler, when the thread is already
-    // maximum_nested_event_emissions emissions deep.
+    // maximum_nested_event_emissions emissions deep. A handler that throws
+    // ends the process (the fail-fast gate): an event has no channel for it.
     void emit(Arguments... arguments) {
-        if (state_ == nullptr) return;
-        const std::shared_ptr<State> state = state_;
-        if (detail::nested_event_emissions >= maximum_nested_event_emissions) {
-            ++(*state).statistics.emissions_refused;
-            return;
-        }
-        const std::size_t boundary = (*state).slots.size();
-        const detail::NestedEmissionScope nesting{};
-        EmissionScope emission(state);
-        for (std::size_t index = 0; index < boundary; ++index) {
-            // A callback can grow the slots vector or disconnect this slot.
-            // Keep one slot alive without retaining an iterator into the vector.
-            const std::shared_ptr<Slot> slot = (*state).slots[index];
-            if (!(*slot).connected_) {
-                continue;
-            }
-            ++(*state).statistics.callbacks_emitted;
-            (*slot).invoke(arguments...);
-        }
+        emit_through(nullptr, arguments...);
+    }
+
+    // For an event whose contract gives a handler's exception a channel (a
+    // Value's validating, a binding's format and parse): as emit, but a
+    // std::exception from a handler stops the emission (later handlers do
+    // not run) and is rethrown here, after the emission's scopes have ended,
+    // for the caller to deliver. Any other exception still fails fast.
+    void emit_delivering(Arguments... arguments) {
+        std::exception_ptr delivered{};
+        emit_through(&delivered, arguments...);
+        if (delivered) std::rethrow_exception(delivered);
     }
 
     void disconnect_all() noexcept {
@@ -196,6 +193,31 @@ private:
                    Method method, Bound... bound);
 
     struct State;
+
+    // One emission: every slot connected at its start, plainly, or keeping a
+    // handler's std::exception in `*delivered` and stopping there.
+    void emit_through(std::exception_ptr* const delivered, Arguments&... arguments) {
+        if (state_ == nullptr) return;
+        const std::shared_ptr<State> state = state_;
+        if (detail::nested_event_emissions >= maximum_nested_event_emissions) {
+            ++(*state).statistics.emissions_refused;
+            return;
+        }
+        const std::size_t boundary = (*state).slots.size();
+        const detail::NestedEmissionScope nesting{};
+        EmissionScope emission(state);
+        for (std::size_t index = 0; index < boundary; ++index) {
+            // A callback can grow the slots vector or disconnect this slot.
+            // Keep one slot alive without retaining an iterator into the vector.
+            const std::shared_ptr<Slot> slot = (*state).slots[index];
+            if (!(*slot).connected_) {
+                continue;
+            }
+            ++(*state).statistics.callbacks_emitted;
+            (*slot).invoke(delivered, arguments...);
+            if (delivered != nullptr && *delivered) return;
+        }
+    }
 
     struct Slot : detail::Revocable {
         Slot(std::weak_ptr<State> event_state, Callback event_callback)
@@ -227,12 +249,17 @@ private:
         // The handler is application code, called behind the fail-fast
         // gate (gui_forms/detail/fail_fast_gate.hpp): an exception leaving it
         // is reported and ends the process (site "event.handler"; a
-        // delegate's own thunk gates at "delegate.callback"). Dispatch
-        // therefore never throws, and the gate allocates nothing.
-        virtual void invoke(Arguments&... arguments) noexcept {
+        // delegate's own thunk gates at "delegate.callback"), unless
+        // `delivered` is set (emit_delivering), where a std::exception is
+        // kept for the emitter. The gate allocates nothing.
+        virtual void invoke(std::exception_ptr* const delivered, Arguments&... arguments) noexcept {
             if (kind == CallbackKind::delegate) {
                 const DelegateCallback local_delegate = delegate;
-                local_delegate(arguments...);
+                if (delivered == nullptr) {
+                    local_delegate(arguments...);
+                } else {
+                    local_delegate.call_delivering(*delivered, arguments...);
+                }
                 return;
             }
             // Every emission calls the one subscribed callable, so its state
@@ -240,7 +267,11 @@ private:
             // disposes its owner and revokes the slot while it is executing.
             const std::shared_ptr<Callback> local_callback = callback;
             if (local_callback == nullptr) return;
-            detail::call_object_failing_fast("event.handler", *local_callback, arguments...);
+            if (delivered == nullptr) {
+                detail::call_object_failing_fast("event.handler", *local_callback, arguments...);
+            } else {
+                detail::call_object_delivering("event.handler", *local_callback, *delivered, arguments...);
+            }
         }
 
         enum class CallbackKind : std::uint8_t {
@@ -301,8 +332,12 @@ private:
 
         // The member is application code, gated as Slot::invoke gates a
         // callable.
-        void invoke(Arguments&... arguments) noexcept override {
-            detail::call_object_failing_fast("event.handler", *this, arguments...);
+        void invoke(std::exception_ptr* const delivered, Arguments&... arguments) noexcept override {
+            if (delivered == nullptr) {
+                detail::call_object_failing_fast("event.handler", *this, arguments...);
+            } else {
+                detail::call_object_delivering("event.handler", *this, *delivered, arguments...);
+            }
         }
 
         Owner& owner_;
