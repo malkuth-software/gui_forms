@@ -61,7 +61,7 @@ if(CMAKE_LINKER_TYPE AND
     list(PREPEND _gf_check_flags ${_gf_check_type_flags})
 endif()
 execute_process(
-    COMMAND "${_gf_check_driver}" ${_gf_check_flags} -### -x c++ /dev/null
+    COMMAND "${_gf_check_driver}" ${_gf_check_flags} "-###" -x c++ /dev/null
             -o "${CMAKE_BINARY_DIR}/CMakeFiles/gui_forms_linker_probe"
     RESULT_VARIABLE _gf_check_result OUTPUT_VARIABLE _gf_check_output ERROR_VARIABLE _gf_check_jobs)
 # Each planned job is a line ' "<program>" "<argument>" ...'; the compile
