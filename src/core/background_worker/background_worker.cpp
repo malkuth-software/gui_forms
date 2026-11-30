@@ -8,6 +8,7 @@
 
 #include <array>
 #include <chrono>
+#include <exception>
 #include <functional>
 #include <optional>
 #include <stdexcept>
@@ -191,10 +192,14 @@ bool BackgroundWorker::cancellation_pending() const noexcept {
 void BackgroundWorker::run_entry(const CancellationFlag& cancellation, void* context) {
     Run& run = *static_cast<Run*>(context);
     BackgroundWorkerTask task(run, cancellation);
-    try {
-        run.work(task);
-    } catch (...) {
-        run.error = std::current_exception();
+    // The work is application code behind the fail-fast gate; a
+    // std::exception it throws is delivered as the completion's error (the
+    // contract's channel), and the program keeps running. Anything else
+    // fails fast at the gate.
+    std::exception_ptr delivered{};
+    run.work.call_delivering(delivered, task);
+    if (delivered) {
+        run.error = delivered;
         run.result = BindingValue{};
     }
     detail::BackgroundWorkerDelivery completion{};

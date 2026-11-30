@@ -39,6 +39,8 @@ gui_forms::Event
         - Deprecated.
       * - :cpp:func:`emit <gui_forms::Event::emit>`
         - Calls every connected handler, in the order they were connected, with the given arguments.
+      * - :cpp:func:`emit_delivering <gui_forms::Event::emit_delivering>`
+        - For an event whose contract gives a handler's exception a channel (a Value's validating, a binding's format and parse): as emit, but a std::exception from a handler stops the emission (later handlers do not run) and is rethrown here, after the emission's scopes have ended, for the caller to deliver.
       * - :cpp:func:`disconnect_all <gui_forms::Event::disconnect_all>`
         - Ends every connection to the event.
 
@@ -191,6 +193,10 @@ gui_forms::Event
       the given arguments. An exception from a handler propagates to the
       caller of :cpp:func:`emit <gui_forms::Event::emit>` and the handlers after it are not called for that
       emission; the event stays usable.
+
+   .. cpp:function:: void emit_delivering(Arguments... arguments)
+
+      For an event whose contract gives a handler's exception a channel (a Value's validating, a binding's format and parse): as emit, but a std::exception from a handler stops the emission (later handlers do not run) and is rethrown here, after the emission's scopes have ended, for the caller to deliver. Any other exception still fails fast.
 
    .. cpp:function:: void disconnect_all() noexcept
 
