@@ -69,6 +69,14 @@ path = "src/core/failure/failure_snapshot.*"
 function = ".*"
 kind = "gate"
 
+# The same gate for public headers (event handlers, delegate targets,
+# binding adapters): call_object_failing_fast, moved there so a public
+# template can call application code behind it.
+[[edge]]
+path = "include/gui_forms/detail/fail_fast_gate.*"
+function = ".*"
+kind = "gate"
+
 # -- the C ABI: every entry translates an exception into a status ---------
 #
 # The edge is the exported C entry points and the handlers they call, not

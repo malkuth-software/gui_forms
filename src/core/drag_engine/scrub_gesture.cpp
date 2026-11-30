@@ -1,6 +1,7 @@
 #include "scrub_gesture.hpp"
 
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "../failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <array>
@@ -40,7 +41,10 @@ std::size_t ScrubTarget::describe_scrub(double value, std::span<char> out) const
 DragEngine* ScrubGesture::engine() const noexcept {
     SurfaceRoot* const root = (*owner_).attached_surface_root();
     if (root == nullptr) return nullptr;
-    DragEngine& made = (*root).drag_engine();
+    // The gesture runs on the root's thread, and the engine is made once:
+    // a wrong-thread call or a failed allocation here is a defect, reported
+    // and stopped at the gate.
+    DragEngine& made = detail::call_failing_fast("scrub_gesture.engine", &SurfaceRoot::drag_engine, *root);
     return &made;
 }
 

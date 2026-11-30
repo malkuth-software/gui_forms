@@ -13,6 +13,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "../../core/failure/proven_calls.hpp"
+#include "../../core/allocation/immortal/immortal.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -41,14 +42,14 @@ namespace {
 // (the header's contract), so they need no lock.
 ProgramIdentity& identity_storage() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static ProgramIdentity* const identity = new ProgramIdentity{};
-    return *identity;
+    static detail::Immortal<ProgramIdentity> identity{};
+    return identity.get();
 }
 
 BusinessCardRemarkSource& remark_source_storage() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static BusinessCardRemarkSource* const source = new BusinessCardRemarkSource{};
-    return *source;
+    static detail::Immortal<BusinessCardRemarkSource> source{};
+    return source.get();
 }
 
 constexpr std::string_view https_prefix = "https://";
@@ -266,8 +267,8 @@ struct ShownCards final {
 
 ShownCards& shown_cards() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static ShownCards* const cards = new ShownCards{};
-    return *cards;
+    static detail::Immortal<ShownCards> cards{};
+    return cards.get();
 }
 
 // The card handlers running on this thread (the card's own input and
@@ -795,8 +796,8 @@ FrameTime BusinessCard::card_now() const noexcept {
 
 const std::string& BusinessCard::remark() const& noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const std::string* const none = new const std::string{};
-    if (remarks_.empty()) return *none;
+    static detail::Immortal<std::string> none{};
+    if (remarks_.empty()) return none.get();
     return remarks_.back().text;
 }
 

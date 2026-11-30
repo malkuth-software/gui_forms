@@ -158,9 +158,13 @@ OffscreenAttachment::OffscreenAttachment(OffscreenRaster& raster, Window& window
     raster.attachments_ = raster.attachments_ + 1U;
 }
 
+// A destructor never throws: detaching off the window's thread is a defect,
+// reported and stopped at the gate.
 OffscreenAttachment::~OffscreenAttachment() {
-    window_.set_framebuffer_painter(nullptr);
-    window_.set_text_metrics_provider(previous_provider_);
+    SurfaceRoot& root = window_;
+    Painter* const no_painter = nullptr;
+    detail::call_failing_fast("offscreen.detach", &SurfaceRoot::set_framebuffer_painter, root, no_painter);
+    detail::call_failing_fast("offscreen.detach", &SurfaceRoot::set_text_metrics_provider, root, previous_provider_);
     raster_.attachments_ = raster_.attachments_ - 1U;
 }
 

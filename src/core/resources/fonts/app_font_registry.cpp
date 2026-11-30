@@ -27,6 +27,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "program_typefaces.hpp"
+#include "../../allocation/immortal/immortal.hpp"
 
 #include <array>
 #include <atomic>
@@ -105,9 +106,9 @@ constinit AppFontCounters app_font_counters_storage{};
 // initializer, so it cannot sit in the constant-initialized table; it is made on first use and
 // never destroyed (as the drawing ABI's raster service lock is not), so a static destructor that
 // unloads families after this file's statics are gone still finds it.
-[[nodiscard]] stxlib::Mutex& app_font_registration() {
-    static stxlib::Mutex* const value = new stxlib::Mutex();
-    return *value;
+[[nodiscard]] stxlib::Mutex& app_font_registration() noexcept {
+    static detail::Immortal<stxlib::Mutex> value{};
+    return value.get();
 }
 
 // The entry index of `family` if a load gave its number, or maximum_app_font_families.

@@ -18,6 +18,7 @@
 #include "gui_forms/allocation/statistics/allocation_statistics.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
+#include "../../allocation/immortal/immortal.hpp"
 
 #include <stdexcept>
 #include <stxlib/error.hpp>
@@ -51,8 +52,8 @@ struct TypefaceTable final {
 
 [[nodiscard]] TypefaceTable& typeface_table() noexcept {
     // Never destroyed (rule 1), so it has no static destructor.
-    static TypefaceTable* const table = new TypefaceTable{};
-    return *table;
+    static Immortal<TypefaceTable> table{};
+    return table.get();
 }
 
 // Whether the object holding `entry`'s typeface is gone.

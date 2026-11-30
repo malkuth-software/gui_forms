@@ -13,6 +13,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -136,7 +137,12 @@ RichTextBox::~RichTextBox() {
 }
 
 void RichTextBox::on_dispose() noexcept {
-    if (heading_menu_) (*heading_menu_).dispose();
+    // A menu that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (heading_menu_) {
+        Component& menu = *heading_menu_;
+        detail::call_failing_fast("rich_text_box.dispose", &Component::dispose, menu);
+    }
     Panel::on_dispose();
 }
 

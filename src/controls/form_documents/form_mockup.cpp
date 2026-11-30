@@ -42,6 +42,7 @@
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 #include "gui_forms/value/value.hpp"
 #include "gui_forms/window/window.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -677,8 +678,10 @@ FormMockup::FormMockup(Control& host) {
     (*state_).events.reserve(static_cast<std::size_t>(kept_events));
 }
 
+// A destructor never throws: clearing off the UI thread or without memory is
+// a defect, reported and stopped at the gate.
 FormMockup::~FormMockup() {
-    clear();
+    detail::call_failing_fast("form_mockup.end", &FormMockup::clear, *this);
 }
 
 FormMockupLoadOutcome FormMockup::load(const FormDocumentSchema& schema, const FormMockupText& document,

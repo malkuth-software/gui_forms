@@ -8,6 +8,7 @@
 
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
+#include "../../allocation/immortal/immortal.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -27,8 +28,8 @@ struct FontFamilyStackTable final {
 
 [[nodiscard]] FontFamilyStackTable& stack_table() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static FontFamilyStackTable* const table = new FontFamilyStackTable{};
-    return *table;
+    static detail::Immortal<FontFamilyStackTable> table{};
+    return table.get();
 }
 
 // Whether `families` is a list a stack may hold: one to maximum_font_stack_families drawable

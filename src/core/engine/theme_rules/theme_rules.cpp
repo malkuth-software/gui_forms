@@ -12,7 +12,9 @@
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "gui_forms/types/string/string.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "../../failure/fail_fast.hpp"
 
+#include <exception>
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -833,8 +835,6 @@ std::optional<MaterialOverlay> placed_overlay(const MaterialDeclaration& declara
         overlay.image_anchor = Point{position.across.fraction, position.down.fraction};
         overlay.image_offset = Point{position.across.units, position.down.units};
     }
-    if (!declaration.blend_modes.empty()) overlay.blend = declaration.blend_modes.front();
-    return overlay;
 }
 
 // The overlay as declared, else the floor's, already in `material`.

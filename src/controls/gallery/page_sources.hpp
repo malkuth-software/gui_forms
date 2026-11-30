@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../../core/failure/proven_calls.hpp"
+
 #include <array>
 #include <cstddef>
 #include <span>

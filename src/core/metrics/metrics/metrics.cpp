@@ -1,6 +1,7 @@
 #include "gui_forms/metrics/metrics/metrics.hpp"
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 #include "gui_forms/metrics/font_sources/bundled_font_sources.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include "../../failure/fail_fast.hpp"
 

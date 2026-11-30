@@ -1,4 +1,5 @@
 #include "command_directory.hpp"
+#include "../../../core/allocation/immortal/immortal.hpp"
 
 #include <cstddef>
 #include <stxlib/threads.hpp>
@@ -15,8 +16,8 @@ struct CommandDirectory final {
 CommandDirectory& directory() noexcept {
     // Never destroyed (termination releases nothing): a late call at exit
     // never meets a destroyed lock.
-    static CommandDirectory* const instance = new CommandDirectory();
-    return *instance;
+    static Immortal<CommandDirectory> instance{};
+    return instance.get();
 }
 
 } // namespace

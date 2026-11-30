@@ -7,6 +7,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -104,7 +105,12 @@ PageStrip::~PageStrip() {
 
 void PageStrip::on_dispose() noexcept {
     close_page_list();
-    if (list_) (*list_).dispose();
+    // A list that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (list_) {
+        Component& list = *list_;
+        detail::call_failing_fast("page_strip.dispose", &Component::dispose, list);
+    }
     Control::on_dispose();
 }
 

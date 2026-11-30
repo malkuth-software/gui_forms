@@ -1,4 +1,5 @@
 #include "session_directory.hpp"
+#include "../../allocation/immortal/immortal.hpp"
 
 #include <cstddef>
 #include <atomic>
@@ -60,8 +61,8 @@ std::atomic<bool> route_observer_installed{false};
 SessionDirectory& directory() noexcept {
     // Never destroyed (termination releases nothing): a late call at exit
     // never meets a destroyed lock.
-    static SessionDirectory* const instance = new SessionDirectory();
-    return *instance;
+    static Immortal<SessionDirectory> instance{};
+    return instance.get();
 }
 
 } // namespace
@@ -266,8 +267,8 @@ struct ModelQuestions final {
 
 // Never destroyed: a question asked as the process exits finds it.
 ModelQuestions& model_questions() noexcept {
-    static ModelQuestions* const questions = new ModelQuestions();
-    return *questions;
+    static Immortal<ModelQuestions> questions{};
+    return questions.get();
 }
 
 bool buttons_offer(HostMessageButtons buttons, HostDialogChoice choice) noexcept {

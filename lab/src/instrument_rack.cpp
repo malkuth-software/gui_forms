@@ -570,7 +570,9 @@ struct InstrumentRack::Impl final {
         update_module_presentation(state);
     }
 
-    void remove_state(ModuleState& state) noexcept {
+    // Not noexcept: removing and disposing a child throws off the UI thread
+    // (WrongThreadError) and on allocation failure; set_modules passes that on.
+    void remove_state(ModuleState& state) {
         if (!state.panel || (*state.panel).parent().get() != &owner) return;
         Control::Ptr removed = owner.remove_child((*state.panel).runtime_id());
         if (removed && (*removed).is_alive()) (*removed).dispose();
