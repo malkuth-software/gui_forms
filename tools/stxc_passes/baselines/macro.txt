@@ -1,0 +1,49 @@
+# STXC D1 macro: constexpr instead of #define constants and function-like macros; what must stay a macro has a verdict
+# Shrink-only verdicts (tools/stxc_passes/README.md): path<TAB>rule<TAB>source line<TAB>verdict.
+# state: recorded
+include/gui_forms/audio/audio.hpp	macro.object	#define GUI_FORMS_AUDIO_GENERATOR 1	stays: a feature-test macro the games and books read with #ifdef
+include/gui_forms/borrow/borrowed_view/borrowed_view.hpp	macro.object	#define GUI_FORMS_CHECKED_BORROWS 0	stays: a build switch read by #if
+include/gui_forms/borrow/borrowed_view/borrowed_view.hpp	macro.object	#define GUI_FORMS_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]	stays: an attribute or keyword spelled per compiler; constexpr cannot carry one
+include/gui_forms/borrow/borrowed_view/borrowed_view.hpp	macro.object	#define GUI_FORMS_NO_UNIQUE_ADDRESS [[no_unique_address]]	stays: an attribute or keyword spelled per compiler; constexpr cannot carry one
+include/gui_forms/engine/effect/effect.hpp	macro.function	#define GUI_FORMS_EFFECT_VOCABULARY(fixed, per_pixel)	stays: the empty form of an attribute macro for compilers without the attribute
+include/gui_forms/engine/effect/effect.hpp	macro.function	#define GUI_FORMS_EFFECT_VOCABULARY(fixed, per_pixel) \	stays: an attribute (clang::annotate) with arguments; constexpr cannot carry one
+include/gui_forms/export/application_export.hpp	macro.flag	#define GUI_FORMS_API	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
+include/gui_forms/export/application_export.hpp	macro.flag	#define GUI_FORMS_API	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
+include/gui_forms/export/application_export.hpp	macro.object	#define GUI_FORMS_API __attribute__((visibility("default")))	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
+include/gui_forms/export/application_export.hpp	macro.object	#define GUI_FORMS_API __declspec(dllexport)	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
+include/gui_forms/export/application_export.hpp	macro.object	#define GUI_FORMS_API __declspec(dllimport)	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
+include/gui_forms/export/threading_export.hpp	macro.flag	#define GUI_FORMS_THREADING_API	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
+include/gui_forms/export/threading_export.hpp	macro.flag	#define GUI_FORMS_THREADING_API	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
+include/gui_forms/export/threading_export.hpp	macro.object	#define GUI_FORMS_THREADING_API __attribute__((visibility("default")))	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
+include/gui_forms/export/threading_export.hpp	macro.object	#define GUI_FORMS_THREADING_API __declspec(dllexport)	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
+include/gui_forms/export/threading_export.hpp	macro.object	#define GUI_FORMS_THREADING_API __declspec(dllimport)	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
+include/gui_forms/text/localizable/localizable_property.hpp	macro.function	#define GUI_FORMS_LOCALIZABLE(property)	stays: the empty form of an attribute macro for compilers without the attribute
+include/gui_forms/text/localizable/localizable_property.hpp	macro.function	#define GUI_FORMS_LOCALIZABLE(property) [[clang::annotate("gui_forms.localizable:" #property)]]	stays: an attribute or keyword spelled per compiler; constexpr cannot carry one
+src/audio/audio.cpp	macro.flag	#define MINIAUDIO_IMPLEMENTATION	stays: configures vendored code that reads it with the preprocessor
+src/audio/audio.cpp	macro.flag	#define STB_VORBIS_NO_INTEGER_CONVERSION	stays: configures vendored code that reads it with the preprocessor
+src/audio/audio.cpp	macro.flag	#define STB_VORBIS_NO_PUSHDATA_API	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
+src/audio/audio.cpp	macro.flag	#define STB_VORBIS_NO_STDIO	stays: configures vendored code that reads it with the preprocessor
+src/audio/audio.cpp	macro.object	#define STB_VORBIS_MAX_CHANNELS 2	stays: configures vendored code that reads it with the preprocessor
+src/audio/audio.cpp	macro.object	#define qsort vorbis_sort	stays: configures vendored code that reads it with the preprocessor
+src/controls/gallery_controls.cpp	macro.object	#define GUI_FORMS_VERSION_STRING "unversioned"	stays: a build switch read by #if
+src/core/allocation/allocation_sites/allocation_sites_seam.hpp	macro.object	#define GUI_FORMS_ALLOCATION_SITES_ON 0	stays: a build switch read by #if
+src/core/allocation/allocation_sites/allocation_sites_seam.hpp	macro.object	#define GUI_FORMS_ALLOCATION_SITES_ON 1	stays: a build switch read by #if
+src/core/borrow/borrowed_view/borrowed_view.cpp	macro.function	#define GUI_FORMS_BORROW_CALLER() __builtin_return_address(0)	stays: __builtin_return_address(0) names the frame it is written in; a function would read its own
+src/core/borrow/borrowed_view/borrowed_view.cpp	macro.function	#define GUI_FORMS_BORROW_CALLER() nullptr	stays: __builtin_return_address(0) names the frame it is written in; a function would read its own
+src/core/types/restrict/restrict.hpp	macro.flag	#define GUI_FORMS_RESTRICT	stays: the empty form of an attribute or export macro
+src/core/types/restrict/restrict.hpp	macro.object	#define GUI_FORMS_KERNEL_OVERLAP_SANITIZED 1	stays: a build switch read by #if
+src/core/types/restrict/restrict.hpp	macro.object	#define GUI_FORMS_KERNEL_OVERLAP_SANITIZED 1	stays: a build switch read by #if
+src/core/types/restrict/restrict.hpp	macro.object	#define GUI_FORMS_RESTRICT __restrict	stays: an attribute or keyword spelled per compiler; constexpr cannot carry one
+src/core/types/restrict/restrict.hpp	macro.object	#define GUI_FORMS_RESTRICT __restrict__	stays: an attribute or keyword spelled per compiler; constexpr cannot carry one
+src/render/skia/executor/drawing_raster_state.cpp	macro.object	#define GUI_DRAWING_HOST_FACE_PROBE 0	stays: a build switch read by #if
+src/render/skia/executor/drawing_raster_state.cpp	macro.object	#define GUI_DRAWING_HOST_FACE_PROBE 1	stays: a build switch read by #if
+src/runtime/offscreen/offscreen_raster_create.cpp	macro.object	#define GUI_FORMS_OFFSCREEN_HOST_FONTS 1	stays: a build switch read by #if
+src/runtime/program_allocator/program_allocator_replacement.cpp	macro.object	#define GUI_FORMS_REPLACE_OPERATOR_NEW 0	stays: a build switch read by #if
+src/runtime/program_allocator/program_allocator_replacement.cpp	macro.object	#define GUI_FORMS_REPLACE_OPERATOR_NEW 0	stays: a build switch read by #if
+src/runtime/program_allocator/program_allocator_replacement.cpp	macro.object	#define GUI_FORMS_REPLACE_OPERATOR_NEW 0	stays: a build switch read by #if
+src/runtime/program_allocator/program_allocator_replacement.cpp	macro.object	#define GUI_FORMS_REPLACE_OPERATOR_NEW 1	stays: a build switch read by #if
+src/runtime/program_allocator/program_allocator_replacement.cpp	macro.object	#define GUI_FORMS_REPLACE_OPERATOR_NEW 1	stays: a build switch read by #if
+tools/allocator_probe/allocator_probe.cpp	macro.object	#define GUI_FORMS_PROBE_SANITIZED 0	stays: a build switch read by #if
+tools/allocator_probe/allocator_probe.cpp	macro.object	#define GUI_FORMS_PROBE_SANITIZED 0	stays: a build switch read by #if
+tools/allocator_probe/allocator_probe.cpp	macro.object	#define GUI_FORMS_PROBE_SANITIZED 1	stays: a build switch read by #if
+tools/allocator_probe/allocator_probe.cpp	macro.object	#define GUI_FORMS_PROBE_SANITIZED 1	stays: a build switch read by #if

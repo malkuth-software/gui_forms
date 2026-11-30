@@ -208,6 +208,16 @@ def cert_tidy_wanted(host: str, sanitize: bool, platform_label: str) -> bool:
     return wanted
 
 
+def stxc_passes_wanted(host: str, sanitize: bool, platform_label: str) -> bool:
+    """Whether this build runs the STXC sweeping passes' clang gates
+    (tools/stxc_passes, audit D1 and D2): the plain Linux x64 tree in CI, once
+    per run. Its LLVM 22 development packages build stxc_rewrite, and the
+    clang-tidy beside the compiler reads the compilation database."""
+    wanted: bool = (host == 'linux' and not sanitize and platform_label == 'linux-x64'
+                    and os.environ.get('GITHUB_ACTIONS') == 'true')
+    return wanted
+
+
 def cert_tidy_base() -> str:
     """The ref a CI run's tidy gate compares with: a pull request's test merge
     commit's first parent (its base; the checkout fetches depth 2), so only
@@ -247,6 +257,16 @@ def check_analyzer(toolkit: Path, jobs: int) -> None:
     selection: list[str] = ['--changed-from', base] if base else []
     run(sys.executable, '-B', ROOT / 'gui_forms/tools/check_analyzer.py', '--build', toolkit,
         '--jobs', jobs, *selection)
+def check_stxc_passes(toolkit: Path, jobs: int) -> None:
+    """Builds stxc_rewrite and runs every STXC pass's gate over the built tree;
+    a finding missing from its pass's baseline, or a stale entry, fails the
+    build. A pull request checks only the units its change can affect."""
+    script: Path = ROOT / 'gui_forms/tools/stxc_passes/stxc_passes.py'
+    run(sys.executable, '-B', script, 'build-tool', '--llvm-dir', '/usr/lib/llvm-22/lib/cmake/llvm')
+    selection: list[str] = []
+    if os.environ.get('GITHUB_EVENT_NAME') == 'pull_request':
+        selection = ['--changed-from', 'HEAD^1']
+    run(sys.executable, '-B', script, 'check', '--build', toolkit, '--jobs', jobs, *selection)
 
 
 def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int, stx_package_dir: str) -> None:
@@ -354,9 +374,11 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
         options.append('-DGUI_FORMS_LTO=ON')
     # Warnings are failures in CI (owner, 2026-11-17).
     options.append('-DGUI_FORMS_WARNINGS_AS_ERRORS=ON')
-    # The CERT clang-tidy gate reads the compilation database.
+    # The CERT clang-tidy gate and the STXC passes' clang gates read the
+    # compilation database.
     tidy: bool = cert_tidy_wanted(host, sanitize, platform_label)
-    if tidy:
+    stxc: bool = stxc_passes_wanted(host, sanitize, platform_label)
+    if tidy or stxc:
         options.append('-DCMAKE_EXPORT_COMPILE_COMMANDS=ON')
     configure: list[str] = [
         'cmake', '-S', str(ROOT / 'gui_forms'), '-B', str(toolkit), '-G', 'Ninja',
@@ -369,6 +391,8 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     if tidy:
         check_cert_tidy(toolkit, jobs)
         check_analyzer(toolkit, jobs)
+    if stxc:
+        check_stxc_passes(toolkit, jobs)
     os.environ['GUI_FORMS_FONT_DIR'] = str(ROOT / 'gui_forms/assets/fonts')
     if not sanitize:
         # Windows: the installed DLLs and programs drop their COFF symbol
