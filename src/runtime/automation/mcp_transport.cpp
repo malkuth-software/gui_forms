@@ -141,6 +141,8 @@ struct McpTransport::State final {
     std::string instructions{};
     std::string app_note{};
     stxlib::ProtocolStreams streams{};
+    // An attach connection's stream instead of the streams (over).
+    McpStream attach{};
     stxlib::mcp::Server server{};
     stxlib::Mutex mutex{};
     bool serving{};
@@ -196,12 +198,11 @@ std::unique_ptr<McpTransport> McpTransport::claim(AutomationRun& run, std::strin
     return std::unique_ptr<McpTransport>(new McpTransport(std::move(state)));
 }
 
-std::unique_ptr<McpTransport> McpTransport::over(AutomationRun& run, AttachStreams streams) {
+std::unique_ptr<McpTransport> McpTransport::over(AutomationRun& run, const McpStream& stream) {
     std::unique_ptr<State> state = std::make_unique<State>();
     (*state).run = &run;
     (*state).events.attached = true;
-    (*state).streams.input = std::move(streams.input);
-    (*state).streams.output = std::move(streams.output);
+    (*state).attach = stream;
     return std::unique_ptr<McpTransport>(new McpTransport(std::move(state)));
 }
 
@@ -232,6 +233,9 @@ bool McpTransport::serve(const std::string& identity, const std::string& instruc
     server_identity.instructions = text_view(state.instructions);
     stxlib::mcp::ServerOptions options{};
     options.model_meta_key = model_meta_key;
+    // An attach connection's lines are the attach stream's (a longer one
+    // arrives skipped, and the server answers it -32600).
+    if (state.attach.loop != nullptr) options.message_limit = maximum_console_line;
     stxlib::mcp::ServerEvents events{};
     state.events.run = state.run;
     events.context = &state.events;
@@ -258,8 +262,16 @@ bool McpTransport::serve(const std::string& identity, const std::string& instruc
         note.mime_type = "text/plain";
         static_cast<void>(state.server.bind_resource(note, &read_app_note, &state));
     }
-    const stxlib::OperationStatus started =
-        state.server.start(std::move(state.streams.input), std::move(state.streams.output));
+    stxlib::OperationStatus started = stxlib::OperationStatus::success();
+    if (state.attach.loop != nullptr) {
+        // The attach server forwards the connection's events from here on;
+        // the first line, held back until now, arrives once start resumes
+        // the stream.
+        if (state.attach.route != nullptr) state.attach.route(state.attach.route_context, state.server.stream_events());
+        started = state.server.start(*state.attach.loop, state.attach.stream, state.attach.stream);
+    } else {
+        started = state.server.start(std::move(state.streams.input), std::move(state.streams.output));
+    }
     if (started.failed()) {
         error = "the MCP server did not start";
         return false;
@@ -331,7 +343,7 @@ std::unique_ptr<McpTransport> McpTransport::claim(AutomationRun&, std::string& e
     return nullptr;
 }
 
-std::unique_ptr<McpTransport> McpTransport::over(AutomationRun&, AttachStreams) {
+std::unique_ptr<McpTransport> McpTransport::over(AutomationRun&, const McpStream&) {
     return nullptr;
 }
 
