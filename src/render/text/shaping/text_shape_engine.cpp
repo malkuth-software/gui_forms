@@ -1790,7 +1790,7 @@ TextResolutionStatus TextShapeEngine::fill_line_break_opportunities_utf8(
         Decision decision = Decision::prohibited;
         if (written) decision = decisions[index];
         const LineBreakOpportunity opportunity = line_break_opportunity(decision);
-        ::new (static_cast<void*>(storage + index)) LineBreakOpportunity(opportunity);
+        ::new (static_cast<void*>(opportunities.data() + index)) LineBreakOpportunity(opportunity);
     }
     if (!written) return TextResolutionStatus::invalid_request;
     return TextResolutionStatus::exact;
