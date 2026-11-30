@@ -63,38 +63,111 @@ namespace gui_forms::detail {
 
 // ---- the fixed storage of a high-integrity build ----------------------------
 //
-// Sized from the shipped documents (measured 2026-11-29 over every .form,
-// .control and test document in gui_forms and gui_forms_tests: at most 50
-// nodes, 220 attributes, 7 KiB of decoded names and values, 9.8 KiB of
-// input and 5 levels in one form or control document), not from
-// storage_limits_for, which would size for the 1 MiB input bound. Each
-// bound is generous but finite; a document past one is refused with the
-// table's name. Byte totals are storage_bytes of each, on 64-bit targets.
+// Every table and block size below is a high-integrity setting, so that a
+// deployment sizes the storage to its own documents: the
+// GUI_FORMS_HIGH_INTEGRITY_XML_* cache entries of cmake/HighIntegrity.cmake,
+// passed to every unit as the GUI_FORMS_XML_* definitions read here. The
+// defaults here are the settings' defaults (kept equal to the table there),
+// used when a definition is absent (an ordinary build, which has no
+// storage). The depths are not settings: each is its consumer's depth
+// constant (form_xml_maximum_depth, locale_maximum_xml_depth,
+// dock_layout_maximum_xml_depth), which static_asserts beside the
+// consumers hold them to.
+//
+// The defaults are sized from the shipped documents (measured 2026-11-29
+// over every .form, .control and test document in gui_forms and
+// gui_forms_tests: at most 50 nodes, 220 attributes, 7 KiB of decoded names
+// and values, 9.8 KiB of input and 5 levels in one form or control
+// document), not from storage_limits_for, which would size for the input
+// bound. A document past a size is refused with the table's name. Byte
+// totals are storage_bytes of each, on 64-bit targets.
 
-// Form and control documents, a form's fixture and a composite's children:
+#if !defined(GUI_FORMS_XML_FORM_NODES)
+#define GUI_FORMS_XML_FORM_NODES 2048
+#endif
+#if !defined(GUI_FORMS_XML_FORM_ATTRIBUTES)
+#define GUI_FORMS_XML_FORM_ATTRIBUTES 8192
+#endif
+#if !defined(GUI_FORMS_XML_FORM_ARENA_BYTES)
+#define GUI_FORMS_XML_FORM_ARENA_BYTES 262144
+#endif
+#if !defined(GUI_FORMS_XML_CONTROL_NODES)
+#define GUI_FORMS_XML_CONTROL_NODES 2048
+#endif
+#if !defined(GUI_FORMS_XML_CONTROL_ATTRIBUTES)
+#define GUI_FORMS_XML_CONTROL_ATTRIBUTES 8192
+#endif
+#if !defined(GUI_FORMS_XML_CONTROL_ARENA_BYTES)
+#define GUI_FORMS_XML_CONTROL_ARENA_BYTES 262144
+#endif
+#if !defined(GUI_FORMS_XML_LOCALE_NODES)
+#define GUI_FORMS_XML_LOCALE_NODES 8192
+#endif
+#if !defined(GUI_FORMS_XML_LOCALE_ATTRIBUTES)
+#define GUI_FORMS_XML_LOCALE_ATTRIBUTES 16384
+#endif
+#if !defined(GUI_FORMS_XML_LOCALE_ARENA_BYTES)
+#define GUI_FORMS_XML_LOCALE_ARENA_BYTES 262144
+#endif
+#if !defined(GUI_FORMS_XML_DOCK_NODES)
+#define GUI_FORMS_XML_DOCK_NODES 4096
+#endif
+#if !defined(GUI_FORMS_XML_DOCK_ATTRIBUTES)
+#define GUI_FORMS_XML_DOCK_ATTRIBUTES 16384
+#endif
+#if !defined(GUI_FORMS_XML_DOCK_ARENA_BYTES)
+#define GUI_FORMS_XML_DOCK_ARENA_BYTES 262144
+#endif
+#if !defined(GUI_FORMS_XML_COMPOSITE_WRITER_BYTES)
+#define GUI_FORMS_XML_COMPOSITE_WRITER_BYTES 262144
+#endif
+#if !defined(GUI_FORMS_XML_LOCALE_WRITER_BYTES)
+#define GUI_FORMS_XML_LOCALE_WRITER_BYTES 262144
+#endif
+#if !defined(GUI_FORMS_XML_DOCK_WRITER_BYTES)
+#define GUI_FORMS_XML_DOCK_WRITER_BYTES 262144
+#endif
+
+// Form documents, a form's fixture and a composite's children: by default
 // 40 times the largest shipped document's nodes and 37 times its
 // attributes and decoded bytes, at form_xml_maximum_depth (64), with
 // locations (diagnostics and the editor report against the text). About
-// 880 KiB each; the form and control readers have one each.
+// 880 KiB by default.
 inline constexpr stxlib::xml::StorageLimits form_xml_storage_limits{
-    .maximum_nodes = 2048U,
-    .maximum_attributes = 8192U,
-    .maximum_arena_bytes = static_cast<stxlib::usize>(256U) * 1024U,
+    .maximum_nodes = static_cast<std::uint32_t>(GUI_FORMS_XML_FORM_NODES),
+    .maximum_attributes = static_cast<std::uint32_t>(GUI_FORMS_XML_FORM_ATTRIBUTES),
+    .maximum_arena_bytes = static_cast<stxlib::usize>(GUI_FORMS_XML_FORM_ARENA_BYTES),
     .maximum_depth = 64U,
     .maximum_entity_bytes = 0U,
     .locations = true,
 };
 
-// Locale files: no file ships with the library, so the bound is the
-// format's own, LocaleLimits::maximum_records (20,000 records), with a
-// <help> child and its text for a fifth of them and room for the nesting
-// parents, and the 1 MiB input bound of locale_xml_limits for the decoded
-// bytes; at locale_maximum_xml_depth (256), without locations. About
-// 4.0 MiB.
+// Composite control documents: as the form's by default, its own storage
+// (a composite's children are read into the form storage while its control
+// document is held), at the same depth, with locations. About 880 KiB by
+// default.
+inline constexpr stxlib::xml::StorageLimits control_xml_storage_limits{
+    .maximum_nodes = static_cast<std::uint32_t>(GUI_FORMS_XML_CONTROL_NODES),
+    .maximum_attributes = static_cast<std::uint32_t>(GUI_FORMS_XML_CONTROL_ATTRIBUTES),
+    .maximum_arena_bytes = static_cast<stxlib::usize>(GUI_FORMS_XML_CONTROL_ARENA_BYTES),
+    .maximum_depth = 64U,
+    .maximum_entity_bytes = 0U,
+    .locations = true,
+};
+static_assert(control_xml_storage_limits.maximum_depth == form_xml_storage_limits.maximum_depth,
+              "control documents are read under the form documents' limits");
+
+// Locale files: no file ships with the library, so the default is a
+// realistic locale, not locale_xml_limits' 1 MiB input ceiling: 256 KiB of
+// input (several thousand records), whose decoded bytes are at most its
+// input, with 8192 nodes and two attributes to a node (a <control> carries
+// its name and a field or two); at locale_maximum_xml_depth (256), without
+// locations. A larger locale is refused with the table's name, and the
+// settings raise it. About 1.1 MiB by default.
 inline constexpr stxlib::xml::StorageLimits locale_xml_storage_limits{
-    .maximum_nodes = 32768U,
-    .maximum_attributes = 65536U,
-    .maximum_arena_bytes = static_cast<stxlib::usize>(1024U) * 1024U,
+    .maximum_nodes = static_cast<std::uint32_t>(GUI_FORMS_XML_LOCALE_NODES),
+    .maximum_attributes = static_cast<std::uint32_t>(GUI_FORMS_XML_LOCALE_ATTRIBUTES),
+    .maximum_arena_bytes = static_cast<stxlib::usize>(GUI_FORMS_XML_LOCALE_ARENA_BYTES),
     .maximum_depth = 256U,
     .maximum_entity_bytes = 0U,
     .locations = false,
@@ -104,27 +177,36 @@ inline constexpr stxlib::xml::StorageLimits locale_xml_storage_limits{
 // 4096 nodes hold a layout of several hundred panels with their records
 // and memories (a panel writes at most six elements), with four attributes
 // each; at dock_layout_maximum_xml_depth (48), without locations. About
-// 960 KiB.
+// 960 KiB by default.
 inline constexpr stxlib::xml::StorageLimits dock_layout_xml_storage_limits{
-    .maximum_nodes = 4096U,
-    .maximum_attributes = 16384U,
-    .maximum_arena_bytes = static_cast<stxlib::usize>(256U) * 1024U,
+    .maximum_nodes = static_cast<std::uint32_t>(GUI_FORMS_XML_DOCK_NODES),
+    .maximum_attributes = static_cast<std::uint32_t>(GUI_FORMS_XML_DOCK_ATTRIBUTES),
+    .maximum_arena_bytes = static_cast<stxlib::usize>(GUI_FORMS_XML_DOCK_ARENA_BYTES),
     .maximum_depth = 48U,
     .maximum_entity_bytes = 0U,
     .locations = false,
 };
 
-// The writers' blocks: their depth (the frames) and output bytes. A
-// composite's children are at most its document (the form storage's arena
-// bound); a locale file at most the 1 MiB it is read back under; a dock
-// layout at most the dock storage's arena bound, so that what is written
-// can be read back.
+static_assert(stxlib::xml::storage_bytes(form_xml_storage_limits) != 0U, "the form storage's size is representable");
+static_assert(stxlib::xml::storage_bytes(control_xml_storage_limits) != 0U,
+              "the control storage's size is representable");
+static_assert(stxlib::xml::storage_bytes(locale_xml_storage_limits) != 0U,
+              "the locale storage's size is representable");
+static_assert(stxlib::xml::storage_bytes(dock_layout_xml_storage_limits) != 0U,
+              "the dock layout storage's size is representable");
+
+// The writers' blocks: their depth (the frames) and output bytes. By
+// default a composite's children are at most its document (the form
+// storage's arena), a locale file at most what the locale storage reads
+// back, and a dock layout at most the dock storage's arena, so that what is
+// written can be read back.
 inline constexpr std::uint32_t composite_children_writer_depth = 64U;
-inline constexpr stxlib::usize composite_children_writer_bytes = static_cast<stxlib::usize>(256U) * 1024U;
+inline constexpr stxlib::usize composite_children_writer_bytes =
+    static_cast<stxlib::usize>(GUI_FORMS_XML_COMPOSITE_WRITER_BYTES);
 inline constexpr std::uint32_t locale_writer_depth = 256U;
-inline constexpr stxlib::usize locale_writer_bytes = static_cast<stxlib::usize>(1024U) * 1024U;
+inline constexpr stxlib::usize locale_writer_bytes = static_cast<stxlib::usize>(GUI_FORMS_XML_LOCALE_WRITER_BYTES);
 inline constexpr std::uint32_t dock_layout_writer_depth = 48U;
-inline constexpr stxlib::usize dock_layout_writer_bytes = static_cast<stxlib::usize>(256U) * 1024U;
+inline constexpr stxlib::usize dock_layout_writer_bytes = static_cast<stxlib::usize>(GUI_FORMS_XML_DOCK_WRITER_BYTES);
 
 // The readers, each with its own storage in a high-integrity build.
 enum class XmlReader : std::uint8_t {

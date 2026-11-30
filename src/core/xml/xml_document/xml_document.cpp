@@ -9,6 +9,8 @@
 
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
 #include "../../failure/fail_fast.hpp"
+#include <stxlib/thread_safety.hpp>
+
 #include <atomic>
 #endif
 
@@ -38,94 +40,154 @@ constexpr std::string_view busy_name = "xml_storage_busy";
 
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
 
-// One reader's storage and its hold. The block is static (constinit, so
-// zero-filled data with no code at start-up); set_up only records where the
-// tables lie, and is done by the first holder, under its hold.
+// The hold of one reader's storage or one writer's block: a capability
+// (stxlib/thread_safety.hpp, which Clang's analysis checks; STXC F1) whose
+// state is one atomic flag, taken by an exchange (acquire) and given back
+// by a store (release). The storage and block it guards are GUARDED_BY it.
+// A hold outlives the call that takes it: it passes to an XmlHeldDocument
+// or XmlHeldWriter and is given back by its release or destructor, a
+// transfer the analysis cannot follow. So only take() and give_back()
+// below change a hold, and they and reader_slot()/writer_slot() (which
+// hand out the guarded objects' addresses to the holder) are outside the
+// analysis; every other use goes through a slot the caller holds.
+class STXLIB_CAPABILITY("xml storage hold") XmlStorageHold final {
+public:
+    constexpr XmlStorageHold() noexcept = default;
+    XmlStorageHold(const XmlStorageHold&) = delete;
+    XmlStorageHold& operator=(const XmlStorageHold&) = delete;
+    XmlStorageHold(XmlStorageHold&&) = delete;
+    XmlStorageHold& operator=(XmlStorageHold&&) = delete;
+
+    // True when no one held it; the caller then holds it.
+    STXLIB_TRY_LOCK_FUNCTION
+    [[nodiscard]] bool try_take() noexcept {
+        const bool was_held = held_.exchange(true, std::memory_order_acquire);
+        return !was_held;
+    }
+    STXLIB_UNLOCK_FUNCTION
+    void give_back() noexcept { held_.store(false, std::memory_order_release); }
+
+private:
+    std::atomic<bool> held_{false};
+};
+
+// The storages and blocks, static (constinit, so zero-filled data with no
+// code at start-up), each guarded by its hold. set_up only records where
+// the tables lie, and is done by the first holder, under its hold.
+constinit XmlStorageHold form_hold{};
+constinit stxlib::xml::Storage form_storage STXLIB_GUARDED_BY(form_hold){};
+constinit stxlib::xml::StorageBlock<stxlib::xml::storage_bytes(form_xml_storage_limits)>
+    form_block STXLIB_GUARDED_BY(form_hold){};
+
+constinit XmlStorageHold control_hold{};
+constinit stxlib::xml::Storage control_storage STXLIB_GUARDED_BY(control_hold){};
+constinit stxlib::xml::StorageBlock<stxlib::xml::storage_bytes(control_xml_storage_limits)>
+    control_block STXLIB_GUARDED_BY(control_hold){};
+
+constinit XmlStorageHold locale_hold{};
+constinit stxlib::xml::Storage locale_storage STXLIB_GUARDED_BY(locale_hold){};
+constinit stxlib::xml::StorageBlock<stxlib::xml::storage_bytes(locale_xml_storage_limits)>
+    locale_block STXLIB_GUARDED_BY(locale_hold){};
+
+constinit XmlStorageHold dock_hold{};
+constinit stxlib::xml::Storage dock_storage STXLIB_GUARDED_BY(dock_hold){};
+constinit stxlib::xml::StorageBlock<stxlib::xml::storage_bytes(dock_layout_xml_storage_limits)>
+    dock_block STXLIB_GUARDED_BY(dock_hold){};
+
+constinit XmlStorageHold composite_writer_hold{};
+constinit stxlib::xml::StorageBlock<
+    stxlib::xml::writer_storage_bytes(composite_children_writer_depth, composite_children_writer_bytes)>
+    composite_writer_block STXLIB_GUARDED_BY(composite_writer_hold){};
+
+constinit XmlStorageHold locale_writer_hold{};
+constinit stxlib::xml::StorageBlock<stxlib::xml::writer_storage_bytes(locale_writer_depth, locale_writer_bytes)>
+    locale_writer_block STXLIB_GUARDED_BY(locale_writer_hold){};
+
+constinit XmlStorageHold dock_writer_hold{};
+constinit stxlib::xml::StorageBlock<
+    stxlib::xml::writer_storage_bytes(dock_layout_writer_depth, dock_layout_writer_bytes)>
+    dock_writer_block STXLIB_GUARDED_BY(dock_writer_hold){};
+
+// One reader's storage, its block and limits, and its hold, as the holder
+// uses them.
 struct ReaderSlot final {
-    stxlib::xml::Storage storage{};
+    XmlStorageHold* hold{nullptr};
+    stxlib::xml::Storage* storage{nullptr};
     unsigned char* block{nullptr};
     stxlib::usize bytes{0U};
     stxlib::xml::StorageLimits limits{};
-    // Taken by an atomic exchange, given back by a store: the one holder.
-    std::atomic<bool> held{false};
 };
 
-// One writer's block and its hold.
+// One writer's block, its depth, and its hold.
 struct WriterSlot final {
+    XmlStorageHold* hold{nullptr};
     unsigned char* block{nullptr};
     stxlib::usize bytes{0U};
     std::uint32_t depth{0U};
-    std::atomic<bool> held{false};
 };
 
-constinit stxlib::xml::StorageBlock<stxlib::xml::storage_bytes(form_xml_storage_limits)> form_block{};
-constinit stxlib::xml::StorageBlock<stxlib::xml::storage_bytes(form_xml_storage_limits)> control_block{};
-constinit stxlib::xml::StorageBlock<stxlib::xml::storage_bytes(locale_xml_storage_limits)> locale_block{};
-constinit stxlib::xml::StorageBlock<stxlib::xml::storage_bytes(dock_layout_xml_storage_limits)> dock_block{};
-
-constinit ReaderSlot form_slot{.storage = {}, .block = form_block.bytes, .bytes = sizeof(form_block.bytes),
-                               .limits = form_xml_storage_limits, .held = false};
-constinit ReaderSlot control_slot{.storage = {}, .block = control_block.bytes, .bytes = sizeof(control_block.bytes),
-                                  .limits = form_xml_storage_limits, .held = false};
-constinit ReaderSlot locale_slot{.storage = {}, .block = locale_block.bytes, .bytes = sizeof(locale_block.bytes),
-                                 .limits = locale_xml_storage_limits, .held = false};
-constinit ReaderSlot dock_slot{.storage = {}, .block = dock_block.bytes, .bytes = sizeof(dock_block.bytes),
-                               .limits = dock_layout_xml_storage_limits, .held = false};
-
-constinit stxlib::xml::StorageBlock<
-    stxlib::xml::writer_storage_bytes(composite_children_writer_depth, composite_children_writer_bytes)>
-    composite_writer_block{};
-constinit stxlib::xml::StorageBlock<stxlib::xml::writer_storage_bytes(locale_writer_depth, locale_writer_bytes)>
-    locale_writer_block{};
-constinit stxlib::xml::StorageBlock<
-    stxlib::xml::writer_storage_bytes(dock_layout_writer_depth, dock_layout_writer_bytes)>
-    dock_writer_block{};
-
-constinit WriterSlot composite_writer_slot{.block = composite_writer_block.bytes,
-                                           .bytes = sizeof(composite_writer_block.bytes),
-                                           .depth = composite_children_writer_depth, .held = false};
-constinit WriterSlot locale_writer_slot{.block = locale_writer_block.bytes,
-                                        .bytes = sizeof(locale_writer_block.bytes), .depth = locale_writer_depth,
-                                        .held = false};
-constinit WriterSlot dock_writer_slot{.block = dock_writer_block.bytes, .bytes = sizeof(dock_writer_block.bytes),
-                                      .depth = dock_layout_writer_depth, .held = false};
-
-[[nodiscard]] ReaderSlot& reader_slot(const XmlReader reader) noexcept {
+// Outside the analysis: it takes the guarded objects' addresses, not their
+// values; the caller touches them only while it holds the slot's hold.
+[[nodiscard]] ReaderSlot reader_slot(const XmlReader reader) noexcept STXLIB_NO_THREAD_SAFETY_ANALYSIS {
+    ReaderSlot slot{};
     switch (reader) {
-    case XmlReader::form: return form_slot;
-    case XmlReader::control: return control_slot;
-    case XmlReader::locale: return locale_slot;
-    case XmlReader::dock_layout: return dock_slot;
+    case XmlReader::form:
+        slot = ReaderSlot{&form_hold, &form_storage, form_block.bytes, sizeof(form_block.bytes),
+                          form_xml_storage_limits};
+        return slot;
+    case XmlReader::control:
+        slot = ReaderSlot{&control_hold, &control_storage, control_block.bytes, sizeof(control_block.bytes),
+                          control_xml_storage_limits};
+        return slot;
+    case XmlReader::locale:
+        slot = ReaderSlot{&locale_hold, &locale_storage, locale_block.bytes, sizeof(locale_block.bytes),
+                          locale_xml_storage_limits};
+        return slot;
+    case XmlReader::dock_layout:
+        slot = ReaderSlot{&dock_hold, &dock_storage, dock_block.bytes, sizeof(dock_block.bytes),
+                          dock_layout_xml_storage_limits};
+        return slot;
     }
-    // The fallback: a value outside the enumeration is a defect of the
-    // caller; the form slot is as good as any to refuse it with.
+    // A value outside the enumeration is a defect of the caller.
     fail_fast("xml.reader_slot", "an XmlReader outside its enumeration");
 }
 
-[[nodiscard]] WriterSlot& writer_slot(const XmlWriterKind kind) noexcept {
+[[nodiscard]] WriterSlot writer_slot(const XmlWriterKind kind) noexcept STXLIB_NO_THREAD_SAFETY_ANALYSIS {
+    WriterSlot slot{};
     switch (kind) {
-    case XmlWriterKind::composite_children: return composite_writer_slot;
-    case XmlWriterKind::locale: return locale_writer_slot;
-    case XmlWriterKind::dock_layout: return dock_writer_slot;
+    case XmlWriterKind::composite_children:
+        slot = WriterSlot{&composite_writer_hold, composite_writer_block.bytes, sizeof(composite_writer_block.bytes),
+                          composite_children_writer_depth};
+        return slot;
+    case XmlWriterKind::locale:
+        slot = WriterSlot{&locale_writer_hold, locale_writer_block.bytes, sizeof(locale_writer_block.bytes),
+                          locale_writer_depth};
+        return slot;
+    case XmlWriterKind::dock_layout:
+        slot = WriterSlot{&dock_writer_hold, dock_writer_block.bytes, sizeof(dock_writer_block.bytes),
+                          dock_layout_writer_depth};
+        return slot;
     }
     fail_fast("xml.writer_slot", "an XmlWriterKind outside its enumeration");
 }
 
-// Takes the slot's hold: true when no one held it.
-[[nodiscard]] bool take(std::atomic<bool>& held) noexcept {
-    const bool was_held = held.exchange(true, std::memory_order_acquire);
-    return !was_held;
+// Takes a hold for a holder that keeps it past this call (XmlStorageHold):
+// true when no one held it.
+[[nodiscard]] bool take(XmlStorageHold& hold) noexcept STXLIB_NO_THREAD_SAFETY_ANALYSIS {
+    const bool taken = hold.try_take();
+    return taken;
 }
 
-void give_back(std::atomic<bool>& held) noexcept {
-    held.store(false, std::memory_order_release);
+// Gives back a hold its holder took in an earlier call.
+void give_back(XmlStorageHold& hold) noexcept STXLIB_NO_THREAD_SAFETY_ANALYSIS {
+    hold.give_back();
 }
 
 // Sets the storage up on its first hold. The limits and the block are this
 // file's own constants, so a refusal is a defect here.
-void ensure_set_up(ReaderSlot& slot) noexcept {
-    if (slot.storage.ready()) return;
-    const stxlib::xml::SetUp answer = slot.storage.set_up(slot.block, slot.bytes, slot.limits);
+void ensure_set_up(const ReaderSlot& slot) noexcept {
+    if ((*slot.storage).ready()) return;
+    const stxlib::xml::SetUp answer = (*slot.storage).set_up(slot.block, slot.bytes, slot.limits);
     if (answer != stxlib::xml::SetUp::accepted) {
         fail_fast("xml.storage_set_up", xml_view(stxlib::xml::set_up_name(answer)));
     }
@@ -138,7 +200,7 @@ void ensure_set_up(ReaderSlot& slot) noexcept {
 stxlib::xml::StorageLimits xml_reader_storage_limits(const XmlReader reader) noexcept {
     switch (reader) {
     case XmlReader::form: return form_xml_storage_limits;
-    case XmlReader::control: return form_xml_storage_limits;
+    case XmlReader::control: return control_xml_storage_limits;
     case XmlReader::locale: return locale_xml_storage_limits;
     case XmlReader::dock_layout: return dock_layout_xml_storage_limits;
     }
@@ -186,9 +248,9 @@ void XmlHeldDocument::release() noexcept {
     if (!storage_.has_value()) return;
     const XmlReader reader = *storage_;
     storage_.reset();
-    ReaderSlot& slot = reader_slot(reader);
-    slot.storage.reset();
-    give_back(slot.held);
+    const ReaderSlot slot = reader_slot(reader);
+    (*slot.storage).reset();
+    give_back(*slot.hold);
 #endif
 }
 
@@ -200,8 +262,8 @@ XmlDocumentRead read_xml_document(const XmlReader reader, const std::string_view
     XmlDocumentRead result{};
     stxlib::xml::Limits library_limits = library_xml_limits(limits);
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
-    ReaderSlot& slot = reader_slot(reader);
-    if (!take(slot.held)) {
+    const ReaderSlot slot = reader_slot(reader);
+    if (!take(*slot.hold)) {
         result.busy = true;
         return result;
     }
@@ -209,14 +271,14 @@ XmlDocumentRead read_xml_document(const XmlReader reader, const std::string_view
     if (library_limits.maximum_depth > slot.limits.maximum_depth) {
         library_limits.maximum_depth = slot.limits.maximum_depth;
     }
-    stxlib::xml::ReadResult read = slot.storage.read(xml_bytes(utf8), library_limits, stxlib::xml::ReadMode::strict);
+    stxlib::xml::ReadResult read = (*slot.storage).read(xml_bytes(utf8), library_limits, stxlib::xml::ReadMode::strict);
     const stxlib::xml::ReadFailure* const failure = read.error();
     if (failure != nullptr) {
         result.error = (*failure).error;
         result.position = standard_position((*failure).position);
         // Nothing is held after a failure: the storage goes back.
-        slot.storage.reset();
-        give_back(slot.held);
+        (*slot.storage).reset();
+        give_back(*slot.hold);
         return result;
     }
     held.document_ = std::move(*read.document());
@@ -296,8 +358,8 @@ namespace {
 // The writer's block when the hold is taken, else null (every call then
 // does nothing: storage_not_ready).
 [[nodiscard]] unsigned char* held_block(const XmlWriterKind kind, std::optional<XmlWriterKind>& block) noexcept {
-    WriterSlot& slot = writer_slot(kind);
-    if (!take(slot.held)) return nullptr;
+    const WriterSlot slot = writer_slot(kind);
+    if (!take(*slot.hold)) return nullptr;
     block = kind;
     return slot.block;
 }
@@ -324,7 +386,7 @@ XmlHeldWriter::~XmlHeldWriter() {
     if (!block_.has_value()) return;
     const XmlWriterKind kind = *block_;
     block_.reset();
-    give_back(writer_slot(kind).held);
+    give_back(*writer_slot(kind).hold);
 }
 
 XmlDocumentRead XmlHeldWriter::finish() {
