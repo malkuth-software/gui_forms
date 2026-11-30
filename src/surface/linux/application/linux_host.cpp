@@ -1006,7 +1006,9 @@ Runtime::Runtime() {
     display = nullptr;
     throw;
   }
-  if (pipe((*wake_channel).descriptors) != 0) {
+  // Close-on-exec from creation: a process started meanwhile (the address
+  // opener, a hosted program) never inherits the wake pipe.
+  if (pipe2((*wake_channel).descriptors, O_CLOEXEC) != 0) {
     XCloseDisplay(display);
     display = nullptr;
     throw std::runtime_error("Cannot create host wake pipe");
