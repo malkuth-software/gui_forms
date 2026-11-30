@@ -2,12 +2,14 @@
 
 #include "gui_forms/resources/image_registry/image_registry.hpp"
 #include "gui_forms/detail/process_static.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <new>
 #include <span>
+#include <stdexcept>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -88,6 +90,9 @@ BundleStore make_store() noexcept {
         }
     } catch (const std::bad_alloc&) {
         // The records loaded so far stand; the rest read as not shipped.
+    } catch (const std::length_error&) {
+        // Not reached: every vector is reserved for the record count, far
+        // under its limit. Handled as storage that cannot be allocated.
     }
     return store;
 }
@@ -128,8 +133,8 @@ const BundledImage* find_bundled_image(std::string_view name) noexcept {
     // Shipped only as variants: the stem names variant 0.
     for (std::size_t index = 0U; index < store.images.size(); ++index) {
         const std::string_view candidate = store.images[index].name;
-        if (store.loaded[index] && candidate.size() == name.size() + 2U && candidate.substr(0U, name.size()) == name &&
-            candidate.substr(name.size()) == "-0") {
+        if (store.loaded[index] && candidate.size() == name.size() + 2U && candidate.starts_with(name) &&
+            candidate.ends_with("-0")) {
             return &store.images[index];
         }
     }
@@ -149,7 +154,7 @@ bool variant_of(std::string_view name, std::string_view& stem, std::size_t& numb
         if (digit < '0' || digit > '9') return false;
         value = value * 10U + static_cast<std::size_t>(digit - '0');
     }
-    stem = name.substr(0U, dash);
+    stem = text_slice(name, 0U, dash);
     number = value;
     return true;
 }

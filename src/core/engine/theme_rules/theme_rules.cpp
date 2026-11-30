@@ -809,7 +809,15 @@ void place_images(const MaterialDeclaration* sizes, const MaterialDeclaration* r
 // so, and the material that holds it is not valid.
 std::optional<MaterialOverlay> placed_overlay(const MaterialDeclaration& declaration, Size box) noexcept {
     if (declaration.fills.empty()) return std::nullopt;
-    MaterialFillLayer layer = declaration.fills.front();
+    // Only the image's fields, which size_image reads and writes: copying the
+    // whole layer would copy its gradient stops, an allocation this noexcept
+    // function cannot make.
+    const MaterialFillLayer& declared = declaration.fills.front();
+    MaterialFillLayer layer{};
+    layer.image = declared.image;
+    layer.image_pixel_size = declared.image_pixel_size;
+    layer.image_scale = declared.image_scale;
+    layer.image_mode = declared.image_mode;
     if (!declaration.image_sizes.empty()) size_image(declaration.image_sizes.front(), box, layer);
     MaterialOverlay overlay{};
     overlay.image = layer.image;

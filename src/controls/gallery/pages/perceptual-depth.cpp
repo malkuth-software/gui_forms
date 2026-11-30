@@ -90,9 +90,11 @@ void PerceptualDepthPage::on_theme_changed(const Theme& theme) {
 // One swatch: the layer's ground behind its ink, the measures written on it.
 void PerceptualDepthPage::paint_swatch(Panel& plate, Label& swatch, const ThemeDepthLayerRow& row) {
     std::array<char, 160> line{};
-    std::snprintf(line.data(), line.size(), "%s  %s  L %.3f  %s%.3f  ink %s  %.1f:1",
-                  std::string(sheet_depth_layer_name(row.layer)).c_str(), colour_hex(row.ground).c_str(),
-                  row.lightness, row.step >= 0.0 ? "+" : "", row.step, colour_hex(row.ink).c_str(), row.contrast);
+    // A swatch's caption: a cut one is harmless, so the count is not read.
+    static_cast<void>(std::snprintf(line.data(), line.size(), "%s  %s  L %.3f  %s%.3f  ink %s  %.1f:1",
+                                    std::string(sheet_depth_layer_name(row.layer)).c_str(),
+                                    colour_hex(row.ground).c_str(), row.lightness, row.step >= 0.0 ? "+" : "",
+                                    row.step, colour_hex(row.ink).c_str(), row.contrast));
     swatch.text = std::string(row.sampled ? line.data() : "not sampled");
     const std::string face = "background: " + colour_hex(row.ground) + "; border: 1px solid #00000033;";
     static_cast<void>(plate.set_inline_style(face));

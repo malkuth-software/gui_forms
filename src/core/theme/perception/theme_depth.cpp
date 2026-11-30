@@ -47,6 +47,10 @@ ControlVisualContext state_context(RelationState state, bool dark) noexcept {
         context.selected = true;
         break;
     case RelationState::disabled: context.surface = ControlSurfaceState::disabled; break;
+    default:
+        // Not a RelationState (a value cast in from outside the enumeration):
+        // the context keeps its defaults.
+        break;
     }
     return context;
 }
@@ -424,6 +428,10 @@ void check_scheme(const Theme& theme, std::span<const RelationDeclaration> relat
         case RelationForm::distinct: check_distinct(theme, relation, faces, reserved, rows); break;
         case RelationForm::contrast: check_contrast(theme, relation, faces, rows); break;
         case RelationForm::recede: check_recede(relation, faces, rows); break;
+        default:
+            // Not a RelationForm (the parser makes only the forms above): a
+            // relation of no known form checks nothing and adds no row.
+            break;
         }
     }
 }
@@ -451,7 +459,8 @@ void append_layer_rows(const SchemeFaces& faces, const Theme& theme, std::vector
 
 void append_number(std::string& text, double value, int precision) {
     std::array<char, 32> buffer{};
-    std::snprintf(buffer.data(), buffer.size(), "%.*f", precision, value);
+    // A report's number: a cut one is harmless, so the count is not read.
+    static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "%.*f", precision, value));
     text.append(buffer.data());
 }
 
@@ -493,6 +502,10 @@ SheetDepthLayer default_family_depth_layer(ControlVisualRole family) noexcept {
     case ControlVisualRole::visited_link:
     case ControlVisualRole::badge: return SheetDepthLayer::accent;
     case ControlVisualRole::count: break;
+    default:
+        // Not a role (a value cast in from outside the enumeration): raised,
+        // as count is, below.
+        break;
     }
     return SheetDepthLayer::raised;
 }

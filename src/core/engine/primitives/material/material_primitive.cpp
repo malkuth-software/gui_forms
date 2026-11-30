@@ -1267,9 +1267,16 @@ void prepare_rim(const SurfaceMaterial& material, const PrimitiveTarget& target,
         }
     }
     if (!(positive > 0.0) && !(negative > 0.0)) return;
+    // A lattice whose dot count would pass the vector's limit is left
+    // undrawn, as storage that cannot be allocated is: the bake is noexcept.
+    if (lattice.columns > rim.steps.max_size() / lattice.rows) return;
     try {
         rim.steps.assign(lattice.columns * lattice.rows, std::int8_t{0});
     } catch (const std::bad_alloc&) {
+        rim.steps.clear();
+        return;
+    } catch (const std::length_error&) {
+        // Not reached after the bound above; assign declares it.
         rim.steps.clear();
         return;
     }
