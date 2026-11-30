@@ -1,4 +1,5 @@
 #include "theme_manifest.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <array>
 #include <cstdint>
@@ -49,7 +50,7 @@ bool version_valid(std::string_view text) noexcept {
         std::size_t end = text.find('.', start);
         if (end == std::string_view::npos) end = text.size();
         std::uint32_t unused = 0U;
-        if (!read_decimal(text.substr(start, end - start), 9U, unused)) return false;
+        if (!read_decimal(text_slice(text, start, end - start), 9U, unused)) return false;
         parts = parts + 1U;
         start = end + 1U;
     }
@@ -315,13 +316,14 @@ std::string package_sha256_hex(const Sha256Digest& digest) {
 
 std::optional<EngineVersion> parse_engine_bound(std::string_view text) noexcept {
     constexpr std::string_view prefix = ">=";
-    if (text.substr(0U, prefix.size()) != prefix) return std::nullopt;
-    const std::string_view version = text.substr(prefix.size());
+    if (text_slice(text, 0U, prefix.size()) != prefix) return std::nullopt;
+    const std::string_view version = text_slice(text, prefix.size());
     const std::size_t dot = version.find('.');
     if (dot == std::string_view::npos) return std::nullopt;
     std::uint32_t major = 0U;
     std::uint32_t minor = 0U;
-    if (!read_decimal(version.substr(0U, dot), 5U, major) || !read_decimal(version.substr(dot + 1U), 5U, minor)) {
+    if (!read_decimal(text_slice(version, 0U, dot), 5U, major) ||
+        !read_decimal(text_slice(version, dot + 1U), 5U, minor)) {
         return std::nullopt;
     }
     if (major > 65535U || minor > 65535U) return std::nullopt;
@@ -354,7 +356,7 @@ bool package_path_valid(std::string_view path) noexcept {
     while (start <= path.size()) {
         std::size_t end = path.find('/', start);
         if (end == std::string_view::npos) end = path.size();
-        const std::string_view segment = path.substr(start, end - start);
+        const std::string_view segment = text_slice(path, start, end - start);
         if (segment.empty() || segment == "." || segment == "..") return false;
         if (segment.find('\\') != std::string_view::npos) return false;
         for (const char character : segment) {

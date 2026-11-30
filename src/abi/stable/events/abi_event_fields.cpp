@@ -3,6 +3,7 @@
 
 #include "abi_event_fields.hpp"
 
+#include "../../../core/failure/proven_calls.hpp"
 #include "../tables/abi_records.hpp"
 
 #include "gui_forms/detail/storage_growth.hpp"
@@ -148,7 +149,7 @@ EventFieldPrefix EventFields::enter(std::string_view name) {
 }
 
 void EventFields::leave(EventFieldPrefix prefix) noexcept {
-    prefix_.resize(prefix.length);
+    shrink_to(prefix_, prefix.length, "abi_event_fields.leave");
 }
 
 void EventFields::compose_name(std::string_view name, std::string& out) const {
@@ -169,14 +170,14 @@ bool EventFields::name_matches(const std::string& stored, std::string_view name)
     const std::string_view held(stored);
     if (!name.empty()) {
         const bool matches = held.size() == prefix_.size() + name.size() && held.starts_with(prefix_) &&
-                             held.substr(prefix_.size()) == name;
+                             text_slice(held, prefix_.size()) == name;
         return matches;
     }
     if (prefix_.empty()) {
         const bool matches = held == single_name;
         return matches;
     }
-    const std::string_view enclosing = std::string_view(prefix_).substr(0U, prefix_.size() - 1U);
+    const std::string_view enclosing = text_slice(std::string_view(prefix_), 0U, prefix_.size() - 1U);
     const bool matches = held == enclosing;
     return matches;
 }

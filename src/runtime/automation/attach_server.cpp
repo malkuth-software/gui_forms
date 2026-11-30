@@ -272,8 +272,10 @@ void start_connection(AttachServer::State& state, AttachStreams streams) {
     (*started).joinable = true;
 }
 
-void attach_thread_main(const stxlib::StopSignal&, void* argument) noexcept {
-    AttachServer::State& state = *static_cast<AttachServer::State*>(argument);
+// The attach thread's loop: accepts connections until stopped. It
+// allocates (the finished list, notes), so it may throw; its entry below is
+// the edge.
+void run_attach_thread(AttachServer::State& state) {
     for (;;) {
         if (state.stop.load()) return;
         join_finished(state);
@@ -282,7 +284,7 @@ void attach_thread_main(const stxlib::StopSignal&, void* argument) noexcept {
         AttachWait waited = AttachWait::failed;
         try {
             waited = (*state.endpoint).accept(streams, note, accept_slice_milliseconds);
-        } catch (...) {
+        } catch (const std::exception&) {
             note = "the attach endpoint failed";
         }
         switch (waited) {
@@ -301,7 +303,7 @@ void attach_thread_main(const stxlib::StopSignal&, void* argument) noexcept {
         case AttachWait::connected:
             try {
                 start_connection(state, std::move(streams));
-            } catch (...) {
+            } catch (const std::exception&) {
                 static_cast<void>(std::fputs("GUI.Forms: attach: a connection could not be taken\n", stderr));
             }
             continue;
@@ -309,6 +311,14 @@ void attach_thread_main(const stxlib::StopSignal&, void* argument) noexcept {
             return;
         }
     }
+}
+
+// The attach thread's entry, an exception edge (STXC-EXC): the loop runs
+// behind the fail-fast gate, so an exception it lets out is reported and
+// ends the process instead of std::terminate without a report.
+void attach_thread_main(const stxlib::StopSignal&, void* argument) noexcept {
+    AttachServer::State& state = *static_cast<AttachServer::State*>(argument);
+    gui_forms::detail::call_failing_fast("attach.thread", &run_attach_thread, state);
 }
 
 } // namespace

@@ -1704,7 +1704,7 @@ Types
 
    ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
 
-   The recipes of every control visual role, indexed by ControlVisualRole, held out of line. They are most of a theme's description (one family of four state tables per role, some 100 KB), so holding them on the heap keeps a ThemeDefinition small enough to be an ordinary value. The table always holds exactly one family per role: it is made with default recipes, and a copy copies every recipe. Moving copies too (no move operations are declared), so a moved-from table still holds its recipes rather than none.
+   The recipes of every control visual role, indexed by ControlVisualRole, held out of line. They are most of a theme's description (one family of four state tables per role, some 100 KB), so holding them on the heap keeps a ThemeDefinition small enough to be an ordinary value. A table made by its constructor holds one family per role, each with default recipes, and a copy copies every recipe. Moving takes the families without allocating, and leaves the source empty: an empty table answers every query as a table of default recipes does (each role's lookup misses, finding no recipes), compares equal to one, and copies as one. Writing through the non-const accessors gives an empty table its own default families first, so those accessors may allocate.
 
 
    .. rubric:: Construction
@@ -1715,8 +1715,16 @@ Types
 
    .. cpp:function:: ControlRoleTable(const ControlRoleTable& other)
 
+      A copy of an empty table is empty.
+
+   .. cpp:function:: ControlRoleTable(ControlRoleTable&& other) noexcept = default
+
 
    .. rubric:: Properties
+
+   .. cpp:function:: bool empty() const noexcept
+
+      Whether the table was moved from and holds no families of its own.
 
    .. cpp:function:: Families::const_iterator begin() const noexcept
 
@@ -1727,9 +1735,9 @@ Types
 
    .. cpp:function:: static constexpr std::size_t size() noexcept
 
-   .. cpp:function:: Families::iterator begin() noexcept
+   .. cpp:function:: Families::iterator begin()
 
-   .. cpp:function:: Families::iterator end() noexcept
+   .. cpp:function:: Families::iterator end()
 
    .. cpp:type:: Families = std::array<ControlRoleRecipes, control_visual_role_count>
 

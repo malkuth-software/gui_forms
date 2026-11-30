@@ -1,6 +1,7 @@
 // The view index. See binding_view.hpp.
 
 #include "binding_view.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -63,7 +64,7 @@ BindingKeyView BindingView::key_view(const KeyCell& cell) const noexcept {
         view.number = std::bit_cast<double>(cell.bits);
         break;
     case BindingValueKind::text:
-        view.text = std::string_view(text_).substr(static_cast<std::size_t>(cell.text_offset), cell.text_size);
+        view.text = text_slice(std::string_view(text_), static_cast<std::size_t>(cell.text_offset), cell.text_size);
         break;
     default:
         // Null and the other kinds order by their kind alone.
@@ -115,6 +116,8 @@ std::uint32_t BindingView::allocate_slot() {
         throw std::length_error("GUI.Forms binding view is past binding_maximum_rows");
     }
     const std::uint32_t slot = static_cast<std::uint32_t>(live_.size());
+    // Room for every slot on the free list, so release_slot never allocates.
+    free_slots_.reserve(live_.size() + 1U);
     cells_.resize(cells_.size() + keys_.size());
     member_.push_back(0U);
     live_.push_back(1U);
@@ -134,7 +137,7 @@ void BindingView::release_slot(std::uint32_t slot) noexcept {
     drop_keys(slot);
     member_[slot] = 0U;
     live_[slot] = 0U;
-    free_slots_.push_back(slot);
+    push_within_capacity(free_slots_, slot, "binding_view.release_slot");
 }
 
 void BindingView::store_key(KeyCell& cell, const BindingValue& value, bool valid) {

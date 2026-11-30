@@ -17,6 +17,7 @@
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/drag_engine/drag_engine.hpp"
+#include "../../../core/failure/proven_calls.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -568,14 +569,14 @@ void RuleSet::compact() noexcept {
         if (kept != index) entries_[kept] = std::move(entries_[index]);
         ++kept;
     }
-    entries_.resize(kept);
+    shrink_to(entries_, kept, "rule_set.compact");
     std::size_t kept_taps = 0U;
     for (std::size_t index = 0U; index < taps_.size(); ++index) {
         if ((*taps_[index]).users == 0U) continue;
         if (kept_taps != index) taps_[kept_taps] = std::move(taps_[index]);
         ++kept_taps;
     }
-    taps_.resize(kept_taps);
+    shrink_to(taps_, kept_taps, "rule_set.compact");
 }
 
 bool RuleSet::offer_key(KeyEvent& event) {

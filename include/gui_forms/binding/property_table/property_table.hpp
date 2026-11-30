@@ -97,12 +97,23 @@ template <typename Entry, std::size_t BaseCount, std::size_t OwnCount>
     return joined;
 }
 
+namespace detail {
+
+// An override_property_entries override named no base entry while a table
+// was built at run time: a defect in the declaring class's table, reported
+// through the fail-fast path ("property_table.override"). Never returns.
+[[noreturn]] GUI_FORMS_API void fail_property_override() noexcept;
+
+} // namespace detail
+
 // A derived type's refinement of base entries (study section 14, G3): the
 // base's table with each entry of `overrides` replacing the base entry of
 // the same name, in the base entry's slot. An override that names no base
-// entry throws, which fails the constant evaluation of the table that uses
-// it, so the mistake does not compile. Entry: PropertyEntry or
-// ChildPropertyEntry.
+// entry calls detail::fail_property_override, which is not constexpr: in a
+// constant evaluation the table does not compile, and in a table built at
+// run time (a function-local static) the process fails fast, so building a
+// table never throws (STXC A5).
+// Entry: PropertyEntry or ChildPropertyEntry.
 template <typename Entry, std::size_t BaseCount, std::size_t OverrideCount>
 [[nodiscard]] constexpr std::array<Entry, BaseCount> override_property_entries(
     const std::array<Entry, BaseCount>& base, const std::array<Entry, OverrideCount>& overrides) {
@@ -114,7 +125,7 @@ template <typename Entry, std::size_t BaseCount, std::size_t OverrideCount>
             result[slot] = overrides[replacing];
             replaced = true;
         }
-        if (!replaced) throw std::logic_error("a property entry override names no base entry");
+        if (!replaced) detail::fail_property_override();
     }
     return result;
 }

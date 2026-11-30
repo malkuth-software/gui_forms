@@ -1,6 +1,7 @@
 #include "gui_forms/surface_root/control_table/control_table.hpp"
 
 #include "gui_forms/control/control/control.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <bit>
 #include <limits>
@@ -166,7 +167,7 @@ void ControlTable::release(ControlSlot slot) noexcept {
     ++generations_[slot.index];
     --live_;
     // assign() reserved room for every index, so this does not allocate.
-    free_.push_back(slot.index);
+    push_within_capacity(free_, slot.index, "control_table.release");
 }
 
 Control* ControlTable::control_at(ControlSlot slot) const noexcept {

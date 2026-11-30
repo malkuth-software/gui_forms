@@ -1,5 +1,6 @@
 #include "theme_tokenizer.hpp"
 
+#include "../../failure/proven_calls.hpp"
 #include "../number/theme_number.hpp"
 #include "../../xml/xml_characters/xml_characters.hpp"
 
@@ -151,7 +152,7 @@ public:
 private:
     [[nodiscard]] CodePoint at(std::size_t offset) const noexcept { return code_point_at(text_, offset); }
     [[nodiscard]] bool starts_with(std::size_t offset, std::string_view prefix) const noexcept {
-        const bool matches = text_.substr(offset, prefix.size()) == prefix;
+        const bool matches = text_slice(text_, offset, prefix.size()) == prefix;
         return matches;
     }
     // CSS §4.3.9 and §4.3.10, with escapes where they are admitted.

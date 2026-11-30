@@ -14,6 +14,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <exception>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -305,7 +306,10 @@ void CustomControlState::paint(Control& control, Painter& painter, Rect local_da
         stale_surface_ = true;
         try {
             static_cast<void>(control.begin_invoke(RefusedLeaseRepaint(control.weak_from_this())));
-        } catch (...) {
+        } catch (const std::exception&) {
+            // The repaint could not be posted (out of memory, or the
+            // dispatcher has closed): stale_surface_ stays set, so the next
+            // paint, whatever asks for it, repaints the surface whole.
         }
         return;
     }

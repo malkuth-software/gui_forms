@@ -2,6 +2,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "../channel/content_channel.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <stxlib/clocks.hpp>
 #include <stxlib/error.hpp>
@@ -113,11 +114,11 @@ bool keep_abandoned_start(ContentWorkerStart* start) noexcept {
     const stxlib::ScopedLock lock(root.mutex);
     try {
         root.starts.reserve(root.starts.size() + 1U);
-    } catch (...) {
+    } catch (const std::exception&) {
         return false;
     }
     // Within the reserved capacity: no reallocation, nothing throws.
-    root.starts.emplace_back(start);
+    push_within_capacity(root.starts, std::unique_ptr<ContentWorkerStart>(start), "content_worker.keep_abandoned");
     return true;
 }
 
@@ -146,6 +147,18 @@ void release_abandoned_start(const ContentWorkerStart* start) noexcept {
     released.reset();
 }
 
+// Tells the surface's listener that the worker ended; false when the notice
+// could not be posted (an allocation), which the surface's next check
+// covers.
+bool post_content_notice(detail::ContentChannel& channel) noexcept {
+    try {
+        detail::notify_content_listener(channel);
+        return true;
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+
 // The worker thread's body: runs the program, destroys it on this thread,
 // then records the outcome and signals. An abandoned worker's outcome is not
 // recorded (its owner already reported abandoned); it only leaves the count.
@@ -164,10 +177,10 @@ void run_content_worker(ContentWorkerStart* start) noexcept {
         (*shared.program).run(context);
     } catch (const std::exception& error) {
         outcome = ContentWorkerState::failed;
-        failure = error.what();
+        keep_failure_message(failure, error.what());
     } catch (...) {
         outcome = ContentWorkerState::failed;
-        failure = "the content program threw a value that is not a std::exception";
+        keep_failure_message(failure, "the content program threw a value that is not a std::exception");
     }
     // The program's destructor runs here, inside the bounded wait.
     shared.program.reset();
@@ -196,11 +209,7 @@ void run_content_worker(ContentWorkerStart* start) noexcept {
     }
     // Tells the surface without waiting for its next check. A notice that
     // cannot be posted is not an error: the check finds the state.
-    try {
-        detail::notify_content_listener(*shared.channel);
-    } catch (...) {
-        static_cast<void>(0);
-    }
+    static_cast<void>(post_content_notice(*shared.channel));
 }
 
 // The STXlib thread's body: runs the worker on its start block (which it

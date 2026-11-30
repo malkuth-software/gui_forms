@@ -1,0 +1,201 @@
+# The declared exception edges (STXC-EXC; tools/check_exception_edges.py).
+#
+# An exception raised inside GUI.Forms must be caught by a typed handler on
+# its way, or reach one of these edges, where it becomes a failure result, a
+# refusal, or a fail-fast stop. The ledger names the kinds: C ABI entry
+# points, MCP handlers, event dispatch, host callbacks, thread entry
+# functions, and STXlib's gates (with GUI.Forms' fail-fast gates over them);
+# a program's main is an edge as well.
+#
+# Each [[edge]]: `path`, a glob over the repository-relative path (`dir/**`
+# for everything under dir), `function`, a regular expression matched in
+# full against the function's qualified name or its last component,
+# `kind`, and optionally `signature`, a regular expression the function's
+# declaration (comments and strings removed) must also contain. A thread's entry and the run function it hands its whole body to
+# are both listed: the run function is where the entry's handlers are.
+#
+# [[exempt]] entries are read by every check and skipped: recorded
+# deviations, with their reason.
+
+[exclude]
+paths = ["third_party/**", "build/**", "build-*/**", ".build/**"]
+
+[endings]
+# A handler at an edge ends well when its body matches one of these: a
+# fail-fast stop, a failure result returned, a failure recorded for the
+# caller, or a refusal reported.
+patterns = [
+    '\bfail_fast\s*\(',
+    '\bcall_failing_fast\b',
+    '\bcall_object_failing_fast\b',
+    '\bstd::terminate\s*\(',
+    '\babort\s*\(',
+    '\breturn\b[^;]*\b(?:false|nullptr|std::nullopt|failed|failure|Failure|refused|refusal|error|Error|unexpected|EXIT_FAILURE)\b',
+    '\breturn\b[^;]*\b(?:Status|GF_STATUS)\w*',
+    '\breturn\s+-?[1-9]\d*\s*;',
+    '\breturn\s+\{\s*\}\s*;',
+    '\.fail\s*\(',
+    '\b(?:state|outcome|end|status|result|initialization)\w*\s*=\s*\{?\s*[\w:]*(?:failed|failure|error|refused|exceeded)\w*',
+    '\breturn\s+\w*(?:ERROR|FAIL)\w*',
+    '\breturn\s+exit_\w+',
+    '\.capture\s*\(\s*\)',
+    '\bkeep_failure_message\s*\(',
+    '\b(?:classify|translate|report|record|refuse)\w*\s*\(',
+    '\bset_\w*(?:error|failure|refus)\w*\s*\(',
+    '\bfail\w*\s*\(',
+    # The exception carried to its owner (a worker's result), or passed on
+    # after cleanup to the edge handler around this one (the graph check
+    # follows it from there).
+    '\bcurrent_exception\s*\(',
+    '\bthrow\s*;',
+]
+
+# -- program entry -------------------------------------------------------------
+
+[[edge]]
+path = "*"
+function = "main|wmain|WinMain|wWinMain"
+kind = "program_entry"
+
+# -- the fail-fast gates (over STXlib's invoke_callback_classified) ----------
+
+[[edge]]
+path = "src/core/failure/fail_fast.*"
+function = ".*"
+kind = "gate"
+
+[[edge]]
+path = "src/core/failure/failure_snapshot.*"
+function = ".*"
+kind = "gate"
+
+# -- the C ABI: every entry translates an exception into a status ---------
+#
+# The edge is the exported C entry points and the handlers they call, not
+# the ABI directory: internal ABI code is ordinary code, and a throw must be
+# caught by the time it reaches an entry. GUI.Forms' stable ABI exports
+# gf_abi_get_table (GF_ABI_EXPORT); every slot of the tables it hands out,
+# and every hook of the generated class layer, is a GF_CALL function
+# (`signature`: the mark is in the declaration, so the entry is found
+# without listing each slot). call_slot is their gate, over STXlib's
+# call_gate_classified, and classify_current_exception and
+# fail_with_current_exception turn the exception being handled into the
+# slot's status.
+
+[[edge]]
+path = "src/abi/stable/**"
+function = ".*"
+signature = '\bGF_(?:CALL|ABI_EXPORT)\b'
+kind = "c_abi"
+
+[[edge]]
+path = "src/abi/stable/registry/abi_registry.*"
+function = "call_slot|classify_current_exception|fail_with_current_exception|fail_with_record"
+kind = "c_abi"
+
+# GUI.Drawing's C API: gd_get_api_v0 (exported) hands out a table of api_*
+# functions, each behind translate, its exception-to-result gate.
+[[edge]]
+path = "src/abi/drawing_c_api.cpp"
+function = "gd_get_api_v0|api_\\w+|translate"
+kind = "c_abi"
+
+# The raster module's C entries: its initializer and the service functions
+# it registers (drawing_raster_service.h).
+[[edge]]
+path = "src/abi/drawing_skia_c_api.cpp"
+function = "gui_drawing_raster_module_initialize|encode_png|decode_png|measure_string|resolve_font"
+kind = "c_abi"
+
+[[edge]]
+path = "src/abi/drawing_raster_absent.cpp"
+function = "gui_drawing_raster_module_initialize"
+kind = "c_abi"
+
+# -- MCP handlers ---------------------------------------------------------------
+
+[[edge]]
+path = "src/runtime/automation/mcp_transport.cpp"
+function = ".*"
+kind = "mcp"
+
+[[edge]]
+path = "src/controls/automation/tools/automation_tools.cpp"
+function = "call_tool_handler|call_inspect_section"
+kind = "mcp"
+
+# -- event dispatch -------------------------------------------------------------
+
+[[edge]]
+path = "src/runtime/application/application.cpp"
+function = "DispatchPending::operator\\(\\)"
+kind = "event_dispatch"
+
+[[edge]]
+path = "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp"
+function = "SurfaceRoot::drain_posted_work"
+kind = "event_dispatch"
+
+[[edge]]
+path = "src/core/dispatcher/state/post_dispatch.cpp"
+function = "post_dispatch_outcome"
+kind = "event_dispatch"
+
+# -- thread entry functions and their run functions --------------------------
+
+[[edge]]
+path = "src/*"
+function = "thread_main|worker_main|worker_entry|\\w+_thread_main|\\w+_writer_main|\\w+_reader_main"
+kind = "thread"
+
+[[edge]]
+path = "src/core/content/operation/content_worker.cpp"
+function = "run_content_worker"
+kind = "thread"
+
+[[edge]]
+path = "src/core/surface_root/sub_surface/sub_surface.cpp"
+function = "SubSurfaceLoop::run"
+kind = "thread"
+
+[[edge]]
+path = "src/core/text/text_mask/text_mask_queue.cpp"
+function = "TextMaskSessionState::run"
+kind = "thread"
+
+[[edge]]
+path = "src/render/text/prepared_service.cpp"
+function = "PreparedSessionState::run"
+kind = "thread"
+
+[[edge]]
+path = "src/render/text/prepared_window_session.cpp"
+function = "PreparedWindowSession::run"
+kind = "thread"
+
+[[edge]]
+path = "src/core/threading/worker.cpp"
+function = "Worker::run|State::run"
+kind = "thread"
+
+[[edge]]
+path = "src/core/background_worker/background_worker.cpp"
+function = "BackgroundWorker::run_entry"
+kind = "thread"
+
+[[edge]]
+path = "src/core/resources/fonts/bundled_font_set.cpp"
+function = "run_pool_workers"
+kind = "thread"
+
+[[edge]]
+path = "src/runtime/automation/attach_server.cpp"
+function = "run_attach_thread"
+kind = "thread"
+
+# -- recorded deviations ----------------------------------------------------------
+
+[[exempt]]
+path = "src/surface/**"
+function = ".*"
+reason = "host surface: platform callbacks, exempt from the exception checks (recorded deviation, STXC-EXC)"

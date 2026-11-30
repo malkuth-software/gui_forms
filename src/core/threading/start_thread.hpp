@@ -13,6 +13,8 @@
 // noexcept: an escaping exception ends the process, as it did from a
 // std::thread's function).
 
+#include "../failure/fail_fast.hpp"
+
 #include <stxlib/error.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/threads.hpp>
@@ -34,13 +36,14 @@ namespace gui_forms::detail {
 }
 
 // Joins `thread` when it is running; an empty or joined thread is left.
-// Joining itself is a defect here, as std::thread::join's deadlock error was.
-inline void join_library_thread(stxlib::Thread& thread) {
+// A thread joining itself is a defect (std::thread::join's deadlock error
+// was): it fails fast at "thread.join" (STXC-CPP-6), so the destructors that
+// join their worker stay noexcept (STXC A5, class (b)).
+inline void join_library_thread(stxlib::Thread& thread) noexcept {
     if (!thread.identity().present()) return;
     const stxlib::JoinResult joined = thread.join();
     if (joined == stxlib::JoinResult::self_join) {
-        throw std::system_error(std::make_error_code(std::errc::resource_deadlock_would_occur),
-                                "a library thread cannot join itself");
+        detail::fail_fast("thread.join", "a library thread cannot join itself");
     }
 }
 

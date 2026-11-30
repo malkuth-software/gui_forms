@@ -1,6 +1,7 @@
 #include "gui_forms/controls/auto_complete.hpp"
 
 #include "gui_forms/text.hpp"
+#include "../../../../core/failure/proven_calls.hpp"
 
 #include <stdexcept>
 #include <utility>
@@ -19,7 +20,7 @@ unsigned char folded(unsigned char byte) noexcept {
 // bytes with ASCII letters folded.
 bool matches_at(std::string_view candidate, std::size_t offset, std::string_view pattern,
                 bool case_sensitive) noexcept {
-    const std::string_view window = candidate.substr(offset, pattern.size());
+    const std::string_view window = text_slice(candidate, offset, pattern.size());
     if (case_sensitive) {
         const bool result = window == pattern;
         return result;

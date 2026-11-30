@@ -1,6 +1,7 @@
 #include "theme_custom_properties.hpp"
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <array>
@@ -58,7 +59,7 @@ struct DefinitionBeforeIndex final {
 }
 
 [[nodiscard]] std::string_view token_text(const ThemeSource& source, const Token& token) noexcept {
-    const std::string_view text = source.text.substr(token.offset.value, token.length.value);
+    const std::string_view text = text_slice(source.text, token.offset.value, token.length.value);
     return text;
 }
 
@@ -135,7 +136,7 @@ ReservedInput find_reserved_input(std::string_view name, const ReservedInputs& r
         return found;
     }
     if (!is_custom_property_name(name)) return found;
-    const std::string_view published = name.substr(2U);
+    const std::string_view published = text_slice(name, 2U);
     for (std::size_t value = 0U; value < reserved.published_values.size(); ++value) {
         if (published != reserved.published_values[value]) continue;
         found.kind = ReservedInputKind::published_value;

@@ -22,6 +22,8 @@
 
 #include "../../src/platform/library_files.hpp"
 
+#include <exception>
+#include <cstdio>
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -1075,7 +1077,10 @@ void write_whole(const std::filesystem::path& output, const std::string& text) {
 
 } // namespace
 
-int main(int argument_count, char** arguments) {
+namespace {
+
+// The program, run by main.
+int run_program(int argument_count, char** arguments) {
     std::optional<std::filesystem::path> source{};
     std::optional<std::filesystem::path> output{};
     for (int index = 1; index < argument_count; ++index) {
@@ -1106,4 +1111,18 @@ int main(int argument_count, char** arguments) {
         return 1;
     }
     return 0;
+}
+
+} // namespace
+
+// The program's entry: a standard exception the run lets out (an
+// allocation) is reported and the program exits with failure, never
+// std::terminate (STXC A5).
+int main(int argument_count, char** arguments) {
+    try {
+        return run_program(argument_count, arguments);
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "stock_icon_generator: %s\n", error.what());
+        return EXIT_FAILURE;
+    }
 }

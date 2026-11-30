@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/window.hpp"
+#include "../../failure/fail_fast.hpp"
 #include "../../surface_root/access/surface_handle_access.hpp"
 
 namespace gui_forms::detail {
@@ -31,7 +32,9 @@ public:
     void revoke(bool publish_closed = true) noexcept {
         connected_ = false;
         window_ = nullptr;
-        if (publish_closed) closed_.emit();
+        // Revocation is teardown: a closed listener's exception is reported
+        // and stops the process (STXC A5, class (b)).
+        if (publish_closed) emit_failing_fast("overlay.revoke", closed_);
         owner_.reset();
         overlay_.reset();
     }

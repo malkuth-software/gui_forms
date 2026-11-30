@@ -17,7 +17,10 @@
 // destructor, which runs this teardown again one call deeper; only
 // allocation failure nests a call, never the tree's shape.
 
+#include "../failure/proven_calls.hpp"
+
 #include <cstddef>
+#include <exception>
 #include <utility>
 #include <vector>
 
@@ -42,12 +45,12 @@ void release_children_iteratively(std::vector<Node>& children) noexcept {
         try {
             pending.reserve(needed);
             reserved = true;
-        } catch (...) {
+        } catch (const std::exception&) {
             reserved = false;
         }
         if (!reserved) continue;
         for (Node& child : held_children) {
-            pending.push_back(std::move(child));
+            push_within_capacity(pending, std::move(child), "tree_teardown.release");
         }
         held_children.clear();
         // `held` is destroyed here, childless.

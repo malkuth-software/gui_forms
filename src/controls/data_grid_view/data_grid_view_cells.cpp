@@ -3,6 +3,7 @@
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../core/failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <span>
@@ -45,7 +46,7 @@ constexpr ControlAnatomy cells_anatomy{.control_id = "data_grid_view",
 [[nodiscard]] std::string_view text_of(const DataGridViewCellsSnapshot& snapshot,
                                        DataGridViewCellsTextRange range) noexcept {
     const std::string_view all(snapshot.text);
-    const std::string_view text = all.substr(range.begin_byte, range.end_byte - range.begin_byte);
+    const std::string_view text = text_slice(all, range.begin_byte, range.end_byte - range.begin_byte);
     return text;
 }
 

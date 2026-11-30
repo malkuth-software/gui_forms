@@ -3,6 +3,7 @@
 #include "gui_forms/controls/responsive_track_panel.hpp"
 #include "gui_forms/window.hpp"
 
+#include "../../../../core/failure/proven_calls.hpp"
 #include "../container_layout_utilities.hpp"
 #include "../../scrollable_anatomy.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -61,7 +62,7 @@ std::string_view next_word(std::string_view text, std::size_t& position) noexcep
     while (position < text.size() && text[position] == ' ') ++position;
     const std::size_t start = position;
     while (position < text.size() && text[position] != ' ') ++position;
-    const std::string_view word = text.substr(start, position - start);
+    const std::string_view word = text_slice(text, start, position - start);
     return word;
 }
 

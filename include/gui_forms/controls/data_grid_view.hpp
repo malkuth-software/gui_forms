@@ -1615,11 +1615,12 @@ private:
     [[nodiscard]] double shown_width(std::size_t column) const noexcept;
     // The shown columns' placement (the column model shared with
     // VirtualRowsView): their widths in display order and the frozen run,
-    // rebuilt when column_strip_stale_ (every change of the shown order, a
-    // width or a column's freezing sets it), so starts, the frozen width and
-    // the column at an offset cost O(1) or O(log columns).
-    [[nodiscard]] const ColumnStrip& column_strip() const;
-    void columns_placed_changed() noexcept { column_strip_stale_ = true; }
+    // rebuilt by columns_placed_changed, which every change of the shown
+    // order, a width or a column's freezing calls (laid out on change, so a
+    // read allocates nothing and stays noexcept; STXC A5). Starts, the frozen
+    // width and the column at an offset cost O(1) or O(log columns).
+    [[nodiscard]] const ColumnStrip& column_strip() const noexcept { return column_strip_; }
+    void columns_placed_changed();
     [[nodiscard]] DataGridViewDisplayIndex order_target_at(double x, const GridLayout& layout) const;
     void end_column_order();
     // The row height index, rebuilt first when the rows changed since it
@@ -1740,7 +1741,9 @@ private:
         std::size_t column{};
     };
     [[nodiscard]] RealizedSlot realized_slot(const GridLayout& layout, std::size_t item) const;
-    [[nodiscard]] std::size_t realized_row_count(const GridLayout& layout) const noexcept;
+    // Allocates when the row height index is rebuilt (row_heights), so it
+    // may throw (STXC A5, class (c)).
+    [[nodiscard]] std::size_t realized_row_count(const GridLayout& layout) const;
     [[nodiscard]] std::size_t realized_column_count(const GridLayout& layout) const noexcept;
     void paint_row(Painter& painter, DataGridViewRowPosition row, const GridLayout& layout) const;
     // False when a cell_formatting or draw_item_content handler changed the
@@ -2049,11 +2052,10 @@ private:
     mutable DataGridViewRowHeights row_heights_{};
     mutable bool row_heights_stale_{true};
     mutable std::vector<DataGridViewRowHeight> row_height_scratch_{};
-    // The shown columns' placement, a cache like the row heights: rebuilt by
-    // column_strip() when stale; the widths are its reused scratch.
-    mutable ColumnStrip column_strip_{};
-    mutable std::vector<double> column_strip_widths_{};
-    mutable bool column_strip_stale_{true};
+    // The shown columns' placement, rebuilt by columns_placed_changed; the
+    // widths are its reused scratch.
+    ColumnStrip column_strip_{};
+    std::vector<double> column_strip_widths_{};
     DataGridViewScrollStatistics scroll_statistics_{};
     // Counts selection changes, so an operation raises selection_changed once.
     std::uint64_t selection_revision_{};

@@ -1,5 +1,6 @@
 #include "theme_media_query.hpp"
 
+#include "../../failure/proven_calls.hpp"
 #include "../source_text/theme_source_text.hpp"
 
 #include <algorithm>
@@ -117,7 +118,7 @@ private:
 
     [[nodiscard]] std::string_view text_at(std::uint32_t index) const noexcept {
         const Token& token = tokens_.tokens[index];
-        const std::string_view text = text_.substr(token.offset.value, token.length.value);
+        const std::string_view text = text_slice(text_, token.offset.value, token.length.value);
         return text;
     }
 

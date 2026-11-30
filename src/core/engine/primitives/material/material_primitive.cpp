@@ -16,6 +16,7 @@
 #include "gui_forms/surface_material/presets/material_presets.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 
+#include <stdexcept>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <limits>
@@ -837,6 +838,8 @@ void map_pattern(const ProceduralFill& pattern, Rect box, double scale, const Pa
         mapped.variant = &variant;
     } catch (const std::bad_alloc&) {
         mapped = MaterialImageLayer{};
+    } catch (const std::length_error&) {
+        mapped = MaterialImageLayer{};
     }
 }
 
@@ -865,6 +868,8 @@ void map_image(const MaterialFillLayer& layer, std::size_t index, Rect box, doub
         }
         mapped.variant = &variant;
     } catch (const std::bad_alloc&) {
+        mapped = MaterialImageLayer{};
+    } catch (const std::length_error&) {
         mapped = MaterialImageLayer{};
     }
 }

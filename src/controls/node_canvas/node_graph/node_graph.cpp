@@ -1,6 +1,7 @@
 #include "gui_forms/controls/node_graph.hpp"
 
 #include "node_graph_room.hpp"
+#include "../../../core/failure/proven_calls.hpp"
 #include "node_graph_text.hpp"
 
 #include <algorithm>
@@ -152,14 +153,12 @@ std::size_t ordered_position(const std::vector<std::uint32_t>& order, const std:
 
 // Adds slot `index` to `order`. The order's capacity is at least the slot
 // count (reserved with the slots) and the slot is not in it, so there is
-// room; require_room checks.
+// room; insert_within_capacity checks.
 template <typename Record>
 void ordered_insert(std::vector<std::uint32_t>& order, const std::vector<Record>& records,
                     std::uint32_t index) noexcept {
-    require_room(order, 1U, "node_graph.key_order");
     const std::size_t position = ordered_position(order, records, records[index].key);
-    const std::vector<std::uint32_t>::iterator at = order.begin() + static_cast<std::ptrdiff_t>(position);
-    order.insert(at, index);
+    insert_within_capacity(order, position, index, "node_graph.key_order");
 }
 
 template <typename Record>
@@ -261,8 +260,7 @@ void NodeGraph::prepare_record(std::size_t nodes, std::size_t links, std::size_t
 // The arrays were reserved by prepare_record, so the pushes never allocate.
 void NodeGraph::commit_record(const UndoRecord& record, std::size_t bytes) noexcept {
     const std::size_t record_bytes = bytes + sizeof(UndoRecord);
-    require_room(records_, 1U, "node_graph.commit_record");
-    records_.push_back(record);
+    push_within_capacity(records_, record, "node_graph.commit_record");
     if (group_step_open()) {
         UndoStep& step = steps_.back();
         ++step.record_count;
@@ -272,8 +270,7 @@ void NodeGraph::commit_record(const UndoRecord& record, std::size_t bytes) noexc
         step.first_record = records_.size() - 1U;
         step.record_count = 1U;
         step.bytes = record_bytes;
-        require_room(steps_, 1U, "node_graph.commit_record");
-        steps_.push_back(step);
+        push_within_capacity(steps_, step, "node_graph.commit_record");
         ++applied_steps_;
         if (group_depth_ > 0U) group_step_open_ = true;
     }
@@ -428,8 +425,7 @@ void NodeGraph::detach_node(std::uint32_t index, NodeRecord& keep) noexcept {
     keep = std::move(slot);
     slot = NodeRecord{};
     slot.generation = generation;
-    require_room(free_nodes_, 1U, "node_graph.detach_node");
-    free_nodes_.push_back(index);
+    push_within_capacity(free_nodes_, index, "node_graph.detach_node");
     --live_nodes_;
 }
 
@@ -452,8 +448,7 @@ void NodeGraph::detach_link(std::uint32_t index, LinkRecord& keep) noexcept {
     keep = std::move(slot);
     slot = LinkRecord{};
     slot.generation = generation;
-    require_room(free_links_, 1U, "node_graph.detach_link");
-    free_links_.push_back(index);
+    push_within_capacity(free_links_, index, "node_graph.detach_link");
     --live_links_;
 }
 
@@ -482,8 +477,7 @@ void NodeGraph::revert(const UndoRecord& record) noexcept {
         } else {
             nodes_[index] = NodeRecord{};
             nodes_[index].generation = record.generation_before;
-            require_room(free_nodes_, 1U, "node_graph.revert_add_node");
-            free_nodes_.push_back(index);
+            push_within_capacity(free_nodes_, index, "node_graph.revert_add_node");
         }
         break;
     }
@@ -522,10 +516,8 @@ void NodeGraph::revert(const UndoRecord& record) noexcept {
     case UndoOperation::remove_property: {
         // The erase kept the vector's capacity, so there is room.
         std::vector<NodeProperty>& properties = nodes_[record.node.index].properties;
-        require_room(properties, 1U, "node_graph.revert_remove_property");
-        const std::vector<NodeProperty>::iterator at =
-            properties.begin() + static_cast<std::ptrdiff_t>(record.position);
-        properties.insert(at, std::move(text_payload_[record.text_first]));
+        insert_within_capacity(properties, record.position, std::move(text_payload_[record.text_first]),
+                               "node_graph.revert_remove_property");
         text_payload_[record.text_first] = NodeProperty{};
         break;
     }
@@ -541,8 +533,7 @@ void NodeGraph::revert(const UndoRecord& record) noexcept {
         } else {
             links_[index] = LinkRecord{};
             links_[index].generation = record.generation_before;
-            require_room(free_links_, 1U, "node_graph.revert_connect");
-            free_links_.push_back(index);
+            push_within_capacity(free_links_, index, "node_graph.revert_connect");
         }
         break;
     }
@@ -562,10 +553,8 @@ void NodeGraph::reapply(const UndoRecord& record) noexcept {
         NodeRecord& kept = node_payload_[record.node_first];
         if (record.appended) {
             // pop_back kept the capacity, so there is room.
-            require_room(nodes_, 1U, "node_graph.reapply_add_node");
-            require_room(move_marks_, 1U, "node_graph.reapply_add_node");
-            nodes_.push_back(std::move(kept));
-            move_marks_.push_back(0U);
+            push_within_capacity(nodes_, std::move(kept), "node_graph.reapply_add_node");
+            push_within_capacity(move_marks_, std::uint64_t{0U}, "node_graph.reapply_add_node");
         } else {
             if (free_nodes_.empty() || free_nodes_.back() != index) capacity_fault("node_graph.reapply_add_node");
             free_nodes_.pop_back();
@@ -602,8 +591,8 @@ void NodeGraph::reapply(const UndoRecord& record) noexcept {
         if (record.replaced) {
             properties[record.position].value.swap(text_payload_[record.text_first].value);
         } else {
-            require_room(properties, 1U, "node_graph.reapply_set_property");
-            properties.push_back(std::move(text_payload_[record.text_first]));
+            push_within_capacity(properties, std::move(text_payload_[record.text_first]),
+                                 "node_graph.reapply_set_property");
             text_payload_[record.text_first] = NodeProperty{};
         }
         break;
@@ -620,8 +609,7 @@ void NodeGraph::reapply(const UndoRecord& record) noexcept {
         const std::uint32_t index = record.link.index;
         RemovedLink& kept = link_payload_[record.link_first];
         if (record.appended) {
-            require_room(links_, 1U, "node_graph.reapply_connect");
-            links_.push_back(std::move(kept.record));
+            push_within_capacity(links_, std::move(kept.record), "node_graph.reapply_connect");
         } else {
             if (free_links_.empty() || free_links_.back() != index) capacity_fault("node_graph.reapply_connect");
             free_links_.pop_back();

@@ -39,6 +39,7 @@
 #include <stxlib/types.hpp>
 #include <stxlib/view.hpp>
 
+#include <exception>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -153,7 +154,10 @@ int list_programs() {
 
 } // namespace
 
-int main(int argc, char** argv) {
+namespace {
+
+// The program, run by main.
+int run_program(int argc, char** argv) {
     std::string wanted{};
     for (int index = 1; index < argc; ++index) {
         const std::string_view argument(argv[index]);
@@ -217,4 +221,18 @@ int main(int argc, char** argv) {
     // reading standard input, which the process's exit ends.
     static_cast<void>(client_side.abandon());
     finish();
+}
+
+} // namespace
+
+// The program's entry: a standard exception the run lets out (an
+// allocation) is reported and the program exits with failure, never
+// std::terminate (STXC A5).
+int main(int argc, char** argv) {
+    try {
+        return run_program(argc, argv);
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "gui_forms_attach: %s\n", error.what());
+        return EXIT_FAILURE;
+    }
 }

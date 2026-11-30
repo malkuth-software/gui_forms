@@ -1,5 +1,6 @@
 #include "gui_forms/controls/checked_list_box.hpp"
 #include "../list_box_anatomy.hpp"
+#include "../../../../core/failure/proven_calls.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 
 #include "gui_forms/detail/algorithm/binary_search.hpp"
@@ -52,12 +53,23 @@ void CheckedListBox::on_items_changing(const CollectionEdit& edit) {
 void CheckedListBox::on_items_changed(const CollectionEdit& edit) noexcept {
     switch (edit.kind()) {
     case CollectionEditKind::assign:
-        check_states_.assign(edit.count(), CheckState::unchecked);
+        // Within the capacity on_items_changing reserved (STXC A5, class (a)).
+        check_states_.clear();
+        for (std::size_t added = 0; added < edit.count(); ++added) {
+            push_within_capacity(check_states_, CheckState::unchecked, "checked_list_box.items_changed");
+        }
         break;
-    case CollectionEditKind::insert:
-        check_states_.insert(check_states_.begin() + static_cast<std::ptrdiff_t>(edit.index()),
-                             edit.count(), CheckState::unchecked);
+    case CollectionEditKind::insert: {
+        // Appended within the reserved capacity, then rotated into place.
+        const std::size_t before = check_states_.size();
+        if (edit.index() > before) detail::fail_fast("checked_list_box.items_changed", "insert past the end");
+        for (std::size_t added = 0; added < edit.count(); ++added) {
+            push_within_capacity(check_states_, CheckState::unchecked, "checked_list_box.items_changed");
+        }
+        std::rotate(check_states_.begin() + static_cast<std::ptrdiff_t>(edit.index()),
+                    check_states_.begin() + static_cast<std::ptrdiff_t>(before), check_states_.end());
         break;
+    }
     case CollectionEditKind::erase: {
         const std::vector<CheckState>::iterator first =
             check_states_.begin() + static_cast<std::ptrdiff_t>(edit.index());

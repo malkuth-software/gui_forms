@@ -541,8 +541,12 @@ void ComboBox::write_view(const decltype(selected_index)&, stxlib::Optional<std:
 }
 
 std::string_view ComboBox::selected_text() const noexcept {
-    return selected_index_.present() ? std::string_view(items[*selected_index_.value()])
-                           : std::string_view{};
+    if (!selected_index_.present()) return std::string_view{};
+    // The selection is always an item's index (the selection follows every
+    // edit of the list), so the borrowed read's checked index holds; the
+    // collection's own operator[] would throw std::out_of_range instead.
+    const std::string_view text(items.read()[*selected_index_.value()]);
+    return text;
 }
 
 void ComboBox::prepare_write(const decltype(placeholder_text)&, std::string& incoming) {

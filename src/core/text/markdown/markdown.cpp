@@ -20,6 +20,7 @@
 #include "stxlib/result.hpp"
 #include "stxlib/threads.hpp"
 #include "stxlib/view.hpp"
+#include "../../failure/proven_calls.hpp"
 namespace gui_forms {
 
 bool operator==(const MarkdownRgb& left, const MarkdownRgb& right) noexcept {
@@ -206,7 +207,7 @@ struct ByteStyle final {
         }
         std::size_t end = list.find(' ', start);
         if (end == std::string_view::npos) end = list.size();
-        const std::string_view item = list.substr(start, end - start);
+        const std::string_view item = text_slice(list, start, end - start);
         start = end;
         any = true;
         if (item == "u" && !seen_underline) {
@@ -226,12 +227,12 @@ struct ByteStyle final {
             attributes.strikethrough = true;
         } else if (item.starts_with("color=") && !seen_colour) {
             MarkdownRgb colour{};
-            if (!parse_colour(item.substr(6U), colour)) return false;
+            if (!parse_colour(text_slice(item, 6U), colour)) return false;
             seen_colour = true;
             attributes.colour.set(colour);
         } else if (item.starts_with("bg=") && !seen_background) {
             MarkdownRgb colour{};
-            if (!parse_colour(item.substr(3U), colour)) return false;
+            if (!parse_colour(text_slice(item, 3U), colour)) return false;
             seen_background = true;
             attributes.background.set(colour);
         } else if (item.size() == 7U && item.starts_with("size=") && !seen_size) {

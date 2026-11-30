@@ -5,6 +5,8 @@
 #include "abi_tables.hpp"
 #include "../windows/abi_window_handle.hpp"
 #include "../ic/abi_overlays_ic_checks.hpp"
+#include "../../../core/failure/fail_fast.hpp"
+#include "../../../core/surface_root/focus_scope_teardown.hpp"
 
 #include "gui_forms/application.hpp"
 
@@ -299,11 +301,13 @@ void close_anchored_session(const std::shared_ptr<AnchoredSession>& session) noe
     // The token first: a disconnected overlay's window may be gone, and the
     // borrowed pointer must not be read then.
     Window* const anchor_window = held.token.connected() ? held.window.get() : nullptr;
+    // Teardown (STXC A5, class (b)): ending the scope and clearing the
+    // layer notify application code, and an exception from them is that
+    // code's defect, so it ends the process at the fail-fast gate rather
+    // than being swallowed.
     if (held.scope && anchor_window != nullptr) {
-        try {
-            static_cast<void>((*anchor_window).end_focus_scope(held.scope));
-        } catch (...) {
-        }
+        static_cast<void>(
+            gui_forms::detail::end_focus_scope_failing_fast("abi.overlays.close_scope", *anchor_window, held.scope));
     }
     held.scope = {};
     held.dismiss.disconnect();
@@ -311,10 +315,8 @@ void close_anchored_session(const std::shared_ptr<AnchoredSession>& session) noe
     held.token.disconnect();
     held.window.reset();
     if (held.layer) {
-        try {
-            (*held.layer).clear_content();
-        } catch (...) {
-        }
+        gui_forms::detail::call_failing_fast("abi.overlays.clear_layer", &AnchoredOverlayLayer::clear_content,
+                                             *held.layer);
     }
     static_cast<void>(emit_anchored(held, "closed"));
     // Released now unless an invoke of it is still running (N24); the

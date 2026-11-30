@@ -4,6 +4,7 @@
 // none.
 
 #include "form_model.hpp"
+#include "../../failure/proven_calls.hpp"
 #include "../../theme_language/tokenizer/theme_tokenizer.hpp"
 
 #include "gui_forms/control.hpp"
@@ -1467,7 +1468,7 @@ std::optional<BindingValue> ModelBuilder::geometry_value(const ValueTokens& valu
 
 std::string_view ModelBuilder::token_text(std::uint32_t index) const noexcept {
     const Token& token = tokens_[index];
-    const std::string_view text = text_.substr(token.offset.value, token.length.value);
+    const std::string_view text = text_slice(text_, token.offset.value, token.length.value);
     return text;
 }
 

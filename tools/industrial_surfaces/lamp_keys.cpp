@@ -50,6 +50,7 @@
 #include "gui_forms/drawing/string_format/string_format.hpp"
 #include "gui_forms/drawing/types/drawing_types.hpp"
 
+#include <exception>
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -1497,7 +1498,10 @@ int legend_test(LegendWriter& writer) {
 
 }  // namespace lamps
 
-int main(int argc, char** argv) {
+namespace {
+
+// The program, run by main.
+int run_program(int argc, char** argv) {
     lamps::LegendWriter writer(GUI_FORMS_LEGEND_FONT);
     if (!writer.ready()) {
         // Nowhere to report a failed write to standard error.
@@ -1619,4 +1623,18 @@ int main(int argc, char** argv) {
         }
     }
     return 0;
+}
+
+} // namespace
+
+// The program's entry: a standard exception the run lets out (an
+// allocation) is reported and the program exits with failure, never
+// std::terminate (STXC A5).
+int main(int argc, char** argv) {
+    try {
+        return run_program(argc, argv);
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "lamps: %s\n", error.what());
+        return EXIT_FAILURE;
+    }
 }

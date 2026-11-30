@@ -11,6 +11,7 @@
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <array>
@@ -37,7 +38,7 @@ constexpr std::size_t look_machine_base = std::size_t{1} << 28U;
 // A scoped custom property's name (P12): `--` and at least one character,
 // at most 256 bytes in all.
 [[nodiscard]] bool scoped_name_valid(std::string_view name) noexcept {
-    return name.size() > 2U && name.size() <= 256U && name.substr(0U, 2U) == "--";
+    return name.size() > 2U && name.size() <= 256U && text_slice(name, 0U, 2U) == "--";
 }
 
 bool lowercase_letter(char character) noexcept {
@@ -1318,14 +1319,25 @@ void add_recipe_em(RecipeDeclaration& declaration, double em) noexcept {
 namespace {
 
 // The walks over a declaration's colours, in their fixed order
-// (walk_material_colours), one walker per purpose as for the lengths: only
-// ColourReader's visit allocates.
+// (walk_material_colours), one walker per purpose as for the lengths. No
+// walker allocates: the reader pushes within the capacity a counting walk
+// reserved, so the setters stay noexcept (STXC A5, class (a)).
 
-// Appends each colour to `colours`.
+// Counts the colours (`count` ends at the number walked).
+struct ColourCounter final {
+    std::size_t count{};
+
+    void visit(const Color&) noexcept { count = count + 1U; }
+};
+
+// Appends each colour to `colours`, within the capacity a ColourCounter walk
+// reserved.
 struct ColourReader final {
     std::vector<Color>& colours;
 
-    void visit(const Color& visited) { colours.push_back(visited); }
+    void visit(const Color& visited) noexcept {
+        push_within_capacity(colours, visited, "theme_rules.material_colours");
+    }
 };
 
 // Writes `values` over the colours, in order; colours past the end of
@@ -1357,7 +1369,8 @@ struct CurrentColourSetter final {
 };
 
 template <class Walker>
-void walk_material_colours(MaterialDeclaration& declaration, Walker& walk) {
+void walk_material_colours(MaterialDeclaration& declaration, Walker& walk) noexcept {
+    static_assert(noexcept(walk.visit(declaration.colour)), "a colour walker's visit is noexcept");
     walk.visit(declaration.colour);
     for (AuthoredGradient& gradient : declaration.gradients) {
         for (AuthoredGradientStop& stop : gradient.stops) walk.visit(stop.colour);
@@ -1373,6 +1386,9 @@ void walk_material_colours(MaterialDeclaration& declaration, Walker& walk) {
 void material_declaration_colours(const MaterialDeclaration& declaration, std::vector<Color>& colours) {
     colours.clear();
     MaterialDeclaration walked = declaration;
+    ColourCounter counted{};
+    walk_material_colours(walked, counted);
+    colours.reserve(counted.count);
     ColourReader walk{.colours = colours};
     walk_material_colours(walked, walk);
 }

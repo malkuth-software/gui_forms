@@ -5001,9 +5001,9 @@ Functions, constants and aliases
 
 ``#include <gui_forms/host/windowing/desktop_coordinates.hpp>`` (:src:`source <include/gui_forms/host/windowing/desktop_coordinates.hpp>`)
 
-.. cpp:function:: HostMonitor logical_monitor(const HostMonitor& device) noexcept
+.. cpp:function:: HostMonitor logical_monitor(const HostMonitor& device)
 
-   The monitor ``device`` in logical units: same id, origin and scale; frame and work area extents divided by the scale. The work area keeps its offset from the monitor origin divided by the scale, so it stays inside the logical frame.
+   The monitor ``device`` in logical units: same id, origin and scale; frame and work area extents divided by the scale. The work area keeps its offset from the monitor origin divided by the scale, so it stays inside the logical frame. It copies the monitor (its name allocates), so it may throw (STXC A5).
 
 .. cpp:function:: void make_logical_monitor(HostMonitor& monitor) noexcept
 

@@ -2,6 +2,7 @@
 
 #include "control_expression.hpp"
 
+#include "../../failure/proven_calls.hpp"
 #include "../../form_language/form_model/form_model.hpp"
 
 #include <algorithm>
@@ -151,7 +152,7 @@ Token Tokenizer::read_at(const std::size_t start) const noexcept {
         default: token.kind = TokenKind::invalid; break;
         }
     }
-    token.text = text_.substr(start, end - start);
+    token.text = text_slice(text_, start, end - start);
     return token;
 }
 

@@ -6,6 +6,7 @@
 
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -663,7 +664,7 @@ void DragEngine::record(DragTraceEvent event, DragEnd ending) noexcept {
     if (trace_.capacity() < drag_trace_capacity) return;
     if (trace_.size() < drag_trace_capacity) {
         // Within the reserved capacity: no growth.
-        trace_.push_back(entry);
+        push_within_capacity(trace_, entry, "drag_engine.record");
         return;
     }
     trace_[trace_next_] = entry;

@@ -1,4 +1,5 @@
 #include "gui_forms/scene/spatial_index/spatial_index.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -287,7 +288,7 @@ bool SpatialIndex::move_entry(std::uint32_t id, const WorldRect& bounds) noexcep
         }
         // Reserved at build: this push never allocates.
         placement.displaced_at = static_cast<std::uint32_t>(displaced_.size());
-        displaced_.push_back(id);
+        push_within_capacity(displaced_, id, "spatial_index.move_entry");
         placement.placement = Placement::displaced;
         entries_[id] = bounds;
         statistics_.displaced = displaced_.size();

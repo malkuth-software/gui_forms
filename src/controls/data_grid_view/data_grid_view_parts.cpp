@@ -800,8 +800,7 @@ double DataGridView::content_width() const noexcept {
     return column_strip().total();
 }
 
-const ColumnStrip& DataGridView::column_strip() const {
-    if (!column_strip_stale_) return column_strip_;
+void DataGridView::columns_placed_changed() {
     // The frozen run reaches through the last frozen shown column.
     column_strip_widths_.resize(shown_order_.size());
     std::size_t frozen = 0U;
@@ -811,8 +810,6 @@ const ColumnStrip& DataGridView::column_strip() const {
         if (columns_[column].frozen) frozen = position + 1U;
     }
     column_strip_.assign(column_strip_widths_, frozen);
-    column_strip_stale_ = false;
-    return column_strip_;
 }
 
 DataGridView::GridLayout DataGridView::grid_layout() const {
@@ -2356,7 +2353,7 @@ DataGridView::States DataGridView::states() const {
 
 // Realized items, in paint order: the visible rows, then their visible cells
 // row by row, then the visible column headers.
-std::size_t DataGridView::realized_row_count(const GridLayout& layout) const noexcept {
+std::size_t DataGridView::realized_row_count(const GridLayout& layout) const {
     const std::size_t result = row_span(layout).count();
     return result;
 }

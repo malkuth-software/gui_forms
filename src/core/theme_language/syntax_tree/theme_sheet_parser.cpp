@@ -6,6 +6,7 @@
 // Form documents are XML since cp34 (src/core/form_language/form_xml).
 
 #include "theme_syntax_tree.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <array>
 #include <string>
@@ -710,7 +711,7 @@ TokenRange SheetParser::trimmed(std::uint32_t first, std::uint32_t end) const no
 
 std::string_view SheetParser::token_text(std::uint32_t index) const noexcept {
     const Token& token = tokens_[index];
-    const std::string_view text = text_.substr(token.offset.value, token.length.value);
+    const std::string_view text = text_slice(text_, token.offset.value, token.length.value);
     return text;
 }
 

@@ -5,6 +5,7 @@
 // and into the gui-forms-attach bridge.
 
 #include "attach_endpoint.hpp"
+#include "../../core/failure/proven_calls.hpp"
 
 #include <stxlib/json.hpp>
 #include <stxlib/result.hpp>
@@ -52,7 +53,7 @@ std::string_view trimmed(std::string_view text) noexcept {
     while (start < text.size() && is_space(text[start])) ++start;
     std::size_t end = text.size();
     while (end > start && is_space(text[end - 1U])) --end;
-    return text.substr(start, end - start);
+    return text_slice(text, start, end - start);
 }
 
 // `text` as a view for STXlib; false when it is not UTF-8.
@@ -81,7 +82,7 @@ std::string_view next_word(std::string_view text, std::size_t& start) noexcept {
     while (start < text.size() && is_space(text[start])) ++start;
     const std::size_t begin = start;
     while (start < text.size() && !is_space(text[start])) ++start;
-    const std::string_view word = text.substr(begin, start - begin);
+    const std::string_view word = text_slice(text, begin, start - begin);
     while (start < text.size() && is_space(text[start])) ++start;
     return word;
 }

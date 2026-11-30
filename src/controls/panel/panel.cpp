@@ -7,11 +7,13 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <exception>
 #include <iterator>
 #include <memory>
 #include <stdexcept>
@@ -219,14 +221,20 @@ bool Panel::paint_depends_on_size() const noexcept {
 // An authored background keeps the material's border and shadows (T4-1),
 // so the outsets are the material's either way: the rule's material where
 // a rule's fields select the face (G3). Assembling it allocates; a failure
-// to allocate here ends the program, as under any noexcept.
+// to allocate here is reported and ends the program (fail_fast; STXC A5:
+// the outsets are read from noexcept layout and paint paths, and the owner
+// accepts a fail-fast stop on exhaustion, MEM52 deviation).
 Insets Panel::visual_outsets() const noexcept {
     const Rect arranged = committed_arranged_bounds();
     const Size box{arranged.width, arranged.height};
-    SurfaceMaterial assembled{};
-    if (rule_face_material(assembled)) return surface_material_visual_outsets(assembled, box);
-    return surface_material_visual_outsets(
-        effective_theme().resolve(visual_role.read(), visual_context()).material, box);
+    try {
+        SurfaceMaterial assembled{};
+        if (rule_face_material(assembled)) return surface_material_visual_outsets(assembled, box);
+        return surface_material_visual_outsets(
+            effective_theme().resolve(visual_role.read(), visual_context()).material, box);
+    } catch (const std::exception& error) {
+        detail::fail_fast("panel.visual_outsets", error.what());
+    }
 }
 
 void Panel::on_paint(Painter& painter, Rect) {

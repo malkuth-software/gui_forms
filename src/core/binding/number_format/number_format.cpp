@@ -1,5 +1,6 @@
 #include "gui_forms/binding/number_format/number_format.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -283,7 +284,7 @@ std::string_view trimmed_spaces(std::string_view text) noexcept {
 }
 
 bool starts_with(std::string_view text, std::string_view prefix) noexcept {
-    return text.size() >= prefix.size() && text.substr(0U, prefix.size()) == prefix;
+    return text.size() >= prefix.size() && text_slice(text, 0U, prefix.size()) == prefix;
 }
 
 } // namespace

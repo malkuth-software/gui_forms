@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <bit>
 #include <cstdio>
+#include <string>
+#include <utility>
 
 namespace gui_forms {
 
@@ -24,7 +26,8 @@ void Metrics::reset_activity() noexcept {
     const std::uint64_t maximum_depth = values_.maximum_update_scope_depth;
     const std::uint64_t focus_scope_depth = values_.focus_scope_depth;
     const std::uint64_t maximum_focus_scope_depth = values_.maximum_focus_scope_depth;
-    const std::string renderer = values_.renderer_name;
+    // Moved out and back, so the reset allocates nothing (STXC A5).
+    std::string renderer = std::move(values_.renderer_name);
     const bool cpu_only = values_.cpu_only;
     const bool backplane_replay = values_.backplane_replay;
     const std::uint64_t display_cache_entries = values_.display_cache_entries;
@@ -40,7 +43,7 @@ void Metrics::reset_activity() noexcept {
     values_.maximum_update_scope_depth = maximum_depth;
     values_.focus_scope_depth = focus_scope_depth;
     values_.maximum_focus_scope_depth = maximum_focus_scope_depth;
-    values_.renderer_name = renderer;
+    values_.renderer_name = std::move(renderer);
     values_.cpu_only = cpu_only;
     values_.backplane_replay = backplane_replay;
     values_.display_cache_entries = display_cache_entries;

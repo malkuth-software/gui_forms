@@ -10,6 +10,7 @@
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/threading.hpp"
 #include "gui_forms/window/window.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <array>
@@ -365,7 +366,7 @@ void EnginePartTable::release_slot(const std::uint32_t slot) noexcept {
     if (released.generation == 0U) released.generation = 1U;
     // free_slots_ holds fewer entries than slots_, and acquire() reserves its
     // capacity whenever slots_ grows, so this cannot allocate.
-    free_slots_.push_back(slot);
+    push_within_capacity(free_slots_, slot, "engine_part_table.release_slot");
     live_ = live_ - 1U;
 }
 

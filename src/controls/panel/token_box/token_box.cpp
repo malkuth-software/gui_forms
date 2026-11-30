@@ -6,6 +6,7 @@
 
 #include "gui_forms/controls/token_box.hpp"
 
+#include "../../../core/failure/proven_calls.hpp"
 #include "../input_control_utilities.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
@@ -54,7 +55,7 @@ std::string_view trimmed(std::string_view text) noexcept {
     while (first < text.size() && space(text[first])) ++first;
     std::size_t last = text.size();
     while (last > first && space(text[last - 1U])) --last;
-    const std::string_view result = text.substr(first, last - first);
+    const std::string_view result = text_slice(text, first, last - first);
     return result;
 }
 

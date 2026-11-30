@@ -10,6 +10,7 @@
 
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <array>
@@ -108,7 +109,7 @@ constexpr std::string_view material_primitive_name = "material";
     for (const std::string_view family : families) {
         if (name == family) return true;
         const bool prefixed =
-            name.size() > family.size() && name.substr(0U, family.size()) == family && name[family.size()] == '-';
+            name.size() > family.size() && text_slice(name, 0U, family.size()) == family && name[family.size()] == '-';
         if (prefixed) return true;
     }
     return false;
@@ -163,7 +164,7 @@ enum class PropertyClass : std::uint8_t {
 
 // `name` is the property in lower case.
 [[nodiscard]] PropertyClass classify(std::string_view name) noexcept {
-    if (name.substr(0U, 2U) == "--") return PropertyClass::custom;
+    if (text_slice(name, 0U, 2U) == "--") return PropertyClass::custom;
     if (name == primitive_property) return PropertyClass::primitive;
     if (name == "opacity") return PropertyClass::opacity;
     if (name == "scale") return PropertyClass::scale;
@@ -4114,7 +4115,7 @@ void CompilePass::add_lowered(LoweredDeclaration lowered) {
 
 std::string_view CompilePass::token_text(std::uint32_t index) const noexcept {
     const Token& token = tokens_.tokens[index];
-    const std::string_view text = input_.source.text.substr(token.offset.value, token.length.value);
+    const std::string_view text = text_slice(input_.source.text, token.offset.value, token.length.value);
     return text;
 }
 
@@ -4123,7 +4124,7 @@ std::string_view CompilePass::range_text(TokenRange range) const noexcept {
     const Token& first = tokens_.tokens[range.first.value];
     const Token& last = tokens_.tokens[range.end.value - 1U];
     const std::size_t end = static_cast<std::size_t>(last.offset.value) + last.length.value;
-    const std::string_view text = input_.source.text.substr(first.offset.value, end - first.offset.value);
+    const std::string_view text = text_slice(input_.source.text, first.offset.value, end - first.offset.value);
     return text;
 }
 

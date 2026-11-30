@@ -1,5 +1,6 @@
 #include "automation_calls.hpp"
 
+#include "../../../core/failure/proven_calls.hpp"
 #include "../../../core/host/session/session_directory.hpp"
 #include "../../commands/command_directory/command_directory.hpp"
 #include "../marks/automation_marks_internal.hpp"
@@ -1134,7 +1135,7 @@ bool expect_member(std::string_view name, bool visual) noexcept {
 // Whether `target` names a row of the list `list` by the list's own
 // numbering ("<list>.<part>..."): the longest such list wins.
 bool names_a_row_of(std::string_view target, std::string_view list) noexcept {
-    const bool row = !list.empty() && target.size() > list.size() + 1U && target.substr(0U, list.size()) == list &&
+    const bool row = !list.empty() && target.size() > list.size() + 1U && text_slice(target, 0U, list.size()) == list &&
                      target[list.size()] == '.';
     return row;
 }

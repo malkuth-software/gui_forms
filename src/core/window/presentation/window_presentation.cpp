@@ -14,6 +14,7 @@
 #include "../../display/replay/replay_display_chunk.hpp"
 #include "../../engine/primitives/material/material_raster.hpp"
 #include "../../image/png_writer.hpp"
+#include "../../failure/fail_fast.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../overlay/overlay_attachment.hpp"
 
@@ -48,9 +49,10 @@ public:
     void operator()() const noexcept {
         const std::shared_ptr<LiveSurfaceIdleWake> state = state_.lock();
         if (!state || !(*state).waiting.exchange(false, std::memory_order_acq_rel)) return;
-        // The handler re-arms the host's drain: housekeeping, no-throw by
-        // construction.
-        (*state).handler();
+        // The handler re-arms the host's drain. It is the host's callback (set
+        // only when non-empty), so its exception is a defect, reported and
+        // stopped at the fail-fast gate (STXC A5, class (b)).
+        call_object_failing_fast("live_surface.idle_wake", (*state).handler);
     }
 private:
     std::weak_ptr<LiveSurfaceIdleWake> state_{};

@@ -318,12 +318,14 @@ int compile(const Arguments& arguments) {
 
 int main(int argc, char** argv) {
     const std::span<char* const> words(argv, static_cast<std::size_t>(argc));
-    const std::optional<Arguments> arguments = read_arguments(words);
-    if (!arguments) {
-        print_usage();
-        return exit_usage;
-    }
+    // Reading the arguments allocates too, so it is inside the boundary
+    // (STXC A5).
     try {
+        const std::optional<Arguments> arguments = read_arguments(words);
+        if (!arguments) {
+            print_usage();
+            return exit_usage;
+        }
         const int status = compile(*arguments);
         return status;
     } catch (const std::exception& failure) {

@@ -12,6 +12,7 @@
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
+#include "../../core/failure/proven_calls.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -237,7 +238,7 @@ std::string product_line(const ProgramIdentity& identity) {
 // The website as printed: the address without its scheme.
 std::string_view printed_website(const ProgramIdentity& identity) noexcept {
     std::string_view address = identity.website;
-    if (address.substr(0U, https_prefix.size()) == https_prefix) address.remove_prefix(https_prefix.size());
+    if (text_slice(address, 0U, https_prefix.size()) == https_prefix) address.remove_prefix(https_prefix.size());
     return address;
 }
 

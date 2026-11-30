@@ -1,0 +1,4 @@
+# The graph gate's baseline (tools/check_exception_edges.py graph, G-EXC-1).
+# <path> <function> <count>. This list may only shrink.
+# Written once from the facts of a full configure (tools/exception_graph/run.sh)
+# with --initial-baseline when the gate lands; empty until then.

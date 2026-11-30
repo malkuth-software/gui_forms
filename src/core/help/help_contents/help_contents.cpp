@@ -3,6 +3,7 @@
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -21,7 +22,7 @@ constinit HelpTopic* declared_last = nullptr;
 [[nodiscard]] std::string_view last_segment(std::string_view stable_id) noexcept {
     const std::size_t dot = stable_id.rfind('.');
     if (dot == std::string_view::npos) return stable_id;
-    return stable_id.substr(dot + 1U);
+    return text_slice(stable_id, dot + 1U);
 }
 
 // One step of the skeleton walk: a control and its depth below the window.

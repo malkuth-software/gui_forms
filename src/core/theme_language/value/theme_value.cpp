@@ -12,6 +12,7 @@
 #include "theme_value.hpp"
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1537,14 +1538,14 @@ TokenKind ValuePass::kind_of(std::size_t at) const noexcept {
 
 std::string_view ValuePass::text_of(std::size_t at) const noexcept {
     const Token& token = tokens_[stream_[at].token];
-    const std::string_view text = source_.text.substr(token.offset.value, token.length.value);
+    const std::string_view text = text_slice(source_.text, token.offset.value, token.length.value);
     return text;
 }
 
 // A function token's name, without its '('.
 std::string_view ValuePass::function_name(std::size_t at) const noexcept {
     const std::string_view written = text_of(at);
-    const std::string_view name = written.substr(0U, written.size() - 1U);
+    const std::string_view name = text_slice(written, 0U, written.size() - 1U);
     return name;
 }
 

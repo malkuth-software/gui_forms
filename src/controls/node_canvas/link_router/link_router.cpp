@@ -1,5 +1,6 @@
 #include "gui_forms/controls/link_router.hpp"
 #include "stxlib/math.hpp"
+#include "../../../core/failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -682,7 +683,7 @@ void LinkRouter::compress(RoutedLink& route) noexcept {
         points_[written] = point;
         ++written;
     }
-    points_.resize(written);
+    shrink_to(points_, written, "link_router.compress");
     route.point_count = static_cast<std::uint32_t>(written - first);
     route.bends = route.point_count >= 2U ? route.point_count - 2U : 0U;
 }

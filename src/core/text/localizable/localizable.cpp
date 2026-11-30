@@ -2,6 +2,7 @@
 
 #include "gui_forms_notes.hpp"
 
+#include <stdexcept>
 #include <stxlib/images.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/text_view.hpp>
@@ -170,6 +171,9 @@ bool collect_region(const stxlib::ImageRegion& region, void* context) noexcept {
     try {
         collect_notes(bytes, alignment, others_allowed, search.type, *search.out);
     } catch (const std::bad_alloc&) {
+        search.exhausted = true;
+        return false;
+    } catch (const std::length_error&) {
         search.exhausted = true;
         return false;
     }
