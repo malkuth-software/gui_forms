@@ -3774,6 +3774,10 @@ bool relation_shaped(const RelationDeclaration& relation, std::string& expected)
         expected = "recede(<layer>, <layer>, ..., <chroma step>), back to front";
         shaped = terms >= 2U && layers == terms && numbers == 1U;
         break;
+    default:
+        // Not a RelationForm (the parser makes only the forms above): not
+        // shaped, so the relation is refused with no expected form named.
+        break;
     }
     if (shaped && numbers >= 2U) shaped = relation.numbers[0] <= relation.numbers[1];
     for (const double number : relation.numbers) shaped = shaped && std::isfinite(number) && number >= 0.0;

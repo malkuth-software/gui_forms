@@ -424,7 +424,9 @@ constexpr std::size_t maximum_relation_diagnostics = 32U;
 
 std::string relation_detail(const ThemeRelationRow& row) {
     std::array<char, 96> numbers{};
-    std::snprintf(numbers.data(), numbers.size(), " %.3f, outside [%.3f, %.3f]", row.measured, row.minimum, row.maximum);
+    // A diagnostic's detail: a cut one is harmless, so the count is not read.
+    static_cast<void>(std::snprintf(numbers.data(), numbers.size(), " %.3f, outside [%.3f, %.3f]", row.measured,
+                                    row.minimum, row.maximum));
     std::string detail = row.rule + ": " + row.subject + numbers.data();
     return detail;
 }
