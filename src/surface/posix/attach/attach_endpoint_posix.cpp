@@ -33,7 +33,6 @@
 //   reader has it open, written, then closed, so a `cat` of it ends after
 //   the reply. A reply waits at most door_reply_seconds for a reader.
 
-#include "../../../core/failure/proven_calls.hpp"
 #include "../../../runtime/automation/attach_endpoint.hpp"
 
 #include <dirent.h>
@@ -230,7 +229,7 @@ bool streams_over(int descriptor, AttachStreams& streams) noexcept {
 // The process ID an entry's file name begins with, when the name is
 // <pid><suffix>; 0 otherwise.
 std::int64_t name_process(std::string_view name, std::string_view suffix) noexcept {
-    if (name.size() <= suffix.size() || text_slice(name, name.size() - suffix.size()) != suffix) return 0;
+    if (name.size() <= suffix.size() || !name.ends_with(suffix)) return 0;
     const std::size_t digits = name.size() - suffix.size();
     std::int64_t process = 0;
     const std::from_chars_result parsed = std::from_chars(name.data(), name.data() + digits, process);
