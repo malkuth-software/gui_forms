@@ -8,6 +8,8 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "lookup_combo_box_ic_checks.hpp"
 
+#include <stxlib/optional.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -282,9 +284,11 @@ std::string LookupComboBox::shown_text() const {
     const std::size_t* const row = found.value();
     if (row == nullptr) return {};
     const std::vector<std::string>& cells = rows_[*row].cells;
-    const std::size_t column = display_column.read();
-    if (column >= cells.size()) return {};
-    return cells[column];
+    // A column the row lacks shows nothing (RequestedIndex::within).
+    const stxlib::Optional<std::size_t> column = display_column.read().within(cells.size());
+    const std::size_t* const shown = column.value();
+    if (shown == nullptr) return {};
+    return cells[*shown];
 }
 
 void LookupComboBox::refilter() {
@@ -692,7 +696,7 @@ void LookupComboBox::written(const decltype(selected_key)&) {
     selected_key_changed_.emit(selected_key.read());
 }
 
-void LookupComboBox::prepare_write(const decltype(display_column)&, std::uint32_t&) {
+void LookupComboBox::prepare_write(const decltype(display_column)&, RequestedIndex&) {
     require_mutable();
 }
 
@@ -722,7 +726,7 @@ constexpr PropertySpec lookup_combo_box_display_column_spec{
     .description = "The column the field shows.",
     .default_value = PropertyDefault::unsigned_integer(0U),
     .effects = Dirty::paint | Dirty::semantics,
-    .range = PropertyRange::index_below("columns", 0.0),
+    .range = PropertyRange::requested_index("columns"),
     .bindable = false,
     .assignable_member = true,
 };

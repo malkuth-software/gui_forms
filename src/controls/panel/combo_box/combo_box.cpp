@@ -10,6 +10,7 @@
 #include "gui_forms/text.hpp"
 #include "../panel_anatomy.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/binding/property_index/property_index.hpp"
 #include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -80,10 +81,12 @@ bool ComboBox::should_serialize_items_property() const noexcept {
     return !items.read().empty();
 }
 
+// The binding form is a SelectionIndex (-1 for none); nothing below -1 has
+// one, so the door cannot store it.
 BindingValue ComboBox::selected_index_property_value() const {
-    return BindingValue{selected_index_.present()
-        ? static_cast<std::int64_t>(*selected_index_.value())
-        : std::int64_t{-1}};
+    const SelectionIndex current = SelectionIndex::from_optional(selected_index_);
+    BindingValue value = PropertyValueTraits<SelectionIndex>::to_binding(current);
+    return value;
 }
 
 void ComboBox::set_selected_index_property(const BindingValue& value) {
@@ -92,16 +95,13 @@ void ComboBox::set_selected_index_property(const BindingValue& value) {
         throw std::invalid_argument(
             "ComboBox.SelectedIndex binding requires an integer");
     }
-    const std::int64_t index = *read;
-    if (index == -1) {
-        selected_index = stxlib::Optional<std::size_t>::none();
-        return;
-    }
-    if (index < 0) {
+    const stxlib::Optional<SelectionIndex> index = SelectionIndex::from_number(*read);
+    const SelectionIndex* const present = index.value();
+    if (present == nullptr) {
         throw std::out_of_range(
             "ComboBox.SelectedIndex binding must be -1 or non-negative");
     }
-    selected_index = stxlib::Optional<std::size_t>::of(static_cast<std::size_t>(index));
+    selected_index = (*present).index();
 }
 
 void ComboBox::reset_text_property() {

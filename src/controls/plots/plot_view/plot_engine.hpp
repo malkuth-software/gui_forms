@@ -7,6 +7,7 @@
 // Private: PlotView owns one on the UI thread; PlotLiveFrame owns one on its
 // sub-surface's thread. One thread per engine.
 
+#include "gui_forms/binding/property_index/property_index.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/controls/plot_series_item_custom.hpp"
 #include "gui_forms/controls/plot_values.hpp"
@@ -38,8 +39,9 @@ struct PlotEngineSeries final {
     PlotSeriesKind kind{PlotSeriesKind::line};
     std::string_view label{};
     bool hidden{};
-    std::uint32_t x_axis{};
-    std::uint32_t y_axis{};
+    // Positions among the plot's axes, read against the axis counts.
+    RequestedIndex x_axis{};
+    RequestedIndex y_axis{};
     bool borrowed{};
     plots::ColumnSamples<double, double> columns{};
     const plots::BorrowedSeries<double>* borrowed_x{};

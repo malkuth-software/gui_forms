@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/binding/property_cell/property_cell.hpp"
+#include "gui_forms/binding/property_index/property_index.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -39,9 +40,9 @@ struct LookupComboBoxSelectedKeyCapability {
 // The column whose cell the field shows for the chosen row. A column the rows lack shows nothing.
 template <typename Declaring>
 struct LookupComboBoxDisplayColumnCapability {
-    PropertyCell<std::uint32_t, LookupComboBoxDisplayColumnCapability<Declaring>> display_column{0U};
+    PropertyCell<RequestedIndex, LookupComboBoxDisplayColumnCapability<Declaring>> display_column{0U};
 
-    static void assign(LookupComboBoxDisplayColumnCapability& capability, std::uint32_t incoming) {
+    static void assign(LookupComboBoxDisplayColumnCapability& capability, RequestedIndex incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.display_column), incoming);
         if (!capability.display_column.replace(std::move(incoming))) return;

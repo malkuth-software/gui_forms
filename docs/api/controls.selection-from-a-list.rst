@@ -4716,7 +4716,7 @@ Related types
 
       The key of the chosen row, or empty for none. A write of a key no row has throws std::invalid_argument; the field then shows the chosen row's display cell.
 
-   .. cpp:member:: std::uint32_t display_column
+   .. cpp:member:: RequestedIndex display_column
 
       The column whose cell the field shows for the chosen row. A column the rows lack shows nothing.
 
@@ -4735,9 +4735,9 @@ Related types
 
    .. rubric:: Methods
 
-   .. cpp:function:: static void assign(LookupComboBoxDisplayColumnCapability& capability, std::uint32_t incoming)
+   .. cpp:function:: static void assign(LookupComboBoxDisplayColumnCapability& capability, RequestedIndex incoming)
 
-   .. cpp:member:: PropertyCell<std::uint32_t, LookupComboBoxDisplayColumnCapability<Declaring>> display_column
+   .. cpp:member:: PropertyCell<RequestedIndex, LookupComboBoxDisplayColumnCapability<Declaring>> display_column
 
       Default: ``{0U}``.
 

@@ -8,6 +8,7 @@
   "base": "Control",
   "shared": [],
   "includes": [
+    "gui_forms/binding/property_index/property_index.hpp",
     "gui_forms/controls/plot_values.hpp"
   ],
   "properties": [
@@ -146,7 +147,7 @@
     {
       "name": "x_axis",
       "capability": "PlotSeriesItemXAxis",
-      "value": "std::uint32_t",
+      "value": "RequestedIndex",
       "initial": "0U",
       "comment": "The horizontal axis the series is drawn against, by position among the plot's horizontal axes (past the last: the first).",
       "getter": "x_axis",
@@ -158,7 +159,7 @@
       "localizable": null,
       "table": {
         "kind": "unsigned_integer",
-        "range": "PropertyRange::index_below(\"x_axes\", 0.0)",
+        "range": "PropertyRange::requested_index(\"x_axes\")",
         "category": "Layout",
         "description": "The horizontal axis's position.",
         "default": "BindingValue{std::uint64_t{0U}}",
@@ -175,12 +176,12 @@
       "hand": [
         "written tells the owning PlotView, which lays out and repaints"
       ],
-      "sample": "std::uint32_t{1U}"
+      "sample": "RequestedIndex{1U}"
     },
     {
       "name": "y_axis",
       "capability": "PlotSeriesItemYAxis",
-      "value": "std::uint32_t",
+      "value": "RequestedIndex",
       "initial": "0U",
       "comment": "The vertical axis the series is drawn against, by position among the plot's vertical axes (past the last: the first).",
       "getter": "y_axis",
@@ -192,7 +193,7 @@
       "localizable": null,
       "table": {
         "kind": "unsigned_integer",
-        "range": "PropertyRange::index_below(\"y_axes\", 0.0)",
+        "range": "PropertyRange::requested_index(\"y_axes\")",
         "category": "Layout",
         "description": "The vertical axis's position.",
         "default": "BindingValue{std::uint64_t{0U}}",
@@ -209,7 +210,7 @@
       "hand": [
         "written tells the owning PlotView, which lays out and repaints"
       ],
-      "sample": "std::uint32_t{1U}"
+      "sample": "RequestedIndex{1U}"
     }
   ],
   "not_properties": [],

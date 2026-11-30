@@ -3453,11 +3453,11 @@ Related types
 
       Whether the series is left out of the plot (its legend entry stays, dimmed); clicking the entry toggles it.
 
-   .. cpp:member:: std::uint32_t x_axis
+   .. cpp:member:: RequestedIndex x_axis
 
       The horizontal axis the series is drawn against, by position among the plot's horizontal axes (past the last: the first).
 
-   .. cpp:member:: std::uint32_t y_axis
+   .. cpp:member:: RequestedIndex y_axis
 
       The vertical axis the series is drawn against, by position among the plot's vertical axes (past the last: the first).
 
@@ -3534,9 +3534,9 @@ Related types
 
    .. rubric:: Methods
 
-   .. cpp:function:: static void assign(PlotSeriesItemXAxisCapability& capability, std::uint32_t incoming)
+   .. cpp:function:: static void assign(PlotSeriesItemXAxisCapability& capability, RequestedIndex incoming)
 
-   .. cpp:member:: PropertyCell<std::uint32_t, PlotSeriesItemXAxisCapability<Declaring>> x_axis
+   .. cpp:member:: PropertyCell<RequestedIndex, PlotSeriesItemXAxisCapability<Declaring>> x_axis
 
       Default: ``{0U}``.
 
@@ -3551,9 +3551,9 @@ Related types
 
    .. rubric:: Methods
 
-   .. cpp:function:: static void assign(PlotSeriesItemYAxisCapability& capability, std::uint32_t incoming)
+   .. cpp:function:: static void assign(PlotSeriesItemYAxisCapability& capability, RequestedIndex incoming)
 
-   .. cpp:member:: PropertyCell<std::uint32_t, PlotSeriesItemYAxisCapability<Declaring>> y_axis
+   .. cpp:member:: PropertyCell<RequestedIndex, PlotSeriesItemYAxisCapability<Declaring>> y_axis
 
       Default: ``{0U}``.
 
