@@ -1220,27 +1220,6 @@
       "reason": "an if constexpr on a template parameter: the choice is made at compile time"
     },
     {
-      "path": "stx_conv/src/plan.cpp",
-      "function": "stx_conv::append_basin",
-      "condition": "source_length_ < 5",
-      "decision": "keep",
-      "reason": "a basin's few cells; the short-source rule changes only the interior weight, and a split would duplicate the edge clamping"
-    },
-    {
-      "path": "stx_conv/src/profile.cpp",
-      "function": "stx_conv::detail::synthesize_anchor",
-      "condition": "Accumulate",
-      "decision": "false_shape",
-      "reason": "an if constexpr on a template parameter: the choice is made at compile time"
-    },
-    {
-      "path": "stx_conv/src/profile.cpp",
-      "function": "stx_conv::detail::synthesize_currents",
-      "condition": "Accumulate",
-      "decision": "false_shape",
-      "reason": "an if constexpr on a template parameter: the choice is made at compile time"
-    },
-    {
       "path": "stx_png/src/decoder.cpp",
       "function": "stx_png::measure_metadata",
       "condition": "chunk.type == ztxt || chunk.type == itxt",

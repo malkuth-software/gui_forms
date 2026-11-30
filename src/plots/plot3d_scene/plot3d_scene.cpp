@@ -2,7 +2,8 @@
 
 #include "gui_forms/plots/scale/scale.hpp"
 
-#include <stx_conv/surface.hpp>
+#include "stxlib/conv.hpp"
+
 #include <stx_raster3d/camera.hpp>
 #include <stx_raster3d/executor.hpp>
 #include <stx_raster3d/geometry.hpp>
@@ -15,9 +16,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <exception>
 #include <limits>
-#include <new>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -89,10 +88,11 @@ struct SceneItem final {
     // The finite z values' range (a surface's colour map spans it).
     PlotRange values{};
     // Derived at the last data build: a surface's kept rows and columns
-    // (downsampling) and its CONV surface (interpolation conv).
+    // (downsampling) and its CONV surface (interpolation conv; empty
+    // otherwise, and until a build makes one).
     std::vector<std::size_t> row_nodes{};
     std::vector<std::size_t> column_nodes{};
-    std::unique_ptr<stx_conv::surface::Surface> conv{};
+    stxlib::conv::Surface conv{};
 };
 
 } // namespace
@@ -432,7 +432,7 @@ void fill_surface_material(State& state, std::size_t slot, Color color) {
     fill_surface_material(state, slot, color);
     const std::uint32_t part = static_cast<std::uint32_t>(pane_parts + slot);
     if (!conv) {
-        item.conv.reset();
+        item.conv = stxlib::conv::Surface{};
         stx_raster3d::GridInput grid{};
         grid.positions = state.node_scratch;
         grid.values = state.value_scratch;
@@ -445,26 +445,24 @@ void fill_surface_material(State& state, std::size_t slot, Color color) {
         const stx_raster3d::Status made = stx_raster3d::triangulate_grid(grid, state.mesh);
         return check_of(made);
     }
-    stx_conv::surface::SurfaceShape shape{};
+    stxlib::conv::SurfaceShape shape{};
     shape.nodes_u = nodes_u;
     shape.nodes_v = nodes_v;
     shape.channels = 4U;
     shape.periodic_u = false;
-    shape.closure = stx_conv::surface::Closure::cubic;
-    shape.bubble = stx_conv::surface::Bubble::continuous;
-    // The foreign constructor allocates and reports by exception.
-    try {
-        item.conv = std::make_unique<stx_conv::surface::Surface>(shape);
-    } catch (const std::bad_alloc&) {
-        item.conv.reset();
-        return Plot3DCheck::out_of_memory;
-    } catch (const std::exception&) {
-        item.conv.reset();
-        return Plot3DCheck::build_failed;
+    shape.closure = stxlib::conv::SurfaceClosure::cubic;
+    shape.bubble = stxlib::conv::SurfaceBubble::continuous;
+    stxlib::OperationResult<stxlib::conv::Surface> made = stxlib::conv::Surface::make(shape);
+    if (made.failed()) {
+        item.conv = stxlib::conv::Surface{};
+        return (*made.error()).kind() == stxlib::ErrorKind::out_of_memory ? Plot3DCheck::out_of_memory
+                                                                          : Plot3DCheck::build_failed;
     }
-    const stx_conv::Status compiled = (*item.conv).compile(state.node_scratch, std::span<const std::uint8_t>{},
-                                                           std::span<const std::uint8_t>{});
-    if (compiled != stx_conv::Status::ok) return Plot3DCheck::build_failed;
+    item.conv = std::move(made).take_value();
+    const stxlib::OperationStatus compiled = item.conv.compile(
+        stxlib::View<double>(state.node_scratch.data(), state.node_scratch.size()), stxlib::View<stxlib::u8>{},
+        stxlib::View<stxlib::u8>{});
+    if (compiled.failed()) return Plot3DCheck::build_failed;
     stx_raster3d::TessellationOptions options{};
     options.tolerance = tessellation_tolerance;
     options.maximum_depth = tessellation_depth;
@@ -473,7 +471,7 @@ void fill_surface_material(State& state, std::size_t slot, Color color) {
     options.part = part;
     options.color = raster_color(color);
     const stx_raster3d::Status made =
-        stx_raster3d::tessellate_surface(*item.conv, options, stx_raster3d::system_allocator(), state.mesh);
+        stx_raster3d::tessellate_surface(item.conv, options, stx_raster3d::system_allocator(), state.mesh);
     return check_of(made);
 }
 
@@ -1252,17 +1250,18 @@ Plot3DHit Plot3DScene::hit(Point point) const {
         double v = found.v;
         stx_raster3d::Vec3 position = found.position;
         double height = found.value;
-        if (item.conv) {
+        if (item.conv.ready()) {
             // Newton refinement onto the interpolant under the pixel's centre.
             double refined_u = u;
             double refined_v = v;
             stx_raster3d::Vec3 refined{};
             const stx_raster3d::Status settled =
-                stx_raster3d::refine_surface_pick(*item.conv, state.view, x, y, refined_u, refined_v, refined);
+                stx_raster3d::refine_surface_pick(item.conv, state.view, x, y, refined_u, refined_v, refined);
             if (settled == stx_raster3d::Status::ok) {
                 std::array<double, 4> channels{};
-                const stx_conv::Status evaluated = (*item.conv).evaluate(refined_u, refined_v, channels);
-                if (evaluated == stx_conv::Status::ok) {
+                const stxlib::OperationStatus evaluated =
+                    item.conv.evaluate(refined_u, refined_v, stxlib::MutableView<double>(channels.data(), channels.size()));
+                if (evaluated.succeeded()) {
                     u = refined_u;
                     v = refined_v;
                     position = refined;

@@ -907,7 +907,7 @@ endif()
 # The interpolation seam's private engine is stxlib::conv (in
 # stxlib::algorithms, linked below; gui_forms_skia's draw_image resampler
 # reaches it through gui_forms_text_engine); no stxlib::conv type is public.
-# stx_conv stays for the 3D scene's surfaces (gui_forms_plot_primitives).
+# The 3D scene's surfaces are stxlib::conv too (gui_forms_plot_primitives).
 # rtf_conversion's reader and writer; no stx_rtf2md type is public.
 target_link_libraries(gui_forms_core PRIVATE stx_rtf2md::stx_rtf2md)
 # Hosted content's parent end (include/gui_forms/content/hosted): POSIX
@@ -1257,9 +1257,9 @@ target_link_libraries(gui_forms_plot_primitives PUBLIC gui_forms_core)
 # The scales' log10 and powers and the colormaps' sRGB curve are STXlib's
 # (stxlib/math.hpp).
 target_link_libraries(gui_forms_plot_primitives PRIVATE stxlib::algorithms)
-# The 3D scene's private renderer and its CONV surfaces (D5); no stx type is
-# public.
-target_link_libraries(gui_forms_plot_primitives PRIVATE stx_raster3d::stx_raster3d stx_conv::stx_conv)
+# The 3D scene's private renderer (D5), which draws stxlib::conv::Surface (its
+# CONV surfaces, linked above through stxlib::algorithms); no stx type is public.
+target_link_libraries(gui_forms_plot_primitives PRIVATE stx_raster3d::stx_raster3d)
 set_target_properties(gui_forms_plot_primitives PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # The signal programs, verified by the plugin's effect pass like the effect
 # programs (make_signal_entry; cmake/LocalizablePlugin.cmake).
@@ -2871,6 +2871,13 @@ function(gui_forms_use_library_allocator target)
     target_link_libraries(${target} PRIVATE GUIForms::Memory stxlib::boundary stxlib::state)
 endfunction()
 install(FILES "${GUI_FORMS_PROGRAM_ALLOCATOR_SOURCE}" DESTINATION ${CMAKE_INSTALL_DATADIR}/GUIForms/program_allocator)
+# The reference custom control (examples/link_page, docs/user/custom-controls.md), as source: the
+# devkit's example app and app template build their interaction tests from these files
+# (GUIForms_REFERENCE_DIR) instead of keeping copies of them (STXC J6).
+install(FILES examples/link_page/link_page.hpp examples/link_page/link_page.cpp
+              examples/link_page/sample_document.hpp examples/link_page/sample_document.cpp
+              examples/link_page/README.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/GUIForms/reference/link_page)
 # The proof that the opt-in binds (tools/allocator_probe/allocator_probe.cpp):
 # one program that opts in and one that does not, which tools/ci_build.py
 # runs on every desktop host.
