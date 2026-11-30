@@ -373,7 +373,8 @@ Windows (Win32)
   prints the MCP help and exits, and `--mcp-script <file.jsonl>` runs a
   script of the same tool calls. The socket is the way a model reaches a
   program the user already has open: a Unix domain
-  socket (AF_UNIX on Windows too) that only the same user can reach, in
+  socket (on Windows a named pipe, `\\.\pipe\gui-forms-<SID>-<pid>`,
+  named in the discovery entry) that only the same user can reach, in
   the user's run directory (`~/Library/Caches/gui-forms/run` on macOS,
   `$XDG_RUNTIME_DIR/gui-forms` on Linux, `%LOCALAPPDATA%\gui-forms\run`
   on Windows; 0700, or a DACL granting only the user's SID), each peer's

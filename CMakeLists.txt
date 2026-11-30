@@ -756,6 +756,7 @@ add_library(gui_forms_core STATIC
     src/core/content/channel/content_channel.cpp
     src/core/content/frame_sink/content_frame_sink.cpp
     src/core/content/editing/content_text_layout.cpp
+    src/core/content/hosted/hosted_channel.cpp
     src/core/content/hosted/hosted_protocol.cpp
     src/core/content/operation/content_worker.cpp
     src/core/content/types/content_types.cpp
@@ -1001,9 +1002,11 @@ set_target_properties(gui_forms_sealed_pages_objects PROPERTIES POSITION_INDEPEN
 # what a program started by make_hosted_content links. macOS, Linux and
 # Windows.
 if(WIN32)
-    add_library(gui_forms_hosted_client STATIC src/surface/windows/hosted/hosted_client_windows.cpp)
+    add_library(gui_forms_hosted_client STATIC src/surface/windows/hosted/hosted_client_windows.cpp
+                src/core/content/hosted/hosted_client_common.cpp)
 else()
-    add_library(gui_forms_hosted_client STATIC src/surface/posix/hosted/hosted_client_posix.cpp)
+    add_library(gui_forms_hosted_client STATIC src/surface/posix/hosted/hosted_client_posix.cpp
+                src/core/content/hosted/hosted_client_common.cpp)
 endif()
 target_link_libraries(gui_forms_hosted_client PUBLIC gui_forms_core)
 set_target_properties(gui_forms_hosted_client PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -2352,8 +2355,10 @@ if(GUI_FORMS_MCP)
         target_compile_definitions(gui_forms_controls PRIVATE GUI_FORMS_MCP_TEST_CONTROLS=1)
     endif()
     if(TARGET gui_forms_application AND NOT GUI_FORMS_HIGH_INTEGRITY)
-        # The attach endpoint (MCP 1.0.5, attach_endpoint.hpp): an AF_UNIX
-        # socket only the user can reach, from the platform's own file.
+        # The attach endpoint (MCP 1.0.5, attach_endpoint.hpp): a local
+        # endpoint only the user can reach (an AF_UNIX socket on POSIX, a
+        # named pipe on Windows), served by STXlib's io loop (in
+        # stxlib::boundary), from the platform's own file.
         if(WIN32)
             set(_gf_attach_endpoint src/surface/windows/attach/attach_endpoint_windows.cpp)
         else()
@@ -2367,7 +2372,7 @@ if(GUI_FORMS_MCP)
             ${_gf_attach_endpoint}
             src/runtime/automation/mcp_transport.cpp)
         if(WIN32)
-            target_link_libraries(gui_forms_automation PRIVATE advapi32 ws2_32)
+            target_link_libraries(gui_forms_automation PRIVATE advapi32)
         endif()
         target_compile_features(gui_forms_automation PUBLIC cxx_std_20)
         target_link_libraries(gui_forms_automation PUBLIC gui_forms_core gui_forms_controls)
@@ -2386,13 +2391,15 @@ if(GUI_FORMS_MCP)
             # gui-forms-attach (tools/attach): a stdio bridge to a running
             # program's socket, for clients that insist on standard input and
             # output (the socket speaks MCP itself). It holds the attach
-            # protocol and endpoint and nothing else of the library.
+            # protocol and endpoint and nothing else of the library: those
+            # files include only STXlib and the attach header (its io loop
+            # comes with stxlib::mcp's stxlib::boundary).
             add_executable(gui_forms_attach tools/attach/gui_forms_attach.cpp
                 src/runtime/automation/attach_protocol.cpp ${_gf_attach_endpoint})
             target_compile_features(gui_forms_attach PRIVATE cxx_std_20)
             target_link_libraries(gui_forms_attach PRIVATE stxlib::mcp stxlib::state)
             if(WIN32)
-                target_link_libraries(gui_forms_attach PRIVATE advapi32 ws2_32)
+                target_link_libraries(gui_forms_attach PRIVATE advapi32)
             endif()
             set_target_properties(gui_forms_attach PROPERTIES OUTPUT_NAME gui-forms-attach)
             install(TARGETS gui_forms_attach RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

@@ -38,8 +38,9 @@ its command folder's named pipes (`/tmp/<id>`; see The command folder).
 
 ## Find the socket
 
-Each program has `<pid>.sock` and a discovery entry `<pid>.info` in your
-run directory:
+Each program has `<pid>.sock` (on Windows, the named pipe
+`\\.\pipe\gui-forms-<SID>-<pid>` instead) and a discovery entry `<pid>.info`
+in your run directory:
 
 | Host | Run directory |
 |---|---|
@@ -52,7 +53,8 @@ cat ~/Library/Caches/gui-forms/run/*.info        # macOS
 cat "$XDG_RUNTIME_DIR"/gui-forms/*.info           # Linux
 ```
 
-An entry names the program, its MCP identity, pid, executable, socket, the
+An entry names the program, its MCP identity, pid, executable, socket (its
+`socket:` line is the pipe's name on Windows), the
 number of tools it serves and the first line of its note for a model. The
 program also prints `GUI.Forms: MCP socket: <path>` on standard error when
 it starts, and `program --mcp-socket` prints the socket of each running
@@ -119,8 +121,11 @@ A door that could not be made adds a line such as
   dotted path works as the command itself; `call` is optional here.
 - Each reply goes to `out` and ends with a line of its own: `. ok` or
   `. error` (a reply line that begins with `.` gets another). `cat out`
-  ends after the reply. A reply waits up to 60 seconds for a reader, so the
-  write and the read can be separate shells. An empty or blank line is
+  ends after the reply. A reply waits for a reader until the program ends
+  (up to 16 replies wait at once; past that the oldest goes), so the
+  write and the read can be separate shells. There is no timer: a reader
+  that stops reading holds the replies behind it, and the program's exit
+  discards what no reader took. An empty or blank line is
   answered too (`error: empty command`, on the socket console as well), so
   `cat out` never waits for nothing.
 - One line may chain commands, as a shell does: `a && b` runs `b` only if
@@ -178,19 +183,20 @@ send({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "win
 print(f.readline())
 ```
 
-Windows, PowerShell 7 (.NET's Unix domain sockets; Windows 10 1803 and
-later):
+Windows, PowerShell (the pipe's name is the entry's `socket:` line; a
+named pipe client, no extra modules):
 
 ```powershell
-$p = Join-Path $env:LOCALAPPDATA 'gui-forms\run\12345.sock'
-$s = [Net.Sockets.Socket]::new('Unix', 'Stream', 'Unspecified')
-$s.Connect([Net.Sockets.UnixDomainSocketEndPoint]::new($p))
-$n = [Net.Sockets.NetworkStream]::new($s); $w = [IO.StreamWriter]::new($n); $r = [IO.StreamReader]::new($n)
+$name = (Select-String -Path (Join-Path $env:LOCALAPPDATA 'gui-forms\run\12345.info') -Pattern '^socket: ').Line.Substring(8)
+$p = [IO.Pipes.NamedPipeClientStream]::new('.', $name.Substring(9), 'InOut'); $p.Connect(5000)
+$w = [IO.StreamWriter]::new($p); $r = [IO.StreamReader]::new($p)
 $w.WriteLine('help'); $w.Flush(); while (($l = $r.ReadLine()) -ne $null -and -not $l.StartsWith('gui-forms> ')) { $l }
 ```
 
-Windows' own `curl.exe` and CPython have no use here: curl's
-`--unix-socket` speaks HTTP, and CPython on Windows has no `AF_UNIX`.
+Until 2026-11-29 the Windows endpoint was an AF_UNIX socket
+(`<pid>.sock`); clients of it move to the pipe (gui-forms-attach does so
+itself). Python on Windows opens the pipe as a file:
+`open(name, "r+b", buffering=0)`.
 
 ## A client that wants a stdio server
 

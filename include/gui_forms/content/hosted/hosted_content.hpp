@@ -109,7 +109,7 @@ private:
     // button releases and focus changes are queued regardless while the
     // channel is open, so the program never keeps a key or button down, or
     // the focus, that the application has let go.
-    bool send(HostedMessageKind kind, std::span<const std::byte> payload, bool droppable);
+    bool forward(HostedMessageKind kind, std::span<const std::byte> payload, bool droppable);
 
     std::shared_ptr<detail::HostedInputState> state_{};
 };
