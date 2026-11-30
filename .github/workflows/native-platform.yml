@@ -427,6 +427,10 @@ jobs:
         env:
           GUI_FORMS_STX_PACKAGE_DIR: ${{ github.workspace }}/.ci/stx-package
           GUI_FORMS_STX_PACKAGE_RESTORED: ${{ steps.stx-package.outputs.cache-hit }}
+          # Windows: the compile database for template_harness
+          # harness/win_syntax_check.py (CMake reads this variable as the
+          # default of CMAKE_EXPORT_COMPILE_COMMANDS); uploaded below.
+          CMAKE_EXPORT_COMPILE_COMMANDS: ${{ runner.os == 'Windows' && 'ON' || '' }}
         # Windows: tools/windows_resource_sampler.ps1 samples memory, paging
         # and the busiest processes every 30 s in the background while this
         # step runs, into .ci/windows-resources.tsv (evidence; the phases step
@@ -457,6 +461,19 @@ jobs:
       - name: Report the build's phases
         if: always() && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true'
         run: python gui_forms/tools/ninja_phases.py .build/native-${{ inputs.platform }}/gui-forms --title "native-${{ inputs.platform }} build" --out "$GITHUB_STEP_SUMMARY" ${{ inputs.platform == 'windows-x64' && '--samples .ci/windows-resources.tsv' || '' }}
+      # The Windows compile lines, for compiling _WIN32 code with
+      # -fsyntax-only on a Mac before a push (template_harness
+      # harness/win_syntax_check.py ci-commands --fetch). Evidence only: it
+      # never fails the run.
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Windows' && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true'
+        continue-on-error: true
+        with:
+          name: gui-forms-compile-commands-${{ inputs.platform }}
+          path: .build/native-${{ inputs.platform }}/gui-forms/compile_commands.json
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
       - name: Prove one compression and PNG implementation in the link map
         if: steps.promotion.outputs.reused != 'true' && (steps.reuse.outputs.reused != 'true')
         run: |
