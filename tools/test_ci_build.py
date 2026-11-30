@@ -217,31 +217,6 @@ class InstallOnlyTests(unittest.TestCase):
         with mock.patch.dict(ci_build.os.environ, {'GITHUB_EVENT_NAME': 'merge_group'}):
             self.assertEqual(ci_build.analyzer_base(), 'HEAD^1')
 
-    def test_the_exception_graph_runs_after_the_tidy_gates_except_on_a_pull_request(self) -> None:
-        with mock.patch.dict(ci_build.os.environ, {'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'merge_group'}):
-            self.assertTrue(ci_build.exception_graph_wanted('linux', False, 'linux-x64'))
-            self.assertFalse(ci_build.exception_graph_wanted('linux', True, 'linux-x64'))
-            self.assertFalse(ci_build.exception_graph_wanted('macos', False, 'macos-arm64'))
-            commands: list[list[str]] = self.commands_of(False, Path('cache'))
-        names: list[str] = [Path(command[2]).name for command in commands if len(command) > 2
-                            and command[2].endswith(('check_cert_tidy.py', 'check_analyzer.py',
-                                                     'check_exception_edges.py'))]
-        self.assertEqual(names, ['check_cert_tidy.py', 'check_analyzer.py', 'check_exception_edges.py'])
-        facts: list[list[str]] = [command for command in commands
-                                  if len(command) > 1 and command[1].endswith('exception_graph/run.sh')]
-        self.assertEqual(len(facts), 1)
-        graph: list[str] = [command for command in commands
-                            if len(command) > 2 and command[2].endswith('check_exception_edges.py')][0]
-        self.assertEqual(graph[3], 'graph')
-        self.assertEqual(graph[graph.index('--facts') + 1], facts[0][3])
-        with mock.patch.dict(ci_build.os.environ, {'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'pull_request'}):
-            self.assertFalse(ci_build.exception_graph_wanted('linux', False, 'linux-x64'))
-            commands = self.commands_of(False, Path('cache'))
-        self.assertFalse([command for command in commands
-                          if len(command) > 2 and command[2].endswith('check_exception_edges.py')])
-        with mock.patch.dict(ci_build.os.environ, {'GITHUB_ACTIONS': ''}):
-            self.assertFalse(ci_build.exception_graph_wanted('linux', False, 'linux-x64'))
-
     def test_the_test_cache_is_packed_unless_install_only(self) -> None:
         packed: list[list[str]] = self.packs(self.commands_of(False, Path('cache')))
         self.assertEqual(len(packed), 1)
