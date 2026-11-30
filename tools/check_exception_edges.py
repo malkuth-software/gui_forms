@@ -21,7 +21,11 @@ are listed in tools/exception_edges.toml. Three checks:
              throw is caught or reaches a declared edge: no exception type
              leaves a noexcept function, a destructor or a declared edge.
              Indirect calls are followed from where a function's name is
-             taken; a call through std::function is an edge of its own (its
+             taken at run time; a name in a constant initializer (a static
+             or constexpr table) is not a call from the function holding
+             the table: a call through a pointer reaches every table entry
+             of the pointer's signature instead (P and X facts); a call
+             through std::function is an edge of its own (its
              site must be in a handler that catches everything, or in a
              declared edge).
 
@@ -308,6 +312,10 @@ def read_facts(directory: Path) -> Graph:
     for name, base in STANDARD_BASES.items():
         graph.bases[name].add(base)
     defined: set[str] = set()
+    # Calls through pointers (X) reach every table entry (P) of the same
+    # signature, wherever the table is: linked once every unit is read.
+    table_entries: dict[str, set[str]] = defaultdict(set)
+    pointer_calls: list[tuple[str, int, str]] = []
     for path in sorted(directory.glob('*.facts*')):
         opener = gzip.open if path.suffix == '.gz' else open
         with opener(path, 'rt', errors='replace') as stream:
@@ -330,11 +338,18 @@ def read_facts(directory: Path) -> Graph:
                     graph.regions[fields[1]][int(fields[2])] = (int(fields[3]), types)
                 elif tag == 'I' and len(fields) >= 4 and fields[1] in unit_defined:
                     graph.indirect[fields[1]].append(int(fields[2]))
+                elif tag == 'P' and len(fields) >= 3:
+                    table_entries[fields[2]].add(fields[1])
+                elif tag == 'X' and len(fields) >= 4 and fields[1] in unit_defined:
+                    pointer_calls.append((fields[1], int(fields[2]), fields[3]))
                 elif tag == 'O' and len(fields) >= 3:
                     graph.overrides[fields[1]].add(fields[2])
                 elif tag == 'B' and len(fields) >= 3:
                     graph.bases[normal_type(fields[1])].add(normal_type(fields[2]))
             defined |= unit_defined
+    for function, region, signature in pointer_calls:
+        for target in sorted(table_entries.get(signature, ())):
+            graph.sites[function].append((region, 'C', target))
     return graph
 
 

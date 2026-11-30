@@ -30,6 +30,15 @@
 //                                  kind std_function (std::function's call
 //                                  operator, which the gate treats as an
 //                                  edge of its own)
+//   P target signature             a function whose name is taken in a
+//                                  constant initializer (a static or
+//                                  constexpr table): not a call from the
+//                                  function that holds the table; the
+//                                  gate links it to every call through a
+//                                  pointer of the same signature (X)
+//   X id try signature             a call through a function pointer or a
+//                                  member function pointer of that
+//                                  signature in region try
 //   O base override                a method and an override of it
 //   B type base                    a class and one of its direct bases
 //
@@ -146,6 +155,37 @@ public:
         return clean(Type.getAsString(*Policy));
     }
 
+    // A function type's signature for matching pointer calls with table
+    // entries: the canonical return and parameter types and the method
+    // qualifiers, without the exception specification (a noexcept function
+    // converts to a pointer without it). Empty when there is none to read.
+    std::string signatureOf(QualType Type, const bool MethodQualifiers = true) {
+        if (Type.isNull() || (*Type).isDependentType()) return {};
+        const FunctionProtoType *Prototype = (*Type.getCanonicalType()).getAs<FunctionProtoType>();
+        if (Prototype == nullptr) return {};
+        std::string Text = clean((*Prototype).getReturnType().getCanonicalType().getAsString(*Policy)) + " (";
+        for (unsigned Index = 0; Index < (*Prototype).getNumParams(); ++Index) {
+            if (Index != 0) Text += ", ";
+            Text += clean((*Prototype).getParamType(Index).getCanonicalType().getAsString(*Policy));
+        }
+        if ((*Prototype).isVariadic()) Text += (*Prototype).getNumParams() == 0 ? "..." : ", ...";
+        Text += ")";
+        if (MethodQualifiers && (*Prototype).getMethodQuals().hasConst()) Text += " const";
+        if (MethodQualifiers && (*Prototype).getRefQualifier() == RQ_LValue) Text += " &";
+        if (MethodQualifiers && (*Prototype).getRefQualifier() == RQ_RValue) Text += " &&";
+        return Text;
+    }
+
+    // A function named in a constant initializer (P), once per unit. A
+    // lambda's call operator stands in a table as a plain function pointer
+    // (its conversion), so its signature drops the operator's const.
+    void tableEntry(const FunctionDecl *Function, const bool MethodQualifiers = true) {
+        if (Function == nullptr || !TableEntries.insert((*Function).getCanonicalDecl()).second) return;
+        const std::string To = idOf(Function);
+        const std::string Signature = signatureOf((*Function).getType(), MethodQualifiers);
+        if (!To.empty() && !Signature.empty()) Out << "P\t" << To << '\t' << Signature << '\n';
+    }
+
     // Writes the bases of the class `Type` names, once per unit. Nothing for
     // a null type (catch (...): every unit with one crashed here on a null
     // QualType, 197 of 827 in round 4), a dependent one or a non-class.
@@ -173,7 +213,36 @@ private:
     llvm::DenseMap<unsigned, std::string> Files;
     llvm::DenseMap<const Decl *, std::string> Ids;
     llvm::DenseSet<const CXXRecordDecl *> BasesWritten;
+    llvm::DenseSet<const Decl *> TableEntries;
 };
+
+// Whether `Var`'s initializer is a constant one: a constexpr variable or one
+// of static storage duration (a namespace-scope, class-static or local
+// static table). A function named there is a table entry, not a call.
+bool constantInitializer(const VarDecl *Var) {
+    if (Var == nullptr || (*Var).getInit() == nullptr) return false;
+    const bool Result = (*Var).isConstexpr() || (*Var).hasGlobalStorage();
+    return Result;
+}
+
+// The signature of the function a call through a pointer reaches: the
+// pointee of a function pointer or reference, or of the member function
+// pointer on the right of .* or ->*. A null type when the callee is neither.
+QualType pointerCallType(const Expr *Callee) {
+    if (Callee == nullptr) return QualType();
+    const Expr *Bare = (*Callee).IgnoreParens();
+    if (const BinaryOperator *Member = dyn_cast<BinaryOperator>(Bare)) {
+        if ((*Member).isPtrMemOp()) {
+            const MemberPointerType *Pointer = (*(*(*Member).getRHS()).getType()).getAs<MemberPointerType>();
+            return Pointer == nullptr ? QualType() : (*Pointer).getPointeeType();
+        }
+    }
+    const QualType Type = (*Callee).getType();
+    if (Type.isNull()) return QualType();
+    if (const PointerType *Pointer = (*Type).getAs<PointerType>()) return (*Pointer).getPointeeType();
+    if ((*Type).isFunctionType()) return Type;
+    return QualType();
+}
 
 bool isStdFunctionCall(const FunctionDecl *Callee) {
     const CXXMethodDecl *Method = dyn_cast_or_null<CXXMethodDecl>(Callee);
@@ -199,6 +268,16 @@ public:
         for (Expr *Init : (*Lambda).capture_inits())
             if (Init != nullptr) TraverseStmt(Init);
         return true;
+    }
+
+    // A static or constexpr table inside a body: the functions it names are
+    // table entries (UnitVisitor writes them as P), not calls from here.
+    bool TraverseVarDecl(VarDecl *Var) {
+        if (!constantInitializer(Var)) return Base::TraverseVarDecl(Var);
+        ConstantDepth = ConstantDepth + 1;
+        const bool Result = Base::TraverseVarDecl(Var);
+        ConstantDepth = ConstantDepth - 1;
+        return Result;
     }
 
     bool TraverseCXXTryStmt(CXXTryStmt *Try) {
@@ -239,14 +318,19 @@ public:
         if (const Expr *Callee = (*Call).getCallee()) Callees.insert((*Callee).IgnoreParenImpCasts());
         const FunctionDecl *Target = (*Call).getDirectCallee();
         if (Target == nullptr) {
-            // A call through a pointer or a member pointer is followed from
-            // where the function's name was taken (A records). A call the
-            // compiler could not resolve (a dependent or invalid callee) has
-            // no such record: it may throw anything.
+            // A call through a pointer or a member pointer reaches what the
+            // pointer holds: functions whose name was taken at run time (A
+            // records, followed from the taker) and table entries of the same
+            // signature (X here, P where the table is). A call the compiler
+            // could not resolve (a dependent or invalid callee) may throw anything.
             const Expr *Callee = (*Call).getCallee();
             if (Callee == nullptr || (*Callee).getType().isNull() || (*Callee).isTypeDependent() ||
-                (*Call).containsErrors())
+                (*Call).containsErrors()) {
                 unknown();
+                return true;
+            }
+            const std::string Signature = F.signatureOf(pointerCallType(Callee));
+            if (!Signature.empty()) F.out() << "X\t" << Id << '\t' << current() << '\t' << Signature << '\n';
             return true;
         }
         if (isStdFunctionCall(Target)) {
@@ -282,7 +366,7 @@ public:
 
     bool VisitDeclRefExpr(DeclRefExpr *Reference) {
         const FunctionDecl *Target = dyn_cast<FunctionDecl>((*Reference).getDecl());
-        if (Target == nullptr || Callees.contains(Reference)) return true;
+        if (Target == nullptr || Callees.contains(Reference) || ConstantDepth != 0) return true;
         const std::string To = F.idOf(Target);
         if (!To.empty()) F.out() << "A\t" << Id << '\t' << current() << '\t' << To << '\n';
         return true;
@@ -290,7 +374,7 @@ public:
 
     bool VisitMemberExpr(MemberExpr *Member) {
         const FunctionDecl *Target = dyn_cast<FunctionDecl>((*Member).getMemberDecl());
-        if (Target == nullptr || Callees.contains(Member)) return true;
+        if (Target == nullptr || Callees.contains(Member) || ConstantDepth != 0) return true;
         const std::string To = F.idOf(Target);
         if (!To.empty()) F.out() << "A\t" << Id << '\t' << current() << '\t' << To << '\n';
         return true;
@@ -333,6 +417,42 @@ private:
     std::vector<std::string> HandlerTypes;
     llvm::DenseSet<const Expr *> Callees;
     unsigned NextRegion = 0;
+    unsigned ConstantDepth = 0;
+};
+
+// A constant initializer: every function it names (not one it calls while
+// being evaluated) is a table entry.
+class TableWalker : public RecursiveASTVisitor<TableWalker> {
+public:
+    explicit TableWalker(Facts &Out) : F(Out) {}
+
+    bool shouldVisitImplicitCode() const { return true; }
+
+    bool VisitCallExpr(CallExpr *Call) {
+        if (const Expr *Callee = (*Call).getCallee()) Callees.insert((*Callee).IgnoreParenImpCasts());
+        return true;
+    }
+
+    bool VisitDeclRefExpr(DeclRefExpr *Reference) {
+        if (!Callees.contains(Reference)) F.tableEntry(dyn_cast<FunctionDecl>((*Reference).getDecl()));
+        return true;
+    }
+
+    bool VisitMemberExpr(MemberExpr *Member) {
+        if (!Callees.contains(Member)) F.tableEntry(dyn_cast<FunctionDecl>((*Member).getMemberDecl()));
+        return true;
+    }
+
+    // A lambda in a table converts to a function pointer; its body is the
+    // call operator's, written by the unit visitor.
+    bool TraverseLambdaExpr(LambdaExpr *Lambda) {
+        F.tableEntry((*Lambda).getCallOperator(), false);
+        return true;
+    }
+
+private:
+    Facts &F;
+    llvm::DenseSet<const Expr *> Callees;
 };
 
 class UnitVisitor : public RecursiveASTVisitor<UnitVisitor> {
@@ -369,6 +489,18 @@ public:
                 if ((*Init).getInit() != nullptr) Walker.TraverseStmt((*Init).getInit());
         }
         Walker.TraverseStmt((*Function).getBody());
+        return true;
+    }
+
+    // A static or constexpr table, at namespace or class scope or inside a
+    // body: the functions it names are table entries (P).
+    bool VisitVarDecl(VarDecl *Var) {
+        if (!constantInitializer(Var) || (*Var).isInvalidDecl()) return true;
+        const DeclContext *Context = (*Var).getDeclContext();
+        if ((Context != nullptr && (*Context).isDependentContext()) || (*(*Var).getInit()).isValueDependent())
+            return true;
+        TableWalker Walker(F);
+        Walker.TraverseStmt((*Var).getInit());
         return true;
     }
 
