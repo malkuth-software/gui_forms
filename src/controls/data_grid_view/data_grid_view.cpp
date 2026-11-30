@@ -1161,7 +1161,6 @@ void DataGridView::insert_display_column(std::size_t column) {
 }
 
 void DataGridView::refresh_shown_order() {
-    columns_placed_changed();
     shown_order_.clear();
     shown_order_.reserve(display_order_.size());
     shown_indices_.resize(columns_.size());
@@ -1169,6 +1168,8 @@ void DataGridView::refresh_shown_order() {
         shown_indices_[column] = shown_order_.size();
         if (columns_[column].visible) shown_order_.push_back(column);
     }
+    // The strip is laid out from the shown order, so it is rebuilt after it.
+    columns_placed_changed();
 }
 
 double DataGridView::shown_width(std::size_t column) const noexcept {
@@ -1317,7 +1318,6 @@ void DataGridView::set_column_visible(std::size_t column, bool column_visible) {
     const bool current_hidden = !column_visible && current_.present() && ((*current_.value())).column == column;
     if (current_hidden && editing_) cancel_edit();
     columns_[column].visible = column_visible;
-    columns_placed_changed();
     refresh_shown_order();
     structure_changed();
     if (!current_hidden || !is_alive()) return;

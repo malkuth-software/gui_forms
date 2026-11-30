@@ -1616,7 +1616,8 @@ private:
     // The shown columns' placement (the column model shared with
     // VirtualRowsView): their widths in display order and the frozen run,
     // rebuilt by columns_placed_changed, which every change of the shown
-    // order, a width or a column's freezing calls (laid out on change, so a
+    // order (after refresh_shown_order rebuilds it), a width or a column's
+    // freezing calls (laid out on change, so a
     // read allocates nothing and stays noexcept; STXC A5). Starts, the frozen
     // width and the column at an offset cost O(1) or O(log columns).
     [[nodiscard]] const ColumnStrip& column_strip() const noexcept { return column_strip_; }
