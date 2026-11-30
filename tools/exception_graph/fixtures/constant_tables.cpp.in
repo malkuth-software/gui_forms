@@ -1,0 +1,49 @@
+// Round 4 findings (about 62: the *_property_entries and child_property_table
+// getters, easing_preview): a function named in a static constexpr table was
+// written as a name taken (A) by the getter, which the graph counts as a
+// call, so the setters' throws reached the noexcept getters. Now the name is
+// a table entry (P) and the call through the pointer (X) carries the edge.
+// expect: P	*	void (Control &, int)
+// expect: P	*	void (int)
+// expect: X	*	0	void (Control &, int)
+// expect: X	*	0	void (int)
+// expect: A	*	0	*
+// expect-none: A	*	*	*set_width*
+struct Control {
+    int width;
+};
+
+struct Entry {
+    const char *name;
+    void (*set)(Control &, int);
+};
+
+void set_width(Control &control, const int value) {
+    if (value < 0) throw value;
+    control.width = value;
+}
+
+void log_value(const int value) {
+    if (value < 0) throw value;
+}
+
+// The getter holds the table: no call from here.
+const Entry *control_property_entries() noexcept {
+    static constexpr Entry entries[1] = {{"Width", set_width}};
+    return entries;
+}
+
+// A namespace-scope table of plain functions and a captureless lambda.
+constexpr void (*loggers[2])(int) = {log_value, [](const int value) { static_cast<void>(value); }};
+
+// The caller that invokes the pointers: the edges belong here.
+void apply(Control &control) {
+    control_property_entries()[0].set(control, 4);
+    loggers[0](1);
+}
+
+// A name taken at run time is still a name taken (A) by the taker.
+void (*remember())(int) {
+    void (*kept)(int) = log_value;
+    return kept;
+}

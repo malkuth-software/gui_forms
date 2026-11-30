@@ -267,6 +267,28 @@ class GraphTests(unittest.TestCase):
                      '(std::function dispatch is an edge)'),
         })
 
+    def test_a_table_entry_is_called_where_the_pointer_is_called(self) -> None:
+        # The table holder (a *_property_entries getter) names the setter in a
+        # constant initializer (P): no call from it. A noexcept function that
+        # calls through a pointer of that signature (X) reaches the setter;
+        # one calling through another signature does not.
+        facts(self.facts, '1', [
+            'N\tc:@F@set_width\t0\tsrc/a.cpp\t3\tset_width',
+            'T\tc:@F@set_width\t0\tstd::__1::length_error',
+            'N\tc:@F@entries\t1\tsrc/a.cpp\t9\tbutton_property_entries',
+            'P\tc:@F@set_width\tvoid (Control &, int)',
+        ])
+        facts(self.facts, '2', [
+            'N\tc:@F@apply\t1\tsrc/b.cpp\t5\tapply_entry',
+            'C\tc:@F@apply\t0\tc:@F@entries',
+            'X\tc:@F@apply\t0\tvoid (Control &, int)',
+            'N\tc:@F@other\t1\tsrc/b.cpp\t20\tapply_other',
+            'X\tc:@F@other\t0\tvoid (Control &, double)',
+        ])
+        found = self.findings()
+        self.assertEqual([(path, name) for path, name, _ in found], [('src/b.cpp', 'apply_entry')])
+        self.assertIn('std::length_error may leave this noexcept function', found[0][2])
+
     def test_units_share_header_functions_once(self) -> None:
         line = 'N\tc:@F@inline_helper\t1\tinclude/h.hpp\t2\tinline_helper'
         facts(self.facts, '1', [line, 'T\tc:@F@inline_helper\t0\tstd::bad_alloc'])
