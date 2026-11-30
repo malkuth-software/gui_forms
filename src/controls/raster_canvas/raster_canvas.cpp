@@ -187,7 +187,6 @@ bool RasterCanvas::publish_full_bitmap() {
                 const std::size_t bytes = static_cast<std::size_t>(storage.height - 1) * snapshot.row_bytes() +
                     static_cast<std::size_t>(storage.width) * 4U;
                 std::span<const std::byte> pixels(snapshot.pixels().data() + offset, bytes);
-                std::uint64_t stride = snapshot.row_bytes();
                 // A load owns complete, tightly packed rows. The source is a
                 // subrectangle of the document with its larger stride.
                 const std::size_t tight_row = static_cast<std::size_t>(storage.width) * 4U;
@@ -197,7 +196,7 @@ bool RasterCanvas::publish_full_bitmap() {
                                 tight_row, packed.data() + static_cast<std::size_t>(row) * tight_row);
                 }
                 pixels = packed;
-                stride = static_cast<std::uint64_t>(storage.width) * 4U;
+                const std::uint64_t stride = static_cast<std::uint64_t>(storage.width) * 4U;
                 const ImageLoadResult loaded = (*owner).load_bgra32_premultiplied(
                     static_cast<std::uint32_t>(storage.width), static_cast<std::uint32_t>(storage.height),
                     stride, pixels);

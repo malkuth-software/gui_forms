@@ -760,6 +760,9 @@ bool RuleSet::offer(const detail::RuleTap* tap, RuleFiring& firing) {
             break;
         }
     }
+    // The snapshot lives in this call's state: the caller's firing must not
+    // keep it (STXC F6, a pointer to this frame escaping into the caller).
+    firing.state = nullptr;
     if (offered) ++statistics_.occurrences;
     if (consumed) ++statistics_.consumed;
     return consumed;

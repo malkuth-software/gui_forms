@@ -376,7 +376,7 @@ using gui_forms::host::macos::MacPresentedFrame;
     const GFSize logicalSize = plan.extent.logical_size;
     const bool reusableRaster = plan.reusable_raster;
     bool liveOnly = plan.live_only;
-    bool narrowedAny = plan.narrowed_any;
+    const bool narrowedAny = plan.narrowed_any;
     MacPaintedFrame painted{};
 #if defined(GUI_FORMS_PREPARED_TEXT)
     const bool imagesReady = _raster.synchronize_images((*_model).image_resources());
@@ -394,7 +394,6 @@ using gui_forms::host::macos::MacPresentedFrame;
             _liveRegions[index] = _pendingLivePresentations[index].clip;
             frameDamage.add(_liveRegions[index]);
         }
-        narrowedAny = false;
     }
     // A copy-only draw begins no frame: the front is presented as it stands,
     // with no candidate, receipt or acknowledgement.
@@ -418,7 +417,6 @@ using gui_forms::host::macos::MacPresentedFrame;
             for (std::size_t index = 0; index < _liveRegions.size(); ++index) {
                 _liveRegions[index] = _pendingLivePresentations[index].clip;
             }
-            narrowedAny = false;
             _uncoveredDamage.clear();
             if (reusableRaster) {
                 gui_forms::detail::append_uncovered_live_damage(extent, scale, _opaqueLiveClips, _uncoveredDamage);
@@ -1052,12 +1050,14 @@ using gui_forms::host::macos::MacPresentedFrame;
 - (void)armInvalidationOverlayTimer {
     if (_overlayTimer != nil || self.window == nil) return;
     GUIFormsOverlayTimerTarget* proxy = [[GUIFormsOverlayTimerTarget alloc] initWithView:self];
-    _overlayTimer = [NSTimer timerWithTimeInterval:(1.0 / 30.0)
-                                            target:proxy
-                                          selector:@selector(tick:)
-                                          userInfo:nil
-                                           repeats:YES];
-    [[NSRunLoop currentRunLoop] addTimer:_overlayTimer forMode:NSRunLoopCommonModes];
+    // A local, as _overlayTimer is nullable and addTimer: is not (STXC F6).
+    NSTimer* const timer = [NSTimer timerWithTimeInterval:(1.0 / 30.0)
+                                                   target:proxy
+                                                 selector:@selector(tick:)
+                                                 userInfo:nil
+                                                  repeats:YES];
+    _overlayTimer = timer;
+    [[NSRunLoop currentRunLoop] addTimer:timer forMode:NSRunLoopCommonModes];
 }
 
 - (void)stopInvalidationOverlayTimer {

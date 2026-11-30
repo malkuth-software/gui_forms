@@ -2552,10 +2552,12 @@ TreeListView::RealizedSlot TreeListView::realized_slot(const Layout& placed, std
         slot.row = placed.top_row + item;
         return slot;
     }
-    if (item < rows + cells) {
-        // cells is rows times the visible columns after the tree column, so
-        // a nonzero count has rows and a whole number of cells per row.
-        const std::size_t per_row = cells / rows;
+    // cells is rows times the visible columns after the tree column, so a
+    // nonzero count has rows and a whole number of cells per row; per_row is
+    // zero exactly when cells is, which the test below says outright (STXC
+    // F6: the analyser cannot relate the two counts).
+    const std::size_t per_row = rows == 0U ? 0U : cells / rows;
+    if (per_row != 0U && item < rows + cells) {
         const std::size_t position = item - rows;
         slot.system = cell_system;
         slot.row = placed.top_row + position / per_row;

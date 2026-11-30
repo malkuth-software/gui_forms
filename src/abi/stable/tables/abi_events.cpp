@@ -75,8 +75,7 @@ SubscriptionToken connect_interaction(Component& source, std::string_view name,
     const std::pair<ConnectorIterator, ConnectorIterator> range =
         std::equal_range(event_connectors.begin(), event_connectors.end(), name, ConnectorBefore{});
     const EventSink sink{binding};
-    ConnectorIterator connector = range.first;
-    for (connector = range.first; connector != range.second; ++connector) {
+    for (ConnectorIterator connector = range.first; connector != range.second; ++connector) {
         SubscriptionToken token = (*connector).connect(source, sink);
         if (token.connected()) {
             return token;

@@ -155,6 +155,7 @@ that make it pass; until that item lands, the gate does not exist yet.
 | `noexcept` means nothing escapes | clang-tidy `bugprone-exception-escape` reports nothing (item A5). | CERT DCL57-CPP, ERR55-CPP; AUTOSAR A15-5-1 |
 | Static tables are built at compile time | clang-tidy `cert-err58-cpp` reports nothing: no allocation before `main` (item A6). | CERT ERR58-CPP; AUTOSAR A3-3-2 |
 | Results are checked | clang-tidy `cert-err33-c` reports nothing. A result ignored on purpose is written `static_cast<void>(...)` with a comment saying why its failure does not matter (item A7). | CERT ERR33-C |
+| Path-sensitive analyser | {src}`tools/check_analyzer.py`: Clang's `clang-analyzer-*` checks report nothing that {src}`tools/analyzer_baseline.txt` does not list as proved false, with the reason. Pull requests and pushes analyse the units their change reaches; the daily run analyses every unit (item F6). | CERT EXP34-C, ARR30-C, MEM31-C in part |
 
 **Integer types** (item D2). A one-time rewrite by a Clang tool: a counter
 over a container becomes `std::size_t`, and other `int` and `unsigned`

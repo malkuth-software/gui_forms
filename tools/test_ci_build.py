@@ -191,6 +191,20 @@ class InstallOnlyTests(unittest.TestCase):
         with mock.patch.dict(ci_build.os.environ, {'GITHUB_EVENT_NAME': 'push'}):
             self.assertEqual(ci_build.cert_tidy_base(), '')
 
+    def test_the_analyzer_gate_follows_the_cert_gate_narrowed_except_daily(self) -> None:
+        with mock.patch.dict(ci_build.os.environ, {'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'push'}):
+            commands: list[list[str]] = self.commands_of(False, Path('cache'))
+        names: list[str] = [Path(command[2]).name for command in commands
+                            if len(command) > 2 and command[2].endswith(('check_cert_tidy.py', 'check_analyzer.py'))]
+        self.assertEqual(names, ['check_cert_tidy.py', 'check_analyzer.py'])
+        gates: list[list[str]] = [command for command in commands
+                                  if len(command) > 2 and command[2].endswith('check_analyzer.py')]
+        self.assertEqual(gates[0][gates[0].index('--changed-from') + 1], 'HEAD^1')
+        with mock.patch.dict(ci_build.os.environ, {'GITHUB_EVENT_NAME': 'schedule'}):
+            self.assertEqual(ci_build.analyzer_base(), '')
+        with mock.patch.dict(ci_build.os.environ, {'GITHUB_EVENT_NAME': 'merge_group'}):
+            self.assertEqual(ci_build.analyzer_base(), 'HEAD^1')
+
     def test_the_test_cache_is_packed_unless_install_only(self) -> None:
         packed: list[list[str]] = self.packs(self.commands_of(False, Path('cache')))
         self.assertEqual(len(packed), 1)

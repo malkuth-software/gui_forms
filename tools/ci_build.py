@@ -228,6 +228,27 @@ def check_cert_tidy(toolkit: Path, jobs: int) -> None:
         '--jobs', jobs, *selection)
 
 
+def analyzer_base() -> str:
+    """The ref the analyser gate (tools/check_analyzer.py) compares with: the
+    first parent for a pull request, a merge group and a push to main (the
+    units the change can affect; the checkout has full history), and '' for
+    the daily scheduled run and a dispatch, which analyse every unit (STXC F6)."""
+    event: str = os.environ.get('GITHUB_EVENT_NAME', '')
+    return 'HEAD^1' if event in ('pull_request', 'merge_group', 'push') else ''
+
+
+def check_analyzer(toolkit: Path, jobs: int) -> None:
+    """Runs the analyser gate's own tests, then the gate over the built tree's
+    compilation database; a finding missing from tools/analyzer_baseline.txt,
+    or a tidy that cannot run, fails the build (STXC F6)."""
+    run(sys.executable, '-B', '-m', 'unittest', 'discover', '-s', ROOT / 'gui_forms/tools',
+        '-p', 'test_check_analyzer.py')
+    base: str = analyzer_base()
+    selection: list[str] = ['--changed-from', base] if base else []
+    run(sys.executable, '-B', ROOT / 'gui_forms/tools/check_analyzer.py', '--build', toolkit,
+        '--jobs', jobs, *selection)
+
+
 def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int, stx_package_dir: str) -> None:
     """Builds tools/subdirectory_consumer, a project that adds GUI.Forms with
     add_subdirectory and opts its program into the library allocator, and
@@ -347,6 +368,7 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     check_allocator_probes(toolkit, host)
     if tidy:
         check_cert_tidy(toolkit, jobs)
+        check_analyzer(toolkit, jobs)
     os.environ['GUI_FORMS_FONT_DIR'] = str(ROOT / 'gui_forms/assets/fonts')
     if not sanitize:
         # Windows: the installed DLLs and programs drop their COFF symbol
