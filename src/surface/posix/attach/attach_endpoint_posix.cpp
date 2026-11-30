@@ -497,7 +497,12 @@ void close_descriptor(int& descriptor) noexcept {
 }
 
 bool wake_pipe(int (&ends)[2]) noexcept {
+#if defined(__linux__) || defined(__FreeBSD__)
+    // Close-on-exec from creation: no child started meanwhile inherits it.
+    if (pipe2(ends, O_CLOEXEC) != 0) return false;
+#else
     if (pipe(ends) != 0) return false;
+#endif
     for (const int end : ends) {
         static_cast<void>(set_close_on_exec(end));
         static_cast<void>(set_blocking(end, false));

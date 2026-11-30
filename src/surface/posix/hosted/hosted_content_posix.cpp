@@ -646,8 +646,18 @@ void PosixHostedProgram::run(ContentContext& context) {
     Mapping mapping;
     if (!mapping.map(frames.get(), static_cast<std::size_t>(region_bytes))) fail_system("mmap");
 
+    // Close-on-exec from creation where the host can (Linux: SOCK_CLOEXEC),
+    // so a process another thread starts meanwhile never inherits either
+    // end: a copy of the parent's end in an unrelated child would keep the
+    // channel open after this program ends. macOS has no SOCK_CLOEXEC; the
+    // flag follows at once, and every spawner of this library and STXlib
+    // there uses POSIX_SPAWN_CLOEXEC_DEFAULT, which passes only what it names.
     int pair[2] = {-1, -1};
+#if defined(SOCK_CLOEXEC)
+    if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, pair) != 0) fail_system("socketpair");
+#else
     if (socketpair(AF_UNIX, SOCK_STREAM, 0, pair) != 0) fail_system("socketpair");
+#endif
     Descriptor parent_end(pair[0]);
     Descriptor child_end(pair[1]);
     if (!set_close_on_exec(parent_end.get()) || !set_close_on_exec(child_end.get())) {
