@@ -5,10 +5,10 @@
 // and into the gui-forms-attach bridge.
 
 #include "attach_endpoint.hpp"
-#include "../../core/failure/proven_calls.hpp"
 
 #include <stxlib/casts.hpp>
 #include <stxlib/json.hpp>
+#include <stxlib/require.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/text.hpp>
 #include <stxlib/text_view.hpp>
@@ -45,6 +45,20 @@ std::string clean_field(std::string_view text, std::size_t limit) {
     return cleaned;
 }
 
+// The `count` bytes of `text` from `offset`, without substr's exception
+// (STXC A5, class (a)). Precondition: the range lies in `text` (the caller
+// found it by scanning the same text); a broken proof is STXlib's
+// requirement failure. This file is compiled into the gui-forms-attach
+// bridge too, which links only STXlib, so it uses STXlib's requirement
+// rather than GUI.Forms' proven calls.
+std::string_view slice_within(const std::string_view text, const std::size_t offset,
+                              const std::size_t count) noexcept {
+    STXLIB_REQUIRE(offset <= text.size() && count <= text.size() - offset,
+                   "attach protocol: slice outside the scanned text");
+    const std::string_view slice(text.data() + offset, count);
+    return slice;
+}
+
 bool is_space(char character) noexcept {
     return character == ' ' || character == '\t' || character == '\r' || character == '\n';
 }
@@ -54,7 +68,7 @@ std::string_view trimmed(std::string_view text) noexcept {
     while (start < text.size() && is_space(text[start])) ++start;
     std::size_t end = text.size();
     while (end > start && is_space(text[end - 1U])) --end;
-    return text_slice(text, start, end - start);
+    return slice_within(text, start, end - start);
 }
 
 // `text` as a view for STXlib; false when it is not UTF-8.
@@ -83,7 +97,7 @@ std::string_view next_word(std::string_view text, std::size_t& start) noexcept {
     while (start < text.size() && is_space(text[start])) ++start;
     const std::size_t begin = start;
     while (start < text.size() && !is_space(text[start])) ++start;
-    const std::string_view word = text_slice(text, begin, start - begin);
+    const std::string_view word = slice_within(text, begin, start - begin);
     while (start < text.size() && is_space(text[start])) ++start;
     return word;
 }
