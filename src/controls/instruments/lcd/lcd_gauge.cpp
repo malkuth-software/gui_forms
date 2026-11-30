@@ -4,7 +4,8 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "lcd_backlight_property.hpp"
-#include "lcd_ink_coverage.hpp"
+#include "lcd_controls_shared.hpp"
+#include "../../../core/engine/lcd/lcd_ink_coverage.hpp"
 
 #include <algorithm>
 #include <array>
@@ -107,11 +108,10 @@ std::vector<detail::LcdScaleMark> scale_marks(std::vector<double> ratios, double
 
 LcdGauge::LcdGauge(StableId stable_id) : GaugeBase(std::move(stable_id)) {}
 
-bool LcdGauge::same_face(const FaceKey& left, const FaceKey& right) noexcept {
-    const bool same = left.extent == right.extent && left.scale == right.scale && left.ratios == right.ratios &&
-                      left.weights == right.weights && left.labels == right.labels && left.unit == right.unit &&
-                      left.settings.film == right.settings.film && left.settings.ink == right.settings.ink &&
-                      left.settings.needle == right.settings.needle && left.settings.glass == right.settings.glass;
+bool LcdGauge::same_scale(const ScaleKey& left, const ScaleKey& right) noexcept {
+    const bool same = left.extent == right.extent && left.scale == right.scale && left.sweep == right.sweep &&
+                      left.ratios == right.ratios && left.weights == right.weights && left.labels == right.labels &&
+                      left.unit == right.unit;
     return same;
 }
 
@@ -122,17 +122,20 @@ LcdGauge::Settings LcdGauge::resolve_settings() const {
     const detail::LcdPartTheme ink = detail::lcd_part_theme(*this, PartRole::trace, "scale", client);
     const detail::LcdPartTheme needle = detail::lcd_part_theme(*this, PartRole::indicator, "needle", client);
     const detail::LcdPartTheme glass = detail::lcd_part_theme(*this, PartRole::sheen, "glass", client);
-    static_cast<void>(engine_lcd::read_lcd_film_settings(film.primitive, film.parameters, settings.film));
-    static_cast<void>(engine_lcd::read_lcd_ink_settings(ink.primitive, ink.parameters, settings.ink));
-    static_cast<void>(engine_lcd::read_lcd_needle_settings(needle.primitive, needle.parameters, settings.needle));
+    const bool film_read = engine_lcd::read_lcd_film_settings(film.primitive, film.parameters, settings.film);
+    const bool ink_read = engine_lcd::read_lcd_ink_settings(ink.primitive, ink.parameters, settings.ink);
+    const bool needle_read =
+        engine_lcd::read_lcd_needle_settings(needle.primitive, needle.parameters, settings.needle);
     static_cast<void>(engine_lcd::read_lcd_glass_settings(glass.primitive, glass.parameters, settings.glass));
+    settings.themed = film_read && ink_read && needle_read;
     return settings;
 }
 
-LcdGauge::FaceKey LcdGauge::face_key(DeviceExtent extent, double scale, const Settings& settings) const {
-    FaceKey key{};
+LcdGauge::ScaleKey LcdGauge::scale_key(DeviceExtent extent, double scale, const Settings& settings) const {
+    ScaleKey key{};
     key.extent = extent;
     key.scale = scale;
+    key.sweep = settings.needle.sweep;
     const std::vector<detail::LcdScaleMark> marks =
         scale_marks(tick_ratios(), minimum.read(), maximum.read(), decimal_places.read());
     for (const detail::LcdScaleMark& mark : marks) {
@@ -141,7 +144,6 @@ LcdGauge::FaceKey LcdGauge::face_key(DeviceExtent extent, double scale, const Se
         key.labels.push_back(mark.label);
     }
     key.unit = units.read();
-    key.settings = settings;
     return key;
 }
 
@@ -212,22 +214,15 @@ AnimationTickResult LcdGauge::LampTick::operator()(FrameTime now) const {
     return result;
 }
 
-void LcdGauge::release_bake() noexcept {
-    face_baked_ = false;
-    face_key_ = FaceKey{};
-    film_planes_ = engine_lcd::LcdFilmPlanes{};
-    ink_planes_ = engine_lcd::LcdInkPlanes{};
-    glass_planes_ = engine_lcd::LcdGlassPlanes{};
-    needle_baked_ = false;
-    needle_planes_ = engine_lcd::LcdNeedlePlanes{};
-    composed_.reset();
-    composed_backlight_ = -1.0;
+void LcdGauge::release_scale() noexcept {
+    scale_content_.reset();
+    scale_key_ = ScaleKey{};
 }
 
-bool LcdGauge::bake_face(const FaceKey& key) {
-    release_bake();
+bool LcdGauge::refresh_scale(const ScaleKey& key) {
+    if (scale_content_ && same_scale(key, scale_key_)) return true;
     try {
-        const engine_lcd::LcdGaugeGeometry geometry = engine_lcd::lcd_gauge_geometry(key.extent, key.settings.needle.sweep);
+        const engine_lcd::LcdGaugeGeometry geometry = engine_lcd::lcd_gauge_geometry(key.extent, key.sweep);
         std::vector<detail::LcdScaleMark> marks{};
         marks.reserve(key.ratios.size());
         for (std::size_t index = 0U; index < key.ratios.size(); ++index) {
@@ -238,53 +233,22 @@ bool LcdGauge::bake_face(const FaceKey& key) {
             marks.push_back(std::move(mark));
         }
         std::vector<float> mask{};
-        if (!detail::lcd_scale_coverage(*this, key.extent, key.scale, geometry, marks, key.unit, mask)) return false;
-        const std::uint32_t film_seed = detail::lcd_seed(*this);
-        engine_lcd::bake_lcd_film(key.settings.film, key.extent, key.scale, film_seed, film_planes_);
-        engine_lcd::bake_lcd_ink(key.settings.ink, mask, key.extent, key.scale, ink_planes_);
-        engine_lcd::bake_lcd_glass(key.settings.glass, key.extent, key.scale, film_seed, glass_planes_);
+        if (!detail::lcd_scale_coverage(*this, key.extent, key.scale, geometry, marks, key.unit, mask)) {
+            release_scale();
+            return false;
+        }
+        std::shared_ptr<const engine_lcd::LcdInkMaskContent> made =
+            std::make_shared<const engine_lcd::LcdInkMaskContent>(key.extent, std::move(mask));
+        scale_content_ = std::move(made);
+        scale_key_ = key;
     } catch (const std::bad_alloc&) {
-        release_bake();
+        release_scale();
         return false;
     } catch (const std::invalid_argument&) {
-        release_bake();
+        release_scale();
         return false;
     }
-    face_key_ = key;
-    face_baked_ = true;
     return true;
-}
-
-bool LcdGauge::bake_needle(double ratio) {
-    needle_baked_ = false;
-    composed_.reset();
-    try {
-        const engine_lcd::LcdGaugeGeometry geometry =
-            engine_lcd::lcd_gauge_geometry(face_key_.extent, face_key_.settings.needle.sweep);
-        engine_lcd::bake_lcd_needle(face_key_.settings.needle, geometry, ratio, face_key_.extent, needle_planes_);
-    } catch (const std::bad_alloc&) {
-        needle_planes_ = engine_lcd::LcdNeedlePlanes{};
-        return false;
-    } catch (const std::invalid_argument&) {
-        needle_planes_ = engine_lcd::LcdNeedlePlanes{};
-        return false;
-    }
-    needle_ratio_ = ratio;
-    needle_baked_ = true;
-    return true;
-}
-
-std::shared_ptr<const PartRaster> LcdGauge::compose(double backlight_level, Color lamp) const {
-    const Settings& settings = face_key_.settings;
-    std::shared_ptr<PartRaster> made = PartRaster::create(face_key_.extent, DeviceScale{face_key_.scale});
-    if (!made) return nullptr;
-    const bool wrote = engine_lcd::compose_lcd_gauge(film_planes_, ink_planes_, needle_planes_, glass_planes_,
-                                                     settings.film, settings.ink, settings.needle, lamp,
-                                                     backlight_level, (*made).view());
-    if (!wrote) return nullptr;
-    (*made).record_opacity();
-    std::shared_ptr<const PartRaster> raster = std::move(made);
-    return raster;
 }
 
 void LcdGauge::paint_plain(Painter& painter, Rect client) {
@@ -329,33 +293,28 @@ void LcdGauge::on_paint(Painter& painter, Rect) {
     const double scale = (*root).scale();
     const DeviceExtent extent = detail::lcd_device_extent(Size{client.width, client.height}, scale);
     if (extent.width == 0U || extent.height == 0U) return;
-    const FaceKey key = face_key(extent, scale, settings);
-    if (!face_baked_ || !same_face(key, face_key_)) {
-        if (!bake_face(key)) {
-            paint_plain(painter, client);
-            return;
-        }
-    }
-    const double ratio = ratio_of(value.read());
-    if (!needle_baked_ || ratio != needle_ratio_) {
-        if (!bake_needle(ratio)) {
-            paint_plain(painter, client);
-            return;
-        }
-    }
-    const double shown = engine_lcd::lcd_backlight(level_, settings.film.lamp_ceiling);
-    const Color* const chosen = lamp_color.read().value();
-    const Color lamp = chosen != nullptr ? *chosen : settings.film.lamp_colour;
-    if (!composed_ || shown != composed_backlight_ || !(lamp == composed_lamp_)) {
-        composed_ = compose(shown, lamp);
-        composed_backlight_ = shown;
-        composed_lamp_ = lamp;
-    }
-    if (!composed_) {
+    if (!settings.themed || !refresh_scale(scale_key(extent, scale, settings))) {
         paint_plain(painter, client);
         return;
     }
-    painter.draw_part_raster(composed_, Point{client.x, client.y}, 1.0);
+    // The stack, bottom to top, each layer a part its theme's generator
+    // draws: the face lit by the lamp, the scale's shadow and ink, the
+    // needle with its shadows, then the glass.
+    const AnatomyStateSet states = anatomy_states();
+    // Only the needle reads the value, so a new value redraws the needle
+    // alone.
+    const bool moving = animating();
+    const PartGeneratorInputs lamp_inputs =
+        detail::lcd_lamp_inputs(*this, level_, settings.film, lamp_color.read(), 0.0, moving);
+    const PartGeneratorInputs needle_inputs =
+        detail::lcd_lamp_inputs(*this, level_, settings.film, lamp_color.read(), ratio_of(value.read()), moving);
+    PartGeneratorInputs scale_inputs = lamp_inputs;
+    scale_inputs.content = scale_content_;
+    const PartGeneratorInputs glass_inputs = detail::lcd_glass_inputs(*this);
+    detail::paint_lcd_layer(painter, *this, PartRole::plot, "face", client, states, lamp_inputs);
+    detail::paint_lcd_layer(painter, *this, PartRole::trace, "scale", client, states, scale_inputs);
+    detail::paint_lcd_layer(painter, *this, PartRole::indicator, "needle", client, states, needle_inputs);
+    detail::paint_lcd_layer(painter, *this, PartRole::sheen, "glass", client, states, glass_inputs);
 }
 
 // A gauge takes no input: the pointer reaches whatever lies beneath it.
@@ -401,7 +360,7 @@ void LcdGauge::on_detached_from_window() noexcept {
     GaugeBase::on_detached_from_window();
     lamp_timer_.stop();
     lamp_since_.reset();
-    release_bake();
+    release_scale();
 }
 
 void LcdGauge::prepare_write(const decltype(backlight)&, LcdBacklight& incoming) {

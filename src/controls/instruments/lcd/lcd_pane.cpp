@@ -6,7 +6,8 @@
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "lcd_backlight_property.hpp"
-#include "lcd_ink_coverage.hpp"
+#include "lcd_controls_shared.hpp"
+#include "../../../core/engine/lcd/lcd_ink_coverage.hpp"
 
 #include <algorithm>
 #include <array>
@@ -78,33 +79,22 @@ std::size_t line_count(std::string_view text) noexcept {
 
 LcdPane::LcdPane(StableId stable_id) : Control(std::move(stable_id)) {}
 
-bool LcdPane::same_bake(const BakeKey& left, const BakeKey& right) noexcept {
-    const bool same = left.extent == right.extent && left.scale == right.scale && left.text == right.text &&
-                      left.icons == right.icons && left.settings.film == right.settings.film &&
-                      left.settings.ink == right.settings.ink && left.settings.glass == right.settings.glass;
-    return same;
-}
-
 LcdPane::Settings LcdPane::resolve_settings() const {
     Settings settings{};
     const Rect client = client_rectangle();
     const detail::LcdPartTheme film = detail::lcd_part_theme(*this, PartRole::plot, "backing", client);
     const detail::LcdPartTheme ink = detail::lcd_part_theme(*this, PartRole::trace, "dots", client);
     const detail::LcdPartTheme glass = detail::lcd_part_theme(*this, PartRole::sheen, "glass", client);
-    static_cast<void>(engine_lcd::read_lcd_film_settings(film.primitive, film.parameters, settings.film));
-    static_cast<void>(engine_lcd::read_lcd_ink_settings(ink.primitive, ink.parameters, settings.ink));
+    const bool film_read = engine_lcd::read_lcd_film_settings(film.primitive, film.parameters, settings.film);
+    const bool ink_read = engine_lcd::read_lcd_ink_settings(ink.primitive, ink.parameters, settings.ink);
     static_cast<void>(engine_lcd::read_lcd_glass_settings(glass.primitive, glass.parameters, settings.glass));
+    settings.themed = film_read && ink_read;
     return settings;
 }
 
 bool LcdPane::reduced_motion() const noexcept {
     const bool reduced = detail::lcd_reduced_motion(*this);
     return reduced;
-}
-
-std::uint32_t LcdPane::seed() const noexcept {
-    const std::uint32_t value = detail::lcd_seed(*this);
-    return value;
 }
 
 engine_lcd::LcdGridShape LcdPane::grid() const {
@@ -175,57 +165,40 @@ AnimationTickResult LcdPane::LampTick::operator()(FrameTime now) const {
     return result;
 }
 
-void LcdPane::release_bake() noexcept {
-    baked_ = false;
-    baked_key_ = BakeKey{};
-    film_planes_ = engine_lcd::LcdFilmPlanes{};
-    ink_planes_ = engine_lcd::LcdInkPlanes{};
-    glass_planes_ = engine_lcd::LcdGlassPlanes{};
+void LcdPane::release_dots() noexcept {
+    dots_content_.reset();
+    dots_key_ = DotsKey{};
     lit_dots_ = engine_lcd::DotBuffer{};
-    composed_.reset();
-    composed_backlight_ = -1.0;
 }
 
-bool LcdPane::bake(const BakeKey& key) {
-    release_bake();
+bool LcdPane::refresh_dots(const engine_lcd::LcdInkSettings& ink, Rect client) {
+    const engine_lcd::LcdGridShape shape = engine_lcd::lcd_grid_shape(client.width, client.height, ink);
+    const std::string& shown = text.read();
+    const bool current = dots_content_ && dots_key_.text == shown && dots_key_.icons == icon_dots_ &&
+                         dots_key_.ink == ink && dots_key_.columns == shape.columns && dots_key_.rows == shape.rows;
+    if (current) return true;
     try {
-        const engine_lcd::LcdGridShape shape = engine_lcd::lcd_grid_shape(
-            static_cast<double>(key.extent.width) / key.scale, static_cast<double>(key.extent.height) / key.scale,
-            key.settings.ink);
         engine_lcd::DotBuffer dots(shape.columns, shape.rows);
-        const bool drawn =
-            shape.columns == 0U || shape.rows == 0U ||
-            detail::lcd_text_dots(*this, key.text, key.settings.ink, shape.columns, shape.rows, dots);
-        if (!drawn) return false;
-        dots.merge(key.icons);
-        const std::uint32_t film_seed = seed();
-        engine_lcd::bake_lcd_film(key.settings.film, key.extent, key.scale, film_seed, film_planes_);
-        engine_lcd::bake_lcd_dots(key.settings.ink, dots, shape.left, shape.top, key.extent, key.scale,
-                                  key.settings.film.lamp_ceiling, ink_planes_);
-        engine_lcd::bake_lcd_glass(key.settings.glass, key.extent, key.scale, film_seed, glass_planes_);
+        const bool drawn = shape.columns == 0U || shape.rows == 0U ||
+                           detail::lcd_text_dots(*this, shown, ink, shape.columns, shape.rows, dots);
+        if (!drawn) {
+            release_dots();
+            return false;
+        }
+        dots.merge(icon_dots_);
+        DotsKey key{shown, icon_dots_, ink, shape.columns, shape.rows};
+        std::shared_ptr<const engine_lcd::LcdDotContent> made = std::make_shared<const engine_lcd::LcdDotContent>(dots);
         lit_dots_ = std::move(dots);
+        dots_content_ = std::move(made);
+        dots_key_ = std::move(key);
     } catch (const std::bad_alloc&) {
-        release_bake();
+        release_dots();
         return false;
     } catch (const std::invalid_argument&) {
-        release_bake();
+        release_dots();
         return false;
     }
-    baked_key_ = key;
-    baked_ = true;
     return true;
-}
-
-std::shared_ptr<const PartRaster> LcdPane::compose(double backlight_level, Color lamp) const {
-    const Settings& settings = baked_key_.settings;
-    std::shared_ptr<PartRaster> made = PartRaster::create(baked_key_.extent, DeviceScale{baked_key_.scale});
-    if (!made) return nullptr;
-    const bool wrote = engine_lcd::compose_lcd_pane(film_planes_, ink_planes_, glass_planes_, settings.film,
-                                                    settings.ink, lamp, backlight_level, (*made).view());
-    if (!wrote) return nullptr;
-    (*made).record_opacity();
-    std::shared_ptr<const PartRaster> raster = std::move(made);
-    return raster;
 }
 
 void LcdPane::paint_plain(Painter& painter, Rect client) {
@@ -280,33 +253,22 @@ void LcdPane::on_paint(Painter& painter, Rect) {
     const LcdBacklight mode = backlight.read();
     const bool steady_now = !lamp_timer_.started() && mode != LcdBacklight::timed;
     if (steady_now && lcd_lamp_changes(mode, 0.0, detail::lcd_reduced_motion(*this), timing_)) restart_lamp();
-    const double scale = (*root).scale();
-    BakeKey key{};
-    key.extent = detail::lcd_device_extent(Size{client.width, client.height}, scale);
-    key.scale = scale;
-    if (key.extent.width == 0U || key.extent.height == 0U) return;
-    key.text = text.read();
-    key.icons = icon_dots_;
-    key.settings = settings;
-    if (!baked_ || !same_bake(key, baked_key_)) {
-        if (!bake(key)) {
-            paint_plain(painter, client);
-            return;
-        }
-    }
-    const double shown = engine_lcd::lcd_backlight(level_, settings.film.lamp_ceiling);
-    const Color* const chosen = lamp_color.read().value();
-    const Color lamp = chosen != nullptr ? *chosen : settings.film.lamp_colour;
-    if (!composed_ || shown != composed_backlight_ || !(lamp == composed_lamp_)) {
-        composed_ = compose(shown, lamp);
-        composed_backlight_ = shown;
-        composed_lamp_ = lamp;
-    }
-    if (!composed_) {
+    if (!settings.themed || !refresh_dots(settings.ink, client)) {
         paint_plain(painter, client);
         return;
     }
-    painter.draw_part_raster(composed_, Point{client.x, client.y}, 1.0);
+    // The stack, bottom to top, each layer a part its theme's generator
+    // draws: the backing lit by the lamp, the lattice, shadow and dots, then
+    // the glass.
+    const AnatomyStateSet states = anatomy_states();
+    const PartGeneratorInputs lamp_inputs =
+        detail::lcd_lamp_inputs(*this, level_, settings.film, lamp_color.read(), 0.0, animating());
+    PartGeneratorInputs dot_inputs = lamp_inputs;
+    dot_inputs.content = dots_content_;
+    const PartGeneratorInputs glass_inputs = detail::lcd_glass_inputs(*this);
+    detail::paint_lcd_layer(painter, *this, PartRole::plot, "backing", client, states, lamp_inputs);
+    detail::paint_lcd_layer(painter, *this, PartRole::trace, "dots", client, states, dot_inputs);
+    detail::paint_lcd_layer(painter, *this, PartRole::sheen, "glass", client, states, glass_inputs);
 }
 
 // A pane takes no input: the pointer reaches whatever lies beneath it.
@@ -332,7 +294,7 @@ const ControlAnatomy& LcdPane::anatomy() const noexcept {
 void LcdPane::publish_part_geometry(std::span<PartGeometry> geometry) const {
     const Rect client = client_rectangle();
     const engine_lcd::LcdGridShape shape = grid();
-    const double pitch = baked_ ? baked_key_.settings.ink.pitch : engine_lcd::LcdInkSettings{}.pitch;
+    const double pitch = dots_content_ ? dots_key_.ink.pitch : engine_lcd::LcdInkSettings{}.pitch;
     Parts record;
     record.region = PartGeometry::from_bounds(client);
     record.backing = PartGeometry::from_bounds(client);
@@ -359,7 +321,7 @@ void LcdPane::on_detached_from_window() noexcept {
     Control::on_detached_from_window();
     lamp_timer_.stop();
     lamp_since_.reset();
-    release_bake();
+    release_dots();
 }
 
 void LcdPane::prepare_write(const decltype(text)&, std::string& incoming) {

@@ -1,6 +1,7 @@
 #include "gui_forms/engine/lcd_film/lcd_film.hpp"
 
 #include "../primitives/kernel/box_blur.hpp"
+#include "../primitives/kernel/engine_noise.hpp"
 #include "../primitives/kernel/pixel_kernel.hpp"
 #include "../../image/resource_pixels.hpp"
 #include "../../resources/bundled_images/bundled_images.hpp"
@@ -10,7 +11,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <initializer_list>
 #include <new>
 #include <stdexcept>
 #include <utility>
@@ -19,7 +19,9 @@
 // The liquid crystal film's bakes and composites (lcd_film.hpp states the
 // stack). The procedures are the studies' (theme-perception
 // tools/mock_lcd_pane.py and mock_lcd_gauge.py), ported: the study's numpy
-// noise becomes the integer hash below, its bicubic mottle a smoothstep
+// noise becomes the integer hash of engine_noise.hpp (its grain a lattice
+// of grain_size logical units, so it keeps its size at every display
+// scale; the study's device pixel at scale 2), its bicubic mottle a smoothstep
 // value noise over the same cells, its Gaussian blurs the engine's three
 // box passes (box_blur.hpp) where the sigma is a pixel or more and a small
 // separable Gaussian (soften_plane, the one new kernel here) for the dots'
@@ -70,24 +72,8 @@ constexpr int needle_samples = 4;
 
 // -- noise ------------------------------------------------------------------------------------
 
-// A 32-bit integer mix (a finaliser of the murmur family): every input bit
-// reaches every output bit, so neighbouring pixels are unrelated.
-std::uint32_t mix_bits(std::uint32_t value) noexcept {
-    value ^= value >> 16U;
-    value *= 0x7feb352dU;
-    value ^= value >> 15U;
-    value *= 0x846ca68bU;
-    value ^= value >> 16U;
-    return value;
-}
-
-// A uniform value in [0, 1) for the pixel (x, y) of the stream `seed`.
-double unit_noise(std::uint32_t x, std::uint32_t y, std::uint32_t seed) noexcept {
-    const std::uint32_t row = mix_bits(y * 0x85ebca77U + seed * 0x9e3779b1U);
-    const std::uint32_t bits = mix_bits(x * 0xc2b2ae3dU ^ row);
-    const double value = static_cast<double>(bits >> 8U) * (1.0 / 16777216.0);
-    return value;
-}
+using engine_noise::lattice_grain;
+using engine_noise::unit_noise;
 
 double clamp_unit(double value) noexcept {
     const double clamped = std::clamp(value, 0.0, 1.0);
@@ -270,8 +256,10 @@ void fill_backing(const LcdFilmSettings& film, std::uint32_t width, std::uint32_
     const double base_red = static_cast<double>(film.base.red) / 255.0;
     const double base_green = static_cast<double>(film.base.green) / 255.0;
     const double base_blue = static_cast<double>(film.base.blue) / 255.0;
+    // The grain's lattice: grain_size logical units at this exact scale.
+    const double grain_cell = std::max(1e-3, film.grain_size) * scale;
     // The streak: a running mean of `run` pixels across each row of its own
-    // noise, centred, read from a row of prefix sums.
+    // grain, read from a row of prefix sums.
     const std::size_t run = static_cast<std::size_t>(std::max(1.0, std::round(film.streak_run * scale)));
     std::vector<double> prefix(static_cast<std::size_t>(width) + run + 1U, 0.0);
     // The mottle's cells: a coarse grid of noise, each node the mean of a
@@ -315,7 +303,7 @@ void fill_backing(const LcdFilmSettings& film, std::uint32_t width, std::uint32_
         prefix[0] = 0.0;
         for (std::size_t index = 0U; index < static_cast<std::size_t>(width) + run; ++index) {
             const std::uint32_t sample_x = static_cast<std::uint32_t>(index);
-            prefix[index + 1U] = prefix[index] + (unit_noise(sample_x, y, seed ^ 7U) - 0.5);
+            prefix[index + 1U] = prefix[index] + lattice_grain(sample_x, y, grain_cell, seed ^ 7U);
         }
         const double rise = std::exp(-(h - py) / reach);
         const double spot_down = (h + spot_below - py) / reach;
@@ -329,7 +317,7 @@ void fill_backing(const LcdFilmSettings& film, std::uint32_t width, std::uint32_
         for (std::uint32_t x = 0U; x < width; ++x) {
             const double px = static_cast<double>(x) + 0.5;
             const double sheen = 1.0 + film.sheen * (1.0 - (px / w * film.sheen_across + py / h * film.sheen_down));
-            const double grain = unit_noise(x, y, seed ^ 3U) - 0.5;
+            const double grain = lattice_grain(x, y, grain_cell, seed ^ 3U);
             const double streak = (prefix[x + run] - prefix[x]) / static_cast<double>(run);
             const double cell_x = px / cell;
             const std::size_t node_column = static_cast<std::size_t>(cell_x);
@@ -363,29 +351,18 @@ void fill_backing(const LcdFilmSettings& film, std::uint32_t width, std::uint32_
 
 // -- the glass --------------------------------------------------------------------------------
 
-// The faint haze: the stream's noise smoothed by a three-pixel box each
-// way (the study's smooth(noise, 3)).
-void fill_haze(std::uint32_t width, std::uint32_t height, std::uint32_t seed, double strength,
+// The faint haze: the study's smooth(noise, 3), a three-pixel box each way
+// over its noise at scale 2, as a grain of a box's size (1.5 logical
+// units) at a third of the deviation, so it keeps its size at any scale.
+void fill_haze(std::uint32_t width, std::uint32_t height, double scale, std::uint32_t seed, double strength,
                std::vector<float>& haze) {
     const std::size_t pixels = static_cast<std::size_t>(width) * height;
-    std::vector<float> across(pixels, 0.0F);
-    for (std::uint32_t y = 0U; y < height; ++y) {
-        for (std::uint32_t x = 0U; x < width; ++x) {
-            const double left = unit_noise(x, y, seed ^ 31U);
-            const double centre = unit_noise(x + 1U, y, seed ^ 31U);
-            const double right = unit_noise(x + 2U, y, seed ^ 31U);
-            across[static_cast<std::size_t>(y) * width + x] = static_cast<float>((left + centre + right) / 3.0);
-        }
-    }
     haze.assign(pixels, 0.0F);
-    const std::size_t last_row = height > 0U ? static_cast<std::size_t>(height) - 1U : 0U;
+    const double cell = 1.5 * scale;
     for (std::uint32_t y = 0U; y < height; ++y) {
-        const std::size_t above = static_cast<std::size_t>(y > 0U ? y - 1U : 0U) * width;
-        const std::size_t here = static_cast<std::size_t>(y) * width;
-        const std::size_t below = std::min<std::size_t>(static_cast<std::size_t>(y) + 1U, last_row) * width;
         for (std::uint32_t x = 0U; x < width; ++x) {
-            const double mean = (across[above + x] + across[here + x] + across[below + x]) / 3.0;
-            haze[here + x] = static_cast<float>(strength * mean);
+            const double mean = 0.5 + lattice_grain(x, y, cell, seed ^ 31U) / 3.0;
+            haze[static_cast<std::size_t>(y) * width + x] = static_cast<float>(strength * mean);
         }
     }
 }
@@ -781,7 +758,7 @@ void bake_lcd_glass(const LcdGlassSettings& glass, DeviceExtent extent, double s
     default: return; // An unknown style shows the bezel alone, as none does.
     }
     std::vector<float> haze{};
-    fill_haze(width, height, seed, glass.haze, haze);
+    fill_haze(width, height, scale, seed, glass.haze, haze);
     for (std::size_t at = 0U; at < pixels; ++at) {
         planes.light[at] = static_cast<float>(clamp_unit(planes.light[at] + haze[at]));
     }
@@ -1024,151 +1001,35 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
                    static_cast<int>(std::lround(needle.tight_y * u)), needle.tight_blur * u, work, planes.tight_shadow);
 }
 
-// -- composites -------------------------------------------------------------------------------
+// -- contents -----------------------------------------------------------------------------------
 
-namespace {
+LcdDotContent::LcdDotContent(DotBuffer dots) noexcept : dots_(std::move(dots)) {}
 
-// Whether every plane holds the destination's pixels and the destination
-// fits its buffer.
-bool planes_fit(std::size_t pixels, const PartRasterView& destination,
-                std::initializer_list<const std::vector<float>*> planes) noexcept {
-    const std::size_t width = destination.extent.width;
-    const std::size_t height = destination.extent.height;
-    if (width * height != pixels || destination.row_bytes < width * 4U) return false;
-    if (height > 0U && destination.pixels.size() < destination.row_bytes * (height - 1U) + width * 4U) return false;
-    for (const std::vector<float>* const plane : planes) {
-        if ((*plane).size() < pixels) return false;
-    }
-    return true;
+std::uint32_t LcdDotContent::kind() const noexcept {
+    return lcd_dot_content_kind;
 }
 
-void store_opaque(const PartRasterView& destination, std::size_t x, std::size_t y, double red, double green,
-                  double blue) noexcept {
-    std::uint8_t* const pixel = destination.pixels.data() + y * destination.row_bytes + x * 4U;
-    pixel[0] = engine_primitives::to_byte(blue);
-    pixel[1] = engine_primitives::to_byte(green);
-    pixel[2] = engine_primitives::to_byte(red);
-    pixel[3] = 255U;
+bool LcdDotContent::same_content(const PartGeneratorContent& other) const noexcept {
+    if (other.kind() != lcd_dot_content_kind) return false;
+    const bool same = static_cast<const LcdDotContent&>(other).dots_ == dots_;
+    return same;
 }
 
-} // namespace
-
-bool compose_lcd_pane(const LcdFilmPlanes& film, const LcdInkPlanes& ink, const LcdGlassPlanes& glass,
-                      const LcdFilmSettings& film_settings, const LcdInkSettings& ink_settings, Color lamp,
-                      double backlight, const PartRasterView& destination) noexcept {
-    const std::size_t width = destination.extent.width;
-    const std::size_t height = destination.extent.height;
-    const std::size_t pixels = width * height;
-    if (!planes_fit(pixels, destination,
-                    {&film.red, &film.green, &film.blue, &film.lamp_field, &ink.lattice, &ink.shadow, &ink.sharp,
-                     &ink.soft, &glass.shade, &glass.light})) {
-        return false;
-    }
-    // Every term that depends on the lamp alone, once.
-    const double b = std::clamp(backlight, 0.0, maximum_lcd_lamp_ceiling);
-    const double ceiling = std::clamp(film_settings.lamp_ceiling, 0.0, maximum_lcd_lamp_ceiling);
-    const double soft_mix = ceiling > 0.0 ? clamp_unit(b / ceiling) : 0.0;
-    const double room = 1.0 - film_settings.lamp_dim * b;
-    const double lamp_red = static_cast<double>(lamp.red) / 255.0 * b;
-    const double lamp_green = static_cast<double>(lamp.green) / 255.0 * b;
-    const double lamp_blue = static_cast<double>(lamp.blue) / 255.0 * b;
-    const double ghost = ink_settings.ghost + ink_settings.ghost_lamp * b;
-    const double shadow = ink_settings.shadow * (1.0 - ink_settings.shadow_fade * b);
-    const double block = std::clamp(ink_settings.ink_opacity - ink_settings.ink_drop * b, 0.0, 1.0);
-    const double leak = ink_settings.leak;
-    const double ink_red = static_cast<double>(ink_settings.ink.red) / 255.0;
-    const double ink_green = static_cast<double>(ink_settings.ink.green) / 255.0;
-    const double ink_blue = static_cast<double>(ink_settings.ink.blue) / 255.0;
-    for (std::size_t y = 0U; y < height; ++y) {
-        for (std::size_t x = 0U; x < width; ++x) {
-            const std::size_t at = y * width + x;
-            const double field = film.lamp_field[at];
-            const double through_red = field * lamp_red;
-            const double through_green = field * lamp_green;
-            const double through_blue = field * lamp_blue;
-            // The ground: the room's light, outshone a little by the lamp's,
-            // which adds on the same film.
-            const double darken = (1.0 - ghost * ink.lattice[at]) * (1.0 - shadow * ink.shadow[at]);
-            double red = (film.red[at] * room + through_red) * darken;
-            double green = (film.green[at] * room + through_green) * darken;
-            double blue = (film.blue[at] * room + through_blue) * darken;
-            // The dots, passing a little of the lamp.
-            const double dot = (ink.sharp[at] + (ink.soft[at] - ink.sharp[at]) * soft_mix) * block;
-            red = red * (1.0 - dot) + (ink_red + through_red * leak) * dot;
-            green = green * (1.0 - dot) + (ink_green + through_green * leak) * dot;
-            blue = blue * (1.0 - dot) + (ink_blue + through_blue * leak) * dot;
-            // The glass: its shade, then its light, which only adds.
-            const double keep = 1.0 - glass.shade[at];
-            const double light = glass.light[at];
-            red = red * keep;
-            green = green * keep;
-            blue = blue * keep;
-            store_opaque(destination, x, y, red + (1.0 - red) * light, green + (1.0 - green) * light,
-                         blue + (1.0 - blue) * light);
-        }
-    }
-    return true;
+LcdInkMaskContent::LcdInkMaskContent(DeviceExtent extent, std::vector<float> mask)
+    : extent_(extent), mask_(std::move(mask)) {
+    const std::size_t pixels = static_cast<std::size_t>(extent.width) * static_cast<std::size_t>(extent.height);
+    if (mask_.size() != pixels) throw std::invalid_argument("LcdInkMaskContent's mask is not its extent's size");
 }
 
-bool compose_lcd_gauge(const LcdFilmPlanes& film, const LcdInkPlanes& ink, const LcdNeedlePlanes& needle,
-                       const LcdGlassPlanes& glass, const LcdFilmSettings& film_settings,
-                       const LcdInkSettings& ink_settings, const LcdNeedleSettings& needle_settings, Color lamp,
-                       double backlight, const PartRasterView& destination) noexcept {
-    const std::size_t width = destination.extent.width;
-    const std::size_t height = destination.extent.height;
-    const std::size_t pixels = width * height;
-    if (!planes_fit(pixels, destination,
-                    {&film.red, &film.green, &film.blue, &film.lamp_field, &ink.shadow, &ink.sharp, &needle.red,
-                     &needle.green, &needle.blue, &needle.alpha, &needle.long_shadow, &needle.tight_shadow,
-                     &glass.shade, &glass.light})) {
-        return false;
-    }
-    const double b = std::clamp(backlight, 0.0, maximum_lcd_lamp_ceiling);
-    const double room = 1.0 - film_settings.lamp_dim * b;
-    const double lamp_red = static_cast<double>(lamp.red) / 255.0 * b;
-    const double lamp_green = static_cast<double>(lamp.green) / 255.0 * b;
-    const double lamp_blue = static_cast<double>(lamp.blue) / 255.0 * b;
-    const double scale_shadow = ink_settings.shadow * (1.0 - ink_settings.shadow_fade * b);
-    const double block = std::clamp(ink_settings.ink_opacity - ink_settings.ink_drop * b, 0.0, 1.0);
-    const double leak = ink_settings.leak;
-    const double ink_red = static_cast<double>(ink_settings.ink.red) / 255.0;
-    const double ink_green = static_cast<double>(ink_settings.ink.green) / 255.0;
-    const double ink_blue = static_cast<double>(ink_settings.ink.blue) / 255.0;
-    const double room_share = 1.0 - needle_settings.shadow_fade * b;
-    const double long_shadow = needle_settings.long_shadow * room_share;
-    const double tight_shadow = needle_settings.tight_shadow * room_share;
-    for (std::size_t y = 0U; y < height; ++y) {
-        for (std::size_t x = 0U; x < width; ++x) {
-            const std::size_t at = y * width + x;
-            const double field = film.lamp_field[at];
-            const double through_red = field * lamp_red;
-            const double through_green = field * lamp_green;
-            const double through_blue = field * lamp_blue;
-            const double near = 1.0 - scale_shadow * ink.shadow[at];
-            double red = (film.red[at] * room + through_red) * near;
-            double green = (film.green[at] * room + through_green) * near;
-            double blue = (film.blue[at] * room + through_blue) * near;
-            // The scale: smooth crystal ink just above the reflector.
-            const double inked = ink.sharp[at] * block;
-            red = red * (1.0 - inked) + (ink_red + through_red * leak) * inked;
-            green = green * (1.0 - inked) + (ink_green + through_green * leak) * inked;
-            blue = blue * (1.0 - inked) + (ink_blue + through_blue * leak) * inked;
-            // The needle's shadows, then the needle riding above.
-            const double far = (1.0 - long_shadow * needle.long_shadow[at]) * (1.0 - tight_shadow * needle.tight_shadow[at]);
-            const double keep_face = 1.0 - needle.alpha[at];
-            red = red * far * keep_face + needle.red[at];
-            green = green * far * keep_face + needle.green[at];
-            blue = blue * far * keep_face + needle.blue[at];
-            const double keep = 1.0 - glass.shade[at];
-            const double light = glass.light[at];
-            red = red * keep;
-            green = green * keep;
-            blue = blue * keep;
-            store_opaque(destination, x, y, red + (1.0 - red) * light, green + (1.0 - green) * light,
-                         blue + (1.0 - blue) * light);
-        }
-    }
-    return true;
+std::uint32_t LcdInkMaskContent::kind() const noexcept {
+    return lcd_ink_mask_content_kind;
+}
+
+bool LcdInkMaskContent::same_content(const PartGeneratorContent& other) const noexcept {
+    if (other.kind() != lcd_ink_mask_content_kind) return false;
+    const LcdInkMaskContent& theirs = static_cast<const LcdInkMaskContent&>(other);
+    const bool same = theirs.extent_ == extent_ && theirs.mask_ == mask_;
+    return same;
 }
 
 } // namespace gui_forms::engine_lcd

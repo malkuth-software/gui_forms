@@ -1,11 +1,8 @@
 #include "lcd_ink_coverage.hpp"
 
-#include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
-#include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
-#include "gui_forms/window.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -195,53 +192,6 @@ bool lcd_scale_coverage(const Control& control, DeviceExtent extent, double scal
     }
     read_alpha(*frame, columns, rows, mask);
     return true;
-}
-
-LcdPartTheme lcd_part_theme(const Control& control, PartRole role, std::string_view part, Rect bounds) {
-    LcdPartTheme theme{};
-    if (control.attached_surface_root() == nullptr) return theme;
-    PartPaint paint{.role = role, .bounds = bounds, .states = control.anatomy_states(),
-                    .family = ControlVisualRole::progress};
-    paint.key.set(PartKey{part, {}, {}});
-    const ThemeEngine::PartPlan plan = control.effective_theme().engine().plan(control, paint);
-    theme.primitive = plan.resolution.primitive;
-    theme.parameters = plan.resolution.parameters;
-    return theme;
-}
-
-DeviceExtent lcd_device_extent(Size size, double scale) noexcept {
-    DeviceExtent extent{};
-    const bool usable = std::isfinite(size.width) && std::isfinite(size.height) && std::isfinite(scale) &&
-                        size.width > 0.0 && size.height > 0.0 && scale > 0.0;
-    if (!usable) return extent;
-    const double limit = static_cast<double>(maximum_part_raster_side);
-    extent.width = static_cast<std::uint32_t>(std::clamp(std::round(size.width * scale), 0.0, limit));
-    extent.height = static_cast<std::uint32_t>(std::clamp(std::round(size.height * scale), 0.0, limit));
-    return extent;
-}
-
-std::uint32_t lcd_seed(const Control& control) noexcept {
-    std::uint32_t hash = 2166136261U;
-    for (const char character : control.stable_id().value()) {
-        hash = hash ^ static_cast<std::uint8_t>(character);
-        hash = hash * 16777619U;
-    }
-    return hash;
-}
-
-LcdLampTiming lcd_lamp_timing(const engine_lcd::LcdFilmSettings& film) noexcept {
-    LcdLampTiming timing{};
-    timing.blink_period = film.blink_period;
-    timing.flash_rate = film.flash_rate;
-    timing.timed_hold = film.timed_hold;
-    timing.timed_fade = film.timed_fade;
-    return timing;
-}
-
-bool lcd_reduced_motion(const Control& control) noexcept {
-    const Window* const owner = control.attached_window();
-    const bool reduced = owner != nullptr && (*owner).presentation_settings().reduced_motion;
-    return reduced;
 }
 
 } // namespace gui_forms::detail

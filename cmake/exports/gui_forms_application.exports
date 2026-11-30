@@ -157,6 +157,7 @@ __ZGVZN9gui_forms10automation16ModelInspectText*
 __ZGVZN9gui_forms10automation19ModelInspectRequest*
 __ZGVZN9gui_forms10engine_lcd12LcdGridShape*
 __ZGVZN9gui_forms10engine_lcd12LcdInkPlanes*
+__ZGVZN9gui_forms10engine_lcd13LcdDotContent*
 __ZGVZN9gui_forms10engine_lcd13LcdFilmPlanes*
 __ZGVZN9gui_forms10engine_lcd14LcdGlassPlanes*
 __ZGVZN9gui_forms10engine_lcd14LcdInkSettings*
@@ -164,6 +165,7 @@ __ZGVZN9gui_forms10engine_lcd15LcdFilmSettings*
 __ZGVZN9gui_forms10engine_lcd15LcdNeedlePlanes*
 __ZGVZN9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZGVZN9gui_forms10engine_lcd16LcdGlassSettings*
+__ZGVZN9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZGVZN9gui_forms10engine_lcd17LcdNeedleSettings*
 __ZGVZN9gui_forms10engine_lcd9DotBuffer*
 __ZGVZN9gui_forms11AboutDialog*
@@ -899,6 +901,7 @@ __ZGVZN9gui_forms17MessageBoxRequest*
 __ZGVZN9gui_forms17NodeLinkConnected*
 __ZGVZN9gui_forms17ObjectDetailsCell*
 __ZGVZN9gui_forms17ObjectDetailsSort*
+__ZGVZN9gui_forms17PartGeneratorMemo*
 __ZGVZN9gui_forms17PartRasterRequest*
 __ZGVZN9gui_forms17PerceptualPalette*
 __ZGVZN9gui_forms17PieSliceSelection*
@@ -1147,6 +1150,7 @@ __ZGVZN9gui_forms19OffscreenAttachment*
 __ZGVZN9gui_forms19PageSelectionChange*
 __ZGVZN9gui_forms19PaintTransformGroup*
 __ZGVZN9gui_forms19ParameterValidation*
+__ZGVZN9gui_forms19PartGeneratorInputs*
 __ZGVZN9gui_forms19PlotHistogramSeries*
 __ZGVZN9gui_forms19PngValidationResult*
 __ZGVZN9gui_forms19PreparedTextMetrics*
@@ -1231,6 +1235,7 @@ __ZGVZN9gui_forms20MaterialColourMatrix*
 __ZGVZN9gui_forms20MaterialColourStages*
 __ZGVZN9gui_forms20NodeCanvasStatistics*
 __ZGVZN9gui_forms20ObjectContextRequest*
+__ZGVZN9gui_forms20PartGeneratorContent*
 __ZGVZN9gui_forms20PerceptualThemeBuild*
 __ZGVZN9gui_forms20PointerCaptureChange*
 __ZGVZN9gui_forms20PresentationSettings*
@@ -1941,6 +1946,7 @@ __ZGVZNK9gui_forms10automation16ModelInspectText*
 __ZGVZNK9gui_forms10automation19ModelInspectRequest*
 __ZGVZNK9gui_forms10engine_lcd12LcdGridShape*
 __ZGVZNK9gui_forms10engine_lcd12LcdInkPlanes*
+__ZGVZNK9gui_forms10engine_lcd13LcdDotContent*
 __ZGVZNK9gui_forms10engine_lcd13LcdFilmPlanes*
 __ZGVZNK9gui_forms10engine_lcd14LcdGlassPlanes*
 __ZGVZNK9gui_forms10engine_lcd14LcdInkSettings*
@@ -1948,6 +1954,7 @@ __ZGVZNK9gui_forms10engine_lcd15LcdFilmSettings*
 __ZGVZNK9gui_forms10engine_lcd15LcdNeedlePlanes*
 __ZGVZNK9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZGVZNK9gui_forms10engine_lcd16LcdGlassSettings*
+__ZGVZNK9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZGVZNK9gui_forms10engine_lcd17LcdNeedleSettings*
 __ZGVZNK9gui_forms10engine_lcd9DotBuffer*
 __ZGVZNK9gui_forms11AboutDialog*
@@ -2683,6 +2690,7 @@ __ZGVZNK9gui_forms17MessageBoxRequest*
 __ZGVZNK9gui_forms17NodeLinkConnected*
 __ZGVZNK9gui_forms17ObjectDetailsCell*
 __ZGVZNK9gui_forms17ObjectDetailsSort*
+__ZGVZNK9gui_forms17PartGeneratorMemo*
 __ZGVZNK9gui_forms17PartRasterRequest*
 __ZGVZNK9gui_forms17PerceptualPalette*
 __ZGVZNK9gui_forms17PieSliceSelection*
@@ -2931,6 +2939,7 @@ __ZGVZNK9gui_forms19OffscreenAttachment*
 __ZGVZNK9gui_forms19PageSelectionChange*
 __ZGVZNK9gui_forms19PaintTransformGroup*
 __ZGVZNK9gui_forms19ParameterValidation*
+__ZGVZNK9gui_forms19PartGeneratorInputs*
 __ZGVZNK9gui_forms19PlotHistogramSeries*
 __ZGVZNK9gui_forms19PngValidationResult*
 __ZGVZNK9gui_forms19PreparedTextMetrics*
@@ -3015,6 +3024,7 @@ __ZGVZNK9gui_forms20MaterialColourMatrix*
 __ZGVZNK9gui_forms20MaterialColourStages*
 __ZGVZNK9gui_forms20NodeCanvasStatistics*
 __ZGVZNK9gui_forms20ObjectContextRequest*
+__ZGVZNK9gui_forms20PartGeneratorContent*
 __ZGVZNK9gui_forms20PerceptualThemeBuild*
 __ZGVZNK9gui_forms20PointerCaptureChange*
 __ZGVZNK9gui_forms20PresentationSettings*
@@ -3849,6 +3859,7 @@ __ZN9gui_forms10engine_lcd12LcdGridShape*
 __ZN9gui_forms10engine_lcd12LcdInkPlanes*
 __ZN9gui_forms10engine_lcd12bake_lcd_inkB*
 __ZN9gui_forms10engine_lcd12bake_lcd_inkE*
+__ZN9gui_forms10engine_lcd13LcdDotContent*
 __ZN9gui_forms10engine_lcd13LcdFilmPlanes*
 __ZN9gui_forms10engine_lcd13bake_lcd_dotsB*
 __ZN9gui_forms10engine_lcd13bake_lcd_dotsE*
@@ -3870,11 +3881,8 @@ __ZN9gui_forms10engine_lcd15lcd_gauge_angleB*
 __ZN9gui_forms10engine_lcd15lcd_gauge_angleE*
 __ZN9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZN9gui_forms10engine_lcd16LcdGlassSettings*
-__ZN9gui_forms10engine_lcd16compose_lcd_paneB*
-__ZN9gui_forms10engine_lcd16compose_lcd_paneE*
+__ZN9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZN9gui_forms10engine_lcd17LcdNeedleSettings*
-__ZN9gui_forms10engine_lcd17compose_lcd_gaugeB*
-__ZN9gui_forms10engine_lcd17compose_lcd_gaugeE*
 __ZN9gui_forms10engine_lcd18lcd_gauge_geometryB*
 __ZN9gui_forms10engine_lcd18lcd_gauge_geometryE*
 __ZN9gui_forms10engine_lcd21read_lcd_ink_settingsB*
@@ -4929,6 +4937,7 @@ __ZN9gui_forms17MessageBoxRequest*
 __ZN9gui_forms17NodeLinkConnected*
 __ZN9gui_forms17ObjectDetailsCell*
 __ZN9gui_forms17ObjectDetailsSort*
+__ZN9gui_forms17PartGeneratorMemo*
 __ZN9gui_forms17PartRasterRequest*
 __ZN9gui_forms17PerceptualPalette*
 __ZN9gui_forms17PieSliceSelection*
@@ -5385,6 +5394,7 @@ __ZN9gui_forms19OffscreenAttachment*
 __ZN9gui_forms19PageSelectionChange*
 __ZN9gui_forms19PaintTransformGroup*
 __ZN9gui_forms19ParameterValidation*
+__ZN9gui_forms19PartGeneratorInputs*
 __ZN9gui_forms19PlotHistogramSeries*
 __ZN9gui_forms19PngValidationResult*
 __ZN9gui_forms19PreparedTextMetrics*
@@ -5617,6 +5627,7 @@ __ZN9gui_forms20MaterialColourMatrix*
 __ZN9gui_forms20MaterialColourStages*
 __ZN9gui_forms20NodeCanvasStatistics*
 __ZN9gui_forms20ObjectContextRequest*
+__ZN9gui_forms20PartGeneratorContent*
 __ZN9gui_forms20PerceptualThemeBuild*
 __ZN9gui_forms20PointerCaptureChange*
 __ZN9gui_forms20PresentationSettings*
@@ -5903,6 +5914,8 @@ __ZN9gui_forms21resolve_active_borderB*
 __ZN9gui_forms21resolve_active_borderE*
 __ZN9gui_forms21rule_action_kind_nameB*
 __ZN9gui_forms21rule_action_kind_nameE*
+__ZN9gui_forms21same_generator_inputsB*
+__ZN9gui_forms21same_generator_inputsE*
 __ZN9gui_forms21same_layout_authorityB*
 __ZN9gui_forms21same_layout_authorityE*
 __ZN9gui_forms21seven_segment_patternB*
@@ -7435,6 +7448,7 @@ __ZNK[RO]9gui_forms10automation16ModelInspectText*
 __ZNK[RO]9gui_forms10automation19ModelInspectRequest*
 __ZNK[RO]9gui_forms10engine_lcd12LcdGridShape*
 __ZNK[RO]9gui_forms10engine_lcd12LcdInkPlanes*
+__ZNK[RO]9gui_forms10engine_lcd13LcdDotContent*
 __ZNK[RO]9gui_forms10engine_lcd13LcdFilmPlanes*
 __ZNK[RO]9gui_forms10engine_lcd14LcdGlassPlanes*
 __ZNK[RO]9gui_forms10engine_lcd14LcdInkSettings*
@@ -7442,6 +7456,7 @@ __ZNK[RO]9gui_forms10engine_lcd15LcdFilmSettings*
 __ZNK[RO]9gui_forms10engine_lcd15LcdNeedlePlanes*
 __ZNK[RO]9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZNK[RO]9gui_forms10engine_lcd16LcdGlassSettings*
+__ZNK[RO]9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZNK[RO]9gui_forms10engine_lcd17LcdNeedleSettings*
 __ZNK[RO]9gui_forms10engine_lcd9DotBuffer*
 __ZNK[RO]9gui_forms11AboutDialog*
@@ -8177,6 +8192,7 @@ __ZNK[RO]9gui_forms17MessageBoxRequest*
 __ZNK[RO]9gui_forms17NodeLinkConnected*
 __ZNK[RO]9gui_forms17ObjectDetailsCell*
 __ZNK[RO]9gui_forms17ObjectDetailsSort*
+__ZNK[RO]9gui_forms17PartGeneratorMemo*
 __ZNK[RO]9gui_forms17PartRasterRequest*
 __ZNK[RO]9gui_forms17PerceptualPalette*
 __ZNK[RO]9gui_forms17PieSliceSelection*
@@ -8425,6 +8441,7 @@ __ZNK[RO]9gui_forms19OffscreenAttachment*
 __ZNK[RO]9gui_forms19PageSelectionChange*
 __ZNK[RO]9gui_forms19PaintTransformGroup*
 __ZNK[RO]9gui_forms19ParameterValidation*
+__ZNK[RO]9gui_forms19PartGeneratorInputs*
 __ZNK[RO]9gui_forms19PlotHistogramSeries*
 __ZNK[RO]9gui_forms19PngValidationResult*
 __ZNK[RO]9gui_forms19PreparedTextMetrics*
@@ -8509,6 +8526,7 @@ __ZNK[RO]9gui_forms20MaterialColourMatrix*
 __ZNK[RO]9gui_forms20MaterialColourStages*
 __ZNK[RO]9gui_forms20NodeCanvasStatistics*
 __ZNK[RO]9gui_forms20ObjectContextRequest*
+__ZNK[RO]9gui_forms20PartGeneratorContent*
 __ZNK[RO]9gui_forms20PerceptualThemeBuild*
 __ZNK[RO]9gui_forms20PointerCaptureChange*
 __ZNK[RO]9gui_forms20PresentationSettings*
@@ -9219,6 +9237,7 @@ __ZN[KRO]9gui_forms10automation16ModelInspectText*
 __ZN[KRO]9gui_forms10automation19ModelInspectRequest*
 __ZN[KRO]9gui_forms10engine_lcd12LcdGridShape*
 __ZN[KRO]9gui_forms10engine_lcd12LcdInkPlanes*
+__ZN[KRO]9gui_forms10engine_lcd13LcdDotContent*
 __ZN[KRO]9gui_forms10engine_lcd13LcdFilmPlanes*
 __ZN[KRO]9gui_forms10engine_lcd14LcdGlassPlanes*
 __ZN[KRO]9gui_forms10engine_lcd14LcdInkSettings*
@@ -9226,6 +9245,7 @@ __ZN[KRO]9gui_forms10engine_lcd15LcdFilmSettings*
 __ZN[KRO]9gui_forms10engine_lcd15LcdNeedlePlanes*
 __ZN[KRO]9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZN[KRO]9gui_forms10engine_lcd16LcdGlassSettings*
+__ZN[KRO]9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZN[KRO]9gui_forms10engine_lcd17LcdNeedleSettings*
 __ZN[KRO]9gui_forms10engine_lcd9DotBuffer*
 __ZN[KRO]9gui_forms11AboutDialog*
@@ -9961,6 +9981,7 @@ __ZN[KRO]9gui_forms17MessageBoxRequest*
 __ZN[KRO]9gui_forms17NodeLinkConnected*
 __ZN[KRO]9gui_forms17ObjectDetailsCell*
 __ZN[KRO]9gui_forms17ObjectDetailsSort*
+__ZN[KRO]9gui_forms17PartGeneratorMemo*
 __ZN[KRO]9gui_forms17PartRasterRequest*
 __ZN[KRO]9gui_forms17PerceptualPalette*
 __ZN[KRO]9gui_forms17PieSliceSelection*
@@ -10209,6 +10230,7 @@ __ZN[KRO]9gui_forms19OffscreenAttachment*
 __ZN[KRO]9gui_forms19PageSelectionChange*
 __ZN[KRO]9gui_forms19PaintTransformGroup*
 __ZN[KRO]9gui_forms19ParameterValidation*
+__ZN[KRO]9gui_forms19PartGeneratorInputs*
 __ZN[KRO]9gui_forms19PlotHistogramSeries*
 __ZN[KRO]9gui_forms19PngValidationResult*
 __ZN[KRO]9gui_forms19PreparedTextMetrics*
@@ -10293,6 +10315,7 @@ __ZN[KRO]9gui_forms20MaterialColourMatrix*
 __ZN[KRO]9gui_forms20MaterialColourStages*
 __ZN[KRO]9gui_forms20NodeCanvasStatistics*
 __ZN[KRO]9gui_forms20ObjectContextRequest*
+__ZN[KRO]9gui_forms20PartGeneratorContent*
 __ZN[KRO]9gui_forms20PerceptualThemeBuild*
 __ZN[KRO]9gui_forms20PointerCaptureChange*
 __ZN[KRO]9gui_forms20PresentationSettings*
@@ -11003,6 +11026,7 @@ __ZT[VIST]N9gui_forms10automation16ModelInspectText*E
 __ZT[VIST]N9gui_forms10automation19ModelInspectRequest*E
 __ZT[VIST]N9gui_forms10engine_lcd12LcdGridShape*E
 __ZT[VIST]N9gui_forms10engine_lcd12LcdInkPlanes*E
+__ZT[VIST]N9gui_forms10engine_lcd13LcdDotContent*E
 __ZT[VIST]N9gui_forms10engine_lcd13LcdFilmPlanes*E
 __ZT[VIST]N9gui_forms10engine_lcd14LcdGlassPlanes*E
 __ZT[VIST]N9gui_forms10engine_lcd14LcdInkSettings*E
@@ -11010,6 +11034,7 @@ __ZT[VIST]N9gui_forms10engine_lcd15LcdFilmSettings*E
 __ZT[VIST]N9gui_forms10engine_lcd15LcdNeedlePlanes*E
 __ZT[VIST]N9gui_forms10engine_lcd16LcdGaugeGeometry*E
 __ZT[VIST]N9gui_forms10engine_lcd16LcdGlassSettings*E
+__ZT[VIST]N9gui_forms10engine_lcd17LcdInkMaskContent*E
 __ZT[VIST]N9gui_forms10engine_lcd17LcdNeedleSettings*E
 __ZT[VIST]N9gui_forms10engine_lcd9DotBuffer*E
 __ZT[VIST]N9gui_forms11AboutDialog*E
@@ -11745,6 +11770,7 @@ __ZT[VIST]N9gui_forms17MessageBoxRequest*E
 __ZT[VIST]N9gui_forms17NodeLinkConnected*E
 __ZT[VIST]N9gui_forms17ObjectDetailsCell*E
 __ZT[VIST]N9gui_forms17ObjectDetailsSort*E
+__ZT[VIST]N9gui_forms17PartGeneratorMemo*E
 __ZT[VIST]N9gui_forms17PartRasterRequest*E
 __ZT[VIST]N9gui_forms17PerceptualPalette*E
 __ZT[VIST]N9gui_forms17PieSliceSelection*E
@@ -11993,6 +12019,7 @@ __ZT[VIST]N9gui_forms19OffscreenAttachment*E
 __ZT[VIST]N9gui_forms19PageSelectionChange*E
 __ZT[VIST]N9gui_forms19PaintTransformGroup*E
 __ZT[VIST]N9gui_forms19ParameterValidation*E
+__ZT[VIST]N9gui_forms19PartGeneratorInputs*E
 __ZT[VIST]N9gui_forms19PlotHistogramSeries*E
 __ZT[VIST]N9gui_forms19PngValidationResult*E
 __ZT[VIST]N9gui_forms19PreparedTextMetrics*E
@@ -12077,6 +12104,7 @@ __ZT[VIST]N9gui_forms20MaterialColourMatrix*E
 __ZT[VIST]N9gui_forms20MaterialColourStages*E
 __ZT[VIST]N9gui_forms20NodeCanvasStatistics*E
 __ZT[VIST]N9gui_forms20ObjectContextRequest*E
+__ZT[VIST]N9gui_forms20PartGeneratorContent*E
 __ZT[VIST]N9gui_forms20PerceptualThemeBuild*E
 __ZT[VIST]N9gui_forms20PointerCaptureChange*E
 __ZT[VIST]N9gui_forms20PresentationSettings*E
@@ -12787,6 +12815,7 @@ __ZT[hvc]*9gui_forms10automation16ModelInspectText*
 __ZT[hvc]*9gui_forms10automation19ModelInspectRequest*
 __ZT[hvc]*9gui_forms10engine_lcd12LcdGridShape*
 __ZT[hvc]*9gui_forms10engine_lcd12LcdInkPlanes*
+__ZT[hvc]*9gui_forms10engine_lcd13LcdDotContent*
 __ZT[hvc]*9gui_forms10engine_lcd13LcdFilmPlanes*
 __ZT[hvc]*9gui_forms10engine_lcd14LcdGlassPlanes*
 __ZT[hvc]*9gui_forms10engine_lcd14LcdInkSettings*
@@ -12794,6 +12823,7 @@ __ZT[hvc]*9gui_forms10engine_lcd15LcdFilmSettings*
 __ZT[hvc]*9gui_forms10engine_lcd15LcdNeedlePlanes*
 __ZT[hvc]*9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZT[hvc]*9gui_forms10engine_lcd16LcdGlassSettings*
+__ZT[hvc]*9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZT[hvc]*9gui_forms10engine_lcd17LcdNeedleSettings*
 __ZT[hvc]*9gui_forms10engine_lcd9DotBuffer*
 __ZT[hvc]*9gui_forms11AboutDialog*
@@ -13529,6 +13559,7 @@ __ZT[hvc]*9gui_forms17MessageBoxRequest*
 __ZT[hvc]*9gui_forms17NodeLinkConnected*
 __ZT[hvc]*9gui_forms17ObjectDetailsCell*
 __ZT[hvc]*9gui_forms17ObjectDetailsSort*
+__ZT[hvc]*9gui_forms17PartGeneratorMemo*
 __ZT[hvc]*9gui_forms17PartRasterRequest*
 __ZT[hvc]*9gui_forms17PerceptualPalette*
 __ZT[hvc]*9gui_forms17PieSliceSelection*
@@ -13777,6 +13808,7 @@ __ZT[hvc]*9gui_forms19OffscreenAttachment*
 __ZT[hvc]*9gui_forms19PageSelectionChange*
 __ZT[hvc]*9gui_forms19PaintTransformGroup*
 __ZT[hvc]*9gui_forms19ParameterValidation*
+__ZT[hvc]*9gui_forms19PartGeneratorInputs*
 __ZT[hvc]*9gui_forms19PlotHistogramSeries*
 __ZT[hvc]*9gui_forms19PngValidationResult*
 __ZT[hvc]*9gui_forms19PreparedTextMetrics*
@@ -13861,6 +13893,7 @@ __ZT[hvc]*9gui_forms20MaterialColourMatrix*
 __ZT[hvc]*9gui_forms20MaterialColourStages*
 __ZT[hvc]*9gui_forms20NodeCanvasStatistics*
 __ZT[hvc]*9gui_forms20ObjectContextRequest*
+__ZT[hvc]*9gui_forms20PartGeneratorContent*
 __ZT[hvc]*9gui_forms20PerceptualThemeBuild*
 __ZT[hvc]*9gui_forms20PointerCaptureChange*
 __ZT[hvc]*9gui_forms20PresentationSettings*
@@ -14571,6 +14604,7 @@ __ZZN9gui_forms10automation16ModelInspectText*
 __ZZN9gui_forms10automation19ModelInspectRequest*
 __ZZN9gui_forms10engine_lcd12LcdGridShape*
 __ZZN9gui_forms10engine_lcd12LcdInkPlanes*
+__ZZN9gui_forms10engine_lcd13LcdDotContent*
 __ZZN9gui_forms10engine_lcd13LcdFilmPlanes*
 __ZZN9gui_forms10engine_lcd14LcdGlassPlanes*
 __ZZN9gui_forms10engine_lcd14LcdInkSettings*
@@ -14578,6 +14612,7 @@ __ZZN9gui_forms10engine_lcd15LcdFilmSettings*
 __ZZN9gui_forms10engine_lcd15LcdNeedlePlanes*
 __ZZN9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZZN9gui_forms10engine_lcd16LcdGlassSettings*
+__ZZN9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZZN9gui_forms10engine_lcd17LcdNeedleSettings*
 __ZZN9gui_forms10engine_lcd9DotBuffer*
 __ZZN9gui_forms11AboutDialog*
@@ -15313,6 +15348,7 @@ __ZZN9gui_forms17MessageBoxRequest*
 __ZZN9gui_forms17NodeLinkConnected*
 __ZZN9gui_forms17ObjectDetailsCell*
 __ZZN9gui_forms17ObjectDetailsSort*
+__ZZN9gui_forms17PartGeneratorMemo*
 __ZZN9gui_forms17PartRasterRequest*
 __ZZN9gui_forms17PerceptualPalette*
 __ZZN9gui_forms17PieSliceSelection*
@@ -15561,6 +15597,7 @@ __ZZN9gui_forms19OffscreenAttachment*
 __ZZN9gui_forms19PageSelectionChange*
 __ZZN9gui_forms19PaintTransformGroup*
 __ZZN9gui_forms19ParameterValidation*
+__ZZN9gui_forms19PartGeneratorInputs*
 __ZZN9gui_forms19PlotHistogramSeries*
 __ZZN9gui_forms19PngValidationResult*
 __ZZN9gui_forms19PreparedTextMetrics*
@@ -15645,6 +15682,7 @@ __ZZN9gui_forms20MaterialColourMatrix*
 __ZZN9gui_forms20MaterialColourStages*
 __ZZN9gui_forms20NodeCanvasStatistics*
 __ZZN9gui_forms20ObjectContextRequest*
+__ZZN9gui_forms20PartGeneratorContent*
 __ZZN9gui_forms20PerceptualThemeBuild*
 __ZZN9gui_forms20PointerCaptureChange*
 __ZZN9gui_forms20PresentationSettings*
@@ -16355,6 +16393,7 @@ __ZZNK9gui_forms10automation16ModelInspectText*
 __ZZNK9gui_forms10automation19ModelInspectRequest*
 __ZZNK9gui_forms10engine_lcd12LcdGridShape*
 __ZZNK9gui_forms10engine_lcd12LcdInkPlanes*
+__ZZNK9gui_forms10engine_lcd13LcdDotContent*
 __ZZNK9gui_forms10engine_lcd13LcdFilmPlanes*
 __ZZNK9gui_forms10engine_lcd14LcdGlassPlanes*
 __ZZNK9gui_forms10engine_lcd14LcdInkSettings*
@@ -16362,6 +16401,7 @@ __ZZNK9gui_forms10engine_lcd15LcdFilmSettings*
 __ZZNK9gui_forms10engine_lcd15LcdNeedlePlanes*
 __ZZNK9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZZNK9gui_forms10engine_lcd16LcdGlassSettings*
+__ZZNK9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZZNK9gui_forms10engine_lcd17LcdNeedleSettings*
 __ZZNK9gui_forms10engine_lcd9DotBuffer*
 __ZZNK9gui_forms11AboutDialog*
@@ -17097,6 +17137,7 @@ __ZZNK9gui_forms17MessageBoxRequest*
 __ZZNK9gui_forms17NodeLinkConnected*
 __ZZNK9gui_forms17ObjectDetailsCell*
 __ZZNK9gui_forms17ObjectDetailsSort*
+__ZZNK9gui_forms17PartGeneratorMemo*
 __ZZNK9gui_forms17PartRasterRequest*
 __ZZNK9gui_forms17PerceptualPalette*
 __ZZNK9gui_forms17PieSliceSelection*
@@ -17345,6 +17386,7 @@ __ZZNK9gui_forms19OffscreenAttachment*
 __ZZNK9gui_forms19PageSelectionChange*
 __ZZNK9gui_forms19PaintTransformGroup*
 __ZZNK9gui_forms19ParameterValidation*
+__ZZNK9gui_forms19PartGeneratorInputs*
 __ZZNK9gui_forms19PlotHistogramSeries*
 __ZZNK9gui_forms19PngValidationResult*
 __ZZNK9gui_forms19PreparedTextMetrics*
@@ -17429,6 +17471,7 @@ __ZZNK9gui_forms20MaterialColourMatrix*
 __ZZNK9gui_forms20MaterialColourStages*
 __ZZNK9gui_forms20NodeCanvasStatistics*
 __ZZNK9gui_forms20ObjectContextRequest*
+__ZZNK9gui_forms20PartGeneratorContent*
 __ZZNK9gui_forms20PerceptualThemeBuild*
 __ZZNK9gui_forms20PointerCaptureChange*
 __ZZNK9gui_forms20PresentationSettings*

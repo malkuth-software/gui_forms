@@ -210,17 +210,21 @@ window {
    in both schemes (a display, not chrome). Every number the two draw with
    is set here; units are logical (study pixels at scale 2 halved), shares
    are 0 to 1. The lamp never passes half ("the 'half' level is the
-   ceiling, never brighter"), whatever a sheet asks. */
+   ceiling, never brighter"), whatever a sheet asks. The controls give the
+   generators only their dots or scale, value, lamp level and colour. */
 lcd-pane::part(backing), lcd-gauge::part(face) {
   primitive: lcd-film;
-  /* Study 1's backing: the base, the upper-left light falling ~10%, the
-     1-px grain (+-2.5%), the 5-px streak (+-1.75%), the 6-px pearly
+  /* Study 1's backing, each layer a texture generator: the base, the
+     upper-left light falling ~10%, the grain (+-2.5%) half a unit fine
+     (the study's pixel at scale 2, the same size at every scale; hashed
+     per cell, never tiled), the 5-px streak (+-1.75%), the 6-px pearly
      mottle (+-1.5%) with its warm/cool drift. */
   base: #b8c4af;
   sheen: 0.10;
   sheen-across: 0.55;
   sheen-down: 0.75;
   grain: 0.05;
+  grain-size: 0.5;
   streak: 0.035;
   streak-run: 2.5;
   mottle: 0.03;

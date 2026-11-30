@@ -3,6 +3,7 @@
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
+#include "gui_forms/engine/part_generator/part_generator.hpp"
 #include "gui_forms/engine/types/engine_types.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
@@ -398,6 +399,14 @@ struct GUI_FORMS_API PartPaint final {
     // recording lives, so its maker writes a raster again only while it
     // holds the last reference. Every other role ignores it.
     std::shared_ptr<const PartRaster> raster{};
+    // The control's inputs to the generator its theme selects for the part
+    // (texture generators, owner 2026-11-30; engine/part_generator/
+    // part_generator.hpp), or null: the numbers it moves, a colour it was
+    // given and the content it shows. The theme names the generator and
+    // its parameters; the window's part table keeps its raster until any of
+    // these changes. Read only by a part drawn by a generator (a primitive
+    // a rule selects) with a key; ignored otherwise. Borrowed for the call.
+    const PartGeneratorInputs* generator{};
 };
 
 // The theme context a part's states select: hot, pressed or captured,

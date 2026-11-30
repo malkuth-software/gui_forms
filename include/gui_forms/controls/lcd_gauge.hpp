@@ -6,7 +6,6 @@
 #include "gui_forms/controls/lcd_values.hpp"
 #include "gui_forms/controls/lcd_gauge_capabilities.hpp"
 #include "gui_forms/engine/lcd_film/lcd_film.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
 
 #include <array>
 #include <chrono>
@@ -39,14 +38,20 @@ namespace gui_forms {
 // film, never above the theme's ceiling; the shadows fade as it rises. A
 // timed lamp lights again on each new value.
 //
-// Retained: the face, scale and glass are baked once per size, scale,
-// range, marks and theme; the needle once per value; a lamp change only
-// composites them again.
+// Painted as four layered parts through paint_part, each drawn by the
+// texture generator its theme selects (engine/part_generator/
+// part_generator.hpp); the gauge gives them only its scale's ink, its
+// value, the lamp's level and colour, and its seed. Retained: the window's
+// part table keeps each layer until its theme, size, display scale or
+// those inputs change; the scale's ink is drawn once per size, scale,
+// range, marks and sweep; the needle again only for a new value; while the
+// lamp moves, each step only combines the layers' kept planes.
 //
 // To assistive technology it is a meter with the value as its range value
 // (GaugeBase). Theme: `lcd-film` on the `face` part, `lcd-ink` on `scale`,
 // `lcd-needle` on `needle` and `lcd-glass` on `glass` (gui.material's base
-// sets them); in forced high contrast the gauge is drawn plainly.
+// sets them); under a theme that selects no lcd-film, lcd-ink or
+// lcd-needle for it, and in forced high contrast, it is drawn plainly.
 class GUI_FORMS_API LcdGauge final : public GaugeBase, public LcdGaugeCapabilities<LcdGauge> {
 public:
     explicit LcdGauge(StableId stable_id);
@@ -93,50 +98,45 @@ private:
     };
     static constexpr FrameInterval lamp_interval = std::chrono::milliseconds(33);
 
+    // The theme's numbers for the four parts, and whether the theme dresses
+    // the gauge (it selects lcd-film, lcd-ink and lcd-needle for its parts).
     struct Settings final {
         engine_lcd::LcdFilmSettings film{};
         engine_lcd::LcdInkSettings ink{};
         engine_lcd::LcdNeedleSettings needle{};
         engine_lcd::LcdGlassSettings glass{};
+        bool themed{};
     };
-    // The face's bake: the film, the scale and the glass.
-    struct FaceKey final {
+    // What the scale's ink was drawn from.
+    struct ScaleKey final {
         DeviceExtent extent{};
         double scale{};
+        double sweep{};
         std::vector<double> ratios{};
         // Each mark's weight (detail::LcdMarkWeight's value) and numeral.
         std::vector<std::uint8_t> weights{};
         std::vector<std::string> labels{};
         std::string unit{};
-        Settings settings{};
     };
-    [[nodiscard]] static bool same_face(const FaceKey& left, const FaceKey& right) noexcept;
+    [[nodiscard]] static bool same_scale(const ScaleKey& left, const ScaleKey& right) noexcept;
 
     [[nodiscard]] Settings resolve_settings() const;
-    [[nodiscard]] FaceKey face_key(DeviceExtent extent, double scale, const Settings& settings) const;
-    bool bake_face(const FaceKey& key);
-    bool bake_needle(double ratio);
-    [[nodiscard]] std::shared_ptr<const PartRaster> compose(double backlight_level, Color lamp) const;
+    [[nodiscard]] ScaleKey scale_key(DeviceExtent extent, double scale, const Settings& settings) const;
+    // Draws the scale's ink for `key` when it changed; false (ink
+    // released) when it cannot be drawn or held.
+    bool refresh_scale(const ScaleKey& key);
     void paint_plain(Painter& painter, Rect client);
     void restart_lamp();
     AnimationTickResult advance(FrameTime now);
-    void release_bake() noexcept;
+    void release_scale() noexcept;
 
     double level_{};
     stxlib::Optional<FrameTime> lamp_since_{};
     LcdLampTiming timing_{};
     AnimationTimer lamp_timer_;
-    bool face_baked_{};
-    FaceKey face_key_{};
-    engine_lcd::LcdFilmPlanes film_planes_{};
-    engine_lcd::LcdInkPlanes ink_planes_{};
-    engine_lcd::LcdGlassPlanes glass_planes_{};
-    bool needle_baked_{};
-    double needle_ratio_{};
-    engine_lcd::LcdNeedlePlanes needle_planes_{};
-    std::shared_ptr<const PartRaster> composed_{};
-    double composed_backlight_{-1.0};
-    Color composed_lamp_{};
+    // The scale layer's content and what it was drawn from.
+    std::shared_ptr<const engine_lcd::LcdInkMaskContent> scale_content_{};
+    ScaleKey scale_key_{};
     // property_codemod begin LcdGauge (tools/property_families/lcd_gauge.json; generated, do not edit)
 public:
     // LcdGauge's property table: GaugeBase's entries, then its own.

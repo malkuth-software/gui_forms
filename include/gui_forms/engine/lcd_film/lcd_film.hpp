@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/engine/part_generator/part_generator.hpp"
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "gui_forms/engine/types/engine_types.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
@@ -18,8 +19,9 @@
 //
 // 1. the backing: the reflector under the polariser, green-silver, lit from
 //    the upper left and falling away toward the lower right, with a grain
-//    one device pixel fine, a faint streak across and a slow pearly mottle
-//    that drifts warm and cool (study 1, ported as drawn);
+//    half a logical unit fine (the study's device pixel at scale 2), a
+//    faint streak across and a slow pearly mottle that drifts warm and cool
+//    (study 1, ported as drawn);
 // 2. the ghost lattice: every dot of the grid darkens the backing a little;
 // 3. the shadow: the lit dots (or the gauge's ink) thrown onto the
 //    reflector by the room's light across the glass gap, offset and soft;
@@ -42,11 +44,29 @@
 // LCD controls' parts (gui.material's base: assets/themes/gui-material/
 // parts.css). read_lcd_*_settings read them from a part's resolution.
 //
-// Retained (LCD-PANE.md; the retained-mode discipline): a control bakes the
-// planes below when its text, value, size, scale or theme changes, never
-// per frame; a change of the lamp's level alone composes the kept planes
-// again (compose_lcd_pane, compose_lcd_gauge), which reads each plane once
-// per pixel and decides nothing per pixel.
+// Each layer is a texture generator (part_generator.hpp; owner,
+// 2026-11-30): the engine primitives lcd_film, lcd_ink, lcd_needle and
+// lcd_glass evaluate their layer straight into the part's raster, and the
+// controls paint the layers bottom to top with paint_part, so the
+// compositor stacks them as it stacks any part and its shadows. Each layer
+// is written as premultiplied colour and alpha over what lies beneath, so
+// the stack composites to the studies' one-pass formula (the dots' lamp
+// leak aside: lcd_ink takes the lamp's field as its mean, 0.5).
+//
+// Retained (LCD-PANE.md; the retained-mode discipline): the part table
+// keeps each layer's raster until its theme, size, display scale or the
+// control's inputs (its dots or scale, its value, the lamp) change, never
+// per frame. While the lamp fades or blinks, a layer keeps its planes in
+// the part's memo and each step only combines them at the new level into
+// the raster's own storage.
+//
+// No periodicity: the grain, the streak's source and the haze are hashes of
+// the cell of a lattice set in logical units (grain_size) that each device
+// pixel covers, box filtered over the pixel; the mottle a value noise over
+// hashed cells. Nothing tiles, so nothing repeats, and the grain keeps its
+// logical size at every display scale: one device pixel at scale 2, a
+// pixel and a half at scale 3, and averaged within each pixel (fainter, as
+// a finer grain is) at scale 1.
 //
 // Lengths are logical units unless a field says otherwise, so a scale 2
 // display shows the studies' device pixels at the stated halves (the
@@ -73,8 +93,10 @@ struct GUI_FORMS_API LcdFilmSettings final {
     double sheen{0.10};
     double sheen_across{0.55};
     double sheen_down{0.75};
-    // The grain, one device pixel fine (a span of 0.05 is ±2.5%).
+    // The grain's span (0.05 is ±2.5%) and its size, logical units (0.5:
+    // the study's one device pixel at scale 2).
     double grain{0.05};
+    double grain_size{0.5};
     // The streak across, and its run (logical units; 2.5 is five device
     // pixels at scale 2).
     double streak{0.035};
@@ -107,7 +129,8 @@ struct GUI_FORMS_API LcdFilmSettings final {
 
     friend bool operator==(const LcdFilmSettings& left, const LcdFilmSettings& right) noexcept {
         return left.base == right.base && left.sheen == right.sheen && left.sheen_across == right.sheen_across &&
-               left.sheen_down == right.sheen_down && left.grain == right.grain && left.streak == right.streak &&
+               left.sheen_down == right.sheen_down && left.grain == right.grain &&
+               left.grain_size == right.grain_size && left.streak == right.streak &&
                left.streak_run == right.streak_run && left.mottle == right.mottle &&
                left.mottle_cell == right.mottle_cell && left.pearl == right.pearl &&
                left.lamp_colour == right.lamp_colour && left.lamp_ceiling == right.lamp_ceiling &&
@@ -453,22 +476,59 @@ GUI_FORMS_API void bake_lcd_ink(const LcdInkSettings& ink, std::span<const float
 GUI_FORMS_API void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& geometry, double ratio,
                                    DeviceExtent extent, LcdNeedlePlanes& planes);
 
-// -- composing a lamp level -------------------------------------------------------------------
+// -- what the controls give the generators ---------------------------------------------------
 
-// The pane at `backlight` (lcd_backlight's value) into `destination`, whose
-// extent is the planes': opaque premultiplied BGRA8, one pass. `lamp` is
-// the lamp's colour (the film's, or the control's lamp_color). Writes
-// nothing when the destination's extent differs from the planes' or a plane
-// is short; returns whether it wrote.
-GUI_FORMS_API bool compose_lcd_pane(const LcdFilmPlanes& film, const LcdInkPlanes& ink, const LcdGlassPlanes& glass,
-                                    const LcdFilmSettings& film_settings, const LcdInkSettings& ink_settings,
-                                    Color lamp, double backlight, const PartRasterView& destination) noexcept;
-// The gauge at `backlight`: the backing, the scale's shadow and ink, the
-// needle's shadows and the needle, then the glass.
-GUI_FORMS_API bool compose_lcd_gauge(const LcdFilmPlanes& film, const LcdInkPlanes& ink,
-                                     const LcdNeedlePlanes& needle, const LcdGlassPlanes& glass,
-                                     const LcdFilmSettings& film_settings, const LcdInkSettings& ink_settings,
-                                     const LcdNeedleSettings& needle_settings, Color lamp, double backlight,
-                                     const PartRasterView& destination) noexcept;
+// The positions of the LCD generators' numbers (PartGeneratorInputs): the
+// backlight now (lcd_backlight's value, the lamp's level under the film's
+// ceiling), the film's lamp ceiling (the ink's softer edge is drawn for it,
+// and the backlight's share of it softens the dots), and the needle's value
+// (0 to 1 of the sweep; lcd_needle only), and the seed that places the
+// film's grain and mottle and the glass's haze (a whole number below 2^32,
+// so two panes differ and one pane repeats; 0 where none is given). The
+// inputs' colour is the lamp's
+// (the control's lamp_color, else the film's lamp_colour), read by lcd_film
+// and lcd_ink.
+inline constexpr std::size_t lcd_backlight_input = 0U;
+inline constexpr std::size_t lcd_ceiling_input = 1U;
+inline constexpr std::size_t lcd_value_input = 2U;
+inline constexpr std::size_t lcd_seed_input = 3U;
+// The kinds of the LCD contents (PartGeneratorContent::kind).
+inline constexpr std::uint32_t lcd_dot_content_kind = 0x4c434464U;
+inline constexpr std::uint32_t lcd_ink_mask_content_kind = 0x4c43446dU;
+
+// A pane's lit dots (its text and icons) for lcd_ink, on the grid
+// lcd_grid_shape gives the part's size: lcd_ink draws the ghost lattice of
+// that grid, the dots' shadow and the dots.
+class GUI_FORMS_API LcdDotContent final : public PartGeneratorContent {
+public:
+    explicit LcdDotContent(DotBuffer dots) noexcept;
+
+    [[nodiscard]] std::uint32_t kind() const noexcept override;
+    [[nodiscard]] bool same_content(const PartGeneratorContent& other) const noexcept override;
+    [[nodiscard]] const DotBuffer& dots() const& noexcept { return dots_; }
+    const DotBuffer& dots() const&& = delete;
+
+private:
+    DotBuffer dots_;
+};
+
+// A gauge's scale as smooth ink coverage (one float a device pixel over
+// `extent`, row by row) for lcd_ink: its shadow and the ink, no lattice.
+// A part of another extent reads the mask stretched over it.
+class GUI_FORMS_API LcdInkMaskContent final : public PartGeneratorContent {
+public:
+    // Throws std::invalid_argument when `mask` is not extent's size.
+    LcdInkMaskContent(DeviceExtent extent, std::vector<float> mask);
+
+    [[nodiscard]] std::uint32_t kind() const noexcept override;
+    [[nodiscard]] bool same_content(const PartGeneratorContent& other) const noexcept override;
+    [[nodiscard]] DeviceExtent extent() const noexcept { return extent_; }
+    [[nodiscard]] std::span<const float> mask() const& noexcept { return mask_; }
+    std::span<const float> mask() const&& = delete;
+
+private:
+    DeviceExtent extent_{};
+    std::vector<float> mask_{};
+};
 
 } // namespace gui_forms::engine_lcd

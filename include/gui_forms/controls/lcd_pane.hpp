@@ -6,7 +6,6 @@
 #include "gui_forms/controls/lcd_values.hpp"
 #include "gui_forms/controls/lcd_pane_capabilities.hpp"
 #include "gui_forms/engine/lcd_film/lcd_film.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
 
 #include <array>
 #include <chrono>
@@ -36,17 +35,24 @@ namespace gui_forms {
 // soften. Flashing stays under three flashes a second; under reduced motion
 // a blink or flash is steadily lit and timed goes dark without a fade.
 //
-// Retained: the backing, the dots and the glass are baked once for each
-// text, icon set, size, display scale and theme (never per frame); a lamp
-// change only composites the baked layers again at the new level.
+// Painted as three layered parts through paint_part, each drawn by the
+// texture generator its theme selects (engine/part_generator/
+// part_generator.hpp): the backing, the dots and the glass. The pane gives
+// the generators only what a theme cannot know: its lit dots, the lamp's
+// level and colour, and its seed. Retained: the window's part table keeps
+// each layer until its theme, size, display scale or those inputs change
+// (never per frame); the dots are set from the text once per change of
+// the text, icons, grid or theme; while the lamp moves, each step only
+// combines the layers' kept planes at the new level.
 //
 // It takes no input or focus. To assistive technology it is static text,
 // named by its accessible name (else its text), with the text as its value.
 //
-// Theme: every number is the theme's, read from three engine primitives
+// Theme: every number is the theme's, the parameters of three generators
 // (`lcd-film` on the `backing` part, `lcd-ink` on `dots`, `lcd-glass` on
-// `glass`; gui.material's base sets them). In forced high contrast the
-// pane is drawn plainly: the plot part with the text as a label.
+// `glass`; gui.material's base sets them). Under a theme that selects no
+// lcd-film or lcd-ink for it, and in forced high contrast, the pane is
+// drawn plainly: the plot part with the text as a label.
 class GUI_FORMS_API LcdPane final : public Control, public LcdPaneCapabilities<LcdPane> {
 public:
     explicit LcdPane(StableId stable_id);
@@ -66,8 +72,9 @@ public:
     // settings (the defaults outside a window): its columns and rows of
     // dots, and where it starts.
     [[nodiscard]] engine_lcd::LcdGridShape grid() const;
-    // The dots lit at the last bake (text and icons together); empty
-    // before the pane is first painted, and after it leaves its window.
+    // The dots lit at the last paint (text and icons together), as the dots
+    // layer's generator was given them; empty before the pane is first
+    // painted, and after it leaves its window.
     [[nodiscard]] const engine_lcd::DotBuffer& lit_dots() const noexcept { return lit_dots_; }
     // The lamp's level now, 0 (dark) to 1 (full), from the state machine
     // (lcd_lamp_level), before the ceiling.
@@ -111,37 +118,37 @@ private:
     // flash under three a second.
     static constexpr FrameInterval lamp_interval = std::chrono::milliseconds(33);
 
-    // The theme's numbers for the three parts.
+    // The theme's numbers for the three parts, and whether the theme
+    // dresses the pane (it selects lcd-film and lcd-ink for its parts).
     struct Settings final {
         engine_lcd::LcdFilmSettings film{};
         engine_lcd::LcdInkSettings ink{};
         engine_lcd::LcdGlassSettings glass{};
+        bool themed{};
     };
-    // What a bake was made from; a paint rebakes when any of it differs.
-    struct BakeKey final {
-        DeviceExtent extent{};
-        double scale{};
+    // What the dots were set from; a paint sets them again when any of it
+    // differs.
+    struct DotsKey final {
         std::string text{};
         engine_lcd::DotBuffer icons{};
-        Settings settings{};
+        engine_lcd::LcdInkSettings ink{};
+        std::uint32_t columns{};
+        std::uint32_t rows{};
     };
-    [[nodiscard]] static bool same_bake(const BakeKey& left, const BakeKey& right) noexcept;
 
     [[nodiscard]] Settings resolve_settings() const;
     [[nodiscard]] bool reduced_motion() const noexcept;
-    [[nodiscard]] std::uint32_t seed() const noexcept;
-    // Bakes the layers for `key`; false (layers released) when the planes
-    // cannot be held or the text cannot be drawn.
-    bool bake(const BakeKey& key);
-    // The baked layers at `backlight` in `lamp` as a new raster, or null.
-    [[nodiscard]] std::shared_ptr<const PartRaster> compose(double backlight_level, Color lamp) const;
-    // The pane drawn plainly (forced high contrast, or no bake).
+    // Sets the dots for the current text, icons and grid when they changed;
+    // false (dots released) when they cannot be drawn or held.
+    bool refresh_dots(const engine_lcd::LcdInkSettings& ink, Rect client);
+    // The pane drawn plainly (forced high contrast, an undressing theme, or
+    // no dots).
     void paint_plain(Painter& painter, Rect client);
     // Restarts the lamp's clock at the current mode: the level at its
     // start, and the frames where the level will change.
     void restart_lamp();
     AnimationTickResult advance(FrameTime now);
-    void release_bake() noexcept;
+    void release_dots() noexcept;
 
     Event<const std::string&> text_changed_{};
     engine_lcd::DotBuffer icon_dots_{};
@@ -152,15 +159,9 @@ private:
     stxlib::Optional<FrameTime> lamp_since_{};
     LcdLampTiming timing_{};
     AnimationTimer lamp_timer_;
-    // The bake and the last composite.
-    bool baked_{};
-    BakeKey baked_key_{};
-    engine_lcd::LcdFilmPlanes film_planes_{};
-    engine_lcd::LcdInkPlanes ink_planes_{};
-    engine_lcd::LcdGlassPlanes glass_planes_{};
-    std::shared_ptr<const PartRaster> composed_{};
-    double composed_backlight_{-1.0};
-    Color composed_lamp_{};
+    // The dots layer's content and what it was set from.
+    std::shared_ptr<const engine_lcd::LcdDotContent> dots_content_{};
+    DotsKey dots_key_{};
     // property_codemod begin LcdPane (tools/property_families/lcd_pane.json; generated, do not edit)
 public:
     // LcdPane's property table: Control's entries, then its own.

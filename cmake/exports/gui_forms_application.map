@@ -159,6 +159,7 @@
     _ZGVZN9gui_forms10automation19ModelInspectRequest*;
     _ZGVZN9gui_forms10engine_lcd12LcdGridShape*;
     _ZGVZN9gui_forms10engine_lcd12LcdInkPlanes*;
+    _ZGVZN9gui_forms10engine_lcd13LcdDotContent*;
     _ZGVZN9gui_forms10engine_lcd13LcdFilmPlanes*;
     _ZGVZN9gui_forms10engine_lcd14LcdGlassPlanes*;
     _ZGVZN9gui_forms10engine_lcd14LcdInkSettings*;
@@ -166,6 +167,7 @@
     _ZGVZN9gui_forms10engine_lcd15LcdNeedlePlanes*;
     _ZGVZN9gui_forms10engine_lcd16LcdGaugeGeometry*;
     _ZGVZN9gui_forms10engine_lcd16LcdGlassSettings*;
+    _ZGVZN9gui_forms10engine_lcd17LcdInkMaskContent*;
     _ZGVZN9gui_forms10engine_lcd17LcdNeedleSettings*;
     _ZGVZN9gui_forms10engine_lcd9DotBuffer*;
     _ZGVZN9gui_forms11AboutDialog*;
@@ -901,6 +903,7 @@
     _ZGVZN9gui_forms17NodeLinkConnected*;
     _ZGVZN9gui_forms17ObjectDetailsCell*;
     _ZGVZN9gui_forms17ObjectDetailsSort*;
+    _ZGVZN9gui_forms17PartGeneratorMemo*;
     _ZGVZN9gui_forms17PartRasterRequest*;
     _ZGVZN9gui_forms17PerceptualPalette*;
     _ZGVZN9gui_forms17PieSliceSelection*;
@@ -1149,6 +1152,7 @@
     _ZGVZN9gui_forms19PageSelectionChange*;
     _ZGVZN9gui_forms19PaintTransformGroup*;
     _ZGVZN9gui_forms19ParameterValidation*;
+    _ZGVZN9gui_forms19PartGeneratorInputs*;
     _ZGVZN9gui_forms19PlotHistogramSeries*;
     _ZGVZN9gui_forms19PngValidationResult*;
     _ZGVZN9gui_forms19PreparedTextMetrics*;
@@ -1233,6 +1237,7 @@
     _ZGVZN9gui_forms20MaterialColourStages*;
     _ZGVZN9gui_forms20NodeCanvasStatistics*;
     _ZGVZN9gui_forms20ObjectContextRequest*;
+    _ZGVZN9gui_forms20PartGeneratorContent*;
     _ZGVZN9gui_forms20PerceptualThemeBuild*;
     _ZGVZN9gui_forms20PointerCaptureChange*;
     _ZGVZN9gui_forms20PresentationSettings*;
@@ -1943,6 +1948,7 @@
     _ZGVZNK9gui_forms10automation19ModelInspectRequest*;
     _ZGVZNK9gui_forms10engine_lcd12LcdGridShape*;
     _ZGVZNK9gui_forms10engine_lcd12LcdInkPlanes*;
+    _ZGVZNK9gui_forms10engine_lcd13LcdDotContent*;
     _ZGVZNK9gui_forms10engine_lcd13LcdFilmPlanes*;
     _ZGVZNK9gui_forms10engine_lcd14LcdGlassPlanes*;
     _ZGVZNK9gui_forms10engine_lcd14LcdInkSettings*;
@@ -1950,6 +1956,7 @@
     _ZGVZNK9gui_forms10engine_lcd15LcdNeedlePlanes*;
     _ZGVZNK9gui_forms10engine_lcd16LcdGaugeGeometry*;
     _ZGVZNK9gui_forms10engine_lcd16LcdGlassSettings*;
+    _ZGVZNK9gui_forms10engine_lcd17LcdInkMaskContent*;
     _ZGVZNK9gui_forms10engine_lcd17LcdNeedleSettings*;
     _ZGVZNK9gui_forms10engine_lcd9DotBuffer*;
     _ZGVZNK9gui_forms11AboutDialog*;
@@ -2685,6 +2692,7 @@
     _ZGVZNK9gui_forms17NodeLinkConnected*;
     _ZGVZNK9gui_forms17ObjectDetailsCell*;
     _ZGVZNK9gui_forms17ObjectDetailsSort*;
+    _ZGVZNK9gui_forms17PartGeneratorMemo*;
     _ZGVZNK9gui_forms17PartRasterRequest*;
     _ZGVZNK9gui_forms17PerceptualPalette*;
     _ZGVZNK9gui_forms17PieSliceSelection*;
@@ -2933,6 +2941,7 @@
     _ZGVZNK9gui_forms19PageSelectionChange*;
     _ZGVZNK9gui_forms19PaintTransformGroup*;
     _ZGVZNK9gui_forms19ParameterValidation*;
+    _ZGVZNK9gui_forms19PartGeneratorInputs*;
     _ZGVZNK9gui_forms19PlotHistogramSeries*;
     _ZGVZNK9gui_forms19PngValidationResult*;
     _ZGVZNK9gui_forms19PreparedTextMetrics*;
@@ -3017,6 +3026,7 @@
     _ZGVZNK9gui_forms20MaterialColourStages*;
     _ZGVZNK9gui_forms20NodeCanvasStatistics*;
     _ZGVZNK9gui_forms20ObjectContextRequest*;
+    _ZGVZNK9gui_forms20PartGeneratorContent*;
     _ZGVZNK9gui_forms20PerceptualThemeBuild*;
     _ZGVZNK9gui_forms20PointerCaptureChange*;
     _ZGVZNK9gui_forms20PresentationSettings*;
@@ -3851,6 +3861,7 @@
     _ZN9gui_forms10engine_lcd12LcdInkPlanes*;
     _ZN9gui_forms10engine_lcd12bake_lcd_inkB*;
     _ZN9gui_forms10engine_lcd12bake_lcd_inkE*;
+    _ZN9gui_forms10engine_lcd13LcdDotContent*;
     _ZN9gui_forms10engine_lcd13LcdFilmPlanes*;
     _ZN9gui_forms10engine_lcd13bake_lcd_dotsB*;
     _ZN9gui_forms10engine_lcd13bake_lcd_dotsE*;
@@ -3872,11 +3883,8 @@
     _ZN9gui_forms10engine_lcd15lcd_gauge_angleE*;
     _ZN9gui_forms10engine_lcd16LcdGaugeGeometry*;
     _ZN9gui_forms10engine_lcd16LcdGlassSettings*;
-    _ZN9gui_forms10engine_lcd16compose_lcd_paneB*;
-    _ZN9gui_forms10engine_lcd16compose_lcd_paneE*;
+    _ZN9gui_forms10engine_lcd17LcdInkMaskContent*;
     _ZN9gui_forms10engine_lcd17LcdNeedleSettings*;
-    _ZN9gui_forms10engine_lcd17compose_lcd_gaugeB*;
-    _ZN9gui_forms10engine_lcd17compose_lcd_gaugeE*;
     _ZN9gui_forms10engine_lcd18lcd_gauge_geometryB*;
     _ZN9gui_forms10engine_lcd18lcd_gauge_geometryE*;
     _ZN9gui_forms10engine_lcd21read_lcd_ink_settingsB*;
@@ -4931,6 +4939,7 @@
     _ZN9gui_forms17NodeLinkConnected*;
     _ZN9gui_forms17ObjectDetailsCell*;
     _ZN9gui_forms17ObjectDetailsSort*;
+    _ZN9gui_forms17PartGeneratorMemo*;
     _ZN9gui_forms17PartRasterRequest*;
     _ZN9gui_forms17PerceptualPalette*;
     _ZN9gui_forms17PieSliceSelection*;
@@ -5387,6 +5396,7 @@
     _ZN9gui_forms19PageSelectionChange*;
     _ZN9gui_forms19PaintTransformGroup*;
     _ZN9gui_forms19ParameterValidation*;
+    _ZN9gui_forms19PartGeneratorInputs*;
     _ZN9gui_forms19PlotHistogramSeries*;
     _ZN9gui_forms19PngValidationResult*;
     _ZN9gui_forms19PreparedTextMetrics*;
@@ -5619,6 +5629,7 @@
     _ZN9gui_forms20MaterialColourStages*;
     _ZN9gui_forms20NodeCanvasStatistics*;
     _ZN9gui_forms20ObjectContextRequest*;
+    _ZN9gui_forms20PartGeneratorContent*;
     _ZN9gui_forms20PerceptualThemeBuild*;
     _ZN9gui_forms20PointerCaptureChange*;
     _ZN9gui_forms20PresentationSettings*;
@@ -5905,6 +5916,8 @@
     _ZN9gui_forms21resolve_active_borderE*;
     _ZN9gui_forms21rule_action_kind_nameB*;
     _ZN9gui_forms21rule_action_kind_nameE*;
+    _ZN9gui_forms21same_generator_inputsB*;
+    _ZN9gui_forms21same_generator_inputsE*;
     _ZN9gui_forms21same_layout_authorityB*;
     _ZN9gui_forms21same_layout_authorityE*;
     _ZN9gui_forms21seven_segment_patternB*;
@@ -7437,6 +7450,7 @@
     _ZNK[RO]9gui_forms10automation19ModelInspectRequest*;
     _ZNK[RO]9gui_forms10engine_lcd12LcdGridShape*;
     _ZNK[RO]9gui_forms10engine_lcd12LcdInkPlanes*;
+    _ZNK[RO]9gui_forms10engine_lcd13LcdDotContent*;
     _ZNK[RO]9gui_forms10engine_lcd13LcdFilmPlanes*;
     _ZNK[RO]9gui_forms10engine_lcd14LcdGlassPlanes*;
     _ZNK[RO]9gui_forms10engine_lcd14LcdInkSettings*;
@@ -7444,6 +7458,7 @@
     _ZNK[RO]9gui_forms10engine_lcd15LcdNeedlePlanes*;
     _ZNK[RO]9gui_forms10engine_lcd16LcdGaugeGeometry*;
     _ZNK[RO]9gui_forms10engine_lcd16LcdGlassSettings*;
+    _ZNK[RO]9gui_forms10engine_lcd17LcdInkMaskContent*;
     _ZNK[RO]9gui_forms10engine_lcd17LcdNeedleSettings*;
     _ZNK[RO]9gui_forms10engine_lcd9DotBuffer*;
     _ZNK[RO]9gui_forms11AboutDialog*;
@@ -8179,6 +8194,7 @@
     _ZNK[RO]9gui_forms17NodeLinkConnected*;
     _ZNK[RO]9gui_forms17ObjectDetailsCell*;
     _ZNK[RO]9gui_forms17ObjectDetailsSort*;
+    _ZNK[RO]9gui_forms17PartGeneratorMemo*;
     _ZNK[RO]9gui_forms17PartRasterRequest*;
     _ZNK[RO]9gui_forms17PerceptualPalette*;
     _ZNK[RO]9gui_forms17PieSliceSelection*;
@@ -8427,6 +8443,7 @@
     _ZNK[RO]9gui_forms19PageSelectionChange*;
     _ZNK[RO]9gui_forms19PaintTransformGroup*;
     _ZNK[RO]9gui_forms19ParameterValidation*;
+    _ZNK[RO]9gui_forms19PartGeneratorInputs*;
     _ZNK[RO]9gui_forms19PlotHistogramSeries*;
     _ZNK[RO]9gui_forms19PngValidationResult*;
     _ZNK[RO]9gui_forms19PreparedTextMetrics*;
@@ -8511,6 +8528,7 @@
     _ZNK[RO]9gui_forms20MaterialColourStages*;
     _ZNK[RO]9gui_forms20NodeCanvasStatistics*;
     _ZNK[RO]9gui_forms20ObjectContextRequest*;
+    _ZNK[RO]9gui_forms20PartGeneratorContent*;
     _ZNK[RO]9gui_forms20PerceptualThemeBuild*;
     _ZNK[RO]9gui_forms20PointerCaptureChange*;
     _ZNK[RO]9gui_forms20PresentationSettings*;
@@ -9221,6 +9239,7 @@
     _ZN[KRO]9gui_forms10automation19ModelInspectRequest*;
     _ZN[KRO]9gui_forms10engine_lcd12LcdGridShape*;
     _ZN[KRO]9gui_forms10engine_lcd12LcdInkPlanes*;
+    _ZN[KRO]9gui_forms10engine_lcd13LcdDotContent*;
     _ZN[KRO]9gui_forms10engine_lcd13LcdFilmPlanes*;
     _ZN[KRO]9gui_forms10engine_lcd14LcdGlassPlanes*;
     _ZN[KRO]9gui_forms10engine_lcd14LcdInkSettings*;
@@ -9228,6 +9247,7 @@
     _ZN[KRO]9gui_forms10engine_lcd15LcdNeedlePlanes*;
     _ZN[KRO]9gui_forms10engine_lcd16LcdGaugeGeometry*;
     _ZN[KRO]9gui_forms10engine_lcd16LcdGlassSettings*;
+    _ZN[KRO]9gui_forms10engine_lcd17LcdInkMaskContent*;
     _ZN[KRO]9gui_forms10engine_lcd17LcdNeedleSettings*;
     _ZN[KRO]9gui_forms10engine_lcd9DotBuffer*;
     _ZN[KRO]9gui_forms11AboutDialog*;
@@ -9963,6 +9983,7 @@
     _ZN[KRO]9gui_forms17NodeLinkConnected*;
     _ZN[KRO]9gui_forms17ObjectDetailsCell*;
     _ZN[KRO]9gui_forms17ObjectDetailsSort*;
+    _ZN[KRO]9gui_forms17PartGeneratorMemo*;
     _ZN[KRO]9gui_forms17PartRasterRequest*;
     _ZN[KRO]9gui_forms17PerceptualPalette*;
     _ZN[KRO]9gui_forms17PieSliceSelection*;
@@ -10211,6 +10232,7 @@
     _ZN[KRO]9gui_forms19PageSelectionChange*;
     _ZN[KRO]9gui_forms19PaintTransformGroup*;
     _ZN[KRO]9gui_forms19ParameterValidation*;
+    _ZN[KRO]9gui_forms19PartGeneratorInputs*;
     _ZN[KRO]9gui_forms19PlotHistogramSeries*;
     _ZN[KRO]9gui_forms19PngValidationResult*;
     _ZN[KRO]9gui_forms19PreparedTextMetrics*;
@@ -10295,6 +10317,7 @@
     _ZN[KRO]9gui_forms20MaterialColourStages*;
     _ZN[KRO]9gui_forms20NodeCanvasStatistics*;
     _ZN[KRO]9gui_forms20ObjectContextRequest*;
+    _ZN[KRO]9gui_forms20PartGeneratorContent*;
     _ZN[KRO]9gui_forms20PerceptualThemeBuild*;
     _ZN[KRO]9gui_forms20PointerCaptureChange*;
     _ZN[KRO]9gui_forms20PresentationSettings*;
@@ -11005,6 +11028,7 @@
     _ZT[VIST]N9gui_forms10automation19ModelInspectRequest*E;
     _ZT[VIST]N9gui_forms10engine_lcd12LcdGridShape*E;
     _ZT[VIST]N9gui_forms10engine_lcd12LcdInkPlanes*E;
+    _ZT[VIST]N9gui_forms10engine_lcd13LcdDotContent*E;
     _ZT[VIST]N9gui_forms10engine_lcd13LcdFilmPlanes*E;
     _ZT[VIST]N9gui_forms10engine_lcd14LcdGlassPlanes*E;
     _ZT[VIST]N9gui_forms10engine_lcd14LcdInkSettings*E;
@@ -11012,6 +11036,7 @@
     _ZT[VIST]N9gui_forms10engine_lcd15LcdNeedlePlanes*E;
     _ZT[VIST]N9gui_forms10engine_lcd16LcdGaugeGeometry*E;
     _ZT[VIST]N9gui_forms10engine_lcd16LcdGlassSettings*E;
+    _ZT[VIST]N9gui_forms10engine_lcd17LcdInkMaskContent*E;
     _ZT[VIST]N9gui_forms10engine_lcd17LcdNeedleSettings*E;
     _ZT[VIST]N9gui_forms10engine_lcd9DotBuffer*E;
     _ZT[VIST]N9gui_forms11AboutDialog*E;
@@ -11747,6 +11772,7 @@
     _ZT[VIST]N9gui_forms17NodeLinkConnected*E;
     _ZT[VIST]N9gui_forms17ObjectDetailsCell*E;
     _ZT[VIST]N9gui_forms17ObjectDetailsSort*E;
+    _ZT[VIST]N9gui_forms17PartGeneratorMemo*E;
     _ZT[VIST]N9gui_forms17PartRasterRequest*E;
     _ZT[VIST]N9gui_forms17PerceptualPalette*E;
     _ZT[VIST]N9gui_forms17PieSliceSelection*E;
@@ -11995,6 +12021,7 @@
     _ZT[VIST]N9gui_forms19PageSelectionChange*E;
     _ZT[VIST]N9gui_forms19PaintTransformGroup*E;
     _ZT[VIST]N9gui_forms19ParameterValidation*E;
+    _ZT[VIST]N9gui_forms19PartGeneratorInputs*E;
     _ZT[VIST]N9gui_forms19PlotHistogramSeries*E;
     _ZT[VIST]N9gui_forms19PngValidationResult*E;
     _ZT[VIST]N9gui_forms19PreparedTextMetrics*E;
@@ -12079,6 +12106,7 @@
     _ZT[VIST]N9gui_forms20MaterialColourStages*E;
     _ZT[VIST]N9gui_forms20NodeCanvasStatistics*E;
     _ZT[VIST]N9gui_forms20ObjectContextRequest*E;
+    _ZT[VIST]N9gui_forms20PartGeneratorContent*E;
     _ZT[VIST]N9gui_forms20PerceptualThemeBuild*E;
     _ZT[VIST]N9gui_forms20PointerCaptureChange*E;
     _ZT[VIST]N9gui_forms20PresentationSettings*E;
@@ -12789,6 +12817,7 @@
     _ZT[hvc]*9gui_forms10automation19ModelInspectRequest*;
     _ZT[hvc]*9gui_forms10engine_lcd12LcdGridShape*;
     _ZT[hvc]*9gui_forms10engine_lcd12LcdInkPlanes*;
+    _ZT[hvc]*9gui_forms10engine_lcd13LcdDotContent*;
     _ZT[hvc]*9gui_forms10engine_lcd13LcdFilmPlanes*;
     _ZT[hvc]*9gui_forms10engine_lcd14LcdGlassPlanes*;
     _ZT[hvc]*9gui_forms10engine_lcd14LcdInkSettings*;
@@ -12796,6 +12825,7 @@
     _ZT[hvc]*9gui_forms10engine_lcd15LcdNeedlePlanes*;
     _ZT[hvc]*9gui_forms10engine_lcd16LcdGaugeGeometry*;
     _ZT[hvc]*9gui_forms10engine_lcd16LcdGlassSettings*;
+    _ZT[hvc]*9gui_forms10engine_lcd17LcdInkMaskContent*;
     _ZT[hvc]*9gui_forms10engine_lcd17LcdNeedleSettings*;
     _ZT[hvc]*9gui_forms10engine_lcd9DotBuffer*;
     _ZT[hvc]*9gui_forms11AboutDialog*;
@@ -13531,6 +13561,7 @@
     _ZT[hvc]*9gui_forms17NodeLinkConnected*;
     _ZT[hvc]*9gui_forms17ObjectDetailsCell*;
     _ZT[hvc]*9gui_forms17ObjectDetailsSort*;
+    _ZT[hvc]*9gui_forms17PartGeneratorMemo*;
     _ZT[hvc]*9gui_forms17PartRasterRequest*;
     _ZT[hvc]*9gui_forms17PerceptualPalette*;
     _ZT[hvc]*9gui_forms17PieSliceSelection*;
@@ -13779,6 +13810,7 @@
     _ZT[hvc]*9gui_forms19PageSelectionChange*;
     _ZT[hvc]*9gui_forms19PaintTransformGroup*;
     _ZT[hvc]*9gui_forms19ParameterValidation*;
+    _ZT[hvc]*9gui_forms19PartGeneratorInputs*;
     _ZT[hvc]*9gui_forms19PlotHistogramSeries*;
     _ZT[hvc]*9gui_forms19PngValidationResult*;
     _ZT[hvc]*9gui_forms19PreparedTextMetrics*;
@@ -13863,6 +13895,7 @@
     _ZT[hvc]*9gui_forms20MaterialColourStages*;
     _ZT[hvc]*9gui_forms20NodeCanvasStatistics*;
     _ZT[hvc]*9gui_forms20ObjectContextRequest*;
+    _ZT[hvc]*9gui_forms20PartGeneratorContent*;
     _ZT[hvc]*9gui_forms20PerceptualThemeBuild*;
     _ZT[hvc]*9gui_forms20PointerCaptureChange*;
     _ZT[hvc]*9gui_forms20PresentationSettings*;
@@ -14573,6 +14606,7 @@
     _ZZN9gui_forms10automation19ModelInspectRequest*;
     _ZZN9gui_forms10engine_lcd12LcdGridShape*;
     _ZZN9gui_forms10engine_lcd12LcdInkPlanes*;
+    _ZZN9gui_forms10engine_lcd13LcdDotContent*;
     _ZZN9gui_forms10engine_lcd13LcdFilmPlanes*;
     _ZZN9gui_forms10engine_lcd14LcdGlassPlanes*;
     _ZZN9gui_forms10engine_lcd14LcdInkSettings*;
@@ -14580,6 +14614,7 @@
     _ZZN9gui_forms10engine_lcd15LcdNeedlePlanes*;
     _ZZN9gui_forms10engine_lcd16LcdGaugeGeometry*;
     _ZZN9gui_forms10engine_lcd16LcdGlassSettings*;
+    _ZZN9gui_forms10engine_lcd17LcdInkMaskContent*;
     _ZZN9gui_forms10engine_lcd17LcdNeedleSettings*;
     _ZZN9gui_forms10engine_lcd9DotBuffer*;
     _ZZN9gui_forms11AboutDialog*;
@@ -15315,6 +15350,7 @@
     _ZZN9gui_forms17NodeLinkConnected*;
     _ZZN9gui_forms17ObjectDetailsCell*;
     _ZZN9gui_forms17ObjectDetailsSort*;
+    _ZZN9gui_forms17PartGeneratorMemo*;
     _ZZN9gui_forms17PartRasterRequest*;
     _ZZN9gui_forms17PerceptualPalette*;
     _ZZN9gui_forms17PieSliceSelection*;
@@ -15563,6 +15599,7 @@
     _ZZN9gui_forms19PageSelectionChange*;
     _ZZN9gui_forms19PaintTransformGroup*;
     _ZZN9gui_forms19ParameterValidation*;
+    _ZZN9gui_forms19PartGeneratorInputs*;
     _ZZN9gui_forms19PlotHistogramSeries*;
     _ZZN9gui_forms19PngValidationResult*;
     _ZZN9gui_forms19PreparedTextMetrics*;
@@ -15647,6 +15684,7 @@
     _ZZN9gui_forms20MaterialColourStages*;
     _ZZN9gui_forms20NodeCanvasStatistics*;
     _ZZN9gui_forms20ObjectContextRequest*;
+    _ZZN9gui_forms20PartGeneratorContent*;
     _ZZN9gui_forms20PerceptualThemeBuild*;
     _ZZN9gui_forms20PointerCaptureChange*;
     _ZZN9gui_forms20PresentationSettings*;
@@ -16357,6 +16395,7 @@
     _ZZNK9gui_forms10automation19ModelInspectRequest*;
     _ZZNK9gui_forms10engine_lcd12LcdGridShape*;
     _ZZNK9gui_forms10engine_lcd12LcdInkPlanes*;
+    _ZZNK9gui_forms10engine_lcd13LcdDotContent*;
     _ZZNK9gui_forms10engine_lcd13LcdFilmPlanes*;
     _ZZNK9gui_forms10engine_lcd14LcdGlassPlanes*;
     _ZZNK9gui_forms10engine_lcd14LcdInkSettings*;
@@ -16364,6 +16403,7 @@
     _ZZNK9gui_forms10engine_lcd15LcdNeedlePlanes*;
     _ZZNK9gui_forms10engine_lcd16LcdGaugeGeometry*;
     _ZZNK9gui_forms10engine_lcd16LcdGlassSettings*;
+    _ZZNK9gui_forms10engine_lcd17LcdInkMaskContent*;
     _ZZNK9gui_forms10engine_lcd17LcdNeedleSettings*;
     _ZZNK9gui_forms10engine_lcd9DotBuffer*;
     _ZZNK9gui_forms11AboutDialog*;
@@ -17099,6 +17139,7 @@
     _ZZNK9gui_forms17NodeLinkConnected*;
     _ZZNK9gui_forms17ObjectDetailsCell*;
     _ZZNK9gui_forms17ObjectDetailsSort*;
+    _ZZNK9gui_forms17PartGeneratorMemo*;
     _ZZNK9gui_forms17PartRasterRequest*;
     _ZZNK9gui_forms17PerceptualPalette*;
     _ZZNK9gui_forms17PieSliceSelection*;
@@ -17347,6 +17388,7 @@
     _ZZNK9gui_forms19PageSelectionChange*;
     _ZZNK9gui_forms19PaintTransformGroup*;
     _ZZNK9gui_forms19ParameterValidation*;
+    _ZZNK9gui_forms19PartGeneratorInputs*;
     _ZZNK9gui_forms19PlotHistogramSeries*;
     _ZZNK9gui_forms19PngValidationResult*;
     _ZZNK9gui_forms19PreparedTextMetrics*;
@@ -17431,6 +17473,7 @@
     _ZZNK9gui_forms20MaterialColourStages*;
     _ZZNK9gui_forms20NodeCanvasStatistics*;
     _ZZNK9gui_forms20ObjectContextRequest*;
+    _ZZNK9gui_forms20PartGeneratorContent*;
     _ZZNK9gui_forms20PerceptualThemeBuild*;
     _ZZNK9gui_forms20PointerCaptureChange*;
     _ZZNK9gui_forms20PresentationSettings*;

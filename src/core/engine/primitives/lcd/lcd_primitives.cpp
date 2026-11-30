@@ -8,9 +8,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <new>
 #include <span>
 #include <string_view>
+#include <vector>
 
 namespace gui_forms::engine_primitives {
 namespace {
@@ -30,6 +32,7 @@ const PrimitiveParameterDeclaration film_parameters[] = {
     {"sheen_across", PrimitiveParameterKind::number, 0.0, 2.0, 0.55, {}},
     {"sheen_down", PrimitiveParameterKind::number, 0.0, 2.0, 0.75, {}},
     {"grain", PrimitiveParameterKind::number, 0.0, 0.5, 0.05, {}},
+    {"grain_size", PrimitiveParameterKind::number, 0.25, 8.0, 0.5, {}},
     {"streak", PrimitiveParameterKind::number, 0.0, 0.5, 0.035, {}},
     {"streak_run", PrimitiveParameterKind::number, 0.5, 32.0, 2.5, {}},
     {"mottle", PrimitiveParameterKind::number, 0.0, 0.5, 0.03, {}},
@@ -49,7 +52,6 @@ const PrimitiveParameterDeclaration film_parameters[] = {
     {"flash_rate", PrimitiveParameterKind::number, 0.1, 2.9, 2.0, {}},
     {"timed_hold", PrimitiveParameterKind::number, 0.0, 600.0, 6.0, {}},
     {"timed_fade", PrimitiveParameterKind::number, 0.0, 60.0, 1.5, {}},
-    {"lamp", PrimitiveParameterKind::number, 0.0, 1.0, 0.0, {}},
 };
 
 const PrimitiveParameterDeclaration ink_parameters[] = {
@@ -74,7 +76,6 @@ const PrimitiveParameterDeclaration ink_parameters[] = {
     {"margin_x", PrimitiveParameterKind::number, 0.0, 64.0, 2.0, {}},
     {"margin_y", PrimitiveParameterKind::number, 0.0, 64.0, 3.0, {}},
     {"glass_margin", PrimitiveParameterKind::number, 0.0, 64.0, 7.0, {}},
-    {"lamp", PrimitiveParameterKind::number, 0.0, 1.0, 0.0, {}},
 };
 
 const std::string_view glass_style_choices[] = {"none", "band", "window", "scatter"};
@@ -122,13 +123,12 @@ const PrimitiveParameterDeclaration needle_parameters[] = {
     {"tight_shadow", PrimitiveParameterKind::number, 0.0, 1.0, 0.20, {}},
     {"shadow_fade", PrimitiveParameterKind::number, 0.0, 2.0, 0.85, {}},
     {"sweep", PrimitiveParameterKind::number, 5.0, 175.0, 58.0, {}},
-    {"value", PrimitiveParameterKind::number, 0.0, 1.0, 0.5, {}},
-    {"lamp", PrimitiveParameterKind::number, 0.0, 1.0, 0.0, {}},
 };
 
 // Costs per device pixel, generous: the film's noise and hot spots, the
 // glass's box passes, the needle's sixteen samples in its boxes. A bake
-// runs once per geometry and parameter set (no parameter is animated).
+// runs once per geometry, parameter set and control input (no parameter
+// is animated; the lamp and the value are the control's inputs).
 const PrimitiveDescriptor film_descriptor{
     "lcd_film", EngineVersion{0, 3}, film_roles, {}, film_parameters, PrimitiveCost{160U, 64U, 0U}, Insets{}, 0U};
 const PrimitiveDescriptor ink_descriptor{
@@ -138,9 +138,13 @@ const PrimitiveDescriptor glass_descriptor{
 const PrimitiveDescriptor needle_descriptor{
     "lcd_needle", EngineVersion{0, 3}, needle_roles, {}, needle_parameters, PrimitiveCost{400U, 64U, 0U}, Insets{}, 0U};
 
-// The film's grain is placed by the part's own seed: one value for every
-// part a primitive draws, so a theme's film repeats run to run.
-constexpr std::uint32_t primitive_seed = 0x1cd5eedU;
+// The memos' kinds (PartGeneratorMemo::kind).
+constexpr std::uint32_t film_memo_kind = 0x4c434d66U;
+constexpr std::uint32_t ink_memo_kind = 0x4c434d69U;
+constexpr std::uint32_t needle_memo_kind = 0x4c434d6eU;
+// The lamp's field under the dots, as its mean: the share of the lamp the
+// dots leak is drawn against it (the study read the film's field there).
+constexpr double leak_field = 0.5;
 
 double number_at(const PrimitiveParameterBlock& block, std::size_t index) noexcept {
     return block.values[index].number;
@@ -166,24 +170,25 @@ void film_from(const PrimitiveParameterBlock& block, engine_lcd::LcdFilmSettings
     film.sheen_across = number_at(block, 2U);
     film.sheen_down = number_at(block, 3U);
     film.grain = number_at(block, 4U);
-    film.streak = number_at(block, 5U);
-    film.streak_run = number_at(block, 6U);
-    film.mottle = number_at(block, 7U);
-    film.mottle_cell = number_at(block, 8U);
-    film.pearl = number_at(block, 9U);
-    film.lamp_colour = colour_at(block, 10U);
-    film.lamp_ceiling = number_at(block, 11U);
-    film.lamp_floor = number_at(block, 12U);
-    film.lamp_rise = number_at(block, 13U);
-    film.lamp_reach = number_at(block, 14U);
-    film.lamp_spots = number_at(block, 15U);
-    film.lamp_spot_width = number_at(block, 16U);
-    film.lamp_corner = number_at(block, 17U);
-    film.lamp_dim = number_at(block, 18U);
-    film.blink_period = number_at(block, 19U);
-    film.flash_rate = number_at(block, 20U);
-    film.timed_hold = number_at(block, 21U);
-    film.timed_fade = number_at(block, 22U);
+    film.grain_size = number_at(block, 5U);
+    film.streak = number_at(block, 6U);
+    film.streak_run = number_at(block, 7U);
+    film.mottle = number_at(block, 8U);
+    film.mottle_cell = number_at(block, 9U);
+    film.pearl = number_at(block, 10U);
+    film.lamp_colour = colour_at(block, 11U);
+    film.lamp_ceiling = number_at(block, 12U);
+    film.lamp_floor = number_at(block, 13U);
+    film.lamp_rise = number_at(block, 14U);
+    film.lamp_reach = number_at(block, 15U);
+    film.lamp_spots = number_at(block, 16U);
+    film.lamp_spot_width = number_at(block, 17U);
+    film.lamp_corner = number_at(block, 18U);
+    film.lamp_dim = number_at(block, 19U);
+    film.blink_period = number_at(block, 20U);
+    film.flash_rate = number_at(block, 21U);
+    film.timed_hold = number_at(block, 22U);
+    film.timed_fade = number_at(block, 23U);
 }
 
 void ink_from(const PrimitiveParameterBlock& block, engine_lcd::LcdInkSettings& ink) noexcept {
@@ -288,6 +293,162 @@ void clear_destination(const PartRasterView& destination) noexcept {
     }
 }
 
+// -- the control's inputs and the memos ------------------------------------------------------
+
+// Each reads the control's inputs (PrimitiveTarget::generator), null for a
+// part painted without any, which reads every default.
+double number_of(const PartGeneratorInputs* inputs, std::size_t index, double fallback) noexcept {
+    const double number = inputs != nullptr ? (*inputs).number_or(index, fallback) : fallback;
+    return number;
+}
+
+// The backlight the inputs give, held under `ceiling` (the film's), and the
+// ceiling itself for the ink and the needle, which have none of their own.
+double backlight_of(const PartGeneratorInputs* inputs, double ceiling) noexcept {
+    const double highest = engine_lcd::lcd_backlight(1.0, ceiling);
+    const double backlight = std::clamp(number_of(inputs, engine_lcd::lcd_backlight_input, 0.0), 0.0, highest);
+    return backlight;
+}
+
+double ceiling_of(const PartGeneratorInputs* inputs) noexcept {
+    const double ceiling = engine_lcd::lcd_backlight(
+        1.0, number_of(inputs, engine_lcd::lcd_ceiling_input, engine_lcd::maximum_lcd_lamp_ceiling));
+    return ceiling;
+}
+
+std::uint32_t seed_of(const PartGeneratorInputs* inputs) noexcept {
+    const double seed = std::clamp(number_of(inputs, engine_lcd::lcd_seed_input, 0.0), 0.0, 4294967295.0);
+    return static_cast<std::uint32_t>(seed);
+}
+
+Color lamp_of(const PartGeneratorInputs* inputs, Color fallback) noexcept {
+    const Color* const given = inputs != nullptr ? (*inputs).colour.value() : nullptr;
+    const Color lamp = given != nullptr ? *given : fallback;
+    return lamp;
+}
+
+// What each layer keeps while its control moves a number: its planes and
+// the key they were baked for (`held` false until they are).
+struct FilmMemo final : PartGeneratorMemo {
+    static constexpr std::uint32_t memo_kind = film_memo_kind;
+    [[nodiscard]] std::uint32_t kind() const noexcept override { return memo_kind; }
+    bool held{};
+    engine_lcd::LcdFilmSettings settings{};
+    DeviceExtent extent{};
+    double scale{};
+    std::uint32_t seed{};
+    engine_lcd::LcdFilmPlanes planes{};
+};
+
+struct InkMemo final : PartGeneratorMemo {
+    static constexpr std::uint32_t memo_kind = ink_memo_kind;
+    [[nodiscard]] std::uint32_t kind() const noexcept override { return memo_kind; }
+    bool held{};
+    engine_lcd::LcdInkSettings settings{};
+    DeviceExtent extent{};
+    Size logical_size{};
+    double scale{};
+    double ceiling{};
+    std::shared_ptr<const PartGeneratorContent> content{};
+    engine_lcd::LcdInkPlanes planes{};
+};
+
+struct NeedleMemo final : PartGeneratorMemo {
+    static constexpr std::uint32_t memo_kind = needle_memo_kind;
+    [[nodiscard]] std::uint32_t kind() const noexcept override { return memo_kind; }
+    bool held{};
+    engine_lcd::LcdNeedleSettings settings{};
+    DeviceExtent extent{};
+    double value{};
+    engine_lcd::LcdNeedlePlanes planes{};
+};
+
+// The part's memo for this layer while its control moves a number: the
+// slot's own when it is this layer's, else a new one put in the slot; null
+// for a part with no slot, when none can be made, and at rest, when the
+// slot is emptied (part_generator.hpp: at rest a generator keeps nothing).
+template <typename Memo>
+Memo* lend_memo(const PrimitiveTarget& target) noexcept {
+    if (target.memo == nullptr) return nullptr;
+    std::unique_ptr<PartGeneratorMemo>& slot = *target.memo;
+    const bool moving = target.generator != nullptr && (*target.generator).moving;
+    if (!moving) {
+        slot.reset();
+        return nullptr;
+    }
+    if (slot && (*slot).kind() == Memo::memo_kind) return static_cast<Memo*>(slot.get());
+    std::unique_ptr<Memo> made(new (std::nothrow) Memo());
+    if (!made) return nullptr;
+    Memo* const held = made.get();
+    slot = std::move(made);
+    return held;
+}
+
+// Whether two contents are one for a bake: the same object, or of one kind
+// and equal.
+bool same_content(const std::shared_ptr<const PartGeneratorContent>& left,
+                  const std::shared_ptr<const PartGeneratorContent>& right) noexcept {
+    if (left == right) return true;
+    if (!left || !right || (*left).kind() != (*right).kind()) return false;
+    const bool same = (*left).same_content(*right);
+    return same;
+}
+
+// `mask` (of `from`) over `to`, into `stretched` (replaced): pixel for
+// pixel when the extents differ by a pixel at most each way (the control
+// rounds its extent, the engine rounds a part's up), what is past the mask
+// clear; otherwise stretched by its nearest pixel, as for a gauge whose
+// scale was drawn at another display scale, until its control draws it
+// again.
+void stretch_mask(std::span<const float> mask, DeviceExtent from, DeviceExtent to, std::vector<float>& stretched) {
+    const std::size_t width = to.width;
+    const std::size_t height = to.height;
+    stretched.assign(width * height, 0.0F);
+    if (from.width == 0U || from.height == 0U) return;
+    const bool aligned = std::max(from.width, to.width) - std::min(from.width, to.width) <= 1U &&
+                         std::max(from.height, to.height) - std::min(from.height, to.height) <= 1U;
+    if (aligned) {
+        const std::size_t columns = std::min<std::size_t>(width, from.width);
+        const std::size_t rows = std::min<std::size_t>(height, from.height);
+        for (std::size_t y = 0U; y < rows; ++y) {
+            for (std::size_t x = 0U; x < columns; ++x) stretched[y * width + x] = mask[y * from.width + x];
+        }
+        return;
+    }
+    for (std::size_t y = 0U; y < height; ++y) {
+        const std::size_t source_y = std::min<std::size_t>(from.height - 1U, y * from.height / height);
+        for (std::size_t x = 0U; x < width; ++x) {
+            const std::size_t source_x = std::min<std::size_t>(from.width - 1U, x * from.width / width);
+            stretched[y * width + x] = mask[source_y * from.width + source_x];
+        }
+    }
+}
+
+// The ink's planes for `content` over the part (its dots on the part's
+// grid, a gauge's scale, or the empty grid's lattice alone), into `planes`.
+void bake_ink_planes(const engine_lcd::LcdInkSettings& ink, const PartGeneratorContent* content, Size logical_size,
+                     DeviceExtent extent, double scale, double ceiling, engine_lcd::LcdInkPlanes& planes) {
+    if (content != nullptr && (*content).kind() == engine_lcd::lcd_ink_mask_content_kind) {
+        const engine_lcd::LcdInkMaskContent& scale_ink = static_cast<const engine_lcd::LcdInkMaskContent&>(*content);
+        if (scale_ink.extent() == extent) {
+            engine_lcd::bake_lcd_ink(ink, scale_ink.mask(), extent, scale, planes);
+            return;
+        }
+        std::vector<float> stretched{};
+        stretch_mask(scale_ink.mask(), scale_ink.extent(), extent, stretched);
+        engine_lcd::bake_lcd_ink(ink, stretched, extent, scale, planes);
+        return;
+    }
+    const engine_lcd::LcdGridShape shape = engine_lcd::lcd_grid_shape(logical_size.width, logical_size.height, ink);
+    if (content != nullptr && (*content).kind() == engine_lcd::lcd_dot_content_kind) {
+        const engine_lcd::LcdDotContent& lit = static_cast<const engine_lcd::LcdDotContent&>(*content);
+        engine_lcd::bake_lcd_dots(ink, lit.dots(), shape.left, shape.top, extent, scale, ceiling, planes);
+        return;
+    }
+    const engine_lcd::DotBuffer empty(shape.columns, shape.rows);
+    engine_lcd::bake_lcd_dots(ink, empty, shape.left, shape.top, extent, scale, ceiling, planes);
+}
+
 } // namespace
 
 // -- LcdFilmPrimitive -------------------------------------------------------------------------
@@ -302,25 +463,49 @@ void LcdFilmPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pri
                             std::span<const double>, const PartRasterView& destination) const noexcept {
     engine_lcd::LcdFilmSettings film{};
     film_from(parameters, film);
-    const double backlight = engine_lcd::lcd_backlight(number_at(parameters, 23U), film.lamp_ceiling);
+    const PartGeneratorInputs* const inputs = target.generator;
+    const double backlight = backlight_of(inputs, film.lamp_ceiling);
+    const Color lamp = lamp_of(inputs, film.lamp_colour);
+    const std::uint32_t seed = seed_of(inputs);
+    const double scale = target.scale.value;
+    FilmMemo* const memo = lend_memo<FilmMemo>(target);
     try {
-        engine_lcd::LcdFilmPlanes planes{};
-        engine_lcd::bake_lcd_film(film, destination.extent, target.scale.value, primitive_seed, planes);
+        engine_lcd::LcdFilmPlanes local{};
+        const engine_lcd::LcdFilmPlanes* planes = &local;
+        if (memo != nullptr) {
+            const bool current = (*memo).held && (*memo).settings == film && (*memo).extent == destination.extent &&
+                                 (*memo).scale == scale && (*memo).seed == seed;
+            if (!current) {
+                (*memo).held = false;
+                engine_lcd::bake_lcd_film(film, destination.extent, scale, seed, (*memo).planes);
+                (*memo).settings = film;
+                (*memo).extent = destination.extent;
+                (*memo).scale = scale;
+                (*memo).seed = seed;
+                (*memo).held = true;
+            }
+            planes = &(*memo).planes;
+        } else {
+            engine_lcd::bake_lcd_film(film, destination.extent, scale, seed, local);
+        }
+        // The room's light, outshone a little by the lamp's, which adds on
+        // the same film.
         const double room = 1.0 - film.lamp_dim * backlight;
-        const double lamp_red = static_cast<double>(film.lamp_colour.red) / 255.0 * backlight;
-        const double lamp_green = static_cast<double>(film.lamp_colour.green) / 255.0 * backlight;
-        const double lamp_blue = static_cast<double>(film.lamp_colour.blue) / 255.0 * backlight;
+        const double lamp_red = static_cast<double>(lamp.red) / 255.0 * backlight;
+        const double lamp_green = static_cast<double>(lamp.green) / 255.0 * backlight;
+        const double lamp_blue = static_cast<double>(lamp.blue) / 255.0 * backlight;
         const std::size_t width = destination.extent.width;
         for (std::size_t y = 0U; y < destination.extent.height; ++y) {
             for (std::size_t x = 0U; x < width; ++x) {
                 const std::size_t at = y * width + x;
-                const double field = planes.lamp_field[at];
-                store_premultiplied(destination, x, y, planes.red[at] * room + field * lamp_red,
-                                    planes.green[at] * room + field * lamp_green,
-                                    planes.blue[at] * room + field * lamp_blue, 1.0);
+                const double field = (*planes).lamp_field[at];
+                store_premultiplied(destination, x, y, (*planes).red[at] * room + field * lamp_red,
+                                    (*planes).green[at] * room + field * lamp_green,
+                                    (*planes).blue[at] * room + field * lamp_blue, 1.0);
             }
         }
     } catch (...) {
+        if (memo != nullptr) (*memo).held = false;
         clear_destination(destination);
     }
 }
@@ -337,22 +522,66 @@ void LcdInkPrimitive::fill(const PrimitiveParameterBlock& parameters, const Prim
                            std::span<const double>, const PartRasterView& destination) const noexcept {
     engine_lcd::LcdInkSettings ink{};
     ink_from(parameters, ink);
-    const double backlight = engine_lcd::lcd_backlight(number_at(parameters, 21U), engine_lcd::maximum_lcd_lamp_ceiling);
+    const PartGeneratorInputs* const inputs = target.generator;
+    const double ceiling = ceiling_of(inputs);
+    const double backlight = backlight_of(inputs, ceiling);
+    const Color lamp = lamp_of(inputs, engine_lcd::aqua_lamp);
+    const std::shared_ptr<const PartGeneratorContent> none{};
+    const std::shared_ptr<const PartGeneratorContent>& content = inputs != nullptr ? (*inputs).content : none;
+    const double scale = target.scale.value;
+    InkMemo* const memo = lend_memo<InkMemo>(target);
     try {
-        const engine_lcd::LcdGridShape shape =
-            engine_lcd::lcd_grid_shape(target.logical_size.width, target.logical_size.height, ink);
-        const engine_lcd::DotBuffer empty(shape.columns, shape.rows);
-        engine_lcd::LcdInkPlanes planes{};
-        engine_lcd::bake_lcd_dots(ink, empty, shape.left, shape.top, destination.extent, target.scale.value,
-                                  engine_lcd::maximum_lcd_lamp_ceiling, planes);
+        engine_lcd::LcdInkPlanes local{};
+        const engine_lcd::LcdInkPlanes* planes = &local;
+        if (memo != nullptr) {
+            const bool current = (*memo).held && (*memo).settings == ink && (*memo).extent == destination.extent &&
+                                 (*memo).logical_size == target.logical_size && (*memo).scale == scale &&
+                                 (*memo).ceiling == ceiling && same_content((*memo).content, content);
+            if (!current) {
+                (*memo).held = false;
+                bake_ink_planes(ink, content.get(), target.logical_size, destination.extent, scale, ceiling,
+                                (*memo).planes);
+                (*memo).settings = ink;
+                (*memo).extent = destination.extent;
+                (*memo).logical_size = target.logical_size;
+                (*memo).scale = scale;
+                (*memo).ceiling = ceiling;
+                (*memo).content = content;
+                (*memo).held = true;
+            }
+            planes = &(*memo).planes;
+        } else {
+            bake_ink_planes(ink, content.get(), target.logical_size, destination.extent, scale, ceiling, local);
+        }
+        // Over v beneath (the film), the study gives v x darken x (1 - dot)
+        // + colour x dot: the lattice and the shadow darken the film, the
+        // dots cover it and pass a little lamp. A premultiplied source of
+        // colour `colour x dot` and alpha 1 - darken x (1 - dot).
+        const double soft_mix = ceiling > 0.0 ? std::clamp(backlight / ceiling, 0.0, 1.0) : 0.0;
         const double ghost = ink.ghost + ink.ghost_lamp * backlight;
+        const double shadow = ink.shadow * (1.0 - ink.shadow_fade * backlight);
+        const double block = std::clamp(ink.ink_opacity - ink.ink_drop * backlight, 0.0, 1.0);
+        const double leak = ink.leak * leak_field * backlight;
+        const double red = static_cast<double>(ink.ink.red) / 255.0 + static_cast<double>(lamp.red) / 255.0 * leak;
+        const double green =
+            static_cast<double>(ink.ink.green) / 255.0 + static_cast<double>(lamp.green) / 255.0 * leak;
+        const double blue = static_cast<double>(ink.ink.blue) / 255.0 + static_cast<double>(lamp.blue) / 255.0 * leak;
         const std::size_t width = destination.extent.width;
+        const std::size_t pixels = width * destination.extent.height;
+        const bool lattice = (*planes).lattice.size() >= pixels;
         for (std::size_t y = 0U; y < destination.extent.height; ++y) {
             for (std::size_t x = 0U; x < width; ++x) {
-                store_premultiplied(destination, x, y, 0.0, 0.0, 0.0, ghost * planes.lattice[y * width + x]);
+                const std::size_t at = y * width + x;
+                const double cells = lattice ? static_cast<double>((*planes).lattice[at]) : 0.0;
+                const double darken = (1.0 - ghost * cells) * (1.0 - shadow * (*planes).shadow[at]);
+                const double sharp = (*planes).sharp[at];
+                const double dot = (sharp + ((*planes).soft[at] - sharp) * soft_mix) * block;
+                const double alpha = 1.0 - darken * (1.0 - dot);
+                store_premultiplied(destination, x, y, red * dot, green * dot, blue * dot, alpha);
             }
         }
     } catch (...) {
+        if (memo != nullptr) (*memo).held = false;
         clear_destination(destination);
     }
 }
@@ -371,7 +600,7 @@ void LcdGlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
     glass_from(parameters, glass);
     try {
         engine_lcd::LcdGlassPlanes planes{};
-        engine_lcd::bake_lcd_glass(glass, destination.extent, target.scale.value, primitive_seed, planes);
+        engine_lcd::bake_lcd_glass(glass, destination.extent, target.scale.value, seed_of(target.generator), planes);
         // Over v beneath, the glass gives v (1 - shade), screened by its
         // light: light + v (1 - shade)(1 - light), a premultiplied source
         // of colour `light` and alpha 1 - (1 - shade)(1 - light).
@@ -397,15 +626,35 @@ const PrimitiveDescriptor& LcdNeedlePrimitive::descriptor() const noexcept {
 
 void LcdNeedlePrimitive::derive(const PrimitiveParameterBlock&, const PrimitiveTarget&, std::span<double>) const noexcept {}
 
-void LcdNeedlePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget&,
+void LcdNeedlePrimitive::fill(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                               std::span<const double>, const PartRasterView& destination) const noexcept {
     engine_lcd::LcdNeedleSettings needle{};
     needle_from(parameters, needle);
-    const double backlight = engine_lcd::lcd_backlight(number_at(parameters, 23U), engine_lcd::maximum_lcd_lamp_ceiling);
+    const PartGeneratorInputs* const inputs = target.generator;
+    const double backlight = backlight_of(inputs, ceiling_of(inputs));
+    const double value = std::clamp(number_of(inputs, engine_lcd::lcd_value_input, 0.5), 0.0, 1.0);
+    NeedleMemo* const memo = lend_memo<NeedleMemo>(target);
     try {
+        engine_lcd::LcdNeedlePlanes local{};
+        const engine_lcd::LcdNeedlePlanes* planes = &local;
         const engine_lcd::LcdGaugeGeometry geometry = engine_lcd::lcd_gauge_geometry(destination.extent, needle.sweep);
-        engine_lcd::LcdNeedlePlanes planes{};
-        engine_lcd::bake_lcd_needle(needle, geometry, number_at(parameters, 22U), destination.extent, planes);
+        if (memo != nullptr) {
+            const bool current = (*memo).held && (*memo).settings == needle &&
+                                 (*memo).extent == destination.extent && (*memo).value == value;
+            if (!current) {
+                (*memo).held = false;
+                engine_lcd::bake_lcd_needle(needle, geometry, value, destination.extent, (*memo).planes);
+                (*memo).settings = needle;
+                (*memo).extent = destination.extent;
+                (*memo).value = value;
+                (*memo).held = true;
+            }
+            planes = &(*memo).planes;
+        } else {
+            engine_lcd::bake_lcd_needle(needle, geometry, value, destination.extent, local);
+        }
+        // The needle's two shadows, lighter as the lamp rises, under the
+        // premultiplied needle: over v, needle + v (1 - alpha)(1 - shade).
         const double room_share = 1.0 - needle.shadow_fade * backlight;
         const double long_shadow = needle.long_shadow * room_share;
         const double tight_shadow = needle.tight_shadow * room_share;
@@ -413,13 +662,15 @@ void LcdNeedlePrimitive::fill(const PrimitiveParameterBlock& parameters, const P
         for (std::size_t y = 0U; y < destination.extent.height; ++y) {
             for (std::size_t x = 0U; x < width; ++x) {
                 const std::size_t at = y * width + x;
-                const double shade = 1.0 - (1.0 - long_shadow * planes.long_shadow[at]) *
-                                               (1.0 - tight_shadow * planes.tight_shadow[at]);
-                const double alpha = planes.alpha[at] + shade * (1.0 - planes.alpha[at]);
-                store_premultiplied(destination, x, y, planes.red[at], planes.green[at], planes.blue[at], alpha);
+                const double shade = 1.0 - (1.0 - long_shadow * (*planes).long_shadow[at]) *
+                                               (1.0 - tight_shadow * (*planes).tight_shadow[at]);
+                const double alpha = (*planes).alpha[at] + shade * (1.0 - (*planes).alpha[at]);
+                store_premultiplied(destination, x, y, (*planes).red[at], (*planes).green[at], (*planes).blue[at],
+                                    alpha);
             }
         }
     } catch (...) {
+        if (memo != nullptr) (*memo).held = false;
         clear_destination(destination);
     }
 }

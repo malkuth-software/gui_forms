@@ -1786,6 +1786,7 @@ bool ThemeEngine::prepare_part_request(const Control& control, const PartPaint& 
     request.target.logical_size = Size{part.bounds.width, part.bounds.height};
     request.target.scale = run.decided.scale;
     request.target.states = part.states;
+    request.target.generator = part.generator;
     request.extent = run.decided.extent;
     if (resolution.ambient != nullptr) {
         const double window_area = (*window).client_size().width * (*window).client_size().height;
@@ -1821,8 +1822,10 @@ bool ThemeEngine::prepare_part_request(const Control& control, const PartPaint& 
     run.movable = presented.transitioned_parameters | driven;
     // While its scale moves, the part's raster at its own size is shown
     // stretched (form b), so it is shared too: baked when the move starts.
-    request.shared =
-        run.kept != nullptr && (at_keyframes || run.ambient_time.has_value() || presented.scale_moving);
+    // A part with generator inputs is its control's alone (its content,
+    // its lamp): never one of the shared bakes.
+    request.shared = run.kept != nullptr && part.generator == nullptr &&
+                     (at_keyframes || run.ambient_time.has_value() || presented.scale_moving);
     run.opacity = presented.opacity;
     // A part at opacity 0, or one its primitive draws as nothing (a flat
     // bulge), composites nothing and needs no raster: it only prepares the

@@ -250,6 +250,8 @@ Types
      - A lamp as composited: its colour and its power (0 off, 1 the baked unit; the strike envelope passes through, lamp_power).
    * - :cpp:class:`LampGlint <gui_forms::engine_light::LampGlint>`
      - One glint: its centre in the dot's radii from the dot's centre (x right, y down) and its strength now, 0 for none.
+   * - :cpp:class:`LcdDotContent <gui_forms::engine_lcd::LcdDotContent>`
+     - A pane's lit dots (its text and icons) for lcd_ink, on the grid lcd_grid_shape gives the part's size: lcd_ink draws the ghost lattice of that grid, the dots' shadow and the dots.
    * - :cpp:class:`LcdFilmPlanes <gui_forms::engine_lcd::LcdFilmPlanes>`
      - Each plane is extent.width x extent.height floats, row by row.
    * - :cpp:class:`LcdFilmSettings <gui_forms::engine_lcd::LcdFilmSettings>`
@@ -262,6 +264,8 @@ Types
      - The glass (primitive lcd_glass).
    * - :cpp:class:`LcdGridShape <gui_forms::engine_lcd::LcdGridShape>`
      - The grid a pane of ``logical`` size shows under ``ink``: the dots that fit the active area (the pane less glass_margin on every side) at the pitch.
+   * - :cpp:class:`LcdInkMaskContent <gui_forms::engine_lcd::LcdInkMaskContent>`
+     - A gauge's scale as smooth ink coverage (one float a device pixel over ``extent``, row by row) for lcd_ink: its shadow and the ink, no lattice.
    * - :cpp:class:`LcdInkPlanes <gui_forms::engine_lcd::LcdInkPlanes>`
      - The ink: the ghost lattice's coverage (the pane only), the shadow's coverage before its strength, and the dots (or the gauge's ink) at the dark lamp's soft edge and at the ceiling's softer one.
    * - :cpp:class:`LcdInkSettings <gui_forms::engine_lcd::LcdInkSettings>`
@@ -382,6 +386,12 @@ Types
      - An arc's or a needle's angles (design language 8.5; row 2.5, owner option (a)), in radians clockwise from twelve o'clock, on the circle inscribed in the part's bounds (centred in them, its diameter their shorter side).
    * - :cpp:class:`PartCornerRadii <gui_forms::PartCornerRadii>`
      - The four corners' radii of a shape drawn in a box, in the box's units: top-left, top-right, bottom-right and bottom-left.
+   * - :cpp:class:`PartGeneratorContent <gui_forms::PartGeneratorContent>`
+     - What a control's part shows, for its generator to draw through (an LCD pane's dots, a gauge's scale as ink coverage).
+   * - :cpp:class:`PartGeneratorInputs <gui_forms::PartGeneratorInputs>`
+     - A control's inputs to the generator a theme selects for one of its parts.
+   * - :cpp:class:`PartGeneratorMemo <gui_forms::PartGeneratorMemo>`
+     - What a generator keeps between rasters of one part while a control moves one of its numbers (PartGeneratorInputs::moving): planes derived from everything but the moving numbers, with the key they were derived for.
    * - :cpp:class:`PartHitRegion <gui_forms::PartHitRegion>`
      - A part's hit region (T1's hand-off): its shape in its bounds, never less than the minimum target.
    * - :cpp:class:`PartKey <gui_forms::PartKey>`
@@ -949,6 +959,10 @@ Types
    .. cpp:member:: std::optional<SurfaceMaterial> material
 
    .. cpp:member:: std::uint64_t image_revision
+
+   .. cpp:member:: PartGeneratorInputs generator
+
+      The generator inputs the raster was drawn with (PrimitiveTarget:: generator), kept as a copy, its content shared; empty for a part drawn without any.
 
    .. cpp:member:: stxlib::Optional<std::uint64_t> awaited_patterns
 
@@ -2778,6 +2792,10 @@ Types
 
       What the part's primitive derived for its geometry; empty until a primitive draws the part (never, before themes select one in T3).
 
+   .. cpp:member:: std::unique_ptr<PartGeneratorMemo> generator_memo
+
+      What the part's generator keeps between rasters while its control moves one of its numbers (PartGeneratorMemo); null otherwise.
+
    .. cpp:member:: std::uint64_t last_painted
 
       When the part was last painted: the number of window paints completed before the one that drew it. The cache evicts the smallest first.
@@ -3719,6 +3737,31 @@ Types
 
 .. cpp:namespace:: gui_forms::engine_lcd
 
+.. cpp:class:: LcdDotContent final : public PartGeneratorContent
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   A pane's lit dots (its text and icons) for lcd_ink, on the grid lcd_grid_shape gives the part's size: lcd_ink draws the ghost lattice of that grid, the dots' shadow and the dots.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: explicit LcdDotContent(DotBuffer dots) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: const DotBuffer& dots() const& noexcept
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: std::uint32_t kind() const noexcept override
+
+   .. cpp:function:: bool same_content(const PartGeneratorContent& other) const noexcept override
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
 .. cpp:struct:: LcdFilmPlanes final
 
    ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
@@ -3759,7 +3802,11 @@ Types
 
    .. cpp:member:: double grain
 
-      The grain, one device pixel fine (a span of 0.05 is ±2.5%). Default: ``{0.05}``.
+      The grain's span (0.05 is ±2.5%) and its size, logical units (0.5: the study's one device pixel at scale 2). Default: ``{0.05}``.
+
+   .. cpp:member:: double grain_size
+
+      Default: ``{0.5}``.
 
    .. cpp:member:: double streak
 
@@ -3956,6 +4003,35 @@ Types
       The active area's top-left corner, in logical units from the pane's.
 
    .. cpp:member:: double top
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:class:: LcdInkMaskContent final : public PartGeneratorContent
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   A gauge's scale as smooth ink coverage (one float a device pixel over :cpp:func:`extent <gui_forms::engine_lcd::LcdInkMaskContent::extent>`, row by row) for lcd_ink: its shadow and the ink, no lattice. A part of another extent reads the mask stretched over it.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: LcdInkMaskContent(DeviceExtent extent, std::vector<float> mask)
+
+      Throws std::invalid_argument when :cpp:func:`mask <gui_forms::engine_lcd::LcdInkMaskContent::mask>` is not extent's size.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: DeviceExtent extent() const noexcept
+
+   .. cpp:function:: std::span<const float> mask() const& noexcept
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: std::uint32_t kind() const noexcept override
+
+   .. cpp:function:: bool same_content(const PartGeneratorContent& other) const noexcept override
 
 .. cpp:namespace:: gui_forms::engine_lcd
 
@@ -5940,6 +6016,59 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: PartGeneratorContent
+
+   ``#include <gui_forms/engine/part_generator/part_generator.hpp>`` (:src:`source <include/gui_forms/engine/part_generator/part_generator.hpp>`)
+
+   What a control's part shows, for its generator to draw through (an LCD pane's dots, a gauge's scale as ink coverage). Shared and immutable once made: a control makes a new one when what it shows changes and keeps passing the same one otherwise, so the part table's comparison is a pointer comparison in the common case. ``kind`` names the content's type, which a generator checks before reading it as its own (a content of another kind is ignored); same_content compares two contents of one kind by value.
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: virtual std::uint32_t kind() const noexcept = 0
+
+   .. cpp:function:: virtual bool same_content(const PartGeneratorContent& other) const noexcept = 0
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PartGeneratorInputs final
+
+   ``#include <gui_forms/engine/part_generator/part_generator.hpp>`` (:src:`source <include/gui_forms/engine/part_generator/part_generator.hpp>`)
+
+   A control's inputs to the generator a theme selects for one of its parts. Each generator documents what its numbers mean by position; a number past ``number_count`` reads as the generator's default. ``moving`` says the control is moving a number frame by frame; it changes nothing drawn and is not compared.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: double number_or(std::size_t index, double fallback) const noexcept
+
+      The number at ``index``, or ``fallback`` past number_count or when it is not finite.
+
+   .. cpp:member:: std::array<double, maximum_part_generator_numbers> numbers
+
+   .. cpp:member:: std::size_t number_count
+
+   .. cpp:member:: stxlib::Optional<Color> colour
+
+   .. cpp:member:: std::shared_ptr<const PartGeneratorContent> content
+
+   .. cpp:member:: bool moving
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: PartGeneratorMemo
+
+   ``#include <gui_forms/engine/part_generator/part_generator.hpp>`` (:src:`source <include/gui_forms/engine/part_generator/part_generator.hpp>`)
+
+   What a generator keeps between rasters of one part while a control moves one of its numbers (PartGeneratorInputs::moving): planes derived from everything but the moving numbers, with the key they were derived for. Each generator defines its own; the part's record owns it and drops it with the record. A generator recognises its own by its ``kind``.
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: virtual std::uint32_t kind() const noexcept = 0
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: PartHitRegion final
 
    ``#include <gui_forms/engine/part_shape/part_shape.hpp>`` (:src:`source <include/gui_forms/engine/part_shape/part_shape.hpp>`)
@@ -6137,6 +6266,10 @@ Types
    .. cpp:member:: std::shared_ptr<const PartRaster> raster
 
       A picture the control rendered itself (a PartRaster, such as a 3D plot's frame), or null. The image role draws it as given, never tinted, dimmed or resampled, its top left at the top left of ``bounds`` (Painter::draw_part_raster); a raster of another display scale than the painter's is not drawn. It stands in place of ``image``. Shared read-only for the call; a recording keeps it for as long as the recording lives, so its maker writes a raster again only while it holds the last reference. Every other role ignores it.
+
+   .. cpp:member:: const PartGeneratorInputs* generator
+
+      The control's inputs to the generator its theme selects for the part (texture generators, owner 2026-11-30; engine/part_generator/ part_generator.hpp), or null: the numbers it moves, a colour it was given and the content it shows. The theme names the generator and its parameters; the window's part table keeps its raster until any of these changes. Read only by a part drawn by a generator (a primitive a rule selects) with a key; ignored otherwise. Borrowed for the call.
 
 .. cpp:namespace:: gui_forms
 
@@ -6715,6 +6848,14 @@ Types
       The backplane image's top-left pixel in the window's device pixels.
 
    .. cpp:member:: bool reduced_transparency
+
+   .. cpp:member:: const PartGeneratorInputs* generator
+
+      The control's inputs to the part's generator (PartPaint::generator, part_generator.hpp), or null; borrowed, as ``material`` is. The part table compares them (same_generator_inputs) to decide whether a cached raster is current.
+
+   .. cpp:member:: std::unique_ptr<PartGeneratorMemo>* memo
+
+      The part's memo (PartGeneratorMemo), for a generator to keep what it derives while a control moves one of its numbers; null for a part drawn without a record or as a shared bake. Owned by the part's record; borrowed for the raster.
 
 .. cpp:namespace:: gui_forms
 
@@ -11545,14 +11686,6 @@ Functions, constants and aliases
 
    The needle at ``ratio`` of the scale, with its shadows.
 
-.. cpp:function:: bool compose_lcd_pane(const LcdFilmPlanes& film, const LcdInkPlanes& ink, const LcdGlassPlanes& glass, const LcdFilmSettings& film_settings, const LcdInkSettings& ink_settings, Color lamp, double backlight, const PartRasterView& destination) noexcept
-
-   The pane at ``backlight`` (lcd_backlight's value) into ``destination``, whose extent is the planes': opaque premultiplied BGRA8, one pass. ``lamp`` is the lamp's colour (the film's, or the control's lamp_color). Writes nothing when the destination's extent differs from the planes' or a plane is short; returns whether it wrote.
-
-.. cpp:function:: bool compose_lcd_gauge(const LcdFilmPlanes& film, const LcdInkPlanes& ink, const LcdNeedlePlanes& needle, const LcdGlassPlanes& glass, const LcdFilmSettings& film_settings, const LcdInkSettings& ink_settings, const LcdNeedleSettings& needle_settings, Color lamp, double backlight, const PartRasterView& destination) noexcept
-
-   The gauge at ``backlight``: the backing, the scale's shadow and ink, the needle's shadows and the needle, then the glass.
-
 .. cpp:var:: constexpr double maximum_lcd_lamp_ceiling
 
    The lamp's ceiling: the studies' "half" is the lamp at full. Value: ``0.5``.
@@ -11568,6 +11701,30 @@ Functions, constants and aliases
 .. cpp:var:: constexpr Color green_lamp
 
    Value: ``Color::rgba(153, 230, 107)``.
+
+.. cpp:var:: constexpr std::size_t lcd_backlight_input
+
+   The positions of the LCD generators' numbers (PartGeneratorInputs): the backlight now (lcd_backlight's value, the lamp's level under the film's ceiling), the film's lamp ceiling (the ink's softer edge is drawn for it, and the backlight's share of it softens the dots), and the needle's value (0 to 1 of the sweep; lcd_needle only), and the seed that places the film's grain and mottle and the glass's haze (a whole number below 2^32, so two panes differ and one pane repeats; 0 where none is given). The inputs' colour is the lamp's (the control's lamp_color, else the film's lamp_colour), read by lcd_film and lcd_ink. Value: ``0U``.
+
+.. cpp:var:: constexpr std::size_t lcd_ceiling_input
+
+   Value: ``1U``.
+
+.. cpp:var:: constexpr std::size_t lcd_value_input
+
+   Value: ``2U``.
+
+.. cpp:var:: constexpr std::size_t lcd_seed_input
+
+   Value: ``3U``.
+
+.. cpp:var:: constexpr std::uint32_t lcd_dot_content_kind
+
+   The kinds of the LCD contents (PartGeneratorContent::kind). Value: ``0x4c434464U``.
+
+.. cpp:var:: constexpr std::uint32_t lcd_ink_mask_content_kind
+
+   Value: ``0x4c43446dU``.
 
 .. cpp:namespace:: gui_forms::engine_light
 
@@ -11864,6 +12021,18 @@ Functions, constants and aliases
 .. cpp:type:: MotionListener = Delegate<const MotionStep&>
 
    A value's listener: a named member or function of the owner, bound with Delegate::bind. It runs on the UI thread, from the clock's frame or from the window event that ended the motion, after the value moved and after the owner was invalidated as declared. It may retarget, finish or jump any value, its own included; a value it starts is first advanced on the next frame.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/engine/part_generator/part_generator.hpp>`` (:src:`source <include/gui_forms/engine/part_generator/part_generator.hpp>`)
+
+.. cpp:function:: bool same_generator_inputs(const PartGeneratorInputs& left, const PartGeneratorInputs& right) noexcept
+
+   Whether a raster drawn for ``left`` is a raster for ``right``: the same numbers, colour and content (the same object, or contents of one kind equal by value). ``moving`` is not compared.
+
+.. cpp:var:: constexpr std::size_t maximum_part_generator_numbers
+
+   Value: ``4``.
 
 .. cpp:namespace:: gui_forms
 

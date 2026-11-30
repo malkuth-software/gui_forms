@@ -106,6 +106,10 @@ struct GUI_FORMS_API CachedPartRaster final {
     DeviceExtent extent{};
     std::optional<SurfaceMaterial> material{};
     std::uint64_t image_revision{};
+    // The generator inputs the raster was drawn with (PrimitiveTarget::
+    // generator), kept as a copy, its content shared; empty for a part
+    // drawn without any.
+    PartGeneratorInputs generator{};
     // Set when `raster` drew a procedural fill's ground because its pattern
     // was not ready (E10): the table's pattern generation then. Such a
     // raster is current only until the table makes another pattern.
@@ -226,6 +230,9 @@ struct GUI_FORMS_API EnginePartRecord final {
     // What the part's primitive derived for its geometry; empty until a
     // primitive draws the part (never, before themes select one in T3).
     PrimitivePreparation preparation{};
+    // What the part's generator keeps between rasters while its control
+    // moves one of its numbers (PartGeneratorMemo); null otherwise.
+    std::unique_ptr<PartGeneratorMemo> generator_memo{};
     // When the part was last painted: the number of window paints completed
     // before the one that drew it. The cache evicts the smallest first.
     std::uint64_t last_painted{};
@@ -832,9 +839,12 @@ private:
     // empty leaves `destination` unchanged. `awaited` is set to the
     // pattern generation when the drawing drew a procedural fill's ground
     // (E10), and reset otherwise.
+    // `memo` is the part's generator memo slot, null for a drawing without
+    // a record.
     [[nodiscard]] RasterOutcome draw(const PartRasterRequest& request, PrimitivePreparation& preparation,
                                      const PartRasterView& destination, std::uint64_t paint_sequence, bool refresh,
-                                     stxlib::Optional<std::uint64_t>& awaited);
+                                     stxlib::Optional<std::uint64_t>& awaited,
+                                     std::unique_ptr<PartGeneratorMemo>* memo);
     // The held shared bake answering `request`, or one baked and held now
     // (again in place of the held one when `refresh`); null when the
     // primitive refuses it. `use` chooses the counters. `awaited` is set

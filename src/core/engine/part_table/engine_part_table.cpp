@@ -118,6 +118,11 @@ bool describes(const CachedPartRaster& cached, const PartRasterRequest& request)
     if (cached.target.backplane_generation != request.target.backplane_generation) return false;
     if (cached.target.backplane_margin != request.target.backplane_margin) return false;
     if (!(cached.target.backplane_origin == request.target.backplane_origin)) return false;
+    // A generator's raster is current only for the same inputs from its
+    // control (texture generators): its moving numbers, colour and content.
+    const PartGeneratorInputs none{};
+    const PartGeneratorInputs& asked = request.target.generator != nullptr ? *request.target.generator : none;
+    if (!same_generator_inputs(cached.generator, asked)) return false;
     const bool same = same_material(cached, request.target);
     return same;
 }
@@ -151,6 +156,9 @@ void keep_request(CachedPartRaster& cached, const PartRasterRequest& request, st
     cached.target.images = nullptr;
     cached.target.variants = nullptr;
     cached.target.backplane = nullptr;
+    cached.target.generator = nullptr;
+    cached.target.memo = nullptr;
+    cached.generator = request.target.generator != nullptr ? *request.target.generator : PartGeneratorInputs{};
     cached.material = std::move(material);
     cached.image_revision = image_revision;
     cached.extent = request.extent;
@@ -1117,6 +1125,7 @@ bool EnginePartTable::bake_idle_keyframe(const ImageRegistry* images, const std:
         request.target = queued.target;
         request.extent = queued.extent;
         request.shared = true;
+        request.target.generator = &queued.generator;
         if (queued.material) {
             if (images == nullptr || (*images).snapshot().revision != queued.image_revision) continue;
             request.target.material = &*queued.material;
@@ -1142,7 +1151,8 @@ bool EnginePartTable::idle_keyframes_waiting() const noexcept {
 
 RasterOutcome EnginePartTable::draw(const PartRasterRequest& request, PrimitivePreparation& preparation,
                                     const PartRasterView& destination, const std::uint64_t paint_sequence,
-                                    const bool refresh, stxlib::Optional<std::uint64_t>& awaited) {
+                                    const bool refresh, stxlib::Optional<std::uint64_t>& awaited,
+                                    std::unique_ptr<PartGeneratorMemo>* const memo) {
     awaited.reset();
     const EnginePrimitive& primitive = *request.primitive;
     const PrimitiveSlicePlan plan = primitive.slice_plan(request.parameters, request.target, request.extent);
@@ -1169,6 +1179,7 @@ RasterOutcome EnginePartTable::draw(const PartRasterRequest& request, PrimitiveP
     awaited = lend_image_variants(request, paint_sequence, lent);
     PrimitiveTarget target = request.target;
     target.variants = &lent;
+    target.memo = memo;
     RasterOutcome outcome = primitive.rasterize(request.parameters, target, preparation, destination);
     if (outcome == RasterOutcome::stale_preparation) {
         PrimitivePreparation prepared{};
@@ -1192,7 +1203,7 @@ PartRasterResult EnginePartTable::raster_without_record(const PartRasterRequest&
     if (!storage) return PartRasterResult{nullptr, PartRasterStatus::refused};
     PrimitivePreparation preparation{};
     stxlib::Optional<std::uint64_t> awaited{};
-    const RasterOutcome outcome = draw(request, preparation, (*storage).view(), paint_sequence, false, awaited);
+    const RasterOutcome outcome = draw(request, preparation, (*storage).view(), paint_sequence, false, awaited, nullptr);
     if (outcome != RasterOutcome::painted && outcome != RasterOutcome::empty) {
         return PartRasterResult{nullptr, PartRasterStatus::refused};
     }
@@ -1211,6 +1222,10 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
     part.last_painted = paint_sequence;
     if (part.cached && (*part.cached).listed) list_raster_newest(*part.cached);
     if (raster_current(part, request)) {
+        // A generator's memo outlives its control's motion only until the
+        // part is next painted at rest (part_generator.hpp).
+        const bool at_rest = request.target.generator == nullptr || !(*request.target.generator).moving;
+        if (at_rest) part.generator_memo.reset();
         statistics_.hits = statistics_.hits + 1U;
         return PartRasterResult{(*part.cached).raster, PartRasterStatus::cached};
     }
@@ -1271,7 +1286,8 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
     // Draw, preparing again when the record's preparation is stale.
     const PartRasterView destination = (*storage).view();
     stxlib::Optional<std::uint64_t> awaited{};
-    const RasterOutcome outcome = draw(request, part.preparation, destination, paint_sequence, refresh, awaited);
+    const RasterOutcome outcome = draw(request, part.preparation, destination, paint_sequence, refresh, awaited,
+                                       &part.generator_memo);
     if (outcome != RasterOutcome::painted && outcome != RasterOutcome::empty) {
         return PartRasterResult{nullptr, PartRasterStatus::refused};
     }

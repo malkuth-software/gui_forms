@@ -291,6 +291,7 @@
           {"name": "sheen_across", "kind": "number", "minimum": 0, "maximum": 2, "default": 0.55, "animated": false},
           {"name": "sheen_down", "kind": "number", "minimum": 0, "maximum": 2, "default": 0.75, "animated": false},
           {"name": "grain", "kind": "number", "minimum": 0, "maximum": 0.5, "default": 0.05, "animated": false},
+          {"name": "grain_size", "kind": "number", "minimum": 0.25, "maximum": 8, "default": 0.5, "animated": false},
           {"name": "streak", "kind": "number", "minimum": 0, "maximum": 0.5, "default": 0.035, "animated": false},
           {"name": "streak_run", "kind": "number", "minimum": 0.5, "maximum": 32, "default": 2.5, "animated": false},
           {"name": "mottle", "kind": "number", "minimum": 0, "maximum": 0.5, "default": 0.03, "animated": false},
@@ -308,8 +309,7 @@
           {"name": "blink_period", "kind": "number", "minimum": 1, "maximum": 30, "default": 2.4, "animated": false},
           {"name": "flash_rate", "kind": "number", "minimum": 0.1, "maximum": 2.9, "default": 2, "animated": false},
           {"name": "timed_hold", "kind": "number", "minimum": 0, "maximum": 600, "default": 6, "animated": false},
-          {"name": "timed_fade", "kind": "number", "minimum": 0, "maximum": 60, "default": 1.5, "animated": false},
-          {"name": "lamp", "kind": "number", "minimum": 0, "maximum": 1, "default": 0, "animated": false}
+          {"name": "timed_fade", "kind": "number", "minimum": 0, "maximum": 60, "default": 1.5, "animated": false}
         ]
       },
       {
@@ -341,8 +341,7 @@
           {"name": "line_dots", "kind": "number", "minimum": 4, "maximum": 96, "default": 15, "animated": false},
           {"name": "margin_x", "kind": "number", "minimum": 0, "maximum": 64, "default": 2, "animated": false},
           {"name": "margin_y", "kind": "number", "minimum": 0, "maximum": 64, "default": 3, "animated": false},
-          {"name": "glass_margin", "kind": "number", "minimum": 0, "maximum": 64, "default": 7, "animated": false},
-          {"name": "lamp", "kind": "number", "minimum": 0, "maximum": 1, "default": 0, "animated": false}
+          {"name": "glass_margin", "kind": "number", "minimum": 0, "maximum": 64, "default": 7, "animated": false}
         ]
       },
       {
@@ -403,9 +402,7 @@
           {"name": "tight_blur", "kind": "number", "minimum": 0, "maximum": 16, "default": 1.2, "animated": false},
           {"name": "tight_shadow", "kind": "number", "minimum": 0, "maximum": 1, "default": 0.2, "animated": false},
           {"name": "shadow_fade", "kind": "number", "minimum": 0, "maximum": 2, "default": 0.85, "animated": false},
-          {"name": "sweep", "kind": "number", "minimum": 5, "maximum": 175, "default": 58, "animated": false},
-          {"name": "value", "kind": "number", "minimum": 0, "maximum": 1, "default": 0.5, "animated": false},
-          {"name": "lamp", "kind": "number", "minimum": 0, "maximum": 1, "default": 0, "animated": false}
+          {"name": "sweep", "kind": "number", "minimum": 5, "maximum": 175, "default": 58, "animated": false}
         ]
       }
     ],

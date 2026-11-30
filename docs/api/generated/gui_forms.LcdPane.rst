@@ -41,7 +41,7 @@ gui_forms::LcdPane
          The grid the pane shows at its current size under its theme's settings (the defaults outside a window): its columns and rows of dots, and where it starts.
 
       **lit_dots** : ``engine_lcd::DotBuffer``, read-only
-         The dots lit at the last bake (text and icons together); empty before the pane is first painted, and after it leaves its window.
+         The dots lit at the last paint (text and icons together), as the dots layer's generator was given them; empty before the pane is first painted, and after it leaves its window.
 
       **lamp_level** : ``double``, read-only
          The lamp's level now, 0 (dark) to 1 (full), from the state machine (lcd_lamp_level), before the ceiling.
@@ -106,7 +106,7 @@ gui_forms::LcdPane
 
    .. cpp:function:: const engine_lcd::DotBuffer& lit_dots() const noexcept
 
-      The dots lit at the last bake (text and icons together); empty before the pane is first painted, and after it leaves its window.
+      The dots lit at the last paint (text and icons together), as the dots layer's generator was given them; empty before the pane is first painted, and after it leaves its window.
 
    .. cpp:function:: double lamp_level() const noexcept
 
