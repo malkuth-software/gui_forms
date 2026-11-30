@@ -1,5 +1,6 @@
 #include "bound_values_form.hpp"   // generated from forms/bound_values.form
 
+#include <gui_forms/application.hpp>
 #include <gui_forms/event.hpp>
 
 namespace gf = gui_forms;
@@ -16,7 +17,11 @@ public:
 };
 
 int main() {
-    reference::SettingsWindow window{};   // binds nothing, so it takes no model
+    // The program's application first: the window joins it.
+    gf::ApplicationCreateResult created = gf::Application::create(gf::ApplicationConfig{});
+    if (!created) return 1;
+    gf::Application& application = *created.application;
+    reference::SettingsWindow window(application);   // binds nothing, so it takes no model
     Settings settings{};                  // declared after the window, so it ends first
     gf::on((*window.back).clicked(), settings, &Settings::fixed);
     gf::on((*window.option).clicked(), settings, &Settings::toggle, 3);
