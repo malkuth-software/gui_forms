@@ -48,6 +48,8 @@ Types
      - A length along one axis of the part's box: ``fraction`` of the box's extent on that axis plus ``units`` logical units, as CSS's <length-percentage> (a percentage, a length, or the calc() of both).
    * - :cpp:class:`CachedPartRaster <gui_forms::CachedPartRaster>`
      - A part's cached raster and what drew it: the primitive, every parameter (animated ones included, since they change the pixels), the target with its states restricted to those the primitive reads, and the extent.
+   * - :cpp:class:`CandySeed <gui_forms::CandySeed>`
+     - A candy flavour: its dye (the accent) and how strongly it washes (0 to 1: 0.5 to 1.5 times the measured strengths; 0.5 is the reference).
    * - :cpp:class:`CanvasArea <gui_forms::CanvasArea>`
      - A filled and outlined canvas part (the background, a node, its header, a port, a lamp, the marquee): its area, its line, the line's width and its corner radius, in view units.
    * - :cpp:class:`CanvasFlow <gui_forms::CanvasFlow>`
@@ -118,6 +120,8 @@ Types
      - Immutable owned representations of one logical cursor.
    * - :cpp:class:`DamageRegion <gui_forms::DamageRegion>`
      - DamageRegion incrementally merges exact rectangular unions, preserves disjoint damage up to 64 rectangles, then collapses to one bound with explicit compaction/collapse telemetry.
+   * - :cpp:class:`DepthPlate <gui_forms::DepthPlate>`
+     - One plate: its ground and the text drawn on it.
    * - :cpp:class:`DeviceExtent <gui_forms::DeviceExtent>`
      - A raster's size in device pixels.
    * - :cpp:class:`DeviceScale <gui_forms::DeviceScale>`
@@ -220,6 +224,8 @@ Types
      - A world-aligned grid (piece C17; the node canvas's blueprint background): lines ``spacing`` units apart through ``origin``, the point where world (0, 0) lies in the painter's current coordinates, so the lines move with a pan; every ``major_every``-th line counted from the origin (1: every line) is a major line in ``major``, the others are minor lines in ``minor``.
    * - :cpp:class:`GuiFormsThemeBuild <gui_forms::GuiFormsThemeBuild>`
      - The built theme and what building it measured.
+   * - :cpp:class:`GuiMaterialSeed <gui_forms::GuiMaterialSeed>`
+     - gui.material's accent: the colour its keys' lamps take the hue of (candidate 1's green the reference).
    * - :cpp:class:`HatchPattern <gui_forms::HatchPattern>`
      - A hatch: square cells ``cell`` units wide, each divided into hatch_cell_squares by hatch_cell_squares squares, with the corner of a cell at ``anchor`` (so the pattern stays put while the filled rectangle moves).
    * - :cpp:class:`ImageDrawOpacity <gui_forms::ImageDrawOpacity>`
@@ -298,8 +304,12 @@ Types
      - One ordered physical keyline.
    * - :cpp:class:`MaterialMaskLayer <gui_forms::MaterialMaskLayer>`
      - One layer of a material's mask (E9.6, CSS ``mask-image`` with its longhands): a solid, gradient or image fill, read by ``mode`` and joined to the layers beneath by ``composite``.
+   * - :cpp:class:`MaterialOverlay <gui_forms::MaterialOverlay>`
+     - An image composited over the finished face (``overlay-image``, owner 2026-11-29), such as candy's baked window light: not a fill, so the material primitive never rasterises it and it weighs nothing in the bake budget or the slicing.
    * - :cpp:class:`MaterialReflection <gui_forms::MaterialReflection>`
      - A reflection (stage T5, C7; owner T5-Q14, T5-Q15): ``source`` within the part's box, mirrored about the box's ``edge``, ``gap`` logical units beyond it, for ``reach`` units, faded by a linear opacity from ``start_opacity`` next to the edge to ``end_opacity`` at the far end.
+   * - :cpp:class:`MaterialRimRelief <gui_forms::MaterialRimRelief>`
+     - A static rim relief (``rim-relief``, ``rim-shade``, ``rim-light``; owner 2026-11-29): Plan Paint's dithered cloth-bulge law laid as a band round the inside of the part's outline.
    * - :cpp:class:`MaterialShadow <gui_forms::MaterialShadow>`
      - MaterialShadow specifies offset, blur, spread, and color for one bounded surface shadow.
    * - :cpp:class:`MaterialTransferFunction <gui_forms::MaterialTransferFunction>`
@@ -324,6 +334,8 @@ Types
      - Where a clock reads the time a motion starts.
    * - :cpp:class:`MotionValue <gui_forms::MotionValue>`
      - One value.
+   * - :cpp:class:`OklchColour <gui_forms::OklchColour>`
+     - OKLCh (Ottosson's OKLab in polar form): lightness 0 to 1, chroma, hue in degrees.
    * - :cpp:class:`PaintCornerRadii <gui_forms::PaintCornerRadii>`
      - A rounded rectangle's four corner radii, in the rectangle's units: top-left, top-right, bottom-right and bottom-left.
    * - :cpp:class:`Painter <gui_forms::Painter>`
@@ -378,6 +390,12 @@ Types
      -  
    * - :cpp:class:`PartTransitionChannel <gui_forms::PartTransitionChannel>`
      - One property's transition on a part (E7): an engine property or the parameter at ``parameter``, the machine and the state of it the part was last painted in (state none when the part's states matched none), and the property's motion value, made the first time the part is painted with the transition.
+   * - :cpp:class:`PerceptualPalette <gui_forms::PerceptualPalette>`
+     - A derived palette for one colour scheme.
+   * - :cpp:class:`PerceptualSeed <gui_forms::PerceptualSeed>`
+     - One colour a seeded theme is derived from (the user picks it, as in Plan Paint), and the derivation's parameters.
+   * - :cpp:class:`PerceptualThemeBuild <gui_forms::PerceptualThemeBuild>`
+     - A seeded theme's build (build_perceptual_theme): the theme and what building it measured, the palettes it was derived from, its relations checked against them, the sheets written from them (kept with the build: the theme's compiled rules came from them) and the readable depth report.
    * - :cpp:class:`Point <gui_forms::Point>`
      - Point is a renderer-neutral logical-coordinate pair.
    * - :cpp:class:`PointerOverlay <gui_forms::PointerOverlay>`
@@ -412,6 +430,12 @@ Types
      - One recipe field's declared value.
    * - :cpp:class:`Rect <gui_forms::Rect>`
      - Rect is a half-open logical rectangle with finite/empty checks, containment, exact intersection, and bounding union operations.
+   * - :cpp:class:`RelationDeclaration <gui_forms::RelationDeclaration>`
+     - ``<name>: <form>(<terms>, <numbers>) [within(<family>)];`` in ``@relations``.
+   * - :cpp:class:`RelationRow <gui_forms::RelationRow>`
+     -  
+   * - :cpp:class:`RelationTerm <gui_forms::RelationTerm>`
+     -  
    * - :cpp:class:`ResolvedControlRecipe <gui_forms::ResolvedControlRecipe>`
      - A control's recipe for one role and state (T3 P6f): the theme's built-in recipe (the floor, Theme::resolve(role, context), borrowed from the theme) or, when the theme's rules set a recipe field for the control (RecipeField), the floor's copy with those fields in place, which this value owns.
    * - :cpp:class:`ResolvedFont <gui_forms::ResolvedFont>`
@@ -442,6 +466,16 @@ Types
      - A copy's condition: the part's winning definition of ``name`` is ``definition``, or, for custom_property_undefined, no definition matches.
    * - :cpp:class:`ScopedDefinition <gui_forms::ScopedDefinition>`
      -  
+   * - :cpp:class:`SheetDepth <gui_forms::SheetDepth>`
+     - Everything a sheet declares about depth; empty for a sheet that uses none of it, which compiles as it did before.
+   * - :cpp:class:`SheetLayerTag <gui_forms::SheetLayerTag>`
+     - ``layer: <layer>`` in a ``:family()`` rule, or ``layer(<layer>)`` after a palette role's colours: the family or role named, kebab case.
+   * - :cpp:class:`SheetReservedColour <gui_forms::SheetReservedColour>`
+     - ``reserved: <name> role(<role> [side])`` or ``reserved: <name> <colour>`` on ``:root``: a colour the theme keeps for one meaning (the active gold), as resolved in each scheme (the dark one the light one's where the sheet writes none for dark).
+   * - :cpp:class:`SheetSeed <gui_forms::SheetSeed>`
+     - ``@seed { accent: <colour>; elevation-step: <number>; gold: <colour>; gold-margin: <degrees>; }``: the theme is derived from one colour, as lodestone is (PerceptualSeed); the sheet's own rules stand over it.
+   * - :cpp:class:`SheetStructure <gui_forms::SheetStructure>`
+     - What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), and the compatibility colours controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``).
    * - :cpp:class:`Size <gui_forms::Size>`
      - Size is a renderer-neutral logical width and height.
    * - :cpp:class:`SliceAxis <gui_forms::SliceAxis>`
@@ -462,6 +496,8 @@ Types
      - One run of Painter::draw_text_runs: its baseline origin, its UTF-8 text (lent for the call) and its colour.
    * - :cpp:class:`Theme <gui_forms::Theme>`
      - Theme is an immutable validated role/state recipe table plus structural spacing, geometry, typography, and motion tokens; it resolves logical visual context without exposing renderer or platform objects.
+   * - :cpp:class:`ThemeAccentSeeding <gui_forms::ThemeAccentSeeding>`
+     -  
    * - :cpp:class:`ThemeBackdropBase <gui_forms::ThemeBackdropBase>`
      - One backplane base: the material a window's backplane is drawn from while it is granted ``backdrop`` (ThemeWindowBackdrop).
    * - :cpp:class:`ThemeCompileDiagnostic <gui_forms::ThemeCompileDiagnostic>`
@@ -472,6 +508,10 @@ Types
      - What compiling a theme package gave: compiled, a theme with any warnings, or refused with its diagnostics.
    * - :cpp:class:`ThemeDefinition <gui_forms::ThemeDefinition>`
      - ThemeDefinition is one named, complete compatibility palette, role/state material matrix, and structural-token set.
+   * - :cpp:class:`ThemeDepthLayerRow <gui_forms::ThemeDepthLayerRow>`
+     - One ground layer in one scheme: its representative family (the first family on the layer, in ControlVisualRole order), the colour its resting face makes over the layers behind it (back over white paper, surface over back, the rest over surface), its ink, the face's perceived lightness (Y^0.55), the step from the layer behind it, the face's OKLab chroma (atmospheric order: greyer further back), and the ink's contrast.
+   * - :cpp:class:`ThemeDepthReading <gui_forms::ThemeDepthReading>`
+     - What read_theme_depth found.
    * - :cpp:class:`ThemeEngine <gui_forms::ThemeEngine>`
      - The theme engine's entry point (T2 plan, ThemeEngine).
    * - :cpp:class:`ThemeEngine::PartPlan <gui_forms::ThemeEngine::PartPlan>`
@@ -494,6 +534,8 @@ Types
      - One of the program's packages as a user theme's files, for export (USER_THEMES.md section 7): its sheet verbatim after an ``@theme`` header of its manifest's version, author, provenance and engine bound, and its ``.png`` resources as the folder's images.
    * - :cpp:class:`ThemePackageFile <gui_forms::ThemePackageFile>`
      - One file of a theme package: its path inside the package, as the manifest lists it, and its bytes.
+   * - :cpp:class:`ThemeRelationRow <gui_forms::ThemeRelationRow>`
+     - One relation measured in one scheme on one subject (a pair of layers, a family's pair of states, a family's text).
    * - :cpp:class:`ThemeRoleColours <gui_forms::ThemeRoleColours>`
      -  
    * - :cpp:class:`ThemeRule <gui_forms::ThemeRule>`
@@ -911,6 +953,26 @@ Types
    .. cpp:member:: CachedPartRaster* older_raster
 
    .. cpp:member:: CachedPartRaster* newer_raster
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: CandySeed final
+
+   ``#include <gui_forms/theme/familiar_themes/familiar_themes.hpp>`` (:src:`source <include/gui_forms/theme/familiar_themes/familiar_themes.hpp>`)
+
+   A candy flavour: its dye (the accent) and how strongly it washes (0 to 1: 0.5 to 1.5 times the measured strengths; 0.5 is the reference).
+
+   .. cpp:member:: Color accent
+
+      The messenger lavender's purple, the dye a flavour not following the host takes (owner 2026-11-29). Default: ``{Color::rgba(0x66, 0x41, 0xbf)}``.
+
+   .. cpp:member:: double tint_strength
+
+      Default: ``{0.5}``.
+
+   .. cpp:member:: bool follows_host
+
+      As PerceptualSeed::follows_host. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1991,6 +2053,20 @@ Types
    .. cpp:member:: constexpr std::size_t maximum_rectangles
 
       Default: ``64``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: DepthPlate final
+
+   ``#include <gui_forms/theme/perception/perception.hpp>`` (:src:`source <include/gui_forms/theme/perception/perception.hpp>`)
+
+   One plate: its ground and the text drawn on it.
+
+   .. cpp:member:: Color ground
+
+   .. cpp:member:: Color ink
+
+   .. cpp:member:: Color muted_ink
 
 .. cpp:namespace:: gui_forms
 
@@ -3366,6 +3442,22 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: GuiMaterialSeed final
+
+   ``#include <gui_forms/theme/familiar_themes/familiar_themes.hpp>`` (:src:`source <include/gui_forms/theme/familiar_themes/familiar_themes.hpp>`)
+
+   gui.material's accent: the colour its keys' lamps take the hue of (candidate 1's green the reference). It colours the lamps alone; the materials are candidate 1's neutrals.
+
+   .. cpp:member:: Color accent
+
+      Default: ``{Color::rgba(0x48, 0xaa, 0x32)}``.
+
+   .. cpp:member:: bool follows_host
+
+      As PerceptualSeed::follows_host. Default: ``{true}``.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: HatchPattern final
 
    ``#include <gui_forms/types/paint_marks/paint_marks.hpp>`` (:src:`source <include/gui_forms/types/paint_marks/paint_marks.hpp>`)
@@ -4049,7 +4141,7 @@ Types
 
    ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
 
-   One material field a rule sets and its value. Only the members ``field`` names are read; the others stay empty: - background_colour: ``colour``, a solid layer under the image layers; - fills: the image layers (gradients, images, patterns), bottom first, at most SurfaceMaterial::maximum_fill_layers, empty for none; and ``gradients``, empty, or one per layer: a gradient as a sheet wrote it (T3 P6b), resolved for the part's box when the material is assembled, in place of its layer; an entry of kind ``solid`` keeps its layer as written; - fill_blend_modes: ``blend_modes``, in CSS's order (the top image layer's first), repeated over the image layers as CSS repeats a short list; empty for normal; - fill_positions, fill_sizes, fill_repeats: ``image_positions``, ``image_sizes``, ``image_repeats``, in the same order and repeated the same way, read by the image fills (not a nine-patch) among the image layers: a gradient layer covers the box; - shadows, glows, keylines: the lists; - glow_placements: ``glow_placements``, in the glows' order, repeated over them as CSS repeats a short list (``glow-placement``); - an edge's style: ``border_style``, empty for none (CSS's ``none``), and ``edge_lines``; its width: ``number``, 0 for none; its colour: ``colour``; - border_image: ``border_image``, a nine-patch image fill, empty for none; - a corner: ``number``, its radius in logical units, or, with ``relative``, a fraction of the box's shorter side (CSS's percentage, R2-11), resolved when the material is assembled for a part; - colour_filter: ``colour_filter``; drop_shadow: ``drop_shadow``, empty for none; mask: ``masks``, the mask's layers, bottom first, at most SurfaceMaterial::maximum_mask_layers, empty for none, and ``gradients``, empty or one per layer, as for the fills; - mask_modes, mask_composites: ``mask_modes`` and ``mask_composites``, in CSS's order (the top layer's first), repeated over the mask's layers; - mask_positions, mask_sizes, mask_repeats: ``image_positions``, ``image_sizes``, ``image_repeats``, likewise, read by an image layer; - filter_blur and finish: ``number``; - reflection: ``reflection``, empty for none (stage T5, C7); - seat: ``number``, the part's height above its panel in logical units (negative: sunk into it), or, with ``relative``, a fraction of the box's shorter side, and ``colour``, its shadow's; 0 for none. Resolved when the material is assembled (seat_shadows). - gradient_dither: ``dither`` (MaterialDither, ``gradient-dither``); - transform: ``transform`` (MaterialTransform), the identity for none; - clip_path: ``clip_path`` (MaterialClipPath), empty for none. ``initial``, set, is CSS's ``initial``: the field keeps the floor's value, and the declaration still wins over those beneath it; its value members are not read.
+   One material field a rule sets and its value. Only the members ``field`` names are read; the others stay empty: - background_colour: ``colour``, a solid layer under the image layers; - fills: the image layers (gradients, images, patterns), bottom first, at most SurfaceMaterial::maximum_fill_layers, empty for none; and ``gradients``, empty, or one per layer: a gradient as a sheet wrote it (T3 P6b), resolved for the part's box when the material is assembled, in place of its layer; an entry of kind ``solid`` keeps its layer as written; - fill_blend_modes: ``blend_modes``, in CSS's order (the top image layer's first), repeated over the image layers as CSS repeats a short list; empty for normal; - fill_positions, fill_sizes, fill_repeats: ``image_positions``, ``image_sizes``, ``image_repeats``, in the same order and repeated the same way, read by the image fills (not a nine-patch) among the image layers: a gradient layer covers the box; - shadows, glows, keylines: the lists; - glow_placements: ``glow_placements``, in the glows' order, repeated over them as CSS repeats a short list (``glow-placement``); - an edge's style: ``border_style``, empty for none (CSS's ``none``), and ``edge_lines``; its width: ``number``, 0 for none; its colour: ``colour``; - border_image: ``border_image``, a nine-patch image fill, empty for none; - a corner: ``number``, its radius in logical units, or, with ``relative``, a fraction of the box's shorter side (CSS's percentage, R2-11), resolved when the material is assembled for a part; - colour_filter: ``colour_filter``; drop_shadow: ``drop_shadow``, empty for none; mask: ``masks``, the mask's layers, bottom first, at most SurfaceMaterial::maximum_mask_layers, empty for none, and ``gradients``, empty or one per layer, as for the fills; - mask_modes, mask_composites: ``mask_modes`` and ``mask_composites``, in CSS's order (the top layer's first), repeated over the mask's layers; - mask_positions, mask_sizes, mask_repeats: ``image_positions``, ``image_sizes``, ``image_repeats``, likewise, read by an image layer; - filter_blur and finish: ``number``; - reflection: ``reflection``, empty for none (stage T5, C7); - seat: ``number``, the part's height above its panel in logical units (negative: sunk into it), or, with ``relative``, a fraction of the box's shorter side, and ``colour``, its shadow's; 0 for none. Resolved when the material is assembled (seat_shadows). - gradient_dither: ``dither`` (MaterialDither, ``gradient-dither``); - transform: ``transform`` (MaterialTransform), the identity for none; - clip_path: ``clip_path`` (MaterialClipPath), empty for none; - rim_relief: ``rim_relief`` (MaterialRimRelief, its colours not read), empty for none; rim_shade and rim_light: ``colour``; - overlay_image: ``fills``, the one image layer (an image resource's tiled layer at its own size), empty for none, with one entry each in ``image_positions``, ``image_sizes`` and ``blend_modes``, placed for the part's box when the material is assembled (SurfaceMaterial::overlay). ``initial``, set, is CSS's ``initial``: the field keeps the floor's value, and the declaration still wins over those beneath it; its value members are not read.
 
    .. cpp:member:: MaterialField field
 
@@ -4110,6 +4202,8 @@ Types
    .. cpp:member:: MaterialTransform transform
 
    .. cpp:member:: std::optional<MaterialClipPath> clip_path
+
+   .. cpp:member:: std::optional<MaterialRimRelief> rim_relief
 
    .. cpp:member:: ColourOrigin origin
 
@@ -4384,6 +4478,32 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: MaterialOverlay final
+
+   ``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
+
+   An image composited over the finished face (``overlay-image``, owner 2026-11-29), such as candy's baked window light: not a fill, so the material primitive never rasterises it and it weighs nothing in the bake budget or the slicing. The theme engine records it as one painter image draw after the part's raster or built-in recipe, within the part's box, clipped to its rounded outline, joined to the face by ``blend`` (an isolated paint group with that composite where it is not normal). Placed as one tile of a background layer is: its size is image_pixel_size / image_scale logical units, its top-left corner at ``image_anchor`` of the room the box leaves around it (fractions in [0, 1] across and down) plus ``image_offset`` in logical units; with ``stretch`` it covers the box (CSS ``100% 100%``). Drawn once, never tiled. paint_surface_material and the material primitive draw none of it.
+
+   .. cpp:member:: ImageId image
+
+   .. cpp:member:: Size image_pixel_size
+
+   .. cpp:member:: double image_scale
+
+      Source pixels per logical unit of the drawn size. Default: ``{1.0}``.
+
+   .. cpp:member:: Point image_anchor
+
+   .. cpp:member:: Point image_offset
+
+   .. cpp:member:: bool stretch
+
+   .. cpp:member:: MaterialBlendMode blend
+
+      Default: ``{MaterialBlendMode::normal}``.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: MaterialReflection final
 
    ``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
@@ -4409,6 +4529,34 @@ Types
    .. cpp:member:: MaterialReflectionSource source
 
       Default: ``{MaterialReflectionSource::face}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: MaterialRimRelief final
+
+   ``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
+
+   A static rim relief (``rim-relief``, ``rim-shade``, ``rim-light``; owner 2026-11-29): Plan Paint's dithered cloth-bulge law laid as a band round the inside of the part's outline. At each dot of the dither lattice (one k x k device-pixel dot in every 2k x 2k cell, k the display scale rounded) within ``band`` logical units inside the outline, the field is 1 - (d / band)^2.2 at depth d; the outline's outward normal faces the light from the upper left by n . (-0.6, -0.8), the far edges at 0.7 of that; the signed tone is rescaled to the part's own extremes, times ``strength``, and quantized onto three steps per side by the 4 x 4 Bayer threshold. Lit steps mix the face's first-fill colour toward ``light``, shaded steps toward ``shade``, at 1/3, 2/3 and 1; an absent colour is the face's moved about 12% in OKLab lightness. The engine's material primitive draws it over the fills and under the inset shadows; the built-in path, paint_surface_material, draws none. ``band`` lies in (0, SurfaceMaterial::maximum_rim_band], ``strength`` in [0, 1].
+
+   .. cpp:member:: MaterialRimReliefMode mode
+
+      Default: ``{MaterialRimReliefMode::sunk}``.
+
+   .. cpp:member:: double band
+
+      Default: ``{6.0}``.
+
+   .. cpp:member:: double strength
+
+      Default: ``{1.0}``.
+
+   .. cpp:member:: std::optional<Color> shade
+
+   .. cpp:member:: std::optional<Color> light
+
+   .. cpp:member:: std::optional<Color> face
+
+      The face colour the steps mix from; absent, the face's first coloured fill. The theme engine sets it when it paints a large part's wash apart from the bake (lift_material_wash), so the rim still mixes from the wash it lies on.
 
 .. cpp:namespace:: gui_forms
 
@@ -4814,6 +4962,20 @@ Types
    .. cpp:function:: void set_invalidation(Dirty dirty) noexcept
 
       What the clock invalidates on the owner after each step; none by default (the listener invalidates what it moved).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: OklchColour final
+
+   ``#include <gui_forms/theme/perception/perception.hpp>`` (:src:`source <include/gui_forms/theme/perception/perception.hpp>`)
+
+   OKLCh (Ottosson's OKLab in polar form): lightness 0 to 1, chroma, hue in degrees.
+
+   .. cpp:member:: double lightness
+
+   .. cpp:member:: double chroma
+
+   .. cpp:member:: double hue_degrees
 
 .. cpp:namespace:: gui_forms
 
@@ -5667,6 +5829,122 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: PerceptualPalette final
+
+   ``#include <gui_forms/theme/perception/perception.hpp>`` (:src:`source <include/gui_forms/theme/perception/perception.hpp>`)
+
+   A derived palette for one colour scheme.
+
+   .. cpp:member:: bool dark
+
+   .. cpp:member:: std::array<std::array<DepthPlate, depth_state_count>, depth_layer_count> plates
+
+      plates[layer][state].
+
+   .. cpp:member:: Color boundary
+
+      A control's edge: 3:1 against every layer's resting ground.
+
+   .. cpp:member:: Color divider
+
+      A panel's dividing line, which the boundary gate does not hold.
+
+   .. cpp:member:: Color accent
+
+      The accent as filled controls draw it, hot and pressed, and its text.
+
+   .. cpp:member:: Color accent_hover
+
+   .. cpp:member:: Color accent_pressed
+
+   .. cpp:member:: Color on_accent
+
+   .. cpp:member:: Color accent_edge
+
+      The accent's edge at rest, hot and pressed: each face moved until it stands 3:1 against every layer's resting ground, so a filled control's outline holds where its face alone would not (a mid blue on a dark layer). A focused accent control's ring is its text (on_accent): the focus colour is the accent, which would vanish on its face.
+
+   .. cpp:member:: Color accent_hover_edge
+
+   .. cpp:member:: Color accent_pressed_edge
+
+   .. cpp:member:: Color focus
+
+      The focus ring and marks: 3:1 against every layer's resting ground.
+
+   .. cpp:member:: Color link
+
+      Link text: the accent's hue, 4.5:1 on the raised layer.
+
+   .. cpp:member:: Color gold
+
+      The reserved gold as resolved in this scheme, and its text.
+
+   .. cpp:member:: Color on_gold
+
+   .. cpp:member:: Color gold_edge
+
+      The gold's edge, 3:1 against every layer's resting ground (a light gold on a light layer needs a deeper line); its focus ring is on_gold.
+
+   .. cpp:member:: Color seed_accent
+
+      The user's colour as given, and whether the derivation moved its hue off the resolved gold.
+
+   .. cpp:member:: bool accent_moved_off_gold
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PerceptualSeed final
+
+   ``#include <gui_forms/theme/perception/perception.hpp>`` (:src:`source <include/gui_forms/theme/perception/perception.hpp>`)
+
+   One colour a seeded theme is derived from (the user picks it, as in Plan Paint), and the derivation's parameters.
+
+   .. cpp:member:: Color accent
+
+      The user's colour: the accent's hue and, where contrast allows, its exact value. Default: ``{Color::rgba(47, 105, 190)}``.
+
+   .. cpp:member:: Color reserved_gold
+
+      The reserved active gold (the active tool's plate), derived like any role: on each ground it moves for contrast, and the accent is kept apart from it there. Default: ``{Color::rgba(255, 207, 102)}``.
+
+   .. cpp:member:: double elevation_step
+
+      The perceived-lightness step between layers (Y^0.55 units). Default: ``{0.035}``.
+
+   .. cpp:member:: double reserved_hue_margin_degrees
+
+      The least hue distance, in OKLab degrees, between the accent and the resolved gold when their lightness is close. Default: ``{30.0}``.
+
+   .. cpp:member:: bool follows_host
+
+      Whether the theme built from this seed follows the host's accent (ThemeAccentSeeding::follows_host): true for the default seed and the host's own, false for a colour a program or its user chose. Default: ``{true}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PerceptualThemeBuild final
+
+   ``#include <gui_forms/theme/familiar_themes/familiar_themes.hpp>`` (:src:`source <include/gui_forms/theme/familiar_themes/familiar_themes.hpp>`)
+
+   A seeded theme's build (build_perceptual_theme): the theme and what building it measured, the palettes it was derived from, its relations checked against them, the sheets written from them (kept with the build: the theme's compiled rules came from them) and the readable depth report.
+
+   .. cpp:member:: FamiliarThemeBuild build
+
+   .. cpp:member:: PerceptualPalette light
+
+   .. cpp:member:: PerceptualPalette dark
+
+   .. cpp:member:: std::vector<RelationRow> relations
+
+   .. cpp:member:: std::string floor_sheet
+
+   .. cpp:member:: std::string dark_floor_sheet
+
+   .. cpp:member:: std::string parts_sheet
+
+   .. cpp:member:: std::string report
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: Point
 
    ``#include <gui_forms/types/geometry/geometry.hpp>`` (:src:`source <include/gui_forms/types/geometry/geometry.hpp>`)
@@ -6225,6 +6503,82 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: RelationDeclaration final
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   ``<name>: <form>(<terms>, <numbers>) [within(<family>)];`` in ``@relations``. ``numbers`` holds a step's or near's least and greatest distance, a contrast's ratio, a distinct's margin or a recede's chroma step, in the order written.
+
+   .. cpp:member:: std::string name
+
+   .. cpp:member:: RelationForm form
+
+      Default: ``{RelationForm::contrast}``.
+
+   .. cpp:member:: std::vector<RelationTerm> terms
+
+   .. cpp:member:: std::vector<double> numbers
+
+   .. cpp:member:: std::string within
+
+      The family the rule is checked within, empty for every family the form applies to.
+
+   .. cpp:member:: std::uint32_t source_offset
+
+      The declaration's byte offset in the compiled text, where a broken rule's diagnostic is placed.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: RelationRow final
+
+   ``#include <gui_forms/theme/perception/perception.hpp>`` (:src:`source <include/gui_forms/theme/perception/perception.hpp>`)
+
+   .. cpp:member:: std::string rule
+
+   .. cpp:member:: RelationKind kind
+
+      Default: ``{RelationKind::contrast}``.
+
+   .. cpp:member:: bool dark
+
+   .. cpp:member:: std::string subject
+
+      What was measured, in words ("ink on raised:hover").
+
+   .. cpp:member:: double measured
+
+   .. cpp:member:: double minimum
+
+   .. cpp:member:: double maximum
+
+   .. cpp:member:: RelationVerdict verdict
+
+      Default: ``{RelationVerdict::pass}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: RelationTerm final
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   .. cpp:member:: RelationTermKind kind
+
+      Default: ``{RelationTermKind::layer}``.
+
+   .. cpp:member:: SheetDepthLayer layer
+
+      Default: ``{SheetDepthLayer::surface}``.
+
+   .. cpp:member:: RelationState state
+
+      Default: ``{RelationState::rest}``.
+
+   .. cpp:member:: std::string name
+
+      The family (kebab case) or the reserved colour's name.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: ResolvedControlRecipe final
 
    ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
@@ -6532,6 +6886,142 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: SheetDepth final
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   Everything a sheet declares about depth; empty for a sheet that uses none of it, which compiles as it did before.
+
+   .. cpp:member:: std::vector<SheetLayerTag> family_layers
+
+   .. cpp:member:: std::vector<SheetLayerTag> role_layers
+
+   .. cpp:member:: std::vector<SheetReservedColour> reserved
+
+   .. cpp:member:: std::vector<RelationDeclaration> relations
+
+   .. cpp:member:: stxlib::Optional<SheetSeed> seed
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SheetLayerTag final
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   ``layer: <layer>`` in a ``:family()`` rule, or ``layer(<layer>)`` after a palette role's colours: the family or role named, kebab case.
+
+   .. cpp:member:: std::string name
+
+   .. cpp:member:: SheetDepthLayer layer
+
+      Default: ``{SheetDepthLayer::surface}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SheetReservedColour final
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   ``reserved: <name> role(<role> [side])`` or ``reserved: <name> <colour>`` on ``:root``: a colour the theme keeps for one meaning (the active gold), as resolved in each scheme (the dark one the light one's where the sheet writes none for dark).
+
+   .. cpp:member:: std::string name
+
+   .. cpp:member:: Color light
+
+   .. cpp:member:: Color dark
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SheetSeed final
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   ``@seed { accent: <colour>; elevation-step: <number>; gold: <colour>; gold-margin: <degrees>; }``: the theme is derived from one colour, as lodestone is (PerceptualSeed); the sheet's own rules stand over it.
+
+   .. cpp:member:: Color accent
+
+      Default: ``{Color::rgba(47, 105, 190)}``.
+
+   .. cpp:member:: double elevation_step
+
+      Default: ``{0.035}``.
+
+   .. cpp:member:: Color gold
+
+      Default: ``{Color::rgba(255, 207, 102)}``.
+
+   .. cpp:member:: double gold_margin_degrees
+
+      Default: ``{30.0}``.
+
+   .. cpp:member:: std::uint32_t source_offset
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SheetStructure final
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), and the compatibility colours controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``). A theme package with a floor (its manifest's ``floor``) declares it in the floor sheet; the Windows-familiar themes are such packages. Each field holds its default where the sheet does not set it.
+
+   .. cpp:member:: bool dotted_focus
+
+   .. cpp:member:: double focus_width
+
+      Default: ``{1.0}``.
+
+   .. cpp:member:: Point pressed_content_offset
+
+   .. cpp:member:: bool scroll_arrows
+
+      Default: ``{true}``.
+
+   .. cpp:member:: Color face
+
+      Default: ``{Color::rgba(240, 240, 240)}``.
+
+   .. cpp:member:: Color face_light
+
+      Default: ``{Color::rgba(255, 255, 255)}``.
+
+   .. cpp:member:: Color paper
+
+      Default: ``{Color::rgba(255, 255, 255)}``.
+
+   .. cpp:member:: Color border
+
+      Default: ``{Color::rgba(160, 160, 160)}``.
+
+   .. cpp:member:: Color dark_border
+
+      Default: ``{Color::rgba(100, 100, 100)}``.
+
+   .. cpp:member:: Color text
+
+      Default: ``{Color::rgba(0, 0, 0)}``.
+
+   .. cpp:member:: Color disabled_text
+
+      Default: ``{Color::rgba(128, 128, 128)}``.
+
+   .. cpp:member:: Color accent
+
+      Default: ``{Color::rgba(0, 120, 215)}``.
+
+   .. cpp:member:: Color accent_light
+
+      Default: ``{Color::rgba(204, 228, 247)}``.
+
+   .. cpp:member:: Color link
+
+      Default: ``{Color::rgba(0, 102, 204)}``.
+
+   .. cpp:member:: Color visited_link
+
+      Default: ``{Color::rgba(128, 0, 128)}``.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: Size
 
    ``#include <gui_forms/types/geometry/geometry.hpp>`` (:src:`source <include/gui_forms/types/geometry/geometry.hpp>`)
@@ -6725,6 +7215,14 @@ Types
 
       Default: ``8U``.
 
+   .. cpp:member:: constexpr double maximum_stucco
+
+      The largest stucco cell, in logical units. Default: ``32.0``.
+
+   .. cpp:member:: constexpr double maximum_rim_band
+
+      The widest rim relief band, in logical units. Default: ``64.0``.
+
    .. cpp:member:: constexpr std::size_t maximum_glows
 
       Default: ``2U``.
@@ -6802,6 +7300,18 @@ Types
    .. cpp:member:: std::optional<MaterialClipPath> clip_path
 
       The material's clip path (MaterialClipPath); none by default.
+
+   .. cpp:member:: double stucco
+
+      A gradient's transitions drawn as a coarse ordered dither, in cells of this many logical units (``gradient-stucco``, owner 2026-11-29): where two stops meet, the deeper colour scatters over the lighter one in square cells by a 4 x 4 Bayer threshold, instead of blending smoothly, as a dry-brush edge breaks one wash into another. 0 draws gradients smooth. From 0 to maximum_stucco.
+
+   .. cpp:member:: std::optional<MaterialRimRelief> rim_relief
+
+      A static rim relief (MaterialRimRelief), or none.
+
+   .. cpp:member:: std::optional<MaterialOverlay> overlay
+
+      An image composited over the finished face (MaterialOverlay), or none.
 
 .. cpp:namespace:: gui_forms
 
@@ -6943,6 +7453,24 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: ThemeAccentSeeding final
+
+   ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
+
+   .. cpp:member:: ThemeAccentDerivation derivation
+
+      Default: ``{ThemeAccentDerivation::none}``.
+
+   .. cpp:member:: double tint_strength
+
+      candy's tint strength, 0 to 1; not read for lodestone or gui.material.
+
+   .. cpp:member:: bool follows_host
+
+      Whether the theme takes the host's accent; false for a theme built from a colour the program or its user chose.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: ThemeBackdropBase final
 
    ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
@@ -7024,6 +7552,10 @@ Types
    .. cpp:member:: const EffectRegistry* effects
 
       The effects a sheet's ``effect`` may name (EP-3), borrowed for the call; usually built_in_effect_registry(). A name it does not hold refuses the package (E417, at the name). Null, only the name's form is checked, and a control checks its effect when it attaches it.
+
+   .. cpp:member:: ThemeAccentSeeding accent_seeding
+
+      How the compiled theme follows an accent (ThemeAccentSeeding): set on the theme's definition, so a theme that reads the host's accent (``env(system-accent, ...)``) is compiled again when the host's accent changes (ApplicationResources). None by default.
 
 .. cpp:namespace:: gui_forms
 
@@ -7110,6 +7642,64 @@ Types
    .. cpp:member:: double model_wash_saturation
 
       How much colour a window keeps while a model drives it (the automation's wash, MCP round 1; Window::set_content_wash): 0 is grey, 1 is no wash. Clamped to [0, 1] where it is used. Default: ``{0.12}``.
+
+   .. cpp:member:: ThemeAccentSeeding accent_seeding
+
+      A theme derived from an accent (lodestone, candy; owner 2026-11-29): which derivation, candy's tint strength, and whether it follows the host's accent. ApplicationResources rebuilds such a program theme from the accent the host reports, when it first reports one and at each change (system_colour_hints_changed), so the theme is the shade of its derivation nearest the system accent. ``none`` for every other theme.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: ThemeDepthLayerRow final
+
+   ``#include <gui_forms/theme/perception/theme_depth.hpp>`` (:src:`source <include/gui_forms/theme/perception/theme_depth.hpp>`)
+
+   One ground layer in one scheme: its representative family (the first family on the layer, in ControlVisualRole order), the colour its resting face makes over the layers behind it (back over white paper, surface over back, the rest over surface), its ink, the face's perceived lightness (Y^0.55), the step from the layer behind it, the face's OKLab chroma (atmospheric order: greyer further back), and the ink's contrast. ``sampled`` is false when the face cannot be sampled (an image, a pattern or a finish) or no family sits on the layer.
+
+   .. cpp:member:: SheetDepthLayer layer
+
+      Default: ``{SheetDepthLayer::back}``.
+
+   .. cpp:member:: bool dark
+
+   .. cpp:member:: ControlVisualRole family
+
+      Default: ``{ControlVisualRole::window}``.
+
+   .. cpp:member:: Color ground
+
+   .. cpp:member:: Color ink
+
+   .. cpp:member:: double lightness
+
+   .. cpp:member:: double step
+
+   .. cpp:member:: double chroma
+
+   .. cpp:member:: double contrast
+
+   .. cpp:member:: bool sampled
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: ThemeDepthReading final
+
+   ``#include <gui_forms/theme/perception/theme_depth.hpp>`` (:src:`source <include/gui_forms/theme/perception/theme_depth.hpp>`)
+
+   What read_theme_depth found.
+
+   .. cpp:member:: bool has_dark
+
+   .. cpp:member:: std::vector<ThemeDepthLayerRow> layers
+
+   .. cpp:member:: std::vector<ThemeRelationRow> relations
+
+   .. cpp:member:: std::vector<SheetLayerTag> family_layers
+
+      The families the sheet placed on a layer itself, the roles it tagged (``layer()``), and its reserved colours, as the sheet declared them.
+
+   .. cpp:member:: std::vector<SheetLayerTag> role_layers
+
+   .. cpp:member:: std::vector<SheetReservedColour> reserved
 
 .. cpp:namespace:: gui_forms
 
@@ -7413,6 +8003,40 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: ThemeRelationRow final
+
+   ``#include <gui_forms/theme/perception/theme_depth.hpp>`` (:src:`source <include/gui_forms/theme/perception/theme_depth.hpp>`)
+
+   One relation measured in one scheme on one subject (a pair of layers, a family's pair of states, a family's text). ``measured`` holds the measure (a lightness step, a contrast ratio or an OKLab distance) and ``minimum`` and ``maximum`` its bounds; ``known`` is false when the subject could not be sampled, and the row then passes.
+
+   .. cpp:member:: std::string rule
+
+   .. cpp:member:: RelationForm form
+
+      Default: ``{RelationForm::contrast}``.
+
+   .. cpp:member:: bool dark
+
+   .. cpp:member:: std::string subject
+
+   .. cpp:member:: double measured
+
+   .. cpp:member:: double minimum
+
+   .. cpp:member:: double maximum
+
+   .. cpp:member:: bool known
+
+      Default: ``{true}``.
+
+   .. cpp:member:: bool passed
+
+      Default: ``{true}``.
+
+   .. cpp:member:: std::uint32_t source_offset
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: ThemeRoleColours final
 
    ``#include <gui_forms/theme/theme/theme.hpp>`` (:src:`source <include/gui_forms/theme/theme/theme.hpp>`)
@@ -7510,6 +8134,14 @@ Types
    .. cpp:member:: std::vector<ApplicationColourRole> application_roles
 
       The application colour roles the sheet declares (``color-roles``), in declaration order; at most maximum_application_colour_roles.
+
+   .. cpp:member:: SheetDepth depth
+
+      What the sheet declares about perceptual depth (SheetDepth).
+
+   .. cpp:member:: stxlib::Optional<SheetStructure> structure
+
+      The floor's structure (``@structure``, SheetStructure), or none.
 
 .. cpp:namespace:: gui_forms
 
@@ -8121,6 +8753,40 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: DepthLayer
+
+   ``#include <gui_forms/theme/perception/perception.hpp>`` (:src:`source <include/gui_forms/theme/perception/perception.hpp>`)
+
+   .. cpp:enumerator:: back
+
+   .. cpp:enumerator:: surface
+
+   .. cpp:enumerator:: raised
+
+   .. cpp:enumerator:: overlay
+
+   .. cpp:enumerator:: count
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: DepthState
+
+   ``#include <gui_forms/theme/perception/perception.hpp>`` (:src:`source <include/gui_forms/theme/perception/perception.hpp>`)
+
+   .. cpp:enumerator:: rest
+
+   .. cpp:enumerator:: hover
+
+   .. cpp:enumerator:: pressed
+
+   .. cpp:enumerator:: selected
+
+   .. cpp:enumerator:: disabled
+
+   .. cpp:enumerator:: count
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: DockShapeRegion
 
    ``#include <gui_forms/theme/part_painting/part_painting.hpp>`` (:src:`source <include/gui_forms/theme/part_painting/part_painting.hpp>`)
@@ -8344,6 +9010,14 @@ Enumerations
    .. cpp:enumerator:: macos_style
 
    .. cpp:enumerator:: windows_professional
+
+   .. cpp:enumerator:: glossy_messenger
+
+   .. cpp:enumerator:: lodestone
+
+   .. cpp:enumerator:: candy
+
+   .. cpp:enumerator:: gui_material
 
    .. cpp:enumerator:: count
 
@@ -8813,6 +9487,16 @@ Enumerations
 
    .. cpp:enumerator:: mask_repeats
 
+   .. cpp:enumerator:: gradient_stucco
+
+   .. cpp:enumerator:: rim_relief
+
+   .. cpp:enumerator:: rim_shade
+
+   .. cpp:enumerator:: rim_light
+
+   .. cpp:enumerator:: overlay_image
+
    .. cpp:enumerator:: count
 
 .. cpp:namespace:: gui_forms
@@ -8942,6 +9626,16 @@ Enumerations
    .. cpp:enumerator:: face
 
    .. cpp:enumerator:: backplane
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: MaterialRimReliefMode
+
+   ``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
+
+   .. cpp:enumerator:: sunk
+
+   .. cpp:enumerator:: raised
 
 .. cpp:namespace:: gui_forms
 
@@ -9621,6 +10315,84 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: RelationForm
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   .. cpp:enumerator:: order
+
+   .. cpp:enumerator:: step
+
+   .. cpp:enumerator:: near
+
+   .. cpp:enumerator:: distinct
+
+   .. cpp:enumerator:: contrast
+
+   .. cpp:enumerator:: recede
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: RelationKind
+
+   ``#include <gui_forms/theme/perception/perception.hpp>`` (:src:`source <include/gui_forms/theme/perception/perception.hpp>`)
+
+   .. cpp:enumerator:: order
+
+   .. cpp:enumerator:: step
+
+   .. cpp:enumerator:: contrast
+
+   .. cpp:enumerator:: near
+
+   .. cpp:enumerator:: distinct
+
+   .. cpp:enumerator:: limit
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: RelationState
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   .. cpp:enumerator:: rest
+
+   .. cpp:enumerator:: hover
+
+   .. cpp:enumerator:: pressed
+
+   .. cpp:enumerator:: selected
+
+   .. cpp:enumerator:: disabled
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: RelationTermKind
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   .. cpp:enumerator:: layer
+
+   .. cpp:enumerator:: state
+
+   .. cpp:enumerator:: family
+
+   .. cpp:enumerator:: reserved
+
+   .. cpp:enumerator:: every_layer
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: RelationVerdict
+
+   ``#include <gui_forms/theme/perception/perception.hpp>`` (:src:`source <include/gui_forms/theme/perception/perception.hpp>`)
+
+   .. cpp:enumerator:: pass
+
+   .. cpp:enumerator:: fail
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: RingStyle
 
    ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
@@ -9720,6 +10492,24 @@ Enumerations
    .. cpp:enumerator:: colour
 
    .. cpp:enumerator:: expression
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: SheetDepthLayer
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   .. cpp:enumerator:: back
+
+   .. cpp:enumerator:: surface
+
+   .. cpp:enumerator:: raised
+
+   .. cpp:enumerator:: overlay
+
+   .. cpp:enumerator:: ink
+
+   .. cpp:enumerator:: accent
 
 .. cpp:namespace:: gui_forms
 
@@ -9842,6 +10632,20 @@ Enumerations
    .. cpp:enumerator:: cut
 
    .. cpp:enumerator:: ellipsis
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: ThemeAccentDerivation
+
+   ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: lodestone
+
+   .. cpp:enumerator:: candy
+
+   .. cpp:enumerator:: gui_material
 
 .. cpp:namespace:: gui_forms
 
@@ -10242,7 +11046,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::span<const std::byte> shipped_light_plane_store(std::string_view name) noexcept
 
-   The bake ``name`` as shipped with the library (assets/light_planes/ <name>.gflp, compiled into Core): its store's bytes, static storage, or empty for a name not shipped. The shipped bakes are the study's dialog keys (dialog_ok_up, dialog_ok_down, dialog_cancel_up, dialog_cancel_down) and its indicator jewels (indicator_backed_up, indicator_clear_up).
+   The bake ``name`` as shipped with the library (assets/light_planes/ <name>.gflp, compiled into Core): its store's bytes, static storage, or empty for a name not shipped. The shipped bakes are the study's dialog keys (dialog_ok_up, dialog_ok_down, dialog_cancel_up, dialog_cancel_down), the legend-free key and bezel (key_up, key_down, bezel_up) and its indicator jewels (indicator_backed_up, indicator_clear_up).
 
 .. cpp:function:: bool same_lamp_glints(const LampGlints& left, const LampGlints& right) noexcept
 
@@ -10403,6 +11207,62 @@ Functions, constants and aliases
 .. cpp:var:: constexpr LitKeyBake dialog_key_study_bake
 
    Value: ``{.height_share = 0.57, .camera_tilt_degrees = 16.0, .bake_width = 240U, .display_width = 180.0, .room = 1.0}``.
+
+.. cpp:var:: constexpr std::size_t light_slice_left
+
+   -- the legend-free bakes, laid in nine slices ------------------------------------------- Two bakes carry no legend, so a control draws its own text over them (the baker's ``lit`` family, ``lamps <dir> 240 lit``): - key (key_up, key_down): the dialog OK key's body, bezel and illumination (clear acrylic, one sparse coil over a frosted back), with no legend; gui.material's illuminated buttons; - bezel (bezel_up; it does not press): edge lighting alone, a ring of the same clear acrylic round a rounded key's border, lit by a coil that runs round inside it near the outer edge, so its glow falls off inward; the ring's centre is open (coverage 0), so the face under it shows through; candy's glossy buttons. Buttons vary widely in aspect, and a bake stretched whole distorts its corners and the width of its sides, so these two are laid over a part in nine slices (the light_map primitive): the bake's corners are kept, scaled alike on both axes, its edges stretched along their own axis only, and its centre stretched on both. Each array is the four margins that hold everything that varies near an edge (the corner cut, the chamfers, a visible sidewall, the ring's hole and its rounding), in the order left, top, right, bottom, as shares of the bake's width (left, right) and height (top, bottom). The baker computes the margins its geometry needs (lamp_keys.cpp, required_slices) and refuses to write a bake whose margins exceed these, so the two cannot drift apart. Value: ``0U``.
+
+.. cpp:var:: constexpr std::size_t light_slice_top
+
+   Value: ``1U``.
+
+.. cpp:var:: constexpr std::size_t light_slice_right
+
+   Value: ``2U``.
+
+.. cpp:var:: constexpr std::size_t light_slice_bottom
+
+   Value: ``3U``.
+
+.. cpp:var:: constexpr std::array<double, 4> key_bake_slices
+
+   The key, seen 16° from the front: the front sidewall shows at the bottom, so the bottom margin is the widest (the baker needs 0.160, 0.284, 0.160 and 0.446). Value: ``{0.17, 0.30, 0.17, 0.46}``.
+
+.. cpp:var:: constexpr std::array<double, 4> bezel_bake_slices
+
+   The bezel, seen from straight above: symmetric, its margins wide enough to hold the edge light's whole inward falloff (edge-lit acrylic), so the centre cell is a uniform dim glow that stretches. The baker needs 0.117, 0.297, 0.117 and 0.297 for its geometry; the rest of each margin holds the falloff. Value: ``{0.22, 0.42, 0.22, 0.42}``.
+
+.. cpp:var:: constexpr std::array<double, 4> slot_bake_slices
+
+   The lit slot (lamp_keys.cpp, make_slot), seen from straight above through a frame the proportions of a scroll thumb: symmetric. Its end margins hold the well's rounded ends and the lamp's; everything across its width varies (the lip, the lens's crown, the lamp's line), so its top and bottom margins meet but for one row, and its centre column stretches it along a thumb of any length. Value: ``{0.30, 0.49, 0.30, 0.49}``.
+
+.. cpp:var:: constexpr std::array<double, 4> candy_bake_slices
+
+   Candy's key body: the illuminated key (lamp_keys.cpp, the ``key`` style's acrylic and coil) at half its profile height, 0.285 of its short side (owner 2026-11-29: the full key "does read as cropped ... about half the profile height on the illumination"), seen 16° from the front as the key is: its corner cut and its lower front sidewall. Value: ``{0.18, 0.32, 0.18, 0.47}``.
+
+.. cpp:var:: constexpr std::array<double, 4> candy_top_up
+
+   Candy's key top (lamp_keys.cpp, key_top_shares): the flat polished top inside the chamfers, where the light_map primitive lays its cap (``cap: glass-cloud``, owner 2026-11-29: the candy surface as the top only, the sides the bake's, so the sidewalls keep their illumination). Its edges as shares of the bake's width (left, right) and height (top, bottom), up and pressed (the top sinks 0.04, so it projects smaller and lower; a theme adds travel with the light_map primitive's ``travel``), each inside the slice margin on its side; and its corner radius as a share of the width. The baker checks these against its geometry. Value: ``{0.0511, 0.1025, 0.0511, 0.2169}``.
+
+.. cpp:var:: constexpr std::array<double, 4> candy_top_down
+
+   Value: ``{0.0581, 0.1485, 0.0581, 0.1815}``.
+
+.. cpp:var:: constexpr double candy_top_radius
+
+   Value: ``0.0404``.
+
+.. cpp:var:: constexpr std::array<double, 4> key_top_up
+
+   The lit key's top (the ``key`` bake: the dialog OK key's body, 0.57 of its short side tall), likewise: candy lays its cap here, over the illuminated key's lit sidewalls (owner 2026-11-29: "you keep the sidewalls from the illuminated buttons. so that the walls are illuminated"). Value: ``{0.0926, 0.1309, 0.0926, 0.2932}``.
+
+.. cpp:var:: constexpr std::array<double, 4> key_top_down
+
+   Value: ``{0.0991, 0.1751, 0.0991, 0.2582}``.
+
+.. cpp:var:: constexpr double key_top_radius
+
+   Value: ``0.0404``.
 
 .. cpp:namespace:: gui_forms
 
@@ -10704,7 +11564,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void material_declaration_lengths(const MaterialDeclaration& declaration, std::vector<double>& lengths)
 
-   The lengths of ``declaration`` in logical units, into ``lengths`` (cleared first), in a fixed order: its number where it is a length (a border width, a corner's radius that is not relative, the filter's blur); each authored gradient's centre, radii and stop positions (their units); the image positions' and the image sizes' units; each shadow's offset, blur and spread; each glow's blur and spread; each keyline's width and inset; the drop shadow's offset and blur; the reflection's gap and reach.
+   The lengths of ``declaration`` in logical units, into ``lengths`` (cleared first), in a fixed order: its number where it is a length (a border width, a corner's radius that is not relative, the filter's blur); each authored gradient's centre, radii and stop positions (their units); the image positions' and the image sizes' units; each shadow's offset, blur and spread; each glow's blur and spread; each keyline's width and inset; the drop shadow's offset and blur; the reflection's gap and reach; the rim relief's band.
 
 .. cpp:function:: void set_material_declaration_lengths(MaterialDeclaration& declaration, std::span<const double> lengths) noexcept
 
@@ -11398,7 +12258,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::string_view familiar_theme_id(FamiliarTheme theme) noexcept
 
-   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``); empty for ``count``.
+   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``, ``glossy-messenger``, ``lodestone``, ``candy``, ``gui-material``); empty for ``count``.
 
 .. cpp:function:: stxlib::Optional<FamiliarTheme> familiar_theme_named(std::string_view id) noexcept
 
@@ -11411,6 +12271,30 @@ Functions, constants and aliases
 .. cpp:function:: std::string_view familiar_theme_dark_floor_sheet(FamiliarTheme theme) noexcept
 
    The theme's dark floor sheet (``<id>/floor-dark.css``), whose records the theme's dark colour scheme resolves (ThemeDarkVariant::authored). Static storage; empty for a light-only theme and for ``count``.
+
+.. cpp:function:: PerceptualThemeBuild build_perceptual_theme(const PerceptualSeed& seed)
+
+   The ``lodestone`` theme from ``seed``, light and dark: derived, written as sheets, built as the familiar themes are, and checked. Built when the seed changes (a user's colour choice), never per frame. Every relation holds for any seed (the derivation's construction; tests/ perception_tests); a broken one is reported in ``relations`` and ``report`` and does not refuse the theme.
+
+.. cpp:function:: PerceptualThemeBuild build_candy_theme(const CandySeed& seed)
+
+   The ``candy`` theme of ``seed`` (light only): derived, written as sheets, built as the familiar themes are, and checked (``relations``, ``report``; ``light`` holds the accent's perceptual palette, ``dark`` a copy of it). Built when the flavour changes, never per frame.
+
+.. cpp:function:: PerceptualThemeBuild build_gui_material_theme(const GuiMaterialSeed& seed)
+
+   The ``gui-material`` theme of ``seed``, light and dark: derived, written as sheets, built as the familiar themes are, and checked. Built when the seed changes, never per frame.
+
+.. cpp:function:: PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept
+
+   A seed from the host's accent (ApplicationResources::system_colour_hints, which macOS and Windows report; Linux reports none): the accent the user picked in the host's settings, or the default seed's where the host reports none. Rebuild on system_colour_hints_changed.
+
+.. cpp:function:: CandySeed host_accent_candy(const SystemColourHints& hints, double tint_strength) noexcept
+
+   A candy flavour from the host's accent, at ``tint_strength``: the host's accent colours candy as Windows' accent colours its chrome.
+
+.. cpp:function:: GuiMaterialSeed host_accent_gui_material(const SystemColourHints& hints) noexcept
+
+   gui.material's accent from the host's.
 
 .. cpp:function:: const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme)
 
@@ -11503,6 +12387,102 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::array<std::string_view, 10> part_value_names
 
    The values admitted to the vocabulary beside states and marks (design language 12.7), as the schema lists them: they have no enum, so this is the order they were admitted in. Value: ``{{"accent_index", "text_orientation", "dock_region", "content_color", "authored_color", "text_tone", "pointed_face", "part_profile", "arc_angles", "text_angle"}}``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/theme/perception/perception.hpp>`` (:src:`source <include/gui_forms/theme/perception/perception.hpp>`)
+
+.. cpp:function:: double perceived_lightness(Color colour) noexcept
+
+   Y^0.55 of ``colour``'s WCAG relative luminance: the lightness law's scale.
+
+.. cpp:function:: Color comfortable_text_on(Color ground, Color hue_source) noexcept
+
+   The text colour for ``ground`` with the hue of ``hue_source``: dark text on a light ground at the comfort target, light text on a dark ground by the lightness law up to the green-on-black limit, both at least 4.5:1, at HSL saturation 35 % (25 % for reds).
+
+.. cpp:function:: PerceptualPalette derive_perceptual_palette(const PerceptualSeed& seed, bool dark)
+
+   Every layer and state of one scheme from ``seed``.
+
+.. cpp:function:: void check_perceptual_relations(const PerceptualPalette& palette, std::vector<RelationRow>& rows)
+
+   Appends ``palette``'s relation rows to ``rows``: depth order and steps, text contrast on every plate but disabled ones, quiet hover, deeper press, boundary and focus contrast, the accent's text, the accent's distance from the resolved gold, and (in dark) the green-on-black limit.
+
+.. cpp:function:: std::string perceptual_depth_report(const PerceptualPalette& light, const PerceptualPalette& dark, const std::vector<RelationRow>& rows)
+
+   A readable depth report: per scheme, a table of the layers (colour, perceived lightness, step, ink and contrast), then each relation with its measure and verdict.
+
+.. cpp:function:: OklchColour oklch_of(Color colour) noexcept
+
+.. cpp:function:: Color colour_from_oklch(const OklchColour& colour) noexcept
+
+   The sRGB colour nearest ``colour`` at its lightness and hue: its chroma, or as much as sRGB holds there.
+
+.. cpp:function:: Color mix_in_oklab(Color first, Color second, double amount) noexcept
+
+   ``first`` mixed toward ``second`` by ``amount`` (0 to 1) in OKLab, chroma reduced into sRGB.
+
+.. cpp:function:: Color with_contrast(Color colour, Color against, double ratio, bool darken) noexcept
+
+   ``colour`` moved in OKLab lightness (darker when ``darken``) until its contrast with ``against`` reaches ``ratio``; the extreme when none does.
+
+.. cpp:function:: std::string colour_hex(Color colour)
+
+   The colour as ``#rrggbb`` (alpha not written).
+
+.. cpp:var:: constexpr double perceived_lightness_exponent
+
+   The lightness law's exponent and distance (fitted; see above). Value: ``0.55``.
+
+.. cpp:var:: constexpr double perceived_text_distance
+
+   Value: ``0.577``.
+
+.. cpp:var:: constexpr double text_contrast_floor
+
+   The contrast floor (WCAG 2, 1.4.3) and the light-ground comfort target. Value: ``4.5``.
+
+.. cpp:var:: constexpr double light_ground_comfort_contrast
+
+   Value: ``6.0``.
+
+.. cpp:var:: constexpr double boundary_contrast_floor
+
+   The boundary gate (WCAG 2, 1.4.11). Value: ``3.0``.
+
+.. cpp:var:: constexpr double dark_ground_text_luminance_limit
+
+   The brightest light text on a dark ground: the luminance of #82B361. Value: ``0.378``.
+
+.. cpp:var:: constexpr std::size_t depth_layer_count
+
+   Value: ``static_cast<std::size_t>(DepthLayer::count)``.
+
+.. cpp:var:: constexpr std::size_t depth_state_count
+
+   Value: ``static_cast<std::size_t>(DepthState::count)``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/theme/perception/theme_depth.hpp>`` (:src:`source <include/gui_forms/theme/perception/theme_depth.hpp>`)
+
+.. cpp:function:: SheetDepthLayer default_family_depth_layer(ControlVisualRole family) noexcept
+
+   The layer a family sits on: the sheet's ``layer:`` where it writes one, else the default (window: back; panel: surface; card, editor, button, choice, command-button, notice: raised; menu-item, tool-tip: overlay; accent-button, selection, progress, link, visited-link, badge: accent).
+
+.. cpp:function:: SheetDepthLayer family_depth_layer(const Theme& theme, ControlVisualRole family) noexcept
+
+.. cpp:function:: void read_theme_depth(const Theme& theme, ThemeDepthReading& reading)
+
+   Reads ``theme``'s depth into ``reading`` (cleared first; caller storage, reused from theme to theme).
+
+.. cpp:function:: std::string theme_depth_report(const ThemeDepthReading& reading)
+
+   The reading as text: per scheme a table of the layers, then every relation row with its measure, bounds and verdict, then the sheet's tags and reserved colours (each with the theme's nearest layer ground).
+
+.. cpp:function:: std::string_view sheet_depth_layer_name(SheetDepthLayer layer) noexcept
+
+   The name a sheet writes for a layer.
 
 .. cpp:namespace:: gui_forms
 

@@ -916,7 +916,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "initialize_control_tree", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "on_text_changed", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "search_field_property_entries", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "method", "winforms": null, "gui_forms": "search_now", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/devexpress-demos_tests.cpp"}
+      {"kind": "method", "winforms": null, "gui_forms": "search_now", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/authoring-pieces_tests.cpp"}
     ]},
     {"type": "ButtonTextBox", "winforms": null, "gui_forms_base": "Control", "status": "supported", "basis": "test", "evidence": "tests/button_text_box_tests.cpp", "members": [
       {"kind": "property", "winforms": null, "gui_forms": "buttons", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/button_text_box_tests.cpp"},
