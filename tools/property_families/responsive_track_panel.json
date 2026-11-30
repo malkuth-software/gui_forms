@@ -59,6 +59,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::between(0.0, 256.0)",
         "category": "Layout",
         "description": "The space between neighbouring tracks.",
         "default": "BindingValue{0.0}",
@@ -84,6 +85,6 @@
     "include": "gui_forms/controls/responsive_track_panel.hpp"
   },
   "extra_entries": [
-    "{\"track_specs\", &describe_responsive_track_panel_track_specs,\n         &read_member_entry<ResponsiveTrackPanel, decltype(&ResponsiveTrackPanel::track_specs_property), &ResponsiveTrackPanel::track_specs_property>,\n         &write_member_entry<ResponsiveTrackPanel, decltype(&ResponsiveTrackPanel::set_track_specs_property), &ResponsiveTrackPanel::set_track_specs_property>,\n         nullptr, nullptr, nullptr,\n         nullptr}"
+    "{\"track_specs\", &describe_property<responsive_track_panel_track_specs_spec>,\n         &read_member_entry<ResponsiveTrackPanel, decltype(&ResponsiveTrackPanel::track_specs_property), &ResponsiveTrackPanel::track_specs_property>,\n         &write_member_entry<ResponsiveTrackPanel, decltype(&ResponsiveTrackPanel::set_track_specs_property), &ResponsiveTrackPanel::set_track_specs_property>,\n         nullptr, nullptr, nullptr,\n         nullptr}"
   ]
 }

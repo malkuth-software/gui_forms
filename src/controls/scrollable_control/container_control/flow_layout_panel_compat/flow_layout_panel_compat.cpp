@@ -46,12 +46,9 @@ void write_flow_break(Component& container, const Control& child, const BindingV
     flow.flow_break[child] = std::get<bool>(value);
 }
 
-std::shared_ptr<const PropertyEnumDescriptor> flow_direction_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "flow_direction", {{"left_to_right", 0}, {"right_to_left", 1}, {"top_down", 2}, {"bottom_up", 3}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 4U> flow_direction_enum_choices{{{"left_to_right", 0}, {"right_to_left", 1}, {"top_down", 2}, {"bottom_up", 3}}};
+constexpr PropertyEnumerationSpec flow_direction_enum_spec{"flow_direction", flow_direction_enum_choices, false};
+constexpr PropertyEnumerationSource flow_direction_enum = &property_enumeration<flow_direction_enum_spec>;
 
 std::shared_ptr<const PropertyEnumDescriptor> main_alignment_enum() {
     static const std::shared_ptr<const PropertyEnumDescriptor> value =
@@ -62,12 +59,9 @@ std::shared_ptr<const PropertyEnumDescriptor> main_alignment_enum() {
     return value;
 }
 
-std::shared_ptr<const PropertyEnumDescriptor> cross_alignment_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "flow_cross_alignment", {{"start", 0}, {"center", 1}, {"end", 2}, {"stretch", 3}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 4U> cross_alignment_enum_choices{{{"start", 0}, {"center", 1}, {"end", 2}, {"stretch", 3}}};
+constexpr PropertyEnumerationSpec cross_alignment_enum_spec{"flow_cross_alignment", cross_alignment_enum_choices, false};
+constexpr PropertyEnumerationSource cross_alignment_enum = &property_enumeration<cross_alignment_enum_spec>;
 
 } // namespace
 
@@ -487,103 +481,63 @@ const ControlAnatomy& FlowLayoutPanelCompat::anatomy() const noexcept {
 
 namespace {
 
-PropertyDescriptor flow_layout_panel_compat_flow_direction_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "flow_direction";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Layout";
-    descriptor.description = "The direction children follow one another: left to right, right to left, top down or bottom up.";
-    descriptor.default_value = BindingValue{std::int64_t{0}};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    descriptor.enumeration = flow_direction_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec flow_layout_panel_compat_flow_direction_spec{
+    .name = "flow_direction",
+    .kind = BindingValueKind::enumeration,
+    .category = "Layout",
+    .description = "The direction children follow one another: left to right, right to left, top down or bottom up.",
+    .default_value = PropertyDefault::signed_integer(0),
+    .effects = invalidation::bounds,
+    .enumeration = flow_direction_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_flow_layout_panel_compat_flow_direction() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        flow_layout_panel_compat_flow_direction_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec flow_layout_panel_compat_wrap_contents_spec{
+    .name = "wrap_contents",
+    .kind = BindingValueKind::boolean,
+    .category = "Layout",
+    .description = "Whether a child that does not fit the rest of the line starts a new one.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = invalidation::bounds,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor flow_layout_panel_compat_wrap_contents_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "wrap_contents";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Layout";
-    descriptor.description = "Whether a child that does not fit the rest of the line starts a new one.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec flow_layout_panel_compat_item_spacing_spec{
+    .name = "item_spacing",
+    .kind = BindingValueKind::size,
+    .category = "Layout",
+    .description = "The space between items along a line (width) and between lines (height).",
+    .default_value = PropertyDefault::size(Size{}),
+    .effects = invalidation::bounds,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_flow_layout_panel_compat_wrap_contents() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        flow_layout_panel_compat_wrap_contents_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec flow_layout_panel_compat_main_alignment_spec{
+    .name = "main_alignment",
+    .kind = BindingValueKind::enumeration,
+    .category = "Layout",
+    .description = "How a line's items share its free space along the flow.",
+    .default_value = PropertyDefault::signed_integer(0),
+    .effects = invalidation::bounds,
+    .enumeration = main_alignment_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor flow_layout_panel_compat_item_spacing_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "item_spacing";
-    descriptor.kind = BindingValueKind::size;
-    descriptor.category = "Layout";
-    descriptor.description = "The space between items along a line (width) and between lines (height).";
-    descriptor.default_value = BindingValue{Size{}};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_flow_layout_panel_compat_item_spacing() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        flow_layout_panel_compat_item_spacing_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor flow_layout_panel_compat_main_alignment_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "main_alignment";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Layout";
-    descriptor.description = "How a line's items share its free space along the flow.";
-    descriptor.default_value = BindingValue{std::int64_t{0}};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    descriptor.enumeration = main_alignment_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_flow_layout_panel_compat_main_alignment() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        flow_layout_panel_compat_main_alignment_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor flow_layout_panel_compat_cross_alignment_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "cross_alignment";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Layout";
-    descriptor.description = "Where an item sits across its line: start, center, end or stretched.";
-    descriptor.default_value = BindingValue{std::int64_t{0}};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    descriptor.enumeration = cross_alignment_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_flow_layout_panel_compat_cross_alignment() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        flow_layout_panel_compat_cross_alignment_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec flow_layout_panel_compat_cross_alignment_spec{
+    .name = "cross_alignment",
+    .kind = BindingValueKind::enumeration,
+    .category = "Layout",
+    .description = "Where an item sits across its line: start, center, end or stretched.",
+    .default_value = PropertyDefault::signed_integer(0),
+    .effects = invalidation::bounds,
+    .enumeration = cross_alignment_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -592,18 +546,13 @@ PropertyType PropertyValueTraits<FlowDirection>::type() {
 }
 
 BindingValue PropertyValueTraits<FlowDirection>::to_binding(FlowDirection value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = flow_direction_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, flow_direction_enum());
+    return general;
 }
 
 FlowDirection PropertyValueTraits<FlowDirection>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<FlowDirection>(choice.value);
+    const FlowDirection typed = enumeration_value_from_binding<FlowDirection>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<FlowMainAlignment>::type() {
@@ -611,18 +560,13 @@ PropertyType PropertyValueTraits<FlowMainAlignment>::type() {
 }
 
 BindingValue PropertyValueTraits<FlowMainAlignment>::to_binding(FlowMainAlignment value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = main_alignment_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, main_alignment_enum());
+    return general;
 }
 
 FlowMainAlignment PropertyValueTraits<FlowMainAlignment>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<FlowMainAlignment>(choice.value);
+    const FlowMainAlignment typed = enumeration_value_from_binding<FlowMainAlignment>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<FlowCrossAlignment>::type() {
@@ -630,43 +574,38 @@ PropertyType PropertyValueTraits<FlowCrossAlignment>::type() {
 }
 
 BindingValue PropertyValueTraits<FlowCrossAlignment>::to_binding(FlowCrossAlignment value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = cross_alignment_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, cross_alignment_enum());
+    return general;
 }
 
 FlowCrossAlignment PropertyValueTraits<FlowCrossAlignment>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<FlowCrossAlignment>(choice.value);
+    const FlowCrossAlignment typed = enumeration_value_from_binding<FlowCrossAlignment>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, FlowLayoutPanelCompat::flow_layout_panel_compat_property_count>& FlowLayoutPanelCompat::flow_layout_panel_compat_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 5U> own{{
-        {"flow_direction", &describe_flow_layout_panel_compat_flow_direction,
+        {"flow_direction", &describe_property<flow_layout_panel_compat_flow_direction_spec>,
          &read_cell_entry<FlowLayoutPanelCompat, decltype(&FlowLayoutPanelCompat::flow_direction), &FlowLayoutPanelCompat::flow_direction>,
          &write_cell_entry<FlowLayoutPanelCompat, decltype(&FlowLayoutPanelCompat::flow_direction), &FlowLayoutPanelCompat::flow_direction>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"wrap_contents", &describe_flow_layout_panel_compat_wrap_contents,
+        {"wrap_contents", &describe_property<flow_layout_panel_compat_wrap_contents_spec>,
          &read_cell_entry<FlowLayoutPanelCompat, decltype(&FlowLayoutPanelCompat::wrap_contents), &FlowLayoutPanelCompat::wrap_contents>,
          &write_cell_entry<FlowLayoutPanelCompat, decltype(&FlowLayoutPanelCompat::wrap_contents), &FlowLayoutPanelCompat::wrap_contents>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"item_spacing", &describe_flow_layout_panel_compat_item_spacing,
+        {"item_spacing", &describe_property<flow_layout_panel_compat_item_spacing_spec>,
          &read_cell_entry<FlowLayoutPanelCompat, decltype(&FlowLayoutPanelCompat::item_spacing), &FlowLayoutPanelCompat::item_spacing>,
          &write_cell_entry<FlowLayoutPanelCompat, decltype(&FlowLayoutPanelCompat::item_spacing), &FlowLayoutPanelCompat::item_spacing>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"main_alignment", &describe_flow_layout_panel_compat_main_alignment,
+        {"main_alignment", &describe_property<flow_layout_panel_compat_main_alignment_spec>,
          &read_cell_entry<FlowLayoutPanelCompat, decltype(&FlowLayoutPanelCompat::main_alignment), &FlowLayoutPanelCompat::main_alignment>,
          &write_cell_entry<FlowLayoutPanelCompat, decltype(&FlowLayoutPanelCompat::main_alignment), &FlowLayoutPanelCompat::main_alignment>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"cross_alignment", &describe_flow_layout_panel_compat_cross_alignment,
+        {"cross_alignment", &describe_property<flow_layout_panel_compat_cross_alignment_spec>,
          &read_cell_entry<FlowLayoutPanelCompat, decltype(&FlowLayoutPanelCompat::cross_alignment), &FlowLayoutPanelCompat::cross_alignment>,
          &write_cell_entry<FlowLayoutPanelCompat, decltype(&FlowLayoutPanelCompat::cross_alignment), &FlowLayoutPanelCompat::cross_alignment>,
          nullptr, nullptr, nullptr,

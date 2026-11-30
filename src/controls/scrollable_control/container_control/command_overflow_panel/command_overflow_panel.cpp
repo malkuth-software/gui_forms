@@ -519,30 +519,23 @@ const ControlAnatomy& CommandOverflowPanel::anatomy() const noexcept {
 
 namespace {
 
-PropertyDescriptor command_overflow_panel_group_gap_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "group_gap";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Layout";
-    descriptor.description = "The space between neighbouring groups and before the actuator, 0 through 256.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_command_overflow_panel_group_gap() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        command_overflow_panel_group_gap_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec command_overflow_panel_group_gap_spec{
+    .name = "group_gap",
+    .kind = BindingValueKind::number,
+    .category = "Layout",
+    .description = "The space between neighbouring groups and before the actuator, 0 through 256.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = invalidation::bounds,
+    .range = PropertyRange::between(0.0, 256.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, CommandOverflowPanel::command_overflow_panel_property_count>& CommandOverflowPanel::command_overflow_panel_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"group_gap", &describe_command_overflow_panel_group_gap,
+        {"group_gap", &describe_property<command_overflow_panel_group_gap_spec>,
          &read_cell_entry<CommandOverflowPanel, decltype(&CommandOverflowPanel::group_gap), &CommandOverflowPanel::group_gap>,
          &write_cell_entry<CommandOverflowPanel, decltype(&CommandOverflowPanel::group_gap), &CommandOverflowPanel::group_gap>,
          nullptr, nullptr, nullptr,

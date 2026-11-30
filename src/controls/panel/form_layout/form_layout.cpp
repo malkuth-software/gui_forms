@@ -202,103 +202,74 @@ void FormLayout::written(const decltype(caption_alignment)&) {
 
 namespace {
 
-PropertyDescriptor form_layout_caption_width_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "caption_width";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Layout";
-    descriptor.description = "The caption column's width in logical units, or 0 for the widest caption's.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec form_layout_caption_width_spec{
+    .name = "caption_width",
+    .kind = BindingValueKind::number,
+    .category = "Layout",
+    .description = "The caption column's width in logical units, or 0 for the widest caption's.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = invalidation::bounds,
+    .range = PropertyRange::between(0.0, 4096.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_form_layout_caption_width() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        form_layout_caption_width_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec form_layout_caption_alignment_spec{
+    .name = "caption_alignment",
+    .kind = BindingValueKind::enumeration,
+    .category = "Layout",
+    .description = "Where each caption sits in the caption column: start, center or end.",
+    .default_value = PropertyDefault::enumerator("horizontal_alignment", "start", 0),
+    .effects = Dirty::paint,
+    .enumeration = label_detail::horizontal_alignment_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor form_layout_caption_alignment_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "caption_alignment";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Layout";
-    descriptor.description = "Where each caption sits in the caption column: start, center or end.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"horizontal_alignment", "start", 0}};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.enumeration = label_detail::horizontal_alignment_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec form_layout_row_spacing_spec{
+    .name = "row_spacing",
+    .kind = BindingValueKind::number,
+    .category = "Layout",
+    .description = "The space between rows in logical units.",
+    .default_value = PropertyDefault::number(6.0),
+    .effects = invalidation::bounds,
+    .range = PropertyRange::between(0.0, 256.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_form_layout_caption_alignment() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        form_layout_caption_alignment_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor form_layout_row_spacing_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "row_spacing";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Layout";
-    descriptor.description = "The space between rows in logical units.";
-    descriptor.default_value = BindingValue{6.0};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_form_layout_row_spacing() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        form_layout_row_spacing_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor form_layout_column_spacing_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "column_spacing";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Layout";
-    descriptor.description = "The space between the caption column and the controls in logical units.";
-    descriptor.default_value = BindingValue{8.0};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_form_layout_column_spacing() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        form_layout_column_spacing_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec form_layout_column_spacing_spec{
+    .name = "column_spacing",
+    .kind = BindingValueKind::number,
+    .category = "Layout",
+    .description = "The space between the caption column and the controls in logical units.",
+    .default_value = PropertyDefault::number(8.0),
+    .effects = invalidation::bounds,
+    .range = PropertyRange::between(0.0, 256.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, FormLayout::form_layout_property_count>& FormLayout::form_layout_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 4U> own{{
-        {"caption_width", &describe_form_layout_caption_width,
+        {"caption_width", &describe_property<form_layout_caption_width_spec>,
          &read_cell_entry<FormLayout, decltype(&FormLayout::caption_width), &FormLayout::caption_width>,
          &write_cell_entry<FormLayout, decltype(&FormLayout::caption_width), &FormLayout::caption_width>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"caption_alignment", &describe_form_layout_caption_alignment,
+        {"caption_alignment", &describe_property<form_layout_caption_alignment_spec>,
          &read_cell_entry<FormLayout, decltype(&FormLayout::caption_alignment), &FormLayout::caption_alignment>,
          &write_cell_entry<FormLayout, decltype(&FormLayout::caption_alignment), &FormLayout::caption_alignment>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"row_spacing", &describe_form_layout_row_spacing,
+        {"row_spacing", &describe_property<form_layout_row_spacing_spec>,
          &read_cell_entry<FormLayout, decltype(&FormLayout::row_spacing), &FormLayout::row_spacing>,
          &write_cell_entry<FormLayout, decltype(&FormLayout::row_spacing), &FormLayout::row_spacing>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"column_spacing", &describe_form_layout_column_spacing,
+        {"column_spacing", &describe_property<form_layout_column_spacing_spec>,
          &read_cell_entry<FormLayout, decltype(&FormLayout::column_spacing), &FormLayout::column_spacing>,
          &write_cell_entry<FormLayout, decltype(&FormLayout::column_spacing), &FormLayout::column_spacing>,
          nullptr, nullptr, nullptr,

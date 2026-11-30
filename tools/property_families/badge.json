@@ -26,6 +26,7 @@
       "localizable": null,
       "table": {
         "kind": "unsigned_integer",
+        "range": "PropertyRange::whole_type()",
         "category": "Appearance",
         "description": "The number the badge shows.",
         "default": "BindingValue{std::uint64_t{0U}}",
@@ -57,6 +58,7 @@
       "localizable": null,
       "table": {
         "kind": "unsigned_integer",
+        "range": "PropertyRange::at_least(1.0)",
         "category": "Appearance",
         "description": "The largest count shown as it is; a larger count shows it followed by +.",
         "default": "BindingValue{std::uint64_t{99U}}",

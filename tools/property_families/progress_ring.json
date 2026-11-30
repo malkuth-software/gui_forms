@@ -32,6 +32,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::finite()",
         "category": "Behavior",
         "description": "The progress, from 0 to maximum.",
         "default": "BindingValue{0.0}",
@@ -67,6 +68,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::positive()",
         "category": "Behavior",
         "description": "The value of a full ring.",
         "default": "BindingValue{100.0}",

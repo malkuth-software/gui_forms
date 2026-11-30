@@ -197,6 +197,7 @@
       "localizable": null,
       "table": {
         "kind": "unsigned_integer",
+        "range": "PropertyRange::whole_type()",
         "category": "Appearance",
         "description": "The effect's seed; null derives it from the stable ID and the effect's name.",
         "default": null,

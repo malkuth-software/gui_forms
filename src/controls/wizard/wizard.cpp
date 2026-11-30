@@ -442,149 +442,103 @@ void Wizard::written(const decltype(cancel_text)&) {
 
 namespace {
 
-PropertyDescriptor wizard_current_page_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "current_page";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Behavior";
-    descriptor.description = "The page shown, counted from zero.";
-    descriptor.default_value = BindingValue{std::uint64_t{0U}};
-    descriptor.invalidation_effects = Dirty::arrange | Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec wizard_current_page_spec{
+    .name = "current_page",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Behavior",
+    .description = "The page shown, counted from zero.",
+    .default_value = PropertyDefault::unsigned_integer(0U),
+    .effects = Dirty::arrange | Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::index_below("pages", 0.0),
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_wizard_current_page() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        wizard_current_page_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec wizard_show_step_indicator_spec{
+    .name = "show_step_indicator",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the step indicator shows above the page.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor wizard_show_step_indicator_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "show_step_indicator";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the step indicator shows above the page.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec wizard_back_text_spec{
+    .name = "back_text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The Back button's text.",
+    .default_value = PropertyDefault::text("< Back"),
+    .effects = Dirty::arrange | Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_wizard_show_step_indicator() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        wizard_show_step_indicator_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec wizard_next_text_spec{
+    .name = "next_text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The Next button's text.",
+    .default_value = PropertyDefault::text("Next >"),
+    .effects = Dirty::arrange | Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor wizard_back_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "back_text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The Back button's text.";
-    descriptor.default_value = BindingValue{std::string{"< Back"}};
-    descriptor.invalidation_effects = Dirty::arrange | Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec wizard_finish_text_spec{
+    .name = "finish_text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The Next button's text on the last page.",
+    .default_value = PropertyDefault::text("Finish"),
+    .effects = Dirty::arrange | Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_wizard_back_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        wizard_back_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor wizard_next_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "next_text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The Next button's text.";
-    descriptor.default_value = BindingValue{std::string{"Next >"}};
-    descriptor.invalidation_effects = Dirty::arrange | Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_wizard_next_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        wizard_next_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor wizard_finish_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "finish_text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The Next button's text on the last page.";
-    descriptor.default_value = BindingValue{std::string{"Finish"}};
-    descriptor.invalidation_effects = Dirty::arrange | Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_wizard_finish_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        wizard_finish_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor wizard_cancel_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "cancel_text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The Cancel button's text.";
-    descriptor.default_value = BindingValue{std::string{"Cancel"}};
-    descriptor.invalidation_effects = Dirty::arrange | Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_wizard_cancel_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        wizard_cancel_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec wizard_cancel_text_spec{
+    .name = "cancel_text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The Cancel button's text.",
+    .default_value = PropertyDefault::text("Cancel"),
+    .effects = Dirty::arrange | Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, Wizard::wizard_property_count>& Wizard::wizard_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 6U> own{{
-        {"current_page", &describe_wizard_current_page,
+        {"current_page", &describe_property<wizard_current_page_spec>,
          &read_cell_entry<Wizard, decltype(&Wizard::current_page), &Wizard::current_page>,
          &write_cell_entry<Wizard, decltype(&Wizard::current_page), &Wizard::current_page>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<Wizard, decltype(&Wizard::page_changed_), &Wizard::page_changed_>},
-        {"show_step_indicator", &describe_wizard_show_step_indicator,
+        {"show_step_indicator", &describe_property<wizard_show_step_indicator_spec>,
          &read_cell_entry<Wizard, decltype(&Wizard::show_step_indicator), &Wizard::show_step_indicator>,
          &write_cell_entry<Wizard, decltype(&Wizard::show_step_indicator), &Wizard::show_step_indicator>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"back_text", &describe_wizard_back_text,
+        {"back_text", &describe_property<wizard_back_text_spec>,
          &read_cell_entry<Wizard, decltype(&Wizard::back_text), &Wizard::back_text>,
          &write_cell_entry<Wizard, decltype(&Wizard::back_text), &Wizard::back_text>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"next_text", &describe_wizard_next_text,
+        {"next_text", &describe_property<wizard_next_text_spec>,
          &read_cell_entry<Wizard, decltype(&Wizard::next_text), &Wizard::next_text>,
          &write_cell_entry<Wizard, decltype(&Wizard::next_text), &Wizard::next_text>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"finish_text", &describe_wizard_finish_text,
+        {"finish_text", &describe_property<wizard_finish_text_spec>,
          &read_cell_entry<Wizard, decltype(&Wizard::finish_text), &Wizard::finish_text>,
          &write_cell_entry<Wizard, decltype(&Wizard::finish_text), &Wizard::finish_text>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"cancel_text", &describe_wizard_cancel_text,
+        {"cancel_text", &describe_property<wizard_cancel_text_spec>,
          &read_cell_entry<Wizard, decltype(&Wizard::cancel_text), &Wizard::cancel_text>,
          &write_cell_entry<Wizard, decltype(&Wizard::cancel_text), &Wizard::cancel_text>,
          nullptr, nullptr, nullptr,

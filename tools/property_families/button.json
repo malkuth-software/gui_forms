@@ -55,6 +55,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::at_least(0.0)",
         "category": "Appearance",
         "description": "Border width in logical pixels of a flat button.",
         "default": "BindingValue{1.0}",

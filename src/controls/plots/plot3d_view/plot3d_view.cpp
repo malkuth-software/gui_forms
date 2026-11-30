@@ -793,126 +793,86 @@ void Plot3DView::written(const decltype(labels_along_axis)&) {
 
 namespace {
 
-PropertyDescriptor plot3d_view_show_panes_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "show_panes";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the back panes are drawn.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec plot3d_view_show_panes_spec{
+    .name = "show_panes",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the back panes are drawn.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_plot3d_view_show_panes() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot3d_view_show_panes_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot3d_view_show_grid_spec{
+    .name = "show_grid",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the grid is drawn.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor plot3d_view_show_grid_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "show_grid";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the grid is drawn.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec plot3d_view_show_axes_spec{
+    .name = "show_axes",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the axes are drawn.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_plot3d_view_show_grid() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot3d_view_show_grid_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot3d_view_wheel_zoom_spec{
+    .name = "wheel_zoom",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the wheel zooms.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor plot3d_view_show_axes_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "show_axes";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the axes are drawn.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot3d_view_show_axes() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot3d_view_show_axes_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor plot3d_view_wheel_zoom_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "wheel_zoom";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the wheel zooms.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot3d_view_wheel_zoom() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot3d_view_wheel_zoom_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor plot3d_view_labels_along_axis_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "labels_along_axis";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether axis titles follow their axes.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot3d_view_labels_along_axis() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot3d_view_labels_along_axis_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot3d_view_labels_along_axis_spec{
+    .name = "labels_along_axis",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether axis titles follow their axes.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, Plot3DView::plot3d_view_property_count>& Plot3DView::plot3d_view_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 5U> own{{
-        {"show_panes", &describe_plot3d_view_show_panes,
+        {"show_panes", &describe_property<plot3d_view_show_panes_spec>,
          &read_cell_entry<Plot3DView, decltype(&Plot3DView::show_panes), &Plot3DView::show_panes>,
          &write_cell_entry<Plot3DView, decltype(&Plot3DView::show_panes), &Plot3DView::show_panes>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"show_grid", &describe_plot3d_view_show_grid,
+        {"show_grid", &describe_property<plot3d_view_show_grid_spec>,
          &read_cell_entry<Plot3DView, decltype(&Plot3DView::show_grid), &Plot3DView::show_grid>,
          &write_cell_entry<Plot3DView, decltype(&Plot3DView::show_grid), &Plot3DView::show_grid>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"show_axes", &describe_plot3d_view_show_axes,
+        {"show_axes", &describe_property<plot3d_view_show_axes_spec>,
          &read_cell_entry<Plot3DView, decltype(&Plot3DView::show_axes), &Plot3DView::show_axes>,
          &write_cell_entry<Plot3DView, decltype(&Plot3DView::show_axes), &Plot3DView::show_axes>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"wheel_zoom", &describe_plot3d_view_wheel_zoom,
+        {"wheel_zoom", &describe_property<plot3d_view_wheel_zoom_spec>,
          &read_cell_entry<Plot3DView, decltype(&Plot3DView::wheel_zoom), &Plot3DView::wheel_zoom>,
          &write_cell_entry<Plot3DView, decltype(&Plot3DView::wheel_zoom), &Plot3DView::wheel_zoom>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"labels_along_axis", &describe_plot3d_view_labels_along_axis,
+        {"labels_along_axis", &describe_property<plot3d_view_labels_along_axis_spec>,
          &read_cell_entry<Plot3DView, decltype(&Plot3DView::labels_along_axis), &Plot3DView::labels_along_axis>,
          &write_cell_entry<Plot3DView, decltype(&Plot3DView::labels_along_axis), &Plot3DView::labels_along_axis>,
          nullptr, nullptr, nullptr,

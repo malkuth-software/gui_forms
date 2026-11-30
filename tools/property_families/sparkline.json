@@ -24,6 +24,7 @@
       "localizable": null,
       "table": {
         "kind": "unsigned_integer",
+        "range": "PropertyRange::between(2.0, 100000.0)",
         "category": "Behavior",
         "description": "How many values the line keeps.",
         "default": "BindingValue{std::uint64_t{120U}}",

@@ -132,41 +132,25 @@ constexpr ControlAnatomy content_text_editor_anatomy{
 
 // The editor's own table entries' descriptors (content_text_editor.hpp,
 // the property table): built once, on first use.
-PropertyDescriptor editor_multiline_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "multiline";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether Enter inserts a line break and Up, Down, Home and End move by lines.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::semantics;
-    descriptor.bindable = false;
-    return descriptor;
-}
+constexpr PropertySpec editor_multiline_spec{
+    .name = "multiline",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether Enter inserts a line break and Up, Down, Home and End move by lines.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::semantics,
+    .bindable = false,
+};
 
-const PropertyDescriptor& describe_editor_multiline() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        editor_multiline_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor editor_draws_selection_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "draws_selection";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the editor draws the selection and the caret over the consumer's frames.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_editor_draws_selection() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        editor_draws_selection_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec editor_draws_selection_spec{
+    .name = "draws_selection",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the editor draws the selection and the caret over the consumer's frames.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::paint,
+    .bindable = false,
+};
 
 } // namespace
 
@@ -506,13 +490,13 @@ void ContentTextEditor::write_draws_selection_property(const BindingValue& value
 const std::array<PropertyEntry, ContentTextEditor::content_text_editor_property_count>&
 ContentTextEditor::content_text_editor_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 2U> own{{
-        {"draws_selection", &describe_editor_draws_selection,
+        {"draws_selection", &describe_property<editor_draws_selection_spec>,
          &read_member_entry<ContentTextEditor, decltype(&ContentTextEditor::draws_selection_property),
                             &ContentTextEditor::draws_selection_property>,
          &write_member_entry<ContentTextEditor, decltype(&ContentTextEditor::write_draws_selection_property),
                              &ContentTextEditor::write_draws_selection_property>,
          nullptr, nullptr, nullptr, nullptr},
-        {"multiline", &describe_editor_multiline,
+        {"multiline", &describe_property<editor_multiline_spec>,
          &read_member_entry<ContentTextEditor, decltype(&ContentTextEditor::multiline_property),
                             &ContentTextEditor::multiline_property>,
          &write_member_entry<ContentTextEditor, decltype(&ContentTextEditor::write_multiline_property),

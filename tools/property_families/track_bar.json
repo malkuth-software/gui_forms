@@ -26,6 +26,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::positive()",
         "category": "Appearance",
         "description": "Distance in value units between tick marks.",
         "default": "BindingValue{10.0}",
@@ -120,6 +121,7 @@
         "effects": "Dirty::paint | Dirty::semantics",
         "enumeration": null,
         "kind": "number",
+        "range": "PropertyRange::between(0.0, 64.0)",
         "nullable": false,
         "registry": false,
         "reset": null,

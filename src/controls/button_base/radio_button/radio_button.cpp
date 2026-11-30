@@ -411,102 +411,71 @@ void RadioButton::append_interactions(std::vector<InteractionDeclaration>& inter
 
 namespace {
 
-PropertyDescriptor radio_button_checked_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "checked";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the radio button is selected within its group.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec radio_button_checked_spec{
+    .name = "checked",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the radio button is selected within its group.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::semantics,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_radio_button_checked() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        radio_button_checked_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec radio_button_group_name_spec{
+    .name = "group_name",
+    .kind = BindingValueKind::text,
+    .category = "Behavior",
+    .description = "The exclusion group among the parent's radio buttons; empty is the parent's own group.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor radio_button_group_name_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "group_name";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Behavior";
-    descriptor.description = "The exclusion group among the parent's radio buttons; empty is the parent's own group.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec radio_button_indicator_style_spec{
+    .name = "indicator_style",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "How the choice mark draws: classic, modern, toggle or lamp.",
+    .default_value = PropertyDefault::enumerator("indicator_style", "classic", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = button_base_detail::choice_indicator_style_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_radio_button_group_name() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        radio_button_group_name_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor radio_button_indicator_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "indicator_style";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "How the choice mark draws: classic, modern, toggle or lamp.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"indicator_style", "classic", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = button_base_detail::choice_indicator_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_radio_button_indicator_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        radio_button_indicator_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor radio_button_lamp_color_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "lamp_color";
-    descriptor.kind = BindingValueKind::color;
-    descriptor.category = "Appearance";
-    descriptor.description = "The colour the lamp look's jewel lights in.";
-    descriptor.default_value = BindingValue{};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.nullable = true;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_radio_button_lamp_color() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        radio_button_lamp_color_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec radio_button_lamp_color_spec{
+    .name = "lamp_color",
+    .kind = BindingValueKind::color,
+    .category = "Appearance",
+    .description = "The colour the lamp look's jewel lights in.",
+    .default_value = PropertyDefault::null(),
+    .effects = Dirty::paint,
+    .nullable = true,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, RadioButton::radio_button_property_count>& RadioButton::radio_button_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 4U> own{{
-        {"checked", &describe_radio_button_checked,
+        {"checked", &describe_property<radio_button_checked_spec>,
          &read_cell_entry<RadioButton, decltype(&RadioButton::checked), &RadioButton::checked>,
          &write_cell_entry<RadioButton, decltype(&RadioButton::checked), &RadioButton::checked>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<RadioButton, decltype(&RadioButton::checked_changed_), &RadioButton::checked_changed_>},
-        {"group_name", &describe_radio_button_group_name,
+        {"group_name", &describe_property<radio_button_group_name_spec>,
          &read_cell_entry<RadioButton, decltype(&RadioButton::group_name), &RadioButton::group_name>,
          &write_cell_entry<RadioButton, decltype(&RadioButton::group_name), &RadioButton::group_name>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"indicator_style", &describe_radio_button_indicator_style,
+        {"indicator_style", &describe_property<radio_button_indicator_style_spec>,
          &read_cell_entry<RadioButton, decltype(&RadioButton::indicator_style), &RadioButton::indicator_style>,
          &write_cell_entry<RadioButton, decltype(&RadioButton::indicator_style), &RadioButton::indicator_style>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"lamp_color", &describe_radio_button_lamp_color,
+        {"lamp_color", &describe_property<radio_button_lamp_color_spec>,
          &read_cell_entry<RadioButton, decltype(&RadioButton::lamp_color), &RadioButton::lamp_color>,
          &write_cell_entry<RadioButton, decltype(&RadioButton::lamp_color), &RadioButton::lamp_color>,
          nullptr, nullptr, nullptr,

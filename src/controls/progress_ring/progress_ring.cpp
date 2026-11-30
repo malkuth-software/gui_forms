@@ -27,12 +27,9 @@ constexpr double natural_side = 32.0;
 
 // The ProgressRingStyle enumeration, numbered as declared. Static storage;
 // any thread may read it.
-std::shared_ptr<const PropertyEnumDescriptor> progress_ring_style_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "progress_ring_style", {{"theme", 0}, {"dots", 1}, {"arc", 2}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 3U> progress_ring_style_enum_choices{{{"theme", 0}, {"dots", 1}, {"arc", 2}}};
+constexpr PropertyEnumerationSpec progress_ring_style_enum_spec{"progress_ring_style", progress_ring_style_enum_choices, false};
+constexpr PropertyEnumerationSource progress_ring_style_enum = &property_enumeration<progress_ring_style_enum_spec>;
 
 // A whole turn in radians (PartArc's angles).
 constexpr double whole_turn = 6.283185307179586476925;
@@ -309,80 +306,50 @@ ProgressRing::Parts ProgressRing::parts() const {
 
 namespace {
 
-PropertyDescriptor progress_ring_value_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "value";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "The progress, from 0 to maximum.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec progress_ring_value_spec{
+    .name = "value",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "The progress, from 0 to maximum.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::finite(),
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_progress_ring_value() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        progress_ring_value_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec progress_ring_maximum_spec{
+    .name = "maximum",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "The value of a full ring.",
+    .default_value = PropertyDefault::number(100.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::positive(),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor progress_ring_maximum_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "maximum";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "The value of a full ring.";
-    descriptor.default_value = BindingValue{100.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec progress_ring_indeterminate_spec{
+    .name = "indeterminate",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the ring turns instead of showing the value.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::semantics,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_progress_ring_maximum() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        progress_ring_maximum_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor progress_ring_indeterminate_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "indeterminate";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the ring turns instead of showing the value.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_progress_ring_indeterminate() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        progress_ring_indeterminate_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor progress_ring_ring_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "ring_style";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "How the ring is drawn: as the theme says, as dots or as one continuous arc.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"progress_ring_style", "theme", 0}};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.enumeration = progress_ring_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_progress_ring_ring_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        progress_ring_ring_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec progress_ring_ring_style_spec{
+    .name = "ring_style",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "How the ring is drawn: as the theme says, as dots or as one continuous arc.",
+    .default_value = PropertyDefault::enumerator("progress_ring_style", "theme", 0),
+    .effects = Dirty::paint,
+    .enumeration = progress_ring_style_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -391,38 +358,33 @@ PropertyType PropertyValueTraits<ProgressRingStyle>::type() {
 }
 
 BindingValue PropertyValueTraits<ProgressRingStyle>::to_binding(ProgressRingStyle value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = progress_ring_style_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, progress_ring_style_enum());
+    return general;
 }
 
 ProgressRingStyle PropertyValueTraits<ProgressRingStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<ProgressRingStyle>(choice.value);
+    const ProgressRingStyle typed = enumeration_value_from_binding<ProgressRingStyle>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, ProgressRing::progress_ring_property_count>& ProgressRing::progress_ring_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 4U> own{{
-        {"value", &describe_progress_ring_value,
+        {"value", &describe_property<progress_ring_value_spec>,
          &read_cell_entry<ProgressRing, decltype(&ProgressRing::value), &ProgressRing::value>,
          &write_cell_entry<ProgressRing, decltype(&ProgressRing::value), &ProgressRing::value>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"maximum", &describe_progress_ring_maximum,
+        {"maximum", &describe_property<progress_ring_maximum_spec>,
          &read_cell_entry<ProgressRing, decltype(&ProgressRing::maximum), &ProgressRing::maximum>,
          &write_cell_entry<ProgressRing, decltype(&ProgressRing::maximum), &ProgressRing::maximum>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"indeterminate", &describe_progress_ring_indeterminate,
+        {"indeterminate", &describe_property<progress_ring_indeterminate_spec>,
          &read_cell_entry<ProgressRing, decltype(&ProgressRing::indeterminate), &ProgressRing::indeterminate>,
          &write_cell_entry<ProgressRing, decltype(&ProgressRing::indeterminate), &ProgressRing::indeterminate>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"ring_style", &describe_progress_ring_ring_style,
+        {"ring_style", &describe_property<progress_ring_ring_style_spec>,
          &read_cell_entry<ProgressRing, decltype(&ProgressRing::ring_style), &ProgressRing::ring_style>,
          &write_cell_entry<ProgressRing, decltype(&ProgressRing::ring_style), &ProgressRing::ring_style>,
          nullptr, nullptr, nullptr,

@@ -131,12 +131,9 @@ ProgressStripeView stripe_view(const ControlStripePattern& pattern, double corne
 
 namespace {
 
-std::shared_ptr<const PropertyEnumDescriptor> effect_input_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "effect_input_kind", {{"none", 0}, {"pointer", 1}, {"pointer_and_keys", 2}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 3U> effect_input_enum_choices{{{"none", 0}, {"pointer", 1}, {"pointer_and_keys", 2}}};
+constexpr PropertyEnumerationSpec effect_input_enum_spec{"effect_input_kind", effect_input_enum_choices, false};
+constexpr PropertyEnumerationSource effect_input_enum = &property_enumeration<effect_input_enum_spec>;
 
 } // namespace
 
@@ -951,82 +948,51 @@ SemanticDescriptor ProgressBar::semantic_descriptor() const {
 
 namespace {
 
-PropertyDescriptor progress_bar_visual_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "visual_style";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "How the bar draws: blocks, continuous, marquee, pulse, marching stripes or laser etch.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"progress_bar_visual_style", "blocks", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = progress_bar_visual_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec progress_bar_visual_style_spec{
+    .name = "visual_style",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "How the bar draws: blocks, continuous, marquee, pulse, marching stripes or laser etch.",
+    .default_value = PropertyDefault::enumerator("progress_bar_visual_style", "blocks", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = progress_bar_visual_style_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_progress_bar_visual_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        progress_bar_visual_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec progress_bar_effect_spec{
+    .name = "effect",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The registered effect program drawn over the bar; empty takes the visual style's own.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor progress_bar_effect_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "effect";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The registered effect program drawn over the bar; empty takes the visual style's own.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec progress_bar_effect_seed_spec{
+    .name = "effect_seed",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Appearance",
+    .description = "The effect's seed; null derives it from the stable ID and the effect's name.",
+    .effects = Dirty::paint,
+    .range = PropertyRange::whole_type(),
+    .bindable = false,
+    .nullable = true,
+};
 
-const PropertyDescriptor& describe_progress_bar_effect() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        progress_bar_effect_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor progress_bar_effect_seed_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "effect_seed";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Appearance";
-    descriptor.description = "The effect's seed; null derives it from the stable ID and the effect's name.";
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.nullable = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_progress_bar_effect_seed() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        progress_bar_effect_seed_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor progress_bar_effect_input_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "effect_input";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Behavior";
-    descriptor.description = "The input the bar grants its effect: none, the pointer, or the pointer and keys.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"effect_input_kind", "none", 0}};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.enumeration = effect_input_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_progress_bar_effect_input() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        progress_bar_effect_input_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec progress_bar_effect_input_spec{
+    .name = "effect_input",
+    .kind = BindingValueKind::enumeration,
+    .category = "Behavior",
+    .description = "The input the bar grants its effect: none, the pointer, or the pointer and keys.",
+    .default_value = PropertyDefault::enumerator("effect_input_kind", "none", 0),
+    .effects = Dirty::paint,
+    .enumeration = effect_input_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -1035,18 +1001,13 @@ PropertyType PropertyValueTraits<ProgressBarVisualStyle>::type() {
 }
 
 BindingValue PropertyValueTraits<ProgressBarVisualStyle>::to_binding(ProgressBarVisualStyle value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = progress_bar_visual_style_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, progress_bar_visual_style_enum());
+    return general;
 }
 
 ProgressBarVisualStyle PropertyValueTraits<ProgressBarVisualStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<ProgressBarVisualStyle>(choice.value);
+    const ProgressBarVisualStyle typed = enumeration_value_from_binding<ProgressBarVisualStyle>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<EffectInputKind>::type() {
@@ -1054,38 +1015,33 @@ PropertyType PropertyValueTraits<EffectInputKind>::type() {
 }
 
 BindingValue PropertyValueTraits<EffectInputKind>::to_binding(EffectInputKind value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = effect_input_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, effect_input_enum());
+    return general;
 }
 
 EffectInputKind PropertyValueTraits<EffectInputKind>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<EffectInputKind>(choice.value);
+    const EffectInputKind typed = enumeration_value_from_binding<EffectInputKind>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, ProgressBar::progress_bar_property_count>& ProgressBar::progress_bar_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 4U> own{{
-        {"visual_style", &describe_progress_bar_visual_style,
+        {"visual_style", &describe_property<progress_bar_visual_style_spec>,
          &read_cell_entry<ProgressBar, decltype(&ProgressBar::visual_style), &ProgressBar::visual_style>,
          &write_cell_entry<ProgressBar, decltype(&ProgressBar::visual_style), &ProgressBar::visual_style>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"effect", &describe_progress_bar_effect,
+        {"effect", &describe_property<progress_bar_effect_spec>,
          &read_cell_entry<ProgressBar, decltype(&ProgressBar::effect), &ProgressBar::effect>,
          &write_cell_entry<ProgressBar, decltype(&ProgressBar::effect), &ProgressBar::effect>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"effect_seed", &describe_progress_bar_effect_seed,
+        {"effect_seed", &describe_property<progress_bar_effect_seed_spec>,
          &read_member_entry<ProgressBar, decltype(&ProgressBar::effect_seed_property_value), &ProgressBar::effect_seed_property_value>,
          &write_member_entry<ProgressBar, decltype(&ProgressBar::write_effect_seed_property), &ProgressBar::write_effect_seed_property>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"effect_input", &describe_progress_bar_effect_input,
+        {"effect_input", &describe_property<progress_bar_effect_input_spec>,
          &read_cell_entry<ProgressBar, decltype(&ProgressBar::effect_input), &ProgressBar::effect_input>,
          &write_cell_entry<ProgressBar, decltype(&ProgressBar::effect_input), &ProgressBar::effect_input>,
          nullptr, nullptr, nullptr,

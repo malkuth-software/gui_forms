@@ -93,6 +93,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::between(0.0, 1.0)",
         "category": "Appearance",
         "description": "Image opacity from zero through one.",
         "default": "BindingValue{1.0}",

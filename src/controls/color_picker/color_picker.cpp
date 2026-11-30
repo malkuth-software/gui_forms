@@ -664,54 +664,39 @@ void ColorPicker::written(const decltype(value)&) {
 
 namespace {
 
-PropertyDescriptor color_picker_value_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "value";
-    descriptor.kind = BindingValueKind::color;
-    descriptor.category = "Data";
-    descriptor.description = "The picked colour.";
-    descriptor.default_value = BindingValue{Color::rgba(255, 255, 255)};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.binding_direction = PropertyBindingDirection::two_way;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec color_picker_value_spec{
+    .name = "value",
+    .kind = BindingValueKind::color,
+    .category = "Data",
+    .description = "The picked colour.",
+    .default_value = PropertyDefault::color(Color::rgba(255, 255, 255)),
+    .effects = Dirty::paint | Dirty::semantics,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+    .binding_direction = PropertyBindingDirection::two_way,
+};
 
-const PropertyDescriptor& describe_color_picker_value() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        color_picker_value_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
-
-PropertyDescriptor color_picker_alpha_enabled_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "alpha_enabled";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the alpha track is shown and the alpha can be picked.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_color_picker_alpha_enabled() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        color_picker_alpha_enabled_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec color_picker_alpha_enabled_spec{
+    .name = "alpha_enabled",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the alpha track is shown and the alpha can be picked.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, ColorPicker::color_picker_property_count>& ColorPicker::color_picker_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 2U> own{{
-        {"value", &describe_color_picker_value,
+        {"value", &describe_property<color_picker_value_spec>,
          &read_cell_entry<ColorPicker, decltype(&ColorPicker::value), &ColorPicker::value>,
          &write_cell_entry<ColorPicker, decltype(&ColorPicker::value), &ColorPicker::value>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<ColorPicker, decltype(&ColorPicker::value_changed_), &ColorPicker::value_changed_>},
-        {"alpha_enabled", &describe_color_picker_alpha_enabled,
+        {"alpha_enabled", &describe_property<color_picker_alpha_enabled_spec>,
          &read_cell_entry<ColorPicker, decltype(&ColorPicker::alpha_enabled), &ColorPicker::alpha_enabled>,
          &write_cell_entry<ColorPicker, decltype(&ColorPicker::alpha_enabled), &ColorPicker::alpha_enabled>,
          nullptr, nullptr, nullptr,

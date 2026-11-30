@@ -432,23 +432,16 @@ void PopupContainerBox::append_interactions(std::vector<InteractionDeclaration>&
 
 namespace {
 
-PropertyDescriptor popup_container_box_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The text the field shows.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_popup_container_box_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        popup_container_box_text_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec popup_container_box_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The text the field shows.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -467,7 +460,7 @@ SubscriptionToken connect_popup_container_box_text_changed(Component& owner, Com
 
 const std::array<PropertyEntry, PopupContainerBox::popup_container_box_property_count>& PopupContainerBox::popup_container_box_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"text", &describe_popup_container_box_text,
+        {"text", &describe_property<popup_container_box_text_spec>,
          &read_cell_entry<PopupContainerBox, decltype(&PopupContainerBox::text), &PopupContainerBox::text>,
          &write_cell_entry<PopupContainerBox, decltype(&PopupContainerBox::text), &PopupContainerBox::text>,
          nullptr, nullptr, nullptr,

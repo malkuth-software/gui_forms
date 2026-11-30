@@ -165,6 +165,6 @@
     "include": "gui_forms/controls/flex_panel.hpp"
   },
   "extra_entries": [
-    "{\"style\", &describe_flex_panel_style,\n         &read_member_entry<FlexPanel, decltype(&FlexPanel::style_property), &FlexPanel::style_property>,\n         &write_member_entry<FlexPanel, decltype(&FlexPanel::set_style_property), &FlexPanel::set_style_property>,\n         nullptr, nullptr, nullptr,\n         nullptr}"
+    "{\"style\", &describe_property<flex_panel_style_spec>,\n         &read_member_entry<FlexPanel, decltype(&FlexPanel::style_property), &FlexPanel::style_property>,\n         &write_member_entry<FlexPanel, decltype(&FlexPanel::set_style_property), &FlexPanel::set_style_property>,\n         nullptr, nullptr, nullptr,\n         nullptr}"
   ]
 }

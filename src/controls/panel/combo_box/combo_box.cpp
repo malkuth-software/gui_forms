@@ -10,6 +10,7 @@
 #include "gui_forms/text.hpp"
 #include "../panel_anatomy.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <stxlib/optional.hpp>
@@ -27,19 +28,13 @@ namespace {
 
 // The ComboBoxStyle and ComboBoxFilter enumerations, numbered as declared.
 // Static storage; any thread may read them.
-std::shared_ptr<const PropertyEnumDescriptor> combo_box_style_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "combo_box_style", {{"drop_down_list", 0}, {"drop_down", 1}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 2U> combo_box_style_enum_choices{{{"drop_down_list", 0}, {"drop_down", 1}}};
+constexpr PropertyEnumerationSpec combo_box_style_enum_spec{"combo_box_style", combo_box_style_enum_choices, false};
+constexpr PropertyEnumerationSource combo_box_style_enum = &property_enumeration<combo_box_style_enum_spec>;
 
-std::shared_ptr<const PropertyEnumDescriptor> combo_box_filter_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "combo_box_filter", {{"none", 0}, {"prefix", 1}, {"substring", 2}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 3U> combo_box_filter_enum_choices{{{"none", 0}, {"prefix", 1}, {"substring", 2}}};
+constexpr PropertyEnumerationSpec combo_box_filter_enum_spec{"combo_box_filter", combo_box_filter_enum_choices, false};
+constexpr PropertyEnumerationSource combo_box_filter_enum = &property_enumeration<combo_box_filter_enum_spec>;
 
 } // namespace
 
@@ -92,13 +87,12 @@ BindingValue ComboBox::selected_index_property_value() const {
 }
 
 void ComboBox::set_selected_index_property(const BindingValue& value) {
-    const std::optional<BindingValue> converted = convert_binding_value(
-        value, BindingValueKind::signed_integer);
-    if (!converted) {
+    const std::optional<std::int64_t> read = as_type(value, types::int64);
+    if (!read) {
         throw std::invalid_argument(
             "ComboBox.SelectedIndex binding requires an integer");
     }
-    const std::int64_t index = std::get<std::int64_t>(*converted);
+    const std::int64_t index = *read;
     if (index == -1) {
         selected_index = stxlib::Optional<std::size_t>::none();
         return;
@@ -1225,43 +1219,36 @@ namespace {
 // The items collection and the selected index in their BindingValue forms:
 // hand table entries (combo_box.json extra_entries) over the CollectionCell
 // and the selection.
-PropertyDescriptor combo_box_items_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "items";
-    descriptor.kind = BindingValueKind::collection;
-    descriptor.category = "Data";
-    descriptor.description = "Ordered text items presented by the drop-down.";
-    descriptor.default_value = BindingValue{make_property_collection("String", BindingValueKind::text, {})};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.serialization_visibility = PropertySerializationVisibility::content;
-    descriptor.bindable = false;
-    return descriptor;
+// combo_box_items's default, which has no literal form.
+BindingValue combo_box_items_default() {
+    BindingValue value = BindingValue{make_property_collection("String", BindingValueKind::text, {})};
+    return value;
 }
 
-const PropertyDescriptor& describe_combo_box_items() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        combo_box_items_descriptor(), PropertyOperations{true, true, true, true});
-    return descriptor;
-}
+constexpr PropertySpec combo_box_items_spec{
+    .name = "items",
+    .kind = BindingValueKind::collection,
+    .category = "Data",
+    .description = "Ordered text items presented by the drop-down.",
+    .default_value = PropertyDefault::made(&combo_box_items_default),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .operations = {true, true, true, true},
+    .bindable = false,
+    .serialization_visibility = PropertySerializationVisibility::content,
+};
 
-PropertyDescriptor combo_box_selected_index_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "selected_index";
-    descriptor.kind = BindingValueKind::signed_integer;
-    descriptor.category = "Behavior";
-    descriptor.description = "Zero-based selected item index, or -1 when no item is selected.";
-    descriptor.default_value = BindingValue{std::int64_t{-1}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
+constexpr PropertySpec combo_box_selected_index_spec{
+    .name = "selected_index",
+    .kind = BindingValueKind::signed_integer,
+    .category = "Behavior",
+    .description = "Zero-based selected item index, or -1 when no item is selected.",
+    .default_value = PropertyDefault::signed_integer(-1),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::index_below("items", -1.0),
+    .operations = {true, true, false, true},
     // The user chooses it, so a form binding writes it back by default.
-    descriptor.binding_direction = PropertyBindingDirection::two_way;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_combo_box_selected_index() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        combo_box_selected_index_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+    .binding_direction = PropertyBindingDirection::two_way,
+};
 
 } // namespace
 
@@ -1269,83 +1256,52 @@ const PropertyDescriptor& describe_combo_box_selected_index() {
 
 namespace {
 
-PropertyDescriptor combo_box_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "Text of the field: the editor's in the drop_down style, otherwise the selected item's.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.binding_direction = PropertyBindingDirection::two_way;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec combo_box_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "Text of the field: the editor's in the drop_down style, otherwise the selected item's.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .operations = {true, true, true, true},
+    .assignable_member = true,
+    .binding_direction = PropertyBindingDirection::two_way,
+};
 
-const PropertyDescriptor& describe_combo_box_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        combo_box_text_descriptor(), PropertyOperations{true, true, true, true});
-    return descriptor;
-}
+constexpr PropertySpec combo_box_placeholder_text_spec{
+    .name = "placeholder_text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The hint the field shows while no item is selected and no text is typed.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor combo_box_placeholder_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "placeholder_text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The hint the field shows while no item is selected and no text is typed.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec combo_box_drop_down_style_spec{
+    .name = "drop_down_style",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "Whether the field takes text (drop_down) or shows the selected item (drop_down_list).",
+    .default_value = PropertyDefault::enumerator("combo_box_style", "drop_down_list", 0),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .enumeration = combo_box_style_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_combo_box_placeholder_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        combo_box_placeholder_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor combo_box_drop_down_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "drop_down_style";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the field takes text (drop_down) or shows the selected item (drop_down_list).";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"combo_box_style", "drop_down_list", 0}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = combo_box_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_combo_box_drop_down_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        combo_box_drop_down_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor combo_box_drop_down_filter_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "drop_down_filter";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Behavior";
-    descriptor.description = "Which items a drop_down field's list shows as the user types.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"combo_box_filter", "none", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = combo_box_filter_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_combo_box_drop_down_filter() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        combo_box_drop_down_filter_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec combo_box_drop_down_filter_spec{
+    .name = "drop_down_filter",
+    .kind = BindingValueKind::enumeration,
+    .category = "Behavior",
+    .description = "Which items a drop_down field's list shows as the user types.",
+    .default_value = PropertyDefault::enumerator("combo_box_filter", "none", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = combo_box_filter_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -1354,18 +1310,13 @@ PropertyType PropertyValueTraits<ComboBoxStyle>::type() {
 }
 
 BindingValue PropertyValueTraits<ComboBoxStyle>::to_binding(ComboBoxStyle value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = combo_box_style_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, combo_box_style_enum());
+    return general;
 }
 
 ComboBoxStyle PropertyValueTraits<ComboBoxStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<ComboBoxStyle>(choice.value);
+    const ComboBoxStyle typed = enumeration_value_from_binding<ComboBoxStyle>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<ComboBoxFilter>::type() {
@@ -1373,48 +1324,43 @@ PropertyType PropertyValueTraits<ComboBoxFilter>::type() {
 }
 
 BindingValue PropertyValueTraits<ComboBoxFilter>::to_binding(ComboBoxFilter value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = combo_box_filter_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, combo_box_filter_enum());
+    return general;
 }
 
 ComboBoxFilter PropertyValueTraits<ComboBoxFilter>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<ComboBoxFilter>(choice.value);
+    const ComboBoxFilter typed = enumeration_value_from_binding<ComboBoxFilter>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, ComboBox::combo_box_property_count>& ComboBox::combo_box_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 6U> own{{
-        {"text", &describe_combo_box_text,
+        {"text", &describe_property<combo_box_text_spec>,
          &read_cell_entry<ComboBox, decltype(&ComboBox::text), &ComboBox::text>,
          &write_cell_entry<ComboBox, decltype(&ComboBox::text), &ComboBox::text>,
          &reset_member_entry<ComboBox, decltype(&ComboBox::reset_text_property), &ComboBox::reset_text_property>, &should_serialize_member_entry<ComboBox, decltype(&ComboBox::should_serialize_text_property), &ComboBox::should_serialize_text_property>, nullptr,
          &connect_event_entry<ComboBox, decltype(&ComboBox::text_changed_), &ComboBox::text_changed_>},
-        {"placeholder_text", &describe_combo_box_placeholder_text,
+        {"placeholder_text", &describe_property<combo_box_placeholder_text_spec>,
          &read_cell_entry<ComboBox, decltype(&ComboBox::placeholder_text), &ComboBox::placeholder_text>,
          &write_cell_entry<ComboBox, decltype(&ComboBox::placeholder_text), &ComboBox::placeholder_text>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"drop_down_style", &describe_combo_box_drop_down_style,
+        {"drop_down_style", &describe_property<combo_box_drop_down_style_spec>,
          &read_cell_entry<ComboBox, decltype(&ComboBox::drop_down_style), &ComboBox::drop_down_style>,
          &write_cell_entry<ComboBox, decltype(&ComboBox::drop_down_style), &ComboBox::drop_down_style>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"drop_down_filter", &describe_combo_box_drop_down_filter,
+        {"drop_down_filter", &describe_property<combo_box_drop_down_filter_spec>,
          &read_cell_entry<ComboBox, decltype(&ComboBox::drop_down_filter), &ComboBox::drop_down_filter>,
          &write_cell_entry<ComboBox, decltype(&ComboBox::drop_down_filter), &ComboBox::drop_down_filter>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"items", &describe_combo_box_items,
+        {"items", &describe_property<combo_box_items_spec>,
          &read_member_entry<ComboBox, decltype(&ComboBox::items_property_value), &ComboBox::items_property_value>,
          &write_member_entry<ComboBox, decltype(&ComboBox::set_items_property), &ComboBox::set_items_property>,
          &reset_member_entry<ComboBox, decltype(&ComboBox::reset_items_property), &ComboBox::reset_items_property>, &should_serialize_member_entry<ComboBox, decltype(&ComboBox::should_serialize_items_property), &ComboBox::should_serialize_items_property>, nullptr,
          &connect_event_entry<ComboBox, decltype(&ComboBox::items_changed_), &ComboBox::items_changed_>},
-        {"selected_index", &describe_combo_box_selected_index,
+        {"selected_index", &describe_property<combo_box_selected_index_spec>,
          &read_member_entry<ComboBox, decltype(&ComboBox::selected_index_property_value), &ComboBox::selected_index_property_value>,
          &write_member_entry<ComboBox, decltype(&ComboBox::set_selected_index_property), &ComboBox::set_selected_index_property>,
          nullptr, nullptr, nullptr,

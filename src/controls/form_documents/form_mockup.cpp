@@ -28,6 +28,7 @@
 
 #include "gui_forms/binding/binding_source/binding_source.hpp"
 #include "gui_forms/binding/binding_table/binding_table.hpp"
+#include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/control/control/control.hpp"
@@ -335,8 +336,8 @@ void MockupLoad::add_scalar(detail::FormMockupGeneration& generation, form_langu
     for (const std::string& added : added_) {
         if (added == name) return;
     }
-    // The fixture's text, read as the property's kind; the kind's default
-    // without one.
+    // The fixture's text, read as the property's kind through the one
+    // conversion path (as_type); the kind's default without one.
     const form_language::FixtureValue* written = nullptr;
     for (const form_language::FixtureValue& value : fixture_.values) {
         if (value.name == name) written = &value;
@@ -344,23 +345,24 @@ void MockupLoad::add_scalar(detail::FormMockupGeneration& generation, form_langu
     const BindingValue text = written != nullptr ? BindingValue{(*written).text} : BindingValue{};
     bool readable = true;
     if (kind == BindingValueKind::boolean) {
-        const stxlib::Optional<bool> read = binding_value_to_bool(text);
-        readable = written == nullptr || read.present();
-        const bool initial = read.present() ? *read.value() : false;
+        const std::optional<bool> read = as_type(text, types::boolean);
+        readable = written == nullptr || read.has_value();
+        const bool initial = read.value_or(false);
         generation.booleans.push_back(gui_forms::detail::make_library_shared<Value<bool>>(initial));
         sources.add(name, *generation.booleans.back());
     } else if (kind == BindingValueKind::signed_integer) {
-        const stxlib::Optional<std::int64_t> read = binding_value_to_signed(text);
-        readable = written == nullptr || read.present();
-        const int initial = read.present() ? static_cast<int>(*read.value()) : 0;
+        // The source holds an int: a value outside it is not readable.
+        const std::optional<std::int32_t> read = as_type(text, types::int32);
+        readable = written == nullptr || read.has_value();
+        const int initial = read.value_or(0);
         generation.integers.push_back(gui_forms::detail::make_library_shared<Value<int>>(initial));
         sources.add(name, *generation.integers.back());
     } else {
         // The model binds a field-less source only to the three scalar
         // kinds; this is the number's.
-        const stxlib::Optional<double> read = binding_value_to_number(text);
-        readable = written == nullptr || read.present();
-        const double initial = read.present() ? *read.value() : 0.0;
+        const std::optional<double> read = as_type(text, types::float64);
+        readable = written == nullptr || read.has_value();
+        const double initial = read.value_or(0.0);
         generation.numbers.push_back(gui_forms::detail::make_library_shared<Value<double>>(initial));
         sources.add(name, *generation.numbers.back());
     }

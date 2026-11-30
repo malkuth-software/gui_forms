@@ -26,19 +26,13 @@ namespace ic = detail::ic::table_layout_panel_compat;
 namespace {
 constexpr std::size_t maximum_layout_tracks = 64U;
 
-std::shared_ptr<const PropertyEnumDescriptor> grow_style_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "table_layout_grow_style", {{"fixed_size", 0}, {"add_rows", 1}, {"add_columns", 2}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 3U> grow_style_enum_choices{{{"fixed_size", 0}, {"add_rows", 1}, {"add_columns", 2}}};
+constexpr PropertyEnumerationSpec grow_style_enum_spec{"table_layout_grow_style", grow_style_enum_choices, false};
+constexpr PropertyEnumerationSource grow_style_enum = &property_enumeration<grow_style_enum_spec>;
 
-std::shared_ptr<const PropertyEnumDescriptor> cell_border_style_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "table_cell_border_style", {{"none", 0}, {"single", 1}, {"inset", 2}, {"outset", 3}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 4U> cell_border_style_enum_choices{{{"none", 0}, {"single", 1}, {"inset", 2}, {"outset", 3}}};
+constexpr PropertyEnumerationSpec cell_border_style_enum_spec{"table_cell_border_style", cell_border_style_enum_choices, false};
+constexpr PropertyEnumerationSource cell_border_style_enum = &property_enumeration<cell_border_style_enum_spec>;
 
 // One style's text: "absolute 140", "percent 1" or "auto".
 std::string style_text(TableLayoutStyle style) {
@@ -115,23 +109,25 @@ const PropertyDescriptor& describe_cell() {
     return descriptor;
 }
 
-const PropertyDescriptor& describe_column_span() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        PropertyDescriptor{"column_span", BindingValueKind::unsigned_integer, "Layout",
-                           "How many columns the child's cell spans; a span needs a cell.",
-                           BindingValue{std::uint64_t{1U}}, invalidation::bounds},
-        PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec column_span_spec{
+    .name = "column_span",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Layout",
+    .description = "How many columns the child's cell spans; a span needs a cell.",
+    .default_value = PropertyDefault::unsigned_integer(1U),
+    .effects = invalidation::bounds,
+    .range = PropertyRange::between(1.0, 64.0),
+};
 
-const PropertyDescriptor& describe_row_span() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        PropertyDescriptor{"row_span", BindingValueKind::unsigned_integer, "Layout",
-                           "How many rows the child's cell spans; a span needs a cell.",
-                           BindingValue{std::uint64_t{1U}}, invalidation::bounds},
-        PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec row_span_spec{
+    .name = "row_span",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Layout",
+    .description = "How many rows the child's cell spans; a span needs a cell.",
+    .default_value = PropertyDefault::unsigned_integer(1U),
+    .effects = invalidation::bounds,
+    .range = PropertyRange::between(1.0, 64.0),
+};
 
 BindingValue read_cell(const Component& container, const Control& child) {
     const TableLayoutPanelCompat& table = static_cast<const TableLayoutPanelCompat&>(container);
@@ -417,8 +413,8 @@ const std::array<ChildPropertyEntry, TableLayoutPanelCompat::table_child_propert
 TableLayoutPanelCompat::table_child_property_entries() noexcept {
     static constexpr std::array<ChildPropertyEntry, table_child_property_count> entries{{
         {"cell", &describe_cell, &read_cell, &write_cell, &reset_cell, &cell_serialized},
-        {"column_span", &describe_column_span, &read_column_span, &write_column_span, nullptr, nullptr},
-        {"row_span", &describe_row_span, &read_row_span, &write_row_span, nullptr, nullptr},
+        {"column_span", &describe_property<column_span_spec>, &read_column_span, &write_column_span, nullptr, nullptr},
+        {"row_span", &describe_property<row_span_spec>, &read_row_span, &write_row_span, nullptr, nullptr},
     }};
     static_assert(property_names_distinct(entries), "TableLayoutPanelCompat's child table names a property twice");
     return entries;
@@ -1045,77 +1041,59 @@ namespace {
 
 // The track counts and styles, whose writes resize the grid together: hand
 // table entries (table_layout_panel_compat.json extra_entries).
-PropertyDescriptor table_layout_panel_compat_column_count_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "column_count";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Layout";
-    descriptor.description = "The number of authored column tracks, 1 through 64.";
-    descriptor.default_value = BindingValue{std::uint64_t{1U}};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    return descriptor;
+constexpr PropertySpec table_layout_panel_compat_column_count_spec{
+    .name = "column_count",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Layout",
+    .description = "The number of authored column tracks, 1 through 64.",
+    .default_value = PropertyDefault::unsigned_integer(1U),
+    .effects = invalidation::bounds,
+    .range = PropertyRange::between(1.0, 64.0),
+    .bindable = false,
+};
+
+constexpr PropertySpec table_layout_panel_compat_row_count_spec{
+    .name = "row_count",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Layout",
+    .description = "The number of authored row tracks, 1 through 64.",
+    .default_value = PropertyDefault::unsigned_integer(1U),
+    .effects = invalidation::bounds,
+    .range = PropertyRange::between(1.0, 64.0),
+    .bindable = false,
+};
+
+// table_layout_panel_compat_column_styles's default, which has no literal form.
+BindingValue table_layout_panel_compat_column_styles_default() {
+    BindingValue value = text_collection_property::value_of(std::array<std::string, 1U>{std::string{"auto"}});
+    return value;
 }
 
-const PropertyDescriptor& describe_table_layout_panel_compat_column_count() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        table_layout_panel_compat_column_count_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
+constexpr PropertySpec table_layout_panel_compat_column_styles_spec{
+    .name = "column_styles",
+    .kind = BindingValueKind::collection,
+    .category = "Layout",
+    .description = "Each column's sizing, one item per column: \"absolute 140\", \"percent 1\" or \"auto\"; the count follows.",
+    .default_value = PropertyDefault::made(&table_layout_panel_compat_column_styles_default),
+    .effects = invalidation::bounds,
+    .bindable = false,
+};
+
+// table_layout_panel_compat_row_styles's default, which has no literal form.
+BindingValue table_layout_panel_compat_row_styles_default() {
+    BindingValue value = text_collection_property::value_of(std::array<std::string, 1U>{std::string{"auto"}});
+    return value;
 }
 
-PropertyDescriptor table_layout_panel_compat_row_count_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "row_count";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Layout";
-    descriptor.description = "The number of authored row tracks, 1 through 64.";
-    descriptor.default_value = BindingValue{std::uint64_t{1U}};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_table_layout_panel_compat_row_count() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        table_layout_panel_compat_row_count_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor table_layout_panel_compat_column_styles_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "column_styles";
-    descriptor.kind = BindingValueKind::collection;
-    descriptor.category = "Layout";
-    descriptor.description = "Each column's sizing, one item per column: \"absolute 140\", \"percent 1\" or \"auto\"; the count follows.";
-    descriptor.default_value = text_collection_property::value_of(std::array<std::string, 1U>{std::string{"auto"}});
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_table_layout_panel_compat_column_styles() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        table_layout_panel_compat_column_styles_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor table_layout_panel_compat_row_styles_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "row_styles";
-    descriptor.kind = BindingValueKind::collection;
-    descriptor.category = "Layout";
-    descriptor.description = "Each row's sizing, one item per row, as column_styles.";
-    descriptor.default_value = text_collection_property::value_of(std::array<std::string, 1U>{std::string{"auto"}});
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_table_layout_panel_compat_row_styles() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        table_layout_panel_compat_row_styles_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec table_layout_panel_compat_row_styles_spec{
+    .name = "row_styles",
+    .kind = BindingValueKind::collection,
+    .category = "Layout",
+    .description = "Each row's sizing, one item per row, as column_styles.",
+    .default_value = PropertyDefault::made(&table_layout_panel_compat_row_styles_default),
+    .effects = invalidation::bounds,
+    .bindable = false,
+};
 
 } // namespace
 
@@ -1123,64 +1101,40 @@ const PropertyDescriptor& describe_table_layout_panel_compat_row_styles() {
 
 namespace {
 
-PropertyDescriptor table_layout_panel_compat_grow_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "grow_style";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Layout";
-    descriptor.description = "What a child that does not fit the authored grid does: add rows, add columns, or stay out (fixed size).";
-    descriptor.default_value = BindingValue{std::int64_t{1}};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    descriptor.enumeration = grow_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec table_layout_panel_compat_grow_style_spec{
+    .name = "grow_style",
+    .kind = BindingValueKind::enumeration,
+    .category = "Layout",
+    .description = "What a child that does not fit the authored grid does: add rows, add columns, or stay out (fixed size).",
+    .default_value = PropertyDefault::signed_integer(1),
+    .effects = invalidation::bounds,
+    .enumeration = grow_style_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_table_layout_panel_compat_grow_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        table_layout_panel_compat_grow_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec table_layout_panel_compat_cell_border_style_spec{
+    .name = "cell_border_style",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "The lines around and between the cells: none, single, inset or outset.",
+    .default_value = PropertyDefault::signed_integer(0),
+    .effects = Dirty::paint,
+    .enumeration = cell_border_style_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor table_layout_panel_compat_cell_border_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "cell_border_style";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "The lines around and between the cells: none, single, inset or outset.";
-    descriptor.default_value = BindingValue{std::int64_t{0}};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.enumeration = cell_border_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_table_layout_panel_compat_cell_border_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        table_layout_panel_compat_cell_border_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor table_layout_panel_compat_track_spacing_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "track_spacing";
-    descriptor.kind = BindingValueKind::size;
-    descriptor.category = "Layout";
-    descriptor.description = "The space between neighbouring columns (width) and rows (height).";
-    descriptor.default_value = BindingValue{Size{}};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_table_layout_panel_compat_track_spacing() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        table_layout_panel_compat_track_spacing_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec table_layout_panel_compat_track_spacing_spec{
+    .name = "track_spacing",
+    .kind = BindingValueKind::size,
+    .category = "Layout",
+    .description = "The space between neighbouring columns (width) and rows (height).",
+    .default_value = PropertyDefault::size(Size{}),
+    .effects = invalidation::bounds,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -1189,18 +1143,13 @@ PropertyType PropertyValueTraits<TableLayoutGrowStyle>::type() {
 }
 
 BindingValue PropertyValueTraits<TableLayoutGrowStyle>::to_binding(TableLayoutGrowStyle value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = grow_style_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, grow_style_enum());
+    return general;
 }
 
 TableLayoutGrowStyle PropertyValueTraits<TableLayoutGrowStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<TableLayoutGrowStyle>(choice.value);
+    const TableLayoutGrowStyle typed = enumeration_value_from_binding<TableLayoutGrowStyle>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<TableCellBorderStyle>::type() {
@@ -1208,53 +1157,48 @@ PropertyType PropertyValueTraits<TableCellBorderStyle>::type() {
 }
 
 BindingValue PropertyValueTraits<TableCellBorderStyle>::to_binding(TableCellBorderStyle value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = cell_border_style_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, cell_border_style_enum());
+    return general;
 }
 
 TableCellBorderStyle PropertyValueTraits<TableCellBorderStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<TableCellBorderStyle>(choice.value);
+    const TableCellBorderStyle typed = enumeration_value_from_binding<TableCellBorderStyle>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, TableLayoutPanelCompat::table_layout_panel_compat_property_count>& TableLayoutPanelCompat::table_layout_panel_compat_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 7U> own{{
-        {"grow_style", &describe_table_layout_panel_compat_grow_style,
+        {"grow_style", &describe_property<table_layout_panel_compat_grow_style_spec>,
          &read_cell_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::grow_style), &TableLayoutPanelCompat::grow_style>,
          &write_cell_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::grow_style), &TableLayoutPanelCompat::grow_style>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"cell_border_style", &describe_table_layout_panel_compat_cell_border_style,
+        {"cell_border_style", &describe_property<table_layout_panel_compat_cell_border_style_spec>,
          &read_cell_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::cell_border_style), &TableLayoutPanelCompat::cell_border_style>,
          &write_cell_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::cell_border_style), &TableLayoutPanelCompat::cell_border_style>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"track_spacing", &describe_table_layout_panel_compat_track_spacing,
+        {"track_spacing", &describe_property<table_layout_panel_compat_track_spacing_spec>,
          &read_cell_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::track_spacing), &TableLayoutPanelCompat::track_spacing>,
          &write_cell_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::track_spacing), &TableLayoutPanelCompat::track_spacing>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"column_count", &describe_table_layout_panel_compat_column_count,
+        {"column_count", &describe_property<table_layout_panel_compat_column_count_spec>,
          &read_member_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::column_count_property), &TableLayoutPanelCompat::column_count_property>,
          &write_member_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::set_column_count_property), &TableLayoutPanelCompat::set_column_count_property>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"row_count", &describe_table_layout_panel_compat_row_count,
+        {"row_count", &describe_property<table_layout_panel_compat_row_count_spec>,
          &read_member_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::row_count_property), &TableLayoutPanelCompat::row_count_property>,
          &write_member_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::set_row_count_property), &TableLayoutPanelCompat::set_row_count_property>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"column_styles", &describe_table_layout_panel_compat_column_styles,
+        {"column_styles", &describe_property<table_layout_panel_compat_column_styles_spec>,
          &read_member_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::column_styles_property), &TableLayoutPanelCompat::column_styles_property>,
          &write_member_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::set_column_styles_property), &TableLayoutPanelCompat::set_column_styles_property>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"row_styles", &describe_table_layout_panel_compat_row_styles,
+        {"row_styles", &describe_property<table_layout_panel_compat_row_styles_spec>,
          &read_member_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::row_styles_property), &TableLayoutPanelCompat::row_styles_property>,
          &write_member_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::set_row_styles_property), &TableLayoutPanelCompat::set_row_styles_property>,
          nullptr, nullptr, nullptr,

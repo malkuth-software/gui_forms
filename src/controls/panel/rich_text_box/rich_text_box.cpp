@@ -938,29 +938,22 @@ void RichTextBox::append_interactions(std::vector<InteractionDeclaration>& inter
 
 namespace {
 
-PropertyDescriptor rich_text_box_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The plain text of the document.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = invalidation::text_content;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_rich_text_box_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        rich_text_box_text_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec rich_text_box_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The plain text of the document.",
+    .default_value = PropertyDefault::text(""),
+    .effects = invalidation::text_content,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, RichTextBox::rich_text_box_property_count>& RichTextBox::rich_text_box_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"text", &describe_rich_text_box_text,
+        {"text", &describe_property<rich_text_box_text_spec>,
          &read_cell_entry<RichTextBox, decltype(&RichTextBox::text), &RichTextBox::text>,
          &write_cell_entry<RichTextBox, decltype(&RichTextBox::text), &RichTextBox::text>,
          nullptr, nullptr, nullptr,

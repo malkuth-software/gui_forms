@@ -27,12 +27,9 @@ namespace gui_forms {
 namespace ic = detail::ic::responsive_track_panel;
 namespace {
 
-std::shared_ptr<const PropertyEnumDescriptor> orientation_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "responsive_track_orientation", {{"horizontal", 0}, {"vertical", 1}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 2U> orientation_enum_choices{{{"horizontal", 0}, {"vertical", 1}}};
+constexpr PropertyEnumerationSpec orientation_enum_spec{"responsive_track_orientation", orientation_enum_choices, false};
+constexpr PropertyEnumerationSource orientation_enum = &property_enumeration<orientation_enum_spec>;
 
 void append_number(std::string& text, double value) {
     std::array<char, 32U> buffer{};
@@ -141,6 +138,8 @@ PropertyDescriptor nullable_child_track() {
     descriptor.nullable = true;
     // The write is the child view's assignment (generated forms assign it).
     descriptor.assignable_member = true;
+    // A track by position among the panel's tracks.
+    descriptor.range = PropertyRange::index_below("track_specs", 0.0);
     return descriptor;
 }
 
@@ -887,23 +886,21 @@ namespace {
 
 // The track specifications as text items: a hand table entry
 // (responsive_track_panel.json extra_entries).
-PropertyDescriptor responsive_track_panel_track_specs_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "track_specs";
-    descriptor.kind = BindingValueKind::collection;
-    descriptor.category = "Layout";
-    descriptor.description = "One item per track: \"<fixed|content|remaining> <minimum> <preferred> <maximum>\", optionally followed by \"weight <w>\", \"hidden\" and \"priority <n>\".";
-    descriptor.default_value = text_collection_property::value_of(std::array<std::string, 1U>{spec_text(ResponsiveTrackSpec{})});
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    return descriptor;
+// responsive_track_panel_track_specs's default, which has no literal form.
+BindingValue responsive_track_panel_track_specs_default() {
+    BindingValue value = text_collection_property::value_of(std::array<std::string, 1U>{spec_text(ResponsiveTrackSpec{})});
+    return value;
 }
 
-const PropertyDescriptor& describe_responsive_track_panel_track_specs() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        responsive_track_panel_track_specs_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec responsive_track_panel_track_specs_spec{
+    .name = "track_specs",
+    .kind = BindingValueKind::collection,
+    .category = "Layout",
+    .description = "One item per track: \"<fixed|content|remaining> <minimum> <preferred> <maximum>\", optionally followed by \"weight <w>\", \"hidden\" and \"priority <n>\".",
+    .default_value = PropertyDefault::made(&responsive_track_panel_track_specs_default),
+    .effects = invalidation::bounds,
+    .bindable = false,
+};
 
 } // namespace
 
@@ -911,44 +908,29 @@ const PropertyDescriptor& describe_responsive_track_panel_track_specs() {
 
 namespace {
 
-PropertyDescriptor responsive_track_panel_orientation_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "orientation";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Layout";
-    descriptor.description = "The axis the tracks run along: horizontal or vertical.";
-    descriptor.default_value = BindingValue{std::int64_t{0}};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    descriptor.enumeration = orientation_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec responsive_track_panel_orientation_spec{
+    .name = "orientation",
+    .kind = BindingValueKind::enumeration,
+    .category = "Layout",
+    .description = "The axis the tracks run along: horizontal or vertical.",
+    .default_value = PropertyDefault::signed_integer(0),
+    .effects = invalidation::bounds,
+    .enumeration = orientation_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_responsive_track_panel_orientation() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        responsive_track_panel_orientation_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor responsive_track_panel_track_gap_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "track_gap";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Layout";
-    descriptor.description = "The space between neighbouring tracks.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_responsive_track_panel_track_gap() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        responsive_track_panel_track_gap_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec responsive_track_panel_track_gap_spec{
+    .name = "track_gap",
+    .kind = BindingValueKind::number,
+    .category = "Layout",
+    .description = "The space between neighbouring tracks.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = invalidation::bounds,
+    .range = PropertyRange::between(0.0, 256.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -957,33 +939,28 @@ PropertyType PropertyValueTraits<ResponsiveTrackOrientation>::type() {
 }
 
 BindingValue PropertyValueTraits<ResponsiveTrackOrientation>::to_binding(ResponsiveTrackOrientation value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = orientation_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, orientation_enum());
+    return general;
 }
 
 ResponsiveTrackOrientation PropertyValueTraits<ResponsiveTrackOrientation>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<ResponsiveTrackOrientation>(choice.value);
+    const ResponsiveTrackOrientation typed = enumeration_value_from_binding<ResponsiveTrackOrientation>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, ResponsiveTrackPanel::responsive_track_panel_property_count>& ResponsiveTrackPanel::responsive_track_panel_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 3U> own{{
-        {"orientation", &describe_responsive_track_panel_orientation,
+        {"orientation", &describe_property<responsive_track_panel_orientation_spec>,
          &read_cell_entry<ResponsiveTrackPanel, decltype(&ResponsiveTrackPanel::orientation), &ResponsiveTrackPanel::orientation>,
          &write_cell_entry<ResponsiveTrackPanel, decltype(&ResponsiveTrackPanel::orientation), &ResponsiveTrackPanel::orientation>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"track_gap", &describe_responsive_track_panel_track_gap,
+        {"track_gap", &describe_property<responsive_track_panel_track_gap_spec>,
          &read_cell_entry<ResponsiveTrackPanel, decltype(&ResponsiveTrackPanel::track_gap), &ResponsiveTrackPanel::track_gap>,
          &write_cell_entry<ResponsiveTrackPanel, decltype(&ResponsiveTrackPanel::track_gap), &ResponsiveTrackPanel::track_gap>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"track_specs", &describe_responsive_track_panel_track_specs,
+        {"track_specs", &describe_property<responsive_track_panel_track_specs_spec>,
          &read_member_entry<ResponsiveTrackPanel, decltype(&ResponsiveTrackPanel::track_specs_property), &ResponsiveTrackPanel::track_specs_property>,
          &write_member_entry<ResponsiveTrackPanel, decltype(&ResponsiveTrackPanel::set_track_specs_property), &ResponsiveTrackPanel::set_track_specs_property>,
          nullptr, nullptr, nullptr,

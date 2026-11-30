@@ -1,4 +1,5 @@
 #include "gui_forms/control.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/resources/application_resources/application_resources.hpp"
@@ -368,8 +369,8 @@ BindingValue PropertyValueTraits<SelfAlignment>::to_binding(SelfAlignment value)
 }
 
 SelfAlignment PropertyValueTraits<SelfAlignment>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<SelfAlignment>(choice.value);
+    const SelfAlignment typed = enumeration_value_from_binding<SelfAlignment>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<AnchorStyles>::type() {
@@ -415,23 +416,23 @@ BindingValue PropertyValueTraits<stxlib::Optional<CursorKind>>::to_binding(stxli
 }
 
 DockStyle PropertyValueTraits<DockStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<DockStyle>(choice.value);
+    const DockStyle typed = enumeration_value_from_binding<DockStyle>(value);
+    return typed;
 }
 
 AnchorStyles PropertyValueTraits<AnchorStyles>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<AnchorStyles>(choice.value);
+    const AnchorStyles typed = enumeration_value_from_binding<AnchorStyles>(value);
+    return typed;
 }
 
 AutoSizeMode PropertyValueTraits<AutoSizeMode>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<AutoSizeMode>(choice.value);
+    const AutoSizeMode typed = enumeration_value_from_binding<AutoSizeMode>(value);
+    return typed;
 }
 
 LayoutDirection PropertyValueTraits<LayoutDirection>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<LayoutDirection>(choice.value);
+    const LayoutDirection typed = enumeration_value_from_binding<LayoutDirection>(value);
+    return typed;
 }
 
 stxlib::Optional<CursorKind> PropertyValueTraits<stxlib::Optional<CursorKind>>::from_binding(const BindingValue& value) {
@@ -1033,6 +1034,8 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         tab_index.default_value = BindingValue{std::uint64_t{0}};
         tab_index.invalidation_effects = Dirty::semantics | Dirty::accessibility;
         tab_index.bindable = false;
+        // Any order is a traversal order: the type is the range.
+        tab_index.range = PropertyRange::whole_type();
         return tab_index;
     }
     case RegisteredProperty::tab_stop: {
@@ -1206,6 +1209,7 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         width.default_value = BindingValue{ActiveBorder{}.width};
         width.invalidation_effects = Dirty::paint;
         width.bindable = false;
+        width.range = PropertyRange::above(0.0, 8.0);
         return width;
     }
     case RegisteredProperty::active_border_offset: {
@@ -1219,6 +1223,7 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         offset.default_value = BindingValue{ActiveBorder{}.offset};
         offset.invalidation_effects = Dirty::paint;
         offset.bindable = false;
+        offset.range = PropertyRange::between(-8.0, 8.0);
         return offset;
     }
     case RegisteredProperty::active_border_corner_radius: {
@@ -1230,6 +1235,7 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         radius.default_value = BindingValue{ActiveBorder{}.corner_radius};
         radius.invalidation_effects = Dirty::paint;
         radius.bindable = false;
+        radius.range = PropertyRange::between(0.0, 64.0);
         return radius;
     }
     case RegisteredProperty::active_border_motion: {
@@ -1256,6 +1262,7 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         frequency.default_value = BindingValue{ActiveBorder{}.frequency};
         frequency.invalidation_effects = Dirty::paint;
         frequency.bindable = false;
+        frequency.range = PropertyRange::at_least(0.0);
         return frequency;
     }
     case RegisteredProperty::auto_scroll_offset: {

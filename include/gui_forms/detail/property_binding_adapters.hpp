@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/event.hpp"
 
@@ -76,8 +77,8 @@ public:
         : object_(&object), method_(method), kind_(kind), error_(error) {}
 
     void operator()(const BindingValue& value) const {
-        const std::optional<BindingValue> converted =
-            convert_binding_value(value, kind_);
+        const PropertyType target{kind_, false, nullptr};
+        const std::optional<BindingValue> converted = as_type(value, target);
         if (!converted) throw std::invalid_argument(error_);
         ((*object_).*method_)(std::get<Value>(*converted));
     }

@@ -26,6 +26,7 @@
       "hooks": "hand",
       "table": {
         "kind": "unsigned_integer",
+        "range": "PropertyRange::index_below(\"pages\", 0.0)",
         "category": "Behavior",
         "description": "The page shown, counted from zero.",
         "default": "BindingValue{std::uint64_t{0U}}",

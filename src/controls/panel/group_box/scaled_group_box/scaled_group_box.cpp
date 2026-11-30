@@ -97,31 +97,23 @@ stxlib::Optional<double> ScaledGroupBox::applied_viewport_scale() const noexcept
 
 namespace {
 
-PropertyDescriptor scaled_group_box_aspect_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "aspect";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Layout";
-    descriptor.description = "How the design space maps onto the arranged size: stretch or uniform.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"scaled_aspect", "stretch", 0}};
-    descriptor.invalidation_effects = Dirty::layout;
-    descriptor.bindable = false;
-    descriptor.enumeration = scaled_layout_detail::scaled_aspect_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_scaled_group_box_aspect() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        scaled_group_box_aspect_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec scaled_group_box_aspect_spec{
+    .name = "aspect",
+    .kind = BindingValueKind::enumeration,
+    .category = "Layout",
+    .description = "How the design space maps onto the arranged size: stretch or uniform.",
+    .default_value = PropertyDefault::enumerator("scaled_aspect", "stretch", 0),
+    .effects = Dirty::layout,
+    .enumeration = scaled_layout_detail::scaled_aspect_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, ScaledGroupBox::scaled_group_box_property_count>& ScaledGroupBox::scaled_group_box_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"aspect", &describe_scaled_group_box_aspect,
+        {"aspect", &describe_property<scaled_group_box_aspect_spec>,
          &read_cell_entry<ScaledGroupBox, decltype(&ScaledGroupBox::aspect), &ScaledGroupBox::aspect>,
          &write_cell_entry<ScaledGroupBox, decltype(&ScaledGroupBox::aspect), &ScaledGroupBox::aspect>,
          nullptr, nullptr, nullptr,

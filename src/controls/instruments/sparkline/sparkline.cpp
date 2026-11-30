@@ -332,54 +332,39 @@ void Sparkline::written(const decltype(fill)&) {
 
 namespace {
 
-PropertyDescriptor sparkline_capacity_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "capacity";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Behavior";
-    descriptor.description = "How many values the line keeps.";
-    descriptor.default_value = BindingValue{std::uint64_t{120U}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec sparkline_capacity_spec{
+    .name = "capacity",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Behavior",
+    .description = "How many values the line keeps.",
+    .default_value = PropertyDefault::unsigned_integer(120U),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::between(2.0, 100000.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_sparkline_capacity() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        sparkline_capacity_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor sparkline_fill_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "fill";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the band under the line is shaded.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_sparkline_fill() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        sparkline_fill_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec sparkline_fill_spec{
+    .name = "fill",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the band under the line is shaded.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, Sparkline::sparkline_property_count>& Sparkline::sparkline_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 2U> own{{
-        {"capacity", &describe_sparkline_capacity,
+        {"capacity", &describe_property<sparkline_capacity_spec>,
          &read_cell_entry<Sparkline, decltype(&Sparkline::capacity), &Sparkline::capacity>,
          &write_cell_entry<Sparkline, decltype(&Sparkline::capacity), &Sparkline::capacity>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"fill", &describe_sparkline_fill,
+        {"fill", &describe_property<sparkline_fill_spec>,
          &read_cell_entry<Sparkline, decltype(&Sparkline::fill), &Sparkline::fill>,
          &write_cell_entry<Sparkline, decltype(&Sparkline::fill), &Sparkline::fill>,
          nullptr, nullptr, nullptr,

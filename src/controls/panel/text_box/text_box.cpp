@@ -1711,102 +1711,71 @@ void TextBox::append_interactions(std::vector<InteractionDeclaration>& interacti
 
 namespace {
 
-PropertyDescriptor text_box_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "Editable UTF-8 text content.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = invalidation::text_content;
-    descriptor.binding_direction = PropertyBindingDirection::two_way;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec text_box_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "Editable UTF-8 text content.",
+    .default_value = PropertyDefault::text(""),
+    .effects = invalidation::text_content,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+    .binding_direction = PropertyBindingDirection::two_way,
+};
 
-const PropertyDescriptor& describe_text_box_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        text_box_text_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec text_box_placeholder_text_spec{
+    .name = "placeholder_text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The hint the box shows while it is empty.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor text_box_placeholder_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "placeholder_text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The hint the box shows while it is empty.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec text_box_read_only_spec{
+    .name = "read_only",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the user may select and copy the text but not change it.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_text_box_placeholder_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        text_box_placeholder_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor text_box_read_only_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "read_only";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the user may select and copy the text but not change it.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_text_box_read_only() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        text_box_read_only_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor text_box_multiline_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "multiline";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the box holds several lines, wrapping and scrolling vertically.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_text_box_multiline() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        text_box_multiline_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec text_box_multiline_spec{
+    .name = "multiline",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the box holds several lines, wrapping and scrolling vertically.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, TextBox::text_box_property_count>& TextBox::text_box_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 4U> own{{
-        {"text", &describe_text_box_text,
+        {"text", &describe_property<text_box_text_spec>,
          &read_cell_entry<TextBox, decltype(&TextBox::text), &TextBox::text>,
          &write_cell_entry<TextBox, decltype(&TextBox::text), &TextBox::text>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<TextBox, decltype(&TextBox::text_changed_), &TextBox::text_changed_>},
-        {"placeholder_text", &describe_text_box_placeholder_text,
+        {"placeholder_text", &describe_property<text_box_placeholder_text_spec>,
          &read_cell_entry<TextBox, decltype(&TextBox::placeholder_text), &TextBox::placeholder_text>,
          &write_cell_entry<TextBox, decltype(&TextBox::placeholder_text), &TextBox::placeholder_text>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"read_only", &describe_text_box_read_only,
+        {"read_only", &describe_property<text_box_read_only_spec>,
          &read_cell_entry<TextBox, decltype(&TextBox::read_only), &TextBox::read_only>,
          &write_cell_entry<TextBox, decltype(&TextBox::read_only), &TextBox::read_only>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<TextBox, decltype(&TextBox::read_only_changed_), &TextBox::read_only_changed_>},
-        {"multiline", &describe_text_box_multiline,
+        {"multiline", &describe_property<text_box_multiline_spec>,
          &read_cell_entry<TextBox, decltype(&TextBox::multiline), &TextBox::multiline>,
          &write_cell_entry<TextBox, decltype(&TextBox::multiline), &TextBox::multiline>,
          nullptr, nullptr, nullptr,

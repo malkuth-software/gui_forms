@@ -20,12 +20,9 @@
 namespace gui_forms {
 namespace {
 
-std::shared_ptr<const PropertyEnumDescriptor> check_state_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "check_state", {{"unchecked", 0}, {"checked", 1}, {"indeterminate", 2}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 3U> check_state_enum_choices{{{"unchecked", 0}, {"checked", 1}, {"indeterminate", 2}}};
+constexpr PropertyEnumerationSpec check_state_enum_spec{"check_state", check_state_enum_choices, false};
+constexpr PropertyEnumerationSource check_state_enum = &property_enumeration<check_state_enum_spec>;
 
 } // namespace
 
@@ -437,83 +434,53 @@ void CheckBox::append_interactions(std::vector<InteractionDeclaration>& interact
 
 namespace {
 
-PropertyDescriptor check_box_check_state_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "check_state";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Behavior";
-    descriptor.description = "Unchecked, checked or indeterminate; checked follows it.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"check_state", "unchecked", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = check_state_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec check_box_check_state_spec{
+    .name = "check_state",
+    .kind = BindingValueKind::enumeration,
+    .category = "Behavior",
+    .description = "Unchecked, checked or indeterminate; checked follows it.",
+    .default_value = PropertyDefault::enumerator("check_state", "unchecked", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .operations = {true, true, false, true},
+    .enumeration = check_state_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_check_box_check_state() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        check_box_check_state_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec check_box_checked_spec{
+    .name = "checked",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the check box is in a checked state.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::semantics,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+    .binding_direction = PropertyBindingDirection::two_way,
+};
 
-PropertyDescriptor check_box_checked_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "checked";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the check box is in a checked state.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.binding_direction = PropertyBindingDirection::two_way;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec check_box_three_state_spec{
+    .name = "three_state",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the box also takes the indeterminate state; clearing it clears that state.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_check_box_checked() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        check_box_checked_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
-
-PropertyDescriptor check_box_three_state_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "three_state";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the box also takes the indeterminate state; clearing it clears that state.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_check_box_three_state() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        check_box_three_state_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor check_box_indicator_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "indicator_style";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "How the check mark draws: classic, modern or toggle.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"indicator_style", "classic", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = button_base_detail::choice_indicator_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_check_box_indicator_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        check_box_indicator_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec check_box_indicator_style_spec{
+    .name = "indicator_style",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "How the check mark draws: classic, modern or toggle.",
+    .default_value = PropertyDefault::enumerator("indicator_style", "classic", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = button_base_detail::choice_indicator_style_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -522,38 +489,33 @@ PropertyType PropertyValueTraits<CheckState>::type() {
 }
 
 BindingValue PropertyValueTraits<CheckState>::to_binding(CheckState value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = check_state_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, check_state_enum());
+    return general;
 }
 
 CheckState PropertyValueTraits<CheckState>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<CheckState>(choice.value);
+    const CheckState typed = enumeration_value_from_binding<CheckState>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, CheckBox::check_box_property_count>& CheckBox::check_box_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 4U> own{{
-        {"check_state", &describe_check_box_check_state,
+        {"check_state", &describe_property<check_box_check_state_spec>,
          &read_cell_entry<CheckBox, decltype(&CheckBox::check_state), &CheckBox::check_state>,
          &write_cell_entry<CheckBox, decltype(&CheckBox::check_state), &CheckBox::check_state>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<CheckBox, decltype(&CheckBox::check_state_changed_), &CheckBox::check_state_changed_>},
-        {"checked", &describe_check_box_checked,
+        {"checked", &describe_property<check_box_checked_spec>,
          &read_cell_entry<CheckBox, decltype(&CheckBox::checked), &CheckBox::checked>,
          &write_cell_entry<CheckBox, decltype(&CheckBox::checked), &CheckBox::checked>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<CheckBox, decltype(&CheckBox::checked_changed_), &CheckBox::checked_changed_>},
-        {"three_state", &describe_check_box_three_state,
+        {"three_state", &describe_property<check_box_three_state_spec>,
          &read_cell_entry<CheckBox, decltype(&CheckBox::three_state), &CheckBox::three_state>,
          &write_cell_entry<CheckBox, decltype(&CheckBox::three_state), &CheckBox::three_state>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"indicator_style", &describe_check_box_indicator_style,
+        {"indicator_style", &describe_property<check_box_indicator_style_spec>,
          &read_cell_entry<CheckBox, decltype(&CheckBox::indicator_style), &CheckBox::indicator_style>,
          &write_cell_entry<CheckBox, decltype(&CheckBox::indicator_style), &CheckBox::indicator_style>,
          nullptr, nullptr, nullptr,

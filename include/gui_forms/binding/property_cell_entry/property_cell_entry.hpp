@@ -2,6 +2,7 @@
 
 #include "gui_forms/binding/child_property_view/child_property_view.hpp"
 #include "gui_forms/binding/property_cell/property_cell.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
 #include "gui_forms/component/component/component.hpp"
 #include "gui_forms/detail/property_binding_adapters.hpp"

@@ -705,23 +705,15 @@ namespace {
 
 // The container settings as one CSS inline style text: a hand table entry
 // (extra_entries) over the panel's settings.
-PropertyDescriptor block_panel_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "style";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Layout";
-    descriptor.description = "The block container's settings as a CSS inline style: text-align.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_block_panel_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        block_panel_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec block_panel_style_spec{
+    .name = "style",
+    .kind = BindingValueKind::text,
+    .category = "Layout",
+    .description = "The block container's settings as a CSS inline style: text-align.",
+    .default_value = PropertyDefault::text(""),
+    .effects = invalidation::bounds,
+    .bindable = false,
+};
 
 } // namespace
 
@@ -729,7 +721,7 @@ const PropertyDescriptor& describe_block_panel_style() {
 
 const std::array<PropertyEntry, BlockPanel::block_panel_property_count>& BlockPanel::block_panel_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"style", &describe_block_panel_style,
+        {"style", &describe_property<block_panel_style_spec>,
          &read_member_entry<BlockPanel, decltype(&BlockPanel::style_property), &BlockPanel::style_property>,
          &write_member_entry<BlockPanel, decltype(&BlockPanel::set_style_property), &BlockPanel::set_style_property>,
          nullptr, nullptr, nullptr,

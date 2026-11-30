@@ -1082,126 +1082,86 @@ void PlotView::written(const decltype(crosshair)&) {
 
 namespace {
 
-PropertyDescriptor plot_view_title_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "title";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The words drawn above the plot.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec plot_view_title_spec{
+    .name = "title",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The words drawn above the plot.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_plot_view_title() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_view_title_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot_view_live_spec{
+    .name = "live",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the plot draws on its own sub-surface.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor plot_view_live_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "live";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the plot draws on its own sub-surface.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec plot_view_show_legend_spec{
+    .name = "show_legend",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the legend is drawn.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_plot_view_live() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_view_live_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot_view_show_grid_spec{
+    .name = "show_grid",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the grid is drawn.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor plot_view_show_legend_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "show_legend";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the legend is drawn.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot_view_show_legend() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_view_show_legend_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor plot_view_show_grid_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "show_grid";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the grid is drawn.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot_view_show_grid() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_view_show_grid_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor plot_view_crosshair_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "crosshair";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether a crosshair follows the pointer.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot_view_crosshair() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_view_crosshair_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot_view_crosshair_spec{
+    .name = "crosshair",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether a crosshair follows the pointer.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, PlotView::plot_view_property_count>& PlotView::plot_view_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 5U> own{{
-        {"title", &describe_plot_view_title,
+        {"title", &describe_property<plot_view_title_spec>,
          &read_cell_entry<PlotView, decltype(&PlotView::title), &PlotView::title>,
          &write_cell_entry<PlotView, decltype(&PlotView::title), &PlotView::title>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"live", &describe_plot_view_live,
+        {"live", &describe_property<plot_view_live_spec>,
          &read_cell_entry<PlotView, decltype(&PlotView::live), &PlotView::live>,
          &write_cell_entry<PlotView, decltype(&PlotView::live), &PlotView::live>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"show_legend", &describe_plot_view_show_legend,
+        {"show_legend", &describe_property<plot_view_show_legend_spec>,
          &read_cell_entry<PlotView, decltype(&PlotView::show_legend), &PlotView::show_legend>,
          &write_cell_entry<PlotView, decltype(&PlotView::show_legend), &PlotView::show_legend>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"show_grid", &describe_plot_view_show_grid,
+        {"show_grid", &describe_property<plot_view_show_grid_spec>,
          &read_cell_entry<PlotView, decltype(&PlotView::show_grid), &PlotView::show_grid>,
          &write_cell_entry<PlotView, decltype(&PlotView::show_grid), &PlotView::show_grid>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"crosshair", &describe_plot_view_crosshair,
+        {"crosshair", &describe_property<plot_view_crosshair_spec>,
          &read_cell_entry<PlotView, decltype(&PlotView::crosshair), &PlotView::crosshair>,
          &write_cell_entry<PlotView, decltype(&PlotView::crosshair), &PlotView::crosshair>,
          nullptr, nullptr, nullptr,

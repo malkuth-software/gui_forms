@@ -2,6 +2,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/component.hpp"
+#include "gui_forms/binding/property_range/property_range.hpp"
 #include "gui_forms/binding/value/binding_value_kind/binding_value_kind.hpp"
 #include "gui_forms/binding/value/property_collection_value/property_collection_value.hpp"
 #include "gui_forms/binding/value/property_object_value/property_object_value.hpp"
@@ -239,6 +240,10 @@ struct GUI_FORMS_API PropertyDescriptor final {
     // CLOSURE P-6) and writes any other through set_property_value.
     bool assignable_member{};
     std::shared_ptr<const PropertyEnumDescriptor> enumeration;
+    // A numeric or index property's sane values (STXC H2): its table spec's
+    // declared range. Read by the schema and the property-range engine; no
+    // write checks it. Undeclared for other kinds.
+    PropertyRange range{};
     // Static standard values are inert typed snapshots. Dynamic/contextual
     // providers remain named services rather than executable descriptor data.
     std::vector<BindingValue> standard_values;

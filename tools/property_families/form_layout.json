@@ -26,6 +26,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::between(0.0, 4096.0)",
         "category": "Layout",
         "description": "The caption column's width in logical units, or 0 for the widest caption's.",
         "default": "BindingValue{0.0}",
@@ -95,6 +96,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::between(0.0, 256.0)",
         "category": "Layout",
         "description": "The space between rows in logical units.",
         "default": "BindingValue{6.0}",
@@ -131,6 +133,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::between(0.0, 256.0)",
         "category": "Layout",
         "description": "The space between the caption column and the controls in logical units.",
         "default": "BindingValue{8.0}",
