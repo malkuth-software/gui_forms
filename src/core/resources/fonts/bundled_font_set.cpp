@@ -120,12 +120,13 @@ std::string& font_pack_refusal() {
 void record_pack_refusal(const std::string& text) {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     detail::fail_fast("fonts.bundled_pack", text);
-#endif
+#else
     const std::uint64_t before = font_pack_refusals.fetch_add(1U, std::memory_order_relaxed);
     // Nowhere to report a failed write to standard error.
     if (before == 0U) static_cast<void>(std::fprintf(stderr, "%s\n", text.c_str()));
     const stxlib::ScopedLock lock(font_refusal_mutex());
     font_pack_refusal() = text;
+#endif
 }
 
 // Appends `directory` to `text` as UTF-8.
