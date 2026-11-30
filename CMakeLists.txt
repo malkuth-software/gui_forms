@@ -906,7 +906,7 @@ endif()
 # The interpolation seam's private engine is stxlib::conv (in
 # stxlib::algorithms, linked below; gui_forms_skia's draw_image resampler
 # reaches it through gui_forms_text_engine); no stxlib::conv type is public.
-# stx_conv stays for the 3D scene's surfaces (gui_forms_plot_primitives).
+# The 3D scene's surfaces are stxlib::conv too (gui_forms_plot_primitives).
 # rtf_conversion's reader and writer; no stx_rtf2md type is public.
 target_link_libraries(gui_forms_core PRIVATE stx_rtf2md::stx_rtf2md)
 # Hosted content's parent end (include/gui_forms/content/hosted): POSIX
@@ -1254,9 +1254,9 @@ target_link_libraries(gui_forms_plot_primitives PUBLIC gui_forms_core)
 # The scales' log10 and powers and the colormaps' sRGB curve are STXlib's
 # (stxlib/math.hpp).
 target_link_libraries(gui_forms_plot_primitives PRIVATE stxlib::algorithms)
-# The 3D scene's private renderer and its CONV surfaces (D5); no stx type is
-# public.
-target_link_libraries(gui_forms_plot_primitives PRIVATE stx_raster3d::stx_raster3d stx_conv::stx_conv)
+# The 3D scene's private renderer (D5), which draws stxlib::conv::Surface (its
+# CONV surfaces, linked above through stxlib::algorithms); no stx type is public.
+target_link_libraries(gui_forms_plot_primitives PRIVATE stx_raster3d::stx_raster3d)
 set_target_properties(gui_forms_plot_primitives PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # The signal programs, verified by the plugin's effect pass like the effect
 # programs (make_signal_entry; cmake/LocalizablePlugin.cmake).
