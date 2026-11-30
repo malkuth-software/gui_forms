@@ -2,6 +2,7 @@
 
 #include "gui_forms/text.hpp"
 
+#include <stxlib/ascii.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
@@ -88,7 +89,7 @@ bool civil_in_range(DateTimeValue value, DateTimeValue minimum,
             index += 2U;
             continue;
         }
-        if (quoted || !std::isalpha(static_cast<unsigned char>(pattern[index]))) {
+        if (quoted || !stxlib::is_ascii_alpha(pattern[index])) {
             result.push_back(pattern[index++]);
             continue;
         }

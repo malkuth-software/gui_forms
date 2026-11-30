@@ -197,6 +197,28 @@ def check_allocator_probes(toolkit: Path, host: str) -> None:
         run(toolkit / (name + suffix))
 
 
+def stxc_passes_wanted(host: str, sanitize: bool, platform_label: str) -> bool:
+    """Whether this build runs the STXC sweeping passes' clang gates
+    (tools/stxc_passes, audit D1 and D2): the plain Linux x64 tree in CI, once
+    per run. Its LLVM 22 development packages build stxc_rewrite, and the
+    clang-tidy beside the compiler reads the compilation database."""
+    wanted: bool = (host == 'linux' and not sanitize and platform_label == 'linux-x64'
+                    and os.environ.get('GITHUB_ACTIONS') == 'true')
+    return wanted
+
+
+def check_stxc_passes(toolkit: Path, jobs: int) -> None:
+    """Builds stxc_rewrite and runs every STXC pass's gate over the built tree;
+    a finding missing from its pass's baseline, or a stale entry, fails the
+    build. A pull request checks only the units its change can affect."""
+    script: Path = ROOT / 'gui_forms/tools/stxc_passes/stxc_passes.py'
+    run(sys.executable, '-B', script, 'build-tool', '--llvm-dir', '/usr/lib/llvm-22/lib/cmake/llvm')
+    selection: list[str] = []
+    if os.environ.get('GITHUB_EVENT_NAME') == 'pull_request':
+        selection = ['--changed-from', 'HEAD^1']
+    run(sys.executable, '-B', script, 'check', '--build', toolkit, '--jobs', jobs, *selection)
+
+
 def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int, stx_package_dir: str) -> None:
     """Builds tools/subdirectory_consumer, a project that adds GUI.Forms with
     add_subdirectory and opts its program into the library allocator, and
@@ -301,6 +323,10 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
         options.append('-DGUI_FORMS_LTO=OFF')
     # Warnings are failures in CI (owner, 2026-11-17).
     options.append('-DGUI_FORMS_WARNINGS_AS_ERRORS=ON')
+    # The STXC passes' clang gates read the compilation database.
+    stxc: bool = stxc_passes_wanted(host, sanitize, platform_label)
+    if stxc:
+        options.append('-DCMAKE_EXPORT_COMPILE_COMMANDS=ON')
     configure: list[str] = [
         'cmake', '-S', str(ROOT / 'gui_forms'), '-B', str(toolkit), '-G', 'Ninja',
         *toolkit_options(ROOT / 'gui_forms', sdk, True), *options]
@@ -309,6 +335,8 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     build_logged(toolkit, sanitize, '--parallel', str(jobs))
     write_build_record(toolkit, BUILT_EVERYTHING, 'the whole tree')
     check_allocator_probes(toolkit, host)
+    if stxc:
+        check_stxc_passes(toolkit, jobs)
     os.environ['GUI_FORMS_FONT_DIR'] = str(ROOT / 'gui_forms/assets/fonts')
     if not sanitize:
         # Windows: the installed DLLs and programs drop their COFF symbol

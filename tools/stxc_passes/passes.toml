@@ -1,0 +1,49 @@
+# The STXC sweeping passes' configuration for GUI.Forms (audit D1 and D2;
+# tools/stxc_passes/README.md). The same stxc_passes.py runs in STXlib and
+# stx with their own configuration.
+format = 1
+root = "../.."
+scanned = ["include", "src", "lab", "demo", "examples", "tools", "modules"]
+# Vendored code, and the development programs written against LLVM's API
+# (its types and conventions are the foreign interface there).
+excluded = [
+    "src/render/skia/skia",
+    "tools/compat_capture",
+    "tools/compat_loader_lab",
+    "tools/d15_rewrite",
+    "tools/house_policy_check",
+    "tools/localizable_plugin",
+    "tools/refactor",
+    "tools/stxc_passes",
+]
+tool_build = ".build/stxc-rewrite"
+
+[zones]
+# The host surface (tools/cast_zones.toml's, with the C ABI's C headers):
+# it speaks foreign interfaces in their own types. The C ABIs are C.
+host = ["src/surface", "src/host/linux", "src/abi", "include/gui_forms/c", "include/gui_forms/drawing_c_api.h"]
+# Generated directories; files whose first lines say they are generated are
+# generated too (stxc_passes.py, GENERATED_MARK). Their generators change them.
+generated = ["generated", "src/abi/stable/classes/generated", "modules/gui_forms.cppm"]
+# C headers and sources: the integer spellings below are C++.
+c_language = ["*.h", "*.c", "*.m"]
+
+# D2: the fixed-width spelling of each basic integer type. `long` and
+# `unsigned long` have none: their width differs between targets (LP64,
+# LLP64), and so does std::int64_t's underlying type (long on Linux, long
+# long on macOS and Windows), so `long long` has none here either. `size`
+# is a container loop counter's type.
+[spelling]
+"int" = "std::int32_t"
+"unsigned int" = "std::uint32_t"
+"short" = "std::int16_t"
+"unsigned short" = "std::uint16_t"
+"size" = "std::size_t"
+
+[[pass]]
+id = "cctype"
+item = "D1"
+kind = "text"
+rules = ["cctype"]
+what = "no <cctype>: its functions follow the C locale and are undefined for a negative char; use stxlib/ascii.hpp"
+exempt = ["generated"]

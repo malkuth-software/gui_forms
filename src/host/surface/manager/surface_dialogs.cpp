@@ -5,9 +5,9 @@
 // until the host answers.
 #include "surface_manager_internal.hpp"
 
-#include <cctype>
 #include <filesystem>
 #include <string>
+#include <stxlib/ascii.hpp>
 #include <stxlib/optional.hpp>
 #include <system_error>
 #include <variant>
@@ -76,7 +76,7 @@ bool MessageHelpKey::operator()() const {
 std::string choice_label(HostDialogChoice choice) {
     if (choice == HostDialogChoice::try_again) return "Try Again";
     std::string text = host_dialog_choice_name(choice);
-    if (!text.empty()) text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
+    if (!text.empty()) text[0] = stxlib::ascii_upper(text[0]);
     return text;
 }
 

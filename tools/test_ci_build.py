@@ -234,5 +234,28 @@ class KeepGoingBuildTests(unittest.TestCase):
         self.assertGreaterEqual(clock['finished_ms'], clock['started_ms'])
 
 
+
+class StxcPassesTests(unittest.TestCase):
+    """The STXC passes' clang gates run once per CI run: the plain Linux x64 tree."""
+
+    def test_only_the_plain_linux_x64_tree_in_ci_runs_the_gates(self) -> None:
+        with mock.patch.dict('os.environ', {'GITHUB_ACTIONS': 'true'}):
+            self.assertTrue(ci_build.stxc_passes_wanted('linux', False, 'linux-x64'))
+            self.assertFalse(ci_build.stxc_passes_wanted('linux', True, 'linux-x64'))
+            self.assertFalse(ci_build.stxc_passes_wanted('linux', False, 'linux-arm64'))
+            self.assertFalse(ci_build.stxc_passes_wanted('macos', False, 'macos-arm64'))
+        with mock.patch.dict('os.environ', {'GITHUB_ACTIONS': ''}):
+            self.assertFalse(ci_build.stxc_passes_wanted('linux', False, 'linux-x64'))
+
+    def test_a_pull_request_checks_only_what_it_can_affect(self) -> None:
+        calls: list[tuple[object, ...]] = []
+        with mock.patch.dict('os.environ', {'GITHUB_EVENT_NAME': 'pull_request'}), \
+                mock.patch.object(ci_build, 'run', side_effect=lambda *arguments: calls.append(arguments)):
+            ci_build.check_stxc_passes(Path('/build/gui-forms'), 8)
+        self.assertEqual(calls[0][2:4], (ci_build.ROOT / 'gui_forms/tools/stxc_passes/stxc_passes.py', 'build-tool'))
+        self.assertEqual(calls[1][3:], ('check', '--build', Path('/build/gui-forms'), '--jobs', 8,
+                                        '--changed-from', 'HEAD^1'))
+
+
 if __name__ == '__main__':
     unittest.main()
