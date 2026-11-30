@@ -301,11 +301,17 @@ Win32 primitives in place of the POSIX ones:
    `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, so it ends with the application
    even when the application crashes, and with
    `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`, so a crash ends the
-   process at once, without an error dialog.
-7. **The worker loop.** The content worker waits on the channel: bytes
-   arriving, its end, lanes freeing for a backlog, or a stop request end
-   the wait, and every 50 ms it looks at the process and the surface's
-   requested size. It validates every message as the POSIX
+   process at once, without an error dialog. The job is associated with
+   the io loop's completion port while the program is still suspended
+   (`JOBOBJECT_ASSOCIATE_COMPLETION_PORT`), so the program's exit arrives
+   on that port as the job's message.
+7. **The worker loop.** The content worker waits on the channel, with no
+   tick: bytes arriving, its end, lanes freeing for a backlog, a stop
+   request, a new requested size or scale, or the program's exit (the
+   job's message) end the wait, and only the start timeout and, after an
+   exit, the stop grace bound it. Windows does not promise every job
+   message, so the exit is a prompt to look at the process; the channel's
+   end and the stop grace still end the session without it. It validates every message as the POSIX
    loop does: hello first and once, within the start timeout; frames
    against their slot; semantic text as UTF-8 within the limit. It copies
    each frame out of the region and then sends `release` for the slot,

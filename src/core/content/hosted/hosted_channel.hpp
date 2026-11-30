@@ -18,6 +18,11 @@
 // inbox; past hosted_channel_inbox_bytes the stream is held (pushback) and
 // goes on when the owner takes what is there. Every wait here ends with the
 // stream's end, with wake(), or with its owner's bound; no timer of its own.
+// The parent's worker is woken, never ticked: a new request, the stop or
+// the revocation by HostedRequestWake, and on Windows the program's exit by
+// its job's message on the loop's completion port (watch_job).
+
+#include "gui_forms/content/frame_sink/content_frame_sink.hpp"
 
 #include <stxlib/io.hpp>
 #include <stxlib/threads.hpp>
@@ -57,8 +62,15 @@ inline constexpr std::uint32_t hosted_loop_streams = 16U;
 // own, after closing the streams it served.
 [[nodiscard]] std::shared_ptr<stxlib::io::LoopThread> acquire_hosted_loop(std::string& error);
 
+// HostedChannel::wait's bounds: none (until an event), or the time left
+// until `deadline` rounded up to a millisecond (0 once it passed). A wait
+// is bounded only by an owner's option (the start timeout, the stop grace),
+// never by a look of its own.
+inline constexpr std::chrono::milliseconds hosted_no_bound{-1};
+[[nodiscard]] std::chrono::milliseconds hosted_wait_bound(std::chrono::steady_clock::time_point deadline) noexcept;
+
 enum class HostedWait : std::uint8_t {
-    ready = 0,     // bytes wait, the stream ended, wake() was called, or lanes freed
+    ready = 0,     // bytes wait, the stream ended, wake() was called, a watched exit, or lanes freed
     timed_out = 1, // the owner's bound passed first
 };
 
@@ -80,8 +92,9 @@ public:
                                                               stxlib::io::HandleKind kind, std::string& error);
 
     // Waits up to `timeout` (negative: until one comes) until received
-    // bytes wait, the stream ended, wake() was called since the last wait,
-    // or, with `writable`, lanes freed since the last wait.
+    // bytes wait, the stream ended, wake() was called or a process of the
+    // watched job exited since the last wait, or, with `writable`, lanes
+    // freed since the last wait.
     [[nodiscard]] HostedWait wait(std::chrono::milliseconds timeout, bool writable);
     // Appends the bytes received to `out`; a held stream goes on. Returns
     // the bytes taken.
@@ -99,6 +112,12 @@ public:
 
     // Ends the owner's current or next wait (a stop request). Any thread.
     void wake() noexcept;
+    // Windows: a process of `job` (a job object handle the caller keeps)
+    // exiting ends the owner's current or next wait, through the loop's
+    // completion port (io::Loop::watch_job). Call it while the job's
+    // process is still suspended. False when the loop refuses (another
+    // host, or the job is associated with a port already).
+    [[nodiscard]] bool watch_job(std::int64_t job) noexcept;
     // Closes the stream: flush writes what was sent while the peer reads,
     // discard drops it. Sends fail from here on.
     void close(stxlib::io::CloseMode mode) noexcept;
@@ -110,6 +129,7 @@ private:
     static stxlib::io::Take on_message(void* context, const stxlib::io::Message& message) noexcept;
     static void on_writable(void* context, stxlib::io::StreamId stream) noexcept;
     static void on_ended(void* context, stxlib::io::StreamId stream, const stxlib::io::StreamEnd& end) noexcept;
+    static void on_process_exited(void* context, stxlib::io::StreamId stream) noexcept;
     static bool ready(const void* context) noexcept;
     static bool ended_now(const void* context) noexcept;
     static bool lanes_freed(const void* context) noexcept;
@@ -132,6 +152,23 @@ private:
     std::uint64_t send_before_{};
     // The loop's reference, dropped by the ended event.
     std::shared_ptr<HostedChannel> self_{};
+};
+
+// Wakes `channel`'s owner, for as long as this lives, whenever the surface
+// behind `sink` gets a new size or scale, a stop or a revocation (the
+// content channel's request waker), so the worker reads the request after
+// a wake instead of looking at it on a tick. Destroy it before the channel.
+class HostedRequestWake final {
+public:
+    HostedRequestWake(const ContentFrameSink& sink, HostedChannel& channel) noexcept;
+    ~HostedRequestWake();
+    HostedRequestWake(const HostedRequestWake&) = delete;
+    HostedRequestWake& operator=(const HostedRequestWake&) = delete;
+
+private:
+    static void wake_channel(void* context) noexcept;
+
+    std::shared_ptr<ContentChannel> content_{};
 };
 
 // The parent's input channel, shared by the HostedInput copies and the

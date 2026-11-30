@@ -2,15 +2,18 @@
 // "Hosted content on Windows"). The program is started with CreateProcessW
 // and inherits, through an explicit handle list, exactly its end of an
 // overlapped named pipe (the channel), a pagefile-backed section (the frame
-// region) and its standard input, output and error. It runs in a job object of its own that kills
-// it when the job's last handle closes, so it ends with the application
-// even when the application crashes. The channel is a stream of the
-// process's hosted io loop (hosted_channel.hpp; the I/O migration,
-// 2026-11-29), which serves the pipe through its completion port; the
-// content worker's thread waits on the channel and looks at the process
-// each idle turn. The UI thread never waits on any of it: frames are copied
-// into the surface's LiveSurface by the worker, and input sends never block
-// (the loop's lanes and a backlog behind them).
+// region) and its standard input, output and error. It runs in a job
+// object of its own that kills it when the job's last handle closes, so it
+// ends with the application even when the application crashes. The channel
+// is a stream of the process's hosted io loop (hosted_channel.hpp; the I/O
+// migration, 2026-11-29), which serves the pipe through its completion
+// port; the content worker's thread waits on the channel and is woken,
+// never ticked: by bytes, the channel's end, freed lanes, the stop, a new
+// request (HostedRequestWake), or the program's exit, which its job reports
+// on the same completion port (JOBOBJECT_ASSOCIATE_COMPLETION_PORT,
+// HostedChannel::watch_job). The UI thread never waits on any of it: frames
+// are copied into the surface's LiveSurface by the worker, and input sends
+// never block (the loop's lanes and a backlog behind them).
 //
 // The Microsoft documentation this follows (learn.microsoft.com, read
 // 2026-11-15):
@@ -38,7 +41,13 @@
 //     SEM_NOGPFAULTERRORBOX for the job's processes so an unhandled
 //     exception ends the process with the exception code as its exit status
 //     instead of opening an error box. AssignProcessToJobObject on the
-//     suspended process, then ResumeThread.
+//     suspended process; the job is associated with the loop's completion
+//     port while the process is still suspended (an empty job reports
+//     nothing), then ResumeThread. JOBOBJECT_ASSOCIATE_COMPLETION_PORT: the
+//     job posts JOB_OBJECT_MSG_EXIT_PROCESS (or ..._ABNORMAL_EXIT_PROCESS)
+//     when a process of it exits; delivery is not guaranteed, so the
+//     worker takes it as a prompt to look at the process, and the end of
+//     the channel and the stop grace still end the session without it.
 //   - GetExitCodeProcess, TerminateProcess, WaitForSingleObject.
 //   - "Parsing C++ command-line arguments" (the quoting rules) and
 //     "Changing Environment Variables" (a block sorted by name without
@@ -93,9 +102,6 @@ namespace {
 // The longest start timeout and stop grace: a day. Longer ones are taken
 // as this, so now() + timeout cannot overflow (A-gf-host-02-F13).
 constexpr std::chrono::milliseconds hosted_maximum_timeout = std::chrono::hours(24);
-// How often the worker looks at the surface's request and the process
-// while idle (a process's exit wakes no wait on the channel).
-constexpr std::chrono::milliseconds hosted_idle_look{50};
 // How long a killed process may take to end before its handle is closed
 // regardless (Windows keeps no zombie to reap).
 constexpr DWORD hosted_reap_milliseconds = 200U;
@@ -207,13 +213,21 @@ public:
     ChildProcess& operator=(const ChildProcess&) = delete;
     ~ChildProcess() { kill_and_wait(); }
 
-    // Takes ownership of both handles.
-    void adopt(HANDLE process, HANDLE job) noexcept {
+    // Takes ownership of the three handles; the process is suspended.
+    void adopt(HANDLE process, HANDLE thread, HANDLE job) noexcept {
         process_.reset(process);
+        thread_.reset(thread);
         job_.reset(job);
         end_ = ProcessEnd{};
     }
     [[nodiscard]] HANDLE process() const noexcept { return process_.get(); }
+    [[nodiscard]] HANDLE job() const noexcept { return job_.get(); }
+
+    // Lets the suspended process run; throws when it cannot.
+    void resume() {
+        if (ResumeThread(thread_.get()) == static_cast<DWORD>(-1)) fail_system("ResumeThread");
+        thread_.reset();
+    }
 
     // The end, without waiting; `ended` false while it runs.
     [[nodiscard]] ProcessEnd poll() noexcept {
@@ -247,6 +261,8 @@ public:
 
 private:
     OwnedHandle process_{};
+    // The main thread until resume().
+    OwnedHandle thread_{};
     OwnedHandle job_{};
     ProcessEnd end_{};
 };
@@ -568,8 +584,9 @@ void create_channel(OwnedHandle& parent_end, OwnedHandle& child_end) {
 }
 
 // Starts the program suspended with exactly `channel`, `frames` and its
-// standard handles inherited, puts it in a new job that kills it with its last handle and on
-// an unhandled exception, resumes it, and hands both handles to `child`.
+// standard handles inherited, puts it in a new job that kills it with its
+// last handle and on an unhandled exception, and hands the process, its
+// thread and the job to `child`, still suspended (ChildProcess::resume).
 void spawn_child(const LaunchPlan& plan, std::uint64_t slot_bytes, HANDLE channel, HANDLE frames,
                  ChildProcess& child) {
     OwnedHandle job(CreateJobObjectW(nullptr, nullptr));
@@ -605,18 +622,13 @@ void spawn_child(const LaunchPlan& plan, std::uint64_t slot_bytes, HANDLE channe
         fail_system("CreateProcessW");
     }
     OwnedHandle process(started.hProcess);
-    const OwnedHandle thread(started.hThread);
+    OwnedHandle thread(started.hThread);
     if (AssignProcessToJobObject(job.get(), process.get()) == FALSE) {
         const DWORD error = GetLastError();
         static_cast<void>(TerminateProcess(process.get(), hosted_killed_exit_code));
         fail_with("AssignProcessToJobObject", error);
     }
-    if (ResumeThread(thread.get()) == static_cast<DWORD>(-1)) {
-        const DWORD error = GetLastError();
-        static_cast<void>(TerminateProcess(process.get(), hosted_killed_exit_code));
-        fail_with("ResumeThread", error);
-    }
-    child.adopt(process.release(), job.release());
+    child.adopt(process.release(), thread.release(), job.release());
 }
 
 // Wakes the worker's wait on the channel when the surface asks the program
@@ -760,8 +772,8 @@ void WindowsHostedProgram::stop_process(detail::HostedChannel& channel) {
     static_cast<void>(detail::hosted_flush_backlog(*input_));
     // The grace: the program may exit on its own. Its writes are taken and
     // discarded meanwhile, so a program blocked writing to a full channel
-    // can still see the stop and leave. The process is looked at each idle
-    // turn (its exit wakes no wait on the channel).
+    // can still see the stop and leave. Its exit wakes the wait (the job's
+    // message); the grace bounds it.
     const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + options_.stop_grace;
     std::vector<std::byte> discard{};
     for (;;) {
@@ -769,7 +781,7 @@ void WindowsHostedProgram::stop_process(detail::HostedChannel& channel) {
         const std::chrono::steady_clock::duration left = deadline - std::chrono::steady_clock::now();
         const std::chrono::milliseconds bound = std::chrono::duration_cast<std::chrono::milliseconds>(left);
         if (bound.count() <= 0) break;
-        static_cast<void>(channel.wait(std::min(bound, hosted_idle_look), detail::hosted_backlog_pending(*input_)));
+        static_cast<void>(channel.wait(bound, detail::hosted_backlog_pending(*input_)));
         static_cast<void>(detail::hosted_flush_backlog(*input_));
         discard.clear();
         static_cast<void>(channel.take(discard));
@@ -830,6 +842,14 @@ void WindowsHostedProgram::run(ContentContext& context) {
     };
     const InputGuard input_guard{*input_, *channel};
     const stxlib::StopCallback wake(context.stop_token(), &wake_on_stop, channel.get());
+    const detail::HostedRequestWake request_wake(sink, *channel);
+    // The program's exit is an event on the loop's completion port from
+    // here; it runs only once its job is watched.
+    const std::int64_t job_value = static_cast<std::int64_t>(reinterpret_cast<std::uintptr_t>(child_.job()));
+    if (!(*channel).watch_job(job_value)) {
+        throw std::runtime_error("hosted content: the program's job could not join the io loop");
+    }
+    child_.resume();
 
     HostedMessageReader messages(true);
     HostedMessage message{};
@@ -865,9 +885,20 @@ void WindowsHostedProgram::run(ContentContext& context) {
             return;
         }
         // Until bytes arrive, the channel ends, lanes free for the backlog,
-        // the stop wakes it, or the idle look at the request and the process.
-        static_cast<void>((*channel).wait(hosted_idle_look, detail::hosted_backlog_pending(*input_)));
+        // or a wake (the stop, a new request, the program's exit). Only the
+        // owner's deadlines bound it: the start timeout until the hello,
+        // and the drain after the exit.
+        std::optional<std::chrono::steady_clock::time_point> deadline{};
+        if (!started_) deadline = start_deadline;
+        if (exited_at) {
+            const std::chrono::steady_clock::time_point drained = *exited_at + options_.stop_grace + hosted_exit_drain;
+            if (!deadline || drained < *deadline) deadline = drained;
+        }
+        const std::chrono::milliseconds bound =
+            deadline ? detail::hosted_wait_bound(*deadline) : detail::hosted_no_bound;
+        static_cast<void>((*channel).wait(bound, detail::hosted_backlog_pending(*input_)));
         static_cast<void>(detail::hosted_flush_backlog(*input_));
+        // A look after a wake, not a tick: the job's message is a prompt.
         if (!exited_at && child_.poll().ended) exited_at = std::chrono::steady_clock::now();
         chunk.clear();
         static_cast<void>((*channel).take(chunk));

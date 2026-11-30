@@ -7,12 +7,15 @@
 // - the counters, the activity count and the revocation are atomics;
 // - publish_mutex serializes publishers against each other (never taken by
 //   the interface thread), and guards published_size;
-// - request_mutex guards the request and the stop flag, and request_changed
-//   wakes content threads waiting on them; the interface thread takes it
-//   only to write a new request or a stop (a few stores);
+// - request_mutex guards the request, the stop flag and the request waker,
+//   and request_changed wakes content threads waiting on them; the
+//   interface thread takes it only to write a new request or a stop (a few
+//   stores, and the waker's call);
 // - semantics_mutex guards the semantic text, its generation, the notice
 //   dispatcher and the listener; held only around moves of those fields.
-// Lock order: none is taken while another is held.
+// Lock order: none is taken while another is held, except that the request
+// waker runs under request_mutex and may take its own owner's lock (never
+// one of these).
 
 #include "gui_forms/content/frame_sink/content_frame_sink.hpp"
 #include "gui_forms/content/types/content_types.hpp"
@@ -71,6 +74,13 @@ struct ContentChannel final {
     // by make_content_channel (StopSource::create) before the channel is
     // shared, and never replaced.
     stxlib::StopSource stop{};
+    // A content thread that waits on something else than request_changed
+    // (the hosted worker waits on its io channel) is told here: called under
+    // request_mutex whenever request_changed is notified (a new request, the
+    // stop, the revocation). Set and cleared by set_content_request_waker;
+    // it must not wait, and must not take this channel's locks.
+    void (*request_waker)(void* context) noexcept {nullptr};
+    void* request_waker_context{nullptr};
 
     stxlib::Mutex semantics_mutex;
     ContentSemantics semantics{};
@@ -101,6 +111,11 @@ void request_content_stop(ContentChannel& channel) noexcept;
 // Interface thread: a new device size or scale; the generation grows only
 // when one of them changed. Returns whether it changed.
 bool set_content_request(ContentChannel& channel, ContentPixelSize size, double scale) noexcept;
+// Any thread: installs (or, with a null `wake`, removes) the request
+// waker. Once this returns, a removed waker is not running and is never
+// called again, so its context may go.
+void set_content_request_waker(ContentChannel& channel, void (*wake)(void* context) noexcept,
+                               void* context) noexcept;
 // Interface thread: where semantics notices go. An empty dispatcher posts
 // nothing.
 void set_content_listener(ContentChannel& channel, WindowDispatcher dispatcher,

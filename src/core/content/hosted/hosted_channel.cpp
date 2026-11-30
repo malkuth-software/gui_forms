@@ -2,6 +2,8 @@
 
 #include "hosted_channel.hpp"
 
+#include "../channel/content_channel.hpp"
+
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <stxlib/clocks.hpp>
@@ -42,6 +44,13 @@ stxlib::io::StreamOptions hosted_stream_options() noexcept {
     return options;
 }
 
+std::chrono::milliseconds hosted_wait_bound(std::chrono::steady_clock::time_point deadline) noexcept {
+    const std::chrono::steady_clock::duration left = deadline - std::chrono::steady_clock::now();
+    if (left <= std::chrono::steady_clock::duration::zero()) return std::chrono::milliseconds(0);
+    const std::chrono::milliseconds result = std::chrono::ceil<std::chrono::milliseconds>(left);
+    return result;
+}
+
 std::shared_ptr<stxlib::io::LoopThread> acquire_hosted_loop(std::string& error) {
     const stxlib::ScopedLock lock(hosted_loop_mutex);
     std::shared_ptr<stxlib::io::LoopThread> running = hosted_loop.lock();
@@ -72,6 +81,7 @@ std::shared_ptr<HostedChannel> HostedChannel::adopt(stxlib::io::Loop& loop, std:
     events.message = &HostedChannel::on_message;
     events.writable = &HostedChannel::on_writable;
     events.ended = &HostedChannel::on_ended;
+    events.process_exited = &HostedChannel::on_process_exited;
     stxlib::OperationResult<stxlib::io::StreamId> adopted = loop.adopt(handle, kind, hosted_stream_options(), events);
     if (adopted.failed()) {
         // No stream, so no event will drop the loop's reference.
@@ -129,6 +139,31 @@ void HostedChannel::on_ended(void* context, stxlib::io::StreamId, const stxlib::
     channel.changed_.notify_all();
     // `self` may be the last reference: the channel goes here, after the
     // lock is released.
+}
+
+void HostedChannel::on_process_exited(void* context, stxlib::io::StreamId) noexcept {
+    // The owner looks at its process after the wait (the host does not
+    // promise every job message, so the event is a prompt, not the end).
+    (*static_cast<HostedChannel*>(context)).wake();
+}
+
+bool HostedChannel::watch_job(std::int64_t job) noexcept {
+    const stxlib::OperationStatus watched = (*loop_).watch_job(stream_, job);
+    const bool result = watched.succeeded();
+    return result;
+}
+
+HostedRequestWake::HostedRequestWake(const ContentFrameSink& sink, HostedChannel& channel) noexcept
+    : content_(ContentSinkAccess::channel(sink)) {
+    if (content_) set_content_request_waker(*content_, &HostedRequestWake::wake_channel, &channel);
+}
+
+HostedRequestWake::~HostedRequestWake() {
+    if (content_) set_content_request_waker(*content_, nullptr, nullptr);
+}
+
+void HostedRequestWake::wake_channel(void* context) noexcept {
+    (*static_cast<HostedChannel*>(context)).wake();
 }
 
 bool HostedChannel::ready(const void* context) noexcept {

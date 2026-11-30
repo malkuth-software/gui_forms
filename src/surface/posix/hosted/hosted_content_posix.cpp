@@ -13,9 +13,11 @@
 // The channel is a stream of the process's hosted io loop
 // (hosted_channel.hpp; the I/O migration, 2026-11-29): the worker waits on
 // it, never in a poll or recv of its own, and input sends queue behind a
-// backlog without waiting. The parent never receives SIGPIPE from a closed
-// channel: the loop's sends use MSG_NOSIGNAL (Linux), and the socket has
-// SO_NOSIGPIPE (macOS).
+// backlog without waiting. The worker is woken, never ticked: by bytes, the
+// channel's end, freed lanes, the stop, or a new request
+// (HostedRequestWake); the program's exit closes its channel. The parent
+// never receives SIGPIPE from a closed channel: the loop's sends use
+// MSG_NOSIGNAL (Linux), and the socket has SO_NOSIGPIPE (macOS).
 
 #if defined(__linux__) && !defined(_GNU_SOURCE)
 #define _GNU_SOURCE
@@ -63,8 +65,6 @@ namespace {
 // The longest start timeout and stop grace: a day. Longer ones are taken
 // as this, so now() + timeout cannot overflow (A-gf-host-02-F13).
 constexpr std::chrono::milliseconds hosted_maximum_timeout = std::chrono::hours(24);
-// How often the worker looks at the surface's request while idle.
-constexpr std::chrono::milliseconds hosted_idle_look{50};
 // How long a killed process may take to be reaped before a detached thread
 // takes over the wait (a process in uninterruptible sleep).
 constexpr std::chrono::milliseconds hosted_reap_bound{200};
@@ -653,6 +653,7 @@ void PosixHostedProgram::run(ContentContext& context) {
     };
     const InputGuard input_guard{*input_, *channel};
     const stxlib::StopCallback wake(context.stop_token(), &wake_on_stop, channel.get());
+    const detail::HostedRequestWake request_wake(sink, *channel);
 
     HostedMessageReader reader(true);
     HostedMessage message{};
@@ -677,8 +678,11 @@ void PosixHostedProgram::run(ContentContext& context) {
                                      std::to_string(options_.start_timeout.count()) + " ms");
         }
         // Until bytes arrive, the channel ends, lanes free for the backlog,
-        // the stop wakes it, or the idle look at the surface's request.
-        static_cast<void>((*channel).wait(hosted_idle_look, detail::hosted_backlog_pending(*input_)));
+        // or a wake (the stop, a new request). Only the start timeout bounds
+        // it, until the hello.
+        const std::chrono::milliseconds bound =
+            started_ ? detail::hosted_no_bound : detail::hosted_wait_bound(start_deadline);
+        static_cast<void>((*channel).wait(bound, detail::hosted_backlog_pending(*input_)));
         static_cast<void>(detail::hosted_flush_backlog(*input_));
         chunk.clear();
         static_cast<void>((*channel).take(chunk));
