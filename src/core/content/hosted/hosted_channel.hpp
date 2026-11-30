@@ -19,8 +19,11 @@
 // goes on when the owner takes what is there. Every wait here ends with the
 // stream's end, with wake(), or with its owner's bound; no timer of its own.
 // The parent's worker is woken, never ticked: a new request, the stop or
-// the revocation by HostedRequestWake, and on Windows the program's exit by
-// its job's message on the loop's completion port (watch_job).
+// the revocation by HostedRequestWake, and the program's exit: on Windows
+// by its job's message on the loop's completion port (watch_job), on POSIX
+// by the loop's process watch (watch_process: a pidfd, kqueue's
+// EVFILT_PROC or a SIGCHLD self-pipe), after which the parent reaps it with
+// one waitpid (wait_exited), never by a waitpid poll.
 
 #include "gui_forms/content/frame_sink/content_frame_sink.hpp"
 
@@ -69,8 +72,16 @@ inline constexpr std::uint32_t hosted_loop_streams = 16U;
 inline constexpr std::chrono::milliseconds hosted_no_bound{-1};
 [[nodiscard]] std::chrono::milliseconds hosted_wait_bound(std::chrono::steady_clock::time_point deadline) noexcept;
 
+// What the channel's stream does when the peer ends its sending: close (the
+// program's end), or stay open until close() (the POSIX parent's end, whose
+// watch of the program's exit ends with the stream: io::Loop::watch_process).
+enum class HostedPeerEnd : std::uint8_t {
+    closes = 0,
+    stays_open = 1,
+};
+
 enum class HostedWait : std::uint8_t {
-    ready = 0,     // bytes wait, the stream ended, wake() was called, a watched exit, or lanes freed
+    ready = 0,     // bytes wait, the stream or the peer's sending ended, wake(), a watched exit, or lanes freed
     timed_out = 1, // the owner's bound passed first
 };
 
@@ -87,9 +98,11 @@ public:
     // byte-mode named pipe end opened overlapped) into `loop`, which owns
     // it from here, even when this fails. Null, with `error` set, on
     // failure. The channel lives until its stream's ended event, so the
-    // loop never calls into a freed one.
+    // loop never calls into a freed one. With HostedPeerEnd::stays_open the
+    // peer's end is noted (finished) and the stream stays open until close().
     [[nodiscard]] static std::shared_ptr<HostedChannel> adopt(stxlib::io::Loop& loop, std::int64_t handle,
-                                                              stxlib::io::HandleKind kind, std::string& error);
+                                                              stxlib::io::HandleKind kind, std::string& error,
+                                                              HostedPeerEnd peer_end = HostedPeerEnd::closes);
 
     // Waits up to `timeout` (negative: until one comes) until received
     // bytes wait, the stream ended, wake() was called or a process of the
@@ -99,12 +112,14 @@ public:
     // Appends the bytes received to `out`; a held stream goes on. Returns
     // the bytes taken.
     std::size_t take(std::vector<std::byte>& out);
-    // The stream ended and every byte it received was taken.
+    // The stream ended, or the peer ended its sending, and every byte it
+    // received was taken.
     [[nodiscard]] bool finished() const noexcept;
 
     // Sends what the lanes take now, in whole pieces: the bytes taken
     // (possibly fewer than given, 0 when no lane is free; writable follows),
-    // or -1 when the stream is closed or ended. Never waits.
+    // or -1 when the stream is closed or ended, or the peer ended its
+    // sending (HostedPeerEnd::stays_open). Never waits.
     [[nodiscard]] std::ptrdiff_t send_some(std::span<const std::byte> bytes) noexcept;
     // Sends all of `bytes`, waiting for lanes while the peer is slow to
     // read; false when the stream closed or ended first.
@@ -118,6 +133,18 @@ public:
     // process is still suspended. False when the loop refuses (another
     // host, or the job is associated with a port already).
     [[nodiscard]] bool watch_job(std::int64_t job) noexcept;
+    // POSIX: the exit of child `process` (a pid this process has not reaped)
+    // ends the owner's current or next wait and wait_exited, through the
+    // loop (io::Loop::watch_process). Adopt with HostedPeerEnd::stays_open,
+    // so the watch outlives the program's end of the channel. Unsupported
+    // (another host, the poll backend without a pidfd) or refused (the
+    // process is gone already: reap it at once) answer false.
+    [[nodiscard]] bool watch_process(std::int64_t process) noexcept;
+    // Waits up to `timeout` (negative: until it comes) for the watched
+    // process's exit: ready once it exited, timed_out when the bound passed
+    // first. Without a watch, or after the stream ended (the watch ends with
+    // it), only the bound ends it. Neither the stop nor bytes end it.
+    [[nodiscard]] HostedWait wait_exited(std::chrono::milliseconds timeout) noexcept;
     // Closes the stream: flush writes what was sent while the peer reads,
     // discard drops it. Sends fail from here on.
     void close(stxlib::io::CloseMode mode) noexcept;
@@ -129,7 +156,9 @@ private:
     static stxlib::io::Take on_message(void* context, const stxlib::io::Message& message) noexcept;
     static void on_writable(void* context, stxlib::io::StreamId stream) noexcept;
     static void on_ended(void* context, stxlib::io::StreamId stream, const stxlib::io::StreamEnd& end) noexcept;
+    static void on_receive_ended(void* context, stxlib::io::StreamId stream) noexcept;
     static void on_process_exited(void* context, stxlib::io::StreamId stream) noexcept;
+    static bool process_gone(const void* context) noexcept;
     static bool ready(const void* context) noexcept;
     static bool ended_now(const void* context) noexcept;
     static bool lanes_freed(const void* context) noexcept;
@@ -143,6 +172,10 @@ private:
     std::vector<std::byte> inbox_{};
     bool held_{};
     bool ended_{};
+    // The peer ended its sending (HostedPeerEnd::stays_open only).
+    bool receive_ended_{};
+    // The watched process exited (process_exited).
+    bool exited_{};
     bool closed_{};
     bool woken_{};
     bool want_writable_{};

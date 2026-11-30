@@ -68,7 +68,8 @@ std::shared_ptr<stxlib::io::LoopThread> acquire_hosted_loop(std::string& error) 
 }
 
 std::shared_ptr<HostedChannel> HostedChannel::adopt(stxlib::io::Loop& loop, std::int64_t handle,
-                                                    stxlib::io::HandleKind kind, std::string& error) {
+                                                    stxlib::io::HandleKind kind, std::string& error,
+                                                    HostedPeerEnd peer_end) {
     std::shared_ptr<HostedChannel> channel = make_library_shared<HostedChannel>();
     (*channel).loop_ = &loop;
     {
@@ -82,7 +83,12 @@ std::shared_ptr<HostedChannel> HostedChannel::adopt(stxlib::io::Loop& loop, std:
     events.writable = &HostedChannel::on_writable;
     events.ended = &HostedChannel::on_ended;
     events.process_exited = &HostedChannel::on_process_exited;
-    stxlib::OperationResult<stxlib::io::StreamId> adopted = loop.adopt(handle, kind, hosted_stream_options(), events);
+    stxlib::io::StreamOptions options = hosted_stream_options();
+    if (peer_end == HostedPeerEnd::stays_open) {
+        options.close_on_peer_end = false;
+        events.receive_ended = &HostedChannel::on_receive_ended;
+    }
+    stxlib::OperationResult<stxlib::io::StreamId> adopted = loop.adopt(handle, kind, options, events);
     if (adopted.failed()) {
         // No stream, so no event will drop the loop's reference.
         const stxlib::ScopedLock lock((*channel).mutex_);
@@ -141,15 +147,57 @@ void HostedChannel::on_ended(void* context, stxlib::io::StreamId, const stxlib::
     // lock is released.
 }
 
+void HostedChannel::on_receive_ended(void* context, stxlib::io::StreamId) noexcept {
+    HostedChannel& channel = *static_cast<HostedChannel*>(context);
+    {
+        const stxlib::ScopedLock lock(channel.mutex_);
+        channel.receive_ended_ = true;
+    }
+    channel.changed_.notify_all();
+}
+
 void HostedChannel::on_process_exited(void* context, stxlib::io::StreamId) noexcept {
-    // The owner looks at its process after the wait (the host does not
-    // promise every job message, so the event is a prompt, not the end).
-    (*static_cast<HostedChannel*>(context)).wake();
+    // The owner looks at its process after the wait (on Windows the host
+    // does not promise every job message, so the event is a prompt, not the
+    // end; on POSIX it is the exit, and one waitpid reaps it).
+    HostedChannel& channel = *static_cast<HostedChannel*>(context);
+    {
+        const stxlib::ScopedLock lock(channel.mutex_);
+        channel.exited_ = true;
+        channel.woken_ = true;
+    }
+    channel.changed_.notify_all();
 }
 
 bool HostedChannel::watch_job(std::int64_t job) noexcept {
     const stxlib::OperationStatus watched = (*loop_).watch_job(stream_, job);
     const bool result = watched.succeeded();
+    return result;
+}
+
+bool HostedChannel::watch_process(std::int64_t process) noexcept {
+    const stxlib::OperationStatus watched = (*loop_).watch_process(stream_, process);
+    const bool result = watched.succeeded();
+    return result;
+}
+
+bool HostedChannel::process_gone(const void* context) noexcept {
+    return (*static_cast<const HostedChannel*>(context)).exited_;
+}
+
+HostedWait HostedChannel::wait_exited(std::chrono::milliseconds timeout) noexcept {
+    stxlib::ScopedLock lock(mutex_);
+    if (exited_) return HostedWait::ready;
+    if (timeout.count() < 0) {
+        // stxc-wait: peer the watched process's exit (the loop's process watch) ends it; the caller kills it first
+        changed_.wait(lock, &HostedChannel::process_gone, this);
+        return HostedWait::ready;
+    }
+    if (timeout.count() == 0) return HostedWait::timed_out;
+    // stxc-wait: peer bounded by the owner (the stop grace, the reap bound); the exit's event ends it early
+    const stxlib::WaitResult waited = changed_.wait_for(lock, &HostedChannel::process_gone, this,
+                                                        stxlib::Duration::milliseconds(timeout.count()));
+    const HostedWait result = waited == stxlib::WaitResult::timed_out ? HostedWait::timed_out : HostedWait::ready;
     return result;
 }
 
@@ -168,13 +216,13 @@ void HostedRequestWake::wake_channel(void* context) noexcept {
 
 bool HostedChannel::ready(const void* context) noexcept {
     const HostedChannel& channel = *static_cast<const HostedChannel*>(context);
-    return !channel.inbox_.empty() || channel.ended_ || channel.woken_ ||
+    return !channel.inbox_.empty() || channel.ended_ || channel.receive_ended_ || channel.woken_ ||
            (channel.want_writable_ && channel.writable_ != channel.seen_writable_);
 }
 
 bool HostedChannel::lanes_freed(const void* context) noexcept {
     const HostedChannel& channel = *static_cast<const HostedChannel*>(context);
-    return channel.writable_ != channel.send_before_ || channel.ended_ || channel.closed_;
+    return channel.writable_ != channel.send_before_ || channel.ended_ || channel.receive_ended_ || channel.closed_;
 }
 
 bool HostedChannel::ended_now(const void* context) noexcept {
@@ -224,14 +272,16 @@ std::size_t HostedChannel::take(std::vector<std::byte>& out) {
 
 bool HostedChannel::finished() const noexcept {
     const stxlib::ScopedLock lock(mutex_);
-    const bool result = ended_ && inbox_.empty();
+    const bool result = (ended_ || receive_ended_) && inbox_.empty();
     return result;
 }
 
 std::ptrdiff_t HostedChannel::send_some(std::span<const std::byte> bytes) noexcept {
     {
         const stxlib::ScopedLock lock(mutex_);
-        if (closed_ || ended_) return -1;
+        // After the peer's end nothing sent is read; a send that met the
+        // closed socket would end the stream, and the process watch with it.
+        if (closed_ || ended_ || receive_ended_) return -1;
     }
     std::size_t sent = 0U;
     while (sent < bytes.size()) {

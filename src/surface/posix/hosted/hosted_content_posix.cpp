@@ -15,7 +15,10 @@
 // it, never in a poll or recv of its own, and input sends queue behind a
 // backlog without waiting. The worker is woken, never ticked: by bytes, the
 // channel's end, freed lanes, the stop, or a new request
-// (HostedRequestWake); the program's exit closes its channel. The parent
+// (HostedRequestWake); the program's exit closes its channel. The exit
+// itself is an event of the loop (HostedChannel::watch_process: a pidfd,
+// kqueue's EVFILT_PROC or a SIGCHLD self-pipe), after which the child is
+// reaped with one waitpid, never by a waitpid poll. The parent
 // never receives SIGPIPE from a closed channel: the loop's sends use
 // MSG_NOSIGNAL (Linux), and the socket has SO_NOSIGPIPE (macOS).
 
@@ -32,7 +35,6 @@
 #include <memory>
 #include <signal.h>
 #include <spawn.h>
-#include <stxlib/clocks.hpp>
 #include <stxlib/stop_token.hpp>
 #include <stxlib/threads.hpp>
 #include <sys/mman.h>
@@ -232,7 +234,9 @@ private:
 };
 
 // The child process: killed and reaped on destruction if still running, so
-// no exception path leaves it behind.
+// no exception path leaves it behind. Its exit is an event of the channel
+// that watches it (watch); a wait is for that event, bounded by its owner,
+// then one waitpid.
 class ChildProcess final {
 public:
     ChildProcess() noexcept = default;
@@ -240,44 +244,64 @@ public:
     ChildProcess& operator=(const ChildProcess&) = delete;
     ~ChildProcess() { static_cast<void>(kill_and_reap()); }
 
-    void adopt(pid_t process) noexcept { process_ = process; }
+    void adopt(pid_t process) noexcept {
+        process_ = process;
+        end_ = ProcessEnd{};
+    }
     [[nodiscard]] bool running() const noexcept { return process_ > 0; }
 
-    // Reaps without waiting; none while it runs.
+    // Makes the child's exit an event of `channel` (adopted with
+    // HostedPeerEnd::stays_open), or forgets the channel (null) before it
+    // goes. When the loop cannot watch it because it is gone already, it is
+    // reaped here; when the host has no watch, waits run to their bound.
+    void watch(detail::HostedChannel* channel) noexcept {
+        channel_ = nullptr;
+        if (channel == nullptr || process_ <= 0) return;
+        if ((*channel).watch_process(static_cast<std::int64_t>(process_))) {
+            channel_ = channel;
+            return;
+        }
+        // Refused: gone (reaped below), or no watch on this host.
+        static_cast<void>(poll());
+        if (process_ > 0) channel_ = channel;
+    }
+
+    // Reaps without waiting; none while it runs. Once reaped, the end that
+    // was read.
     [[nodiscard]] ProcessEnd poll() noexcept {
-        ProcessEnd end{};
-        if (process_ <= 0) return end;
+        if (process_ <= 0) return end_;
         int status = 0;
         const pid_t reaped = waitpid(process_, &status, WNOHANG);
         if (reaped == process_) {
             process_ = 0;
-            end = end_of(status);
+            end_ = end_of(status);
         } else if (reaped < 0 && errno == ECHILD) {
             // Reaped by other code (a wait elsewhere, SIGCHLD ignored): the
             // child has ended, without a status this process can read, and
             // its number may already name another process, which must
             // never be signalled (A-gf-host-02-F7).
             process_ = 0;
-            end.reaped = true;
+            end_ = ProcessEnd{};
+            end_.reaped = true;
         }
-        return end;
+        return end_;
     }
 
-    // Waits up to `bound` for it to end on its own.
+    // Waits up to `bound` for it to end on its own: for the channel's exit
+    // event, then one waitpid. With no channel, or no watch on this host,
+    // the bound alone ends the wait.
     [[nodiscard]] ProcessEnd wait_for(std::chrono::milliseconds bound) noexcept {
-        const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + bound;
-        for (;;) {
-            const ProcessEnd end = poll();
-            if (end.reaped || process_ <= 0) return end;
-            if (std::chrono::steady_clock::now() >= deadline) return end;
-            stxlib::sleep_for(stxlib::Duration::milliseconds(2));
-        }
+        const ProcessEnd ended = poll();
+        if (ended.reaped || process_ <= 0 || channel_ == nullptr) return ended;
+        static_cast<void>((*channel_).wait_exited(bound));
+        const ProcessEnd end = poll();
+        return end;
     }
 
     // Kills it and reaps it within the reap bound; past that a detached
     // thread reaps it later.
     ProcessEnd kill_and_reap() noexcept {
-        if (process_ <= 0) return ProcessEnd{};
+        if (process_ <= 0) return end_;
         // A child already ended, or reaped elsewhere, is not signalled: its
         // number may have been reused (A-gf-host-02-F7).
         const ProcessEnd ended = poll();
@@ -304,6 +328,10 @@ public:
 
 private:
     pid_t process_{};
+    // The last end reaped (poll).
+    ProcessEnd end_{};
+    // The channel whose stream watches the child's exit; null outside run.
+    detail::HostedChannel* channel_{};
 };
 
 // Wakes the worker's wait on the channel when the surface asks the program
@@ -636,11 +664,20 @@ void PosixHostedProgram::run(ContentContext& context) {
     std::string channel_error{};
     const std::shared_ptr<detail::HostedChannel> channel = detail::HostedChannel::adopt(
         (*loop).loop(), static_cast<std::int64_t>(parent_end.release()), stxlib::io::HandleKind::socket,
-        channel_error);
+        channel_error, detail::HostedPeerEnd::stays_open);
     if (!channel) {
         static_cast<void>(child_.kill_and_reap());
         throw std::runtime_error("hosted content: " + channel_error);
     }
+    // The child's exit becomes the channel's event; the watch is forgotten
+    // before the channel goes (a later kill, from the destructor, hands the
+    // reap to the late reaper).
+    child_.watch(channel.get());
+    struct WatchGuard final {
+        ChildProcess& child;
+        ~WatchGuard() { child.watch(nullptr); }
+    };
+    const WatchGuard watch_guard{child_};
     detail::hosted_connect_input(*input_, channel);
     // Disconnects the input and closes the stream, on every exit.
     struct InputGuard final {

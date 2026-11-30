@@ -191,6 +191,13 @@ socket pair (a named pipe on Windows). Every integer on the wire is little-endia
 byte, so the two ends need not share a compiler. The protocol is in
 `hosted_protocol.hpp`.
 
+On macOS and Linux the program's exit is an event of the application's
+I/O loop (a pidfd on Linux, or a `SIGCHLD` handler where the kernel has
+none and the application has not set its own; kqueue on macOS), and the
+library then reaps the process with a single `waitpid`; it never polls for
+the exit. Where the loop cannot watch the process (the poll backend
+without a pidfd), the stop grace or the reap bound ends the wait instead.
+
 `examples/content_boundary/hosted_crash.cpp` starts `crashing_program`,
 which shows frames and then crashes. The surface reports the crash, the
 application's counter keeps counting, and Restart runs a new copy on the
