@@ -343,6 +343,9 @@ std::string_view xml_document_error_name(const XmlDocumentRead& read) noexcept {
     case stxlib::xml::Error::entity_refused:
     case stxlib::xml::Error::expansion_limit_exceeded:
         // Not a storage refusal: named below by its XmlError name.
+        break;    default:
+        // Not an stxlib::xml::Error (a value cast in from outside the
+        // enumeration): named below by its XmlError name, as the others.
         break;
     }
     // Every other error by its XmlError name, as read_xml's callers wrote it.
@@ -390,6 +393,9 @@ XmlError public_xml_error(const stxlib::xml::Error error) noexcept {
     case stxlib::xml::Error::expansion_limit_exceeded:
     case stxlib::xml::Error::entity_storage_exceeded:
         // Not one of the storage refusals above: standard_xml_error maps it below.
+        break;    default:
+        // Not an stxlib::xml::Error (a value cast in from outside the
+        // enumeration): standard_xml_error maps it below, as the others.
         break;
     }
     // Every other error is one XmlError names (xml_bridge.hpp).

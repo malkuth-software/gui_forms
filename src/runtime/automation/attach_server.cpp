@@ -676,9 +676,12 @@ AttachServer::~AttachServer() {
         // A held first line is let go, so the close completes.
         (*state.loop).resume((*connection).stream);
     }
-    // Then join: each thread's waits were ended above.
-    // stxc-wait: join stop then join: each inbox interrupted, each send ended, each MCP server stopped, each stream closed
+    // Then join: each thread's waits were ended above. The stop reaches each
+    // joined thread: stop was set under the mutex before the list was walked,
+    // so every connection on it had its inbox interrupted, its MCP server
+    // stopped, its send ended and its stream closed above.
     for (const std::unique_ptr<AttachConnection>& connection : state.connections) {
+        // stxc-wait: join stop then join: each inbox interrupted, each send ended, each MCP server stopped, each stream closed
         static_cast<void>((*connection).thread.join());
     }
     // And each stream's ended event, which the loop delivers for the close
