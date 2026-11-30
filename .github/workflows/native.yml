@@ -186,6 +186,7 @@ jobs:
           python3 -B tools/readme_numbers.py --check
           python3 -B ../template_harness/harness/check_house_style.py include src lab demo examples tools
           python3 -B -m unittest discover -s tools -p test_ci_build.py
+          python3 -B -m unittest discover -s tools -p test_check_installed_prefix.py
           python3 -B -m unittest discover -s tools -p test_ci_docs_only.py
           python3 -B -m unittest discover -s tools -p test_ninja_phases.py
           python3 -B -m unittest discover -s tools -p test_profile_cache.py

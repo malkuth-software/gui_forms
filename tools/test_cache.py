@@ -61,6 +61,8 @@ import tarfile
 import tempfile
 import typing
 
+import check_installed_prefix
+
 ROOT: Path = Path(__file__).resolve().parents[1]
 FORMAT: int = 1
 ARCHIVE_ROOT: str = 'gui_forms_test_cache'
@@ -525,6 +527,13 @@ def pack(arguments: argparse.Namespace) -> int:
     if installed.returncode != 0:
         print(installed.stdout[-4000:] + installed.stderr[-4000:], file=sys.stderr)
         print('test_cache: the install step failed', file=sys.stderr)
+        return 1
+    # gui_forms_tests' installed consumers compile against this prefix where
+    # the build tree is gone: no file of it may name that tree or load a
+    # plugin from it (tools/check_installed_prefix.py, gui_forms_tests#12).
+    if check_installed_prefix.main([str(staging / 'prefix'), '--build-dir', str(binary),
+                                    '--source-dir', str(source)]) != 0:
+        print('test_cache: the installed prefix names the build tree', file=sys.stderr)
         return 1
     package: Path = Path(description['GUI_FORMS_STX_PACKAGE_ROOT'])
     package_relative: str = package.relative_to(binary).as_posix() if under(package, binary) else 'stx-package'

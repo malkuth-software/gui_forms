@@ -357,6 +357,10 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
             install_command.append('--strip')
         run(*install_command)
         check_installed_notices(sdk)
+        # No consumer-facing file names this build's trees or loads a plugin
+        # from them (gui_forms_tests#12: the cast pass reached the module).
+        run(sys.executable, '-B', ROOT / 'gui_forms/tools/check_installed_prefix.py', sdk,
+            '--build-dir', toolkit, '--source-dir', ROOT / 'gui_forms')
         if host == 'windows':
             check_windows_sdk_imports(sdk)
         examples: Path = build / 'installed-reference-examples'

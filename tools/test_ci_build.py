@@ -156,6 +156,18 @@ class InstallOnlyTests(unittest.TestCase):
                 found.append(command)
         return found
 
+    def test_the_installed_prefix_is_checked_for_build_tree_paths(self) -> None:
+        commands: list[list[str]] = self.commands_of(False, Path('cache'))
+        checks: list[int] = [index for index, command in enumerate(commands)
+                             if len(command) > 2 and command[2].endswith('check_installed_prefix.py')]
+        self.assertEqual(len(checks), 1)
+        check: list[str] = commands[checks[0]]
+        self.assertTrue(check[3].endswith('sdk'))
+        self.assertEqual(Path(check[check.index('--build-dir') + 1]).name, 'gui-forms')
+        self.assertEqual(Path(check[check.index('--source-dir') + 1]).name, 'gui_forms')
+        installs: list[int] = [index for index, command in enumerate(commands) if command[:2] == ['cmake', '--install']]
+        self.assertLess(installs[0], checks[0])
+
     def test_no_toolkit_test_runs_and_the_examples_do(self) -> None:
         commands: list[list[str]] = self.commands_of(False, Path('cache'))
         ctests: list[list[str]] = []
