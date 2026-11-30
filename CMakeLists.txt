@@ -1007,6 +1007,25 @@ endif()
 # headers (entries are compiled out), so a consumer compiles them the same way
 # (cmake/HighIntegrity.cmake).
 if(GUI_FORMS_HIGH_INTEGRITY)
+    # The XML storage (src/core/xml/xml_document/xml_document.hpp) is
+    # STXlib's bounded-only xml.hpp, whose STXLIB_XML_BOUNDED_ONLY is a
+    # PUBLIC definition of stxlib::algorithms (STXlib's CMakeLists.txt, set
+    # by cmake/HighIntegrity.cmake's package arguments). A package without
+    # it is refused here, at configure, not at the first XML consumer.
+    get_target_property(_gf_stxlib_algorithms_definitions stxlib::algorithms INTERFACE_COMPILE_DEFINITIONS)
+    if(NOT _gf_stxlib_algorithms_definitions MATCHES "(^|;)STXLIB_XML_BOUNDED_ONLY(=1)?(;|$)")
+        message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY=ON: the stx package's stxlib::algorithms was built "
+                            "without STXLIB_XML_BOUNDED_ONLY (cmake/HighIntegrity.cmake passes it to "
+                            "cmake/Stx.cmake's package build); rebuild the package, or give a "
+                            "GUI_FORMS_STX_PREFIX built with it")
+    endif()
+    # Core links stxlib::algorithms privately, so its interface definitions
+    # stop at Core; but the in-tree targets that include Core's XML headers
+    # (the form compiler, the controls, the tests, the lab) compile
+    # xml.hpp too. Core passes them on to its in-tree consumers, whatever
+    # they link themselves; no installed header reads them.
+    target_compile_definitions(gui_forms_core PUBLIC
+        $<BUILD_INTERFACE:$<TARGET_PROPERTY:stxlib::algorithms,INTERFACE_COMPILE_DEFINITIONS>>)
     target_compile_definitions(gui_forms_core PUBLIC GUI_FORMS_HIGH_INTEGRITY=1)
     # The XML storage sizes' generated header (cmake/HighIntegrity.cmake),
     # which xml_document.hpp includes; the build tree's only.

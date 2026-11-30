@@ -176,7 +176,11 @@ endif()
 # forms (Storage and the Writer over a caller's block), a PUBLIC definition
 # of stxlib_algorithms that GUI.Forms' XML consumers check
 # (xml_document.hpp refuses a high-integrity build without it); sanitized
-# trees too, since the bounded forms allocate nothing either way.
+# trees too, since the bounded forms allocate nothing either way. Core
+# links stxlib::algorithms privately, so it passes that interface definition
+# on to the in-tree targets that include its XML headers (the form compiler
+# among them), and the configure refuses a package without it
+# (CMakeLists.txt, beside Core's high-integrity definitions).
 set(GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS -DSTXLIB_MATH_DISPATCH=OFF -DSTXLIB_CRC32C_DISPATCH=OFF
     -DSTXLIB_XML_BOUNDED_ONLY=ON)
 if(NOT GUI_FORMS_HIGH_INTEGRITY_MEMORY MATCHES "^(OFF|static|main|reserved)$")
