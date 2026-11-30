@@ -130,9 +130,7 @@ struct Worker::State final {
         } catch (...) {
             // STXlib's requirement, not GUI.Forms' fail_fast: GUIForms::Threading links
             // no GUI.Forms core library (an installed consumer of it alone has none).
-            stxlib::requirement_failed("worker.destroy: a worker's entry failed and its owner was destroyed "
-                                       "without join",
-                                       __FILE__, __LINE__);
+            STXLIB_REQUIRE(false, "worker.destroy: a worker's entry failed and its owner was destroyed without join");
         }
     }
     State(const State&) = delete;
