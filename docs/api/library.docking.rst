@@ -947,7 +947,7 @@ Related types
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
 
-   One unknown child element, whole, and how many of its parent's known children came before it in the file; it is written back after that many known children (or last, when there are fewer now).
+   One unknown child element, whole, and how many of its parent's known children came before it in the file; it is written back after that many known children (or last, when there are fewer now). Comparing unknown children compares whole XML elements, which walks the trees with a heap-held stack (operator== for XmlElement), so the comparisons that reach it may throw std::bad_alloc and are not noexcept.
 
    .. cpp:member:: std::size_t after_known
 
