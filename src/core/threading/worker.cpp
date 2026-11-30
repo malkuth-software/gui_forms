@@ -13,9 +13,9 @@
 // under, as gui_forms_atomic_pool_thread_ending did here before.
 
 #include "gui_forms/threading.hpp"
-#include "../failure/fail_fast.hpp"
 
 #include <stxlib/error.hpp>
+#include <stxlib/require.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/text_view.hpp>
 #include <stxlib/thread_pool.hpp>
@@ -128,7 +128,11 @@ struct Worker::State final {
         try {
             wait();
         } catch (...) {
-            detail::fail_fast("worker.destroy", "a worker's entry failed and its owner was destroyed without join");
+            // STXlib's requirement, not GUI.Forms' fail_fast: GUIForms::Threading links
+            // no GUI.Forms core library (an installed consumer of it alone has none).
+            stxlib::requirement_failed("worker.destroy: a worker's entry failed and its owner was destroyed "
+                                       "without join",
+                                       __FILE__, __LINE__);
         }
     }
     State(const State&) = delete;
