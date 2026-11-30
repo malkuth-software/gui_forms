@@ -1,0 +1,125 @@
+# The interdependency bounds of the six audited areas, as the design still
+# requires them (docs/integrity/STXC.md, section 5). Read by
+# docs/integrity/generate_diagrams.py, which draws them over the audit's
+# counts (diagrams/six_area_bounds.svg).
+#
+# This is the seed of the R5 table (STXC audit summary, item R5: "a table of
+# allowed area directions, and a CI check that fails on any new upward
+# reference"). It is not that table: R5 has not landed. Each entry says
+# whether it follows from a ruling (basis = "ruled", with the ruling named in
+# source) or is proposed here for the R5 table (basis = "proposed"), so the
+# owner can confirm or change the proposed ones when R5 is written.
+#
+# Reading: a row uses a column. `order` runs from the lowest area to the
+# highest, so a reference below the diagonal (a higher area naming a lower
+# one) is allowed by default, and one above it (a lower area naming a higher
+# one) is forbidden by default. The entries below override the defaults.
+#
+# status:
+#   allowed    the reference may exist; private members only through a
+#              named access class (rule `private_through_access_classes`;
+#              `private_through` names the class where a ruling does);
+#   bounded    the reference may exist only through the named access class
+#              in `through` (and its count must not grow without review);
+#   forbidden  the count must be 0.
+
+order = ["theme", "display", "dispatcher", "control", "surface_root", "window"]
+
+# Every private reference that crosses an area goes through a named access
+# class (R2: "Named access instead of blanket friends").
+private_through_access_classes = true
+private_source = "STXC audit summary R2; ledger B8 (Control names 47 friends; SurfaceRoot reaches 566 private references)"
+
+[[cell]]
+from = "theme"
+to = "control"
+status = "forbidden"
+basis = "ruled"
+source = "summary R3, Done when: Theme names nothing in control, surface_root or window"
+
+[[cell]]
+from = "theme"
+to = "surface_root"
+status = "forbidden"
+basis = "ruled"
+source = "summary R3, Done when: Theme names nothing in control, surface_root or window"
+
+[[cell]]
+from = "theme"
+to = "window"
+status = "forbidden"
+basis = "ruled"
+source = "summary R3, Done when: Theme names nothing in control, surface_root or window"
+
+[[cell]]
+from = "theme"
+to = "display"
+status = "forbidden"
+basis = "proposed"
+source = "Theme as a leaf (R3); 0 today"
+
+[[cell]]
+from = "theme"
+to = "dispatcher"
+status = "forbidden"
+basis = "proposed"
+source = "Theme as a leaf (R3); 0 today"
+
+[[cell]]
+from = "dispatcher"
+to = "control"
+status = "forbidden"
+basis = "proposed"
+source = "R3: the dispatcher on opaque wake handles instead of its friend edges"
+
+[[cell]]
+from = "dispatcher"
+to = "surface_root"
+status = "forbidden"
+basis = "proposed"
+source = "R3: the dispatcher on opaque wake handles instead of its friend edges"
+
+[[cell]]
+from = "dispatcher"
+to = "window"
+status = "forbidden"
+basis = "proposed"
+source = "R3: the dispatcher on opaque wake handles instead of its friend edges"
+
+[[cell]]
+from = "control"
+to = "surface_root"
+status = "bounded"
+through = "detail::SurfaceTreeAccess"
+basis = "ruled"
+source = "ledger B8: a control tree and its root are mutual by design, the defect is the unbounded interface; R2 mirrors detail::SurfaceTreeAccess"
+
+[[cell]]
+from = "surface_root"
+to = "control"
+status = "allowed"
+private_through = "ControlTreeAccess"
+basis = "ruled"
+source = "summary R2: SurfaceRoot's private reach becomes a ControlTreeAccess that lists what the root may touch"
+
+[[cell]]
+from = "window"
+to = "control"
+status = "allowed"
+private_through = "ControlStorageAccess"
+basis = "ruled"
+source = "summary R2, Done when: Control's friend list is the access classes only"
+
+[[cell]]
+from = "surface_root"
+to = "window"
+status = "forbidden"
+basis = "ruled"
+source = "summary R1: presentation value types move from window/presentation/ to a lower layer; ledger B8: surface_root -> window is SurfaceRoot naming those types"
+
+[[cell]]
+from = "control"
+to = "window"
+status = "forbidden"
+basis = "proposed"
+source = "a control reaches its root through detail::SurfaceTreeAccess, not the Window class (R1, R2)"

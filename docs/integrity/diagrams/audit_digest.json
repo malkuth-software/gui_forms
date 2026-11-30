@@ -1,0 +1,1026 @@
+{
+ "friend_bounds": {
+  "classes": [
+   {
+    "access": 2,
+    "capability": 35,
+    "class": "Control",
+    "other": 10,
+    "others": [
+     "Binding",
+     "ContainerControl",
+     "ContentRegion",
+     "ControlBindingsCollection",
+     "ErrorProvider",
+     "HelpProvider",
+     "SurfaceRoot",
+     "Window",
+     "detail::kept_resolutions_of",
+     "paint_part_with_built_in_recipe"
+    ],
+    "total": 47
+   },
+   {
+    "access": 0,
+    "capability": 12,
+    "class": "Window",
+    "other": 5,
+    "others": [
+     "Application",
+     "HostSession",
+     "SurfaceRoot",
+     "WindowDocumentArea",
+     "detail::ToastPresenter"
+    ],
+    "total": 17
+   },
+   {
+    "access": 12,
+    "capability": 0,
+    "class": "SurfaceRoot",
+    "other": 3,
+    "others": [
+     "SubSurface",
+     "Window",
+     "detail::SurfaceRootLayoutProbe"
+    ],
+    "total": 15
+   },
+   {
+    "access": 0,
+    "capability": 0,
+    "class": "WindowDispatcher",
+    "other": 1,
+    "others": [
+     "SurfaceRoot"
+    ],
+    "total": 1
+   },
+   {
+    "access": 1,
+    "capability": 0,
+    "class": "Theme",
+    "other": 0,
+    "others": [],
+    "total": 1
+   }
+  ]
+ },
+ "generated_by": "docs/integrity/generate_diagrams.py",
+ "input": {
+  "analysis_sha256": "56ffa3f7890ac5a6f23df4e00004f9147ce7407c4f6860aba9d7a780b0fefd26",
+  "audit_meta": {
+   "date": "2026-11-26",
+   "devkit": "7f3b501",
+   "gui_forms": "6ebed1b4b",
+   "gui_forms_desc": "main, the merge of checkpoint 2026-11-26 1.0.6",
+   "stx": "77f5280",
+   "stxlib": "ce44834",
+   "tests": "1f3e20f8",
+   "units": 1996
+  }
+ },
+ "layer_map": {
+  "groups": [
+   "STXlib",
+   "stx packages",
+   "Skia fork",
+   "core",
+   "platform",
+   "controls",
+   "C ABI",
+   "generated",
+   "Gallery model",
+   "in-tree programs",
+   "devkit",
+   "tests"
+  ],
+  "matrix": [
+   [
+    16460,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    3,
+    144,
+    12,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    3818,
+    189,
+    0,
+    40042,
+    39,
+    61,
+    0,
+    19,
+    0,
+    56,
+    0,
+    2
+   ],
+   [
+    1862,
+    54,
+    1627,
+    8819,
+    335,
+    345,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   [
+    5576,
+    290,
+    0,
+    74833,
+    13,
+    7260,
+    0,
+    2,
+    0,
+    0,
+    0,
+    2
+   ],
+   [
+    411,
+    0,
+    0,
+    7175,
+    45,
+    2722,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    952,
+    0,
+    1611,
+    0,
+    0,
+    14,
+    23,
+    0,
+    0
+   ],
+   [
+    160,
+    0,
+    0,
+    4219,
+    0,
+    2811,
+    0,
+    734,
+    0,
+    78,
+    0,
+    0
+   ],
+   [
+    176,
+    2,
+    0,
+    3359,
+    53,
+    582,
+    0,
+    0,
+    0,
+    14,
+    6,
+    40
+   ],
+   [
+    332,
+    0,
+    0,
+    4343,
+    41,
+    1734,
+    0,
+    0,
+    11,
+    328,
+    47,
+    0
+   ],
+   [
+    3482,
+    702,
+    0,
+    111930,
+    3481,
+    27571,
+    3932,
+    1,
+    147,
+    317,
+    23,
+    0
+   ]
+  ],
+  "modules_per_group": [
+   7,
+   8,
+   1,
+   69,
+   13,
+   87,
+   1,
+   1,
+   1,
+   5,
+   3,
+   1
+  ],
+  "upward": [
+   {
+    "from": "stx packages",
+    "pairs": 12,
+    "to": "Skia fork"
+   },
+   {
+    "from": "core",
+    "pairs": 39,
+    "to": "platform"
+   },
+   {
+    "from": "core",
+    "pairs": 61,
+    "to": "controls"
+   },
+   {
+    "from": "core",
+    "pairs": 19,
+    "to": "generated"
+   },
+   {
+    "from": "core",
+    "pairs": 56,
+    "to": "in-tree programs"
+   },
+   {
+    "from": "core",
+    "pairs": 2,
+    "to": "tests"
+   },
+   {
+    "from": "platform",
+    "pairs": 345,
+    "to": "controls"
+   },
+   {
+    "from": "platform",
+    "pairs": 2,
+    "to": "tests"
+   },
+   {
+    "from": "controls",
+    "pairs": 2,
+    "to": "generated"
+   },
+   {
+    "from": "controls",
+    "pairs": 2,
+    "to": "tests"
+   },
+   {
+    "from": "generated",
+    "pairs": 14,
+    "to": "Gallery model"
+   },
+   {
+    "from": "generated",
+    "pairs": 23,
+    "to": "in-tree programs"
+   },
+   {
+    "from": "Gallery model",
+    "pairs": 78,
+    "to": "in-tree programs"
+   },
+   {
+    "from": "in-tree programs",
+    "pairs": 6,
+    "to": "devkit"
+   },
+   {
+    "from": "in-tree programs",
+    "pairs": 40,
+    "to": "tests"
+   }
+  ],
+  "upward_total": 701
+ },
+ "module_cycles": {
+  "core_areas": 58,
+  "core_scc_size": 39,
+  "library_modules": 186,
+  "scc_sizes": [
+   145,
+   7,
+   2,
+   2
+  ],
+  "stxlib_scc": [
+   "stxlib/algorithms",
+   "stxlib/core",
+   "stxlib/header-only",
+   "stxlib/hosted",
+   "stxlib/mcp",
+   "stxlib/state",
+   "stxlib/zones"
+  ]
+ },
+ "six_area_bounds": {
+  "cells": [
+   {
+    "basis": "proposed",
+    "from": "theme",
+    "private": 0,
+    "private_through": "",
+    "source": "Theme as a leaf (R3); 0 today",
+    "status": "forbidden",
+    "through": "",
+    "to": "display",
+    "today": 0
+   },
+   {
+    "basis": "proposed",
+    "from": "theme",
+    "private": 0,
+    "private_through": "",
+    "source": "Theme as a leaf (R3); 0 today",
+    "status": "forbidden",
+    "through": "",
+    "to": "dispatcher",
+    "today": 0
+   },
+   {
+    "basis": "ruled",
+    "from": "theme",
+    "private": 2,
+    "private_through": "",
+    "source": "summary R3, Done when: Theme names nothing in control, surface_root or window",
+    "status": "forbidden",
+    "through": "",
+    "to": "control",
+    "today": 24
+   },
+   {
+    "basis": "ruled",
+    "from": "theme",
+    "private": 0,
+    "private_through": "",
+    "source": "summary R3, Done when: Theme names nothing in control, surface_root or window",
+    "status": "forbidden",
+    "through": "",
+    "to": "surface_root",
+    "today": 3
+   },
+   {
+    "basis": "ruled",
+    "from": "theme",
+    "private": 0,
+    "private_through": "",
+    "source": "summary R3, Done when: Theme names nothing in control, surface_root or window",
+    "status": "forbidden",
+    "through": "",
+    "to": "window",
+    "today": 17
+   },
+   {
+    "basis": "default",
+    "from": "display",
+    "private": 0,
+    "private_through": "",
+    "source": "below the diagonal",
+    "status": "allowed",
+    "through": "",
+    "to": "theme",
+    "today": 1
+   },
+   {
+    "basis": "default",
+    "from": "display",
+    "private": 0,
+    "private_through": "",
+    "source": "upward, forbidden unless listed",
+    "status": "forbidden",
+    "through": "",
+    "to": "dispatcher",
+    "today": 0
+   },
+   {
+    "basis": "default",
+    "from": "display",
+    "private": 0,
+    "private_through": "",
+    "source": "upward, forbidden unless listed",
+    "status": "forbidden",
+    "through": "",
+    "to": "control",
+    "today": 0
+   },
+   {
+    "basis": "default",
+    "from": "display",
+    "private": 0,
+    "private_through": "",
+    "source": "upward, forbidden unless listed",
+    "status": "forbidden",
+    "through": "",
+    "to": "surface_root",
+    "today": 0
+   },
+   {
+    "basis": "default",
+    "from": "display",
+    "private": 0,
+    "private_through": "",
+    "source": "upward, forbidden unless listed",
+    "status": "forbidden",
+    "through": "",
+    "to": "window",
+    "today": 0
+   },
+   {
+    "basis": "default",
+    "from": "dispatcher",
+    "private": 0,
+    "private_through": "",
+    "source": "below the diagonal",
+    "status": "allowed",
+    "through": "",
+    "to": "theme",
+    "today": 0
+   },
+   {
+    "basis": "default",
+    "from": "dispatcher",
+    "private": 0,
+    "private_through": "",
+    "source": "below the diagonal",
+    "status": "allowed",
+    "through": "",
+    "to": "display",
+    "today": 0
+   },
+   {
+    "basis": "proposed",
+    "from": "dispatcher",
+    "private": 0,
+    "private_through": "",
+    "source": "R3: the dispatcher on opaque wake handles instead of its friend edges",
+    "status": "forbidden",
+    "through": "",
+    "to": "control",
+    "today": 2
+   },
+   {
+    "basis": "proposed",
+    "from": "dispatcher",
+    "private": 0,
+    "private_through": "",
+    "source": "R3: the dispatcher on opaque wake handles instead of its friend edges",
+    "status": "forbidden",
+    "through": "",
+    "to": "surface_root",
+    "today": 2
+   },
+   {
+    "basis": "proposed",
+    "from": "dispatcher",
+    "private": 0,
+    "private_through": "",
+    "source": "R3: the dispatcher on opaque wake handles instead of its friend edges",
+    "status": "forbidden",
+    "through": "",
+    "to": "window",
+    "today": 1
+   },
+   {
+    "basis": "default",
+    "from": "control",
+    "private": 0,
+    "private_through": "",
+    "source": "below the diagonal",
+    "status": "allowed",
+    "through": "",
+    "to": "theme",
+    "today": 91
+   },
+   {
+    "basis": "default",
+    "from": "control",
+    "private": 0,
+    "private_through": "",
+    "source": "below the diagonal",
+    "status": "allowed",
+    "through": "",
+    "to": "display",
+    "today": 6
+   },
+   {
+    "basis": "default",
+    "from": "control",
+    "private": 2,
+    "private_through": "",
+    "source": "below the diagonal",
+    "status": "allowed",
+    "through": "",
+    "to": "dispatcher",
+    "today": 9
+   },
+   {
+    "basis": "ruled",
+    "from": "control",
+    "private": 0,
+    "private_through": "",
+    "source": "ledger B8: a control tree and its root are mutual by design, the defect is the unbounded interface; R2 mirrors detail::SurfaceTreeAccess",
+    "status": "bounded",
+    "through": "detail::SurfaceTreeAccess",
+    "to": "surface_root",
+    "today": 60
+   },
+   {
+    "basis": "proposed",
+    "from": "control",
+    "private": 0,
+    "private_through": "",
+    "source": "a control reaches its root through detail::SurfaceTreeAccess, not the Window class (R1, R2)",
+    "status": "forbidden",
+    "through": "",
+    "to": "window",
+    "today": 21
+   },
+   {
+    "basis": "default",
+    "from": "surface_root",
+    "private": 0,
+    "private_through": "",
+    "source": "below the diagonal",
+    "status": "allowed",
+    "through": "",
+    "to": "theme",
+    "today": 6
+   },
+   {
+    "basis": "default",
+    "from": "surface_root",
+    "private": 0,
+    "private_through": "",
+    "source": "below the diagonal",
+    "status": "allowed",
+    "through": "",
+    "to": "display",
+    "today": 4
+   },
+   {
+    "basis": "default",
+    "from": "surface_root",
+    "private": 4,
+    "private_through": "",
+    "source": "below the diagonal",
+    "status": "allowed",
+    "through": "",
+    "to": "dispatcher",
+    "today": 58
+   },
+   {
+    "basis": "ruled",
+    "from": "surface_root",
+    "private": 32,
+    "private_through": "ControlTreeAccess",
+    "source": "summary R2: SurfaceRoot's private reach becomes a ControlTreeAccess that lists what the root may touch",
+    "status": "allowed",
+    "through": "",
+    "to": "control",
+    "today": 51
+   },
+   {
+    "basis": "ruled",
+    "from": "surface_root",
+    "private": 162,
+    "private_through": "",
+    "source": "summary R1: presentation value types move from window/presentation/ to a lower layer; ledger B8: surface_root -> window is SurfaceRoot naming those types",
+    "status": "forbidden",
+    "through": "",
+    "to": "window",
+    "today": 180
+   },
+   {
+    "basis": "default",
+    "from": "window",
+    "private": 0,
+    "private_through": "",
+    "source": "below the diagonal",
+    "status": "allowed",
+    "through": "",
+    "to": "theme",
+    "today": 53
+   },
+   {
+    "basis": "default",
+    "from": "window",
+    "private": 0,
+    "private_through": "",
+    "source": "below the diagonal",
+    "status": "allowed",
+    "through": "",
+    "to": "display",
+    "today": 126
+   },
+   {
+    "basis": "default",
+    "from": "window",
+    "private": 0,
+    "private_through": "",
+    "source": "below the diagonal",
+    "status": "allowed",
+    "through": "",
+    "to": "dispatcher",
+    "today": 5
+   },
+   {
+    "basis": "ruled",
+    "from": "window",
+    "private": 573,
+    "private_through": "ControlStorageAccess",
+    "source": "summary R2, Done when: Control's friend list is the access classes only",
+    "status": "allowed",
+    "through": "",
+    "to": "control",
+    "today": 298
+   },
+   {
+    "basis": "default",
+    "from": "window",
+    "private": 143,
+    "private_through": "",
+    "source": "below the diagonal",
+    "status": "allowed",
+    "through": "",
+    "to": "surface_root",
+    "today": 576
+   }
+  ],
+  "order": [
+   "theme",
+   "display",
+   "dispatcher",
+   "control",
+   "surface_root",
+   "window"
+  ],
+  "private_crossings": [
+   {
+    "from": "theme",
+    "private": 2,
+    "through": "a named access class",
+    "to": "control"
+   },
+   {
+    "from": "control",
+    "private": 2,
+    "through": "a named access class",
+    "to": "dispatcher"
+   },
+   {
+    "from": "surface_root",
+    "private": 4,
+    "through": "a named access class",
+    "to": "dispatcher"
+   },
+   {
+    "from": "surface_root",
+    "private": 32,
+    "through": "ControlTreeAccess",
+    "to": "control"
+   },
+   {
+    "from": "surface_root",
+    "private": 162,
+    "through": "a named access class",
+    "to": "window"
+   },
+   {
+    "from": "window",
+    "private": 573,
+    "through": "ControlStorageAccess",
+    "to": "control"
+   },
+   {
+    "from": "window",
+    "private": 143,
+    "through": "a named access class",
+    "to": "surface_root"
+   }
+  ],
+  "private_rule": "STXC audit summary R2; ledger B8 (Control names 47 friends; SurfaceRoot reaches 566 private references)",
+  "private_total": 918,
+  "violations": [
+   {
+    "basis": "ruled",
+    "from": "theme",
+    "source": "summary R3, Done when: Theme names nothing in control, surface_root or window",
+    "to": "control",
+    "today": 24
+   },
+   {
+    "basis": "ruled",
+    "from": "theme",
+    "source": "summary R3, Done when: Theme names nothing in control, surface_root or window",
+    "to": "surface_root",
+    "today": 3
+   },
+   {
+    "basis": "ruled",
+    "from": "theme",
+    "source": "summary R3, Done when: Theme names nothing in control, surface_root or window",
+    "to": "window",
+    "today": 17
+   },
+   {
+    "basis": "proposed",
+    "from": "dispatcher",
+    "source": "R3: the dispatcher on opaque wake handles instead of its friend edges",
+    "to": "control",
+    "today": 2
+   },
+   {
+    "basis": "proposed",
+    "from": "dispatcher",
+    "source": "R3: the dispatcher on opaque wake handles instead of its friend edges",
+    "to": "surface_root",
+    "today": 2
+   },
+   {
+    "basis": "proposed",
+    "from": "dispatcher",
+    "source": "R3: the dispatcher on opaque wake handles instead of its friend edges",
+    "to": "window",
+    "today": 1
+   },
+   {
+    "basis": "proposed",
+    "from": "control",
+    "source": "a control reaches its root through detail::SurfaceTreeAccess, not the Window class (R1, R2)",
+    "to": "window",
+    "today": 21
+   },
+   {
+    "basis": "ruled",
+    "from": "surface_root",
+    "source": "summary R1: presentation value types move from window/presentation/ to a lower layer; ledger B8: surface_root -> window is SurfaceRoot naming those types",
+    "to": "window",
+    "today": 180
+   }
+  ],
+  "violations_total": 250
+ },
+ "six_area_today": {
+  "best_order": [
+   "theme",
+   "display",
+   "dispatcher",
+   "surface_root",
+   "control",
+   "window"
+  ],
+  "feedback_weight": 301,
+  "labels": [
+   "theme",
+   "control",
+   "surface_root",
+   "display",
+   "window",
+   "dispatcher"
+  ],
+  "mutual_pairs": 9,
+  "off_diagonal_weight": 1594,
+  "pairs_total": 15,
+  "private": [
+   [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   [
+    0,
+    32,
+    0,
+    0,
+    162,
+    4
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    573,
+    143,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "reangularity": 0.4421,
+  "sccs": [
+   [
+    "control",
+    "dispatcher",
+    "display",
+    "surface_root",
+    "theme",
+    "window"
+   ]
+  ],
+  "semangularity": 0.524,
+  "targets": [
+   [
+    2221,
+    24,
+    3,
+    0,
+    17,
+    0
+   ],
+   [
+    91,
+    794,
+    60,
+    6,
+    21,
+    9
+   ],
+   [
+    6,
+    51,
+    728,
+    4,
+    180,
+    58
+   ],
+   [
+    1,
+    0,
+    0,
+    266,
+    0,
+    0
+   ],
+   [
+    53,
+    298,
+    576,
+    126,
+    1322,
+    5
+   ],
+   [
+    0,
+    2,
+    2,
+    0,
+    1,
+    79
+   ]
+  ]
+ },
+ "stxlib_areas": {
+  "best_order": [
+   "hosted",
+   "header-only",
+   "state",
+   "zones",
+   "core",
+   "algorithms",
+   "mcp"
+  ],
+  "feedback_weight": 1141,
+  "labels": [
+   "algorithms",
+   "core",
+   "header-only",
+   "hosted",
+   "mcp",
+   "state",
+   "zones"
+  ],
+  "off_diagonal_weight": 16460,
+  "upward": [
+   {
+    "from": "hosted",
+    "pairs": 192,
+    "to": "header-only"
+   },
+   {
+    "from": "hosted",
+    "pairs": 55,
+    "to": "state"
+   },
+   {
+    "from": "hosted",
+    "pairs": 731,
+    "to": "core"
+   },
+   {
+    "from": "header-only",
+    "pairs": 135,
+    "to": "core"
+   },
+   {
+    "from": "header-only",
+    "pairs": 1,
+    "to": "algorithms"
+   },
+   {
+    "from": "header-only",
+    "pairs": 20,
+    "to": "mcp"
+   },
+   {
+    "from": "state",
+    "pairs": 3,
+    "to": "core"
+   },
+   {
+    "from": "zones",
+    "pairs": 4,
+    "to": "core"
+   }
+  ]
+ }
+}

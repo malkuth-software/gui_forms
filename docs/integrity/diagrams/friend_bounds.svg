@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 356" width="940" height="356" role="img" aria-labelledby="t d">
+<title id="t">Friend lists of the principal classes</title>
+<desc id="d">How many friends each principal class names, by kind: capability mixins, named detail access classes, and other classes or functions.</desc>
+<style>
+svg { --bg:#ffffff; --ink:#1a1a1a; --ink2:#555b63; --rule:#c9ced6; --diag:#eceef1;
+      --b1:#dbe8f6; --b2:#a9c8ea; --b3:#3f7fc4; --b4:#1d4f8f;
+      --w1:#fbe1d0; --w2:#f3ae84; --w3:#d9622f; --w4:#a5350f;
+      --amber:#f2c14e; --amber-ink:#1a1a1a; --forbid:#f4f5f7; --lo:#111111; --hi:#ffffff; }
+@media (prefers-color-scheme: dark) {
+  svg { --bg:#15171b; --ink:#e9eaec; --ink2:#a4aab3; --rule:#3a3f47; --diag:#24272d;
+        --b1:#1b2b40; --b2:#26466c; --b3:#5c95d6; --b4:#9cc4f0;
+        --w1:#3f2417; --w2:#6f3a1f; --w3:#e47a48; --w4:#f6ae86;
+        --amber:#c9971f; --amber-ink:#111111; --forbid:#1d2025; --lo:#eeeeee; --hi:#111111; }
+}
+text { font-family: -apple-system, "Segoe UI", system-ui, sans-serif; fill: var(--ink); }
+.bg { fill: var(--bg); }
+.title { font-size: 15px; font-weight: 600; }
+.note { font-size: 11px; fill: var(--ink2); }
+.label { font-size: 12px; }
+.num { font-size: 11px; font-variant-numeric: tabular-nums; }
+.small { font-size: 10px; }
+.rule { stroke: var(--rule); stroke-width: 1; fill: none; }
+.diag { fill: var(--diag); }
+.empty { fill: var(--bg); }
+.b1 { fill: var(--b1); } .b2 { fill: var(--b2); } .b3 { fill: var(--b3); } .b4 { fill: var(--b4); }
+.w1 { fill: var(--w1); } .w2 { fill: var(--w2); } .w3 { fill: var(--w3); } .w4 { fill: var(--w4); }
+.amber { fill: var(--amber); } .forbid { fill: var(--forbid); }
+.lo { fill: var(--lo); } .hi { fill: var(--hi); } .amber-ink { fill: var(--amber-ink); }
+.warn { fill: var(--w4); font-weight: 600; }
+.dashed { stroke: var(--ink2); stroke-width: 1.2; stroke-dasharray: 4 3; fill: none; }
+.solid { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+.bar-b { fill: var(--b3); } .bar-w { fill: var(--w3); } .bar-a { fill: var(--amber); } .bar-n { fill: var(--rule); }
+</style>
+<rect class="bg" x="0" y="0" width="940" height="356"/>
+<text class="title" x="16" y="26" text-anchor="start">Friend lists of the principal classes, by kind</text>
+<text class="note" x="16" y="44" text-anchor="start">R2 requires each list to hold named access classes only (Control: ControlStorageAccess, ControlTreeAccess).</text>
+<text class="label" x="150" y="92" text-anchor="end">Control</text>
+<rect class="bar-b" x="160" y="78" width="20.4255" height="20"/>
+<rect class="bar-w" x="180.426" y="78" width="357.447" height="20"/>
+<rect class="bar-a" x="537.872" y="78" width="102.128" height="20"/>
+<text class="num" x="648" y="92" text-anchor="start">47  (access 2, capability 35, other 10)</text>
+<text class="label" x="150" y="126" text-anchor="end">Window</text>
+<rect class="bar-w" x="160" y="112" width="122.553" height="20"/>
+<rect class="bar-a" x="282.553" y="112" width="51.0638" height="20"/>
+<text class="num" x="341.617" y="126" text-anchor="start">17  (access 0, capability 12, other 5)</text>
+<text class="label" x="150" y="160" text-anchor="end">SurfaceRoot</text>
+<rect class="bar-b" x="160" y="146" width="122.553" height="20"/>
+<rect class="bar-a" x="282.553" y="146" width="30.6383" height="20"/>
+<text class="num" x="321.191" y="160" text-anchor="start">15  (access 12, capability 0, other 3)</text>
+<text class="label" x="150" y="194" text-anchor="end">WindowDispatcher</text>
+<rect class="bar-a" x="160" y="180" width="10.2128" height="20"/>
+<text class="num" x="178.213" y="194" text-anchor="start">1  (access 0, capability 0, other 1)</text>
+<text class="label" x="150" y="228" text-anchor="end">Theme</text>
+<rect class="bar-b" x="160" y="214" width="10.2128" height="20"/>
+<text class="num" x="178.213" y="228" text-anchor="start">1  (access 1, capability 0, other 0)</text>
+<rect class="bar-b" x="16" y="254" width="14" height="14"/>
+<text class="note" x="38" y="265" text-anchor="start">named detail access classes: the R2 form, kept</text>
+<rect class="bar-w" x="16" y="272" width="14" height="14"/>
+<text class="note" x="38" y="283" text-anchor="start">capability mixins: R2 folds them into one ControlStorageAccess</text>
+<rect class="bar-a" x="16" y="290" width="14" height="14"/>
+<text class="note" x="38" y="301" text-anchor="start">other classes and functions: each becomes an access class or a public call</text>
+<text class="note" x="16" y="322" text-anchor="start">Source: the audit&#x27;s analysis.json, coupling.friends (GUI.Forms 6ebed1b4b).</text>
+</svg>

@@ -8,6 +8,11 @@ does not follow and why, and which parts a machine checks on every change.
 It is written for a reader who wants to know what the code promises and how
 that promise is kept, not for a reader who already knows the standards.
 
+The claim-by-claim proof is {src}`docs/integrity/STXC.md`: every claim
+with the check that enforces it and where that check runs, every claim not
+yet enforced listed as a gap, and the dependency bounds the design still
+requires. Where this page and that one differ, that one governs.
+
 ## What STXC is made of
 
 STXC starts from three things GUI.Forms already had, and changes none of
