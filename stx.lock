@@ -50,4 +50,4 @@
 # integrator's exception-flag check fix d9d4826.
 [stx]
 repository = "malkuth-software/stx"
-commit = "39c3c9991ed40bdc30364a3d40eb752858bba1bb"
+commit = "a34c1e3d65278341d4f821eb75c1bc28181ecee3"
