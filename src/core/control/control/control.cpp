@@ -3217,6 +3217,13 @@ void Control::set_requested_bounds(Rect bounds) {
     if (maximum_size.read().height > 0.0) {
         bounds.height = std::min(bounds.height, maximum_size.read().height);
     }
+    // Finite parts can still sum past the largest double: a control whose
+    // right or bottom edge is infinite places menus and children at
+    // infinity (the property-range engine found it through
+    // QuickAccessToolbar's customize menu).
+    if (!std::isfinite(bounds.x + bounds.width) || !std::isfinite(bounds.y + bounds.height)) {
+        throw std::invalid_argument("GUI.Forms control bounds must have finite edges");
+    }
     if (requested_bounds_ == bounds) {
         return;
     }
@@ -3254,6 +3261,9 @@ void Control::set_child_layout(const Ptr& child, Rect bounds) {
         bounds.width < 0.0 || bounds.height < 0.0) {
         throw std::invalid_argument(
             "GUI.Forms child layout bounds must be finite and nonnegative");
+    }
+    if (!std::isfinite(bounds.x + bounds.width) || !std::isfinite(bounds.y + bounds.height)) {
+        throw std::invalid_argument("GUI.Forms child layout bounds must have finite edges");
     }
     if ((*child).layout_slot_ == stxlib::Optional<Rect>::of(bounds)) return;
     (*child).layout_slot_.set(bounds);
