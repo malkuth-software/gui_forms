@@ -175,9 +175,11 @@ jobs:
       # The salt names what a unit reads from outside the checkout and the build
       # tree: the compiler (and its system headers) and the stx package (its pin
       # and recipe).
+      # Blocking (rollup 2 control point): an F1 or F2 fails the job. From the
+      # compile-only landing of #483 (owner, 2026-11-17) to rollup 2 the step
+      # was report-only; main's last full-tree run (46370624271) had one F1,
+      # src/core/xml/xml_bridge/xml_bridge.hpp's switch, now in the compliant form.
       - name: Check the state machines
-        # Compile-only landing of #483 (owner, 2026-11-17): findings are reported, not blocking.
-        continue-on-error: true
         if: steps.scope.outputs.scope != 'none'
         shell: bash
         env:

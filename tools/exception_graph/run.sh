@@ -30,4 +30,12 @@ PY
 awk '{ print NR "\t" $0 }' "$facts/units.txt" | xargs -P "$jobs" -L 1 sh -c \
     '"$0" -p "$1" --root "$2" --out "$3/$4.facts" "$5" >/dev/null 2>&1 || echo "exception_facts: failed on $5" >&2; [ -f "$3/$4.facts" ] && gzip -f "$3/$4.facts"; true' \
     "$tool" "$build" "$root" "$facts" 2>&1 | sed 's/^/  /' >&2 || true
-echo "exception facts: $(ls "$facts"/*.facts.gz 2>/dev/null | wc -l | tr -d ' ') units in $facts"
+written="$(ls "$facts"/*.facts.gz 2>/dev/null | wc -l | tr -d ' ')"
+listed="$(wc -l < "$facts/units.txt" | tr -d ' ')"
+echo "exception facts: $written of $listed units in $facts"
+# A unit without facts hides its throws from the graph: the gate fails rather
+# than prove less than it says.
+if [ "$written" != "$listed" ]; then
+    echo "exception facts: $((listed - written)) unit(s) without facts; the graph would be incomplete" >&2
+    exit 1
+fi

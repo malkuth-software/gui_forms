@@ -231,6 +231,15 @@ jobs:
           # each with its baseline of reviewed verdicts in tools/stxc_smells/.
           python3 -B -m unittest discover -s tools -p test_check_stxc_smells.py
           python3 -B tools/check_stxc_smells.py
+          # STXC H2 (ledger B9 P1): every numeric or index property declares its
+          # range (PropertyRange), in its spec, descriptor or family config.
+          python3 -B -m unittest discover -s tools -p test_check_property_ranges.py
+          python3 -B tools/check_property_ranges.py
+          # STXC H1 (ledger B10): property values convert through type()/as_type; a
+          # kind-level conversion outside the binding core needs its verdict in
+          # tools/value_conversion_verdicts.txt.
+          python3 -B -m unittest discover -s tools -p test_check_value_conversions.py
+          python3 -B tools/check_value_conversions.py
           # The std:: census of the C++ surface (manifests/std_surface_census.json)
           # is a change report: std types in public signatures are fine (owner,
           # 2026-11-17, restated 2026-11-24; D15 V2 to V6 dropped), so it reports
@@ -353,7 +362,12 @@ jobs:
     needs: house-style
     if: github.event_name == 'workflow_dispatch' && inputs.run_sanitizers
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    # 50, the owner's line. The job builds the sanitized tree only (the tests
+    # run in gui_forms_tests); a cold native Linux build takes 37 minutes
+    # (run 46370624374). No sanitizer run has been measured since the tests
+    # moved out (the last dispatches, 41758939023 and earlier, skipped it).
+    # If a cold sanitized build does not fit, split the build, do not raise this.
+    timeout-minutes: 50
     permissions:
       contents: write
       actions: read

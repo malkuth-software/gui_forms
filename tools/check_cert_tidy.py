@@ -4,7 +4,7 @@
     check_cert_tidy.py --build BUILD_DIR [--jobs N] [--clang-tidy PATH]
                        [--changed-from REF [--ninja PATH]]
 
-Runs clang-tidy with two checks over every first-party translation unit of a
+Runs clang-tidy with three checks over every first-party translation unit of a
 built tree's compilation database (BUILD_DIR/compile_commands.json; configure
 with -DCMAKE_EXPORT_COMPILE_COMMANDS=ON and build first, so generated headers
 exist), and fails on any finding:
@@ -16,6 +16,12 @@ exist), and fails on any finding:
   (fprintf, fflush, snprintf, fclose and the rest of the CERT ERR33-C table).
   A result discarded on purpose is static_cast<void>(...) ((void) in C),
   with the reason beside it.
+- bugprone-exception-escape: an exception that can leave a function that
+  must not throw: a noexcept function, a destructor, a move constructor or
+  assignment, swap, or main (CERT DCL57-CPP, ERR55-CPP; STXC-CPP-1, audit
+  A5 / G-EXC-3). A precondition that rules the throw out is asserted
+  through a non-throwing helper (src/core/failure/proven_calls.hpp), never
+  left implicit. The check runs with its defaults.
 
 First-party means a source under include, src, demo, examples, lab or tools
 of this checkout, and not under third_party; headers are reported from the
@@ -50,7 +56,7 @@ import subprocess
 import sys
 
 ROOT: Path = Path(__file__).resolve().parent.parent
-CHECKS: tuple[str, ...] = ('cert-err33-c', 'cert-err58-cpp')
+CHECKS: tuple[str, ...] = ('cert-err33-c', 'cert-err58-cpp', 'bugprone-exception-escape')
 FIRST_PARTY: tuple[str, ...] = ('include', 'src', 'demo', 'examples', 'lab', 'tools')
 SOURCE_SUFFIXES: frozenset[str] = frozenset(('.c', '.cc', '.cpp', '.cxx', '.m', '.mm'))
 # Changed paths that can change every unit's findings: the whole pass runs.

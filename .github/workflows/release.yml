@@ -131,7 +131,9 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    # 50, the owner's line. Measured deployment jobs: 38 min at most (Linux
+    # x64, the rollup 1 push, run 46370624374), 2 to 12 on warm runs.
+    timeout-minutes: 50
     env:
       GUI_FORMS_RUNNER: ${{ matrix.runner }}
       RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
