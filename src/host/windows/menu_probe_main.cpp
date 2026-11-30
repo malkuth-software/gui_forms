@@ -35,7 +35,8 @@ int main(int argc, char** argv) {
     const std::string page = argc > 1 ? std::string(argv[1]) : std::string("commands-and-menus");
     std::unique_ptr<gui_forms::Window> window = gui_forms::gallery::make_gallery();
     if (!gui_forms::gallery::select_gallery_page(*window, page)) {
-        std::fprintf(stderr, "unknown Gallery page: %s\n", page.c_str());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "unknown Gallery page: %s\n", page.c_str()));
         return 2;
     }
     gui_forms::ApplicationWindowOptions options;
