@@ -2482,9 +2482,9 @@ Functions, constants and aliases
 
    The Command binder of a control type with bind(Command&).
 
-.. cpp:function:: template <typename ControlType> constexpr CompositeChildType composite_child_type(std::string_view name) noexcept
+.. cpp:function:: template <typename ControlType> constexpr CompositeChildType composite_child_type(std::string_view name)
 
-   The entry of a control type: its creator, and its binder when it takes a Command.
+   The entry of a control type: its creator, and its binder when it takes a Command. Not noexcept: it names the creator, which throws, and a name taken is a call as the exception graph reads it (G-EXC-1); in a constant initializer, as generated composites use it, nothing runs.
 
 .. cpp:function:: CompositeLoadResult load_composite_definition(std::string_view file, std::string_view document, std::span<const CompositeChildType> child_types)
 

@@ -181,7 +181,7 @@ Related types
 
    ``#include <gui_forms/background_worker/background_worker.hpp>`` (:src:`source <include/gui_forms/background_worker/background_worker.hpp>`)
 
-   The end of a run, delivered on the UI thread. ``error`` holds the exception the work threw, if any, and ``error_message`` its what() text; ``result`` is then empty. ``cancelled`` is true when the work acknowledged a cancellation.
+   The end of a run, delivered on the UI thread. ``error`` and ``error_message`` stay empty for work bound as a Delegate: a delegate's target runs behind the fail-fast gate (gui_forms/event/delegate/delegate.hpp), so an exception from the work is reported and ends the process instead. ``result`` is empty when the work set none. ``cancelled`` is true when the work acknowledged a cancellation.
 
    .. cpp:member:: BindingValue result
 

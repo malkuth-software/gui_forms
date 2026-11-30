@@ -60,7 +60,7 @@ boundary has its gate:
 |---|---|---|
 | Every C ABI slot | `call_slot` in {src}`src/abi/stable/registry/abi_registry.hpp`, over STXlib's `call_gate_classified` | recorded; the slot returns a `gf_status` |
 | Entries from the operating system: window procedures, COM and UI Automation methods, AT-SPI tables, AppKit selectors, timers | `call_failing_fast` in {src}`src/core/failure/fail_fast.hpp` | recorded; the process fails fast |
-| Calls into your code: callbacks, class-table entries | STXlib's `invoke_callback_classified` | recorded; the process fails fast |
+| Calls into your code: callbacks, event handlers, delegate targets, class-table entries | STXlib's `invoke_callback_classified` (for handlers and delegates, `call_object_failing_fast` in {src}`include/gui_forms/detail/fail_fast_gate.hpp`) | recorded; the process fails fast |
 | Trampolines, and STXlib's modules where they call the host's C++ library | STXlib's `call_gate` | recorded and returned as a failure result |
 
 **Why it holds.** The gates are not a convention. Every C ABI slot goes

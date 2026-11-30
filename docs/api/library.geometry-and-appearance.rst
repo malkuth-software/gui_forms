@@ -2147,61 +2147,61 @@ Types
 
    .. rubric:: Methods
 
-   .. cpp:function:: void fill_rect(Rect rect, Color color) noexcept
+   .. cpp:function:: void fill_rect(Rect rect, Color color)
 
-   .. cpp:function:: void fill_rounded_rect(Rect rect, double radius, Color color) noexcept
+   .. cpp:function:: void fill_rounded_rect(Rect rect, double radius, Color color)
 
-   .. cpp:function:: void fill_circle(Point center, double radius, Color color) noexcept
+   .. cpp:function:: void fill_circle(Point center, double radius, Color color)
 
-   .. cpp:function:: void stroke_rect(Rect rect, Color color, double width) noexcept
+   .. cpp:function:: void stroke_rect(Rect rect, Color color, double width)
 
-   .. cpp:function:: void stroke_circle(Point center, double radius, Color color, double width) noexcept
+   .. cpp:function:: void stroke_circle(Point center, double radius, Color color, double width)
 
-   .. cpp:function:: void stroke_line(Point from, Point to, Color color, double width) noexcept
+   .. cpp:function:: void stroke_line(Point from, Point to, Color color, double width)
 
-   .. cpp:function:: void fill_linear_gradient(Rect rect, Point start, Point end, const EffectGradient& gradient, bool repeat) noexcept
+   .. cpp:function:: void fill_linear_gradient(Rect rect, Point start, Point end, const EffectGradient& gradient, bool repeat)
 
       A linear gradient over ``rect`` from ``start`` to ``end``; ``repeat`` repeats it past them instead of extending its end colours.
 
-   .. cpp:function:: void fill_radial_gradient(Rect rect, Point center, Size radii, const EffectGradient& gradient) noexcept
+   .. cpp:function:: void fill_radial_gradient(Rect rect, Point center, Size radii, const EffectGradient& gradient)
 
-   .. cpp:function:: void soft_dot(Point center, double radius, Color color) noexcept
+   .. cpp:function:: void soft_dot(Point center, double radius, Color color)
 
       A soft round dot: ``color`` at its centre fading to transparent at ``radius`` (PlaySuite's mist puffs and glints, drawn source-over).
 
-   .. cpp:function:: void streak(Point head, Point tail, double width, Color color) noexcept
+   .. cpp:function:: void streak(Point head, Point tail, double width, Color color)
 
       A streak: a line of ``width`` from ``tail`` to ``head`` with a soft dot at the head (PlaySuite's particle streaks, simplified).
 
-   .. cpp:function:: void stroke_polyline(const EffectPoints& points, const StrokeStyle& style) noexcept
+   .. cpp:function:: void stroke_polyline(const EffectPoints& points, const StrokeStyle& style)
 
       Version 2. Each batched call's fixed cost covers maximum_effect_batch elements; its pixels are charged on the batch's bounds, held to the area its marks can cover. An open polyline through 2 or more points with ``style``'s joins, caps and dashes (valid_stroke_style).
 
-   .. cpp:function:: void fill_polygon(const EffectPoints& points, Color color, PolygonFillRule rule) noexcept
+   .. cpp:function:: void fill_polygon(const EffectPoints& points, Color color, PolygonFillRule rule)
 
       A closed polygon through 3 or more points.
 
-   .. cpp:function:: void fill_band(const EffectPoints& upper, const EffectPoints& lower, Color color) noexcept
+   .. cpp:function:: void fill_band(const EffectPoints& upper, const EffectPoints& lower, Color color)
 
       The area between two polylines of the same count, 2 or more.
 
-   .. cpp:function:: void fill_rects(const EffectRects& rects, Color color) noexcept
+   .. cpp:function:: void fill_rects(const EffectRects& rects, Color color)
 
       Each of 1 or more rectangles in one colour.
 
-   .. cpp:function:: void stroke_segments(const EffectSegments& segments, const StrokeStyle& style) noexcept
+   .. cpp:function:: void stroke_segments(const EffectSegments& segments, const StrokeStyle& style)
 
       Each of 1 or more segments with ``style``'s caps and dashes, no joins.
 
-   .. cpp:function:: void draw_markers(const EffectPoints& centers, const MarkerStyle& style) noexcept
+   .. cpp:function:: void draw_markers(const EffectPoints& centers, const MarkerStyle& style)
 
       A marker centred on each of 1 or more points (valid_marker_style).
 
-   .. cpp:function:: void fill_conic_gradient(Rect rect, Point center, double start_degrees, const EffectGradient& gradient) noexcept
+   .. cpp:function:: void fill_conic_gradient(Rect rect, Point center, double start_degrees, const EffectGradient& gradient)
 
       A conic (sweep) gradient over ``rect``: one turn clockwise from ``start_degrees`` about ``center`` (piece C9).
 
-   .. cpp:function:: void fill_checker(Rect rect, const CheckerPattern& pattern) noexcept
+   .. cpp:function:: void fill_checker(Rect rect, const CheckerPattern& pattern)
 
       ``rect`` filled with a checkerboard (piece C7).
 
@@ -2209,25 +2209,25 @@ Types
 
       Saves the clip and the offset; refused past maximum_effect_save_depth.
 
-   .. cpp:function:: void restore() noexcept
+   .. cpp:function:: void restore()
 
       Restores the last save; a restore without a save does nothing.
 
-   .. cpp:function:: void clip_rect(Rect rect) noexcept
+   .. cpp:function:: void clip_rect(Rect rect)
 
       Narrows the clip to ``rect`` (in the current offset's coordinates).
 
-   .. cpp:function:: void clip_rounded_rect(Rect rect, double radius) noexcept
+   .. cpp:function:: void clip_rounded_rect(Rect rect, double radius)
 
       Narrows the clip to ``rect`` with every corner rounded by ``radius`` (clamped to half the shorter side; 0 is a plain clip_rect), in the current offset's coordinates: a fill's inner shape, inside its rim.
 
-   .. cpp:function:: void translate(Point offset) noexcept
+   .. cpp:function:: void translate(Point offset)
 
-   .. cpp:function:: void clip_part_shape() noexcept
+   .. cpp:function:: void clip_part_shape()
 
       Narrows the clip to the part's own shape (EP-6): its box with the corners its host gives it (EffectInstance::paint), so an effect drawn over a rounded part stays inside its corners. It gives up the outsets until the next restore.
 
-   .. cpp:function:: void draw_backdrop(Rect rect, double opacity) noexcept
+   .. cpp:function:: void draw_backdrop(Rect rect, double opacity)
 
       Draws the window's backplane under the part, blurred as the effect declares (EffectDeclaration::backdrop, EP-7), within ``rect`` (in the current coordinates) at ``opacity`` in [0, 1], device-aligned and never resampled. Refused, and counted, for an effect that does not declare a backdrop or a part whose host lends none (a part in the backplane plane, a headless paint, or a backplane that could not be made).
 

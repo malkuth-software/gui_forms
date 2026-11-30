@@ -4,6 +4,7 @@
 #include "gui_forms/component.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -106,7 +107,10 @@ public:
 // State is made by the first subscription (audit A4): an event nobody
 // subscribed to holds no allocation, and emitting it does nothing. Slots
 // are compacted only after a disconnect (A5): connect and emit do not scan
-// the slots otherwise.
+// the slots otherwise. A handler is application code called behind the
+// fail-fast gate: an exception leaving it is reported and ends the process
+// (site "event.handler"; a delegate's target, "delegate.callback"), so
+// emission never throws from a handler.
 template <typename... Arguments>
 class Event final {
 public:
@@ -220,7 +224,12 @@ private:
 
         [[nodiscard]] bool connected() const noexcept override { return connected_; }
 
-        virtual void invoke(Arguments&... arguments) {
+        // The handler is application code, called behind the fail-fast
+        // gate (gui_forms/detail/fail_fast_gate.hpp): an exception leaving it
+        // is reported and ends the process (site "event.handler"; a
+        // delegate's own thunk gates at "delegate.callback"). Dispatch
+        // therefore never throws, and the gate allocates nothing.
+        virtual void invoke(Arguments&... arguments) noexcept {
             if (kind == CallbackKind::delegate) {
                 const DelegateCallback local_delegate = delegate;
                 local_delegate(arguments...);
@@ -231,7 +240,7 @@ private:
             // disposes its owner and revokes the slot while it is executing.
             const std::shared_ptr<Callback> local_callback = callback;
             if (local_callback == nullptr) return;
-            (*local_callback)(arguments...);
+            detail::call_object_failing_fast("event.handler", *local_callback, arguments...);
         }
 
         enum class CallbackKind : std::uint8_t {
@@ -279,13 +288,21 @@ private:
                              std::get<ArgumentIndices>(arguments)...);
         }
 
-        void invoke(Arguments&... arguments) override {
+        // The gate's target: the named member with its bound values and the
+        // accepted prefix of the event's arguments.
+        void operator()(Arguments&... arguments) {
             if constexpr (argument_count >= 0) {
                 ArgumentTuple event_arguments(arguments...);
                 invoke_member(event_arguments,
                     std::index_sequence_for<Bound...>{},
                     std::make_index_sequence<static_cast<std::size_t>(argument_count)>{});
             }
+        }
+
+        // The member is application code, gated as Slot::invoke gates a
+        // callable.
+        void invoke(Arguments&... arguments) noexcept override {
+            detail::call_object_failing_fast("event.handler", *this, arguments...);
         }
 
         Owner& owner_;

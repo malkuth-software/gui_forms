@@ -85,9 +85,11 @@ Registering on a disposed owner does nothing, a null member throws
 Its contract is `get()`, `set()`, `changed()` and `validating()`:
 
 - `set` with an equal value does nothing.
-- `validating` receives the candidate first; a handler that throws rejects
-  the write. Otherwise the value is stored and `changed` is raised. An
-  exception from a `changed` handler propagates after the commit.
+- `validating` receives the candidate first, then the value is stored and
+  `changed` is raised. A handler is application code called behind the
+  fail-fast gate: an exception from a `validating` or `changed` handler is
+  reported and ends the process (see
+  [Reliability and errors](reliability-errors.md)).
 - A floating-point `Value` accepts only finite numbers and throws
   `std::invalid_argument` otherwise, including at construction.
 - Writing a different value from inside one of its own notifications throws

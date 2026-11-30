@@ -2,6 +2,7 @@
 
 #include "gui_forms/window.hpp"
 #include "../../surface_root/access/surface_handle_access.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 namespace gui_forms::detail {
 
@@ -20,7 +21,8 @@ public:
     [[nodiscard]] Component* owner() const noexcept { return owner_; }
     [[nodiscard]] KeyGesture gesture() const noexcept { return gesture_; }
     [[nodiscard]] AcceleratorOptions options() const noexcept { return options_; }
-    bool invoke() { return callback_ && callback_(); }
+    // The callback is application code, called behind the fail-fast gate.
+    bool invoke() { return callback_ && detail::call_object_failing_fast("accelerator.invoke", callback_); }
     void revoke() noexcept {
         connected_ = false;
         window_ = nullptr;

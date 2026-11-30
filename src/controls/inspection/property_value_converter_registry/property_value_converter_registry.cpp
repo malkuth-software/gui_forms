@@ -5,6 +5,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../property_service_utilities.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -146,10 +147,13 @@ std::string PropertyValueConverterRegistry::format(
         if (mapped.present()) service = (*mapped.value());
     }
     const PropertyValueConverter* converter = find(service);
+    // A converter is application code, called behind the fail-fast gate.
     std::string result = converter
         ? ((*converter).format_with_context
-               ? (*converter).format_with_context(value, descriptor, context_)
-               : (*converter).format(value, descriptor))
+               ? detail::call_object_failing_fast("property_converter.format", (*converter).format_with_context,
+                                                  value, descriptor, context_)
+               : detail::call_object_failing_fast("property_converter.format", (*converter).format, value,
+                                                  descriptor))
         : binding_value_to_string(value);
     if (result.size() > 64U * 1024U || !validate_utf8(result).valid()) {
         throw std::invalid_argument(
@@ -177,9 +181,11 @@ std::optional<BindingValue> PropertyValueConverterRegistry::parse(
     }
     const PropertyValueConverter* converter = find(service);
     if (!converter) return {};
+    // A converter is application code, called behind the fail-fast gate.
     const std::optional<BindingValue> result = (*converter).parse_with_context
-        ? (*converter).parse_with_context(text, current, descriptor, context_)
-        : (*converter).parse(text, current, descriptor);
+        ? detail::call_object_failing_fast("property_converter.parse", (*converter).parse_with_context, text, current,
+                                           descriptor, context_)
+        : detail::call_object_failing_fast("property_converter.parse", (*converter).parse, text, current, descriptor);
     const std::optional<BindingValue> converted = result
         ? convert_property_value(*result, descriptor)
         : std::optional<BindingValue>{};

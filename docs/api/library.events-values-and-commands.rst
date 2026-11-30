@@ -241,7 +241,7 @@ Related types
 
    ``#include <gui_forms/event/delegate/delegate.hpp>`` (:src:`source <include/gui_forms/event/delegate/delegate.hpp>`)
 
-   A Delegate binds invocation only. It neither owns nor extends the lifetime of its target; Event subscription and Component revocation remain separate. Binding stores one object/context pointer and one compile-time-selected thunk.
+   A Delegate binds invocation only. It neither owns nor extends the lifetime of its target; Event subscription and Component revocation remain separate. Binding stores one object/context pointer and one compile-time-selected thunk. The target is application code: the thunk calls it behind the fail-fast gate (gui_forms/detail/fail_fast_gate.hpp, site "delegate.callback"), so an exception leaving it is reported and ends the process instead of unwinding into the library frame that invoked the delegate (STXC A5, class (b)). Invoking a delegate therefore never throws, and allocates nothing.
 
 
    .. rubric:: Construction
@@ -255,7 +255,7 @@ Related types
 
    .. cpp:function:: template <typename Object, void (Object::*Method)(Arguments...) const> static constexpr Delegate bind(const Object& object) noexcept
 
-   .. cpp:type:: Thunk = void (*)(void*, Arguments...)
+   .. cpp:type:: Thunk = void (*)(void*, Arguments...) noexcept
 
 .. cpp:namespace:: gui_forms
 

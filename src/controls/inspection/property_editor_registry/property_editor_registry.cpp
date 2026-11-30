@@ -6,6 +6,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../property_service_utilities.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -39,7 +40,11 @@ struct NumericEditorCommitRelay final {
     std::function<void(BindingValue)> committed;
 
     void operator()(double value) const {
-        if (!*synchronizing) committed(BindingValue{value});
+        if (*synchronizing) return;
+        // The commit handler is the inspector's client: called behind the
+        // fail-fast gate, as an event handler is.
+        BindingValue committed_value{value};
+        detail::call_object_failing_fast("property_editor.committed", committed, committed_value);
     }
 };
 
@@ -78,7 +83,11 @@ struct FlagsEditorCommitRelay final {
     std::function<void(BindingValue)> committed;
 
     void operator()(const PropertyEnumValue& value) const {
-        if (!*synchronizing) committed(BindingValue{value});
+        if (*synchronizing) return;
+        // The commit handler is the inspector's client: called behind the
+        // fail-fast gate, as an event handler is.
+        BindingValue committed_value{value};
+        detail::call_object_failing_fast("property_editor.committed", committed, committed_value);
     }
 };
 
@@ -117,7 +126,11 @@ struct ColorEditorCommitRelay final {
     std::function<void(BindingValue)> committed;
 
     void operator()(Color value) const {
-        if (!*synchronizing) committed(BindingValue{value});
+        if (*synchronizing) return;
+        // The commit handler is the inspector's client: called behind the
+        // fail-fast gate, as an event handler is.
+        BindingValue committed_value{value};
+        detail::call_object_failing_fast("property_editor.committed", committed, committed_value);
     }
 };
 
@@ -300,7 +313,9 @@ std::optional<PropertyEditorBinding> PropertyEditorRegistry::create(
         }
         return {};
     }
-    std::optional<gui_forms::PropertyEditorBinding> result = (*found).second(request);
+    // The factory is application code, called behind the fail-fast gate.
+    std::optional<gui_forms::PropertyEditorBinding> result =
+        detail::call_object_failing_fast("property_editor.factory", (*found).second, request);
     if (!result) return {};
     if (!(*result).control || !(*(*result).control).is_alive() ||
         (*(*result).control).parent() || (*(*result).control).attached_window() ||

@@ -83,6 +83,7 @@
 // It is demo-facing code: no host, renderer or platform type appears here.
 
 #include "gui_forms/application/user_themes/user_themes.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/host/types/host_types.hpp"
 #include "gui_forms/types.hpp"
 #include "gui_forms/window.hpp"
@@ -345,7 +346,9 @@ struct SmokeTestTick final {
             (*live).completed = true;
             (*live).presented = presented;
             (*live).occluded = (*(*live).window).occluded();
-            (*live).request_close();
+            // The host's service, called behind the fail-fast gate as every
+            // callback is.
+            gui_forms::detail::call_object_failing_fast("demo.smoke_close", (*live).request_close);
         }
     }
 };
@@ -370,8 +373,10 @@ struct SmokeTestHostReady final {
         (*state).timer = (*(*state).window).schedule_ui_timer(
             *root, interval, (*state).started + interval, SmokeTestTick{state});
         if (previous) {
-            previous(std::move(wake), std::move(request_close), std::move(show_dialog),
-                     std::move(read_clipboard_text), std::move(write_clipboard_text));
+            // The previous link, called behind the fail-fast gate as every
+            // callback is (the gate passes the services as lvalues: copied).
+            gui_forms::detail::call_object_failing_fast("demo.host_ready", previous, wake, request_close, show_dialog,
+                                                        read_clipboard_text, write_clipboard_text);
         }
     }
 };
