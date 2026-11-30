@@ -6,10 +6,13 @@
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/clocks.hpp>
 #include <stxlib/thread_safety.hpp>
 
 #include <algorithm>
+#include <exception>
+#include <span>
 #include <utility>
 
 namespace gui_forms::detail {
@@ -112,9 +115,10 @@ stxlib::io::Take HostedChannel::on_message(void* context, const stxlib::io::Mess
             return stxlib::io::Take::would_block;
         }
         try {
-            const std::byte* const first = reinterpret_cast<const std::byte*>(message.bytes.data());
-            channel.inbox_.insert(channel.inbox_.end(), first, first + message.bytes.count());
-        } catch (...) {
+            const std::span<const std::byte> taken =
+                std::as_bytes(std::span<const stxlib::Byte>(message.bytes.data(), message.bytes.count()));
+            channel.inbox_.insert(channel.inbox_.end(), taken.begin(), taken.end());
+        } catch (const std::exception&) {
             // Out of memory: held until the owner takes what is there.
             channel.held_ = true;
             return stxlib::io::Take::would_block;
@@ -287,7 +291,7 @@ std::ptrdiff_t HostedChannel::send_some(std::span<const std::byte> bytes) noexce
     while (sent < bytes.size()) {
         const std::size_t piece = std::min(hosted_channel_send_piece, bytes.size() - sent);
         const stxlib::io::SendResult result = (*loop_).send(
-            stream_, stxlib::View<stxlib::Byte>(reinterpret_cast<const stxlib::Byte*>(bytes.data() + sent), piece));
+            stream_, stxlib::View<stxlib::Byte>(stxlib::byte_view<const stxlib::Byte>(bytes.data() + sent), piece));
         if (result == stxlib::io::SendResult::would_block) break;
         if (result != stxlib::io::SendResult::accepted) return -1;
         sent += piece;

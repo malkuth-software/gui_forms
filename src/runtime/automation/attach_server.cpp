@@ -41,6 +41,7 @@
 #include "automation_run_internal.hpp"
 #include "../../controls/automation/help/automation_help.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/clocks.hpp>
 #include <stxlib/io.hpp>
 #include <stxlib/threads.hpp>
@@ -49,6 +50,7 @@
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
+#include <exception>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -197,7 +199,7 @@ bool start_thread(AttachConnection& connection) {
     connection.done.store(false);
     stxlib::OperationResult<stxlib::Thread> thread = stxlib::Thread::start(&connection_thread_main, &connection);
     if (thread.failed()) {
-        std::fputs("GUI.Forms: attach: a connection's thread did not start\n", stderr);
+        static_cast<void>(std::fputs("GUI.Forms: attach: a connection's thread did not start\n", stderr));
         connection.done.store(true);
         static_cast<void>((*(*connection.server).loop).close(connection.stream, io::CloseMode::discard));
         return false;
@@ -222,8 +224,8 @@ void on_accepted(void* context, io::ListenerId, io::StreamId stream, stxlib::i64
         (*connection).peer_process = static_cast<std::int64_t>(peer_process);
         const stxlib::ScopedLock lock(state.mutex);
         state.connections.push_back(std::move(connection));
-    } catch (...) {
-        std::fputs("GUI.Forms: attach: a connection could not be taken\n", stderr);
+    } catch (const std::exception&) {
+        static_cast<void>(std::fputs("GUI.Forms: attach: a connection could not be taken\n", stderr));
         static_cast<void>((*state.loop).close(stream, io::CloseMode::discard));
     }
 }
@@ -233,17 +235,17 @@ void on_refused(void* context, io::ListenerId, io::PeerRefusal why) noexcept {
     const char* const note = why == io::PeerRefusal::other_user     ? "a connection from another user was refused"
                              : why == io::PeerRefusal::unknown_user ? "a connection whose user could not be read was refused"
                                                                      : "a connection was refused: every slot is in use";
-    std::fprintf(stderr, "GUI.Forms: attach: %s\n", note);
+    static_cast<void>(std::fprintf(stderr, "GUI.Forms: attach: %s\n", note));
     try {
         (*state.run).console_note(note);
-    } catch (...) {
+    } catch (const std::exception&) {
         // Out of memory: the note is on standard error only.
     }
 }
 
 void on_listener_ended(void*, io::ListenerId, const io::StreamEnd& end) noexcept {
     if (end.reason() != io::StreamEnd::Reason::closed && end.reason() != io::StreamEnd::Reason::stopped) {
-        std::fputs("GUI.Forms: attach: the endpoint stopped listening\n", stderr);
+        static_cast<void>(std::fputs("GUI.Forms: attach: the endpoint stopped listening\n", stderr));
     }
 }
 
@@ -255,7 +257,7 @@ io::Take open_connection(AttachConnection& connection, const io::Message& messag
         static_cast<void>(loop.close(connection.stream, io::CloseMode::discard));
         return io::Take::taken;
     }
-    const std::string_view line(reinterpret_cast<const char*>(message.bytes.data()), message.bytes.count());
+    const std::string_view line(stxlib::byte_view<const char>(message.bytes.data()), message.bytes.count());
     connection.opening = read_attach_opening(line);
     if (connection.opening.json) {
         connection.phase = Phase::starting;
@@ -294,7 +296,7 @@ io::Take on_message(void* context, const io::Message& message) noexcept {
                 return io::Take::taken;
             }
             return connection.inbox.push(*state.loop, connection.stream,
-                                         std::string_view(reinterpret_cast<const char*>(message.bytes.data()),
+                                         std::string_view(stxlib::byte_view<const char>(message.bytes.data()),
                                                           message.bytes.count()))
                        ? io::Take::taken
                        : io::Take::would_block;
@@ -302,7 +304,7 @@ io::Take on_message(void* context, const io::Message& message) noexcept {
         default:
             return io::Take::taken;
         }
-    } catch (...) {
+    } catch (const std::exception&) {
         // Out of memory: the connection ends.
         static_cast<void>((*state.loop).close(connection.stream, io::CloseMode::discard));
         return io::Take::taken;
@@ -414,7 +416,7 @@ bool send_text(AttachConnection& connection, std::string_view text) {
         }
         const io::SendResult result = loop.send(
             connection.stream,
-            stxlib::View<stxlib::Byte>(reinterpret_cast<const stxlib::Byte*>(text.data() + sent), piece));
+            stxlib::View<stxlib::Byte>(stxlib::byte_view<const stxlib::Byte>(text.data() + sent), piece));
         if (result == io::SendResult::accepted) {
             sent += piece;
             continue;

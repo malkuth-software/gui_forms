@@ -257,7 +257,7 @@ io::Take program_message(void* context, const io::Message& message) noexcept {
     try {
         if (same(message.grant.stream, bridge.client_in)) return client_message(bridge, message);
         return forward(bridge, bridge.down, bridge.program, message.bytes);
-    } catch (...) {
+    } catch (const std::exception&) {
         // Out of memory: the bridge ends.
         bridge.status = 1;
         (*bridge.loop).stop();

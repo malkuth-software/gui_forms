@@ -18,7 +18,6 @@ src/render/text/prepared_service.cpp PreparedSessionState::run 3
 src/render/text/prepared_window_session.cpp PreparedWindowSession::run 2
 src/runtime/automation/attach_server.cpp connection_thread_main 2
 src/runtime/automation/attach_server.cpp door_thread_main 2
-src/runtime/automation/attach_server.cpp run_attach_thread 2
 src/runtime/automation/automation_script.cpp script_thread_main 1
 src/runtime/automation/mcp_transport.cpp client_seen 1
 src/runtime/automation/mcp_transport.cpp input_ended 1

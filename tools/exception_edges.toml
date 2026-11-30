@@ -188,11 +188,6 @@ path = "src/core/resources/fonts/bundled_font_set.cpp"
 function = "run_pool_workers"
 kind = "thread"
 
-[[edge]]
-path = "src/runtime/automation/attach_server.cpp"
-function = "run_attach_thread"
-kind = "thread"
-
 # -- recorded deviations ----------------------------------------------------------
 
 [[exempt]]
