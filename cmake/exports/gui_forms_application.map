@@ -531,6 +531,7 @@
     _ZGVZN9gui_forms14PlotViewRanges*;
     _ZGVZN9gui_forms14PointerOverlay*;
     _ZGVZN9gui_forms14ProceduralFill*;
+    _ZGVZN9gui_forms14RequestedIndex*;
     _ZGVZN9gui_forms14RichTextFormat*;
     _ZGVZN9gui_forms14RotatedTextBox*;
     _ZGVZN9gui_forms14RuleDiagnostic*;
@@ -539,6 +540,7 @@
     _ZGVZN9gui_forms14ScaledGroupBox*;
     _ZGVZN9gui_forms14SceneZoomRange*;
     _ZGVZN9gui_forms14ScrollSnapshot*;
+    _ZGVZN9gui_forms14SelectionIndex*;
     _ZGVZN9gui_forms14ShapingFeature*;
     _ZGVZN9gui_forms14ShapingRequest*;
     _ZGVZN9gui_forms14SparklineStyle*;
@@ -2297,6 +2299,7 @@
     _ZGVZNK9gui_forms14PlotViewRanges*;
     _ZGVZNK9gui_forms14PointerOverlay*;
     _ZGVZNK9gui_forms14ProceduralFill*;
+    _ZGVZNK9gui_forms14RequestedIndex*;
     _ZGVZNK9gui_forms14RichTextFormat*;
     _ZGVZNK9gui_forms14RotatedTextBox*;
     _ZGVZNK9gui_forms14RuleDiagnostic*;
@@ -2305,6 +2308,7 @@
     _ZGVZNK9gui_forms14ScaledGroupBox*;
     _ZGVZNK9gui_forms14SceneZoomRange*;
     _ZGVZNK9gui_forms14ScrollSnapshot*;
+    _ZGVZNK9gui_forms14SelectionIndex*;
     _ZGVZNK9gui_forms14ShapingFeature*;
     _ZGVZNK9gui_forms14ShapingRequest*;
     _ZGVZNK9gui_forms14SparklineStyle*;
@@ -4285,6 +4289,7 @@
     _ZN9gui_forms14PlotViewRanges*;
     _ZN9gui_forms14PointerOverlay*;
     _ZN9gui_forms14ProceduralFill*;
+    _ZN9gui_forms14RequestedIndex*;
     _ZN9gui_forms14RichTextFormat*;
     _ZN9gui_forms14RotatedTextBox*;
     _ZN9gui_forms14RuleDiagnostic*;
@@ -4293,6 +4298,7 @@
     _ZN9gui_forms14ScaledGroupBox*;
     _ZN9gui_forms14SceneZoomRange*;
     _ZN9gui_forms14ScrollSnapshot*;
+    _ZN9gui_forms14SelectionIndex*;
     _ZN9gui_forms14ShapingFeature*;
     _ZN9gui_forms14ShapingRequest*;
     _ZN9gui_forms14SparklineStyle*;
@@ -6953,8 +6959,6 @@
     _ZN9gui_forms6detail62stable_id_literal_is_not_dot_separated_lowercase_dash_segmentsB*;
     _ZN9gui_forms6detail62stable_id_literal_is_not_dot_separated_lowercase_dash_segmentsE*;
     _ZN9gui_forms6detail9Revocable*;
-    _ZN9gui_forms6detail9fail_fastB*;
-    _ZN9gui_forms6detail9fail_fastE*;
     _ZN9gui_forms6sha256B*;
     _ZN9gui_forms6sha256E*;
     _ZN9gui_forms7Binding*;
@@ -7159,6 +7163,8 @@
     _ZN9gui_forms9condition8not_trueE*;
     _ZN9gui_forms9condition9modifiersB*;
     _ZN9gui_forms9condition9modifiersE*;
+    _ZN9gui_forms9fail_fastB*;
+    _ZN9gui_forms9fail_fastE*;
     _ZN9gui_forms9find_partB*;
     _ZN9gui_forms9find_partE*;
     _ZN9gui_forms9to_stringB*;
@@ -7697,6 +7703,7 @@
     _ZNK[RO]9gui_forms14PlotViewRanges*;
     _ZNK[RO]9gui_forms14PointerOverlay*;
     _ZNK[RO]9gui_forms14ProceduralFill*;
+    _ZNK[RO]9gui_forms14RequestedIndex*;
     _ZNK[RO]9gui_forms14RichTextFormat*;
     _ZNK[RO]9gui_forms14RotatedTextBox*;
     _ZNK[RO]9gui_forms14RuleDiagnostic*;
@@ -7705,6 +7712,7 @@
     _ZNK[RO]9gui_forms14ScaledGroupBox*;
     _ZNK[RO]9gui_forms14SceneZoomRange*;
     _ZNK[RO]9gui_forms14ScrollSnapshot*;
+    _ZNK[RO]9gui_forms14SelectionIndex*;
     _ZNK[RO]9gui_forms14ShapingFeature*;
     _ZNK[RO]9gui_forms14ShapingRequest*;
     _ZNK[RO]9gui_forms14SparklineStyle*;
@@ -9463,6 +9471,7 @@
     _ZN[KRO]9gui_forms14PlotViewRanges*;
     _ZN[KRO]9gui_forms14PointerOverlay*;
     _ZN[KRO]9gui_forms14ProceduralFill*;
+    _ZN[KRO]9gui_forms14RequestedIndex*;
     _ZN[KRO]9gui_forms14RichTextFormat*;
     _ZN[KRO]9gui_forms14RotatedTextBox*;
     _ZN[KRO]9gui_forms14RuleDiagnostic*;
@@ -9471,6 +9480,7 @@
     _ZN[KRO]9gui_forms14ScaledGroupBox*;
     _ZN[KRO]9gui_forms14SceneZoomRange*;
     _ZN[KRO]9gui_forms14ScrollSnapshot*;
+    _ZN[KRO]9gui_forms14SelectionIndex*;
     _ZN[KRO]9gui_forms14ShapingFeature*;
     _ZN[KRO]9gui_forms14ShapingRequest*;
     _ZN[KRO]9gui_forms14SparklineStyle*;
@@ -11229,6 +11239,7 @@
     _ZT[VIST]N9gui_forms14PlotViewRanges*E;
     _ZT[VIST]N9gui_forms14PointerOverlay*E;
     _ZT[VIST]N9gui_forms14ProceduralFill*E;
+    _ZT[VIST]N9gui_forms14RequestedIndex*E;
     _ZT[VIST]N9gui_forms14RichTextFormat*E;
     _ZT[VIST]N9gui_forms14RotatedTextBox*E;
     _ZT[VIST]N9gui_forms14RuleDiagnostic*E;
@@ -11237,6 +11248,7 @@
     _ZT[VIST]N9gui_forms14ScaledGroupBox*E;
     _ZT[VIST]N9gui_forms14SceneZoomRange*E;
     _ZT[VIST]N9gui_forms14ScrollSnapshot*E;
+    _ZT[VIST]N9gui_forms14SelectionIndex*E;
     _ZT[VIST]N9gui_forms14ShapingFeature*E;
     _ZT[VIST]N9gui_forms14ShapingRequest*E;
     _ZT[VIST]N9gui_forms14SparklineStyle*E;
@@ -12995,6 +13007,7 @@
     _ZT[hvc]*9gui_forms14PlotViewRanges*;
     _ZT[hvc]*9gui_forms14PointerOverlay*;
     _ZT[hvc]*9gui_forms14ProceduralFill*;
+    _ZT[hvc]*9gui_forms14RequestedIndex*;
     _ZT[hvc]*9gui_forms14RichTextFormat*;
     _ZT[hvc]*9gui_forms14RotatedTextBox*;
     _ZT[hvc]*9gui_forms14RuleDiagnostic*;
@@ -13003,6 +13016,7 @@
     _ZT[hvc]*9gui_forms14ScaledGroupBox*;
     _ZT[hvc]*9gui_forms14SceneZoomRange*;
     _ZT[hvc]*9gui_forms14ScrollSnapshot*;
+    _ZT[hvc]*9gui_forms14SelectionIndex*;
     _ZT[hvc]*9gui_forms14ShapingFeature*;
     _ZT[hvc]*9gui_forms14ShapingRequest*;
     _ZT[hvc]*9gui_forms14SparklineStyle*;
@@ -14761,6 +14775,7 @@
     _ZZN9gui_forms14PlotViewRanges*;
     _ZZN9gui_forms14PointerOverlay*;
     _ZZN9gui_forms14ProceduralFill*;
+    _ZZN9gui_forms14RequestedIndex*;
     _ZZN9gui_forms14RichTextFormat*;
     _ZZN9gui_forms14RotatedTextBox*;
     _ZZN9gui_forms14RuleDiagnostic*;
@@ -14769,6 +14784,7 @@
     _ZZN9gui_forms14ScaledGroupBox*;
     _ZZN9gui_forms14SceneZoomRange*;
     _ZZN9gui_forms14ScrollSnapshot*;
+    _ZZN9gui_forms14SelectionIndex*;
     _ZZN9gui_forms14ShapingFeature*;
     _ZZN9gui_forms14ShapingRequest*;
     _ZZN9gui_forms14SparklineStyle*;
@@ -16527,6 +16543,7 @@
     _ZZNK9gui_forms14PlotViewRanges*;
     _ZZNK9gui_forms14PointerOverlay*;
     _ZZNK9gui_forms14ProceduralFill*;
+    _ZZNK9gui_forms14RequestedIndex*;
     _ZZNK9gui_forms14RichTextFormat*;
     _ZZNK9gui_forms14RotatedTextBox*;
     _ZZNK9gui_forms14RuleDiagnostic*;
@@ -16535,6 +16552,7 @@
     _ZZNK9gui_forms14ScaledGroupBox*;
     _ZZNK9gui_forms14SceneZoomRange*;
     _ZZNK9gui_forms14ScrollSnapshot*;
+    _ZZNK9gui_forms14SelectionIndex*;
     _ZZNK9gui_forms14ShapingFeature*;
     _ZZNK9gui_forms14ShapingRequest*;
     _ZZNK9gui_forms14SparklineStyle*;

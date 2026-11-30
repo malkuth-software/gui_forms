@@ -264,11 +264,22 @@ inline constexpr bool property_integer = std::is_same_v<Value, std::int32_t> ||
                                          std::is_same_v<Value, std::uint32_t> ||
                                          std::is_same_v<Value, std::uint64_t>;
 
+// A value type whose binding form is a plain number (the index types in
+// property_index.hpp): `Number` names that number and `number(value)`
+// gives it. as_type converts such a value as its number, so a raw read of
+// RequestedIndex is `as_type(types::uint32)` and of SelectionIndex
+// `as_type(types::int64)`, the same path as any other property; there is
+// no bespoke accessor. A type without a specialization has no number form.
+template <typename Value>
+struct PropertyNumberForm {
+    static constexpr bool present = false;
+};
+
 // Whether From converts to To without a possible failure (study section
 // 15): the identity, widening integers, an integer to float64, anything to
 // string or to binding_value, an enumeration to int64.
 template <typename From, typename To>
-inline constexpr bool total_property_conversion =
+inline constexpr bool total_plain_property_conversion =
     std::is_same_v<From, To> ||
     (std::is_same_v<From, std::int32_t> && std::is_same_v<To, std::int64_t>) ||
     (std::is_same_v<From, std::uint32_t> && std::is_same_v<To, std::uint64_t>) ||
@@ -276,6 +287,21 @@ inline constexpr bool total_property_conversion =
     (property_integer<From> && std::is_same_v<To, double>) ||
     std::is_same_v<To, std::string> || std::is_same_v<To, BindingValue> ||
     (std::is_enum_v<From> && std::is_same_v<To, std::int64_t>);
+
+// A value with a number form converts as that number does.
+template <typename From, typename To>
+[[nodiscard]] consteval bool total_number_form_conversion() {
+    if constexpr (PropertyNumberForm<From>::present) {
+        using Number = typename PropertyNumberForm<From>::Number;
+        return total_plain_property_conversion<Number, To>;
+    } else {
+        return false;
+    }
+}
+
+template <typename From, typename To>
+inline constexpr bool total_property_conversion =
+    total_plain_property_conversion<From, To> || total_number_form_conversion<From, To>();
 
 // The tag conversion: the same results as the descriptor conversion of the
 // pair (property_type_tests compares them), without building a
@@ -293,6 +319,11 @@ template <typename To, typename From>
         const BindingValue general = PropertyValueTraits<From>::to_binding(value);
         std::string text = binding_value_to_string(general);
         return text;
+    } else if constexpr (PropertyNumberForm<From>::present) {
+        using Number = typename PropertyNumberForm<From>::Number;
+        const Number number = PropertyNumberForm<From>::number(value);
+        To converted = convert_property_total<To, Number>(number);
+        return converted;
     } else if constexpr (std::is_enum_v<From>) {
         const std::int64_t number = static_cast<std::int64_t>(value);
         return number;

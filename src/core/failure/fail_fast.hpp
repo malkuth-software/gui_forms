@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/diagnostics/fail_fast/fail_fast.hpp"
 #include "gui_forms/export/application_export.hpp"
 
 #include <stxlib/error.hpp>
@@ -54,8 +55,12 @@ extern GUI_FORMS_API const stxlib::ExceptionClassifier fail_fast_classifier;
 // Fails fast at site with message, without an exception: an internal
 // invariant a caller found broken (a reserved capacity missing). The record
 // is internal_failure with the whole message; the report and the end are as
-// for an exception at a fail-fast gate. Never returns.
-[[noreturn]] GUI_FORMS_API void fail_fast(stxlib::Operation site, std::string_view message) noexcept;
+// for an exception at a fail-fast gate. Never returns. The entry point is the
+// public gui_forms::fail_fast (gui_forms/diagnostics/fail_fast/fail_fast.hpp);
+// this name stays for the library's own callers.
+[[noreturn]] inline void fail_fast(const stxlib::Operation site, const std::string_view message) noexcept {
+    gui_forms::fail_fast(site, message);
+}
 
 // The report's parts, shared with the borrow sanitizer's report
 // (detail::fail_borrow, gui_forms/borrow/borrowed_view/borrowed_view.hpp):

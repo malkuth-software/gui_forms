@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/binding/property_cell/property_cell.hpp"
+#include "gui_forms/binding/property_index/property_index.hpp"
 #include "gui_forms/controls/plot_values.hpp"
 
 #include <cstdint>
@@ -79,9 +80,9 @@ struct PlotSeriesItemHiddenCapability {
 // The horizontal axis the series is drawn against, by position among the plot's horizontal axes (past the last: the first).
 template <typename Declaring>
 struct PlotSeriesItemXAxisCapability {
-    PropertyCell<std::uint32_t, PlotSeriesItemXAxisCapability<Declaring>> x_axis{0U};
+    PropertyCell<RequestedIndex, PlotSeriesItemXAxisCapability<Declaring>> x_axis{0U};
 
-    static void assign(PlotSeriesItemXAxisCapability& capability, std::uint32_t incoming) {
+    static void assign(PlotSeriesItemXAxisCapability& capability, RequestedIndex incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.x_axis), incoming);
         if (!capability.x_axis.replace(std::move(incoming))) return;
@@ -92,9 +93,9 @@ struct PlotSeriesItemXAxisCapability {
 // The vertical axis the series is drawn against, by position among the plot's vertical axes (past the last: the first).
 template <typename Declaring>
 struct PlotSeriesItemYAxisCapability {
-    PropertyCell<std::uint32_t, PlotSeriesItemYAxisCapability<Declaring>> y_axis{0U};
+    PropertyCell<RequestedIndex, PlotSeriesItemYAxisCapability<Declaring>> y_axis{0U};
 
-    static void assign(PlotSeriesItemYAxisCapability& capability, std::uint32_t incoming) {
+    static void assign(PlotSeriesItemYAxisCapability& capability, RequestedIndex incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.y_axis), incoming);
         if (!capability.y_axis.replace(std::move(incoming))) return;

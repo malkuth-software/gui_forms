@@ -7,6 +7,7 @@
 #include "../tables/abi_records.hpp"
 
 #include "gui_forms/detail/storage_growth.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -336,7 +337,7 @@ void EventFields::publish(gf_event& event, bool single_argument) {
     for (run_index = 0U; run_index < element_runs_used_; ++run_index) {
         lent_elements = lent_elements + element_runs_[run_index].size();
     }
-    retired_.reserve(retired_.size() + fields_.size() + lent_elements);
+    gui_forms::detail::reserve_more(retired_, fields_.size() + lent_elements);
     while (name_blocks_.size() < fields_.size()) {
         name_blocks_.emplace_back();
     }

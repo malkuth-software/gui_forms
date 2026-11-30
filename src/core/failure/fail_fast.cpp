@@ -398,13 +398,6 @@ void ensure_fail_fast_reporter() noexcept {
     static_cast<void>(installed);
 }
 
-void fail_fast(const stxlib::Operation site, const std::string_view message) noexcept {
-    ensure_fail_fast_reporter();
-    keep_fail_fast_message(message);
-    const stxlib::ErrorDetail detail{.message = well_formed_text(message)};
-    const stxlib::ErrorRecord record = stxlib::ErrorRecord::make(stxlib::ErrorKind::internal_failure, site, detail);
-    stxlib::fail_fast(record);
-}
 
 void write_fail_fast_stack() noexcept {
     write_stack();
@@ -429,3 +422,15 @@ void write_code_address(const void* address) noexcept {
 }
 
 } // namespace gui_forms::detail
+
+namespace gui_forms {
+
+void fail_fast(const stxlib::Operation site, const std::string_view message) noexcept {
+    detail::ensure_fail_fast_reporter();
+    detail::keep_fail_fast_message(message);
+    const stxlib::ErrorDetail failure{.message = detail::well_formed_text(message)};
+    const stxlib::ErrorRecord record = stxlib::ErrorRecord::make(stxlib::ErrorKind::internal_failure, site, failure);
+    stxlib::fail_fast(record);
+}
+
+} // namespace gui_forms

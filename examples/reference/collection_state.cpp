@@ -1,5 +1,6 @@
 #include "collection_state_form.hpp"   // generated from forms/collection_state.form
 
+#include <gui_forms/application.hpp>
 #include <gui_forms/collection_controls.hpp>
 
 namespace gf = gui_forms;
@@ -19,9 +20,13 @@ public:
 };
 
 int main() {
+    // The program's application first: the window joins it.
+    gf::ApplicationCreateResult created = gf::Application::create(gf::ApplicationConfig{});
+    if (!created) return 1;
+    gf::Application& application = *created.application;
     gf::Value<int> selection(0);
     gf::Value<bool> expanded(false);
-    reference::CollectionsWindow window{};   // binds nothing, so it takes no model
+    reference::CollectionsWindow window(application);   // binds nothing, so it takes no model
     Actions actions{};                       // declared after the window, so it ends first
     const gf::Control::Ptr help = gf::make_control<gf::Control>(gf::StableId("help.body"));
     (*window.commands).set_items({{.id = 1, .label = "Back"}, {.id = 2, .label = "Help"}});

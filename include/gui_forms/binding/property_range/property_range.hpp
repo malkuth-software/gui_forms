@@ -2,6 +2,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 
+#include <cstdint>
 #include <limits>
 #include <string_view>
 #include <variant>
@@ -48,6 +49,12 @@ struct GUI_FORMS_API PropertyRangeBounds final {
     // below a count) rather than at most it.
     bool maximum_property_exclusive{};
     double none{std::numeric_limits<double>::quiet_NaN()};
+    // Whether the property is a RequestedIndex (property_index.hpp): a
+    // position kept whatever the count, which every read resolves against
+    // the current value of maximum_property (past it: none or the first).
+    // A value at or past that count is then sane, so value_within_bounds
+    // admits it; the numeric bounds still apply.
+    bool read_against_count{};
 };
 
 struct GUI_FORMS_API PropertyRangeUndeclared final {};
@@ -128,6 +135,20 @@ public:
         bounds.maximum_property = count;
         bounds.maximum_property_exclusive = true;
         bounds.none = none;
+        const PropertyRange range{Form{bounds}};
+        return range;
+    }
+
+    // A RequestedIndex into the collection counted by the property `count`
+    // (its registered name): any position the stored type holds, read
+    // against that count, so one past the end is sane, not out of range.
+    [[nodiscard]] static constexpr PropertyRange requested_index(std::string_view count) noexcept {
+        PropertyRangeBounds bounds{};
+        bounds.minimum = 0.0;
+        bounds.maximum = static_cast<double>(std::numeric_limits<std::uint32_t>::max());
+        bounds.maximum_property = count;
+        bounds.maximum_property_exclusive = true;
+        bounds.read_against_count = true;
         const PropertyRange range{Form{bounds}};
         return range;
     }

@@ -10,6 +10,7 @@
 
 #include "gui_forms/controls/button_base.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -136,7 +137,7 @@ std::uint64_t record_loaded_composite(const std::shared_ptr<const CompositeDefin
         }
         (*entry).event_payloads.push_back(std::move(payload));
     }
-    loads.listed.reserve(loads.listed.size() + 1U);
+    gui_forms::detail::reserve_one_more(loads.listed);
     // Nothing below throws: the identity is given only once the entry is in.
     const std::uint64_t identity = loads.last_identity + 1U;
     (*entry).identity = identity;

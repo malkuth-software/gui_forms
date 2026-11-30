@@ -529,6 +529,7 @@ __ZGVZN9gui_forms14PlotSeriesItem*
 __ZGVZN9gui_forms14PlotViewRanges*
 __ZGVZN9gui_forms14PointerOverlay*
 __ZGVZN9gui_forms14ProceduralFill*
+__ZGVZN9gui_forms14RequestedIndex*
 __ZGVZN9gui_forms14RichTextFormat*
 __ZGVZN9gui_forms14RotatedTextBox*
 __ZGVZN9gui_forms14RuleDiagnostic*
@@ -537,6 +538,7 @@ __ZGVZN9gui_forms14SaveFileDialog*
 __ZGVZN9gui_forms14ScaledGroupBox*
 __ZGVZN9gui_forms14SceneZoomRange*
 __ZGVZN9gui_forms14ScrollSnapshot*
+__ZGVZN9gui_forms14SelectionIndex*
 __ZGVZN9gui_forms14ShapingFeature*
 __ZGVZN9gui_forms14ShapingRequest*
 __ZGVZN9gui_forms14SparklineStyle*
@@ -2295,6 +2297,7 @@ __ZGVZNK9gui_forms14PlotSeriesItem*
 __ZGVZNK9gui_forms14PlotViewRanges*
 __ZGVZNK9gui_forms14PointerOverlay*
 __ZGVZNK9gui_forms14ProceduralFill*
+__ZGVZNK9gui_forms14RequestedIndex*
 __ZGVZNK9gui_forms14RichTextFormat*
 __ZGVZNK9gui_forms14RotatedTextBox*
 __ZGVZNK9gui_forms14RuleDiagnostic*
@@ -2303,6 +2306,7 @@ __ZGVZNK9gui_forms14SaveFileDialog*
 __ZGVZNK9gui_forms14ScaledGroupBox*
 __ZGVZNK9gui_forms14SceneZoomRange*
 __ZGVZNK9gui_forms14ScrollSnapshot*
+__ZGVZNK9gui_forms14SelectionIndex*
 __ZGVZNK9gui_forms14ShapingFeature*
 __ZGVZNK9gui_forms14ShapingRequest*
 __ZGVZNK9gui_forms14SparklineStyle*
@@ -4283,6 +4287,7 @@ __ZN9gui_forms14PlotSeriesItem*
 __ZN9gui_forms14PlotViewRanges*
 __ZN9gui_forms14PointerOverlay*
 __ZN9gui_forms14ProceduralFill*
+__ZN9gui_forms14RequestedIndex*
 __ZN9gui_forms14RichTextFormat*
 __ZN9gui_forms14RotatedTextBox*
 __ZN9gui_forms14RuleDiagnostic*
@@ -4291,6 +4296,7 @@ __ZN9gui_forms14SaveFileDialog*
 __ZN9gui_forms14ScaledGroupBox*
 __ZN9gui_forms14SceneZoomRange*
 __ZN9gui_forms14ScrollSnapshot*
+__ZN9gui_forms14SelectionIndex*
 __ZN9gui_forms14ShapingFeature*
 __ZN9gui_forms14ShapingRequest*
 __ZN9gui_forms14SparklineStyle*
@@ -6951,8 +6957,6 @@ __ZN9gui_forms6detail35premultiplied_bgra_to_straight_bgraE*
 __ZN9gui_forms6detail62stable_id_literal_is_not_dot_separated_lowercase_dash_segmentsB*
 __ZN9gui_forms6detail62stable_id_literal_is_not_dot_separated_lowercase_dash_segmentsE*
 __ZN9gui_forms6detail9Revocable*
-__ZN9gui_forms6detail9fail_fastB*
-__ZN9gui_forms6detail9fail_fastE*
 __ZN9gui_forms6sha256B*
 __ZN9gui_forms6sha256E*
 __ZN9gui_forms7Binding*
@@ -7157,6 +7161,8 @@ __ZN9gui_forms9condition8not_trueB*
 __ZN9gui_forms9condition8not_trueE*
 __ZN9gui_forms9condition9modifiersB*
 __ZN9gui_forms9condition9modifiersE*
+__ZN9gui_forms9fail_fastB*
+__ZN9gui_forms9fail_fastE*
 __ZN9gui_forms9find_partB*
 __ZN9gui_forms9find_partE*
 __ZN9gui_forms9to_stringB*
@@ -7695,6 +7701,7 @@ __ZNK[RO]9gui_forms14PlotSeriesItem*
 __ZNK[RO]9gui_forms14PlotViewRanges*
 __ZNK[RO]9gui_forms14PointerOverlay*
 __ZNK[RO]9gui_forms14ProceduralFill*
+__ZNK[RO]9gui_forms14RequestedIndex*
 __ZNK[RO]9gui_forms14RichTextFormat*
 __ZNK[RO]9gui_forms14RotatedTextBox*
 __ZNK[RO]9gui_forms14RuleDiagnostic*
@@ -7703,6 +7710,7 @@ __ZNK[RO]9gui_forms14SaveFileDialog*
 __ZNK[RO]9gui_forms14ScaledGroupBox*
 __ZNK[RO]9gui_forms14SceneZoomRange*
 __ZNK[RO]9gui_forms14ScrollSnapshot*
+__ZNK[RO]9gui_forms14SelectionIndex*
 __ZNK[RO]9gui_forms14ShapingFeature*
 __ZNK[RO]9gui_forms14ShapingRequest*
 __ZNK[RO]9gui_forms14SparklineStyle*
@@ -9461,6 +9469,7 @@ __ZN[KRO]9gui_forms14PlotSeriesItem*
 __ZN[KRO]9gui_forms14PlotViewRanges*
 __ZN[KRO]9gui_forms14PointerOverlay*
 __ZN[KRO]9gui_forms14ProceduralFill*
+__ZN[KRO]9gui_forms14RequestedIndex*
 __ZN[KRO]9gui_forms14RichTextFormat*
 __ZN[KRO]9gui_forms14RotatedTextBox*
 __ZN[KRO]9gui_forms14RuleDiagnostic*
@@ -9469,6 +9478,7 @@ __ZN[KRO]9gui_forms14SaveFileDialog*
 __ZN[KRO]9gui_forms14ScaledGroupBox*
 __ZN[KRO]9gui_forms14SceneZoomRange*
 __ZN[KRO]9gui_forms14ScrollSnapshot*
+__ZN[KRO]9gui_forms14SelectionIndex*
 __ZN[KRO]9gui_forms14ShapingFeature*
 __ZN[KRO]9gui_forms14ShapingRequest*
 __ZN[KRO]9gui_forms14SparklineStyle*
@@ -11227,6 +11237,7 @@ __ZT[VIST]N9gui_forms14PlotSeriesItem*E
 __ZT[VIST]N9gui_forms14PlotViewRanges*E
 __ZT[VIST]N9gui_forms14PointerOverlay*E
 __ZT[VIST]N9gui_forms14ProceduralFill*E
+__ZT[VIST]N9gui_forms14RequestedIndex*E
 __ZT[VIST]N9gui_forms14RichTextFormat*E
 __ZT[VIST]N9gui_forms14RotatedTextBox*E
 __ZT[VIST]N9gui_forms14RuleDiagnostic*E
@@ -11235,6 +11246,7 @@ __ZT[VIST]N9gui_forms14SaveFileDialog*E
 __ZT[VIST]N9gui_forms14ScaledGroupBox*E
 __ZT[VIST]N9gui_forms14SceneZoomRange*E
 __ZT[VIST]N9gui_forms14ScrollSnapshot*E
+__ZT[VIST]N9gui_forms14SelectionIndex*E
 __ZT[VIST]N9gui_forms14ShapingFeature*E
 __ZT[VIST]N9gui_forms14ShapingRequest*E
 __ZT[VIST]N9gui_forms14SparklineStyle*E
@@ -12993,6 +13005,7 @@ __ZT[hvc]*9gui_forms14PlotSeriesItem*
 __ZT[hvc]*9gui_forms14PlotViewRanges*
 __ZT[hvc]*9gui_forms14PointerOverlay*
 __ZT[hvc]*9gui_forms14ProceduralFill*
+__ZT[hvc]*9gui_forms14RequestedIndex*
 __ZT[hvc]*9gui_forms14RichTextFormat*
 __ZT[hvc]*9gui_forms14RotatedTextBox*
 __ZT[hvc]*9gui_forms14RuleDiagnostic*
@@ -13001,6 +13014,7 @@ __ZT[hvc]*9gui_forms14SaveFileDialog*
 __ZT[hvc]*9gui_forms14ScaledGroupBox*
 __ZT[hvc]*9gui_forms14SceneZoomRange*
 __ZT[hvc]*9gui_forms14ScrollSnapshot*
+__ZT[hvc]*9gui_forms14SelectionIndex*
 __ZT[hvc]*9gui_forms14ShapingFeature*
 __ZT[hvc]*9gui_forms14ShapingRequest*
 __ZT[hvc]*9gui_forms14SparklineStyle*
@@ -14759,6 +14773,7 @@ __ZZN9gui_forms14PlotSeriesItem*
 __ZZN9gui_forms14PlotViewRanges*
 __ZZN9gui_forms14PointerOverlay*
 __ZZN9gui_forms14ProceduralFill*
+__ZZN9gui_forms14RequestedIndex*
 __ZZN9gui_forms14RichTextFormat*
 __ZZN9gui_forms14RotatedTextBox*
 __ZZN9gui_forms14RuleDiagnostic*
@@ -14767,6 +14782,7 @@ __ZZN9gui_forms14SaveFileDialog*
 __ZZN9gui_forms14ScaledGroupBox*
 __ZZN9gui_forms14SceneZoomRange*
 __ZZN9gui_forms14ScrollSnapshot*
+__ZZN9gui_forms14SelectionIndex*
 __ZZN9gui_forms14ShapingFeature*
 __ZZN9gui_forms14ShapingRequest*
 __ZZN9gui_forms14SparklineStyle*
@@ -16525,6 +16541,7 @@ __ZZNK9gui_forms14PlotSeriesItem*
 __ZZNK9gui_forms14PlotViewRanges*
 __ZZNK9gui_forms14PointerOverlay*
 __ZZNK9gui_forms14ProceduralFill*
+__ZZNK9gui_forms14RequestedIndex*
 __ZZNK9gui_forms14RichTextFormat*
 __ZZNK9gui_forms14RotatedTextBox*
 __ZZNK9gui_forms14RuleDiagnostic*
@@ -16533,6 +16550,7 @@ __ZZNK9gui_forms14SaveFileDialog*
 __ZZNK9gui_forms14ScaledGroupBox*
 __ZZNK9gui_forms14SceneZoomRange*
 __ZZNK9gui_forms14ScrollSnapshot*
+__ZZNK9gui_forms14SelectionIndex*
 __ZZNK9gui_forms14ShapingFeature*
 __ZZNK9gui_forms14ShapingRequest*
 __ZZNK9gui_forms14SparklineStyle*

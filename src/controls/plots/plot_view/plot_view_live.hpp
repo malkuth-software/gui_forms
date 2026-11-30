@@ -86,8 +86,9 @@ struct PlotLiveSeries final {
     PlotSeriesKind kind{PlotSeriesKind::line};
     std::string label{};
     bool hidden{};
-    std::uint32_t x_axis{};
-    std::uint32_t y_axis{};
+    // Positions among the plot's axes, read against the axis counts.
+    RequestedIndex x_axis{};
+    RequestedIndex y_axis{};
     plots::XOrder order{plots::XOrder::monotone};
     std::shared_ptr<plots::SeriesRingChannel> channel{};
     stxlib::Optional<plots::SignalProgram> signal{};

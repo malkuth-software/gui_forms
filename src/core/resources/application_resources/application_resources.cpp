@@ -9,6 +9,7 @@
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../surface_root/access/surface_resource_access.hpp"
 #include "gui_forms/resources/image_atlas/image_atlas.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <stxlib/optional.hpp>
 #include <atomic>
@@ -228,8 +229,8 @@ void ApplicationResources::register_icon(std::string_view identifier, ImageId im
     if (images_.find(image).absent()) throw std::invalid_argument("the icon's image is not one of these resources'");
     // Both reserved first, so that neither push_back can throw between
     // them.
-    icons_.reserve(icons_.size() + 1U);
-    icon_images_.reserve(icon_images_.size() + 1U);
+    detail::reserve_one_more(icons_);
+    detail::reserve_one_more(icon_images_);
     icons_.push_back(IconDeclaration{.identifier = std::string(identifier), .policy = policy});
     icon_images_.push_back(image);
 }

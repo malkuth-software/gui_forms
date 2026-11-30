@@ -11,6 +11,7 @@
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <algorithm>
 #include <array>
@@ -3587,7 +3588,7 @@ bool CompilePass::collect_filter(std::size_t index) {
     property_.clear();
     NamedThemeFilter filter{};
     filter.name = token_text(rule.content.first.value);
-    filters_.reserve(filters_.size() + 1U);
+    gui_forms::detail::reserve_one_more(filters_);
     const std::size_t end = rule.subtree_end.value;
     std::string property_name{};
     for (std::size_t child = index + 1U; child < end; child = tree_.nodes[child].subtree_end.value) {

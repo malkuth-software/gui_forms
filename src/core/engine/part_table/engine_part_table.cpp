@@ -11,6 +11,7 @@
 #include "gui_forms/threading.hpp"
 #include "gui_forms/window/window.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <algorithm>
 #include <array>
@@ -426,8 +427,8 @@ PartRecordAcquisition EnginePartTable::acquire(std::string_view control_id, cons
     if (!reuse) {
         // Room for the new slot, and for its entry in free_slots_ when it is
         // released, so that release_control never allocates.
-        slots_.reserve(slots_.size() + 1U);
-        free_slots_.reserve(slots_.size() + 1U);
+        detail::reserve_one_more(slots_);
+        detail::reserve_at_least(free_slots_, slots_.size() + 1U);
     }
     const std::uint32_t slot = reuse ? free_slots_.back() : static_cast<std::uint32_t>(slots_.size());
     // The control's entry (N36) first: a control's first record makes it
@@ -670,7 +671,7 @@ void EnginePartTable::hold_backplane(const BackplaneRegion& region, const std::u
     }
     const std::size_t bytes = (*image).pixels().size();
     if (bytes > shared_bake_budget_bytes) return;
-    backplanes_.reserve(backplanes_.size() + 1U);
+    detail::reserve_one_more(backplanes_);
     // Commit: nothing below allocates.
     make_shared_room(bytes);
     backplanes_.push_back(HeldBackplane{region, image, paint_sequence});
@@ -769,7 +770,7 @@ void EnginePartTable::hold_variant(const ImageVariantRequest& asked, const std::
     // A variant larger than the whole budget is not held.
     const std::size_t bytes = (*made).pixels().size();
     if (bytes > shared_bake_budget_bytes) return;
-    image_variants_.reserve(image_variants_.size() + 1U);
+    detail::reserve_one_more(image_variants_);
     // Commit: nothing below allocates.
     make_shared_room(bytes);
     image_variants_.push_back(HeldImageVariant{asked, made, paint_sequence});
@@ -970,7 +971,7 @@ bool EnginePartTable::generate_finish_tiles(const std::uint64_t paint_sequence) 
         for (detail::FinishTileBake& bake : batch.bakes) paint_finish_tile_bake(&bake);
     }
     // 3. Hold them in queue order.
-    finish_tiles_.reserve(finish_tiles_.size() + count);
+    detail::reserve_more(finish_tiles_, count);
     for (detail::FinishTileBake& bake : batch.bakes) {
         if (bake.written == 0U) continue;
         (*bake.raster).record_opacity();
@@ -1076,7 +1077,7 @@ std::shared_ptr<PartRaster> EnginePartTable::shared_bake(const PartRasterRequest
     keep_request(made.cached, request, std::move(material), image_revision);
     made.cached.awaited_patterns = drew_ground;
     made.last_used = paint_sequence;
-    shared_bakes_.reserve(shared_bakes_.size() + 1U);
+    detail::reserve_one_more(shared_bakes_);
     // Commit: nothing below allocates.
     make_shared_room(bytes);
     shared_bakes_.push_back(std::move(made));

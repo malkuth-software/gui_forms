@@ -49,6 +49,7 @@
 #include "include/effects/SkDashPathEffect.h"
 #include "include/effects/SkShaderMaskFilter.h"
 #include "include/effects/SkGradient.h"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <stxlib/conv.hpp>
 #include <stxlib/files.hpp>
@@ -1010,7 +1011,7 @@ public:
                                            std::shared_ptr<const void> owner) {
         if (!owner || bytes.empty() || bytes.size() > 64U * 1024U * 1024U) return false;
         // Room first, so the record cannot fail after the engine has the face.
-        font_sources.reserve(font_sources.size() + 1U);
+        gui_forms::detail::reserve_one_more(font_sources);
         const std::optional<FontFaceId> text_face = text_engine.register_owned_typeface(
             role, weight, italic, bytes, owner);
         if (!text_face) return false;
@@ -1032,7 +1033,7 @@ public:
     [[nodiscard]] bool register_lazy_font(std::uint16_t weight, bool italic,
                                           std::span<const gui_forms::detail::CodepointRange> coverage,
                                           const text::LazyFaceLoader& loader, const TextLanguage language) {
-        font_sources.reserve(font_sources.size() + 1U);
+        gui_forms::detail::reserve_one_more(font_sources);
         const std::optional<FontFaceId> text_face =
             text_engine.register_lazy_fallback_typeface(weight, italic, coverage, loader);
         if (!text_face) return false;
@@ -1045,7 +1046,7 @@ public:
     // first names the family.
     [[nodiscard]] bool register_lazy_family_font(FontFamilyId family, std::uint16_t weight, bool italic,
                                                  const text::LazyFaceLoader& loader) {
-        font_sources.reserve(font_sources.size() + 1U);
+        gui_forms::detail::reserve_one_more(font_sources);
         const std::optional<FontFaceId> text_face =
             text_engine.register_lazy_family_typeface(family, weight, italic, loader);
         if (!text_face) return false;

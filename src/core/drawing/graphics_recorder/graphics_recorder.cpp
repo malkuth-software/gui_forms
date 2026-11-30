@@ -1,4 +1,5 @@
 #include "../support/drawing_support.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 #include <stxlib/optional.hpp>
 
 GraphicsStateToken GraphicsRecorder::save() {
@@ -254,7 +255,7 @@ void GraphicsRecorder::draw_strings(const Font& font, const StringFormat& format
     }
     const FontSnapshot font_snapshot = font.snapshot();
     const StringFormatSnapshot format_snapshot = format.snapshot();
-    commands_.reserve(commands_.size() + items.size());
+    gui_forms::detail::reserve_more(commands_, items.size());
     for (const TextItem& item : items) {
         DrawingCommand command;
         command.kind = CommandKind::draw_string;
@@ -608,7 +609,7 @@ void GraphicsRecorder::fill_band(const Brush& brush, std::span<const PointF> upp
         }
         pending.push_back(std::move(command));
     }
-    commands_.reserve(commands_.size() + pending.size());
+    gui_forms::detail::reserve_more(commands_, pending.size());
     for (DrawingCommand& command : pending) commands_.push_back(std::move(command));
 }
 
@@ -631,7 +632,7 @@ void GraphicsRecorder::draw_polyline_runs(const Pen& pen, std::span<const PointF
         command.points.assign(run_points.begin(), run_points.end());
         pending.push_back(std::move(command));
     }
-    commands_.reserve(commands_.size() + pending.size());
+    gui_forms::detail::reserve_more(commands_, pending.size());
     for (DrawingCommand& command : pending) commands_.push_back(std::move(command));
 }
 
@@ -664,7 +665,7 @@ void GraphicsRecorder::fill_rectangles_each(std::span<const RectF> rects, std::s
         pending.push_back(std::move(command));
         start = index;
     }
-    commands_.reserve(commands_.size() + pending.size());
+    gui_forms::detail::reserve_more(commands_, pending.size());
     for (DrawingCommand& command : pending) commands_.push_back(std::move(command));
 }
 
