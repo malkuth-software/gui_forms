@@ -416,7 +416,10 @@ removes `const` and writes through the result at once, fails the compile.
   too. CI's tree builds the text masks for it
   (`GUI_FORMS_BUILD_TEXT_MASKS=ON`, as `build_sdk.py --features all`); in a
   tree without them, or without the C ABI library, it says what it could not
-  check and is reported skipped, not passed.
+  check and is reported skipped, not passed. With `--configured TREE` it
+  builds only the consumer's directory of a tree configured already
+  (gui_forms_tests' `tests/installed_consumers`, which one fixture configures
+  for the three installed-consumer tests) and runs its tests.
   `python3 tools/sdk_consumer_link.py --build-dir build --scratch build/sdk-consumer-link -- -GNinja`
 
 `tools/package_notices.py`

@@ -2306,6 +2306,9 @@ private:
     // it reads each slot again by index, and a released slot answers null.
     void forget_destroyed_subtree(Control& control) noexcept;
     void dispose_subtree(const Control::Ptr& control) noexcept;
+    // dispose_subtree's steps, which call application code and allocate:
+    // dispose_subtree runs them behind the fail-fast gate.
+    void dispose_subtree_steps(const Control::Ptr& control);
     void revoke_interaction_for_subtree(const Control::Ptr& control,
                                         bool notify_focus);
     void close_focus_scopes_for_subtree(const Control::Ptr& control);

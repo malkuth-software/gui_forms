@@ -3427,6 +3427,16 @@ void SurfaceRoot::detach_subtree(const Control::Ptr& control) {
 }
 
 void SurfaceRoot::dispose_subtree(const Control::Ptr& control) noexcept {
+    // Teardown from a noexcept path (Window disposal, a control's Dispose):
+    // the steps call application code (on_detached_from_window overrides)
+    // and allocate (the detached list, the damage records), so they run
+    // behind the fail-fast gate. An exception is a defect, reported and
+    // ending the process (STXC A5, class (b); allocation failure is the
+    // MEM52 deviation), never escaping a function that must not throw.
+    detail::call_failing_fast("surface_root.dispose_subtree", &SurfaceRoot::dispose_subtree_steps, *this, control);
+}
+
+void SurfaceRoot::dispose_subtree_steps(const Control::Ptr& control) {
     clear_dialog_targets_for_subtree(control);
     if (control == root_) {
         abandon_deferred_input();

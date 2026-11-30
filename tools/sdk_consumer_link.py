@@ -10,6 +10,14 @@ masks, which no in-tree test caught (b68c80ecc, 2d4bb797b).
 
   sdk_consumer_link.py --build-dir BUILD --scratch DIR [--text-masks ON|OFF]
                        [--c-abi ON|OFF] [--face TTF] [-- CMAKE_ARGUMENTS...]
+  sdk_consumer_link.py --configured TREE [--directory NAME] [--jobs N]
+                       [--config CONFIG] [--text-masks ON|OFF] [--c-abi ON|OFF]
+
+--configured builds and runs the consumer in a tree configured already:
+gui_forms_tests' installed-consumer project (tests/installed_consumers), which
+its fixture configures once for the three installed-consumer tests. Only the
+consumer's directory is built (Ninja's NAME/all target), with --jobs, the
+processors the test reserves.
 
 The arguments after `--` configure the consumer the way the build tree was
 configured (its toolchain file, compilers, build type, generator and flags),
@@ -98,6 +106,61 @@ def build_consumer(prefix: Path, scratch: Path, face: Path, text_masks: bool, c_
     return output
 
 
+def cache_value(tree: Path, name: str) -> str:
+    """A configured tree's CMakeCache.txt value for `name`, or ""."""
+    cache: Path = tree / "CMakeCache.txt"
+    if not cache.is_file():
+        raise RuntimeError("sdk_consumer_link: " + str(tree) + " is not a configured tree (no CMakeCache.txt)")
+    line: str
+    for line in cache.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith(name + ":") and "=" in line:
+            value: str = line.split("=", 1)[1]
+            return value
+    return ""
+
+
+def directory_build_command(tree: Path, directory: str, generator: str, jobs: int, config: str) -> list[str]:
+    """The command that builds one directory of a configured tree and nothing else it holds.
+
+    Ninja names each directory's targets NAME/all; a Makefile tree has a
+    Makefile per directory; any other generator (a multi-configuration one)
+    builds the whole tree, which holds only the consumers."""
+    command: list[str] = ["cmake", "--build"]
+    if "Ninja" in generator:
+        command += [str(tree), "--target", directory + "/all"]
+    elif "Makefiles" in generator:
+        command += [str(tree / directory)]
+    else:
+        command += [str(tree)]
+    command += ["--parallel", str(max(1, jobs))]
+    if config:
+        command += ["--config", config]
+    return command
+
+
+def run_configured(tree: Path, directory: str, jobs: int, config: str) -> str:
+    """Builds one consumer directory of a configured tree and runs its tests; returns their output."""
+    generator: str = cache_value(tree, "CMAKE_GENERATOR")
+    run(directory_build_command(tree, directory, generator, jobs, config))
+    test: list[str] = ["ctest", "--test-dir", str(tree / directory), "--output-on-failure"]
+    if config:
+        test += ["-C", config]
+    output: str = run(test)
+    return output
+
+
+def report(text_masks: bool, c_abi: bool) -> int:
+    """Says what the run proved; SKIPPED_FEATURES when it could not check a component."""
+    missing: list[str] = unchecked_features(text_masks, c_abi)
+    if missing:
+        print("sdk_consumer_link: NOT PROVEN: this tree builds no " + " and no ".join(missing)
+              + ", so the consumer could not check them; configure with GUI_FORMS_BUILD_TEXT_MASKS=ON "
+              "(build_sdk.py --features all, tools/ci_build.py) for the whole test", file=sys.stderr, flush=True)
+        return SKIPPED_FEATURES
+    print("sdk_consumer_link: the installed SDK links and runs every component", flush=True)
+    return 0
+
+
 def main() -> int:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__,
                                                               formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -105,7 +168,11 @@ def main() -> int:
     source.add_argument("--build-dir", type=Path, help="the build tree to install")
     source.add_argument("--prefix", type=Path,
                         help="an SDK already installed (a test cache's prefix/), used as it is")
-    parser.add_argument("--scratch", type=Path, required=True, help="a directory this run may empty and fill")
+    source.add_argument("--configured", type=Path,
+                        help="a tree that configured the consumer already (gui_forms_tests' installed consumers)")
+    parser.add_argument("--scratch", type=Path, help="a directory this run may empty and fill (not --configured)")
+    parser.add_argument("--directory", default="sdk_consumer", help="the consumer's directory in --configured")
+    parser.add_argument("--jobs", type=int, default=2, help="the build's parallel jobs with --configured")
     parser.add_argument("--text-masks", default="ON", help="require TextMasks (the tree's GUI_FORMS_BUILD_TEXT_MASKS)")
     parser.add_argument("--c-abi", default="ON", help="require CAbi (the tree builds gui_forms_abi)")
     parser.add_argument("--face", type=Path, default=DEFAULT_FACE)
@@ -115,6 +182,12 @@ def main() -> int:
     cmake_arguments: list[str] = list(args.cmake_arguments)
     if cmake_arguments and cmake_arguments[0] == "--":
         cmake_arguments = cmake_arguments[1:]
+    if args.configured is not None:
+        configured_output: str = run_configured(args.configured.resolve(), args.directory, args.jobs, args.config)
+        print(configured_output, flush=True)
+        return report(switch(args.text_masks), switch(args.c_abi))
+    if args.scratch is None:
+        parser.error("--scratch is required with --build-dir or --prefix")
     scratch: Path = args.scratch.resolve()
     if scratch.exists():
         shutil.rmtree(scratch)
@@ -134,14 +207,8 @@ def main() -> int:
     print(output, flush=True)
     # The prefix and the consumer's tree are large; a passing run leaves nothing.
     shutil.rmtree(scratch)
-    missing: list[str] = unchecked_features(switch(args.text_masks), switch(args.c_abi))
-    if missing:
-        print("sdk_consumer_link: NOT PROVEN: this tree builds no " + " and no ".join(missing)
-              + ", so the consumer could not check them; configure with GUI_FORMS_BUILD_TEXT_MASKS=ON "
-              "(build_sdk.py --features all, tools/ci_build.py) for the whole test", file=sys.stderr, flush=True)
-        return SKIPPED_FEATURES
-    print("sdk_consumer_link: the installed SDK links and runs every component", flush=True)
-    return 0
+    result: int = report(switch(args.text_masks), switch(args.c_abi))
+    return result
 
 
 if __name__ == "__main__":

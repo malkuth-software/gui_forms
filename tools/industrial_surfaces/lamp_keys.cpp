@@ -1957,9 +1957,11 @@ int run_program(int argc, char** argv) {
                         declared[3]);
             for (std::size_t side = 0U; side < needed.size(); ++side) {
                 if (needed[side] > declared[side]) {
-                    std::fprintf(stderr, "lamps: %s needs a nine-slice margin of %.3f on side %zu, past the %.3f "
-                                         "declared in light_planes.hpp; widen it there\n",
-                                 style.name, needed[side], side, declared[side]);
+                    // Nowhere to report a failed write to standard error.
+                    static_cast<void>(std::fprintf(stderr,
+                                                   "lamps: %s needs a nine-slice margin of %.3f on side %zu, past "
+                                                   "the %.3f declared in light_planes.hpp; widen it there\n",
+                                                   style.name, needed[side], side, declared[side]));
                     return 1;
                 }
             }
@@ -1981,9 +1983,11 @@ int run_program(int argc, char** argv) {
                             pressed != 0 ? "down" : "up", top[0], top[1], top[2], top[3], top[4]);
                 for (std::size_t side = 0U; side < declared.size(); ++side) {
                     if (std::abs(top[side] - declared[side]) > 0.002) {
-                        std::fprintf(stderr, "lamps: %s's top is %.4f on side %zu, not the %.4f declared in "
-                                             "light_planes.hpp; set it there\n",
-                                     style.name, top[side], side, declared[side]);
+                        // Nowhere to report a failed write to standard error.
+                        static_cast<void>(std::fprintf(stderr,
+                                                       "lamps: %s's top is %.4f on side %zu, not the %.4f declared "
+                                                       "in light_planes.hpp; set it there\n",
+                                                       style.name, top[side], side, declared[side]));
                         return 1;
                     }
                 }
