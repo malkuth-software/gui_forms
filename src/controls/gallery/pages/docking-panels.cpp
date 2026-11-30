@@ -595,7 +595,8 @@ private:
             if (split != nullptr) ratio = (*split).ratio;
         }
         char share[16]{};
-        std::snprintf(share, sizeof(share), "%.2f", ratio);
+        // snprintf terminates the text even when it cuts it; a cut label is harmless here.
+        static_cast<void>(std::snprintf(share, sizeof(share), "%.2f", ratio));
         std::string text = std::string(action) + ": " + std::string((*spec).title) + "'s splitter ";
         text += moved ? "moved, its split at " : "stays, its split at ";
         text += share;

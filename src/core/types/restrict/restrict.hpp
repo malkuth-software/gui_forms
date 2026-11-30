@@ -1,9 +1,11 @@
 #pragma once
 
+#include "../../failure/fail_fast.hpp"
+
 #include <cstddef>
-#include <cstdlib>
 #include <functional>
 #include <span>
+#include <string_view>
 
 // GUI_FORMS_RESTRICT marks a private kernel's pointer parameter as the only
 // way, for the call, that the elements it reaches are read or written: no
@@ -59,6 +61,11 @@ inline constexpr bool kernel_overlap_checks = true;
 inline constexpr bool kernel_overlap_checks = false;
 #endif
 
+// What a failed overlap check reports through fail_fast before the process
+// ends: a kernel was called with buffers its restrict promise excludes.
+inline constexpr std::string_view restrict_overlap_message =
+    "a kernel's buffers overlap where its restrict promise says they do not";
+
 // Whether the byte ranges [first, first + first_bytes) and
 // [second, second + second_bytes) share no byte. An empty range shares
 // none. std::less orders pointers into different objects.
@@ -84,7 +91,7 @@ template <class First, class Second>
 template <class First, class Second>
 void require_disjoint(std::span<First> first, std::span<Second> second) noexcept {
     if constexpr (kernel_overlap_checks) {
-        if (!spans_disjoint(first, second)) std::abort();
+        if (!spans_disjoint(first, second)) fail_fast("kernel.require_disjoint", restrict_overlap_message);
     }
 }
 
@@ -111,10 +118,14 @@ inline void require_disjoint_writes(std::span<const ByteRange> written, std::spa
             const ByteRange& first = written[index];
             for (std::size_t other = index + 1U; other < written.size(); ++other) {
                 const ByteRange& second = written[other];
-                if (!bytes_disjoint(first.data, first.bytes, second.data, second.bytes)) std::abort();
+                if (!bytes_disjoint(first.data, first.bytes, second.data, second.bytes)) {
+                    fail_fast("kernel.require_disjoint_writes", restrict_overlap_message);
+                }
             }
             for (const ByteRange& second : read) {
-                if (!bytes_disjoint(first.data, first.bytes, second.data, second.bytes)) std::abort();
+                if (!bytes_disjoint(first.data, first.bytes, second.data, second.bytes)) {
+                    fail_fast("kernel.require_disjoint_writes", restrict_overlap_message);
+                }
             }
         }
     }

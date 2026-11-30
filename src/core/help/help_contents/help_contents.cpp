@@ -158,6 +158,44 @@ void put_declared_topics(LocaleLayer& layer) {
     }
 }
 
+void append_topic_records(std::span<const HelpTopicRecord> records, std::vector<HelpTopicPlacement>& placements) {
+    for (const HelpTopicRecord& record : records) {
+        HelpTopicPlacement placement{};
+        placement.stable_id = std::string(record.stable_id.value());
+        placement.kind = record.place.kind;
+        placement.anchor = std::string(record.place.anchor);
+        placements.push_back(std::move(placement));
+    }
+}
+
+void put_topic_records(std::span<const HelpTopicRecord> records, HelpRecordLayer& layer) {
+    for (const HelpTopicRecord& record : records) {
+        HelpRecordEntry entry{};
+        entry.stable_id = std::string(record.stable_id.value());
+        entry.title.set(std::string(record.title));
+        entry.help.set(std::string(record.body));
+        if (!record.help_line.empty()) entry.help_line.set(std::string(record.help_line));
+        if (!record.keywords.empty()) entry.keywords.set(std::string(record.keywords));
+        layer.put(std::move(entry));
+    }
+}
+
+void put_topic_records(std::span<const HelpTopicRecord> records, LocaleLayer& layer) {
+    for (const HelpTopicRecord& record : records) {
+        LocaleRecord locale_record{};
+        locale_record.stable_id = std::string(record.stable_id.value());
+        locale_record_field(locale_record, LocaleField::text).set(std::string(record.title));
+        locale_record_field(locale_record, LocaleField::help).set(std::string(record.body));
+        if (!record.help_line.empty()) {
+            locale_record_field(locale_record, LocaleField::help_line).set(std::string(record.help_line));
+        }
+        if (!record.keywords.empty()) {
+            locale_record_field(locale_record, LocaleField::keywords).set(std::string(record.keywords));
+        }
+        layer.put(std::move(locale_record));
+    }
+}
+
 void append_control_help_fields(const SurfaceRoot& window, LocaleLayer& layer) {
     const Control::Ptr root = window.root();
     if (!root) return;

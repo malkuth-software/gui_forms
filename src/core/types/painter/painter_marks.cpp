@@ -93,8 +93,8 @@ void scan_fill_contours(Painter& painter, std::span<const Point> points, std::sp
     const double rows = std::ceil(height / step);
     const SpanFiller fill_spans = rule == PolygonFillRule::even_odd ? &fill_even_odd_spans : &fill_nonzero_spans;
     std::array<ScanCrossing, maximum_scan_crossings> crossings{};
-    for (double row = 0.0; row < rows; row = row + 1.0) {
-        const double row_top = first_row + row * step;
+    for (std::size_t row = 0U; static_cast<double>(row) < rows; ++row) {
+        const double row_top = first_row + static_cast<double>(row) * step;
         const double sample = row_top + step * 0.5;
         std::size_t count = 0U;
         std::size_t contour_start = 0U;

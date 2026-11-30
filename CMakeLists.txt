@@ -3074,6 +3074,14 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
                 target_compile_options(${gui_forms_first_party_target} PRIVATE
                     $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Werror=dangling-assignment-gsl -Werror=dangling-gsl
                         -Werror=self-assign -Werror=self-assign-field>>)
+                # Code no path reaches is a defect, not a style (STXC D1, CERT
+                # MSC12-C): a `return false;` after a try whose every path
+                # had returned hid that the function's last word was
+                # elsewhere. -Wunreachable-code-return is not in the base
+                # group; both fail the build.
+                target_compile_options(${gui_forms_first_party_target} PRIVATE
+                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Werror=unreachable-code
+                        -Werror=unreachable-code-return>>)
             endif()
         endif()
     endforeach()

@@ -966,7 +966,8 @@ using gui_forms::host::macos::MacPresentedFrame;
     if (trace.capture_directory.empty() || trace.captured >= trace.capture_limit) return;
     if ((trace.presented - 1U) % trace.capture_stride != 0U) return;
     char name[32]{};
-    std::snprintf(name, sizeof name, "/frame_%04zu.png", trace.captured);
+    // The buffer fits the longest text this format writes.
+    static_cast<void>(std::snprintf(name, sizeof name, "/frame_%04zu.png", trace.captured));
     const std::string path = trace.capture_directory + name;
     const std::vector<std::byte> encoded = _raster.encode_png();
     if (gui_forms::host::detail::complete_frame_capture(path, encoded)) ++trace.captured;

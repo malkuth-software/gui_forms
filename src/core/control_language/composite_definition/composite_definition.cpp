@@ -1113,8 +1113,9 @@ void CompositeLook::prepare(const Theme& theme, std::uint64_t& held) {
         for (const ThemeCompileDiagnostic& diagnostic : diagnostics) {
             if (diagnostic.severity != ThemeDiagnosticSeverity::error) continue;
             const std::string line = format_theme_diagnostic(diagnostic);
-            std::fprintf(stderr, "%s: look refused under theme %.*s: %s\n", file_.c_str(),
-                         static_cast<int>(theme.id().size()), theme.id().data(), line.c_str());
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr, "%s: look refused under theme %.*s: %s\n", file_.c_str(),
+                                           static_cast<int>(theme.id().size()), theme.id().data(), line.c_str()));
             break;
         }
     }

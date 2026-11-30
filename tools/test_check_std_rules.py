@@ -158,5 +158,64 @@ class WholeTextTests(unittest.TestCase):
         self.assertEqual(rules.matching_lines(negated, lines, rules.joined_lines(lines)), per_line(r'b[^;]*$', lines))
 
 
+CONFIG: Path = Path(__file__).resolve().parent / "std_rules.toml"
+
+
+def config_rule(identifier: str) -> object:
+    """One of GUI.Forms' own rules in std_rules.toml, compiled."""
+    settings = rules.read_config(CONFIG)
+    chosen: list = [rule for rule in settings.custom_rules if rule.identifier == identifier]
+    compiled: list = rules.compile_rules(chosen)
+    return compiled[0]
+
+
+def config_hits(identifier: str, text: str) -> list[int]:
+    """The lines of `text` the rule finds, after comments and literals are stripped."""
+    compiled = config_rule(identifier)
+    stripped: list[str] = rules.strip_comments_and_literals(text).splitlines()
+    joined = rules.joined_lines(stripped)
+    hits: list[int] = []
+    pattern: object
+    for pattern in compiled.names:
+        hits.extend(rules.matching_lines(pattern, stripped, joined))
+    return sorted(set(hits))
+
+
+class StxcGateRuleTests(unittest.TestCase):
+    """The STXC D1 gates std_rules.toml carries (CERT FLP30-C, ERR50-CPP)."""
+
+    def test_float_loop_counters_are_found(self) -> None:
+        text: str = ("for (double y = 1.0; y < 4.0; y += 1.0) {}\n"
+                     "for (float x{0.0F}; x < 1.0F; x += 0.5F) {}\n"
+                     "for (const long double t = 0.0L; t < 1.0L;) {}\n")
+        self.assertEqual(config_hits("float-loop-counter", text), [1, 2, 3])
+
+    def test_integer_counters_and_range_loops_pass(self) -> None:
+        text: str = ("for (int row = 0; row < 4; ++row) {}\n"
+                     "for (const double value : values) {}\n"
+                     "for (float sample : stereo) {}\n"
+                     "// for (double y = 0.0; y < 1.0; y += 1.0)\n"
+                     "const char* text = \"for (double y = 0.0;\";\n")
+        self.assertEqual(config_hits("float-loop-counter", text), [])
+
+    def test_bare_termination_is_found(self) -> None:
+        text: str = ("std::abort();\n"
+                     "if (broken) std::terminate();\n"
+                     "::abort();\n"
+                     "std::_Exit(1);\n"
+                     "_Exit(2);\n"
+                     "std::quick_exit(3);\n")
+        self.assertEqual(config_hits("bare-termination", text), [1, 2, 3, 4, 5, 6])
+
+    def test_members_named_abort_or_terminate_pass(self) -> None:
+        text: str = ("abort();\n"
+                     "frame.abort();\n"
+                     "(*frame).abort();\n"
+                     "void PreparedSkiaFrame::abort() noexcept {}\n"
+                     "gf_status terminate(gf_object surface) const noexcept;\n"
+                     "detail::fail_fast(\"site\", \"message\");\n")
+        self.assertEqual(config_hits("bare-termination", text), [])
+
+
 if __name__ == "__main__":
     unittest.main()

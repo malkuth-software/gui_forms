@@ -68,8 +68,9 @@ Rect inset_by(Rect well, double frame) noexcept {
 
 std::string color_name(Color color) {
     std::array<char, 8> text{};
-    std::snprintf(text.data(), text.size(), "#%02X%02X%02X", static_cast<unsigned int>(color.red),
-                  static_cast<unsigned int>(color.green), static_cast<unsigned int>(color.blue));
+    // The buffer fits the longest text this format writes.
+    static_cast<void>(std::snprintf(text.data(), text.size(), "#%02X%02X%02X", static_cast<unsigned int>(color.red),
+                                    static_cast<unsigned int>(color.green), static_cast<unsigned int>(color.blue)));
     return std::string(text.data());
 }
 

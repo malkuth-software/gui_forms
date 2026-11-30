@@ -134,11 +134,12 @@ void note_registration(std::string_view name, bool verified) noexcept {
     if (before != 0U) return;
     const std::size_t reported_bytes =
         name.size() < maximum_reported_name_bytes ? name.size() : maximum_reported_name_bytes;
-    std::fprintf(stderr,
-                 "GUI.Forms: effect program %.*s is registered unverified: no record of the gui_forms Clang "
-                 "plugin's effect pass is in its binary, so its bounds were not checked (further unverified "
-                 "effects are counted, not reported)\n",
-                 static_cast<int>(reported_bytes), name.data());
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr,
+                                   "GUI.Forms: effect program %.*s is registered unverified: no record of the gui_forms Clang "
+                                   "plugin's effect pass is in its binary, so its bounds were not checked (further unverified "
+                                   "effects are counted, not reported)\n",
+                                   static_cast<int>(reported_bytes), name.data()));
 }
 
 } // namespace
@@ -228,11 +229,12 @@ void note_effect_refused(const EffectSelection& selection) noexcept {
         source.size() < maximum_reported_name_bytes ? source.size() : maximum_reported_name_bytes;
     const std::size_t outcome_bytes =
         outcome.size() < maximum_reported_name_bytes ? outcome.size() : maximum_reported_name_bytes;
-    std::fprintf(stderr,
-                 "GUI.Forms: effect program %.*s, selected by the %.*s, is refused (%.*s): the part draws its "
-                 "primitive alone (further refusals are counted, not reported)\n",
-                 static_cast<int>(reported_bytes), selection.name.data(), static_cast<int>(source_bytes),
-                 source.data(), static_cast<int>(outcome_bytes), outcome.data());
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr,
+                                   "GUI.Forms: effect program %.*s, selected by the %.*s, is refused (%.*s): the part draws its "
+                                   "primitive alone (further refusals are counted, not reported)\n",
+                                   static_cast<int>(reported_bytes), selection.name.data(), static_cast<int>(source_bytes),
+                                   source.data(), static_cast<int>(outcome_bytes), outcome.data()));
 }
 
 bool effect_verification_recorded(std::string_view name, std::size_t state_size,

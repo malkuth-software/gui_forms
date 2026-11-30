@@ -55,40 +55,41 @@ constexpr Color backplane_wash_dark = Color::rgba(34, 42, 50);
 {
     char buffer[256]{};
     if (id == "gallery.diagnostics.about") {
-        std::snprintf(buffer, sizeof(buffer),
-                      "%s %s · %zu pages · %zu registry records · renderer: %s",
-                      std::string(gallery_program_name).c_str(), GUI_FORMS_VERSION_STRING,
-                      gallery_pages.size(), control_catalog.size(), m.renderer_name.c_str());
+        // snprintf terminates the text even when it cuts it; a cut label is harmless here.
+        static_cast<void>(std::snprintf(buffer, sizeof(buffer),
+                                        "%s %s · %zu pages · %zu registry records · renderer: %s",
+                                        std::string(gallery_program_name).c_str(), GUI_FORMS_VERSION_STRING,
+                                        gallery_pages.size(), control_catalog.size(), m.renderer_name.c_str()));
     } else if (id == "gallery.diagnostics.renderer") {
-        std::snprintf(buffer, sizeof(buffer), "%s", m.renderer_name.c_str());
+        static_cast<void>(std::snprintf(buffer, sizeof(buffer), "%s", m.renderer_name.c_str()));
     } else if (id == "gallery.diagnostics.controls") {
-        std::snprintf(buffer, sizeof(buffer), "controls %llu / IDs %llu / cache %llu",
-                      static_cast<unsigned long long>(m.control_count),
-                      static_cast<unsigned long long>(m.stable_id_count),
-                      static_cast<unsigned long long>(m.display_cache_entries));
+        static_cast<void>(std::snprintf(buffer, sizeof(buffer), "controls %llu / IDs %llu / cache %llu",
+                                        static_cast<unsigned long long>(m.control_count),
+                                        static_cast<unsigned long long>(m.stable_id_count),
+                                        static_cast<unsigned long long>(m.display_cache_entries)));
     } else if (id == "gallery.diagnostics.layout") {
-        std::snprintf(buffer, sizeof(buffer), "measure %llu / arrange %llu",
-                      static_cast<unsigned long long>(m.measure_passes),
-                      static_cast<unsigned long long>(m.arrange_passes));
+        static_cast<void>(std::snprintf(buffer, sizeof(buffer), "measure %llu / arrange %llu",
+                                        static_cast<unsigned long long>(m.measure_passes),
+                                        static_cast<unsigned long long>(m.arrange_passes)));
     } else if (id == "gallery.diagnostics.paint") {
-        std::snprintf(buffer, sizeof(buffer), "paint %llu / chunks %llu new, %llu reused",
-                      static_cast<unsigned long long>(m.paint_passes),
-                      static_cast<unsigned long long>(m.display_chunks_rebuilt),
-                      static_cast<unsigned long long>(m.display_chunks_reused));
+        static_cast<void>(std::snprintf(buffer, sizeof(buffer), "paint %llu / chunks %llu new, %llu reused",
+                                        static_cast<unsigned long long>(m.paint_passes),
+                                        static_cast<unsigned long long>(m.display_chunks_rebuilt),
+                                        static_cast<unsigned long long>(m.display_chunks_reused)));
     } else if (id == "gallery.diagnostics.input") {
-        std::snprintf(buffer, sizeof(buffer), "input %llu / focus %llu / activate %llu",
-                      static_cast<unsigned long long>(m.input_events),
-                      static_cast<unsigned long long>(m.focus_transitions),
-                      static_cast<unsigned long long>(m.activations));
+        static_cast<void>(std::snprintf(buffer, sizeof(buffer), "input %llu / focus %llu / activate %llu",
+                                        static_cast<unsigned long long>(m.input_events),
+                                        static_cast<unsigned long long>(m.focus_transitions),
+                                        static_cast<unsigned long long>(m.activations)));
     } else if (id == "gallery.diagnostics.flush") {
-        std::snprintf(buffer, sizeof(buffer), "wake %llu / deadlines %llu / motion %llu",
-                      static_cast<unsigned long long>(m.scheduler_wakes),
-                      static_cast<unsigned long long>(m.frame_deadlines_fired),
-                      static_cast<unsigned long long>(m.motion_clock_ticks));
+        static_cast<void>(std::snprintf(buffer, sizeof(buffer), "wake %llu / deadlines %llu / motion %llu",
+                                        static_cast<unsigned long long>(m.scheduler_wakes),
+                                        static_cast<unsigned long long>(m.frame_deadlines_fired),
+                                        static_cast<unsigned long long>(m.motion_clock_ticks)));
     } else if (id == "gallery.diagnostics.present") {
-        std::snprintf(buffer, sizeof(buffer), "present %llu / worst %.3f ms",
-                      static_cast<unsigned long long>(m.frames_presented),
-                      static_cast<double>(m.worst_present_duration_nanoseconds) / 1'000'000.0);
+        static_cast<void>(std::snprintf(buffer, sizeof(buffer), "present %llu / worst %.3f ms",
+                                        static_cast<unsigned long long>(m.frames_presented),
+                                        static_cast<double>(m.worst_present_duration_nanoseconds) / 1'000'000.0));
     } else {
         return {};
     }

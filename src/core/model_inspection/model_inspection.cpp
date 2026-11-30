@@ -78,7 +78,8 @@ private:
 
 [[nodiscard]] std::string rect_text(const Rect& rect) {
     char buffer[96]{};
-    std::snprintf(buffer, sizeof(buffer), "%g,%g %gx%g", rect.x, rect.y, rect.width, rect.height);
+    // The buffer fits the longest text this format writes.
+    static_cast<void>(std::snprintf(buffer, sizeof(buffer), "%g,%g %gx%g", rect.x, rect.y, rect.width, rect.height));
     std::string text(buffer);
     return text;
 }
@@ -93,7 +94,8 @@ private:
 
 [[nodiscard]] std::string size_text(const Size& size) {
     char buffer[64]{};
-    std::snprintf(buffer, sizeof(buffer), "%gx%g", size.width, size.height);
+    // The buffer fits the longest text this format writes.
+    static_cast<void>(std::snprintf(buffer, sizeof(buffer), "%gx%g", size.width, size.height));
     std::string text(buffer);
     return text;
 }

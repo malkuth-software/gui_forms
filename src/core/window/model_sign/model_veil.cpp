@@ -191,7 +191,11 @@ void SurfaceRoot::paint_model_veil(detail::RecordingPainter& candidate, std::spa
             const double slant = (bottom - top) * veil_slant_per_unit;
             const double first = std::floor((area.x - band - slant) / veil_pitch);
             const double last = area.x + area.width;
-            for (double along = first * veil_pitch; along <= last; along += veil_pitch) {
+            // An integer band counter (CERT FLP30-C): each band's place is
+            // computed from it, never accumulated.
+            for (std::size_t band_index = 0U;; ++band_index) {
+                const double along = (first + static_cast<double>(band_index)) * veil_pitch;
+                if (!(along <= last)) break;
                 const std::array<Point, 4> quad{Point{along + slant, top}, Point{along + slant + band, top},
                                                 Point{along + band, bottom}, Point{along, bottom}};
                 candidate.fill_polygon(std::span<const Point>(quad), colour, PolygonFillRule::nonzero);

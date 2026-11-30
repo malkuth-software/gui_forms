@@ -1,4 +1,5 @@
 #include "prepared_window_session.hpp"
+#include "../../core/failure/fail_fast.hpp"
 #include "../../core/threading/start_thread.hpp"
 
 #include <new>
@@ -16,9 +17,15 @@ PreparedWindowSession::PreparedWindowSession(const std::uint64_t provider_instan
       connection_(std::move(connection)), hook_(std::move(hook)) {}
 
 PreparedWindowSession::~PreparedWindowSession() {
-    if (owner_ != stxlib::current_thread()) std::terminate();
+    if (owner_ != stxlib::current_thread()) {
+        gui_forms::detail::fail_fast("prepared_text.window_session.destroy",
+                                     "a prepared window session was destroyed off its owner's thread");
+    }
     const PreparedTextStatus status = join_and_release();
-    if (status != PreparedTextStatus::success) std::terminate();
+    if (status != PreparedTextStatus::success) {
+        gui_forms::detail::fail_fast("prepared_text.window_session.destroy",
+                                     "a prepared window session could not join its worker");
+    }
 }
 
 PreparedTextStatus PreparedWindowSession::start() {

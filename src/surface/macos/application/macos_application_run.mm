@@ -578,9 +578,10 @@ void MacApplicationRun::reclaim() {
         const std::string metrics = [candidate.view metricsJSON];
         const std::string host = [candidate.view hostJSON];
         if (candidate.print_metrics_on_close) {
-            std::fprintf(stdout, "{\"stable_id\":\"%s\",\"window\":%s,\"host\":%s}\n",
-                         candidate.stable_id.c_str(), metrics.c_str(), host.c_str());
-            std::fflush(stdout);
+            // Nowhere to report a failed write to standard output; its reader sees the line missing.
+            static_cast<void>(std::fprintf(stdout, "{\"stable_id\":\"%s\",\"window\":%s,\"host\":%s}\n",
+                                           candidate.stable_id.c_str(), metrics.c_str(), host.c_str()));
+            static_cast<void>(std::fflush(stdout));
         }
         if (candidate.final_snapshot) candidate.final_snapshot(metrics, host);
         [candidate.view prepareForShutdown];
@@ -833,8 +834,9 @@ void end_application_run(void* context) {
         const std::string metrics = [slot.view metricsJSON];
         const std::string host = [slot.view hostJSON];
         if (slot.print_metrics_on_close) {
-            std::fprintf(stdout, "{\"stable_id\":\"%s\",\"window\":%s,\"host\":%s}\n",
-                         slot.stable_id.c_str(), metrics.c_str(), host.c_str());
+            // Nowhere to report a failed write to standard output; its reader sees the line missing.
+            static_cast<void>(std::fprintf(stdout, "{\"stable_id\":\"%s\",\"window\":%s,\"host\":%s}\n",
+                                           slot.stable_id.c_str(), metrics.c_str(), host.c_str()));
         }
         if (slot.final_snapshot) slot.final_snapshot(metrics, host);
         if (slot.capture_requested && [slot.view frameCaptureSaved] == NO) {
@@ -844,7 +846,8 @@ void end_application_run(void* context) {
         [slot.window setDelegate:nil];
         [slot.window setContentView:nil];
     }
-    std::fflush(stdout);
+    // Nowhere to report a failed write to standard output; its reader sees the line missing.
+    static_cast<void>(std::fflush(stdout));
 }
 
 } // namespace

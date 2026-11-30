@@ -248,7 +248,8 @@ std::string request_text(const ThemeRequest& request) {
 
 // Writes `line` to stderr and keeps it in the report.
 void report_line(ThemeRequestReport& report, std::string line) {
-    std::fprintf(stderr, "GUI.Forms: %s\n", line.c_str());
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr, "GUI.Forms: %s\n", line.c_str()));
     report.log.push_back(std::move(line));
 }
 

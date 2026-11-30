@@ -63,8 +63,9 @@ const char* state_name(const ProgramAllocator state) {
 int expect_state(const ProgramAllocator expected) {
     const ProgramAllocator state = gui_forms::detail::program_allocator();
     if (state != expected) {
-        std::fprintf(stderr, "allocator probe: the program allocator is %s, expected %s\n", state_name(state),
-                     state_name(expected));
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "allocator probe: the program allocator is %s, expected %s\n", state_name(state),
+                                       state_name(expected)));
         return 1;
     }
     return 0;
@@ -75,8 +76,9 @@ int expect_state(const ProgramAllocator expected) {
 // process) a block that is not its own.
 int expect_library_blocks() {
     if (!stxlib::memory::tags_checked()) {
-        std::fprintf(stderr, "allocator probe: this STXlib build does not check releases, so the probe proves "
-                             "nothing\n");
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "allocator probe: this STXlib build does not check releases, so the probe proves "
+                                               "nothing\n"));
         return 1;
     }
     stxlib::memory::release(::operator new(48));

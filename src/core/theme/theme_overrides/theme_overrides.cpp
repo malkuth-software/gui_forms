@@ -111,7 +111,8 @@ void append_colour(std::string& out, Color colour) {
     std::array<char, 48> buffer{};
     if (colour.alpha == 255U) {
         const int written =
-            std::snprintf(buffer.data(), buffer.size(), "#%02x%02x%02x", colour.red, colour.green, colour.blue);
+            // The buffer fits the longest text this format writes.
+            static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "#%02x%02x%02x", colour.red, colour.green, colour.blue));
         if (written > 0) out.append(buffer.data(), static_cast<std::size_t>(written));
         return;
     }

@@ -160,7 +160,8 @@ static void depth(gf_kit* kit) {
     gf_object chain[depth_limit];
     char stable_id[32];
     for (int level = 0; level < depth_limit; ++level) {
-        snprintf(stable_id, sizeof(stable_id), "kit.depth.%d", level + 1);
+        /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
+        (void)snprintf(stable_id, sizeof(stable_id), "kit.depth.%d", level + 1);
         chain[level] = gf_kit_create(kit, "Panel", stable_id);
         if (level > 0) {
             gf_kit_status(kit, (*kit).objects.insert_child(chain[level - 1], chain[level], 0u), GF_STATUS_OK,

@@ -79,7 +79,8 @@ bool write_text(stxlib::PipeWriter& output, std::string_view text) {
 void answer_error(stxlib::PipeWriter& output, const std::string& first, const std::string& message) {
     const AttachOpening opening = gui_forms::automation::read_attach_opening(first);
     static_cast<void>(write_text(output, gui_forms::automation::json_rpc_error_line(opening.id_json, -32000, message)));
-    std::fprintf(stderr, "gui-forms-attach: %s\n", message.c_str());
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr, "gui-forms-attach: %s\n", message.c_str()));
 }
 
 std::string describe(const std::vector<AttachListing>& listings) {
@@ -145,7 +146,8 @@ int list_programs() {
         std::printf("%lld\t%s\t%zu tools\t%s\t%s\n", static_cast<long long>(listing.process),
                     listing.identity.c_str(), listing.tools, listing.address.c_str(), listing.name.c_str());
     }
-    if (listings.empty()) std::fputs("gui-forms-attach: no GUI.Forms program of this user is running\n", stderr);
+    // Nowhere to report a failed write to standard error.
+    if (listings.empty()) static_cast<void>(std::fputs("gui-forms-attach: no GUI.Forms program of this user is running\n", stderr));
     return 0;
 }
 
@@ -165,12 +167,13 @@ int main(int argc, char** argv) {
             std::printf("gui-forms-attach %.*s\n", static_cast<int>(bridge_version.size()), bridge_version.data());
             return 0;
         }
-        std::fprintf(stderr, "usage: gui-forms-attach [--list | --program NAME]\n");
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "usage: gui-forms-attach [--list | --program NAME]\n"));
         return 2;
     }
     stxlib::OperationResult<stxlib::ProtocolStreams> claimed = stxlib::claim_protocol_streams();
     if (claimed.failed()) {
-        std::fputs("gui-forms-attach: standard input and output could not be claimed\n", stderr);
+        static_cast<void>(std::fputs("gui-forms-attach: standard input and output could not be claimed\n", stderr));
         return 1;
     }
     stxlib::ProtocolStreams streams = std::move(*claimed.value());
@@ -204,7 +207,8 @@ int main(int argc, char** argv) {
     Pump downward{&connection.input, &streams.output};
     stxlib::OperationResult<stxlib::Thread> started = stxlib::Thread::start(&pump_thread, &upward);
     if (started.failed()) {
-        std::fputs("gui-forms-attach: the bridge's thread did not start\n", stderr);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fputs("gui-forms-attach: the bridge's thread did not start\n", stderr));
         return 1;
     }
     stxlib::Thread client_side = std::move(*started.value());

@@ -9,7 +9,8 @@ void gf_kit_check(gf_kit* kit, int condition, const char* name) {
     if (!condition) {
         ++(*kit).failures;
         if ((*kit).out != NULL) {
-            fprintf((*kit).out, "gf_conformance: FAIL %s\n", name);
+            /* A failed write to this stream goes unreported: the stream is where the report would go. */
+            (void)fprintf((*kit).out, "gf_conformance: FAIL %s\n", name);
         }
     }
 }
@@ -34,8 +35,9 @@ void gf_kit_status(gf_kit* kit, gf_status actual, gf_status expected, const char
         (*kit).runtime.error_detail(&detail, message, sizeof(message) - 1u, &required) == GF_STATUS_OK) {
         message[required] = '\0';
     }
-    fprintf((*kit).out, "gf_conformance: FAIL %s: status %d, expected %d (last failure: table %u, slot %u: %s)\n",
-            name, (int)actual, (int)expected, detail.table_id, detail.slot_index, message);
+    /* A failed write to this stream goes unreported: the stream is where the report would go. */
+    (void)fprintf((*kit).out, "gf_conformance: FAIL %s: status %d, expected %d (last failure: table %u, slot %u: %s)\n",
+                  name, (int)actual, (int)expected, detail.table_id, detail.slot_index, message);
 }
 
 gf_utf8_view gf_kit_text(const char* text) {
@@ -226,7 +228,8 @@ uint32_t gf_conformance_run(FILE* out, gf_conformance_flags flags) {
         }
     }
     if (out != NULL) {
-        fprintf(out, "gf_conformance: %u checks, %u failed\n", kit.checks, kit.failures);
+        /* A failed write to this stream goes unreported: the stream is where the report would go. */
+        (void)fprintf(out, "gf_conformance: %u checks, %u failed\n", kit.checks, kit.failures);
     }
     return kit.failures;
 }

@@ -21,19 +21,19 @@
 namespace gui_forms::engine_primitives {
 namespace {
 
-const PartRole sheen_roles[] = {PartRole::sheen};
+constexpr PartRole sheen_roles[] = {PartRole::sheen};
 
 constexpr std::size_t sheen_colour = 0U;
 constexpr std::size_t sheen_width = 1U;
 constexpr std::size_t sheen_rest = 2U;
 
-const PrimitiveParameterDeclaration sheen_parameters[] = {
+constexpr PrimitiveParameterDeclaration sheen_parameters[] = {
     {"colour", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {255, 255, 255, 96}},
     {"width", PrimitiveParameterKind::number, 2.0, 96.0, 24.0, {}},
     {"rest", PrimitiveParameterKind::number, 0.0, 1.0, 0.25, {}},
 };
 
-const PrimitiveDescriptor sheen_descriptor{
+constexpr PrimitiveDescriptor sheen_descriptor{
     "sheen", EngineVersion{0, 2}, sheen_roles, {}, sheen_parameters, PrimitiveCost{16U, 16U, 0U}, Insets{}, 0U};
 
 // The band's weight at a pixel centre `x` device pixels into a band `width`

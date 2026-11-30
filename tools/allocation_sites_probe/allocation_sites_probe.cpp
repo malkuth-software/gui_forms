@@ -24,7 +24,8 @@ int failures = 0;
 
 void expect(const bool held, const char* const what) {
     if (held) return;
-    std::fprintf(stderr, "gui_forms_allocation_sites_probe: %s\n", what);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr, "gui_forms_allocation_sites_probe: %s\n", what));
     failures = failures + 1;
 }
 

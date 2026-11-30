@@ -197,6 +197,37 @@ def check_allocator_probes(toolkit: Path, host: str) -> None:
         run(toolkit / (name + suffix))
 
 
+def cert_tidy_wanted(host: str, sanitize: bool, platform_label: str) -> bool:
+    """Whether this build runs the CERT clang-tidy gate (tools/check_cert_tidy.py):
+    the plain Linux x64 tree in CI, once per run. One host suffices for
+    cert-err58-cpp and cert-err33-c, which read each unit's own text; the
+    tidy is LLVM 22's, beside the compiler (clang-tidy-22 in the Linux
+    toolkit packages)."""
+    wanted: bool = (host == 'linux' and not sanitize and platform_label == 'linux-x64'
+                    and os.environ.get('GITHUB_ACTIONS') == 'true')
+    return wanted
+
+
+def cert_tidy_base() -> str:
+    """The ref a CI run's tidy gate compares with: a pull request's test merge
+    commit's first parent (its base; the checkout fetches depth 2), so only
+    the units the pull request can affect are checked; '' (every unit) for a
+    push to main and every other event, the 30-minute budget's full pass."""
+    return 'HEAD^1' if os.environ.get('GITHUB_EVENT_NAME') == 'pull_request' else ''
+
+
+def check_cert_tidy(toolkit: Path, jobs: int) -> None:
+    """Runs the CERT clang-tidy gate's own tests, then the gate over the built
+    tree's compilation database; a finding, or a tidy that cannot run, fails
+    the build (STXC A6, A7)."""
+    run(sys.executable, '-B', '-m', 'unittest', 'discover', '-s', ROOT / 'gui_forms/tools',
+        '-p', 'test_check_cert_tidy.py')
+    base: str = cert_tidy_base()
+    selection: list[str] = ['--changed-from', base] if base else []
+    run(sys.executable, '-B', ROOT / 'gui_forms/tools/check_cert_tidy.py', '--build', toolkit,
+        '--jobs', jobs, *selection)
+
+
 def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int, stx_package_dir: str) -> None:
     """Builds tools/subdirectory_consumer, a project that adds GUI.Forms with
     add_subdirectory and opts its program into the library allocator, and
@@ -301,6 +332,10 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
         options.append('-DGUI_FORMS_LTO=OFF')
     # Warnings are failures in CI (owner, 2026-11-17).
     options.append('-DGUI_FORMS_WARNINGS_AS_ERRORS=ON')
+    # The CERT clang-tidy gate reads the compilation database.
+    tidy: bool = cert_tidy_wanted(host, sanitize, platform_label)
+    if tidy:
+        options.append('-DCMAKE_EXPORT_COMPILE_COMMANDS=ON')
     configure: list[str] = [
         'cmake', '-S', str(ROOT / 'gui_forms'), '-B', str(toolkit), '-G', 'Ninja',
         *toolkit_options(ROOT / 'gui_forms', sdk, True), *options]
@@ -309,6 +344,8 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     build_logged(toolkit, sanitize, '--parallel', str(jobs))
     write_build_record(toolkit, BUILT_EVERYTHING, 'the whole tree')
     check_allocator_probes(toolkit, host)
+    if tidy:
+        check_cert_tidy(toolkit, jobs)
     os.environ['GUI_FORMS_FONT_DIR'] = str(ROOT / 'gui_forms/assets/fonts')
     if not sanitize:
         # Windows: the installed DLLs and programs drop their COFF symbol

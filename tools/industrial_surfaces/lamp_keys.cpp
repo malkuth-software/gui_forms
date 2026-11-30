@@ -559,7 +559,6 @@ ReliefWaves make_relief_waves() {
     return result;
 }
 
-const ReliefWaves relief_waves = make_relief_waves();
 constexpr double relief_tile = 0.36;   // lens units per wave tile
 constexpr double grain_cell = 0.0045;  // lens units per grain cell
 
@@ -576,6 +575,9 @@ void relief_slope(const Scene& scene, double x, double y, double& gx, double& gy
     gy = 0.0;
     if (scene.relief > 0.0) {
         const double k = 2.0 * pi / relief_tile;
+        // Made on first use, not before main (CERT ERR58-CPP): the waves
+        // take std::sqrt and std::pow, which are not constant expressions.
+        static const ReliefWaves relief_waves = make_relief_waves();
         for (const ReliefWave& wave : relief_waves.waves) {
             const double c = std::cos(k * (wave.kx * x + wave.ky * y) + 2.0 * pi * wave.phase) * wave.amplitude;
             gx += c * wave.kx;
@@ -1453,39 +1455,40 @@ int legend_test(LegendWriter& writer) {
     LegendMask mask{};
     const bool drawn = writer.draw("CANCEL", -0.04, 0.08, mask);
     if (!drawn || mask.rows < 3U || mask.columns < 3U) {
-        std::fprintf(stderr, "FAIL: CANCEL draws no legend\n");
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "FAIL: CANCEL draws no legend\n"));
         return 1;
     }
     const double ink_height = static_cast<double>(mask.rows - 2U) * mask.pitch;
     if (std::abs(ink_height - 0.08) > 1e-9) {
-        std::fprintf(stderr, "FAIL: the ink is %g tall, not 0.08\n", ink_height);
+        static_cast<void>(std::fprintf(stderr, "FAIL: the ink is %g tall, not 0.08\n", ink_height));
         ++failures;
     }
     const double centre = mask.left + 0.5 * static_cast<double>(mask.columns) * mask.pitch;
     if (std::abs(centre) > 1e-9) {
-        std::fprintf(stderr, "FAIL: the line is centred on %g, not 0\n", centre);
+        static_cast<void>(std::fprintf(stderr, "FAIL: the line is centred on %g, not 0\n", centre));
         ++failures;
     }
     const double foot = mask.top - static_cast<double>(mask.rows - 1U) * mask.pitch;
     if (std::abs(foot - (-0.04)) > 1e-9) {
-        std::fprintf(stderr, "FAIL: the ink's foot is at %g, not the baseline\n", foot);
+        static_cast<void>(std::fprintf(stderr, "FAIL: the ink's foot is at %g, not the baseline\n", foot));
         ++failures;
     }
     double inked = 0.0;
     for (const float value : mask.coverage) inked = std::max(inked, static_cast<double>(value));
     if (!(inked > 0.9)) {
-        std::fprintf(stderr, "FAIL: the legend's ink is faint (%g)\n", inked);
+        static_cast<void>(std::fprintf(stderr, "FAIL: the legend's ink is faint (%g)\n", inked));
         ++failures;
     }
     Scene scene{};
     scene.legends.push_back(mask);
     if (legend_coverage(scene, mask.left - 0.01, -0.0) != 0.0 || legend_coverage(scene, 0.0, 0.2) != 0.0) {
-        std::fprintf(stderr, "FAIL: the legend covers points beside it\n");
+        static_cast<void>(std::fprintf(stderr, "FAIL: the legend covers points beside it\n"));
         ++failures;
     }
     LegendMask empty{};
     if (writer.draw("", 0.0, 0.08, empty)) {
-        std::fprintf(stderr, "FAIL: an empty line draws\n");
+        static_cast<void>(std::fprintf(stderr, "FAIL: an empty line draws\n"));
         ++failures;
     }
     if (failures == 0) std::printf("lamp_keys legend tests passed\n");
@@ -1497,13 +1500,14 @@ int legend_test(LegendWriter& writer) {
 int main(int argc, char** argv) {
     lamps::LegendWriter writer(GUI_FORMS_LEGEND_FONT);
     if (!writer.ready()) {
-        std::fprintf(stderr, "lamps: cannot load Portsmouth Mono from %s\n", GUI_FORMS_LEGEND_FONT);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "lamps: cannot load Portsmouth Mono from %s\n", GUI_FORMS_LEGEND_FONT));
         return 1;
     }
     if (argc == 2 && std::string(argv[1]) == "--legend-test") return lamps::legend_test(writer);
     if (argc < 4) {
-        std::fprintf(stderr, "usage: gui_forms_lamp_keys <output directory> <size> <keycap|annunciator|dialog|indicator>\n"
-                             "       gui_forms_lamp_keys --legend-test\n");
+        static_cast<void>(std::fprintf(stderr, "usage: gui_forms_lamp_keys <output directory> <size> <keycap|annunciator|dialog|indicator>\n"
+                                               "       gui_forms_lamp_keys --legend-test\n"));
         return 2;
     }
     const std::string directory = argv[1];
@@ -1556,7 +1560,8 @@ int main(int argc, char** argv) {
             lamps::Style{"opaque", opaque, lamps::Legend::none, false, "", ""},
         };
     } else {
-        std::fprintf(stderr, "unknown family %s\n", family.c_str());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "unknown family %s\n", family.c_str()));
         return 2;
     }
     const std::array<lamps::Vec3, lamps::max_lamps> colours = {lamps::Vec3{1.0, 0.55, 0.10}, lamps::Vec3{1.0, 0.16, 0.05}};

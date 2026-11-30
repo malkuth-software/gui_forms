@@ -172,7 +172,8 @@ bool bind_one(McpTransport::State& state, const ToolSpec& spec) {
     bound.annotations.open_world = false;
     const stxlib::OperationStatus status = state.server.bind_tool(bound, &call_tool, state.run);
     if (status.failed()) {
-        std::fprintf(stderr, "GUI.Forms: the tool %s could not be bound\n", spec.name.c_str());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms: the tool %s could not be bound\n", spec.name.c_str()));
         return false;
     }
     return true;

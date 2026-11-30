@@ -11,53 +11,48 @@
 namespace gui_forms::gallery::pages {
 namespace {
 
-// The page's help: stand-alone topics, declared where they are written
-// (help system study, section 1). They join every helpbook compiled in
-// the Gallery.
-const HelpTopic welcome_topic(
-    StableId(StableIdLiteral("gallery.help.welcome")), "Welcome to help",
-    "Help in GUI.Forms is written on the program's own records: every control's stable ID can carry a "
-    "**help line** and a help body, and stand-alone topics like this one fill in the rest.\n\n"
-    "{callout=tip}\n"
-    "Use the *Index* tab to find a topic by keyword, or *Search* to find words anywhere.\n\n"
-    "- [The viewer](gallery.help.viewer) shows contents, index, search and bookmarks.\n"
-    "- [Popups](gallery.help.popups \"popup\") show a page on paper beside the control.\n"
-    "- [Searching](gallery.help.search) explains the query words.\n",
-    HelpPlace::top(), "Where help starts.", "help; start; welcome");
-
-const HelpTopic viewer_topic(
-    StableId(StableIdLiteral("gallery.help.viewer")), "The help viewer",
-    "The viewer has three panes: the toolbar, the navigation tabs and the paper.\n\n"
-    "## Keys\n\n"
-    "Alt+C, Alt+N, Alt+S and Alt+I choose a tab; F6 moves between the tabs and the paper; "
-    "Alt+Left and Alt+Right go back and forward.\n\n"
-    "{collapsible}\n"
-    "## Bookmarks\n\n"
-    "The *Bookmarks* tab keeps the pages you add, by their stable IDs.\n\n"
-    "{callout=note}\n"
-    "Printing lays the page out for paper, with every section open.\n",
-    HelpPlace::after(StableIdLiteral("gallery.help.welcome")), "Contents, index, search and bookmarks.",
-    "viewer; keys, keyboard; bookmarks; printing");
-
-const HelpTopic search_topic(
-    StableId(StableIdLiteral("gallery.help.search")), "Searching help",
-    "Type words: a page must hold all of them, and the last word may be the start of a word. "
-    "Put words in quotes to find them together.\n\n"
-    "```\nclipboard \"paste special\"\n```\n\n"
-    "{callout=caution}\n"
-    "Search compares letters without case; it does not find other forms of a word.\n\n"
-    "More at [the GUI.Forms site](https://example.org/gui-forms).\n",
-    HelpPlace::under(StableIdLiteral("gallery.help.viewer")), "Words, prefixes and phrases.",
-    "search; words; phrases");
-
-const HelpTopic popups_topic(
-    StableId(StableIdLiteral("gallery.help.popups")), "Paper popups",
-    "A popup shows one page on paper beside the control it explains. Escape or a click elsewhere "
-    "closes it; a topic link in it opens the page in the viewer.\n\n"
-    "Shift+F1 enters **What's This** mode: the next click shows the clicked control's help line, "
-    "with *More...* for its page.\n",
-    HelpPlace::after(StableIdLiteral("gallery.help.viewer")), "Help on paper beside a control.",
-    "popup; what's this; paper");
+// The page's help: stand-alone topics, written where they are used (help
+// system study, section 1). A constant table, so nothing runs before main
+// (STXC A6, ERR58-CPP); the page's HelpBookSystem takes it.
+constexpr HelpTopicRecord gallery_topics[] = {
+    {StableIdLiteral("gallery.help.welcome"), "Welcome to help",
+     "Help in GUI.Forms is written on the program's own records: every control's stable ID can carry a "
+     "**help line** and a help body, and stand-alone topics like this one fill in the rest.\n\n"
+     "{callout=tip}\n"
+     "Use the *Index* tab to find a topic by keyword, or *Search* to find words anywhere.\n\n"
+     "- [The viewer](gallery.help.viewer) shows contents, index, search and bookmarks.\n"
+     "- [Popups](gallery.help.popups \"popup\") show a page on paper beside the control.\n"
+     "- [Searching](gallery.help.search) explains the query words.\n",
+     HelpTopicPlace::top(), "Where help starts.", "help; start; welcome"},
+    {StableIdLiteral("gallery.help.viewer"), "The help viewer",
+     "The viewer has three panes: the toolbar, the navigation tabs and the paper.\n\n"
+     "## Keys\n\n"
+     "Alt+C, Alt+N, Alt+S and Alt+I choose a tab; F6 moves between the tabs and the paper; "
+     "Alt+Left and Alt+Right go back and forward.\n\n"
+     "{collapsible}\n"
+     "## Bookmarks\n\n"
+     "The *Bookmarks* tab keeps the pages you add, by their stable IDs.\n\n"
+     "{callout=note}\n"
+     "Printing lays the page out for paper, with every section open.\n",
+     HelpTopicPlace::after("gallery.help.welcome"), "Contents, index, search and bookmarks.",
+     "viewer; keys, keyboard; bookmarks; printing"},
+    {StableIdLiteral("gallery.help.search"), "Searching help",
+     "Type words: a page must hold all of them, and the last word may be the start of a word. "
+     "Put words in quotes to find them together.\n\n"
+     "```\nclipboard \"paste special\"\n```\n\n"
+     "{callout=caution}\n"
+     "Search compares letters without case; it does not find other forms of a word.\n\n"
+     "More at [the GUI.Forms site](https://example.org/gui-forms).\n",
+     HelpTopicPlace::under("gallery.help.viewer"), "Words, prefixes and phrases.",
+     "search; words; phrases"},
+    {StableIdLiteral("gallery.help.popups"), "Paper popups",
+     "A popup shows one page on paper beside the control it explains. Escape or a click elsewhere "
+     "closes it; a topic link in it opens the page in the viewer.\n\n"
+     "Shift+F1 enters **What's This** mode: the next click shows the clicked control's help line, "
+     "with *More...* for its page.\n",
+     HelpTopicPlace::after("gallery.help.viewer"), "Help on paper beside a control.",
+     "popup; what's this; paper"},
+};
 
 } // namespace
 
@@ -83,6 +78,7 @@ private:
 HelpBookPage::HelpBookPage(const std::shared_ptr<Surface>& body) {
     document_.initialize_component(*this);
     mount_document(body);
+    help_.add_topics(gallery_topics);
     viewer_ = make_control<HelpBookViewer>(StableId("gallery.help-book.viewer"));
     (*viewer_).dock = DockStyle::fill;
     (*document_.gallery_help_book_viewer_host).add_child(viewer_);

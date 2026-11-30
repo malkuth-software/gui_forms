@@ -839,7 +839,9 @@ void ProgressBar::on_paint(Painter& painter, Rect) {
     if (visual_style.read() == ProgressBarVisualStyle::blocks) {
         constexpr double gap = 2.0;
         constexpr double block = 9.0;
-        std::size_t block_index = 0U;
+        constexpr double pitch = block + gap;
+        // The block index counts (CERT FLP30-C): each block's place is
+        // computed from it, never accumulated.
         if (orientation.read() == Orientation::horizontal) {
             // The blocks are laid from the start edge, so a right-to-left
             // bar lays them on the unmirrored fill and mirrors each: the
@@ -847,19 +849,21 @@ void ProgressBar::on_paint(Painter& painter, Rect) {
             // leading (left) end.
             const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
             const Rect laid = mirrored ? horizontally_mirrored(fill, interior) : fill;
-            for (double x = laid.x; x + block <= laid.x + laid.width; x += block + gap) {
+            for (std::size_t block_index = 0U;; ++block_index) {
+                const double x = laid.x + static_cast<double>(block_index) * pitch;
+                if (!(x + block <= laid.x + laid.width)) break;
                 const Rect laid_block{x, laid.y, block, laid.height};
                 fill_part.bounds = mirrored ? horizontally_mirrored(laid_block, interior) : laid_block;
                 fill_part.key.set(PartKey{"fill", {}, stxlib::Optional<std::size_t>::of(block_index)});
                 paint_part(painter, *this, fill_part);
-                block_index = block_index + 1U;
             }
         } else {
-            for (double y = fill.y + fill.height - block; y >= fill.y; y -= block + gap) {
+            for (std::size_t block_index = 0U;; ++block_index) {
+                const double y = fill.y + fill.height - block - static_cast<double>(block_index) * pitch;
+                if (!(y >= fill.y)) break;
                 fill_part.bounds = {fill.x, y, fill.width, block};
                 fill_part.key.set(PartKey{"fill", {}, stxlib::Optional<std::size_t>::of(block_index)});
                 paint_part(painter, *this, fill_part);
-                block_index = block_index + 1U;
             }
         }
     } else {

@@ -131,9 +131,10 @@ void LifecycleCard::on_attached_to_window() {
         const std::shared_ptr<Label> status = std::dynamic_pointer_cast<Label>(child);
         if (!status) continue;
         char value[96]{};
-        std::snprintf(value, sizeof(value), "Load 1 · attach %llu · init %llu",
-                      static_cast<unsigned long long>(attachment_count() + 1),
-                      static_cast<unsigned long long>(initialization_batches_));
+        // snprintf terminates the text even when it cuts it; a cut label is harmless here.
+        static_cast<void>(std::snprintf(value, sizeof(value), "Load 1 · attach %llu · init %llu",
+                                        static_cast<unsigned long long>(attachment_count() + 1),
+                                        static_cast<unsigned long long>(initialization_batches_)));
         (*status).text = value;
     }
 }
@@ -189,8 +190,9 @@ void CollectionList::on_drag(DragEvent& event) {
     }
     add_dropped_rows(std::move(labels));
     char status[128]{};
-    std::snprintf(status, sizeof(status), "Drop received · %zu file%s · %zu text · %zu data", files,
-                  files == 1U ? "" : "s", text_items, binary_items);
+    // snprintf terminates the text even when it cuts it; a cut label is harmless here.
+    static_cast<void>(std::snprintf(status, sizeof(status), "Drop received · %zu file%s · %zu text · %zu data", files,
+                                    files == 1U ? "" : "s", text_items, binary_items));
     const std::string summary(status);
     dropped_.emit(summary);
 }

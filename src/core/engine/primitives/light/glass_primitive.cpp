@@ -34,7 +34,7 @@
 namespace gui_forms::engine_primitives {
 namespace {
 
-const PartRole glass_roles[] = {PartRole::region, PartRole::face, PartRole::well, PartRole::plot};
+constexpr PartRole glass_roles[] = {PartRole::region, PartRole::face, PartRole::well, PartRole::plot};
 
 constexpr std::size_t glass_blur = 0U;
 constexpr std::size_t glass_tint = 1U;
@@ -56,7 +56,7 @@ static_assert(glass_recipe_names.size() == static_cast<std::size_t>(ControlVisua
 // layers in place of the tint (`material`).
 constexpr std::array<std::string_view, 2> glass_layer_names{"filter", "material"};
 
-const PrimitiveParameterDeclaration glass_parameters[] = {
+constexpr PrimitiveParameterDeclaration glass_parameters[] = {
     {"blur", PrimitiveParameterKind::number, 0.0, 8.0, 6.0, {}},
     {"tint", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {255, 255, 255, 64}},
     {"corner", PrimitiveParameterKind::number, 0.0, 64.0, 0.0, {}},
@@ -64,7 +64,7 @@ const PrimitiveParameterDeclaration glass_parameters[] = {
     {"layers", PrimitiveParameterKind::choice, 0.0, 0.0, 0.0, {}, false, glass_layer_names},
 };
 
-const PrimitiveDescriptor glass_descriptor{
+constexpr PrimitiveDescriptor glass_descriptor{
     "glass", EngineVersion{0, 2}, glass_roles, {}, glass_parameters, PrimitiveCost{48U, 64U, 0U}, Insets{}, 0U};
 
 constexpr std::size_t lanes = box_blur_lanes;

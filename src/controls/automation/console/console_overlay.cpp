@@ -762,7 +762,11 @@ Rect ConsoleOverlay::button_place(const HostWindowFrame& frame, double reserve,
     for (int row = 0; row < search_rows; ++row) {
         const double y = content.y + inset + static_cast<double>(row) * (button_height + inset);
         if (y + button_height > content.y + content.height) break;
-        for (double x = right; x >= content.x + inset; x -= search_step) {
+        // An integer counter (CERT FLP30-C): each place is computed from it,
+        // never accumulated.
+        for (int column = 0;; ++column) {
+            const double x = right - static_cast<double>(column) * search_step;
+            if (!(x >= content.x + inset)) break;
             const Rect local{x - content.x, y - content.y, button_width, button_height};
             if (probe == nullptr || !(*probe).covers(local)) {
                 const Rect rect{x, y, button_width, button_height};

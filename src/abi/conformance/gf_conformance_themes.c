@@ -39,12 +39,13 @@ static void make_package(kit_package* made, const char* name, const char* sheet,
     memset(made, 0, sizeof(*made));
     char listed[96] = "";
     if (published != NULL) {
-        snprintf(listed, sizeof(listed), ", \"published_values\": [\"%s\"]", published);
+        /* snprintf terminates the text even when it cuts it; a cut label is harmless here. */
+        (void)snprintf(listed, sizeof(listed), ", \"published_values\": [\"%s\"]", published);
     }
-    snprintf((*made).manifest, sizeof((*made).manifest),
-             "{\"format\": \"gui-forms-theme/1\", \"name\": \"%s\", \"version\": \"1.0.0\", \"engine\": \">=0.3\", "
-             "\"sheet\": {\"path\": \"theme.theme.css\", \"sha256\": \"%s\"}%s}",
-             name, digest, listed);
+    (void)snprintf((*made).manifest, sizeof((*made).manifest),
+                   "{\"format\": \"gui-forms-theme/1\", \"name\": \"%s\", \"version\": \"1.0.0\", \"engine\": \">=0.3\", "
+                   "\"sheet\": {\"path\": \"theme.theme.css\", \"sha256\": \"%s\"}%s}",
+                   name, digest, listed);
     (*made).file.path = gf_kit_text("theme.theme.css");
     (*made).file.bytes = bytes_of(sheet);
     (*made).package.struct_size = (uint32_t)sizeof(gf_theme_package);

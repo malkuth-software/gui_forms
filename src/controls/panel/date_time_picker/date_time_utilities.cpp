@@ -68,7 +68,8 @@ bool civil_in_range(DateTimeValue value, DateTimeValue minimum,
 
 [[nodiscard]] std::string padded(unsigned value, unsigned digits) {
     char buffer[32]{};
-    std::snprintf(buffer, sizeof(buffer), digits == 2U ? "%02u" : "%04u", value);
+    // The buffer fits the longest text this format writes.
+    static_cast<void>(std::snprintf(buffer, sizeof(buffer), digits == 2U ? "%02u" : "%04u", value));
     return buffer;
 }
 

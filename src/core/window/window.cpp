@@ -2261,10 +2261,11 @@ void SurfaceRoot::trace_press(const PointerEvent& event, const Control* target, 
     }
     if (handled_by != nullptr) press_trace_.handled_by = std::string((*handled_by).stable_id().value());
     if (!press_traced()) return;
-    std::fprintf(stderr, "gui-forms-press: %s target=%s (%s) handled-by=%s at %.1f,%.1f\n",
-                 press_outcome_name(outcome), press_trace_.target_stable_id.c_str(),
-                 press_trace_.target_control_id.c_str(), press_trace_.handled_by.c_str(), event.position.x,
-                 event.position.y);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr, "gui-forms-press: %s target=%s (%s) handled-by=%s at %.1f,%.1f\n",
+                                   press_outcome_name(outcome), press_trace_.target_stable_id.c_str(),
+                                   press_trace_.target_control_id.c_str(), press_trace_.handled_by.c_str(), event.position.x,
+                                   event.position.y));
 }
 
 void SurfaceRoot::report_route(bool pointer, std::uint8_t action, std::uint32_t code, Point position,
@@ -3689,12 +3690,13 @@ void SurfaceRoot::mark_dirty(Control& control, Dirty requested_dirty) {
                 traced_layout_invalidations.fetch_add(1U,
                     std::memory_order_relaxed) + 1U;
             if (sequence <= 2048U) {
-                std::fprintf(stderr,
-                    "gui-forms-layout-dirty=%llu|control:%.*s|flags:%u\n",
-                    static_cast<unsigned long long>(sequence),
-                    static_cast<int>(control.stable_id().value().size()),
-                    control.stable_id().value().data(),
-                    static_cast<unsigned>(requested_dirty));
+                // Nowhere to report a failed write to standard error.
+                static_cast<void>(std::fprintf(stderr,
+                                      "gui-forms-layout-dirty=%llu|control:%.*s|flags:%u\n",
+                                      static_cast<unsigned long long>(sequence),
+                                      static_cast<int>(control.stable_id().value().size()),
+                                      control.stable_id().value().data(),
+                                      static_cast<unsigned>(requested_dirty)));
             }
         }
         layout_dirty_ = true;
@@ -5288,8 +5290,9 @@ void SurfaceRoot::report_layout_liveness(const Control& control, LayoutDiagnosti
     const std::string_view id = control.stable_id().value();
     // Both are short names; a longer one is not printed (the diagnostic is kept).
     if (name.size() > static_cast<std::size_t>(INT_MAX) || id.size() > static_cast<std::size_t>(INT_MAX)) return;
-    std::fprintf(stderr, "gui-forms: layout diagnostic %.*s: control '%.*s' (docs/user/layout.md, Retained layout)\n",
-                 static_cast<int>(name.size()), name.data(), static_cast<int>(id.size()), id.data());
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr, "gui-forms: layout diagnostic %.*s: control '%.*s' (docs/user/layout.md, Retained layout)\n",
+                                   static_cast<int>(name.size()), name.data(), static_cast<int>(id.size()), id.data()));
 #endif
 }
 

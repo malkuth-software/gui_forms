@@ -184,8 +184,9 @@ std::string EasingPreview::motion_readout(double presented_phase) const {
                 ? "REDUCED"
                 : policy.paused ? "PAUSED" : "LIVE";
     char readout[96]{};
-    std::snprintf(readout, sizeof(readout), "%s · %03d%%", name,
-                  static_cast<int>(std::round(presented_phase * 100.0)));
+    // snprintf terminates the text even when it cuts it; a cut label is harmless here.
+    static_cast<void>(std::snprintf(readout, sizeof(readout), "%s · %03d%%", name,
+                                    static_cast<int>(std::round(presented_phase * 100.0))));
     return readout;
 }
 

@@ -275,13 +275,14 @@ void Metrics::record_layout_arrange_refusal(std::string_view arranged, std::stri
     const std::uint64_t before = values_.layout_arrange_refusals;
     values_.layout_arrange_refusals = before + 1U;
     if (!reached_power_of_two(before, values_.layout_arrange_refusals)) return;
-    std::fprintf(stderr,
-                 "gui-forms-diagnostic=arrange_outside_slot|arranged:%.*s|arranging:%.*s|refusals:%llu|"
-                 "a custom layout publishes a child's slot with set_child_layout and arranges only itself "
-                 "(arrange_self); the arrangement was refused\n",
-                 reported_length(arranged), arranged.data(), reported_length(arranging), arranging.data(),
-                 static_cast<unsigned long long>(values_.layout_arrange_refusals));
-    std::fflush(stderr);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr,
+                                   "gui-forms-diagnostic=arrange_outside_slot|arranged:%.*s|arranging:%.*s|refusals:%llu|"
+                                   "a custom layout publishes a child's slot with set_child_layout and arranges only itself "
+                                   "(arrange_self); the arrangement was refused\n",
+                                   reported_length(arranged), arranged.data(), reported_length(arranging), arranging.data(),
+                                   static_cast<unsigned long long>(values_.layout_arrange_refusals)));
+    static_cast<void>(std::fflush(stderr));
 }
 
 void Metrics::record_overflow(OverflowAnswer answer, bool answered) noexcept {
@@ -305,13 +306,14 @@ void Metrics::record_stale_image_refusals(std::string_view operation, std::uint6
     const std::uint64_t before = values_.stale_image_refusals;
     values_.stale_image_refusals = before + refusals;
     if (!reached_power_of_two(before, values_.stale_image_refusals)) return;
-    std::fprintf(stderr,
-                 "gui-forms-diagnostic=stale_image_id|operation:%.*s|image:%llu|refusals:%llu|"
-                 "a replace or a generation-advancing patch returns the image id that replaces the one "
-                 "passed in; the old id was refused\n",
-                 reported_length(operation), operation.data(), static_cast<unsigned long long>(image),
-                 static_cast<unsigned long long>(values_.stale_image_refusals));
-    std::fflush(stderr);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr,
+                                   "gui-forms-diagnostic=stale_image_id|operation:%.*s|image:%llu|refusals:%llu|"
+                                   "a replace or a generation-advancing patch returns the image id that replaces the one "
+                                   "passed in; the old id was refused\n",
+                                   reported_length(operation), operation.data(), static_cast<unsigned long long>(image),
+                                   static_cast<unsigned long long>(values_.stale_image_refusals)));
+    static_cast<void>(std::fflush(stderr));
 }
 namespace {
 
@@ -359,16 +361,18 @@ void Metrics::record_expectation_miss(HousekeepingExpectation expectation, std::
     if (!reported_miss(*misses)) return;
     values_.expectation_telemetry_records = values_.expectation_telemetry_records + 1U;
     const char* const unit = expectation_unit(expectation);
-    std::fprintf(stderr,
-                 "gui-forms-telemetry=expectation|name:%s|expected:%llu%s|observed:%llu%s|misses:%llu"
-                 "|paint_passes:%llu|frames_presented:%llu|scheduler_wakes:%llu|flushes:%llu\n",
-                 expectation_name(expectation), static_cast<unsigned long long>(expected), unit,
-                 static_cast<unsigned long long>(observed), unit, static_cast<unsigned long long>(*misses),
-                 static_cast<unsigned long long>(values_.paint_passes),
-                 static_cast<unsigned long long>(values_.frames_presented),
-                 static_cast<unsigned long long>(values_.scheduler_wakes),
-                 static_cast<unsigned long long>(values_.flush_count));
-    std::fflush(stderr);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr,
+                                   "gui-forms-telemetry=expectation|name:%s|expected:%llu%s|observed:%llu%s|misses:%llu"
+                                   "|paint_passes:%llu|frames_presented:%llu|scheduler_wakes:%llu|flushes:%llu\n",
+                                   expectation_name(expectation), static_cast<unsigned long long>(expected), unit,
+                                   static_cast<unsigned long long>(observed), unit, static_cast<unsigned long long>(*misses),
+                                   static_cast<unsigned long long>(values_.paint_passes),
+                                   static_cast<unsigned long long>(values_.frames_presented),
+                                   static_cast<unsigned long long>(values_.scheduler_wakes),
+                                   static_cast<unsigned long long>(values_.flush_count)));
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fflush(stderr));
 }
 const ExpectationThresholds& Metrics::expectation_thresholds() const noexcept {
     return thresholds_;

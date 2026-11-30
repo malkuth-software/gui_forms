@@ -74,7 +74,8 @@ gui_forms::Control::Ptr find(const gui_forms::Control::Ptr& from, std::string_vi
 }
 
 int fail(const char* why) {
-    std::fprintf(stderr, "form_mockup: %s\n", why);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr, "form_mockup: %s\n", why));
     return 1;
 }
 

@@ -86,8 +86,9 @@ struct CaptureOptions final {
 };
 
 void print_usage() {
-    std::fprintf(stderr, "usage: gui_forms_preview_capture --out <directory> [--scale <f>] [--margin <units>] "
-                         "[--only <control id>]...\n");
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr, "usage: gui_forms_preview_capture --out <directory> [--scale <f>] [--margin <units>] "
+                                           "[--only <control id>]...\n"));
 }
 
 // The value after `argv[index]`, or null when there is none.
@@ -147,16 +148,17 @@ std::string json_escaped(std::string_view text) {
 void print_saved_line(std::string_view control_id, bool saved, const std::filesystem::path& path) {
     const std::string id = json_escaped(control_id);
     const std::string where = json_escaped(path.generic_string());
-    std::fprintf(stdout, "{\"preview\":\"controls/%s\",\"saved\":%s,\"path\":\"%s\"}\n", id.c_str(),
-                 saved ? "true" : "false", where.c_str());
-    std::fflush(stdout);
+    // Nowhere to report a failed write to standard output; its reader sees the line missing.
+    static_cast<void>(std::fprintf(stdout, "{\"preview\":\"controls/%s\",\"saved\":%s,\"path\":\"%s\"}\n", id.c_str(),
+                                   saved ? "true" : "false", where.c_str()));
+    static_cast<void>(std::fflush(stdout));
 }
 
 void print_skipped_line(std::string_view control_id, std::string_view reason) {
     const std::string id = json_escaped(control_id);
     const std::string why = json_escaped(reason);
-    std::fprintf(stdout, "{\"preview\":\"controls/%s\",\"skipped\":\"%s\"}\n", id.c_str(), why.c_str());
-    std::fflush(stdout);
+    static_cast<void>(std::fprintf(stdout, "{\"preview\":\"controls/%s\",\"skipped\":\"%s\"}\n", id.c_str(), why.c_str()));
+    static_cast<void>(std::fflush(stdout));
 }
 
 // A stable ID for a specimen of `control_id`: anatomy ids join words with
@@ -224,8 +226,9 @@ bool capture_specimen(const StockSpecimen& row, OffscreenRaster& raster, const C
     gui_forms::present_stock_specimen(row, instance, window);
     const std::unique_ptr<PaintFramebuffer> framebuffer = window.create_framebuffer(window.client_size(), options.scale);
     if (framebuffer == nullptr) {
-        std::fprintf(stderr, "%.*s: the raster made no framebuffer\n", static_cast<int>(row.control_id.size()),
-                     row.control_id.data());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "%.*s: the raster made no framebuffer\n", static_cast<int>(row.control_id.size()),
+                                       row.control_id.data()));
         return false;
     }
     FrameTime now = FrameClock::now();
@@ -238,8 +241,9 @@ bool capture_specimen(const StockSpecimen& row, OffscreenRaster& raster, const C
         frame = frame + 1U;
     }
     if (engine_work_waiting(window)) {
-        std::fprintf(stderr, "%.*s: patterns or finish tiles still waiting after %zu frames\n",
-                     static_cast<int>(row.control_id.size()), row.control_id.data(), frame);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "%.*s: patterns or finish tiles still waiting after %zu frames\n",
+                                       static_cast<int>(row.control_id.size()), row.control_id.data(), frame));
     }
     OffscreenCaptureOptions capture_options{};
     capture_options.scale = options.scale;
@@ -251,13 +255,14 @@ bool capture_specimen(const StockSpecimen& row, OffscreenRaster& raster, const C
     std::vector<std::byte> png{};
     bool saved = false;
     if (!capture.has_value()) {
-        std::fprintf(stderr, "%.*s: the capture was refused\n", static_cast<int>(row.control_id.size()),
-                     row.control_id.data());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "%.*s: the capture was refused\n", static_cast<int>(row.control_id.size()),
+                                       row.control_id.data()));
     } else if (!gui_forms::encode_window_capture_png(*capture, png)) {
-        std::fprintf(stderr, "%.*s: the PNG encoding was refused\n", static_cast<int>(row.control_id.size()),
-                     row.control_id.data());
+        static_cast<void>(std::fprintf(stderr, "%.*s: the PNG encoding was refused\n", static_cast<int>(row.control_id.size()),
+                                       row.control_id.data()));
     } else if (!write_file(path, png)) {
-        std::fprintf(stderr, "cannot write %s\n", path.string().c_str());
+        static_cast<void>(std::fprintf(stderr, "cannot write %s\n", path.string().c_str()));
     } else {
         saved = true;
     }
@@ -276,19 +281,20 @@ std::unique_ptr<Application> create_preview_application() {
 
 int run(const CaptureOptions& options) {
     if (!gui_forms::platform::create_directories(options.out)) {
-        std::fprintf(stderr, "cannot make %s\n", options.out.string().c_str());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "cannot make %s\n", options.out.string().c_str()));
         return 2;
     }
     // The application before any window: each specimen window joins it.
     const std::unique_ptr<Application> application = create_preview_application();
     if (application == nullptr) {
-        std::fprintf(stderr, "the preview application was refused (windows-professional theme)\n");
+        static_cast<void>(std::fprintf(stderr, "the preview application was refused (windows-professional theme)\n"));
         return 2;
     }
     OffscreenRasterCreateResult made = OffscreenRaster::create();
     if (!made.succeeded()) {
         const std::string reason = made.detail();
-        std::fprintf(stderr, "no raster: %s\n", reason.c_str());
+        static_cast<void>(std::fprintf(stderr, "no raster: %s\n", reason.c_str()));
         return 2;
     }
     // Declared before every attachment, which borrow it and end first.
@@ -308,14 +314,15 @@ int run(const CaptureOptions& options) {
         try {
             saved = capture_specimen(row, *raster, options, path);
         } catch (const std::exception& error) {
-            std::fprintf(stderr, "%.*s: %s\n", static_cast<int>(row.control_id.size()), row.control_id.data(),
-                         error.what());
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr, "%.*s: %s\n", static_cast<int>(row.control_id.size()), row.control_id.data(),
+                                           error.what()));
         }
         print_saved_line(row.control_id, saved, path);
         if (!saved) failed = failed + 1U;
     }
     if (taken < options.only.size()) {
-        std::fprintf(stderr, "an --only id names no row of the stock specimen catalogue\n");
+        static_cast<void>(std::fprintf(stderr, "an --only id names no row of the stock specimen catalogue\n"));
         failed = failed + 1U;
     }
     const int exit_code = failed == 0U ? 0 : 1;
