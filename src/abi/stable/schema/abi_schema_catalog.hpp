@@ -79,6 +79,8 @@
 #include "gui_forms/controls/indicator_lamp.hpp"
 #include "gui_forms/controls/info_banner.hpp"
 #include "gui_forms/controls/label.hpp"
+#include "gui_forms/controls/lcd_gauge.hpp"
+#include "gui_forms/controls/lcd_pane.hpp"
 #include "gui_forms/controls/linear_gauge.hpp"
 #include "gui_forms/controls/link_label.hpp"
 #include "gui_forms/controls/list_box.hpp"
@@ -171,7 +173,7 @@
 
 namespace gui_forms::abi1 {
 
-inline constexpr std::array<SchemaCatalogEntry, 159> schema_catalog{{
+inline constexpr std::array<SchemaCatalogEntry, 161> schema_catalog{{
     {"button_base", "ButtonBase", &describe_type<ButtonBase>, &create_type<ButtonBase>, &is_exact_type<ButtonBase>, CatalogConstruction::stable_id},
     {"button", "Button", &describe_type<Button>, &create_type<Button>, &is_exact_type<Button>, CatalogConstruction::stable_id},
     {"drop_down_button", "DropDownButton", &describe_type<DropDownButton>, &create_type<DropDownButton>, &is_exact_type<DropDownButton>, CatalogConstruction::stable_id},
@@ -284,6 +286,8 @@ inline constexpr std::array<SchemaCatalogEntry, 159> schema_catalog{{
     {"font_dialog", "FontDialog", &describe_type<FontDialog>, &create_type<FontDialog>, &is_exact_type<FontDialog>, CatalogConstruction::stable_id},
     {"task_dialog", "TaskDialog", &describe_type<TaskDialog>, &create_type<TaskDialog>, &is_exact_type<TaskDialog>, CatalogConstruction::stable_id},
     {"thread_exception_dialog", "ThreadExceptionDialog", &describe_type<ThreadExceptionDialog>, &create_type<ThreadExceptionDialog>, &is_exact_type<ThreadExceptionDialog>, CatalogConstruction::stable_id},
+    {"lcd_gauge", "LcdGauge", &describe_type<LcdGauge>, &create_type<LcdGauge>, &is_exact_type<LcdGauge>, CatalogConstruction::stable_id},
+    {"lcd_pane", "LcdPane", &describe_type<LcdPane>, &create_type<LcdPane>, &is_exact_type<LcdPane>, CatalogConstruction::stable_id},
     {"seven_segment_display", "SevenSegmentDisplay", &describe_type<SevenSegmentDisplay>, &create_type<SevenSegmentDisplay>, &is_exact_type<SevenSegmentDisplay>, CatalogConstruction::stable_id},
     {"gauge_base", "GaugeBase", &describe_type<GaugeBase>, &create_type<GaugeBase>, &is_exact_type<GaugeBase>, CatalogConstruction::stable_id},
     {"linear_gauge", "LinearGauge", &describe_type<LinearGauge>, &create_type<LinearGauge>, &is_exact_type<LinearGauge>, CatalogConstruction::stable_id},

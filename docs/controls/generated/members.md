@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 2523 | 3 | 370 | 4147 | 2649 |
+| 2532 | 3 | 370 | 4158 | 2669 |
 
 ## GUI.Forms types
 
@@ -103,7 +103,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `CommandOverflowPanel` | GUI.Forms-only | 2 | 0 | 0 | 4 | 6 |
 | `MasterDetailView` | GUI.Forms-only | 11 | 0 | 0 | 1 | 12 |
 | `ScrollableControl` | `ScrollableControl` | 18 | 0 | 0 | 19 | 18 |
-| `ScrollBar` | `ScrollBar` | 13 | 0 | 0 | 23 | 6 |
+| `ScrollBar` | `ScrollBar` | 19 | 0 | 0 | 17 | 6 |
 | `HScrollBar` | `HScrollBar` | 1 | 0 | 0 | 0 | 0 |
 | `VScrollBar` | `VScrollBar` | 1 | 0 | 0 | 1 | 0 |
 | `MenuStrip` | `MenuStrip` | 13 | 0 | 0 | 8 | 10 |
@@ -128,6 +128,8 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `FontDialog` | `FontDialog` | 16 | 0 | 0 | 19 | 15 |
 | `TaskDialog` | `TaskDialog` | 22 | 0 | 0 | 4 | 22 |
 | `ThreadExceptionDialog` | `ThreadExceptionDialog` | 7 | 0 | 0 | 2 | 3 |
+| `LcdGauge` | GUI.Forms-only | 0 | 0 | 0 | 8 | 8 |
+| `LcdPane` | GUI.Forms-only | 1 | 0 | 0 | 11 | 12 |
 | `SevenSegmentDisplay` | GUI.Forms-only | 3 | 0 | 0 | 4 | 7 |
 | `GaugeBase` | GUI.Forms-only | 4 | 0 | 0 | 5 | 9 |
 | `LinearGauge` | GUI.Forms-only | 0 | 0 | 0 | 0 | 0 |
@@ -171,11 +173,11 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `Binding` | `Binding` | 10 | 0 | 0 | 20 | 7 |
 | `BindingSource` | `BindingSource` | 46 | 0 | 0 | 59 | 28 |
 | `BindingContext` | `BindingContext` | 8 | 0 | 0 | 7 | 2 |
-| `TextBoxBase` | `TextBoxBase` | 11 | 0 | 0 | 40 | 4 |
+| `TextBoxBase` | `TextBoxBase` | 12 | 0 | 0 | 39 | 4 |
 | `ListControl` | `ListControl` | 2 | 0 | 0 | 33 | 1 |
 | `UpDownBase` | `UpDownBase` | 3 | 0 | 5 | 23 | 1 |
 | `BusinessCard` | GUI.Forms-only | 16 | 0 | 0 | 2 | 18 |
-| `Window` | `Form` | 271 | 0 | 13 | 138 | 282 |
+| `Window` | `Form` | 272 | 0 | 13 | 137 | 282 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -318,5 +320,5 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `no-entry` | 497 |
 | `review` | 13 |
 | `unmatched` | 1587 |
-| `untested` | 975 |
+| `untested` | 986 |
 | `w-open` | 5 |

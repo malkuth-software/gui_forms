@@ -31,10 +31,10 @@ namespace gui_forms::gallery::page_sources {
 // The window form's own pages, all declared in demo/gallery_form_pages.form.
 inline constexpr std::array<std::string_view, 4> window_form_pages{"basics", "values", "retained-rows", "instrument"};
 // The composition pages that share demo_parts.hpp.
-inline constexpr std::array<std::string_view, 7> composition_pages{"lookups-and-pickers", "media-and-motion",
+inline constexpr std::array<std::string_view, 8> composition_pages{"lookups-and-pickers", "media-and-motion",
                                                                    "navigation-patterns", "dashboard-pieces",
-                                                                   "authoring-pieces", "workspaces-and-themes",
-                                                                   "ui-templates"};
+                                                                   "lcd-panes",           "authoring-pieces",
+                                                                   "workspaces-and-themes", "ui-templates"};
 
 // The file name of `path` without its directory and extension.
 [[nodiscard]] inline std::string_view path_stem(std::string_view path) noexcept {

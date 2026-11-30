@@ -1,0 +1,158 @@
+#pragma once
+
+#include "gui_forms/export/application_export.hpp"
+#include "gui_forms/animation/animation_timer/animation_timer.hpp"
+#include "gui_forms/controls/gauge_base.hpp"
+#include "gui_forms/controls/lcd_values.hpp"
+#include "gui_forms/controls/lcd_gauge_capabilities.hpp"
+#include "gui_forms/engine/lcd_film/lcd_film.hpp"
+#include "gui_forms/engine/part_raster/part_raster.hpp"
+
+#include <array>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <span>
+#include <string>
+#include <vector>
+#include <stxlib/optional.hpp>
+
+namespace gui_forms {
+
+// A needle gauge on an LCD's film (owner, 2026-11-29; the spec is
+// theme-perception/LCD-PANE.md, gauge study 2): the pane's pearly backing
+// as a plain face, the scale drawn as smooth liquid-crystal ink with its
+// close shadow, and a full pressure-gauge needle over it (a tapered red
+// blade with its ridge and flanks, a domed counterweight tail, a turned
+// black boss with two bright sectors, rings and a bevel, and a slotted
+// steel cap screw), casting a tight and a long soft shadow onto the film.
+// The glass is the scattered window light (glass style scatter).
+//
+// The scale follows GaugeBase: a mark every tick_frequency (eleven or
+// fewer are all labelled majors; more are labelled every tenth, with a
+// middle tick every fifth); with tick_frequency zero, ten labelled
+// divisions with a minor tick between. The numerals carry decimal_places
+// digits; the units sit above the pivot.
+//
+// The lamp is LcdPane's (backlight, lamp_color): it adds light on the same
+// film, never above the theme's ceiling; the shadows fade as it rises. A
+// timed lamp lights again on each new value.
+//
+// Retained: the face, scale and glass are baked once per size, scale,
+// range, marks and theme; the needle once per value; a lamp change only
+// composites them again.
+//
+// To assistive technology it is a meter with the value as its range value
+// (GaugeBase). Theme: `lcd-film` on the `face` part, `lcd-ink` on `scale`,
+// `lcd-needle` on `needle` and `lcd-glass` on `glass` (gui.material's base
+// sets them); in forced high contrast the gauge is drawn plainly.
+class GUI_FORMS_API LcdGauge final : public GaugeBase, public LcdGaugeCapabilities<LcdGauge> {
+public:
+    explicit LcdGauge(StableId stable_id);
+
+    // Something happened worth seeing: a timed lamp lights again. A new
+    // value does this too.
+    void note_activity();
+    // The lamp's level now, 0 to 1, before the ceiling.
+    [[nodiscard]] double lamp_level() const noexcept { return level_; }
+    // The backlight drawn now: lamp_level under the theme's ceiling.
+    [[nodiscard]] double shown_backlight() const;
+    // Whether the lamp's frames are running.
+    [[nodiscard]] bool animating() const noexcept;
+    // The needle's angle now, in radians from straight up (negative to the
+    // left), over the theme's sweep.
+    [[nodiscard]] double needle_angle() const;
+
+    [[nodiscard]] Size measure(Size available) override;
+    void on_paint(Painter& painter, Rect local_damage) override;
+    [[nodiscard]] bool hit_test_local(Point local_point) const override;
+    [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
+    // Stage T1 anatomy, as dot members (see Control::Parts). `face` is the
+    // film, `scale` the arc's box, `needle` the hub's box and `glass` the
+    // glass over the whole.
+    struct GUI_FORMS_API Parts final {
+        PartGeometry region;
+        PartGeometry face;
+        PartGeometry scale;
+        PartGeometry needle;
+        PartGeometry glass;
+    };
+    [[nodiscard]] Parts parts() const;
+
+protected:
+    void publish_part_geometry(std::span<PartGeometry> geometry) const override;
+    void on_attached_to_window() override;
+    void on_detached_from_window() noexcept override;
+    void on_value_changed() override;
+
+private:
+    struct LampTick final {
+        std::weak_ptr<LcdGauge> gauge;
+        AnimationTickResult operator()(FrameTime now) const;
+    };
+    static constexpr FrameInterval lamp_interval = std::chrono::milliseconds(33);
+
+    struct Settings final {
+        engine_lcd::LcdFilmSettings film{};
+        engine_lcd::LcdInkSettings ink{};
+        engine_lcd::LcdNeedleSettings needle{};
+        engine_lcd::LcdGlassSettings glass{};
+    };
+    // The face's bake: the film, the scale and the glass.
+    struct FaceKey final {
+        DeviceExtent extent{};
+        double scale{};
+        std::vector<double> ratios{};
+        // Each mark's weight (detail::LcdMarkWeight's value) and numeral.
+        std::vector<std::uint8_t> weights{};
+        std::vector<std::string> labels{};
+        std::string unit{};
+        Settings settings{};
+    };
+    [[nodiscard]] static bool same_face(const FaceKey& left, const FaceKey& right) noexcept;
+
+    [[nodiscard]] Settings resolve_settings() const;
+    [[nodiscard]] FaceKey face_key(DeviceExtent extent, double scale, const Settings& settings) const;
+    bool bake_face(const FaceKey& key);
+    bool bake_needle(double ratio);
+    [[nodiscard]] std::shared_ptr<const PartRaster> compose(double backlight_level, Color lamp) const;
+    void paint_plain(Painter& painter, Rect client);
+    void restart_lamp();
+    AnimationTickResult advance(FrameTime now);
+    void release_bake() noexcept;
+
+    double level_{};
+    stxlib::Optional<FrameTime> lamp_since_{};
+    LcdLampTiming timing_{};
+    AnimationTimer lamp_timer_;
+    bool face_baked_{};
+    FaceKey face_key_{};
+    engine_lcd::LcdFilmPlanes film_planes_{};
+    engine_lcd::LcdInkPlanes ink_planes_{};
+    engine_lcd::LcdGlassPlanes glass_planes_{};
+    bool needle_baked_{};
+    double needle_ratio_{};
+    engine_lcd::LcdNeedlePlanes needle_planes_{};
+    std::shared_ptr<const PartRaster> composed_{};
+    double composed_backlight_{-1.0};
+    Color composed_lamp_{};
+    // property_codemod begin LcdGauge (tools/property_families/lcd_gauge.json; generated, do not edit)
+public:
+    // LcdGauge's property table: GaugeBase's entries, then its own.
+    static constexpr std::size_t lcd_gauge_property_count = GaugeBase::gauge_base_property_count + 2U;
+    [[nodiscard]] static const std::array<PropertyEntry, lcd_gauge_property_count>& lcd_gauge_property_entries() noexcept;
+    [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
+
+private:
+    friend struct LcdGaugeBacklightCapability<LcdGauge>;
+    friend struct LcdGaugeLampColorCapability<LcdGauge>;
+    // The capabilities' hooks, chosen by the cell's type (study section 14).
+    void prepare_write(const decltype(backlight)& cell, LcdBacklight& incoming);
+    void written(const decltype(backlight)& cell);
+    void prepare_write(const decltype(lamp_color)& cell, stxlib::Optional<Color>& incoming);
+    void written(const decltype(lamp_color)& cell);
+    // property_codemod end LcdGauge
+};
+
+} // namespace gui_forms

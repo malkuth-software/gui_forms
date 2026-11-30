@@ -698,6 +698,8 @@ add_library(gui_forms_core STATIC
     src/core/engine/primitives/light/sheen_primitive.cpp
     src/core/engine/primitives/light/glass_primitive.cpp
     src/core/engine/primitives/light/light_map_primitive.cpp
+    src/core/engine/primitives/lcd/lcd_primitives.cpp
+    src/core/engine/lcd/lcd_film.cpp
     src/core/window/backplane/backplane_composite.cpp
     src/core/window/backdrop/window_backdrop_grant.cpp
     src/core/window/backdrop/backdrop_chain.cpp
@@ -1429,6 +1431,10 @@ add_library(gui_forms_controls STATIC
     src/controls/instruments/gauge_base/linear_gauge/linear_gauge.cpp
     src/controls/instruments/gauge_base/radial_gauge/radial_gauge.cpp
     src/controls/instruments/seven_segment_display/seven_segment_display.cpp
+    src/controls/instruments/lcd/lcd_backlight.cpp
+    src/controls/instruments/lcd/lcd_ink_coverage.cpp
+    src/controls/instruments/lcd/lcd_pane.cpp
+    src/controls/instruments/lcd/lcd_gauge.cpp
     src/controls/lookup_combo_box/lookup_combo_box.cpp
     src/controls/dialog_presentation/dialog_presentation.cpp
     src/controls/modal_layer/modal_layer.cpp
@@ -2525,6 +2531,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/media-and-motion.cpp
         src/controls/gallery/pages/navigation-patterns.cpp
         src/controls/gallery/pages/dashboard-pieces.cpp
+        src/controls/gallery/pages/lcd-panes.cpp
         src/controls/gallery/pages/authoring-pieces.cpp
         src/controls/gallery/pages/workspaces-and-themes.cpp
         src/controls/gallery/pages/ui-templates.cpp

@@ -3977,7 +3977,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool encode_window_capture_png(const WindowCapture& capture, std::vector<std::byte>& png)
 
-   ``capture`` encoded as a PNG with its alpha (premultiplied pixels made straight), into ``png``, replacing its contents; false, leaving it empty, for a capture without pixels or whose pixels are fewer than its size needs.
+   ``capture`` encoded as a PNG with its alpha (premultiplied pixels made straight), into ``png``, replacing its contents; false, leaving it empty, for a capture without pixels or whose pixels are fewer than its size needs. The PNG declares the capture's scale as its density (72 x scale pixels an inch, a pHYs chunk), so it opens at its real size: a 2x capture shows one image pixel to one device pixel.
 
 .. cpp:var:: constexpr std::size_t maximum_deferred_inputs
 

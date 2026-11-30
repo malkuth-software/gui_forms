@@ -205,6 +205,153 @@ splitter::part(face), split-container::part(seam) {
 window {
   band-lit-color: #59606a;
 }
+/* The LCD pane and needle gauge (owner, 2026-11-29; theme-perception/
+   LCD-PANE.md): a reflective pager film, its dots and its glass, the same
+   in both schemes (a display, not chrome). Every number the two draw with
+   is set here; units are logical (study pixels at scale 2 halved), shares
+   are 0 to 1. The lamp never passes half ("the 'half' level is the
+   ceiling, never brighter"), whatever a sheet asks. */
+lcd-pane::part(backing), lcd-gauge::part(face) {
+  primitive: lcd-film;
+  /* Study 1's backing: the base, the upper-left light falling ~10%, the
+     1-px grain (+-2.5%), the 5-px streak (+-1.75%), the 6-px pearly
+     mottle (+-1.5%) with its warm/cool drift. */
+  base: #b8c4af;
+  sheen: 0.10;
+  sheen-across: 0.55;
+  sheen-down: 0.75;
+  grain: 0.05;
+  streak: 0.035;
+  streak-run: 2.5;
+  mottle: 0.03;
+  mottle-cell: 3;
+  pearl: 0.012;
+  /* The lamp: aqua by default, hottest at the lower edge with soft hot
+     spots; the ceiling is the "half" level. */
+  lamp-colour: #6bdbd6;
+  lamp-ceiling: 0.5;
+  lamp-floor: 0.30;
+  lamp-rise: 0.36;
+  lamp-reach: 0.55;
+  lamp-spots: 0.10;
+  lamp-spot-width: 0.10;
+  lamp-corner: 0.22;
+  lamp-dim: 0.25;
+  /* Its motion: a slow blink's period, a flash's rate (under 3 Hz), the
+     timed lamp's hold and fade, in seconds. */
+  blink-period: 2.4;
+  flash-rate: 2;
+  timed-hold: 6;
+  timed-fade: 1.5;
+}
+lcd-pane::part(dots), lcd-gauge::part(scale) {
+  primitive: lcd-ink;
+  /* The dots: 3 lit + 1 gap at scale 2 (pitch 2, lit share 0.75), the ink
+     rgb(19, 24, 22) at 90%, a dot lit where a glyph covers over half. */
+  ink: #131816;
+  ink-opacity: 0.90;
+  pitch: 2;
+  lit-share: 0.75;
+  coverage: 0.5;
+  /* The ghost lattice, 3%, showing more as the lamp rises. */
+  ghost: 0.03;
+  ghost-lamp: 0.03;
+  /* The shadow: 2 right, 3 down at scale 2, blur ~1.3, 30%, fading as the
+     lamp rises. */
+  shadow-x: 1;
+  shadow-y: 1.5;
+  shadow-blur: 0.65;
+  shadow: 0.30;
+  shadow-fade: 0.85;
+  /* The soft edge (under half a pixel), softer and passing a little lamp
+     as it rises. */
+  edge: 0.225;
+  edge-lamp: 0.175;
+  ink-drop: 0.02;
+  leak: 0.08;
+  /* The text grid: Portsmouth Mono 13 dots high, lines 15 apart, the
+     margins in dots, and the glass margin round the active area. */
+  font-dots: 13;
+  line-dots: 15;
+  margin-x: 2;
+  margin-y: 3;
+  glass-margin: 7;
+}
+lcd-pane::part(glass) {
+  primitive: lcd-glass;
+  /* The bezel's shade, top and left (~9 px to 34% at scale 2), and the
+     window: two panes with a mullion, leaning, ~15% at its peak, with a
+     haze. Light only adds. */
+  bezel: 4.5;
+  bezel-shade: 0.34;
+  style: window;
+  band: 0.06;
+  window: 0.15;
+  window-x: 0.56;
+  window-width: 0.30;
+  window-y: 0.36;
+  window-height: 0.52;
+  window-lean: 2.6;
+  mullion: 0.045;
+  transom: 0.05;
+  window-blur: 2.5;
+  window-falloff: 0.45;
+  wash: 0.025;
+  scatter: 0.30;
+  haze: 0.012;
+}
+lcd-gauge::part(glass) {
+  primitive: lcd-glass;
+  /* Glass C: the scattered window light over the gauge's face. */
+  bezel: 5.5;
+  bezel-shade: 0.34;
+  style: scatter;
+  band: 0.06;
+  window: 0.15;
+  window-x: 0.56;
+  window-width: 0.30;
+  window-y: 0.36;
+  window-height: 0.52;
+  window-lean: 2.6;
+  mullion: 0.045;
+  transom: 0.05;
+  window-blur: 2.5;
+  window-falloff: 0.45;
+  wash: 0.03;
+  scatter: 0.30;
+  haze: 0.012;
+}
+lcd-gauge::part(needle) {
+  primitive: lcd-needle;
+  /* The pressure-gauge needle: the tapered red blade, its shading, flanks,
+     ridge and deepening tip; the turned black boss with two bright
+     sectors, rings and a bevel; the slotted steel cap screw. */
+  blade: #cc2117;
+  blade-shade: 0.78;
+  blade-flank: 0.34;
+  ridge: 0.42;
+  tip-deepen: 0.18;
+  boss: 0.13;
+  boss-sectors: 0.34;
+  boss-rings: 7;
+  boss-bevel: 0.32;
+  cap-steel: 0.5;
+  cap-dome: 0.42;
+  cap-slot: 0.62;
+  /* Its shadows, in study pixels: the long soft one (~10, 14, blur 4.6)
+     and the tight one, fading as the lamp rises. */
+  long-x: 10;
+  long-y: 14;
+  long-blur: 4.6;
+  long-shadow: 0.38;
+  tight-x: 3;
+  tight-y: 4;
+  tight-blur: 1.2;
+  tight-shadow: 0.20;
+  shadow-fade: 0.85;
+  /* The scale's half sweep, in degrees. */
+  sweep: 58;
+}
 @media (prefers-color-scheme: dark) {
 :family(panel)::role(face), :family(card)::role(face), :family(notice)::role(face) {
   primitive: material;

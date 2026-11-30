@@ -4636,6 +4636,8 @@ Enumerations
 
    .. cpp:enumerator:: sheet
 
+   .. cpp:enumerator:: package
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: ThemeRequestOutcome
