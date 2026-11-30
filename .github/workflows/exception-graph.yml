@@ -164,9 +164,13 @@ jobs:
           LLVM_CONFIG: /usr/lib/llvm-22/bin/llvm-config
         run: |
           set -o pipefail
-          sh gui_forms/tools/exception_graph/run.sh "$PWD/build" "$RUNNER_TEMP/exception-facts" 4
+          # A C++ unit without facts fails the step, but only after the graph
+          # check has shown the findings of every unit that has them.
+          facts_status=0
+          sh gui_forms/tools/exception_graph/run.sh "$PWD/build" "$RUNNER_TEMP/exception-facts" 4 || facts_status=$?
           python3 -B gui_forms/tools/check_exception_edges.py graph --root gui_forms \
             --facts "$RUNNER_TEMP/exception-facts" | tee exception-graph.txt
+          exit "$facts_status"
       - name: Show the findings
         if: always() && steps.scope.outputs.scope != 'none'
         run: |
