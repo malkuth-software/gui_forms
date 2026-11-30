@@ -9,6 +9,7 @@
 #include "../../failure/fail_fast.hpp"
 #include "../../surface_root/access/surface_schedule_access.hpp"
 #include "../../surface_root/access/surface_engine_access.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <limits>
 #include <optional>
@@ -318,7 +319,7 @@ void MotionClock::release_slot(std::uint32_t slot) noexcept {
     record.generation = record.generation + 1U;
     if (record.generation == 0U) record.generation = 1U;
     // Never allocates: enlist reserved a place for every slot.
-    free_slots_.push_back(slot);
+    push_within_capacity(free_slots_, slot, "motion_clock.release_slot");
     if (value != nullptr) {
         (*value).clock_ = nullptr;
         (*value).record_ = {};

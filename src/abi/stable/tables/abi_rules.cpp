@@ -17,6 +17,7 @@
 #include "../registry/abi_registry.hpp"
 #include "../values/abi_values.hpp"
 
+#include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
@@ -28,6 +29,7 @@
 
 #include <stxlib/optional.hpp>
 #include <cstdint>
+#include <exception>
 #include <memory>
 #include <optional>
 #include <string>
@@ -226,16 +228,17 @@ void run_property(PropertyAction& property_action, const RuleFiring&) {
         if (!current) {
             return;
         }
-        const stxlib::Optional<bool> held = binding_value_to_bool(*current);
-        if (held.absent()) {
+        const std::optional<bool> held = as_type(*current, types::boolean);
+        if (!held) {
             return;
         }
-        const bool toggled = !(*held.value());
+        const bool toggled = !*held;
         (*control).set_property_value(property_action.property, BindingValue{toggled});
-    } catch (...) {
+    } catch (const std::exception&) {
         // A property the target refuses ends this action only. It is not
         // recorded: the firing's caller returns its own status, and a RULES
-        // failure there would name a call that did not fail (N30).
+        // failure there would name a call that did not fail (N30). Anything
+        // else reaches the firing's entry (fired, a C ABI edge).
     }
 }
 
@@ -606,13 +609,13 @@ gf_status add_rule(gf_object window, const gf_rule* record, gf_rule_token* token
     const std::size_t condition_count = static_cast<std::size_t>((*record).condition_count);
     const std::size_t action_count = static_cast<std::size_t>((*record).action_count);
     // Both arrays are stepped by their first element's struct_size (N27).
-    std::uint32_t condition_stride = 0U;
+    ArrayStride condition_stride{};
     const gf_status conditions_checked =
         check_array((*record).conditions, condition_count, condition_size_1_1, add_slot, condition_stride);
     if (conditions_checked != GF_STATUS_OK) {
         return conditions_checked;
     }
-    std::uint32_t action_stride = 0U;
+    ArrayStride action_stride{};
     const gf_status actions_checked =
         check_array((*record).actions, action_count, action_size_1_1, add_slot, action_stride);
     if (actions_checked != GF_STATUS_OK) {

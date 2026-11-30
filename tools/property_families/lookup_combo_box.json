@@ -59,6 +59,7 @@
       "hooks": "hand",
       "table": {
         "kind": "unsigned_integer",
+        "range": "PropertyRange::index_below(\"columns\", 0.0)",
         "category": "Appearance",
         "description": "The column the field shows.",
         "default": "BindingValue{std::uint64_t{0U}}",
@@ -92,6 +93,7 @@
       "hooks": "generated",
       "table": {
         "kind": "unsigned_integer",
+        "range": "PropertyRange::between(1.0, 64.0)",
         "category": "Behavior",
         "description": "The rows the open list shows before it scrolls.",
         "default": "BindingValue{std::uint64_t{8U}}",

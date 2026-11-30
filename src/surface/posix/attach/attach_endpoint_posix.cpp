@@ -229,7 +229,7 @@ bool streams_over(int descriptor, AttachStreams& streams) noexcept {
 // The process ID an entry's file name begins with, when the name is
 // <pid><suffix>; 0 otherwise.
 std::int64_t name_process(std::string_view name, std::string_view suffix) noexcept {
-    if (name.size() <= suffix.size() || name.substr(name.size() - suffix.size()) != suffix) return 0;
+    if (name.size() <= suffix.size() || !name.ends_with(suffix)) return 0;
     const std::size_t digits = name.size() - suffix.size();
     std::int64_t process = 0;
     const std::from_chars_result parsed = std::from_chars(name.data(), name.data() + digits, process);
@@ -605,7 +605,9 @@ namespace {
 
 constexpr std::string_view door_base = "/tmp/";
 // The door's own files, the only ones removed with its folder.
-constexpr std::string_view door_files[] = {"in", "out", "help", "info", "help.new", "info.new"};
+// C strings: the destructor removes them relative to the folder (unlinkat),
+// building no paths.
+constexpr const char* door_files[] = {"in", "out", "help", "info", "help.new", "info.new"};
 // How often a waiting reply looks for a reader of `out`.
 constexpr int door_reader_slice_milliseconds = 20;
 // How long a reader that stops reading may hold a reply's write.
@@ -830,8 +832,12 @@ CommandDoor::~CommandDoor() {
     for (int& end : state.reader_wake) close_descriptor(end);
     for (int& end : state.writer_wake) close_descriptor(end);
     if (state.folder.empty()) return;
-    for (const std::string_view file : door_files) {
-        static_cast<void>(unlink((state.folder + "/" + std::string(file)).c_str()));
+    // Removed relative to the folder, so the destructor allocates nothing
+    // (STXC A5).
+    int directory = ::open(state.folder.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+    if (directory >= 0) {
+        for (const char* const file : door_files) static_cast<void>(unlinkat(directory, file, 0));
+        close_descriptor(directory);
     }
     static_cast<void>(rmdir(state.folder.c_str()));
 }

@@ -14,6 +14,7 @@
 #include "../../display/replay/replay_display_chunk.hpp"
 #include "../../engine/primitives/material/material_raster.hpp"
 #include "../../image/png_writer.hpp"
+#include "../../failure/fail_fast.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../overlay/overlay_attachment.hpp"
 
@@ -48,9 +49,10 @@ public:
     void operator()() const noexcept {
         const std::shared_ptr<LiveSurfaceIdleWake> state = state_.lock();
         if (!state || !(*state).waiting.exchange(false, std::memory_order_acq_rel)) return;
-        // The handler re-arms the host's drain: housekeeping, no-throw by
-        // construction.
-        (*state).handler();
+        // The handler re-arms the host's drain. It is the host's callback (set
+        // only when non-empty), so its exception is a defect, reported and
+        // stopped at the fail-fast gate (STXC A5, class (b)).
+        call_object_failing_fast("live_surface.idle_wake", (*state).handler);
     }
 private:
     std::weak_ptr<LiveSurfaceIdleWake> state_{};
@@ -1361,6 +1363,7 @@ void Window::set_live_surface_idle_waiting(const bool waiting) {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 96 bytes per level
 void Window::collect_visible_overlay_rectangles(
     const Control::Ptr& control, std::vector<Rect>& rectangles) const {
     if (!control || !(*control).is_alive() || (*control).surface_root_ != this ||
@@ -1380,6 +1383,7 @@ void Window::collect_visible_overlay_rectangles(
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 224 bytes per level
 void Window::collect_overlay_attachment_cover(const Control& control, const Rect root_cover,
                                               std::vector<Rect>& rectangles) const {
     for (const Control::Ptr& child : control.children_) {

@@ -100,6 +100,47 @@ private:
     HelpTopic* next_{};
 };
 
+// Where a topic of a constant table goes (HelpTopicRecord): the same
+// places as HelpPlace, made when the program is compiled, so the anchor is
+// checked then and the table needs nothing at run time.
+struct GUI_FORMS_API HelpTopicPlace final {
+    HelpPlaceKind kind{HelpPlaceKind::top};
+    std::string_view anchor{};
+
+    // After `anchor`.
+    [[nodiscard]] static consteval HelpTopicPlace after(StableIdLiteral anchor) {
+        return HelpTopicPlace{HelpPlaceKind::after, anchor.value()};
+    }
+    // The last child of `anchor`.
+    [[nodiscard]] static consteval HelpTopicPlace under(StableIdLiteral anchor) {
+        return HelpTopicPlace{HelpPlaceKind::under, anchor.value()};
+    }
+    // The start of the top level.
+    [[nodiscard]] static consteval HelpTopicPlace top() { return HelpTopicPlace{}; }
+};
+
+// A stand-alone topic as constant data: a HelpTopic's fields, held as views
+// of text that lives for the whole run (string literals). A table of them
+// is constant-initialized, so nothing runs or allocates before main:
+//
+//   constexpr gui_forms::HelpTopicRecord topics[] = {
+//       {gui_forms::StableIdLiteral("help.first-picture"), "Make your first picture",
+//        first_picture_body, gui_forms::HelpTopicPlace::after("main")},
+//   };
+//   help.add_topics(topics);  // a HelpBookSystem, at run time
+//
+// The table's topics join that system's contents and template export after
+// the declared HelpTopics, in table order; the text is the built-in
+// language's, translated by stable ID like a HelpTopic's.
+struct GUI_FORMS_API HelpTopicRecord final {
+    StableIdLiteral stable_id;
+    std::string_view title{};
+    std::string_view body{};
+    HelpTopicPlace place{};
+    std::string_view help_line{};
+    std::string_view keywords{};
+};
+
 // A topic's place in the contents, as the contents generator reads it: from
 // a HelpTopic or from a run-time declaration (HelpBookSystem::declare_topic).
 struct GUI_FORMS_API HelpTopicPlacement final {
@@ -118,6 +159,15 @@ GUI_FORMS_API void put_declared_topics(HelpRecordLayer& layer);
 // The same, as language-file records (text, help, help-line, keywords), for
 // the template export.
 GUI_FORMS_API void put_declared_topics(LocaleLayer& layer);
+
+// Appends the places of `records`' topics to `placements`, in order.
+GUI_FORMS_API void append_topic_records(std::span<const HelpTopicRecord> records,
+                                        std::vector<HelpTopicPlacement>& placements);
+// Writes `records`' text into `layer` (the built-in layer), as
+// put_declared_topics does for the declared topics.
+GUI_FORMS_API void put_topic_records(std::span<const HelpTopicRecord> records, HelpRecordLayer& layer);
+// The same, as language-file records, for the template export.
+GUI_FORMS_API void put_topic_records(std::span<const HelpTopicRecord> records, LocaleLayer& layer);
 
 // What a node of the program's structure is, as the contents tree arranges
 // it: a window, a group that holds other controls (a panel, a group box, a

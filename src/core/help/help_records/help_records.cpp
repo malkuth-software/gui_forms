@@ -3,6 +3,7 @@
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -25,7 +26,7 @@ namespace {
     std::size_t end = text.size();
     while (begin < end && (text[begin] == ' ' || text[begin] == '\t')) ++begin;
     while (end > begin && (text[end - 1U] == ' ' || text[end - 1U] == '\t')) --end;
-    return text.substr(begin, end - begin);
+    return text_slice(text, begin, end - begin);
 }
 
 // The deepest locale document read: <locale>, <controls>, one <control>

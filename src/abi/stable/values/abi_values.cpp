@@ -163,7 +163,7 @@ gf_status read_collection(const gf_value& value, SlotIdentity slot, BindingValue
     // The elements are stepped by the first one's struct_size, not this
     // library's sizeof (N14): a caller built against another minor passes
     // its own size.
-    std::uint32_t stride = 0U;
+    ArrayStride stride{};
     const gf_status checked = check_array(value.elements, value.element_count, value_size_1_0, slot, stride);
     if (checked != GF_STATUS_OK) {
         return checked;

@@ -246,6 +246,7 @@ void add_unknown_fields(const DockLayoutState& state, const DockUnknownOwner& ow
 
 // Recurses once per node level: a committed tree is at most
 // dock_maximum_depth deep (the invariant check).
+// recursion-bound: dock_maximum_depth; stack 256 bytes per level
 [[nodiscard]] XmlElement node_element(const DockLayoutState& state, DockNodeId id) {
     const DockNode& node = *detail::find_dock_node(state, id);
     XmlElement element{};
@@ -391,6 +392,7 @@ void add_unknown_fields(const DockLayoutState& state, const DockUnknownOwner& ow
 // then dropped as an unknown element.
 // Recurses once per element level: at most dock_layout_maximum_xml_depth,
 // enforced by the read.
+// recursion-bound: dock_layout_maximum_xml_depth; stack 128 bytes per level
 void migrate_format_1(XmlElement& element) {
     if (element.name == "stack") {
         const XmlAttribute* kind = element.find_attribute("kind");
@@ -526,6 +528,7 @@ private:
 
     // Recurses once per element level: at most dock_layout_maximum_xml_depth,
     // enforced by the read.
+    // recursion-bound: dock_layout_maximum_xml_depth; stack 32 bytes per level
     [[nodiscard]] static bool holds_panels(const XmlElement& element) {
         if (element.name == "panel") return true;
         for (const XmlElement& child : element.children) {
@@ -552,6 +555,7 @@ private:
 
     // Recurses once per element level: at most dock_layout_maximum_xml_depth,
     // enforced by the read.
+    // recursion-bound: dock_layout_maximum_xml_depth; stack 224 bytes per level
     void harvest_panels(const XmlElement& element) {
         if (element.name == "panel") {
             const XmlAttribute* id = element.find_attribute("id");
@@ -654,6 +658,7 @@ private:
     // load_node, load_split, load_document_area and load_children recurse
     // once per element level: at most dock_layout_maximum_xml_depth,
     // enforced by the read, about 1 KiB of stack per level.
+    // recursion-bound: dock_layout_maximum_xml_depth; stack 512 bytes per level
     bool load_node(const XmlElement& element, DockNodeId& node) {
         node = DockNodeId{};
         if (element.name == "split") {
@@ -668,6 +673,7 @@ private:
         return stack;
     }
 
+    // recursion-bound: dock_layout_maximum_xml_depth; stack 0 bytes per level (inlined into its caller at -O3)
     bool load_split(const XmlElement& element, DockNodeId& node) {
         std::uint32_t id = 0;
         if (!read_id(element, id)) return false;
@@ -700,6 +706,7 @@ private:
         return true;
     }
 
+    // recursion-bound: dock_layout_maximum_xml_depth; stack 0 bytes per level (inlined into its caller at -O3)
     bool load_document_area(const XmlElement& element, DockNodeId& node) {
         std::uint32_t id = 0;
         if (!read_id(element, id)) return false;
@@ -780,6 +787,7 @@ private:
         return true;
     }
 
+    // recursion-bound: dock_layout_maximum_xml_depth; stack 144 bytes per level
     bool load_children(const XmlElement& element, std::vector<DockNodeId>& children, const DockUnknownOwner& owner) {
         std::size_t known = 0U;
         for (const XmlElement& child : element.children) {

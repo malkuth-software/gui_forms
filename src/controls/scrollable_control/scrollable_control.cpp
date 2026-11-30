@@ -1522,126 +1522,86 @@ ResizeAxes ScrollableControl::layout_resize_response() const noexcept {
 
 namespace {
 
-PropertyDescriptor scrollable_control_auto_scroll_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "auto_scroll";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Layout";
-    descriptor.description = "Whether scroll bars appear when content exceeds the client area.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec scrollable_control_auto_scroll_spec{
+    .name = "auto_scroll",
+    .kind = BindingValueKind::boolean,
+    .category = "Layout",
+    .description = "Whether scroll bars appear when content exceeds the client area.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_scrollable_control_auto_scroll() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        scrollable_control_auto_scroll_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec scrollable_control_auto_scroll_margin_spec{
+    .name = "auto_scroll_margin",
+    .kind = BindingValueKind::size,
+    .category = "Layout",
+    .description = "Logical space kept around the content when scrolling; nonnegative.",
+    .default_value = PropertyDefault::size(Size{}),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor scrollable_control_auto_scroll_margin_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "auto_scroll_margin";
-    descriptor.kind = BindingValueKind::size;
-    descriptor.category = "Layout";
-    descriptor.description = "Logical space kept around the content when scrolling; nonnegative.";
-    descriptor.default_value = BindingValue{Size{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec scrollable_control_auto_scroll_min_size_spec{
+    .name = "auto_scroll_min_size",
+    .kind = BindingValueKind::size,
+    .category = "Layout",
+    .description = "Smallest logical content size scrolling allows for; nonnegative.",
+    .default_value = PropertyDefault::size(Size{}),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_scrollable_control_auto_scroll_margin() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        scrollable_control_auto_scroll_margin_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec scrollable_control_auto_scroll_position_spec{
+    .name = "auto_scroll_position",
+    .kind = BindingValueKind::point,
+    .category = "Layout",
+    .description = "The scrolled content's offset, negated as Windows Forms reports it.",
+    .default_value = PropertyDefault::point(Point{}),
+    .effects = Dirty::arrange | Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor scrollable_control_auto_scroll_min_size_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "auto_scroll_min_size";
-    descriptor.kind = BindingValueKind::size;
-    descriptor.category = "Layout";
-    descriptor.description = "Smallest logical content size scrolling allows for; nonnegative.";
-    descriptor.default_value = BindingValue{Size{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_scrollable_control_auto_scroll_min_size() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        scrollable_control_auto_scroll_min_size_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor scrollable_control_auto_scroll_position_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "auto_scroll_position";
-    descriptor.kind = BindingValueKind::point;
-    descriptor.category = "Layout";
-    descriptor.description = "The scrolled content's offset, negated as Windows Forms reports it.";
-    descriptor.default_value = BindingValue{Point{}};
-    descriptor.invalidation_effects = Dirty::arrange | Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_scrollable_control_auto_scroll_position() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        scrollable_control_auto_scroll_position_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor scrollable_control_wheel_scrolls_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "wheel_scrolls";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether an unhandled wheel turn scrolls the control natively.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::none;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_scrollable_control_wheel_scrolls() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        scrollable_control_wheel_scrolls_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec scrollable_control_wheel_scrolls_spec{
+    .name = "wheel_scrolls",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether an unhandled wheel turn scrolls the control natively.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::none,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, ScrollableControl::scrollable_control_property_count>& ScrollableControl::scrollable_control_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 5U> own{{
-        {"auto_scroll", &describe_scrollable_control_auto_scroll,
+        {"auto_scroll", &describe_property<scrollable_control_auto_scroll_spec>,
          &read_cell_entry<ScrollableControl, decltype(&ScrollableControl::auto_scroll), &ScrollableControl::auto_scroll>,
          &write_cell_entry<ScrollableControl, decltype(&ScrollableControl::auto_scroll), &ScrollableControl::auto_scroll>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"auto_scroll_margin", &describe_scrollable_control_auto_scroll_margin,
+        {"auto_scroll_margin", &describe_property<scrollable_control_auto_scroll_margin_spec>,
          &read_cell_entry<ScrollableControl, decltype(&ScrollableControl::auto_scroll_margin), &ScrollableControl::auto_scroll_margin>,
          &write_cell_entry<ScrollableControl, decltype(&ScrollableControl::auto_scroll_margin), &ScrollableControl::auto_scroll_margin>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"auto_scroll_min_size", &describe_scrollable_control_auto_scroll_min_size,
+        {"auto_scroll_min_size", &describe_property<scrollable_control_auto_scroll_min_size_spec>,
          &read_cell_entry<ScrollableControl, decltype(&ScrollableControl::auto_scroll_min_size), &ScrollableControl::auto_scroll_min_size>,
          &write_cell_entry<ScrollableControl, decltype(&ScrollableControl::auto_scroll_min_size), &ScrollableControl::auto_scroll_min_size>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"auto_scroll_position", &describe_scrollable_control_auto_scroll_position,
+        {"auto_scroll_position", &describe_property<scrollable_control_auto_scroll_position_spec>,
          &read_cell_entry<ScrollableControl, decltype(&ScrollableControl::auto_scroll_position), &ScrollableControl::auto_scroll_position>,
          &write_cell_entry<ScrollableControl, decltype(&ScrollableControl::auto_scroll_position), &ScrollableControl::auto_scroll_position>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"wheel_scrolls", &describe_scrollable_control_wheel_scrolls,
+        {"wheel_scrolls", &describe_property<scrollable_control_wheel_scrolls_spec>,
          &read_cell_entry<ScrollableControl, decltype(&ScrollableControl::wheel_scrolls), &ScrollableControl::wheel_scrolls>,
          &write_cell_entry<ScrollableControl, decltype(&ScrollableControl::wheel_scrolls), &ScrollableControl::wheel_scrolls>,
          nullptr, nullptr, nullptr,

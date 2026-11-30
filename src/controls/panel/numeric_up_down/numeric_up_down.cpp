@@ -27,12 +27,9 @@ namespace ic = detail::ic::numeric_up_down;
 namespace {
 
 // text_alignment's schema: HorizontalAlignment's values (Label's names).
-std::shared_ptr<const PropertyEnumDescriptor> numeric_text_alignment_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "horizontal_alignment", {{"start", 0}, {"center", 1}, {"end", 2}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 3U> numeric_text_alignment_enum_choices{{{"start", 0}, {"center", 1}, {"end", 2}}};
+constexpr PropertyEnumerationSpec numeric_text_alignment_enum_spec{"horizontal_alignment", numeric_text_alignment_enum_choices, false};
+constexpr PropertyEnumerationSource numeric_text_alignment_enum = &property_enumeration<numeric_text_alignment_enum_spec>;
 
 // A fixed-point decimal written with `locale`'s separators: "-1234567.50"
 // (digits, as the C locale formats it) becomes "-1,234,567.50" grouped in
@@ -700,198 +697,140 @@ void NumericUpDown::append_interactions(std::vector<InteractionDeclaration>& int
 
 namespace {
 
-PropertyDescriptor numeric_up_down_value_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "value";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "Current numeric value.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.binding_direction = PropertyBindingDirection::two_way;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec numeric_up_down_value_spec{
+    .name = "value",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "Current numeric value.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::within("minimum", "maximum"),
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+    .binding_direction = PropertyBindingDirection::two_way,
+};
 
-const PropertyDescriptor& describe_numeric_up_down_value() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        numeric_up_down_value_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec numeric_up_down_minimum_spec{
+    .name = "minimum",
+    .kind = BindingValueKind::number,
+    .category = "Data",
+    .description = "The lowest value; a minimum above the maximum raises the maximum to it, and the value is clamped into the range.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::finite(),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor numeric_up_down_minimum_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "minimum";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Data";
-    descriptor.description = "The lowest value; a minimum above the maximum raises the maximum to it, and the value is clamped into the range.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec numeric_up_down_scrub_spec{
+    .name = "scrub",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Drag sideways on the unfocused field to scrub the value.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor numeric_up_down_scrub_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "scrub";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Drag sideways on the unfocused field to scrub the value.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec numeric_up_down_maximum_spec{
+    .name = "maximum",
+    .kind = BindingValueKind::number,
+    .category = "Data",
+    .description = "The highest value; a maximum below the minimum lowers the minimum to it, and the value is clamped into the range.",
+    .default_value = PropertyDefault::number(100.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::finite(),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_numeric_up_down_minimum() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        numeric_up_down_minimum_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec numeric_up_down_increment_spec{
+    .name = "increment",
+    .kind = BindingValueKind::number,
+    .category = "Data",
+    .description = "How far one step moves the value; finite and positive.",
+    .default_value = PropertyDefault::number(1.0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::positive(),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor numeric_up_down_maximum_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "maximum";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Data";
-    descriptor.description = "The highest value; a maximum below the minimum lowers the minimum to it, and the value is clamped into the range.";
-    descriptor.default_value = BindingValue{100.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec numeric_up_down_decimal_places_spec{
+    .name = "decimal_places",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Data",
+    .description = "Decimal places the editor shows, at most 12; any turn hexadecimal off.",
+    .default_value = PropertyDefault::unsigned_integer(0U),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::between(0.0, 12.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_numeric_up_down_maximum() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        numeric_up_down_maximum_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec numeric_up_down_thousands_separator_spec{
+    .name = "thousands_separator",
+    .kind = BindingValueKind::boolean,
+    .category = "Data",
+    .description = "Whether the editor groups digits in threes.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor numeric_up_down_increment_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "increment";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Data";
-    descriptor.description = "How far one step moves the value; finite and positive.";
-    descriptor.default_value = BindingValue{1.0};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_numeric_up_down_increment() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        numeric_up_down_increment_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor numeric_up_down_decimal_places_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "decimal_places";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Data";
-    descriptor.description = "Decimal places the editor shows, at most 12; any turn hexadecimal off.";
-    descriptor.default_value = BindingValue{std::uint64_t{0U}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_numeric_up_down_decimal_places() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        numeric_up_down_decimal_places_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_numeric_up_down_scrub() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        numeric_up_down_scrub_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor numeric_up_down_thousands_separator_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "thousands_separator";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Data";
-    descriptor.description = "Whether the editor groups digits in threes.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_numeric_up_down_thousands_separator() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        numeric_up_down_thousands_separator_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor numeric_up_down_text_alignment_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text_alignment";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "Where the editor's text sits.";
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = numeric_text_alignment_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_numeric_up_down_text_alignment() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        numeric_up_down_text_alignment_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec numeric_up_down_text_alignment_spec{
+    .name = "text_alignment",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "Where the editor's text sits.",
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = numeric_text_alignment_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, NumericUpDown::numeric_up_down_property_count>& NumericUpDown::numeric_up_down_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 8U> own{{
-        {"value", &describe_numeric_up_down_value,
+        {"value", &describe_property<numeric_up_down_value_spec>,
          &read_cell_entry<NumericUpDown, decltype(&NumericUpDown::value), &NumericUpDown::value>,
          &write_cell_entry<NumericUpDown, decltype(&NumericUpDown::value), &NumericUpDown::value>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<NumericUpDown, decltype(&NumericUpDown::value_changed_), &NumericUpDown::value_changed_>},
-        {"minimum", &describe_numeric_up_down_minimum,
+        {"minimum", &describe_property<numeric_up_down_minimum_spec>,
          &read_cell_entry<NumericUpDown, decltype(&NumericUpDown::minimum), &NumericUpDown::minimum>,
          &write_cell_entry<NumericUpDown, decltype(&NumericUpDown::minimum), &NumericUpDown::minimum>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"maximum", &describe_numeric_up_down_maximum,
+        {"maximum", &describe_property<numeric_up_down_maximum_spec>,
          &read_cell_entry<NumericUpDown, decltype(&NumericUpDown::maximum), &NumericUpDown::maximum>,
          &write_cell_entry<NumericUpDown, decltype(&NumericUpDown::maximum), &NumericUpDown::maximum>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"increment", &describe_numeric_up_down_increment,
+        {"increment", &describe_property<numeric_up_down_increment_spec>,
          &read_cell_entry<NumericUpDown, decltype(&NumericUpDown::increment), &NumericUpDown::increment>,
          &write_cell_entry<NumericUpDown, decltype(&NumericUpDown::increment), &NumericUpDown::increment>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"decimal_places", &describe_numeric_up_down_decimal_places,
+        {"decimal_places", &describe_property<numeric_up_down_decimal_places_spec>,
          &read_cell_entry<NumericUpDown, decltype(&NumericUpDown::decimal_places), &NumericUpDown::decimal_places>,
          &write_cell_entry<NumericUpDown, decltype(&NumericUpDown::decimal_places), &NumericUpDown::decimal_places>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"scrub", &describe_numeric_up_down_scrub,
+        {"scrub", &describe_property<numeric_up_down_scrub_spec>,
          &read_cell_entry<NumericUpDown, decltype(&NumericUpDown::scrub), &NumericUpDown::scrub>,
          &write_cell_entry<NumericUpDown, decltype(&NumericUpDown::scrub), &NumericUpDown::scrub>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"thousands_separator", &describe_numeric_up_down_thousands_separator,
+        {"thousands_separator", &describe_property<numeric_up_down_thousands_separator_spec>,
          &read_cell_entry<NumericUpDown, decltype(&NumericUpDown::thousands_separator), &NumericUpDown::thousands_separator>,
          &write_cell_entry<NumericUpDown, decltype(&NumericUpDown::thousands_separator), &NumericUpDown::thousands_separator>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"text_alignment", &describe_numeric_up_down_text_alignment,
+        {"text_alignment", &describe_property<numeric_up_down_text_alignment_spec>,
          &read_cell_entry<NumericUpDown, decltype(&NumericUpDown::text_alignment), &NumericUpDown::text_alignment>,
          &write_cell_entry<NumericUpDown, decltype(&NumericUpDown::text_alignment), &NumericUpDown::text_alignment>,
          nullptr, nullptr, nullptr,

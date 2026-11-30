@@ -2,6 +2,8 @@
 
 #include "gui_forms_notes.hpp"
 
+#include <stdexcept>
+#include <stxlib/casts.hpp>
 #include <stxlib/images.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/text_view.hpp>
@@ -11,6 +13,7 @@
 #include <cstring>
 #include <new>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -48,7 +51,7 @@ public:
     [[nodiscard]] bool text(std::string& out) {
         const std::optional<std::uint32_t> size = u32();
         if (!size || bytes_.size() - offset_ < *size) return false;
-        out.assign(reinterpret_cast<const char*>(bytes_.data() + offset_), *size);
+        out.assign(stxlib::byte_view<const char>(bytes_.data() + offset_), *size);
         offset_ += *size;
         return true;
     }
@@ -163,13 +166,16 @@ struct NoteSearch final {
 // while the host's image list is held).
 bool collect_region(const stxlib::ImageRegion& region, void* context) noexcept {
     NoteSearch& search = *static_cast<NoteSearch*>(context);
-    const std::span<const std::byte> bytes(reinterpret_cast<const std::byte*>(region.bytes.data()),
-                                           static_cast<std::size_t>(region.bytes.count()));
+    const std::span<const std::byte> bytes = std::as_bytes(
+        std::span<const stxlib::Byte>(region.bytes.data(), static_cast<std::size_t>(region.bytes.count())));
     const bool others_allowed = region.form == stxlib::ImageRegionForm::note_segment;
     const std::size_t alignment = region.alignment == 8U ? 8U : 4U;
     try {
         collect_notes(bytes, alignment, others_allowed, search.type, *search.out);
     } catch (const std::bad_alloc&) {
+        search.exhausted = true;
+        return false;
+    } catch (const std::length_error&) {
         search.exhausted = true;
         return false;
     }
@@ -199,7 +205,7 @@ std::vector<std::vector<std::byte>> gui_forms_note_descriptions(std::uint32_t ty
     // A failed walk's status is not reported: what was found before it is
     // the answer.
     if (only_containing) {
-        const stxlib::uptr address = reinterpret_cast<stxlib::uptr>(within);
+        const stxlib::uptr address = stxlib::address_value(within);
         const stxlib::OperationStatus visited =
             stxlib::visit_image_regions_containing(address, note_regions, collect_region, &search);
         static_cast<void>(visited);

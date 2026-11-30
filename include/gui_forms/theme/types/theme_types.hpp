@@ -375,42 +375,72 @@ struct GUI_FORMS_API ControlRoleRecipes final {
 // four state tables per role, some 100 KB), so holding them on the heap
 // keeps a ThemeDefinition small enough to be an ordinary value.
 //
-// The table always holds exactly one family per role: it is made with
-// default recipes, and a copy copies every recipe. Moving copies too (no
-// move operations are declared), so a moved-from table still holds its
-// recipes rather than none.
+// A table made by its constructor holds one family per role, each with
+// default recipes, and a copy copies every recipe. Moving takes the
+// families without allocating, and leaves the source empty: an empty table
+// answers every query as a table of default recipes does (each role's
+// lookup misses the table's own storage and answers the default recipes,
+// which are not blank: a default material has one white fill), compares
+// equal to one, and copies as one. Writing through the non-const accessors gives an empty table its own
+// default families first, so those accessors may allocate.
 class GUI_FORMS_API ControlRoleTable final {
 public:
     using Families = std::array<ControlRoleRecipes, control_visual_role_count>;
 
     // Allocates the families, value-initialized in place on the heap.
     ControlRoleTable() : families_(std::make_unique<Families>()) {}
+    // A copy of an empty table is empty.
     ControlRoleTable(const ControlRoleTable& other)
-        : families_(std::make_unique<Families>(*other.families_)) {}
-    // Copies every recipe into this table's existing storage.
+        : families_(other.empty() ? nullptr : std::make_unique<Families>(*other.families_)) {}
+    ControlRoleTable(ControlRoleTable&& other) noexcept = default;
+    // Copies every recipe into this table's existing storage, allocating
+    // it first when this table is empty and `other` is not.
     ControlRoleTable& operator=(const ControlRoleTable& other) {
-        if (this != &other) *families_ = *other.families_;
+        if (this == &other) return *this;
+        if (families_ == nullptr) {
+            if (!other.empty()) families_ = std::make_unique<Families>(*other.families_);
+        } else {
+            *families_ = other.families();
+        }
         return *this;
     }
+    ControlRoleTable& operator=(ControlRoleTable&& other) noexcept = default;
+    ~ControlRoleTable() = default;
+
+    // Whether the table was moved from and holds no families of its own.
+    [[nodiscard]] bool empty() const noexcept { return families_ == nullptr; }
 
     // `role` is a ControlVisualRole's index, below control_visual_role_count.
-    [[nodiscard]] ControlRoleRecipes& operator[](std::size_t role) noexcept { return (*families_)[role]; }
+    [[nodiscard]] ControlRoleRecipes& operator[](std::size_t role) { return held()[role]; }
     [[nodiscard]] const ControlRoleRecipes& operator[](std::size_t role) const noexcept {
-        return (*families_)[role];
+        return families()[role];
     }
     [[nodiscard]] static constexpr std::size_t size() noexcept { return control_visual_role_count; }
-    [[nodiscard]] Families::iterator begin() noexcept { return (*families_).begin(); }
-    [[nodiscard]] Families::iterator end() noexcept { return (*families_).end(); }
-    [[nodiscard]] Families::const_iterator begin() const noexcept { return (*families_).begin(); }
-    [[nodiscard]] Families::const_iterator end() const noexcept { return (*families_).end(); }
+    [[nodiscard]] Families::iterator begin() { return held().begin(); }
+    [[nodiscard]] Families::iterator end() { return held().end(); }
+    [[nodiscard]] Families::const_iterator begin() const noexcept { return families().begin(); }
+    [[nodiscard]] Families::const_iterator end() const noexcept { return families().end(); }
 
     friend bool operator==(const ControlRoleTable& left, const ControlRoleTable& right) noexcept(
         noexcept(std::declval<const Families&>() == std::declval<const Families&>())) {
-        return *left.families_ == *right.families_;
+        return left.families() == right.families();
     }
 
 private:
-    // Never null.
+    // The default families every empty table reads.
+    [[nodiscard]] static const Families& default_families() noexcept {
+        static const Families defaults{};
+        return defaults;
+    }
+    [[nodiscard]] const Families& families() const noexcept {
+        return families_ == nullptr ? default_families() : *families_;
+    }
+    [[nodiscard]] Families& held() {
+        if (families_ == nullptr) families_ = std::make_unique<Families>();
+        return *families_;
+    }
+
+    // Null only in an empty (moved-from) table.
     std::unique_ptr<Families> families_;
 };
 

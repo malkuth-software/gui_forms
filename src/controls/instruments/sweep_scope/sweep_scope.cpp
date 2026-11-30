@@ -147,7 +147,8 @@ double SweepScope::graticule_y(int line) const noexcept {
 
 std::string SweepScope::caption_text() const {
     char percent[32]{};
-    std::snprintf(percent, sizeof(percent), " %.0f%%", normalized_value() * 100.0);
+    // snprintf terminates the text even when it cuts it; a cut label is harmless here.
+    static_cast<void>(std::snprintf(percent, sizeof(percent), " %.0f%%", normalized_value() * 100.0));
     std::string text = caption.read();
     text += percent;
     return text;
@@ -339,53 +340,38 @@ SemanticDescriptor SweepScope::semantic_descriptor() const {
 
 namespace {
 
-PropertyDescriptor sweep_scope_caption_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "caption";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The words drawn before the level's percentage.";
-    descriptor.default_value = BindingValue{std::string{"LEVEL"}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec sweep_scope_caption_spec{
+    .name = "caption",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The words drawn before the level's percentage.",
+    .default_value = PropertyDefault::text("LEVEL"),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_sweep_scope_caption() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        sweep_scope_caption_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor sweep_scope_sweep_period_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "sweep_period";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "Seconds the sweep takes to cross the trace once, from 0.1 to 60.";
-    descriptor.default_value = BindingValue{1.234568};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_sweep_scope_sweep_period() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        sweep_scope_sweep_period_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec sweep_scope_sweep_period_spec{
+    .name = "sweep_period",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "Seconds the sweep takes to cross the trace once, from 0.1 to 60.",
+    .default_value = PropertyDefault::number(1.234568),
+    .effects = Dirty::paint,
+    .range = PropertyRange::between(0.1, 60.0),
+    .bindable = false,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, SweepScope::sweep_scope_property_count>& SweepScope::sweep_scope_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 2U> own{{
-        {"caption", &describe_sweep_scope_caption,
+        {"caption", &describe_property<sweep_scope_caption_spec>,
          &read_cell_entry<SweepScope, decltype(&SweepScope::caption), &SweepScope::caption>,
          &write_cell_entry<SweepScope, decltype(&SweepScope::caption), &SweepScope::caption>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"sweep_period", &describe_sweep_scope_sweep_period,
+        {"sweep_period", &describe_property<sweep_scope_sweep_period_spec>,
          &read_member_entry<SweepScope, decltype(&SweepScope::sweep_period_property_value), &SweepScope::sweep_period_property_value>,
          &write_member_entry<SweepScope, decltype(&SweepScope::write_sweep_period_property), &SweepScope::write_sweep_period_property>,
          nullptr, nullptr, nullptr,

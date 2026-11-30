@@ -9,6 +9,7 @@
 #include "gui_forms/binding/binding_schema/binding_schema.hpp"
 #include "gui_forms/binding/binding_source/binding_source.hpp"
 #include "gui_forms/binding/number_format/number_format.hpp"
+#include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/host/services/host_services.hpp"
@@ -81,8 +82,8 @@ bool value_less(const BindingValue& left, const BindingValue& right) {
         return !left_value && right_value;
     }
     if (left_rank == 2) {
-        const double left_value = binding_value_to_number(left).value_or(0.0);
-        const double right_value = binding_value_to_number(right).value_or(0.0);
+        const double left_value = as_type(left, types::float64).value_or(0.0);
+        const double right_value = as_type(right, types::float64).value_or(0.0);
         const bool left_nan = std::isnan(left_value);
         const bool right_nan = std::isnan(right_value);
         if (left_nan || right_nan) return left_nan && !right_nan;
@@ -1160,7 +1161,6 @@ void DataGridView::insert_display_column(std::size_t column) {
 }
 
 void DataGridView::refresh_shown_order() {
-    columns_placed_changed();
     shown_order_.clear();
     shown_order_.reserve(display_order_.size());
     shown_indices_.resize(columns_.size());
@@ -1168,6 +1168,8 @@ void DataGridView::refresh_shown_order() {
         shown_indices_[column] = shown_order_.size();
         if (columns_[column].visible) shown_order_.push_back(column);
     }
+    // The strip is laid out from the shown order, so it is rebuilt after it.
+    columns_placed_changed();
 }
 
 double DataGridView::shown_width(std::size_t column) const noexcept {
@@ -1316,7 +1318,6 @@ void DataGridView::set_column_visible(std::size_t column, bool column_visible) {
     const bool current_hidden = !column_visible && current_.present() && ((*current_.value())).column == column;
     if (current_hidden && editing_) cancel_edit();
     columns_[column].visible = column_visible;
-    columns_placed_changed();
     refresh_shown_order();
     structure_changed();
     if (!current_hidden || !is_alive()) return;
@@ -3496,7 +3497,7 @@ void DataGridView::close_drop_down() noexcept {
 stxlib::Optional<bool> DataGridView::check_state(DataGridViewRowPosition row, std::size_t column) const {
     const BindingValue value = stored_value(row, column);
     if (columns_[column].three_state && std::holds_alternative<std::monostate>(value)) return stxlib::Optional<bool>::none();
-    const bool checked = binding_value_to_bool(value).value_or(false);
+    const bool checked = as_type(value, types::boolean).value_or(false);
     return stxlib::Optional<bool>::of(checked);
 }
 
@@ -5328,82 +5329,50 @@ std::shared_ptr<const PropertyEnumDescriptor> data_grid_view_selection_mode_enum
 
 namespace {
 
-PropertyDescriptor data_grid_view_read_only_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "read_only";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether no cell can be edited.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec data_grid_view_read_only_spec{
+    .name = "read_only",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether no cell can be edited.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_data_grid_view_read_only() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        data_grid_view_read_only_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec data_grid_view_selection_mode_spec{
+    .name = "selection_mode",
+    .kind = BindingValueKind::enumeration,
+    .category = "Behavior",
+    .description = "Whether selection takes cells or full rows.",
+    .default_value = PropertyDefault::enumerator("data_grid_view_selection_mode", "cell_select", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = data_grid_view_selection_mode_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor data_grid_view_selection_mode_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "selection_mode";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether selection takes cells or full rows.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"data_grid_view_selection_mode", "cell_select", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = data_grid_view_selection_mode_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec data_grid_view_multi_select_spec{
+    .name = "multi_select",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether more than one cell or row may be selected.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_data_grid_view_selection_mode() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        data_grid_view_selection_mode_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor data_grid_view_multi_select_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "multi_select";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether more than one cell or row may be selected.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_data_grid_view_multi_select() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        data_grid_view_multi_select_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor data_grid_view_allow_user_to_add_rows_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "allow_user_to_add_rows";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the grid shows a new row after the last row.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_data_grid_view_allow_user_to_add_rows() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        data_grid_view_allow_user_to_add_rows_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec data_grid_view_allow_user_to_add_rows_spec{
+    .name = "allow_user_to_add_rows",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the grid shows a new row after the last row.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -5412,38 +5381,33 @@ PropertyType PropertyValueTraits<DataGridViewSelectionMode>::type() {
 }
 
 BindingValue PropertyValueTraits<DataGridViewSelectionMode>::to_binding(DataGridViewSelectionMode value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = data_grid_view_selection_mode_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, data_grid_view_selection_mode_enum());
+    return general;
 }
 
 DataGridViewSelectionMode PropertyValueTraits<DataGridViewSelectionMode>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<DataGridViewSelectionMode>(choice.value);
+    const DataGridViewSelectionMode typed = enumeration_value_from_binding<DataGridViewSelectionMode>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, DataGridView::data_grid_view_property_count>& DataGridView::data_grid_view_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 4U> own{{
-        {"read_only", &describe_data_grid_view_read_only,
+        {"read_only", &describe_property<data_grid_view_read_only_spec>,
          &read_cell_entry<DataGridView, decltype(&DataGridView::read_only), &DataGridView::read_only>,
          &write_cell_entry<DataGridView, decltype(&DataGridView::read_only), &DataGridView::read_only>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"selection_mode", &describe_data_grid_view_selection_mode,
+        {"selection_mode", &describe_property<data_grid_view_selection_mode_spec>,
          &read_cell_entry<DataGridView, decltype(&DataGridView::selection_mode), &DataGridView::selection_mode>,
          &write_cell_entry<DataGridView, decltype(&DataGridView::selection_mode), &DataGridView::selection_mode>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"multi_select", &describe_data_grid_view_multi_select,
+        {"multi_select", &describe_property<data_grid_view_multi_select_spec>,
          &read_cell_entry<DataGridView, decltype(&DataGridView::multi_select), &DataGridView::multi_select>,
          &write_cell_entry<DataGridView, decltype(&DataGridView::multi_select), &DataGridView::multi_select>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"allow_user_to_add_rows", &describe_data_grid_view_allow_user_to_add_rows,
+        {"allow_user_to_add_rows", &describe_property<data_grid_view_allow_user_to_add_rows_spec>,
          &read_cell_entry<DataGridView, decltype(&DataGridView::allow_user_to_add_rows), &DataGridView::allow_user_to_add_rows>,
          &write_cell_entry<DataGridView, decltype(&DataGridView::allow_user_to_add_rows), &DataGridView::allow_user_to_add_rows>,
          nullptr, nullptr, nullptr,

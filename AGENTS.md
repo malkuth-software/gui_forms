@@ -82,6 +82,7 @@ python3 -B tools/control_registry.py members --check
 python3 -B tools/abi_class_tables.py --check
 python3 -I tools/check_std_rules.py --config tools/std_rules.toml
 python3 -I tools/std_surface_census.py check
+python3 -B tools/check_stxc_smells.py
 ```
 
 The third fails on a public declaration under `include/gui_forms/` that lacks
@@ -127,6 +128,17 @@ the check fails when a count differs, `python3 -I
 tools/std_surface_census.py update` lowers it, and `update --accept-rise`
 records a rise. CI reports it without blocking. Conversions between the two vocabularies inside
 GUI.Forms go through the private bridge, `src/platform/stxlib_bridge.hpp`.
+
+The eighth runs the STXC smell triggers (summary group E): a function in a
+call-graph cycle without a `// recursion-bound: <limit>; stack <N> bytes per
+level` line, a floating `==` that is not change detection, value equality or
+a compare with zero or an infinity, a `new` not handed to an owner, a
+single-argument constructor that is not `explicit`, and a `dynamic_cast`
+outside the generated C ABI catalogue. Each finding needs one look: fix it,
+or add its line with the verdict to its baseline in `tools/stxc_smells/`
+(`--write-baseline` adds new findings as TODO, which still fails). The cycle
+list comes from the audit's call graph (`--import-cycles`); `--report`
+prints each cycle's limit, stack per level and worst case.
 
 `stx_skia/` and what remains of the third-party data (the Unicode data) live
 in the stx repository since 2026-11-08; this repository pins that checkout in

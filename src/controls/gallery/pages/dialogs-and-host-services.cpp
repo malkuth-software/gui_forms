@@ -40,7 +40,7 @@ namespace gui_forms::gallery::pages {
 // and the last accepted value are page state, not shell state.
 class HostServicesPage final : public gui_forms::Component {
 public:
-    HostServicesPage(const std::shared_ptr<Surface>& body);
+    explicit HostServicesPage(const std::shared_ptr<Surface>& body);
     ~HostServicesPage() override;
     HostServicesPage(const HostServicesPage&) = delete;
     HostServicesPage& operator=(const HostServicesPage&) = delete;
@@ -785,7 +785,8 @@ void HostServicesPage::show_color_dialog() {
                                (static_cast<std::uint32_t>(chosen.blue) << 8U) |
                                static_cast<std::uint32_t>(chosen.alpha);
     std::array<char, 16> encoded{};
-    std::snprintf(encoded.data(), encoded.size(), "#%08X", rgba);
+    // The buffer fits the longest text this format writes.
+    static_cast<void>(std::snprintf(encoded.data(), encoded.size(), "#%08X", rgba));
     publish_accepted(std::string("color ") + encoded.data());
 }
 
@@ -864,7 +865,8 @@ void HostServicesPage::publish(const HostDialogResult& result) {
             return;
         }
         char encoded[16]{};
-        std::snprintf(encoded, sizeof(encoded), "#%08X", (*color).rgba);
+        // The buffer fits the longest text this format writes.
+        static_cast<void>(std::snprintf(encoded, sizeof(encoded), "#%08X", (*color).rgba));
         publish_accepted(std::string("color ") + encoded);
     }
 }

@@ -10,6 +10,7 @@
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
+#include "../../core/failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -370,9 +371,9 @@ void VirtualRowsView::column_identity(std::size_t column, std::string& identity)
 stxlib::Optional<std::size_t> VirtualRowsView::column_of_child_id(std::string_view stable_id_text) const noexcept {
     const std::string_view own = stable_id().value();
     if (stable_id_text.size() <= own.size() + column_segment.size()) return stxlib::Optional<std::size_t>::none();
-    if (stable_id_text.substr(0U, own.size()) != own) return stxlib::Optional<std::size_t>::none();
-    if (stable_id_text.substr(own.size(), column_segment.size()) != column_segment) return stxlib::Optional<std::size_t>::none();
-    const std::string_view id = stable_id_text.substr(own.size() + column_segment.size());
+    if (text_slice(stable_id_text, 0U, own.size()) != own) return stxlib::Optional<std::size_t>::none();
+    if (text_slice(stable_id_text, own.size(), column_segment.size()) != column_segment) return stxlib::Optional<std::size_t>::none();
+    const std::string_view id = text_slice(stable_id_text, own.size() + column_segment.size());
     for (std::size_t column = 0U; column < columns_.size(); ++column) {
         if (columns_[column].id == id) return stxlib::Optional<std::size_t>::of(column);
     }

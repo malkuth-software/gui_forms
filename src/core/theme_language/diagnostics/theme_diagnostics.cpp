@@ -375,14 +375,15 @@ void write_theme_diagnostics(const ThemeDiagnosticList& diagnostics, std::FILE* 
     const std::span<const ThemeDiagnostic> records = diagnostics.records();
     for (const ThemeDiagnostic& diagnostic : records) {
         const std::string line = theme_diagnostic_log_line(diagnostic);
-        std::fputs(line.c_str(), stream);
-        std::fputc('\n', stream);
+        // A failed write to this stream goes unreported: the stream is where the report would go.
+        static_cast<void>(std::fputs(line.c_str(), stream));
+        static_cast<void>(std::fputc('\n', stream));
     }
     if (diagnostics.dropped_count() != 0U) {
         const std::string count = std::to_string(diagnostics.dropped_count());
-        std::fputs("gui-forms-theme=dropped|count:", stream);
-        std::fputs(count.c_str(), stream);
-        std::fputc('\n', stream);
+        static_cast<void>(std::fputs("gui-forms-theme=dropped|count:", stream));
+        static_cast<void>(std::fputs(count.c_str(), stream));
+        static_cast<void>(std::fputc('\n', stream));
     }
 }
 

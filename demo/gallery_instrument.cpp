@@ -51,7 +51,8 @@ void Instrument::on_paint(Painter& painter, Rect) {
     const double sweep_x = sweep.x + 1.0;
     painter.draw_line({sweep_x, 25.0}, {sweep_x, bounds.height - 8.0}, sweep_ink, 1.0);
     char percent[32]{};
-    std::snprintf(percent, sizeof(percent), "LEVEL %3.0f%%", value_ * 100.0);
+    // snprintf terminates the text even when it cuts it; a cut label is harmless here.
+    static_cast<void>(std::snprintf(percent, sizeof(percent), "LEVEL %3.0f%%", value_ * 100.0));
     painter.draw_text_utf8({12.0, 17.0}, percent, {FontRole::monospace, 12.0, 600, false}, cyan);
 }
 

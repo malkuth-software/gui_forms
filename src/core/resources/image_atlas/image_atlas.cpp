@@ -5,6 +5,7 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -402,7 +403,7 @@ bool ImageAtlas::defer(std::uint32_t slot, std::uint64_t source_row_bytes,
     pending_free_.pop_back();
     // Reserved for the pending capacity, which bounds the slots waiting:
     // never allocates.
-    pending_order_.push_back(slot);
+    push_within_capacity(pending_order_, slot, "image_atlas.defer");
     stage(pending_cell_pixels(record.pending_cell), source_row_bytes, pixels);
     ++statistics_.pending_now;
     return true;
@@ -411,7 +412,8 @@ bool ImageAtlas::defer(std::uint32_t slot, std::uint64_t source_row_bytes,
 void ImageAtlas::drop_pending(std::uint32_t slot) noexcept {
     SlotRecord& record = slots_[slot];
     if (record.pending_cell == no_slot) return;
-    pending_free_.push_back(record.pending_cell);
+    // A pending cell came off pending_free_, so its place is reserved.
+    push_within_capacity(pending_free_, record.pending_cell, "image_atlas.drop_pending");
     record.pending_cell = no_slot;
     Table<std::uint32_t>::iterator found = std::find(pending_order_.begin(), pending_order_.end(), slot);
     if (found != pending_order_.end()) pending_order_.erase(found);
@@ -432,7 +434,7 @@ void ImageAtlas::apply_pending_fills() noexcept {
         SlotRecord& record = slots_[slot];
         const std::uint32_t cell = record.pending_cell;
         record.pending_cell = no_slot;
-        pending_free_.push_back(cell);
+        push_within_capacity(pending_free_, cell, "image_atlas.apply_pending_fills");
         --statistics_.pending_now;
         if (!write_cell(*resources, slot, pending_cell_pixels(cell))) {
             ++statistics_.fill_refusals;

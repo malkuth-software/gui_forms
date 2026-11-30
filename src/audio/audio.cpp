@@ -23,6 +23,7 @@
 #include <cmath>
 #include <limits>
 #include <optional>
+#include <stxlib/casts.hpp>
 #include <stxlib/files.hpp>
 #include <stxlib/stop_token.hpp>
 #include <stxlib/threads.hpp>
@@ -377,7 +378,7 @@ AudioClipResult AudioClip::load_ogg_impl(const std::filesystem::path& path, cons
         arena_bytes = test_arena_bytes;
 #endif
         owner.arena = std::make_unique<std::max_align_t[]>(arena_bytes / sizeof(std::max_align_t));
-        const stb_vorbis_alloc allocation{reinterpret_cast<char*>(owner.arena.get()), static_cast<int>(arena_bytes)};
+        const stb_vorbis_alloc allocation{stxlib::byte_view<char>(owner.arena.get()), static_cast<int>(arena_bytes)};
         int decoder_error = 0;
         {
             const stxlib::ScopedLock lock(vorbis_open_mutex());

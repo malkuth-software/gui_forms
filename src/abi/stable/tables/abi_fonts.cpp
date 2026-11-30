@@ -157,12 +157,13 @@ gf_status refuse_load(const AppFontLoad& loaded) {
                                        static_cast<char>((tag >> 16U) & 0xFFU),
                                        static_cast<char>((tag >> 8U) & 0xFFU), static_cast<char>(tag & 0xFFU), '\0'};
     if (tag != 0U) {
-        std::snprintf(message.data(), message.size(), "load_family refused face %llu: %s ('%s')",
-                      static_cast<unsigned long long>(loaded.face_index), app_font_status_name(validation.status),
-                      tag_text.data());
+        // snprintf terminates the text even when it cuts it; a cut label is harmless here.
+        static_cast<void>(std::snprintf(message.data(), message.size(), "load_family refused face %llu: %s ('%s')",
+                                        static_cast<unsigned long long>(loaded.face_index), app_font_status_name(validation.status),
+                                        tag_text.data()));
     } else {
-        std::snprintf(message.data(), message.size(), "load_family refused face %llu: %s",
-                      static_cast<unsigned long long>(loaded.face_index), app_font_status_name(validation.status));
+        static_cast<void>(std::snprintf(message.data(), message.size(), "load_family refused face %llu: %s",
+                                        static_cast<unsigned long long>(loaded.face_index), app_font_status_name(validation.status)));
     }
     const gf_status status = validation.status == AppFontStatus::capacity_exhausted ? GF_STATUS_LIMIT_EXCEEDED
                                                                                     : GF_STATUS_INVALID_ARGUMENT;
@@ -185,7 +186,7 @@ gf_status fonts_load_family_body(gf_utf8_view name, const gf_app_font_face* face
     // Every record is checked before any byte is copied. The array is
     // stepped by the caller's struct_size (A-gf-abi-03-F10), so a record
     // grown in a later minor is still read at its own offsets.
-    std::uint32_t stride = 0U;
+    ArrayStride stride{};
     const gf_status arrayed = check_array(faces, face_count, app_font_face_size_1_5, load_family_slot, stride);
     if (arrayed != GF_STATUS_OK) {
         return arrayed;

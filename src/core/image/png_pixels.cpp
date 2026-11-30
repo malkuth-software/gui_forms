@@ -1,5 +1,7 @@
 #include "png_pixels.hpp"
 
+#include <stxlib/casts.hpp>
+
 #include <algorithm>
 #include <limits>
 #include <new>
@@ -13,8 +15,8 @@ constexpr std::uint32_t iccp = 0x69434350U;
 constexpr std::size_t scratch_bytes = 4096U;
 bool overlaps(std::span<const std::byte> left, std::span<const std::byte> right) noexcept {
     if (left.empty() || right.empty()) return false;
-    const std::uintptr_t a = reinterpret_cast<std::uintptr_t>(left.data());
-    const std::uintptr_t b = reinterpret_cast<std::uintptr_t>(right.data());
+    const std::uintptr_t a = stxlib::address_value(left.data());
+    const std::uintptr_t b = stxlib::address_value(right.data());
     const bool overlap = a <= b ? b - a < left.size() : a - b < right.size();
     return overlap;
 }
@@ -208,11 +210,13 @@ PngPixelResult PngPixelDecoder::decode(std::span<const std::byte> encoded,
 
 void PngPixelDecoder::release() noexcept {
     workspace_.reset();
-    rows_ = {};
-    samples_ = {};
-    scratch_ = {};
-    records_ = {};
-    color_work_ = {};
+    // Move-assigned from empty containers, which frees the storage and
+    // allocates nothing (`= {}` picks the initializer-list assignment).
+    rows_ = decltype(rows_){};
+    samples_ = decltype(samples_){};
+    scratch_ = decltype(scratch_){};
+    records_ = decltype(records_){};
+    color_work_ = decltype(color_work_){};
 }
 
 } // namespace gui_forms::image

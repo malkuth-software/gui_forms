@@ -117,6 +117,14 @@ def toolkit_options(source: Path, prefix: Path, tests: bool) -> list[str]:
     against it). tools/build_sdk.py configures with these too (tests off),
     so the SDK a consumer builds is this build.
 
+    Every build here links plain machine code (GUI_FORMS_LTO=OFF; owner,
+    2026-11-29): the SDK, the CI tree and the build-<sha> caches are what
+    consumers link, and archives of LLVM bitcode made each consumer redo the
+    toolkit's code generation at every link. Link-time optimisation is a
+    program's own opt-in for its final release build (docs/user/consume-the-sdk.md).
+    The option is given explicitly, so a build tree cached when it defaulted
+    to ON is corrected too.
+
     A build for the test cache is a reference and conformance build: it compiles with
     the reference arithmetic (GUI_FORMS_REFERENCE_ARITHMETIC, no floating-
     point contraction; owner, 2026-11-16), which the engine gate, the
@@ -126,7 +134,7 @@ def toolkit_options(source: Path, prefix: Path, tests: bool) -> list[str]:
     """
     tests_option: str = 'ON' if tests else 'OFF'
     return ['-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_INSTALL_LIBDIR=lib', *toolchain_options(source),
-            '-DCMAKE_POSITION_INDEPENDENT_CODE=ON', '-DGUI_FORMS_BUILD_GALLERY_MODEL=ON',
+            '-DCMAKE_POSITION_INDEPENDENT_CODE=ON', '-DGUI_FORMS_LTO=OFF', '-DGUI_FORMS_BUILD_GALLERY_MODEL=ON',
             '-DGUI_FORMS_INSTALL_GALLERY_MODEL=ON', '-DGUI_FORMS_INSTALL_LAB=ON',
             f'-DGUI_FORMS_TEST_CACHE={tests_option}', f'-DGUI_FORMS_REFERENCE_ARITHMETIC={tests_option}',
             '-DGUI_FORMS_BUILD_AUDIO=ON', '-DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx', f'-DCMAKE_INSTALL_PREFIX={prefix}']

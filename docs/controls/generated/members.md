@@ -8,13 +8,13 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 2523 | 3 | 370 | 4147 | 2649 |
+| 2534 | 3 | 370 | 4137 | 2650 |
 
 ## GUI.Forms types
 
 | Type | Windows Forms | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|---|---|
-| `Control` | `Control` | 259 | 0 | 12 | 325 | 239 |
+| `Control` | `Control` | 260 | 0 | 12 | 324 | 239 |
 | `Component` | `Component` | 11 | 0 | 0 | 9 | 11 |
 | `ButtonBase` | `ButtonBase` | 18 | 0 | 0 | 37 | 22 |
 | `Button` | `Button` | 8 | 0 | 0 | 8 | 9 |
@@ -103,7 +103,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `CommandOverflowPanel` | GUI.Forms-only | 2 | 0 | 0 | 4 | 6 |
 | `MasterDetailView` | GUI.Forms-only | 11 | 0 | 0 | 1 | 12 |
 | `ScrollableControl` | `ScrollableControl` | 18 | 0 | 0 | 19 | 18 |
-| `ScrollBar` | `ScrollBar` | 13 | 0 | 0 | 23 | 6 |
+| `ScrollBar` | `ScrollBar` | 19 | 0 | 0 | 17 | 6 |
 | `HScrollBar` | `HScrollBar` | 1 | 0 | 0 | 0 | 0 |
 | `VScrollBar` | `VScrollBar` | 1 | 0 | 0 | 1 | 0 |
 | `MenuStrip` | `MenuStrip` | 13 | 0 | 0 | 8 | 10 |
@@ -119,7 +119,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `BindingNavigator` | `BindingNavigator` | 8 | 0 | 0 | 18 | 8 |
 | `Ribbon` | GUI.Forms-only | 50 | 0 | 0 | 5 | 55 |
 | `ContextMenu` | `ContextMenuStrip` | 9 | 0 | 0 | 1 | 5 |
-| `DockWorkspace` | GUI.Forms-only | 65 | 0 | 0 | 17 | 82 |
+| `DockWorkspace` | GUI.Forms-only | 66 | 0 | 0 | 16 | 82 |
 | `Command` | GUI.Forms-only | 15 | 0 | 0 | 4 | 19 |
 | `FontCommand` | GUI.Forms-only | 5 | 0 | 0 | 2 | 7 |
 | `ColorCommand` | GUI.Forms-only | 7 | 0 | 0 | 1 | 8 |
@@ -166,16 +166,16 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `HelpProvider` | `HelpProvider` | 16 | 0 | 0 | 7 | 10 |
 | `HelpBook` | GUI.Forms-only | 21 | 0 | 0 | 14 | 35 |
 | `HelpBookViewer` | GUI.Forms-only | 28 | 0 | 0 | 14 | 42 |
-| `HelpBookSystem` | `Help` | 35 | 0 | 0 | 11 | 43 |
+| `HelpBookSystem` | `Help` | 36 | 0 | 0 | 11 | 44 |
 | `SemanticFeedback` | GUI.Forms-only | 7 | 0 | 0 | 1 | 8 |
 | `Binding` | `Binding` | 10 | 0 | 0 | 20 | 7 |
 | `BindingSource` | `BindingSource` | 46 | 0 | 0 | 59 | 28 |
 | `BindingContext` | `BindingContext` | 8 | 0 | 0 | 7 | 2 |
-| `TextBoxBase` | `TextBoxBase` | 11 | 0 | 0 | 40 | 4 |
+| `TextBoxBase` | `TextBoxBase` | 12 | 0 | 0 | 39 | 4 |
 | `ListControl` | `ListControl` | 2 | 0 | 0 | 33 | 1 |
 | `UpDownBase` | `UpDownBase` | 3 | 0 | 5 | 23 | 1 |
 | `BusinessCard` | GUI.Forms-only | 16 | 0 | 0 | 2 | 18 |
-| `Window` | `Form` | 271 | 0 | 13 | 138 | 282 |
+| `Window` | `Form` | 272 | 0 | 13 | 137 | 282 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -318,5 +318,5 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `no-entry` | 497 |
 | `review` | 13 |
 | `unmatched` | 1587 |
-| `untested` | 975 |
+| `untested` | 965 |
 | `w-open` | 5 |

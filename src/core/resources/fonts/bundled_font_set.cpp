@@ -20,6 +20,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <stxlib/casts.hpp>
 #include <stxlib/files.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/threads.hpp>
@@ -119,17 +120,19 @@ std::string& font_pack_refusal() {
 void record_pack_refusal(const std::string& text) {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     detail::fail_fast("fonts.bundled_pack", text);
-#endif
+#else
     const std::uint64_t before = font_pack_refusals.fetch_add(1U, std::memory_order_relaxed);
-    if (before == 0U) std::fprintf(stderr, "%s\n", text.c_str());
+    // Nowhere to report a failed write to standard error.
+    if (before == 0U) static_cast<void>(std::fprintf(stderr, "%s\n", text.c_str()));
     const stxlib::ScopedLock lock(font_refusal_mutex());
     font_pack_refusal() = text;
+#endif
 }
 
 // Appends `directory` to `text` as UTF-8.
 void append_directory(std::string& text, const std::filesystem::path& directory) {
     const std::u8string spelled = directory.u8string();
-    text.append(reinterpret_cast<const char*>(spelled.data()), spelled.size());
+    text.append(stxlib::byte_view<const char>(spelled.data()), spelled.size());
 }
 
 // Appends the directories of `candidates` the lookup tried, each with its source, to `text`.
@@ -497,7 +500,8 @@ BundledFontLocation locate_bundled_fonts(const BundledFontLookup& lookup) {
     fallback_faces_found.store(0U, std::memory_order_relaxed);
     const std::string refusal = refusal_text(lookup);
     const std::uint64_t before = font_lookups_without_source.fetch_add(1U, std::memory_order_relaxed);
-    if (before == 0U) std::fprintf(stderr, "%s\n", refusal.c_str());
+    // Nowhere to report a failed write to standard error.
+    if (before == 0U) static_cast<void>(std::fprintf(stderr, "%s\n", refusal.c_str()));
     const stxlib::ScopedLock lock(font_refusal_mutex());
     font_refusal() = refusal;
     font_notice().clear();
@@ -807,7 +811,7 @@ FontFaceLoad BundledFontSet::load(std::size_t index) const {
         return FontFaceLoad::failed(FontSetError::unreadable);
 
     const std::span<const std::uint8_t> read(
-        reinterpret_cast<const std::uint8_t*>(reservation.storage()), size_bytes);
+        stxlib::byte_view<const std::uint8_t>(reservation.storage()), size_bytes);
     if (sha256(read) != digests_[index]) return FontFaceLoad::failed(FontSetError::digest_mismatch);
     if (!(*pages_.seal)(reservation.storage(), size_bytes))
         return FontFaceLoad::failed(FontSetError::page_failure);

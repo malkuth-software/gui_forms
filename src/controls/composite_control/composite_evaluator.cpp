@@ -170,6 +170,7 @@ CompositeValue CompositeEvaluator::first(const CompositeExpression& expression) 
     return value;
 }
 
+// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 112 bytes per level
 bool CompositeEvaluator::holds(const CompositeExpression& expression) const {
     for (const ExpressionNodeIndex term : expression.parsed.terms) {
         if (!truthy(evaluate(expression, term))) return false;
@@ -187,6 +188,7 @@ std::string CompositeEvaluator::text(const CompositeExpression& expression) cons
     return value;
 }
 
+// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 208 bytes per level
 CompositeValue CompositeEvaluator::evaluate(const CompositeExpression& expression, const ExpressionNodeIndex index) const {
     const ExpressionNode& node = expression.parsed.nodes[index.value];
     switch (node.kind) {
@@ -257,6 +259,7 @@ CompositeValue CompositeEvaluator::evaluate_word(const std::string_view word) co
     return word_value(word);
 }
 
+// recursion-bound: maximum_expression_depth; stack 16 bytes per level
 std::string_view CompositeEvaluator::argument_name(const CompositeExpression& expression, const ExpressionNode& node,
                                                    const std::uint32_t index) const {
     if (index >= node.argument_count) return {};
@@ -270,6 +273,7 @@ std::string_view CompositeEvaluator::argument_name(const CompositeExpression& ex
     return argument.text;
 }
 
+// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 0 bytes per level (inlined into its caller at -O3)
 CompositeValue CompositeEvaluator::argument(const CompositeExpression& expression, const ExpressionNode& node,
                                             const std::uint32_t index) const {
     if (index >= node.argument_count) return CompositeValue{};
@@ -277,6 +281,7 @@ CompositeValue CompositeEvaluator::argument(const CompositeExpression& expressio
     return value;
 }
 
+// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 240 bytes per level
 CompositeValue CompositeEvaluator::evaluate_call(const CompositeExpression& expression, const ExpressionNode& node) const {
     const std::string& name = node.text;
     if (name == "calc" || name == "is-true") {
@@ -368,6 +373,7 @@ std::optional<std::size_t> CompositeEvaluator::part_named(const std::string_view
     return std::nullopt;
 }
 
+// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 96 bytes per level
 Rect CompositeEvaluator::part_box(const std::string_view name) const {
     const std::optional<std::size_t> part = part_named(name);
     if (!part) return Rect{};
@@ -377,6 +383,7 @@ Rect CompositeEvaluator::part_box(const std::string_view name) const {
     return geometry.logical[*part];
 }
 
+// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 144 bytes per level
 Rect CompositeEvaluator::subject_box(const std::string_view name) const {
     if (!name.starts_with("@")) return part_box(name);
     const Control::Ptr child = control_.child(name.substr(1U));
@@ -387,6 +394,7 @@ Rect CompositeEvaluator::subject_box(const std::string_view name) const {
     return relative;
 }
 
+// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 112 bytes per level
 bool CompositeEvaluator::subject_state(const std::string_view subject, const std::string_view state) const {
     const bool self = subject.empty() || subject == "self";
     const std::string_view local = subject.starts_with("@") ? subject.substr(1U) : subject;
@@ -420,6 +428,7 @@ bool CompositeEvaluator::subject_state(const std::string_view subject, const std
     return contained;
 }
 
+// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 192 bytes per level
 void CompositeEvaluator::evaluate_geometry(const Rect client, CompositeControl::Geometry& geometry) const {
     pass_ = &geometry;
     geometry.count = std::min(definition_.parts.size(), maximum_control_parts);
@@ -440,6 +449,7 @@ void CompositeEvaluator::evaluate_geometry(const Rect client, CompositeControl::
     pass_ = nullptr;
 }
 
+// recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 480 bytes per level
 Rect CompositeEvaluator::evaluate_box(const CompositeExpression& box, const Rect client) const {
     Rect current = client;
     Rect reference = client;

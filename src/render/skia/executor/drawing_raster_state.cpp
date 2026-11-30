@@ -241,19 +241,21 @@ HostFace host_face(std::string_view, std::uint32_t) {
 void trace_font_request(std::string_view family, const FontRequest& request,
                         std::string_view selected) {
     const FontFamilyResolution& resolution = request.resolution;
-    std::fprintf(stderr,
-                 "gui-drawing-font=request:%.*s|style:%u|source:%s|mapping:%s|family:%.*s|face:%.*s|"
-                 "face-style:%u|host-selected:%.*s|loaded:%s\n",
-                 static_cast<int>(family.size()), family.data(),
-                 static_cast<unsigned>(resolution.requested_style),
-                 gui_drawing::font_resolution_source_name(resolution.source),
-                 gui_drawing::font_mapping_class_name(resolution.mapping),
-                 static_cast<int>(resolution.family.size()), resolution.family.data(),
-                 static_cast<int>(resolution.face_file.size()), resolution.face_file.data(),
-                 static_cast<unsigned>(resolution.face_style),
-                 static_cast<int>(selected.size()), selected.data(),
-                 request.face_loaded ? "true" : "false");
-    std::fflush(stderr);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr,
+                                   "gui-drawing-font=request:%.*s|style:%u|source:%s|mapping:%s|family:%.*s|face:%.*s|"
+                                   "face-style:%u|host-selected:%.*s|loaded:%s\n",
+                                   static_cast<int>(family.size()), family.data(),
+                                   static_cast<unsigned>(resolution.requested_style),
+                                   gui_drawing::font_resolution_source_name(resolution.source),
+                                   gui_drawing::font_mapping_class_name(resolution.mapping),
+                                   static_cast<int>(resolution.family.size()), resolution.family.data(),
+                                   static_cast<int>(resolution.face_file.size()), resolution.face_file.data(),
+                                   static_cast<unsigned>(resolution.face_style),
+                                   static_cast<int>(selected.size()), selected.data(),
+                                   request.face_loaded ? "true" : "false"));
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fflush(stderr));
 }
 
 } // namespace

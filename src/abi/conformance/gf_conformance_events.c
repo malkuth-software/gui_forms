@@ -35,8 +35,9 @@ static uint64_t subscribe_all(gf_kit* kit, uint64_t type, const gf_schema_type* 
         gf_subscription subscription = 0u;
         if ((*kit).events.subscribe(object, interaction.name, &callback, &subscription) != GF_STATUS_OK) {
             if ((*kit).out != NULL) {
-                fprintf((*kit).out, "  refused: %.*s.%.*s\n", (int)(*record).type_name.size,
-                        (*record).type_name.data, (int)interaction.name.size, interaction.name.data);
+                /* A failed write to this stream goes unreported: the stream is where the report would go. */
+                (void)fprintf((*kit).out, "  refused: %.*s.%.*s\n", (int)(*record).type_name.size,
+                              (*record).type_name.data, (int)interaction.name.size, interaction.name.data);
             }
             ++refused;
             continue;
@@ -84,8 +85,9 @@ static void every_interaction(gf_kit* kit) {
     gf_kit_check(kit, refused == 0u, "every interaction of every created type subscribes");
     gf_kit_check(kit, types > 90u && connected > 1500u, "the interactions of most schema types were reached");
     if ((*kit).out != NULL) {
-        fprintf((*kit).out, "  events: %llu interactions subscribed on %llu types\n", (unsigned long long)connected,
-                (unsigned long long)types);
+        /* A failed write to this stream goes unreported: the stream is where the report would go. */
+        (void)fprintf((*kit).out, "  events: %llu interactions subscribed on %llu types\n", (unsigned long long)connected,
+                      (unsigned long long)types);
     }
 }
 

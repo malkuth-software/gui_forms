@@ -5,6 +5,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include "../../failure/proven_calls.hpp"
 #include "../support/binding_support.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
 #include "../../failure/fail_fast.hpp"
@@ -154,7 +155,7 @@ std::string_view trimmed(std::string_view value) noexcept {
     if (first == std::string_view::npos) return {};
     const std::string_view::size_type last =
         value.find_last_not_of(" \t\r\n");
-    return value.substr(first, last - first + 1U);
+    return text_slice(value, first, last - first + 1U);
 }
 
 // The position of the next byte of `name` at or after `index` that is not a
@@ -250,7 +251,7 @@ std::optional<std::int64_t> enum_numeric_value(
         bool saw_choice = false;
         while (offset <= (*item).size()) {
             const std::size_t separator = (*item).find_first_of(",|", offset);
-            const std::string_view token = trimmed(std::string_view(*item).substr(
+            const std::string_view token = trimmed(text_slice(std::string_view(*item),
                 offset, separator == std::string::npos
                     ? std::string::npos : separator - offset));
             if (token.empty()) return std::nullopt;
@@ -319,6 +320,7 @@ bool valid_nested_kind(BindingValueKind kind) noexcept {
         kind == BindingValueKind::collection;
 }
 
+// recursion-bound: maximum_property_value_depth; stack 576 bytes per level
 bool valid_property_value_tree_impl(const BindingValue& value,
                                     std::size_t depth,
                                     std::size_t& nodes) {
@@ -410,6 +412,7 @@ bool valid_property_value_tree_impl(const BindingValue& value,
 }
 
 struct BindingValueKindVisitor final {
+    // recursion-bound: maximum_property_value_depth; stack 288 bytes per level
     template <typename Value>
     BindingValueKind operator()(const Value&) const noexcept {
         using Type = std::remove_cv_t<std::remove_reference_t<Value>>;
@@ -450,6 +453,7 @@ struct BindingValueKindVisitor final {
 };
 
 struct BindingValueTextVisitor final {
+    // recursion-bound: maximum_property_value_depth; stack 288 bytes per level
     template <typename Value>
     std::string operator()(const Value& item) const {
         using Type = std::remove_cv_t<std::remove_reference_t<Value>>;
@@ -511,7 +515,19 @@ struct BindingValueTextVisitor final {
     }
 };
 
+// Whether `text` spells `lower` (lowercase ASCII) in any ASCII case.
+bool equals_lower_ascii(std::string_view text, std::string_view lower) noexcept {
+    if (text.size() != lower.size()) return false;
+    for (std::size_t index = 0U; index < text.size(); ++index) {
+        const unsigned char byte = static_cast<unsigned char>(text[index]);
+        const unsigned char folded = byte >= 'A' && byte <= 'Z' ? static_cast<unsigned char>(byte + ('a' - 'A')) : byte;
+        if (folded != static_cast<unsigned char>(lower[index])) return false;
+    }
+    return true;
+}
+
 struct BindingValueBoolVisitor final {
+    // recursion-bound: maximum_property_value_depth; stack 288 bytes per level
     template <typename Value>
     std::optional<bool> operator()(const Value& item) const noexcept {
         using Type = std::remove_cv_t<std::remove_reference_t<Value>>;
@@ -520,15 +536,10 @@ struct BindingValueBoolVisitor final {
         } else if constexpr (std::is_same_v<Type, bool>) {
             return item;
         } else if constexpr (std::is_same_v<Type, std::string>) {
-            std::string lowered;
-            lowered.reserve(item.size());
-            for (const unsigned char byte : item) {
-                lowered.push_back(byte >= 'A' && byte <= 'Z' ?
-                    static_cast<char>(byte + ('a' - 'A')) :
-                    static_cast<char>(byte));
-            }
-            if (lowered == "true" || lowered == "1") return true;
-            if (lowered == "false" || lowered == "0") return false;
+            // Compared ASCII-folded in place: a noexcept read allocates
+            // nothing (STXC A5).
+            if (equals_lower_ascii(item, "true") || item == "1") return true;
+            if (equals_lower_ascii(item, "false") || item == "0") return false;
             return std::nullopt;
         } else if constexpr (std::is_floating_point_v<Type>) {
             return std::isfinite(item) ? std::optional<bool>{item != 0.0} :
@@ -542,6 +553,7 @@ struct BindingValueBoolVisitor final {
 };
 
 struct BindingValueSignedVisitor final {
+    // recursion-bound: maximum_property_value_depth; stack 288 bytes per level
     template <typename Value>
     std::optional<std::int64_t> operator()(const Value& item) const noexcept {
         using Type = std::remove_cv_t<std::remove_reference_t<Value>>;
@@ -574,6 +586,7 @@ struct BindingValueSignedVisitor final {
 };
 
 struct BindingValueUnsignedVisitor final {
+    // recursion-bound: maximum_property_value_depth; stack 288 bytes per level
     template <typename Value>
     std::optional<std::uint64_t> operator()(const Value& item) const noexcept {
         using Type = std::remove_cv_t<std::remove_reference_t<Value>>;
@@ -608,6 +621,7 @@ struct BindingValueUnsignedVisitor final {
 };
 
 struct BindingValueNumberVisitor final {
+    // recursion-bound: maximum_property_value_depth; stack 288 bytes per level
     template <typename Value>
     std::optional<double> operator()(const Value& item) const noexcept {
         using Type = std::remove_cv_t<std::remove_reference_t<Value>>;
@@ -631,6 +645,7 @@ struct BindingValueNumberVisitor final {
 struct PropertyValueNormalizer final {
     const PropertyDescriptor* descriptor{};
 
+    // recursion-bound: maximum_property_value_depth; stack 288 bytes per level
     std::optional<BindingValue> operator()(
         const BindingValue& candidate) const {
         if (binding_value_kind(candidate) == BindingValueKind::null) {
@@ -681,7 +696,7 @@ std::string binding_failure_text(std::string_view direction,
 } // namespace detail
 
 BindingValueKind binding_value_kind(const BindingValue& value) noexcept {
-    return std::visit(BindingValueKindVisitor{}, value);
+    return visit_held(BindingValueKindVisitor{}, value, "binding_value.kind");
 }
 
 std::string binding_value_to_string(const BindingValue& value) {
@@ -689,23 +704,24 @@ std::string binding_value_to_string(const BindingValue& value) {
 }
 
 stxlib::Optional<bool> binding_value_to_bool(const BindingValue& value) noexcept {
-    return gui_forms::platform::stxlib_optional(std::visit(BindingValueBoolVisitor{}, value));
+    return gui_forms::platform::stxlib_optional(visit_held(BindingValueBoolVisitor{}, value, "binding_value.to_bool"));
 }
 
 stxlib::Optional<std::int64_t> binding_value_to_signed(
     const BindingValue& value) noexcept {
-    return gui_forms::platform::stxlib_optional(std::visit(BindingValueSignedVisitor{}, value));
+    return gui_forms::platform::stxlib_optional(visit_held(BindingValueSignedVisitor{}, value, "binding_value.to_signed"));
 }
 
 stxlib::Optional<std::uint64_t> binding_value_to_unsigned(
     const BindingValue& value) noexcept {
-    return gui_forms::platform::stxlib_optional(std::visit(BindingValueUnsignedVisitor{}, value));
+    return gui_forms::platform::stxlib_optional(visit_held(BindingValueUnsignedVisitor{}, value, "binding_value.to_unsigned"));
 }
 
 stxlib::Optional<double> binding_value_to_number(const BindingValue& value) noexcept {
-    return gui_forms::platform::stxlib_optional(std::visit(BindingValueNumberVisitor{}, value));
+    return gui_forms::platform::stxlib_optional(visit_held(BindingValueNumberVisitor{}, value, "binding_value.to_number"));
 }
 
+// recursion-bound: maximum_property_value_depth; stack 160 bytes per level
 std::optional<BindingValue> convert_binding_value(
     const BindingValue& value, BindingValueKind target_kind) {
     if (target_kind == BindingValueKind::null) return BindingValue{};
@@ -807,6 +823,7 @@ std::optional<BindingValue> convert_binding_value(
     return std::nullopt;
 }
 
+// recursion-bound: maximum_property_value_depth; stack 32 bytes per level
 bool valid_property_value_tree(const BindingValue& value) noexcept {
     try {
         std::size_t nodes{};
@@ -904,6 +921,7 @@ void detail::fail_retained_enumerator(const PropertyDescriptor& descriptor) noex
               std::string_view(text.data(), static_cast<std::size_t>(cursor - text.data())));
 }
 
+// recursion-bound: maximum_property_value_depth; stack 240 bytes per level
 std::optional<BindingValue> convert_property_value(
     const BindingValue& value, const PropertyDescriptor& descriptor) {
     const PropertyValueNormalizer normalize{&descriptor};

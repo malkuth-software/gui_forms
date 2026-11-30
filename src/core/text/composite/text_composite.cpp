@@ -4,6 +4,8 @@
 
 #include "../../types/restrict/restrict.hpp"
 
+#include <stxlib/casts.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -565,7 +567,7 @@ void composite_text_interior_span(const TextCoverage& coverage, const TextCompos
     const std::size_t target_offset = static_cast<std::size_t>(y) * target.stride + static_cast<std::size_t>(span.from);
     const std::uint8_t* const run = coverage.pixels.data() + source_offset;
     // The target's words as bytes, BGRA in memory (unsigned char may alias them).
-    std::uint8_t* const destination = reinterpret_cast<std::uint8_t*>(target.pixels.data() + target_offset);
+    std::uint8_t* const destination = stxlib::byte_view<std::uint8_t>(target.pixels.data() + target_offset);
     const std::size_t pixels = static_cast<std::size_t>(span.to - span.from);
     text_row(run, destination, pixels, colour_alpha, target.opaque, scratch);
 }
@@ -1033,7 +1035,7 @@ void composite_over_span(const PartRasterSource& source, const TextCompositeTarg
     const std::size_t target_offset = static_cast<std::size_t>(y) * target.stride + static_cast<std::size_t>(span.from);
     const std::uint8_t* const run = source.pixels.data() + source_offset;
     // The target's words as bytes, BGRA in memory (unsigned char may alias them).
-    std::uint8_t* const destination = reinterpret_cast<std::uint8_t*>(target.pixels.data() + target_offset);
+    std::uint8_t* const destination = stxlib::byte_view<std::uint8_t>(target.pixels.data() + target_offset);
     const std::size_t pixels = static_cast<std::size_t>(span.to - span.from);
     if (copy_rows) {
         std::memcpy(destination, run, pixels * 4U);
@@ -1203,7 +1205,7 @@ void composite_scaled_interior(const PartRasterSource& source, const TextComposi
             const std::uint32_t below = static_cast<std::uint32_t>(down & 255);
             const std::size_t target_offset = static_cast<std::size_t>(y) * target.stride + static_cast<std::size_t>(from);
             // The target's words as bytes, BGRA in memory (unsigned char may alias them).
-            std::uint8_t* destination = reinterpret_cast<std::uint8_t*>(target.pixels.data() + target_offset);
+            std::uint8_t* destination = stxlib::byte_view<std::uint8_t>(target.pixels.data() + target_offset);
             const ColumnSample* sample = samples.data() + static_cast<std::size_t>(from - chunk_left);
             std::size_t pixels = static_cast<std::size_t>(to - from);
             while (pixels != 0U) {

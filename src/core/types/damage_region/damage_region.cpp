@@ -1,7 +1,11 @@
 #include "gui_forms/types.hpp"
 
+#include "../../failure/fail_fast.hpp"
+
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -51,35 +55,48 @@ Rect DamageRegion::bounds() const noexcept {
     return result;
 }
 
+// A region holds at most maximum_rectangles rectangles (add collapses past
+// it), so the sweep's edges and intervals fit in fixed arrays and the area
+// allocates nothing (STXC A5, class (a)).
 double DamageRegion::area() const noexcept {
     if (rectangles_.empty()) {
         return 0.0;
     }
+    if (rectangles_.size() > maximum_rectangles) {
+        detail::fail_fast("damage_region.area", "damage region holds more rectangles than its maximum");
+    }
 
-    std::vector<double> edges;
-    edges.reserve(rectangles_.size() * 2U);
+    std::array<double, maximum_rectangles * 2U> edge_storage{};
+    std::size_t edge_count = 0U;
     for (const Rect rect : rectangles_) {
         if (!rect.empty()) {
-            edges.push_back(rect.x);
-            edges.push_back(rect.x + rect.width);
+            edge_storage[edge_count] = rect.x;
+            edge_storage[edge_count + 1U] = rect.x + rect.width;
+            edge_count += 2U;
         }
     }
-    std::sort(edges.begin(), edges.end());
-    edges.erase(std::unique(edges.begin(), edges.end()), edges.end());
+    const std::span<double> all_edges(edge_storage.data(), edge_count);
+    std::sort(all_edges.begin(), all_edges.end());
+    const std::span<double> edges(all_edges.data(),
+                                  static_cast<std::size_t>(std::unique(all_edges.begin(), all_edges.end()) -
+                                                           all_edges.begin()));
 
     double result = 0.0;
+    std::array<std::pair<double, double>, maximum_rectangles> interval_storage{};
     for (std::size_t index = 1; index < edges.size(); ++index) {
         const double x0 = edges[index - 1U];
         const double x1 = edges[index];
         if (x1 <= x0) {
             continue;
         }
-        std::vector<std::pair<double, double>> intervals;
+        std::size_t interval_count = 0U;
         for (const Rect rect : rectangles_) {
             if (!rect.empty() && rect.x < x1 && rect.x + rect.width > x0) {
-                intervals.emplace_back(rect.y, rect.y + rect.height);
+                interval_storage[interval_count] = {rect.y, rect.y + rect.height};
+                ++interval_count;
             }
         }
+        const std::span<std::pair<double, double>> intervals(interval_storage.data(), interval_count);
         std::sort(intervals.begin(), intervals.end());
         double covered = 0.0;
         if (!intervals.empty()) {

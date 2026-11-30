@@ -27,6 +27,7 @@
 // standard_optional): a present value is copied, an absent one stays
 // absent.
 
+#include <stxlib/casts.hpp>
 #include <stxlib/optional.hpp>
 #include <stxlib/path.hpp>
 #include <stxlib/result.hpp>
@@ -94,7 +95,7 @@ stxlib::MutableView<Element> stxlib_mutable_view(std::array<Element, Count>&& st
 // octets. std::byte and unsigned char may alias each other, so the view
 // reads exactly the source's storage.
 [[nodiscard]] inline stxlib::View<stxlib::u8> stxlib_bytes(const std::span<const std::byte> bytes) noexcept {
-    const stxlib::u8* const octets = reinterpret_cast<const stxlib::u8*>(bytes.data());
+    const stxlib::u8* const octets = stxlib::byte_view<const stxlib::u8>(bytes.data());
     const stxlib::View<stxlib::u8> result(octets, static_cast<stxlib::usize>(bytes.size()));
     return result;
 }
@@ -203,8 +204,11 @@ template <typename Value>
 [[nodiscard]] inline stxlib::OperationResult<stxlib::Path> stxlib_path(const std::filesystem::path& path) {
 #if defined(_WIN32)
     const std::u16string units = path.u16string();
+    // Copied unit by unit into STXlib's unit type: unsigned short may not
+    // read char16_t objects in place (STXC B5).
+    const std::vector<stxlib::u16> copied(units.begin(), units.end());
     stxlib::OperationResult<stxlib::Path> result = stxlib::Path::from_windows_name(
-        reinterpret_cast<const stxlib::u16*>(units.data()), static_cast<stxlib::usize>(units.size()));
+        copied.data(), static_cast<stxlib::usize>(copied.size()));
     return result;
 #else
     const std::string& bytes = path.native();
@@ -223,8 +227,10 @@ template <typename Value>
     if (name.failed()) return std::filesystem::path{};
     const stxlib::Buffer<stxlib::u16>& units = *name.value();
     // The buffer ends in a NUL unit, which the path does not hold.
-    const std::u16string text(reinterpret_cast<const char16_t*>(units.view().data()),
-                              static_cast<std::size_t>(units.count()) - 1U);
+    // Copied unit by unit: STXlib's units are unsigned short, which
+    // char16_t may not read in place (STXC B5).
+    const stxlib::u16* const first = units.view().data();
+    const std::u16string text(first, first + (static_cast<std::size_t>(units.count()) - 1U));
     std::filesystem::path result(text);
     return result;
 #else

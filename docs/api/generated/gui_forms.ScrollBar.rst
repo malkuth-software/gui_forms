@@ -312,7 +312,7 @@ gui_forms::ScrollBar
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 13 supported, 0 deferred, 0 excluded, 23 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 19 supported, 0 deferred, 0 excluded, 17 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -382,7 +382,7 @@ Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 13 sup
    * - event
      - ``DoubleClick``
      - ``double_click``
-     - unclassified (untested)
+     - supported
    * - event
      - ``FontChanged``
      - none
@@ -398,23 +398,23 @@ Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 13 sup
    * - event
      - ``MouseClick``
      - ``mouse_click``
-     - unclassified (untested)
+     - supported
    * - event
      - ``MouseDoubleClick``
      - ``mouse_double_click``
-     - unclassified (untested)
+     - supported
    * - event
      - ``MouseDown``
      - ``mouse_down``
-     - unclassified (untested)
+     - supported
    * - event
      - ``MouseMove``
      - ``mouse_move``
-     - unclassified (untested)
+     - supported
    * - event
      - ``MouseUp``
      - ``mouse_up``
-     - unclassified (untested)
+     - supported
    * - event
      - ``Paint``
      - none

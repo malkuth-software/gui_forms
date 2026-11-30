@@ -5,6 +5,7 @@
 #include "../form_model/form_model.hpp"
 #include "../form_xml/form_xml.hpp"
 
+#include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
 
 #include <cstddef>
@@ -127,27 +128,12 @@ struct ListReading final {
     return column;
 }
 
-// `text` as a cell of `kind`; none when it cannot be one.
+// `text` as a cell of `kind`; none when it cannot be one. The one
+// property-value conversion (as_type), as a column's runtime type.
 [[nodiscard]] std::optional<BindingValue> cell_from(const std::string& text, BindingValueKind kind) {
-    const BindingValue written{text};
-    if (kind == BindingValueKind::text) return written;
-    if (kind == BindingValueKind::boolean) {
-        const stxlib::Optional<bool> read = binding_value_to_bool(written);
-        if (read.absent()) return std::nullopt;
-        const BindingValue value{*read.value()};
-        return value;
-    }
-    if (kind == BindingValueKind::signed_integer) {
-        const stxlib::Optional<std::int64_t> read = binding_value_to_signed(written);
-        if (read.absent()) return std::nullopt;
-        const BindingValue value{*read.value()};
-        return value;
-    }
-    // The last kind column_from gives: a number.
-    const stxlib::Optional<double> read = binding_value_to_number(written);
-    if (read.absent()) return std::nullopt;
-    const BindingValue value{*read.value()};
-    return value;
+    const PropertyType column_type{kind, false, nullptr};
+    std::optional<BindingValue> cell = as_type(BindingValue{text}, column_type);
+    return cell;
 }
 
 // Whether `records` has a column named `name`, ASCII letters folded as
@@ -395,6 +381,7 @@ void FixtureReader::read_tree(const XmlElement& element, std::uint32_t index, Fo
     scratch.trees.push_back(std::move(tree));
 }
 
+// recursion-bound: form_xml_maximum_depth; stack 416 bytes per level
 void FixtureReader::read_item(const XmlElement& element, std::uint32_t index, std::size_t depth, FixtureTree& tree) {
     const ElementAttributes attributes = attributes_of(element, index, "id text expanded");
     check_text(element, index);

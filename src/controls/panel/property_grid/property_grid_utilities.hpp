@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/inspection/inspection_types.hpp"
 
 #include <optional>
@@ -122,43 +123,38 @@ inline std::optional<BindingValue> replace_compound_field(
     const BindingValue& replacement) {
     const std::string field = registered_name(field_name);
     if (gui_forms::Point* item = std::get_if<Point>(&value)) {
-        const std::optional<BindingValue> converted = convert_binding_value(
-            replacement, BindingValueKind::number);
-        if (!converted) return {};
-        if (field == "x") (*item).x = std::get<double>(*converted);
-        else if (field == "y") (*item).y = std::get<double>(*converted);
+        const std::optional<double> number = as_type(replacement, types::float64);
+        if (!number) return {};
+        if (field == "x") (*item).x = *number;
+        else if (field == "y") (*item).y = *number;
         else return {};
     } else if (gui_forms::Size* item = std::get_if<Size>(&value)) {
-        const std::optional<BindingValue> converted = convert_binding_value(
-            replacement, BindingValueKind::number);
-        if (!converted) return {};
-        if (field == "width") (*item).width = std::get<double>(*converted);
-        else if (field == "height") (*item).height = std::get<double>(*converted);
+        const std::optional<double> number = as_type(replacement, types::float64);
+        if (!number) return {};
+        if (field == "width") (*item).width = *number;
+        else if (field == "height") (*item).height = *number;
         else return {};
     } else if (gui_forms::Rect* item = std::get_if<Rect>(&value)) {
-        const std::optional<BindingValue> converted = convert_binding_value(
-            replacement, BindingValueKind::number);
-        if (!converted) return {};
-        if (field == "x") (*item).x = std::get<double>(*converted);
-        else if (field == "y") (*item).y = std::get<double>(*converted);
-        else if (field == "width") (*item).width = std::get<double>(*converted);
-        else if (field == "height") (*item).height = std::get<double>(*converted);
+        const std::optional<double> number = as_type(replacement, types::float64);
+        if (!number) return {};
+        if (field == "x") (*item).x = *number;
+        else if (field == "y") (*item).y = *number;
+        else if (field == "width") (*item).width = *number;
+        else if (field == "height") (*item).height = *number;
         else return {};
     } else if (gui_forms::Insets* item = std::get_if<Insets>(&value)) {
-        const std::optional<BindingValue> converted = convert_binding_value(
-            replacement, BindingValueKind::number);
-        if (!converted) return {};
-        if (field == "left") (*item).left = std::get<double>(*converted);
-        else if (field == "top") (*item).top = std::get<double>(*converted);
-        else if (field == "right") (*item).right = std::get<double>(*converted);
-        else if (field == "bottom") (*item).bottom = std::get<double>(*converted);
+        const std::optional<double> number = as_type(replacement, types::float64);
+        if (!number) return {};
+        if (field == "left") (*item).left = *number;
+        else if (field == "top") (*item).top = *number;
+        else if (field == "right") (*item).right = *number;
+        else if (field == "bottom") (*item).bottom = *number;
         else return {};
     } else if (gui_forms::Color* item = std::get_if<Color>(&value)) {
-        const std::optional<BindingValue> converted = convert_binding_value(
-            replacement, BindingValueKind::unsigned_integer);
-        if (!converted || std::get<std::uint64_t>(*converted) > 255U) return {};
-        const std::uint8_t channel = static_cast<std::uint8_t>(
-            std::get<std::uint64_t>(*converted));
+        // A channel outside uint8 has no form of it.
+        const std::optional<std::uint8_t> read = as_type(replacement, TypeTag<std::uint8_t>{});
+        if (!read) return {};
+        const std::uint8_t channel = *read;
         if (field == "red") (*item).red = channel;
         else if (field == "green") (*item).green = channel;
         else if (field == "blue") (*item).blue = channel;
@@ -173,23 +169,18 @@ inline std::optional<BindingValue> replace_compound_field(
             else if (role == "monospace") (*item).role = FontRole::monospace;
             else return {};
         } else if (field == "size" || field == "letter_spacing") {
-            const std::optional<BindingValue> converted = convert_binding_value(
-                replacement, BindingValueKind::number);
-            if (!converted) return {};
-            if (field == "size") (*item).size = std::get<double>(*converted);
-            else (*item).letter_spacing = std::get<double>(*converted);
+            const std::optional<double> number = as_type(replacement, types::float64);
+            if (!number) return {};
+            if (field == "size") (*item).size = *number;
+            else (*item).letter_spacing = *number;
         } else if (field == "weight") {
-            const std::optional<BindingValue> converted = convert_binding_value(
-                replacement, BindingValueKind::unsigned_integer);
-            if (!converted || std::get<std::uint64_t>(*converted) == 0U ||
-                std::get<std::uint64_t>(*converted) > 1000U) return {};
-            (*item).weight = static_cast<std::uint16_t>(
-                std::get<std::uint64_t>(*converted));
+            const std::optional<std::uint64_t> weight = as_type(replacement, types::uint64);
+            if (!weight || *weight == 0U || *weight > 1000U) return {};
+            (*item).weight = static_cast<std::uint16_t>(*weight);
         } else if (field == "italic") {
-            const std::optional<BindingValue> converted = convert_binding_value(
-                replacement, BindingValueKind::boolean);
-            if (!converted) return {};
-            (*item).italic = std::get<bool>(*converted);
+            const std::optional<bool> italic = as_type(replacement, types::boolean);
+            if (!italic) return {};
+            (*item).italic = *italic;
         } else {
             return {};
         }

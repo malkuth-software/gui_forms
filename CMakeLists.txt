@@ -18,6 +18,13 @@ elseif(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR
        NOT CMAKE_CXX_COMPILER_VERSION MATCHES "^22\\.1\\.")
     message(FATAL_ERROR "GUI.Forms requires LLVM 22.1.x; use cmake/llvm22.cmake")
 endif()
+# macOS and Linux link with lld of the compiler's release, by path
+# (cmake/llvm22.cmake; owner, 2026-11-29); a configure whose links would run
+# any other linker stops here, naming it. The toolchain file also runs this
+# check as every project's CMAKE_PROJECT_INCLUDE; it runs once.
+if(DEFINED GUI_FORMS_LLD)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/llvm22-check-linker.cmake")
+endif()
 # Linux builds against libc++ 22 (cmake/llvm22.cmake), like macOS and
 # Windows: a tree that would compile against libstdc++ is refused here
 # rather than at the first library difference (owner decision, 2026-11-15).
@@ -225,11 +232,11 @@ if(NOT MSVC AND NOT EMSCRIPTEN)
     endif()
     set(_gf_linked_module "$<OR:$<STREQUAL:$<TARGET_PROPERTY:TYPE>,SHARED_LIBRARY>,$<STREQUAL:$<TARGET_PROPERTY:TYPE>,MODULE_LIBRARY>,$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>>")
     if(APPLE)
+        # ld64.lld's spelling is Apple's. (-no_warn_duplicate_libraries, which
+        # quieted ld-prime at each static library CMake repeats for a
+        # dependency cycle, is gone with Apple's linker: ld64.lld does not
+        # warn there.)
         add_link_options($<$<AND:$<CONFIG:Release>,${_gf_linked_module}>:LINKER:-dead_strip>)
-        # CMake repeats a static library on a link line for the dependency
-        # cycles it resolves; Apple's linker (ld-prime) warns at each repeat,
-        # which is no fault of the link.
-        add_link_options($<${_gf_linked_module}:LINKER:-no_warn_duplicate_libraries>)
     elseif(GUI_FORMS_WINDOWS_MSVC_TARGET)
         # lld-link's spelling: /OPT:REF drops unreferenced sections, and
         # /OPT:NOICF keeps identical-code folding off, as above.
@@ -240,14 +247,20 @@ if(NOT MSVC AND NOT EMSCRIPTEN)
     endif()
     unset(_gf_linked_module)
 endif()
-# Link-time optimisation of Release builds where the pinned toolchain links
-# with lld, which reads LLVM 22's bitcode: MinGW (CLANG64's lld) always. The
-# macOS linker reads bitcode through Xcode's libLTO, not LLVM 22's, and the
-# Linux link uses the system linker, so both stay off until their toolchains
-# pin an LLVM 22 linker. The archives then hold bitcode, which a consumer
-# links with the same pinned toolchain (docs/user/consume-the-sdk.md).
-option(GUI_FORMS_LTO "Link Release builds with ThinLTO where the pinned toolchain's linker is lld (MinGW, the MSVC target)" ON)
-if(GUI_FORMS_LTO AND (MINGW OR GUI_FORMS_WINDOWS_MSVC_TARGET))
+# Link-time optimisation is a program's own choice for its final release
+# build, off by default (owner, 2026-11-29). The SDK and the build-<sha>
+# caches that consumers link carry plain machine code: with ThinLTO their
+# archives held LLVM bitcode, and every consumer redid the code generation
+# of the whole toolkit at each link (about 150 s a program for SwiftEdit on
+# Windows). A program that wants LTO across the toolkit builds GUI.Forms
+# from source with GUI_FORMS_LTO=ON beside its own build, with this
+# toolchain. Every platform's pinned linker is now lld of the compiler's
+# release (lld-link on Windows; ld64.lld and ld.lld, cmake/llvm22.cmake),
+# which reads LLVM 22's bitcode, so the option works on all three; the
+# high-integrity configuration turns it on (cmake/HighIntegrity.cmake).
+# Elsewhere (the browser target) it does nothing.
+option(GUI_FORMS_LTO "Link Release builds with ThinLTO (lld of the pinned LLVM on every platform); off for the SDK" OFF)
+if(GUI_FORMS_LTO AND (MINGW OR GUI_FORMS_WINDOWS_MSVC_TARGET OR DEFINED GUI_FORMS_LLD))
     set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
 endif()
 include(CMakePackageConfigHelpers)
@@ -581,6 +594,7 @@ add_library(gui_forms_core STATIC
     src/core/binding/property_type/property_type.cpp
     src/core/binding/value/binding_value.cpp
     src/core/binding/property_table/property_table.cpp
+    src/core/binding/property_spec/property_spec.cpp
     src/core/binding/number_format/number_format.cpp
     src/core/binding/value/property_collection_value/property_collection_value.cpp
     src/core/binding/value/property_object_value/property_object_value.cpp
@@ -2877,7 +2891,7 @@ include(cmake/ApplicationPackage.cmake)
 
 include(cmake/CAbi.cmake)
 
-install(FILES cmake/llvm22.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
+install(FILES cmake/llvm22.cmake cmake/llvm22-check-linker.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
 # The SDK carries the stx prefix it was built with whole (libraries, headers,
 # package configs, and the licences and provenance under share/licenses/<package>),
 # so GUIFormsConfig's find_dependency calls find the packages beside GUI.Forms.
@@ -3074,6 +3088,14 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
                 target_compile_options(${gui_forms_first_party_target} PRIVATE
                     $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Werror=dangling-assignment-gsl -Werror=dangling-gsl
                         -Werror=self-assign -Werror=self-assign-field>>)
+                # Code no path reaches is a defect, not a style (STXC D1, CERT
+                # MSC12-C): a `return false;` after a try whose every path
+                # had returned hid that the function's last word was
+                # elsewhere. -Wunreachable-code-return is not in the base
+                # group; both fail the build.
+                target_compile_options(${gui_forms_first_party_target} PRIVATE
+                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Werror=unreachable-code
+                        -Werror=unreachable-code-return>>)
             endif()
         endif()
     endforeach()

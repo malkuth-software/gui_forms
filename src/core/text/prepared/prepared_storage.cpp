@@ -5,6 +5,7 @@
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -471,7 +472,9 @@ void PreparedFacePool::restore(std::unique_ptr<PreparedRasterFaces> faces) noexc
     const stxlib::ScopedLock lock(mutex_);
     // lease reserved kept_sets before any set existed, so this never
     // allocates; a set beyond them is released as `faces` goes.
-    if (idle_.size() < kept_sets && idle_.capacity() >= kept_sets) idle_.push_back(std::move(faces));
+    if (idle_.size() < kept_sets && idle_.capacity() >= kept_sets) {
+        push_within_capacity(idle_, std::move(faces), "prepared_storage.restore");
+    }
 }
 
 std::size_t PreparedFacePool::idle_face_bytes() const noexcept {

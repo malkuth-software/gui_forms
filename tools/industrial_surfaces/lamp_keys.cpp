@@ -50,6 +50,7 @@
 #include "gui_forms/drawing/string_format/string_format.hpp"
 #include "gui_forms/drawing/types/drawing_types.hpp"
 
+#include <exception>
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -148,6 +149,10 @@ struct Lamp final {
 };
 
 constexpr int max_lamps = 2;
+// The bounces a camera ray follows: every cycle of the light functions
+// (outside_radiance and the responses it calls) passes a depth - 1 call and
+// stops at depth 0, so the recursion is at most this deep (STXC E1).
+constexpr int maximum_light_bounces = 3;
 
 struct Plane final {
     Vec3 normal{};
@@ -559,7 +564,6 @@ ReliefWaves make_relief_waves() {
     return result;
 }
 
-const ReliefWaves relief_waves = make_relief_waves();
 constexpr double relief_tile = 0.36;   // lens units per wave tile
 constexpr double grain_cell = 0.0045;  // lens units per grain cell
 
@@ -576,6 +580,9 @@ void relief_slope(const Scene& scene, double x, double y, double& gx, double& gy
     gy = 0.0;
     if (scene.relief > 0.0) {
         const double k = 2.0 * pi / relief_tile;
+        // Made on first use, not before main (CERT ERR58-CPP): the waves
+        // take std::sqrt and std::pow, which are not constant expressions.
+        static const ReliefWaves relief_waves = make_relief_waves();
         for (const ReliefWave& wave : relief_waves.waves) {
             const double c = std::cos(k * (wave.kx * x + wave.ky * y) + 2.0 * pi * wave.phase) * wave.amplitude;
             gx += c * wave.kx;
@@ -945,6 +952,7 @@ double room_light = 0.0;  // set once in main: room_on_upward_surface()
 // The legs inside a lens, from a point inside it: each chord contributes its
 // source and retains T; each exit returns a port to the outside and the
 // reflected remainder continues (the participating child law).
+// recursion-bound: maximum_light_bounces; stack 560 bytes per level
 Radiance internal_response(const Scene& scene, Vec3 p, Vec3 d, Vec3 weight, int depth, bool gather) {
     Radiance out{};
     for (int leg = 0; leg < 10 && max_component(weight) > 2e-3; ++leg) {
@@ -994,6 +1002,7 @@ constexpr int diffuser_gather_count = 12;
 
 // The legend's white ink is a thin diffuser: it passes on the light arriving
 // from inside the lens, averaged over the hemisphere below it.
+// recursion-bound: maximum_light_bounces; stack 416 bytes per level
 Radiance through_ink(const Scene& scene, Vec3 p, Vec3 n, int depth) {
     Radiance sum{};
     const Vec3 inward = scale(n, -1.0);
@@ -1008,6 +1017,7 @@ Radiance through_ink(const Scene& scene, Vec3 p, Vec3 n, int depth) {
 }
 
 
+// recursion-bound: maximum_light_bounces; stack 512 bytes per level
 Radiance lens_response(const Scene& scene, Vec3 position, Vec3 direction, int depth, bool gather) {
     Radiance out{};
     const Vec3 n = lens_normal(scene, position);
@@ -1076,6 +1086,7 @@ Radiance lens_response(const Scene& scene, Vec3 position, Vec3 direction, int de
 constexpr int plate_gather_count = 16;
 constexpr int well_gather_count = 48;
 
+// recursion-bound: maximum_light_bounces; stack 400 bytes per level
 Radiance plate_response(const Scene& scene, Vec3 position, Vec3 direction, int depth, bool gather) {
     Radiance out{};
     const Vec3 n = plate_normal(scene, position);
@@ -1104,6 +1115,7 @@ Radiance plate_response(const Scene& scene, Vec3 position, Vec3 direction, int d
     return radiance_add(out, radiance_scale(sum, Vec3{k, k, k}));
 }
 
+// recursion-bound: maximum_light_bounces; stack 128 bytes per level
 Radiance outside_radiance(const Scene& scene, Vec3 origin, Vec3 direction, int depth, bool gather) {
     const Hit hit = march_outside(scene, origin, direction);
     if (hit.surface == Surface::none) {
@@ -1169,13 +1181,13 @@ void render_rows(RowJob job) {
                     const Vec3 direction = normalized(sub(Vec3{sx * scene.frame_half_x, scene.frame_centre_y + sy * scene.frame_half_y, 0.0}, above));
                     const Hit hit = march_outside(scene, above, direction);
                     if (hit.surface == Surface::lens) {
-                        sum = radiance_add(sum, lens_response(scene, add(above, scale(direction, hit.t)), direction, 3, false));
+                        sum = radiance_add(sum, lens_response(scene, add(above, scale(direction, hit.t)), direction, maximum_light_bounces, false));
                         ++covered;
                     }
                     continue;
                 }
                 const Vec3 direction = normalized(add(forward, add(scale(right, sx * half), scale(up, sy * half))));
-                sum = radiance_add(sum, outside_radiance(scene, camera.eye, direction, 3, true));
+                sum = radiance_add(sum, outside_radiance(scene, camera.eye, direction, maximum_light_bounces, true));
                 ++covered;
             }
             const double inv = 1.0 / (g * g);
@@ -1453,39 +1465,40 @@ int legend_test(LegendWriter& writer) {
     LegendMask mask{};
     const bool drawn = writer.draw("CANCEL", -0.04, 0.08, mask);
     if (!drawn || mask.rows < 3U || mask.columns < 3U) {
-        std::fprintf(stderr, "FAIL: CANCEL draws no legend\n");
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "FAIL: CANCEL draws no legend\n"));
         return 1;
     }
     const double ink_height = static_cast<double>(mask.rows - 2U) * mask.pitch;
     if (std::abs(ink_height - 0.08) > 1e-9) {
-        std::fprintf(stderr, "FAIL: the ink is %g tall, not 0.08\n", ink_height);
+        static_cast<void>(std::fprintf(stderr, "FAIL: the ink is %g tall, not 0.08\n", ink_height));
         ++failures;
     }
     const double centre = mask.left + 0.5 * static_cast<double>(mask.columns) * mask.pitch;
     if (std::abs(centre) > 1e-9) {
-        std::fprintf(stderr, "FAIL: the line is centred on %g, not 0\n", centre);
+        static_cast<void>(std::fprintf(stderr, "FAIL: the line is centred on %g, not 0\n", centre));
         ++failures;
     }
     const double foot = mask.top - static_cast<double>(mask.rows - 1U) * mask.pitch;
     if (std::abs(foot - (-0.04)) > 1e-9) {
-        std::fprintf(stderr, "FAIL: the ink's foot is at %g, not the baseline\n", foot);
+        static_cast<void>(std::fprintf(stderr, "FAIL: the ink's foot is at %g, not the baseline\n", foot));
         ++failures;
     }
     double inked = 0.0;
     for (const float value : mask.coverage) inked = std::max(inked, static_cast<double>(value));
     if (!(inked > 0.9)) {
-        std::fprintf(stderr, "FAIL: the legend's ink is faint (%g)\n", inked);
+        static_cast<void>(std::fprintf(stderr, "FAIL: the legend's ink is faint (%g)\n", inked));
         ++failures;
     }
     Scene scene{};
     scene.legends.push_back(mask);
     if (legend_coverage(scene, mask.left - 0.01, -0.0) != 0.0 || legend_coverage(scene, 0.0, 0.2) != 0.0) {
-        std::fprintf(stderr, "FAIL: the legend covers points beside it\n");
+        static_cast<void>(std::fprintf(stderr, "FAIL: the legend covers points beside it\n"));
         ++failures;
     }
     LegendMask empty{};
     if (writer.draw("", 0.0, 0.08, empty)) {
-        std::fprintf(stderr, "FAIL: an empty line draws\n");
+        static_cast<void>(std::fprintf(stderr, "FAIL: an empty line draws\n"));
         ++failures;
     }
     if (failures == 0) std::printf("lamp_keys legend tests passed\n");
@@ -1494,16 +1507,20 @@ int legend_test(LegendWriter& writer) {
 
 }  // namespace lamps
 
-int main(int argc, char** argv) {
+namespace {
+
+// The program, run by main.
+int run_program(int argc, char** argv) {
     lamps::LegendWriter writer(GUI_FORMS_LEGEND_FONT);
     if (!writer.ready()) {
-        std::fprintf(stderr, "lamps: cannot load Portsmouth Mono from %s\n", GUI_FORMS_LEGEND_FONT);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "lamps: cannot load Portsmouth Mono from %s\n", GUI_FORMS_LEGEND_FONT));
         return 1;
     }
     if (argc == 2 && std::string(argv[1]) == "--legend-test") return lamps::legend_test(writer);
     if (argc < 4) {
-        std::fprintf(stderr, "usage: gui_forms_lamp_keys <output directory> <size> <keycap|annunciator|dialog|indicator>\n"
-                             "       gui_forms_lamp_keys --legend-test\n");
+        static_cast<void>(std::fprintf(stderr, "usage: gui_forms_lamp_keys <output directory> <size> <keycap|annunciator|dialog|indicator>\n"
+                                               "       gui_forms_lamp_keys --legend-test\n"));
         return 2;
     }
     const std::string directory = argv[1];
@@ -1556,7 +1573,8 @@ int main(int argc, char** argv) {
             lamps::Style{"opaque", opaque, lamps::Legend::none, false, "", ""},
         };
     } else {
-        std::fprintf(stderr, "unknown family %s\n", family.c_str());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "unknown family %s\n", family.c_str()));
         return 2;
     }
     const std::array<lamps::Vec3, lamps::max_lamps> colours = {lamps::Vec3{1.0, 0.55, 0.10}, lamps::Vec3{1.0, 0.16, 0.05}};
@@ -1614,4 +1632,19 @@ int main(int argc, char** argv) {
         }
     }
     return 0;
+}
+
+} // namespace
+
+// The program's entry: a standard exception the run lets out (an
+// allocation) is reported and the program exits with failure, never
+// std::terminate (STXC A5).
+int main(int argc, char** argv) {
+    try {
+        return run_program(argc, argv);
+    } catch (const std::exception& error) {
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "lamps: %s\n", error.what()));
+        return EXIT_FAILURE;
+    }
 }

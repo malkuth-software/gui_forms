@@ -66,6 +66,7 @@ ControlVisualStatus module_status(InstrumentModuleState state) noexcept {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
 Control::Ptr first_focusable_descendant(const Control::Ptr& root) {
     if (!root) return {};
     if ((*root).focusable.read() && (*root).effectively_visible() &&

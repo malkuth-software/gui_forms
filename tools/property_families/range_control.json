@@ -26,6 +26,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::within(\"minimum\", \"maximum\")",
         "category": "Behavior",
         "description": "Current value within the retained range.",
         "default": "BindingValue{0.0}",
@@ -61,6 +62,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::finite()",
         "category": "Behavior",
         "description": "Lower bound of the range; below the maximum.",
         "default": "BindingValue{0.0}",
@@ -95,6 +97,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::finite()",
         "category": "Behavior",
         "description": "Upper bound of the range; above the minimum.",
         "default": "BindingValue{100.0}",

@@ -3,6 +3,7 @@
 
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../failure/proven_calls.hpp"
 #include "../access/surface_request_access.hpp"
 #include "../access/surface_forwarding_access.hpp"
 
@@ -38,8 +39,8 @@ constexpr std::string_view request_item_prefix = "sub-surface-request.";
 
 // The request ID an item ID names; zero for an ID that is not a request's.
 [[nodiscard]] std::uint64_t request_id_of(std::string_view item_id) noexcept {
-    if (item_id.substr(0, request_item_prefix.size()) != request_item_prefix) return 0U;
-    const std::string_view digits = item_id.substr(request_item_prefix.size());
+    if (text_slice(item_id, 0, request_item_prefix.size()) != request_item_prefix) return 0U;
+    const std::string_view digits = text_slice(item_id, request_item_prefix.size());
     std::uint64_t id = 0U;
     const std::from_chars_result parsed = std::from_chars(digits.data(), digits.data() + digits.size(), id);
     if (parsed.ec != std::errc{} || parsed.ptr != digits.data() + digits.size()) return 0U;
@@ -54,6 +55,7 @@ constexpr std::string_view request_item_prefix = "sub-surface-request.";
 // Recurses once per semantic level: at most the control nesting limit
 // (64) plus maximum_virtual_semantic_depth (16) levels, both enforced
 // before a snapshot is published (semantic_types.hpp).
+// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 208 bytes per level
 void translate_sub_surface_nodes(std::vector<SemanticNode>& nodes, const std::string& prefix, Point offset,
                                  double scale, bool keep_focus) {
     for (SemanticNode& node : nodes) {
@@ -88,6 +90,7 @@ struct SubSurfaceNodeTarget final {
 // Recurses once per semantic level: at most the control nesting limit
 // (64) plus maximum_virtual_semantic_depth (16) levels, both enforced
 // before a snapshot is published (semantic_types.hpp).
+// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 80 bytes per level
 bool find_sub_surface_node(const std::vector<SemanticNode>& nodes, std::string_view inner, RuntimeId owner,
                            SubSurfaceNodeTarget& found) {
     for (const SemanticNode& node : nodes) {

@@ -442,7 +442,7 @@ gf_status read_binding_columns(const gf_binding_column* columns, std::uint64_t c
     if (count > GF_BINDING_MAXIMUM_FIELDS) {
         return fail(GF_STATUS_LIMIT_EXCEEDED, slot, "a provider has at most GF_BINDING_MAXIMUM_FIELDS columns");
     }
-    std::uint32_t stride = 0U;
+    ArrayStride stride{};
     const gf_status arrayed = check_array(columns, count, column_size_1_2, slot, stride);
     if (arrayed != GF_STATUS_OK) {
         return arrayed;
@@ -504,7 +504,7 @@ gf_status read_binding_sort_keys(const gf_binding_sort_key* keys, std::uint64_t 
     if (count > GF_BINDING_MAXIMUM_FIELDS) {
         return fail(GF_STATUS_LIMIT_EXCEEDED, slot, "a sort has at most GF_BINDING_MAXIMUM_FIELDS keys");
     }
-    std::uint32_t stride = 0U;
+    ArrayStride stride{};
     const gf_status arrayed = check_array(keys, count, sort_key_size_1_2, slot, stride);
     if (arrayed != GF_STATUS_OK) {
         return arrayed;
@@ -535,7 +535,7 @@ gf_status read_binding_predicates(const gf_binding_predicate* predicates, std::u
     if (count > GF_BINDING_MAXIMUM_FIELDS) {
         return fail(GF_STATUS_LIMIT_EXCEEDED, slot, "a filter has at most GF_BINDING_MAXIMUM_FIELDS predicates");
     }
-    std::uint32_t stride = 0U;
+    ArrayStride stride{};
     const gf_status arrayed = check_array(predicates, count, predicate_size_1_2, slot, stride);
     if (arrayed != GF_STATUS_OK) {
         return arrayed;

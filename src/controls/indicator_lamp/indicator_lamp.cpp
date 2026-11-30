@@ -27,12 +27,9 @@ namespace {
 
 // The IndicatorLampState enumeration, numbered as declared. Static storage;
 // any thread may read it.
-std::shared_ptr<const PropertyEnumDescriptor> indicator_lamp_state_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "indicator_lamp_state", {{"off", 0}, {"on", 1}, {"error", 2}, {"fault", 3}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 4U> indicator_lamp_state_enum_choices{{{"off", 0}, {"on", 1}, {"error", 2}, {"fault", 3}}};
+constexpr PropertyEnumerationSpec indicator_lamp_state_enum_spec{"indicator_lamp_state", indicator_lamp_state_enum_choices, false};
+constexpr PropertyEnumerationSource indicator_lamp_state_enum = &property_enumeration<indicator_lamp_state_enum_spec>;
 
 // The IndicatorLampStyle enumeration, numbered as declared. Static storage;
 // any thread may read it.
@@ -571,116 +568,68 @@ void IndicatorLamp::written(const decltype(lamp_sparkle)&) {
 
 namespace {
 
-PropertyDescriptor indicator_lamp_state_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "state";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the lamp is off, on, showing an error or failing.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"indicator_lamp_state", "off", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.enumeration = indicator_lamp_state_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec indicator_lamp_state_spec{
+    .name = "state",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "Whether the lamp is off, on, showing an error or failing.",
+    .default_value = PropertyDefault::enumerator("indicator_lamp_state", "off", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = indicator_lamp_state_enum,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_indicator_lamp_state() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        indicator_lamp_state_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec indicator_lamp_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The legend beside the lens.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .assignable_member = true,
+};
 
-PropertyDescriptor indicator_lamp_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The legend beside the lens.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec indicator_lamp_light_planes_spec{
+    .name = "light_planes",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The baked light planes the lens is composited from, by name.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::paint,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_indicator_lamp_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        indicator_lamp_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec indicator_lamp_lamp_color_spec{
+    .name = "lamp_color",
+    .kind = BindingValueKind::color,
+    .category = "Appearance",
+    .description = "The colour the lens lights in while on.",
+    .default_value = PropertyDefault::null(),
+    .effects = Dirty::paint,
+    .nullable = true,
+    .assignable_member = true,
+};
 
-PropertyDescriptor indicator_lamp_light_planes_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "light_planes";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The baked light planes the lens is composited from, by name.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec indicator_lamp_lamp_style_spec{
+    .name = "lamp_style",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "How the lamp draws: a lens in a bezel, or a pinpoint.",
+    .default_value = PropertyDefault::enumerator("indicator_lamp_style", "lens", 0),
+    .effects = Dirty::measure | Dirty::paint,
+    .enumeration = indicator_lamp_style_enum,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_indicator_lamp_light_planes() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        indicator_lamp_light_planes_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor indicator_lamp_lamp_color_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "lamp_color";
-    descriptor.kind = BindingValueKind::color;
-    descriptor.category = "Appearance";
-    descriptor.description = "The colour the lens lights in while on.";
-    descriptor.default_value = BindingValue{};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.nullable = true;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_indicator_lamp_lamp_color() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        indicator_lamp_lamp_color_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor indicator_lamp_lamp_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "lamp_style";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "How the lamp draws: a lens in a bezel, or a pinpoint.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"indicator_lamp_style", "lens", 0}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint;
-    descriptor.enumeration = indicator_lamp_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_indicator_lamp_lamp_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        indicator_lamp_lamp_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor indicator_lamp_lamp_sparkle_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "lamp_sparkle";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the lit jewel sparkles now and then in its facets.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_indicator_lamp_lamp_sparkle() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        indicator_lamp_lamp_sparkle_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec indicator_lamp_lamp_sparkle_spec{
+    .name = "lamp_sparkle",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the lit jewel sparkles now and then in its facets.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -689,18 +638,13 @@ PropertyType PropertyValueTraits<IndicatorLampState>::type() {
 }
 
 BindingValue PropertyValueTraits<IndicatorLampState>::to_binding(IndicatorLampState value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = indicator_lamp_state_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, indicator_lamp_state_enum());
+    return general;
 }
 
 IndicatorLampState PropertyValueTraits<IndicatorLampState>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<IndicatorLampState>(choice.value);
+    const IndicatorLampState typed = enumeration_value_from_binding<IndicatorLampState>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<IndicatorLampStyle>::type() {
@@ -708,48 +652,43 @@ PropertyType PropertyValueTraits<IndicatorLampStyle>::type() {
 }
 
 BindingValue PropertyValueTraits<IndicatorLampStyle>::to_binding(IndicatorLampStyle value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = indicator_lamp_style_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, indicator_lamp_style_enum());
+    return general;
 }
 
 IndicatorLampStyle PropertyValueTraits<IndicatorLampStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<IndicatorLampStyle>(choice.value);
+    const IndicatorLampStyle typed = enumeration_value_from_binding<IndicatorLampStyle>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, IndicatorLamp::indicator_lamp_property_count>& IndicatorLamp::indicator_lamp_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 6U> own{{
-        {"state", &describe_indicator_lamp_state,
+        {"state", &describe_property<indicator_lamp_state_spec>,
          &read_cell_entry<IndicatorLamp, decltype(&IndicatorLamp::state), &IndicatorLamp::state>,
          &write_cell_entry<IndicatorLamp, decltype(&IndicatorLamp::state), &IndicatorLamp::state>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"text", &describe_indicator_lamp_text,
+        {"text", &describe_property<indicator_lamp_text_spec>,
          &read_cell_entry<IndicatorLamp, decltype(&IndicatorLamp::text), &IndicatorLamp::text>,
          &write_cell_entry<IndicatorLamp, decltype(&IndicatorLamp::text), &IndicatorLamp::text>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"light_planes", &describe_indicator_lamp_light_planes,
+        {"light_planes", &describe_property<indicator_lamp_light_planes_spec>,
          &read_cell_entry<IndicatorLamp, decltype(&IndicatorLamp::light_planes), &IndicatorLamp::light_planes>,
          &write_cell_entry<IndicatorLamp, decltype(&IndicatorLamp::light_planes), &IndicatorLamp::light_planes>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"lamp_color", &describe_indicator_lamp_lamp_color,
+        {"lamp_color", &describe_property<indicator_lamp_lamp_color_spec>,
          &read_cell_entry<IndicatorLamp, decltype(&IndicatorLamp::lamp_color), &IndicatorLamp::lamp_color>,
          &write_cell_entry<IndicatorLamp, decltype(&IndicatorLamp::lamp_color), &IndicatorLamp::lamp_color>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"lamp_style", &describe_indicator_lamp_lamp_style,
+        {"lamp_style", &describe_property<indicator_lamp_lamp_style_spec>,
          &read_cell_entry<IndicatorLamp, decltype(&IndicatorLamp::lamp_style), &IndicatorLamp::lamp_style>,
          &write_cell_entry<IndicatorLamp, decltype(&IndicatorLamp::lamp_style), &IndicatorLamp::lamp_style>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"lamp_sparkle", &describe_indicator_lamp_lamp_sparkle,
+        {"lamp_sparkle", &describe_property<indicator_lamp_lamp_sparkle_spec>,
          &read_cell_entry<IndicatorLamp, decltype(&IndicatorLamp::lamp_sparkle), &IndicatorLamp::lamp_sparkle>,
          &write_cell_entry<IndicatorLamp, decltype(&IndicatorLamp::lamp_sparkle), &IndicatorLamp::lamp_sparkle>,
          nullptr, nullptr, nullptr,

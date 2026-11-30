@@ -50,9 +50,13 @@ inline constexpr std::string_view form_namespace = "urn:gui-forms:form:1";
 inline constexpr std::string_view form_identity_attribute = "id";
 inline constexpr std::string_view form_namespace_attribute = "xmlns";
 
+// The deepest form document read: the model, fixture and composite
+// definition walks recurse once per element level (STXC B2).
+inline constexpr std::uint32_t form_xml_maximum_depth = 64U;
+
 // The limits a form document is read under: XmlLimits with the input bound
 // to a theme sheet's (theme_language::maximum_sheet_bytes), which the line
-// table the diagnostics use admits.
+// table the diagnostics use admits, and the depth at form_xml_maximum_depth.
 [[nodiscard]] XmlLimits form_xml_limits() noexcept;
 
 // One read document: the elements, where each was written, and the line

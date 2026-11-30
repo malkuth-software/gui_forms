@@ -466,11 +466,12 @@ gd_result capture_surface(std::uintptr_t source, std::uint32_t kind,
     static const bool traced = std::getenv("GUI_DRAWING_TRACE_NATIVE_SURFACES") != nullptr;
 #endif
     if (traced && !ok) {
-        std::fprintf(stderr,
-                     "gui-drawing-native-surface=capture-failed|kind:%u|size:%ux%u|dc:%p|dib:%p|memory:%p|previous:%p|error:%lu\n",
-                     kind, width, height, static_cast<void*>(device),
-                     static_cast<void*>(dib), static_cast<void*>(memory),
-                     previous, static_cast<unsigned long>(GetLastError()));
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr,
+                                       "gui-drawing-native-surface=capture-failed|kind:%u|size:%ux%u|dc:%p|dib:%p|memory:%p|previous:%p|error:%lu\n",
+                                       kind, width, height, static_cast<void*>(device),
+                                       static_cast<void*>(dib), static_cast<void*>(memory),
+                                       previous, static_cast<unsigned long>(GetLastError())));
     }
     // The window DC is given back before anything below can throw; the
     // capture's DIB and memory DC go with this scope however it leaves.

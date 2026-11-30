@@ -2,6 +2,7 @@
 
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 
+#include <stdexcept>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -21,7 +22,7 @@
 namespace gui_forms::engine_primitives {
 namespace {
 
-const PartRole light_map_roles[] = {PartRole::region, PartRole::face, PartRole::well, PartRole::actuator};
+constexpr PartRole light_map_roles[] = {PartRole::region, PartRole::face, PartRole::well, PartRole::actuator};
 
 constexpr std::size_t light_map_bake = 0U;
 constexpr std::size_t light_map_lamp_colour = 1U;
@@ -32,7 +33,7 @@ constexpr std::size_t light_map_room = 4U;
 // The shipped key bakes by stem, in the choice's order.
 constexpr std::array<std::string_view, 2> light_map_bake_names{"dialog_ok", "dialog_cancel"};
 
-const PrimitiveParameterDeclaration light_map_parameters[] = {
+constexpr PrimitiveParameterDeclaration light_map_parameters[] = {
     {"bake", PrimitiveParameterKind::choice, 0.0, 0.0, 0.0, {}, false, light_map_bake_names},
     {"lamp_colour", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {255, 255, 255, 255}},
     {"lamp_power", PrimitiveParameterKind::number, 0.0, 2.0, 0.0, {}},
@@ -44,7 +45,7 @@ const PrimitiveParameterDeclaration light_map_parameters[] = {
 // the room and of each lamp, about 60 operations), mixed and toned (three
 // exponentials). The fixed part is the drive's set-up; the stores are
 // decoded once per process, not per bake.
-const PrimitiveDescriptor light_map_descriptor{
+constexpr PrimitiveDescriptor light_map_descriptor{
     "light_map", EngineVersion{0, 3}, light_map_roles, {}, light_map_parameters, PrimitiveCost{320U, 256U, 0U},
     Insets{}, 0U};
 
@@ -66,6 +67,8 @@ DecodedKey decode_key(std::string_view stem) noexcept {
             engine_light::read_light_plane_store(engine_light::shipped_light_plane_store(down_name), key.down);
         key.read = up == engine_light::LightPlanesDefect::none && down == engine_light::LightPlanesDefect::none;
     } catch (const std::bad_alloc&) {
+        key = DecodedKey{};
+    } catch (const std::length_error&) {
         key = DecodedKey{};
     }
     return key;

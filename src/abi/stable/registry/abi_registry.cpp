@@ -10,6 +10,7 @@
 #include "gui_forms/detail/storage_growth.hpp"
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
 #include "gui_forms/text/types/text_types.hpp"
+#include "../../../core/failure/proven_calls.hpp"
 
 #include <stxlib/threads.hpp>
 #include <stxlib/types.hpp>
@@ -347,9 +348,9 @@ bool HandleRegistry::holds_objects() noexcept {
 
 WindowDispatcher HandleRegistry::wake_locked(ThreadDomain domain) noexcept {
     if (domain.value == ui_domain.value) {
-        if (run_wake_) {
-            run_wake_();
-        }
+        // The run's wake is the host's callback: its exception is a defect,
+        // reported and stopped at the fail-fast gate (STXC A5, class (b)).
+        if (run_wake_) detail::call_object_failing_fast("abi_registry.run_wake", run_wake_);
         return WindowDispatcher{};
     }
     SubSurfaceDomain& owner = domains_[domain.value - 1U];
@@ -486,8 +487,14 @@ void HandleRegistry::end_domain(ThreadDomain domain) noexcept {
             posted.pop_front();
         }
         // The callback is released unrun, here; the posted reference goes.
+        // Releasing may end the target, whose destruction calls out: from
+        // this noexcept teardown an exception is a defect, reported and
+        // stopped at the fail-fast gate (STXC A5, class (b)). The status is
+        // not needed: a target already ended answers stale, as it should.
         call.callback.reset();
-        static_cast<void>(release(call.target, SlotIdentity{GF_TABLE_DISPATCH, 0U}));
+        const SlotIdentity dispatch_slot{GF_TABLE_DISPATCH, 0U};
+        static_cast<void>(detail::call_failing_fast("abi_registry.end_domain", &HandleRegistry::release, *this,
+                                                    call.target, dispatch_slot));
     }
     WindowDispatcher gone;
     {
@@ -766,7 +773,7 @@ void HandleRegistry::free_subscription_locked(std::uint32_t index, SubscriptionT
     // free_subscriptions_ has room for every slot (reserve_subscription).
     if (!retires_at(slot.generation)) {
         slot.generation = next_generation(slot.generation);
-        free_subscriptions_.push_back(index);
+        push_within_capacity(free_subscriptions_, index, "abi_registry.free_subscription");
     }
     --live_subscriptions_;
 }

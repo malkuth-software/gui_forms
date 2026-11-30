@@ -6,6 +6,7 @@
 #include "../panel_anatomy.hpp"
 #include "../details_columns.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/types/string/string.hpp"
 
@@ -334,8 +335,7 @@ struct PropertyList::Impl final {
                     state.editor = editor;
                     owner.add_child(editor);
                 } else if (row.editor == PropertyEditorKind::boolean) {
-                    const bool checked = binding_value_to_bool(
-                        BindingValue{row.value}).value_or(false);
+                    const bool checked = as_type(BindingValue{row.value}, types::boolean).value_or(false);
                     std::shared_ptr<gui_forms::CheckBox> editor = make_control<CheckBox>(
                         StableId(row.stable_id + ".editor"),
                         checked ? "True" : "False");
@@ -660,7 +660,7 @@ void PropertyList::set_groups(std::vector<PropertyGroupSpec> groups) {
                     "PropertyList choice value must be empty or one declared choice");
             }
             if (row.editor == PropertyEditorKind::boolean &&
-                binding_value_to_bool(BindingValue{row.value}).absent()) {
+                !as_type(BindingValue{row.value}, types::boolean).has_value()) {
                 throw std::invalid_argument(
                     "PropertyList Boolean value must be True, False, 1, or 0");
             }
@@ -709,7 +709,7 @@ bool PropertyList::set_value(std::string_view row_id, std::string value) {
             "PropertyList choice value must be empty or one declared choice");
     }
     if (model.editor == PropertyEditorKind::boolean &&
-        binding_value_to_bool(BindingValue{value}).absent()) {
+        !as_type(BindingValue{value}, types::boolean).has_value()) {
         throw std::invalid_argument(
             "PropertyList Boolean value must be True, False, 1, or 0");
     }
@@ -728,8 +728,7 @@ bool PropertyList::set_value(std::string_view row_id, std::string value) {
                 std::distance(model.choices.begin(), found)));
     } else if (const std::shared_ptr<gui_forms::CheckBox> check =
                    std::dynamic_pointer_cast<CheckBox>((*row).editor)) {
-        const bool checked = binding_value_to_bool(
-            BindingValue{value}).value_or(false);
+        const bool checked = as_type(BindingValue{value}, types::boolean).value_or(false);
         (*check).checked = checked;
         (*check).text = checked ? "True" : "False";
     }

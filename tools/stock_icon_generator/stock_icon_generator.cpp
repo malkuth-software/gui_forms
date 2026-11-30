@@ -22,6 +22,8 @@
 
 #include "../../src/platform/library_files.hpp"
 
+#include <exception>
+#include <cstdio>
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -37,6 +39,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <stxlib/casts.hpp>
 #include <stxlib/files.hpp>
 #include <stxlib/path.hpp>
 #include <stxlib/result.hpp>
@@ -879,7 +882,7 @@ std::string read_file(const std::filesystem::path& path) {
     const std::optional<std::vector<std::byte>> read =
         gui_forms::platform::read_file_bytes(path, std::numeric_limits<std::size_t>::max());
     if (!read.has_value()) throw CodecError(path.string() + ": cannot be read");
-    std::string contents(reinterpret_cast<const char*>((*read).data()), (*read).size());
+    std::string contents(stxlib::byte_view<const char>((*read).data()), (*read).size());
     return contents;
 }
 
@@ -1067,7 +1070,7 @@ void write_whole(const std::filesystem::path& output, const std::string& text) {
     // renames it over, as the .partial file and rename did.
     const stxlib::OperationResult<stxlib::Path> target = gui_forms::platform::stxlib_path(output);
     if (target.failed()) throw CodecError(output.string() + ": cannot be named");
-    const stxlib::View<stxlib::Byte> content(reinterpret_cast<const stxlib::Byte*>(text.data()),
+    const stxlib::View<stxlib::Byte> content(stxlib::byte_view<const stxlib::Byte>(text.data()),
                                              static_cast<stxlib::usize>(text.size()));
     const stxlib::OperationStatus written = stxlib::write_file(*target.value(), content, stxlib::Durability::none);
     if (written.failed()) throw CodecError(output.string() + ": cannot be replaced");
@@ -1075,7 +1078,10 @@ void write_whole(const std::filesystem::path& output, const std::string& text) {
 
 } // namespace
 
-int main(int argument_count, char** arguments) {
+namespace {
+
+// The program, run by main.
+int run_program(int argument_count, char** arguments) {
     std::optional<std::filesystem::path> source{};
     std::optional<std::filesystem::path> output{};
     for (int index = 1; index < argument_count; ++index) {
@@ -1106,4 +1112,19 @@ int main(int argument_count, char** arguments) {
         return 1;
     }
     return 0;
+}
+
+} // namespace
+
+// The program's entry: a standard exception the run lets out (an
+// allocation) is reported and the program exits with failure, never
+// std::terminate (STXC A5).
+int main(int argument_count, char** arguments) {
+    try {
+        return run_program(argument_count, arguments);
+    } catch (const std::exception& error) {
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "stock_icon_generator: %s\n", error.what()));
+        return EXIT_FAILURE;
+    }
 }

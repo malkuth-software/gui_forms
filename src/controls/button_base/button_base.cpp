@@ -1209,99 +1209,67 @@ void ButtonBase::append_interactions(std::vector<InteractionDeclaration>& intera
 
 namespace {
 
-PropertyDescriptor button_base_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "Text displayed by the button.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = invalidation::text_content;
-    descriptor.assignable_member = true;
-    return descriptor;
+constexpr PropertySpec button_base_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "Text displayed by the button.",
+    .default_value = PropertyDefault::text(""),
+    .effects = invalidation::text_content,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
+
+constexpr PropertySpec button_base_text_alignment_spec{
+    .name = "text_alignment",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "Where the text sits in the content area.",
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = content_alignment_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
+
+// button_base_font's default, which has no literal form.
+BindingValue button_base_font_default() {
+    BindingValue value = BindingValue{FontSpec{FontRole::control, 12.0, 400, false, 0.24}};
+    return value;
 }
 
-const PropertyDescriptor& describe_button_base_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        button_base_text_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec button_base_font_spec{
+    .name = "font",
+    .kind = BindingValueKind::font,
+    .category = "Appearance",
+    .description = "Font used for button measurement and painting.",
+    .default_value = PropertyDefault::made(&button_base_font_default),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor button_base_text_alignment_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text_alignment";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "Where the text sits in the content area.";
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = content_alignment_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec button_base_content_padding_spec{
+    .name = "content_padding",
+    .kind = BindingValueKind::insets,
+    .category = "Layout",
+    .description = "Insets between the button frame and its image/text content.",
+    .default_value = PropertyDefault::insets(Insets{6.0, 4.0, 6.0, 4.0}),
+    .effects = Dirty::measure | Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_button_base_text_alignment() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        button_base_text_alignment_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor button_base_font_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "font";
-    descriptor.kind = BindingValueKind::font;
-    descriptor.category = "Appearance";
-    descriptor.description = "Font used for button measurement and painting.";
-    descriptor.default_value = BindingValue{FontSpec{FontRole::control, 12.0, 400, false, 0.24}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_button_base_font() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        button_base_font_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor button_base_content_padding_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "content_padding";
-    descriptor.kind = BindingValueKind::insets;
-    descriptor.category = "Layout";
-    descriptor.description = "Insets between the button frame and its image/text content.";
-    descriptor.default_value = BindingValue{Insets{6.0, 4.0, 6.0, 4.0}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_button_base_content_padding() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        button_base_content_padding_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor button_base_image_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "image";
-    descriptor.kind = BindingValueKind::image;
-    descriptor.category = "Appearance";
-    descriptor.description = "Direct generational image resource for button content.";
-    descriptor.default_value = BindingValue{ImageId{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_button_base_image() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        button_base_image_descriptor(), PropertyOperations{true, true, true, false});
-    return descriptor;
-}
+constexpr PropertySpec button_base_image_spec{
+    .name = "image",
+    .kind = BindingValueKind::image,
+    .category = "Appearance",
+    .description = "Direct generational image resource for button content.",
+    .default_value = PropertyDefault::image(ImageId{}),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .operations = {true, true, true, false},
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -1310,43 +1278,38 @@ PropertyType PropertyValueTraits<ContentAlignment>::type() {
 }
 
 BindingValue PropertyValueTraits<ContentAlignment>::to_binding(ContentAlignment value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = content_alignment_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, content_alignment_enum());
+    return general;
 }
 
 ContentAlignment PropertyValueTraits<ContentAlignment>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<ContentAlignment>(choice.value);
+    const ContentAlignment typed = enumeration_value_from_binding<ContentAlignment>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, ButtonBase::button_base_property_count>& ButtonBase::button_base_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 5U> own{{
-        {"text", &describe_button_base_text,
+        {"text", &describe_property<button_base_text_spec>,
          &read_cell_entry<ButtonBase, decltype(&ButtonBase::text), &ButtonBase::text>,
          &write_cell_entry<ButtonBase, decltype(&ButtonBase::text), &ButtonBase::text>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<ButtonBase, decltype(&ButtonBase::text_changed_), &ButtonBase::text_changed_>},
-        {"text_alignment", &describe_button_base_text_alignment,
+        {"text_alignment", &describe_property<button_base_text_alignment_spec>,
          &read_cell_entry<ButtonBase, decltype(&ButtonBase::text_alignment), &ButtonBase::text_alignment>,
          &write_cell_entry<ButtonBase, decltype(&ButtonBase::text_alignment), &ButtonBase::text_alignment>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"font", &describe_button_base_font,
+        {"font", &describe_property<button_base_font_spec>,
          &read_cell_entry<ButtonBase, decltype(&ButtonBase::font), &ButtonBase::font>,
          &write_cell_entry<ButtonBase, decltype(&ButtonBase::font), &ButtonBase::font>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"content_padding", &describe_button_base_content_padding,
+        {"content_padding", &describe_property<button_base_content_padding_spec>,
          &read_cell_entry<ButtonBase, decltype(&ButtonBase::content_padding), &ButtonBase::content_padding>,
          &write_cell_entry<ButtonBase, decltype(&ButtonBase::content_padding), &ButtonBase::content_padding>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"image", &describe_button_base_image,
+        {"image", &describe_property<button_base_image_spec>,
          &read_cell_entry<ButtonBase, decltype(&ButtonBase::image), &ButtonBase::image>,
          &write_cell_entry<ButtonBase, decltype(&ButtonBase::image), &ButtonBase::image>,
          &reset_member_entry<ButtonBase, decltype(&ButtonBase::clear_image), &ButtonBase::clear_image>, &should_serialize_member_entry<ButtonBase, decltype(&ButtonBase::should_serialize_image), &ButtonBase::should_serialize_image>, nullptr,

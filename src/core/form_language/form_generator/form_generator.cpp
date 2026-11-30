@@ -737,7 +737,8 @@ void FormGenerator::write_derived_window(std::string& out) const {
     for (std::size_t index = 1U; index < model_.objects.size(); ++index) {
         members += ", " + member(index) + "(std::move(objects." + member(index) + "))";
     }
-    out += "    " + name + "(Objects objects" + model_after + ")\n";
+    // Explicit: without a model it takes one argument (STXC E5).
+    out += "    explicit " + name + "(Objects objects" + model_after + ")\n";
     out += "        : gui_forms::Window(objects." + root + ", " + client_size + ")" + members + " {\n";
     out += "        initialize(" + std::string(bound ? "model" : "") + ");\n";
     out += "    }\n\n";

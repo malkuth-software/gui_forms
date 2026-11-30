@@ -17,6 +17,7 @@
 #endif
 
 #include "gui_forms/engine/effect/effect.hpp"
+#include "../../core/failure/proven_calls.hpp"
 
 #include <array>
 #include <charconv>
@@ -231,15 +232,15 @@ std::string_view trim(std::string_view text) noexcept {
     while (first < text.size() && (text[first] == ' ' || text[first] == '\t')) first = first + 1U;
     std::size_t end = text.size();
     while (end > first && (text[end - 1U] == ' ' || text[end - 1U] == '\t')) end = end - 1U;
-    return text.substr(first, end - first);
+    return text_slice(text, first, end - first);
 }
 
 // A number with an optional unit suffix `unit` (case-sensitive: Hz, s);
 // false unless the whole text is consumed.
 bool parse_value(std::string_view text, std::string_view unit, double& value) noexcept {
     std::string_view digits = trim(text);
-    if (!unit.empty() && digits.size() > unit.size() && digits.substr(digits.size() - unit.size()) == unit) {
-        digits = digits.substr(0U, digits.size() - unit.size());
+    if (!unit.empty() && digits.size() > unit.size() && text_slice(digits, digits.size() - unit.size()) == unit) {
+        digits = text_slice(digits, 0U, digits.size() - unit.size());
     }
     double parsed = 0.0;
     const std::from_chars_result read = std::from_chars(digits.data(), digits.data() + digits.size(), parsed);
@@ -364,13 +365,13 @@ SignalParseOutcome apply_parameter(std::string_view name, std::string_view value
 SignalParseOutcome parse_signal_source(std::string_view text, SignalProgram& program) noexcept {
     std::string_view body = trim(text);
     constexpr std::string_view opening = "signal(";
-    if (body.substr(0U, opening.size()) == opening) {
+    if (text_slice(body, 0U, opening.size()) == opening) {
         if (body.empty() || body.back() != ')') return SignalParseOutcome::malformed;
-        body = body.substr(opening.size(), body.size() - opening.size() - 1U);
+        body = text_slice(body, opening.size(), body.size() - opening.size() - 1U);
     }
     SignalProgram parsed{};
     std::size_t comma = body.find(',');
-    const std::string_view kind_name = trim(body.substr(0U, comma));
+    const std::string_view kind_name = trim(text_slice(body, 0U, comma));
     if (kind_name.empty()) return SignalParseOutcome::malformed;
     if (!kind_named(kind_name, parsed.kind)) return SignalParseOutcome::unknown_kind;
     std::uint32_t seen = 0U;
@@ -378,11 +379,11 @@ SignalParseOutcome parse_signal_source(std::string_view text, SignalProgram& pro
         const std::size_t start = comma + 1U;
         comma = body.find(',', start);
         const std::string_view parameter =
-            trim(body.substr(start, comma == std::string_view::npos ? std::string_view::npos : comma - start));
+            trim(text_slice(body, start, comma == std::string_view::npos ? std::string_view::npos : comma - start));
         const std::size_t space = parameter.find(' ');
         if (space == std::string_view::npos) return SignalParseOutcome::malformed;
         const SignalParseOutcome applied =
-            apply_parameter(parameter.substr(0U, space), parameter.substr(space + 1U), parsed, seen);
+            apply_parameter(text_slice(parameter, 0U, space), text_slice(parameter, space + 1U), parsed, seen);
         if (applied != SignalParseOutcome::parsed) return applied;
     }
     program = parsed;

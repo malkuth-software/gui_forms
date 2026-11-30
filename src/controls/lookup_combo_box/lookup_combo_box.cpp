@@ -704,77 +704,56 @@ void LookupComboBox::written(const decltype(display_column)&) {
 
 namespace {
 
-PropertyDescriptor lookup_combo_box_selected_key_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "selected_key";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Behavior";
-    descriptor.description = "The key of the chosen row; empty for none.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec lookup_combo_box_selected_key_spec{
+    .name = "selected_key",
+    .kind = BindingValueKind::text,
+    .category = "Behavior",
+    .description = "The key of the chosen row; empty for none.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_lookup_combo_box_selected_key() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        lookup_combo_box_selected_key_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec lookup_combo_box_display_column_spec{
+    .name = "display_column",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Appearance",
+    .description = "The column the field shows.",
+    .default_value = PropertyDefault::unsigned_integer(0U),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::index_below("columns", 0.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor lookup_combo_box_display_column_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "display_column";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Appearance";
-    descriptor.description = "The column the field shows.";
-    descriptor.default_value = BindingValue{std::uint64_t{0U}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_lookup_combo_box_display_column() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        lookup_combo_box_display_column_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor lookup_combo_box_max_drop_down_rows_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "max_drop_down_rows";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Behavior";
-    descriptor.description = "The rows the open list shows before it scrolls.";
-    descriptor.default_value = BindingValue{std::uint64_t{8U}};
-    descriptor.invalidation_effects = Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_lookup_combo_box_max_drop_down_rows() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        lookup_combo_box_max_drop_down_rows_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec lookup_combo_box_max_drop_down_rows_spec{
+    .name = "max_drop_down_rows",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Behavior",
+    .description = "The rows the open list shows before it scrolls.",
+    .default_value = PropertyDefault::unsigned_integer(8U),
+    .effects = Dirty::semantics,
+    .range = PropertyRange::between(1.0, 64.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, LookupComboBox::lookup_combo_box_property_count>& LookupComboBox::lookup_combo_box_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 3U> own{{
-        {"selected_key", &describe_lookup_combo_box_selected_key,
+        {"selected_key", &describe_property<lookup_combo_box_selected_key_spec>,
          &read_cell_entry<LookupComboBox, decltype(&LookupComboBox::selected_key), &LookupComboBox::selected_key>,
          &write_cell_entry<LookupComboBox, decltype(&LookupComboBox::selected_key), &LookupComboBox::selected_key>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<LookupComboBox, decltype(&LookupComboBox::selected_key_changed_), &LookupComboBox::selected_key_changed_>},
-        {"display_column", &describe_lookup_combo_box_display_column,
+        {"display_column", &describe_property<lookup_combo_box_display_column_spec>,
          &read_cell_entry<LookupComboBox, decltype(&LookupComboBox::display_column), &LookupComboBox::display_column>,
          &write_cell_entry<LookupComboBox, decltype(&LookupComboBox::display_column), &LookupComboBox::display_column>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"max_drop_down_rows", &describe_lookup_combo_box_max_drop_down_rows,
+        {"max_drop_down_rows", &describe_property<lookup_combo_box_max_drop_down_rows_spec>,
          &read_cell_entry<LookupComboBox, decltype(&LookupComboBox::max_drop_down_rows), &LookupComboBox::max_drop_down_rows>,
          &write_cell_entry<LookupComboBox, decltype(&LookupComboBox::max_drop_down_rows), &LookupComboBox::max_drop_down_rows>,
          nullptr, nullptr, nullptr,

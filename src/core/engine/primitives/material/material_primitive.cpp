@@ -16,6 +16,7 @@
 #include "gui_forms/surface_material/presets/material_presets.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 
+#include <stdexcept>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <limits>
@@ -56,12 +57,12 @@ constexpr double family_recipe = 16.0;
 static_assert(recipe_names.size() == static_cast<std::size_t>(ControlVisualRole::count) + 1U,
               "one choice per recipe role, then the family's");
 
-const PartRole material_roles[] = {PartRole::region, PartRole::face,  PartRole::actuator, PartRole::well,
+constexpr PartRole material_roles[] = {PartRole::region, PartRole::face,  PartRole::actuator, PartRole::well,
                                    PartRole::track,  PartRole::thumb, PartRole::chip, PartRole::plot};
 
 // The states part_visual_context reads to choose the recipe's state. The
 // raster is also redrawn whenever the material lent for the state differs.
-const AnatomyState material_states[] = {
+constexpr AnatomyState material_states[] = {
     AnatomyState::hot,         AnatomyState::pressed,       AnatomyState::captured,  AnatomyState::selected,
     AnatomyState::checked,     AnatomyState::current,       AnatomyState::open,      AnatomyState::active_tool,
     AnatomyState::focus_visible, AnatomyState::preselect,   AnatomyState::disabled,  AnatomyState::unavailable};
@@ -75,7 +76,7 @@ enum MaterialParameter : std::size_t {
 // The default recipe is the part's family's (EC1; the button's, position 3,
 // before engine 0.3). The shape (E9.6) is the box's outline; a rounded
 // rectangle takes its radii from the material.
-const PrimitiveParameterDeclaration material_parameters[] = {
+constexpr PrimitiveParameterDeclaration material_parameters[] = {
     {"recipe", PrimitiveParameterKind::choice, 0.0, 0.0, family_recipe, {}, false, recipe_names},
     {"shape", PrimitiveParameterKind::choice, 0.0, 0.0, 0.0, {}, false, part_shape_names},
 };
@@ -83,7 +84,7 @@ static_assert(std::size(material_parameters) == material_parameter_count, "one d
 
 // The declared cost is the most the load check admits; a material's real
 // bake is bounded by its effort instead (accepts, material_bake_policy.hpp).
-const PrimitiveDescriptor material_descriptor{
+constexpr PrimitiveDescriptor material_descriptor{
     "material",
     EngineVersion{0, 2},
     material_roles,
@@ -837,6 +838,8 @@ void map_pattern(const ProceduralFill& pattern, Rect box, double scale, const Pa
         mapped.variant = &variant;
     } catch (const std::bad_alloc&) {
         mapped = MaterialImageLayer{};
+    } catch (const std::length_error&) {
+        mapped = MaterialImageLayer{};
     }
 }
 
@@ -865,6 +868,8 @@ void map_image(const MaterialFillLayer& layer, std::size_t index, Rect box, doub
         }
         mapped.variant = &variant;
     } catch (const std::bad_alloc&) {
+        mapped = MaterialImageLayer{};
+    } catch (const std::length_error&) {
         mapped = MaterialImageLayer{};
     }
 }

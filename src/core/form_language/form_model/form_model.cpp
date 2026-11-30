@@ -4,6 +4,7 @@
 // none.
 
 #include "form_model.hpp"
+#include "../../failure/proven_calls.hpp"
 #include "../../theme_language/tokenizer/theme_tokenizer.hpp"
 
 #include "gui_forms/control.hpp"
@@ -483,6 +484,7 @@ void ModelBuilder::check_form_root(const FormModel& scratch) {
     }
 }
 
+// recursion-bound: form_xml_maximum_depth; stack 1072 bytes per level
 void ModelBuilder::read_object(const XmlElement& element, std::uint32_t& next_element,
                                std::optional<ObjectIndex> parent, FormModel& scratch) {
     const std::uint32_t index = next_element;
@@ -1467,7 +1469,7 @@ std::optional<BindingValue> ModelBuilder::geometry_value(const ValueTokens& valu
 
 std::string_view ModelBuilder::token_text(std::uint32_t index) const noexcept {
     const Token& token = tokens_[index];
-    const std::string_view text = text_.substr(token.offset.value, token.length.value);
+    const std::string_view text = text_slice(text_, token.offset.value, token.length.value);
     return text;
 }
 

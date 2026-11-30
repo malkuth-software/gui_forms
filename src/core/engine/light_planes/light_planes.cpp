@@ -12,8 +12,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <span>
 #include <string>
 #include <stxlib/buffer.hpp>
+#include <stxlib/casts.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/types.hpp>
 #include <stxlib/view.hpp>
@@ -800,7 +802,7 @@ bool read_file(const std::filesystem::path& path, std::vector<char>& text) {
         platform::read_whole_file(path, std::numeric_limits<std::size_t>::max());
     if (read.failed()) return false;
     const stxlib::View<stxlib::Byte> bytes = (*read.value()).view();
-    const char* const first = reinterpret_cast<const char*>(bytes.data());
+    const char* const first = stxlib::byte_view<const char>(bytes.data());
     text.assign(first, first + bytes.count());
     return true;
 }
@@ -819,10 +821,10 @@ std::shared_ptr<const LightPlanes> LightPlaneCache::lend(std::string_view name) 
     std::vector<char> text{};
     // The directory's float planes, then its store, then the shipped store.
     if (!directory_.empty() && read_file(directory_ / (bake.name + ".f32"), text)) {
-        const std::span<const std::byte> bytes(reinterpret_cast<const std::byte*>(text.data()), text.size());
+        const std::span<const std::byte> bytes = std::as_bytes(std::span<const char>(text.data(), text.size()));
         bake.defect = read_light_planes(bytes, *planes);
     } else if (!directory_.empty() && read_file(directory_ / (bake.name + ".gflp"), text)) {
-        const std::span<const std::byte> bytes(reinterpret_cast<const std::byte*>(text.data()), text.size());
+        const std::span<const std::byte> bytes = std::as_bytes(std::span<const char>(text.data(), text.size()));
         bake.defect = read_light_plane_store(bytes, *planes);
     } else {
         const std::span<const std::byte> shipped = shipped_light_plane_store(name);

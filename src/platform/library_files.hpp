@@ -17,6 +17,7 @@
 #include "stxlib_bridge.hpp"
 
 #include <stxlib/buffer.hpp>
+#include <stxlib/casts.hpp>
 #include <stxlib/error.hpp>
 #include <stxlib/files.hpp>
 #include <stxlib/path.hpp>
@@ -228,8 +229,9 @@ struct ListedEntry final {
     const stxlib::OperationResult<stxlib::Buffer<stxlib::Byte>> read = read_whole_file(path, limit);
     if (read.failed()) return std::nullopt;
     const stxlib::View<stxlib::Byte> view = (*read.value()).view();
-    const std::byte* const first = reinterpret_cast<const std::byte*>(view.data());
-    std::optional<std::vector<std::byte>> result(std::in_place, first, first + view.count());
+    const std::span<const std::byte> bytes =
+        std::as_bytes(std::span<const stxlib::Byte>(view.data(), static_cast<std::size_t>(view.count())));
+    std::optional<std::vector<std::byte>> result(std::in_place, bytes.begin(), bytes.end());
     return result;
 }
 
@@ -258,7 +260,7 @@ public:
     // Appends `text`; false when it, or anything before it, failed.
     bool write(const std::string_view text) noexcept {
         if (!good_) return false;
-        const stxlib::View<stxlib::Byte> bytes(reinterpret_cast<const stxlib::Byte*>(text.data()),
+        const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(text.data()),
                                                static_cast<stxlib::usize>(text.size()));
         good_ = file_.write_all(bytes).succeeded();
         return good_;

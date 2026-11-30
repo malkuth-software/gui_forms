@@ -195,11 +195,12 @@ void log_refused_use(FontFamilyId family) noexcept {
     if (index == maximum_app_font_families) return;
     AppFontEntry& entry = app_font_table().entries[index];
     if (entry.refusal_logged.exchange(true, std::memory_order_relaxed)) return;
-    std::fprintf(stderr,
-                 "gui-forms-app-font=refused_use|family:%u|an application font family draws only inside "
-                 "composites and sub-surfaces; the bundled faces drew instead\n",
-                 static_cast<unsigned>(family.value));
-    std::fflush(stderr);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr,
+                                   "gui-forms-app-font=refused_use|family:%u|an application font family draws only inside "
+                                   "composites and sub-surfaces; the bundled faces drew instead\n",
+                                   static_cast<unsigned>(family.value)));
+    static_cast<void>(std::fflush(stderr));
 }
 
 } // namespace
@@ -341,11 +342,12 @@ void quarantine_app_font_family(FontFamilyId family, AppFontQuarantine reason) n
                                                                  std::memory_order_acq_rel);
     if (!quarantined) return;
     app_font_counters().quarantines.fetch_add(1U, std::memory_order_relaxed);
-    std::fprintf(stderr,
-                 "gui-forms-app-font=quarantined|family:%u|reason:%s|the family draws no more text in "
-                 "this process; its font's bundled faces draw instead\n",
-                 static_cast<unsigned>(family.value), quarantine_name(reason));
-    std::fflush(stderr);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr,
+                                   "gui-forms-app-font=quarantined|family:%u|reason:%s|the family draws no more text in "
+                                   "this process; its font's bundled faces draw instead\n",
+                                   static_cast<unsigned>(family.value), quarantine_name(reason)));
+    static_cast<void>(std::fflush(stderr));
 }
 
 std::size_t app_font_family_faces(FontFamilyId family, std::span<AppFontFaceSource> output) {

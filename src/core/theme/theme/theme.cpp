@@ -18,9 +18,11 @@
 #include "../../types/painter/painter_support.hpp"
 #include "../dark_variant/dark_variant.hpp"
 #include "../theme_compiler/theme_source_record.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
+#include <exception>
 #include <array>
 #include <cmath>
 #include <memory>
@@ -2121,6 +2123,20 @@ void attach_ancestor_facts(const Control& control, const CompiledThemeRules& rul
     facts.ancestors = chain;
 }
 
+// attach_ancestor_facts for a noexcept query (Theme::resolve_font,
+// Theme::declares_clarity): the chain allocates, and a failure to allocate
+// it is reported at `site` and ends the process (STXC A5; the owner accepts
+// a fail-fast stop on exhaustion, MEM52 deviation).
+void attach_ancestor_facts_failing_fast(const Control& control, const CompiledThemeRules& rules,
+                                        std::vector<AncestorFacts>& chain, CompiledThemeRules::PartFacts& facts,
+                                        const stxlib::Operation site) noexcept {
+    try {
+        attach_ancestor_facts(control, rules, chain, facts);
+    } catch (const std::exception& error) {
+        fail_fast(site, error.what());
+    }
+}
+
 } // namespace detail
 
 std::string_view control_visual_role_name(ControlVisualRole role) noexcept {
@@ -2493,7 +2509,7 @@ ResolvedFont Theme::resolve_font(const Control& control, FontSpec own, std::stri
     if (window != nullptr) facts.media = window_media_facts(*window);
     if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
     std::vector<AncestorFacts> ancestors{};
-    detail::attach_ancestor_facts(control, engine_.rules(), ancestors, facts);
+    detail::attach_ancestor_facts_failing_fast(control, engine_.rules(), ancestors, facts, "theme.resolve_font");
     const CompiledThemeRules::RecipeResolution fields = engine_.rules().resolve_recipe_fields(facts);
     if (!fields.authored) return result;
     ResolvedFont themed = result;
@@ -2621,7 +2637,7 @@ bool Theme::declares_clarity(const Control& control) const noexcept {
     if (window != nullptr) facts.media = window_media_facts(*window);
     if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
     std::vector<AncestorFacts> ancestors{};
-    detail::attach_ancestor_facts(control, engine_.rules(), ancestors, facts);
+    detail::attach_ancestor_facts_failing_fast(control, engine_.rules(), ancestors, facts, "theme.declares_clarity");
     const CompiledThemeRules::Resolution resolution = engine_.rules().resolve(facts);
     if (!resolution.materials_authored) return false;
     const MaterialDeclaration* const colour =

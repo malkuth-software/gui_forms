@@ -313,26 +313,27 @@ void CorrespondenceView::written(const decltype(hover_intent_delay)&) {
     if (const std::optional<std::size_t> index = item_index(hovered_id_)) schedule_hover_intent(*index);
 }
 
-std::vector<std::size_t> CorrespondenceView::expanded_indices() const {
-    std::vector<std::size_t> indices;
-    indices.reserve(3U);
-    insert_expanded_index(indices, pinned_id_);
-    insert_expanded_index(indices, hover_expanded_id_);
-    if (focused_) insert_expanded_index(indices, focused_id_);
+CorrespondenceView::ExpandedRows CorrespondenceView::expanded_rows() const noexcept {
+    ExpandedRows rows{};
+    insert_expanded_index(rows, pinned_id_);
+    insert_expanded_index(rows, hover_expanded_id_);
+    if (focused_) insert_expanded_index(rows, focused_id_);
     // The collection is structurally bounded to the pinned, hover, and focus
     // roles. Stable insertion states that three-element contract directly and
     // avoids general-sort setup; SORT_LAB_M4_RESULTS.csv retains the control.
-    detail::stable_insertion_sort(std::span<std::size_t>(indices));
-    return indices;
+    detail::stable_insertion_sort(std::span<std::size_t>(rows.indices.data(), rows.count));
+    return rows;
 }
 
 void CorrespondenceView::insert_expanded_index(
-    std::vector<std::size_t>& indices, std::string_view id) const {
+    ExpandedRows& rows, std::string_view id) const noexcept {
     const std::optional<std::size_t> index = item_index(id);
-    if (index && std::find(indices.begin(), indices.end(), *index) ==
-                     indices.end()) {
-        indices.push_back(*index);
+    if (!index || rows.count == rows.indices.size()) return;
+    for (std::size_t held = 0U; held < rows.count; ++held) {
+        if (rows.indices[held] == *index) return;
     }
+    rows.indices[rows.count] = *index;
+    ++rows.count;
 }
 
 bool CorrespondenceView::expanded_index(std::size_t index) const noexcept {
@@ -358,10 +359,10 @@ double CorrespondenceView::row_height(std::size_t index) const noexcept {
 double CorrespondenceView::row_top(std::size_t index) const noexcept {
     const double compact = scaled_compact_height();
     const double delta = scaled_expanded_height() - compact;
-    const std::vector<std::size_t> expanded = expanded_indices();
+    const ExpandedRows expanded = expanded_rows();
     std::size_t before = 0U;
-    for (std::size_t value : expanded) {
-        if (value < index) ++before;
+    for (std::size_t held = 0U; held < expanded.count; ++held) {
+        if (expanded.indices[held] < index) ++before;
     }
     return static_cast<double>(index) * compact +
            static_cast<double>(before) * delta;
@@ -370,7 +371,7 @@ double CorrespondenceView::row_top(std::size_t index) const noexcept {
 double CorrespondenceView::content_height() const noexcept {
     if (items_.empty()) return 0.0;
     return static_cast<double>(items_.size()) * scaled_compact_height() +
-        static_cast<double>(expanded_indices().size()) *
+        static_cast<double>(expanded_rows().count) *
             (scaled_expanded_height() - scaled_compact_height());
 }
 
@@ -469,7 +470,7 @@ std::optional<std::size_t> CorrespondenceView::index_at(
 }
 
 CorrespondenceView::ScrollAnchor CorrespondenceView::capture_anchor(
-    std::size_t preferred) const noexcept {
+    std::size_t preferred) const {
     if (items_.empty()) return {};
     const std::size_t index = std::min(preferred, items_.size() - 1U);
     return {items_[index].stable_id, index,

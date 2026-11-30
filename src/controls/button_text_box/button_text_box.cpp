@@ -804,61 +804,38 @@ bool ButtonTextBox::read_view(const decltype(read_only)&) const {
 
 namespace {
 
-PropertyDescriptor button_text_box_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The field's text.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec button_text_box_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The field's text.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_button_text_box_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        button_text_box_text_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec button_text_box_placeholder_text_spec{
+    .name = "placeholder_text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The hint the empty field shows.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor button_text_box_placeholder_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "placeholder_text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The hint the empty field shows.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_button_text_box_placeholder_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        button_text_box_placeholder_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor button_text_box_read_only_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "read_only";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the user may select and copy the text but not change it.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_button_text_box_read_only() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        button_text_box_read_only_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec button_text_box_read_only_spec{
+    .name = "read_only",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the user may select and copy the text but not change it.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -877,17 +854,17 @@ SubscriptionToken connect_button_text_box_text_changed(Component& owner, Compone
 
 const std::array<PropertyEntry, ButtonTextBox::button_text_box_property_count>& ButtonTextBox::button_text_box_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 3U> own{{
-        {"text", &describe_button_text_box_text,
+        {"text", &describe_property<button_text_box_text_spec>,
          &read_cell_entry<ButtonTextBox, decltype(&ButtonTextBox::text), &ButtonTextBox::text>,
          &write_cell_entry<ButtonTextBox, decltype(&ButtonTextBox::text), &ButtonTextBox::text>,
          nullptr, nullptr, nullptr,
          &connect_button_text_box_text_changed},
-        {"placeholder_text", &describe_button_text_box_placeholder_text,
+        {"placeholder_text", &describe_property<button_text_box_placeholder_text_spec>,
          &read_cell_entry<ButtonTextBox, decltype(&ButtonTextBox::placeholder_text), &ButtonTextBox::placeholder_text>,
          &write_cell_entry<ButtonTextBox, decltype(&ButtonTextBox::placeholder_text), &ButtonTextBox::placeholder_text>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"read_only", &describe_button_text_box_read_only,
+        {"read_only", &describe_property<button_text_box_read_only_spec>,
          &read_cell_entry<ButtonTextBox, decltype(&ButtonTextBox::read_only), &ButtonTextBox::read_only>,
          &write_cell_entry<ButtonTextBox, decltype(&ButtonTextBox::read_only), &ButtonTextBox::read_only>,
          nullptr, nullptr, nullptr,

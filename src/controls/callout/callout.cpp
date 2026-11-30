@@ -615,126 +615,86 @@ void Callout::written(const decltype(action_text)&) {
 
 namespace {
 
-PropertyDescriptor callout_title_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "title";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The bold first line.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec callout_title_spec{
+    .name = "title",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The bold first line.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_callout_title() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        callout_title_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec callout_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The explanation under the title.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor callout_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The explanation under the title.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec callout_action_text_spec{
+    .name = "action_text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The action button's text; empty for none.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_callout_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        callout_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec callout_light_dismiss_spec{
+    .name = "light_dismiss",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether a press outside closes the callout.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor callout_action_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "action_text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The action button's text; empty for none.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_callout_action_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        callout_action_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor callout_light_dismiss_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "light_dismiss";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether a press outside closes the callout.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_callout_light_dismiss() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        callout_light_dismiss_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor callout_prefers_above_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "prefers_above";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Layout";
-    descriptor.description = "Whether the callout opens above its target.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::arrange;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_callout_prefers_above() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        callout_prefers_above_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec callout_prefers_above_spec{
+    .name = "prefers_above",
+    .kind = BindingValueKind::boolean,
+    .category = "Layout",
+    .description = "Whether the callout opens above its target.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::arrange,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, Callout::callout_property_count>& Callout::callout_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 5U> own{{
-        {"title", &describe_callout_title,
+        {"title", &describe_property<callout_title_spec>,
          &read_cell_entry<Callout, decltype(&Callout::title), &Callout::title>,
          &write_cell_entry<Callout, decltype(&Callout::title), &Callout::title>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"text", &describe_callout_text,
+        {"text", &describe_property<callout_text_spec>,
          &read_cell_entry<Callout, decltype(&Callout::text), &Callout::text>,
          &write_cell_entry<Callout, decltype(&Callout::text), &Callout::text>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"action_text", &describe_callout_action_text,
+        {"action_text", &describe_property<callout_action_text_spec>,
          &read_cell_entry<Callout, decltype(&Callout::action_text), &Callout::action_text>,
          &write_cell_entry<Callout, decltype(&Callout::action_text), &Callout::action_text>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"light_dismiss", &describe_callout_light_dismiss,
+        {"light_dismiss", &describe_property<callout_light_dismiss_spec>,
          &read_cell_entry<Callout, decltype(&Callout::light_dismiss), &Callout::light_dismiss>,
          &write_cell_entry<Callout, decltype(&Callout::light_dismiss), &Callout::light_dismiss>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"prefers_above", &describe_callout_prefers_above,
+        {"prefers_above", &describe_property<callout_prefers_above_spec>,
          &read_cell_entry<Callout, decltype(&Callout::prefers_above), &Callout::prefers_above>,
          &write_cell_entry<Callout, decltype(&Callout::prefers_above), &Callout::prefers_above>,
          nullptr, nullptr, nullptr,

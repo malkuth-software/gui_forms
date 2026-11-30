@@ -80,6 +80,7 @@ int main() {
 #if defined(_WIN32)
             __builtin_trap();
 #else
+            // std-rules: allow(bare-termination) the crash this example demonstrates
             std::abort();
 #endif
         }

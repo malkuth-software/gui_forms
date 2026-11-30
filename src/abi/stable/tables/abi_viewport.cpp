@@ -105,7 +105,7 @@ gf_status windows_overflow_records_body(gf_object window_or_root, gf_overflow_re
     if (text_capacity > 0U && text_buffer == nullptr) {
         return fail(GF_STATUS_INVALID_ARGUMENT, slot, "a text capacity needs a text buffer");
     }
-    std::uint32_t stride = 0U;
+    ArrayStride stride{};
     const gf_status arrayed =
         check_array(records, capacity, static_cast<std::uint32_t>(sizeof(gf_overflow_record)), slot, stride);
     if (arrayed != GF_STATUS_OK) {

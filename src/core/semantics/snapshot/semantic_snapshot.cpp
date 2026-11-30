@@ -33,6 +33,7 @@ void append_number(std::ostringstream& stream, const char* name, const stxlib::O
 // Recurses once per semantic level: at most the control nesting limit
 // (64) plus maximum_virtual_semantic_depth (16) levels, both enforced
 // before a snapshot is published (semantic_types.hpp).
+// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 96 bytes per level
 void append_node(std::ostringstream& stream, const SemanticNode& node) {
     stream << "{\"runtime_id\":" << node.runtime_id << ",\"stable_id\":";
     append_json_string(stream, node.stable_id);

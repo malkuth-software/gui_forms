@@ -6,6 +6,7 @@
 
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -663,7 +664,7 @@ void DragEngine::record(DragTraceEvent event, DragEnd ending) noexcept {
     if (trace_.capacity() < drag_trace_capacity) return;
     if (trace_.size() < drag_trace_capacity) {
         // Within the reserved capacity: no growth.
-        trace_.push_back(entry);
+        push_within_capacity(trace_, entry, "drag_engine.record");
         return;
     }
     trace_[trace_next_] = entry;
@@ -819,6 +820,7 @@ DragSelection DragEngine::evaluate_free(const DragOperator& record, Point pointe
 
 // Children precede their parent (the builder's rule), so the recursion is
 // acyclic and at most maximum_drag_operators deep.
+// recursion-bound: maximum_drag_operators; stack 304 bytes per level
 DragEngine::Evaluation DragEngine::evaluate(DragNodeIndex node, Point pointer, Modifier modifiers,
                                             bool sticky) const noexcept {
     Evaluation result{};

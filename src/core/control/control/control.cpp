@@ -1,4 +1,5 @@
 #include "gui_forms/control.hpp"
+#include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/resources/application_resources/application_resources.hpp"
@@ -252,6 +253,7 @@ BindingValue current_enum_property_value_impl(
 // child's measure cache, as the window's measure pass asks it, so the
 // answer that pass stored is reused instead of measuring the subtree again.
 // An extent the cache cannot key (not finite) is measured uncached.
+// recursion-bound: maximum_control_tree_depth; stack 0 bytes per level (inlined into its caller at -O3)
 [[nodiscard]] Size measure_child_cached(Control& child, Size available) {
     const LayoutConstraint constraint = layout_constraint_at_most(available);
     if (valid_layout_constraint(constraint)) {
@@ -367,8 +369,8 @@ BindingValue PropertyValueTraits<SelfAlignment>::to_binding(SelfAlignment value)
 }
 
 SelfAlignment PropertyValueTraits<SelfAlignment>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<SelfAlignment>(choice.value);
+    const SelfAlignment typed = enumeration_value_from_binding<SelfAlignment>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<AnchorStyles>::type() {
@@ -414,23 +416,23 @@ BindingValue PropertyValueTraits<stxlib::Optional<CursorKind>>::to_binding(stxli
 }
 
 DockStyle PropertyValueTraits<DockStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<DockStyle>(choice.value);
+    const DockStyle typed = enumeration_value_from_binding<DockStyle>(value);
+    return typed;
 }
 
 AnchorStyles PropertyValueTraits<AnchorStyles>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<AnchorStyles>(choice.value);
+    const AnchorStyles typed = enumeration_value_from_binding<AnchorStyles>(value);
+    return typed;
 }
 
 AutoSizeMode PropertyValueTraits<AutoSizeMode>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<AutoSizeMode>(choice.value);
+    const AutoSizeMode typed = enumeration_value_from_binding<AutoSizeMode>(value);
+    return typed;
 }
 
 LayoutDirection PropertyValueTraits<LayoutDirection>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<LayoutDirection>(choice.value);
+    const LayoutDirection typed = enumeration_value_from_binding<LayoutDirection>(value);
+    return typed;
 }
 
 stxlib::Optional<CursorKind> PropertyValueTraits<stxlib::Optional<CursorKind>>::from_binding(const BindingValue& value) {
@@ -1032,6 +1034,8 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         tab_index.default_value = BindingValue{std::uint64_t{0}};
         tab_index.invalidation_effects = Dirty::semantics | Dirty::accessibility;
         tab_index.bindable = false;
+        // Any order is a traversal order: the type is the range.
+        tab_index.range = PropertyRange::whole_type();
         return tab_index;
     }
     case RegisteredProperty::tab_stop: {
@@ -1205,6 +1209,7 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         width.default_value = BindingValue{ActiveBorder{}.width};
         width.invalidation_effects = Dirty::paint;
         width.bindable = false;
+        width.range = PropertyRange::above(0.0, 8.0);
         return width;
     }
     case RegisteredProperty::active_border_offset: {
@@ -1218,6 +1223,7 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         offset.default_value = BindingValue{ActiveBorder{}.offset};
         offset.invalidation_effects = Dirty::paint;
         offset.bindable = false;
+        offset.range = PropertyRange::between(-8.0, 8.0);
         return offset;
     }
     case RegisteredProperty::active_border_corner_radius: {
@@ -1229,6 +1235,7 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         radius.default_value = BindingValue{ActiveBorder{}.corner_radius};
         radius.invalidation_effects = Dirty::paint;
         radius.bindable = false;
+        radius.range = PropertyRange::between(0.0, 64.0);
         return radius;
     }
     case RegisteredProperty::active_border_motion: {
@@ -1255,6 +1262,7 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         frequency.default_value = BindingValue{ActiveBorder{}.frequency};
         frequency.invalidation_effects = Dirty::paint;
         frequency.bindable = false;
+        frequency.range = PropertyRange::at_least(0.0);
         return frequency;
     }
     case RegisteredProperty::auto_scroll_offset: {
@@ -1858,7 +1866,8 @@ void Control::refresh_inline_style() {
     if (compiled == nullptr) {
         // Kept as it was, with one log line (owner, 2026-10-31).
         const std::string line = detail::inline_restyle_kept(file, diagnostics);
-        std::fprintf(stderr, "%s\n", line.c_str());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "%s\n", line.c_str()));
         return;
     }
     inline_style_ = std::move(compiled);
@@ -2326,6 +2335,14 @@ PropertyDescriptor checked_property_descriptor(PropertyDescriptor descriptor, Pr
 }
 
 } // namespace
+
+namespace detail {
+
+void fail_property_override() noexcept {
+    fail_fast("property_table.override", "a property entry override names no base entry");
+}
+
+} // namespace detail
 
 PropertyDescriptor property_table_descriptor(PropertyDescriptor descriptor, PropertyOperations operations) {
     PropertyDescriptor checked = checked_property_descriptor(std::move(descriptor), operations);
@@ -3200,6 +3217,13 @@ void Control::set_requested_bounds(Rect bounds) {
     if (maximum_size.read().height > 0.0) {
         bounds.height = std::min(bounds.height, maximum_size.read().height);
     }
+    // Finite parts can still sum past the largest double: a control whose
+    // right or bottom edge is infinite places menus and children at
+    // infinity (the property-range engine found it through
+    // QuickAccessToolbar's customize menu).
+    if (!std::isfinite(bounds.x + bounds.width) || !std::isfinite(bounds.y + bounds.height)) {
+        throw std::invalid_argument("GUI.Forms control bounds must have finite edges");
+    }
     if (requested_bounds_ == bounds) {
         return;
     }
@@ -3237,6 +3261,9 @@ void Control::set_child_layout(const Ptr& child, Rect bounds) {
         bounds.width < 0.0 || bounds.height < 0.0) {
         throw std::invalid_argument(
             "GUI.Forms child layout bounds must be finite and nonnegative");
+    }
+    if (!std::isfinite(bounds.x + bounds.width) || !std::isfinite(bounds.y + bounds.height)) {
+        throw std::invalid_argument("GUI.Forms child layout bounds must have finite edges");
     }
     if ((*child).layout_slot_ == stxlib::Optional<Rect>::of(bounds)) return;
     (*child).layout_slot_.set(bounds);
@@ -3996,6 +4023,7 @@ bool Control::tab_order_less(const Ptr& left, const Ptr& right) noexcept {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 160 bytes per level
 void Control::collect_tab_order_controls(const Control& owner,
                                          std::vector<Ptr>& ordered) {
     std::vector<Ptr> children(owner.children_.begin(), owner.children_.end());
@@ -4243,6 +4271,7 @@ CursorKind Control::effective_cursor() const noexcept {
     return kind;
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 112 bytes per level
 const Control::InheritedValues& Control::inherited_values() const noexcept {
     const std::uint64_t now = current_inherited_generation();
     // The kept values are a copy, so they are used only while current and
@@ -4527,6 +4556,7 @@ void Control::invalidate_subtree(Dirty requested_dirty) {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 48 bytes per level
 void Control::apply_subtree_dirty(Control& control, Dirty requested_dirty) {
     control.add_dirty(requested_dirty);
     control.subtree_dirty_ |= requested_dirty;
@@ -4624,6 +4654,7 @@ void Control::end_init() {
     initialization_completed_.emit(pending, subtree);
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 256 bytes per level
 Size Control::measure(Size available) {
     available = {std::max(0.0, available.width),
                  std::max(0.0, available.height)};
@@ -4663,6 +4694,7 @@ Size Control::measure(Size available) {
     return result;
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
 Size Control::measure_for_layout(const LayoutConstraint& constraint) {
     // The cache is UI-thread state, like the tree the answer reads.
     if (surface_root_ != nullptr) detail::SurfaceTreeAccess::require_root_thread(*surface_root_, "layout measurement");
@@ -4726,6 +4758,7 @@ stxlib::Optional<double> Control::last_baseline(double width) {
     return stxlib::Optional<double>::none();
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
 Size Control::measure_intrinsic(const LayoutConstraint& constraint) {
     const Size available = measure_available_size(constraint);
     Size measured = measure(available);
@@ -4946,8 +4979,8 @@ void Control::report_opaque_cover(const Painter& painter, const Rect local) cons
 void Control::warn_clear_face() const noexcept {
     if (clear_face_warned_) return;
     clear_face_warned_ = true;
-    // The warning is advice: one that cannot be built (no memory) is not
-    // written, and painting goes on.
+    // The warning is advice: one that cannot be built (no memory, or a text
+    // past std::string's limits) is not written, and painting goes on.
     try {
         theme_language::ThemeDiagnostic warning{};
         warning.code = theme_language::DiagnosticCode::clear_control_paints_face;
@@ -4957,7 +4990,7 @@ void Control::warn_clear_face() const noexcept {
         theme_language::ThemeDiagnosticList list{};
         list.add(std::move(warning));
         theme_language::write_theme_diagnostics(list, stderr);
-    } catch (const std::bad_alloc&) {
+    } catch (const std::exception&) {
         return;
     }
 }
@@ -5133,6 +5166,7 @@ bool Control::process_mnemonic(char32_t character) {
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
 void Control::collect_mnemonic_candidates(const Ptr& control,
                                           char32_t character,
                                           std::vector<Ptr>& candidates) {

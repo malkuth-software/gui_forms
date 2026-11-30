@@ -285,77 +285,54 @@ void ToggleSwitch::append_interactions(std::vector<InteractionDeclaration>& inte
 
 namespace {
 
-PropertyDescriptor toggle_switch_checked_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "checked";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the switch is on.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec toggle_switch_checked_spec{
+    .name = "checked",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the switch is on.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::semantics,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_toggle_switch_checked() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        toggle_switch_checked_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec toggle_switch_on_text_spec{
+    .name = "on_text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The state text shown while the switch is on.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor toggle_switch_on_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "on_text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The state text shown while the switch is on.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_toggle_switch_on_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        toggle_switch_on_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor toggle_switch_off_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "off_text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The state text shown while the switch is off.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_toggle_switch_off_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        toggle_switch_off_text_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec toggle_switch_off_text_spec{
+    .name = "off_text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The state text shown while the switch is off.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, ToggleSwitch::toggle_switch_property_count>& ToggleSwitch::toggle_switch_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 3U> own{{
-        {"checked", &describe_toggle_switch_checked,
+        {"checked", &describe_property<toggle_switch_checked_spec>,
          &read_cell_entry<ToggleSwitch, decltype(&ToggleSwitch::checked), &ToggleSwitch::checked>,
          &write_cell_entry<ToggleSwitch, decltype(&ToggleSwitch::checked), &ToggleSwitch::checked>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<ToggleSwitch, decltype(&ToggleSwitch::checked_changed_), &ToggleSwitch::checked_changed_>},
-        {"on_text", &describe_toggle_switch_on_text,
+        {"on_text", &describe_property<toggle_switch_on_text_spec>,
          &read_cell_entry<ToggleSwitch, decltype(&ToggleSwitch::on_text), &ToggleSwitch::on_text>,
          &write_cell_entry<ToggleSwitch, decltype(&ToggleSwitch::on_text), &ToggleSwitch::on_text>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"off_text", &describe_toggle_switch_off_text,
+        {"off_text", &describe_property<toggle_switch_off_text_spec>,
          &read_cell_entry<ToggleSwitch, decltype(&ToggleSwitch::off_text), &ToggleSwitch::off_text>,
          &write_cell_entry<ToggleSwitch, decltype(&ToggleSwitch::off_text), &ToggleSwitch::off_text>,
          nullptr, nullptr, nullptr,

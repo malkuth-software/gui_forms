@@ -4,6 +4,7 @@
 #include "gui_forms/basic_controls.hpp"
 #include "gui_forms/scheduler.hpp"
 
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <optional>
@@ -201,14 +202,21 @@ private:
     [[nodiscard]] std::optional<std::size_t> item_index(
         std::string_view stable_id) const noexcept;
     void retain_identity(std::string& stable_id) const;
+    // The expanded rows: at most the pinned, hover-expanded and focused
+    // items, each once, in ascending index order. Fixed capacity, so the
+    // noexcept layout reads (row_top, content_height) allocate nothing.
+    struct ExpandedRows final {
+        std::array<std::size_t, 3U> indices{};
+        std::size_t count{};
+    };
     void insert_expanded_index(
-        std::vector<std::size_t>& indices,
-        std::string_view stable_id) const;
+        ExpandedRows& rows,
+        std::string_view stable_id) const noexcept;
     static void add_semantic_text_child(
         SemanticNode& node, std::string suffix,
         std::string name, std::string value,
         SemanticRole role = SemanticRole::static_text);
-    [[nodiscard]] std::vector<std::size_t> expanded_indices() const;
+    [[nodiscard]] ExpandedRows expanded_rows() const noexcept;
     [[nodiscard]] bool expanded_index(std::size_t index) const noexcept;
     [[nodiscard]] double scaled_compact_height() const noexcept;
     [[nodiscard]] double scaled_expanded_height() const noexcept;
@@ -220,7 +228,8 @@ private:
     [[nodiscard]] std::pair<std::size_t, std::size_t> realized_range() const noexcept;
     [[nodiscard]] Rect item_bounds(std::size_t index) const noexcept;
     [[nodiscard]] std::optional<std::size_t> index_at(Point absolute) const noexcept;
-    [[nodiscard]] ScrollAnchor capture_anchor(std::size_t preferred) const noexcept;
+    // Copies the anchor item's stable id, so it may throw (STXC A5, class (c)).
+    [[nodiscard]] ScrollAnchor capture_anchor(std::size_t preferred) const;
     void restore_anchor(ScrollAnchor anchor);
     void clamp_scroll_offset() noexcept;
     // The vertical scroll bar (Windows field report D4: a list holding more

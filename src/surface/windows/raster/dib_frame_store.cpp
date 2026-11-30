@@ -1,4 +1,5 @@
 #include "dib_frame_store.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -206,7 +207,9 @@ DibFrameKey DibFrameStore::front_key() const noexcept { return key_; }
 bool DibFrameStore::has_front() const noexcept { return front_.pixels != nullptr; }
 void DibFrameStore::inject_failure(DibFrameFault fault) noexcept { fault_ = fault; }
 void DibFrameStore::close() noexcept {
-    if (!on_executor()) { std::terminate(); }
+    if (!on_executor()) {
+        gui_forms::detail::fail_fast("windows.dib_frame_store.close", "a DIB frame store was closed off its executor");
+    }
     abort();
     candidate_.release();
     front_.release();

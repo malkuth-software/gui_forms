@@ -230,6 +230,13 @@ struct GUI_FORMS_API ApplicationWindowOpenResult final {
     HostServiceStatus status{};
     // Active once the window is ready; inactive when the open was refused.
     ApplicationWindowHandle window{};
+    // Whether the open took the entry. False only for a refusal found
+    // before the native request: the entry, its model included, is still
+    // the caller's, unchanged. True once the native request started,
+    // whether the window opened or not: the entry is moved from and its
+    // model may already be destroyed, so the caller touches neither again.
+    // An open that failed with an exception counts as having taken it.
+    bool consumed{};
 };
 
 // What ApplicationWindows::show_modal gives back.
@@ -267,7 +274,8 @@ public:
     // Application::maximum_windows windows are live at once. A refusal found
     // before the native request leaves `window` unchanged; once the native
     // request starts the entry is consumed, as Application::run consumes its
-    // entries. The window's ready callback runs before this returns.
+    // entries. The result's `consumed` says which. The window's ready
+    // callback runs before this returns.
     [[nodiscard]] ApplicationWindowOpenResult open_window(ApplicationWindow&& window) const;
     // Opens `window` as open_window does and runs a nested event loop until
     // it closes (HostWindowing::run_modal), as Form.ShowDialog does: the

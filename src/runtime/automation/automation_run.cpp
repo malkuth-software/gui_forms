@@ -349,7 +349,8 @@ void AutomationRun::start() {
     if (refusal != nullptr) {
         // Refused outright: a review launch never falls back to a signed
         // one, nor a release build to an unsigned one.
-        std::fprintf(stderr, "GUI.Forms: %s\n", refusal);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms: %s\n", refusal));
     } else if (launch_.print_mcp_help) {
         // Help only: nothing is served, nothing listens, nobody is asked.
         sync_tools();
@@ -358,14 +359,15 @@ void AutomationRun::start() {
         std::string error{};
         transport_ = McpTransport::claim(*this, error);
         if (!transport_) {
-            std::fprintf(stderr, "GUI.Forms: MCP is not available: %s\n", error.c_str());
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms: MCP is not available: %s\n", error.c_str()));
             door_failures_.push_back("MCP on standard input and output: " + error);
         }
     }
     if (!launch_.script_path.empty()) {
         std::string error{};
         script_ = ScriptRunner::start(*this, launch_.script_path, error);
-        if (!script_) std::fprintf(stderr, "GUI.Forms: --mcp-script: %s\n", error.c_str());
+        if (!script_) static_cast<void>(std::fprintf(stderr, "GUI.Forms: --mcp-script: %s\n", error.c_str()));
     }
     if (refusal == nullptr && attach_wanted(launch_)) {
         // The command folder first: the discovery entry names it.
@@ -373,7 +375,7 @@ void AutomationRun::start() {
         std::string error{};
         attach_ = AttachServer::start(*this, error);
         if (!attach_) {
-            std::fprintf(stderr, "GUI.Forms: attach is not available: %s\n", error.c_str());
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms: attach is not available: %s\n", error.c_str()));
             door_failures_.push_back("the socket: " + error);
         }
     }
@@ -416,8 +418,9 @@ void AutomationRun::window_ready(void* context, SurfaceRoot& window, std::string
     } catch (const std::exception& failure) {
         // %.*s takes an int; a longer id is cut at INT_MAX bytes.
         const std::size_t shown = std::min(stable_id.size(), static_cast<std::size_t>(INT_MAX));
-        std::fprintf(stderr, "GUI.Forms: the automation could not join window %.*s: %s\n",
-                     static_cast<int>(shown), stable_id.data(), failure.what());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms: the automation could not join window %.*s: %s\n",
+                                       static_cast<int>(shown), stable_id.data(), failure.what()));
     }
 }
 
@@ -480,8 +483,9 @@ void AutomationRun::join_pending() {
         try {
             join_window(*window, entry.stable_id, entry.passive_popup, entry.handle);
         } catch (const std::exception& failure) {
-            std::fprintf(stderr, "GUI.Forms: the automation could not join window %s: %s\n",
-                         entry.stable_id.c_str(), failure.what());
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms: the automation could not join window %s: %s\n",
+                                           entry.stable_id.c_str(), failure.what()));
         }
     }
 }
@@ -667,8 +671,9 @@ void AutomationRun::serve_when_ready() {
             text += "\n\nThis program isn't shared with a model right now; ask the user to restart it with "
                     "--mcp-shared (they keep control) or --mcp-fcfs.";
         }
-        std::fprintf(stdout, "%s\n", text.c_str());
-        std::fflush(stdout);
+        // Nowhere to report a failed write to standard output; its reader sees the line missing.
+        static_cast<void>(std::fprintf(stdout, "%s\n", text.c_str()));
+        static_cast<void>(std::fflush(stdout));
         std::_Exit(0);
     }
     if (!transport_ || (*transport_).serving()) return;
@@ -682,7 +687,8 @@ void AutomationRun::serve_when_ready() {
     const std::string instructions = session_instructions(base_instructions, context);
     std::string error{};
     if (!(*transport_).serve(automation_identity(), instructions, note, specs, error)) {
-        std::fprintf(stderr, "GUI.Forms: MCP is not available: %s\n", error.c_str());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms: MCP is not available: %s\n", error.c_str()));
     }
 }
 
@@ -1012,13 +1018,14 @@ void AutomationRun::open_door() {
     std::string error{};
     door_ = CommandDoor::open(error);
     if (!door_) {
-        std::fprintf(stderr, "GUI.Forms: the command folder is not available: %s\n", error.c_str());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms: the command folder is not available: %s\n", error.c_str()));
         door_failures_.push_back("the command folder: " + error);
         return;
     }
     door_server_ = DoorServer::start(*this, *door_, error);
     if (!door_server_) {
-        std::fprintf(stderr, "GUI.Forms: the command folder is not available: %s\n", error.c_str());
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms: the command folder is not available: %s\n", error.c_str()));
         door_failures_.push_back("the command folder: " + error);
         door_.reset();
         return;
@@ -1053,10 +1060,12 @@ void AutomationRun::announce_door() {
     }
     text += "GUI.Forms:   help: send help, then help " + example + " (or run " + name +
             " --mcp-help [path]); release_control hands control back, disconnect mode=soft|hard ends it\n";
-    std::fputs(text.c_str(), stderr);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fputs(text.c_str(), stderr));
     if (!transport_) {
-        std::fputs(text.c_str(), stdout);
-        std::fflush(stdout);
+        // Nowhere to report a failed write to standard output; its reader sees the line missing.
+        static_cast<void>(std::fputs(text.c_str(), stdout));
+        static_cast<void>(std::fflush(stdout));
     }
 }
 
@@ -1120,10 +1129,11 @@ void require_library_allocator_if_asked() {
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
     if (environment_value("GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR") != "1") return;
     if (gui_forms::detail::program_allocator() == gui_forms::detail::ProgramAllocator::replaced) return;
-    std::fputs("GUI.Forms: GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR=1, but this program's operator new is not STXlib's "
-               "allocator (gui_forms_use_library_allocator)\n",
-               stderr);
-    std::fflush(stderr);
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fputs("GUI.Forms: GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR=1, but this program's operator new is not STXlib's "
+                                 "allocator (gui_forms_use_library_allocator)\n",
+                                 stderr));
+    static_cast<void>(std::fflush(stderr));
     std::_Exit(70);
 #endif
 }
@@ -1133,48 +1143,50 @@ void require_library_allocator_if_asked() {
 // status 0. A tester with nothing but the program finds the socket here.
 [[noreturn]] void print_help_and_exit() {
     const std::string identity = automation_identity();
-    std::fprintf(stdout,
-                 "%s: a GUI.Forms program. It speaks MCP (the Model Context Protocol).\n"
-                 "\n"
-                 "Talk to it while it runs: it listens on a local socket only your user can reach\n"
-                 "and prints \"GUI.Forms: MCP socket: <path>\" on standard error when it starts.\n"
-                 "Your own account is the only permission: nothing asks per connection or command,\n"
-                 "and each line acts on the program as the last one did, on this connection or\n"
-                 "another. The socket speaks MCP itself (newline-delimited JSON-RPC); a first line\n"
-                 "that is not JSON opens a plain-text console (help [path], call <tool> ...,\n"
-                 "transcript, quit), one command a line.\n"
-                 "With no client at all: each program also makes /tmp/<id> (8 hex digits; on\n"
-                 "Windows the pipes \\\\.\\pipe\\<id>\\in and out) and prints the exact command:\n"
-                 "  echo '<command>' > /tmp/<id>/in; cat /tmp/<id>/out\n"
-                 "--mcp-socket names each running instance's <id>, and /tmp/<id>/info says whose.\n"
-                 "Each running program has <pid>.sock and <pid>.info in its run directory:\n"
-                 "  macOS    ~/Library/Caches/gui-forms/run\n"
-                 "  Linux    $XDG_RUNTIME_DIR/gui-forms, else /tmp/gui-forms-<uid>\n"
-                 "  Windows  %%LOCALAPPDATA%%\\gui-forms\\run\n"
-                 "\n"
-                 "Options:\n"
-                 "  --mcp-shared    permission-led: the user keeps control until a model's first\n"
-                 "                  act, which shows a 10 s countdown that allows when it ends\n"
-                 "  --mcp-fcfs      first come, first served: the first model to act takes\n"
-                 "                  control at once; the user gets it back only by asking\n"
-                 "                  (a click on the program offers take-back)\n"
-                 "                  Both serve MCP on standard input and output (a client's\n"
-                 "                  .mcp.json command), the command folder and the socket; a\n"
-                 "                  door that fails is reported and the others carry on, and\n"
-                 "                  the end of standard input ends only that session: the\n"
-                 "                  program stays up\n"
-                 "  --mcp           print the MCP help (modes, doors, commands) and exit\n"
-                 "  --mcp-socket    print the socket and the command folder of each running\n"
-                 "                  instance and exit\n"
-                 "  --mcp-help [path]\n"
-                 "                  print the help tree (the top, a group, one tool by dotted path,\n"
-                 "                  a topic) and exit, connecting to nothing\n"
-                 "  --help          print this and exit\n"
-                 "GUI_FORMS_MCP_ATTACH=0 turns the socket off.\n"
-                 "\n"
-                 "More: https://gui-forms.readthedocs.io/en/latest/user/talk-to-a-program.html\n",
-                 identity.c_str());
-    std::fflush(stdout);
+    // Nowhere to report a failed write to standard output; its reader sees the line missing.
+    static_cast<void>(std::fprintf(stdout,
+                                   "%s: a GUI.Forms program. It speaks MCP (the Model Context Protocol).\n"
+                                   "\n"
+                                   "Talk to it while it runs: it listens on a local socket only your user can reach\n"
+                                   "and prints \"GUI.Forms: MCP socket: <path>\" on standard error when it starts.\n"
+                                   "Your own account is the only permission: nothing asks per connection or command,\n"
+                                   "and each line acts on the program as the last one did, on this connection or\n"
+                                   "another. The socket speaks MCP itself (newline-delimited JSON-RPC); a first line\n"
+                                   "that is not JSON opens a plain-text console (help [path], call <tool> ...,\n"
+                                   "transcript, quit), one command a line.\n"
+                                   "With no client at all: each program also makes /tmp/<id> (8 hex digits; on\n"
+                                   "Windows the pipes \\\\.\\pipe\\<id>\\in and out) and prints the exact command:\n"
+                                   "  echo '<command>' > /tmp/<id>/in; cat /tmp/<id>/out\n"
+                                   "--mcp-socket names each running instance's <id>, and /tmp/<id>/info says whose.\n"
+                                   "Each running program has <pid>.sock and <pid>.info in its run directory:\n"
+                                   "  macOS    ~/Library/Caches/gui-forms/run\n"
+                                   "  Linux    $XDG_RUNTIME_DIR/gui-forms, else /tmp/gui-forms-<uid>\n"
+                                   "  Windows  %%LOCALAPPDATA%%\\gui-forms\\run\n"
+                                   "\n"
+                                   "Options:\n"
+                                   "  --mcp-shared    permission-led: the user keeps control until a model's first\n"
+                                   "                  act, which shows a 10 s countdown that allows when it ends\n"
+                                   "  --mcp-fcfs      first come, first served: the first model to act takes\n"
+                                   "                  control at once; the user gets it back only by asking\n"
+                                   "                  (a click on the program offers take-back)\n"
+                                   "                  Both serve MCP on standard input and output (a client's\n"
+                                   "                  .mcp.json command), the command folder and the socket; a\n"
+                                   "                  door that fails is reported and the others carry on, and\n"
+                                   "                  the end of standard input ends only that session: the\n"
+                                   "                  program stays up\n"
+                                   "  --mcp           print the MCP help (modes, doors, commands) and exit\n"
+                                   "  --mcp-socket    print the socket and the command folder of each running\n"
+                                   "                  instance and exit\n"
+                                   "  --mcp-help [path]\n"
+                                   "                  print the help tree (the top, a group, one tool by dotted path,\n"
+                                   "                  a topic) and exit, connecting to nothing\n"
+                                   "  --help          print this and exit\n"
+                                   "GUI_FORMS_MCP_ATTACH=0 turns the socket off.\n"
+                                   "\n"
+                                   "More: https://gui-forms.readthedocs.io/en/latest/user/talk-to-a-program.html\n",
+                                   identity.c_str()));
+    // Nowhere to report a failed write to standard output; its reader sees the line missing.
+    static_cast<void>(std::fflush(stdout));
     std::_Exit(0);
 }
 
@@ -1187,15 +1199,17 @@ void require_library_allocator_if_asked() {
     bool found = false;
     for (const AttachListing& listing : list_attach_endpoints()) {
         if (listing.identity != identity) continue;
-        std::fprintf(stdout, "%s\n", listing.address.c_str());
+        // Nowhere to report a failed write to standard output; its reader sees the line missing.
+        static_cast<void>(std::fprintf(stdout, "%s\n", listing.address.c_str()));
         // Who may connect and how control works, before connecting; on
         // standard error, so standard output stays one path a line.
         const std::string access = listing.access.empty() ? std::string(access_summary) : listing.access;
-        std::fprintf(stderr, "GUI.Forms: %s: %s\n", listing.address.c_str(), access.c_str());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms: %s: %s\n", listing.address.c_str(), access.c_str()));
         if (!listing.door.empty()) {
-            std::fprintf(stderr, "GUI.Forms: %s (pid %lld): command folder %s, %s\n", listing.name.c_str(),
-                         static_cast<long long>(listing.process), listing.door.c_str(),
-                         door_folder_path(listing.door).c_str());
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms: %s (pid %lld): command folder %s, %s\n", listing.name.c_str(),
+                                           static_cast<long long>(listing.process), listing.door.c_str(),
+                                           door_folder_path(listing.door).c_str()));
         }
         found = true;
     }
@@ -1203,18 +1217,23 @@ void require_library_allocator_if_asked() {
         std::string error{};
         std::string path = attach_socket_path(0, error);
         if (path.empty()) {
-            std::fprintf(stderr, "GUI.Forms: --mcp-socket: %s\n", error.c_str());
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms: --mcp-socket: %s\n", error.c_str()));
         } else {
             const std::size_t name = path.rfind("0.sock");
             if (name != std::string::npos) path.replace(name, 1U, "<pid>");
-            std::fprintf(stdout, "%s\n", path.c_str());
-            std::fprintf(stderr, "GUI.Forms: no %s is running; a launch listens at this path, <pid> its process ID\n",
-                         identity.c_str());
-            std::fprintf(stderr, "GUI.Forms: %s\n", std::string(access_summary).c_str());
+            // Nowhere to report a failed write to standard output; its reader sees the line missing.
+            static_cast<void>(std::fprintf(stdout, "%s\n", path.c_str()));
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms: no %s is running; a launch listens at this path, <pid> its process ID\n",
+                                           identity.c_str()));
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms: %s\n", std::string(access_summary).c_str()));
         }
     }
-    std::fflush(stdout);
-    std::fflush(stderr);
+    // Nowhere to report a failed write to standard output; its reader sees the line missing.
+    static_cast<void>(std::fflush(stdout));
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fflush(stderr));
     std::_Exit(found ? 0 : 1);
 }
 
@@ -1236,7 +1255,8 @@ AutomationRunScope::AutomationRunScope() {
         (*run_).start();
     } catch (const std::exception& failure) {
         run_.reset();
-        std::fprintf(stderr, "GUI.Forms: the automation did not start: %s\n", failure.what());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms: the automation did not start: %s\n", failure.what()));
     }
 }
 

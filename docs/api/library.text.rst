@@ -3841,7 +3841,7 @@ Functions, constants and aliases
 
 .. cpp:function:: XmlLimits locale_xml_limits() noexcept
 
-   The XML reader's bounds for a locale file (translation design, revision B): 1 MiB, depth 256, 65,536 elements, 64 attributes, 256-byte names and 64 KiB values. The reader enforces the depth while it parses, before any walk of the tree, so every walk over a read file is bounded by it.
+   The XML reader's bounds for a locale file (translation design, revision B): 1 MiB, depth locale_maximum_xml_depth (256), 65,536 elements, 64 attributes, 256-byte names and 64 KiB values. The reader enforces the depth while it parses, before any walk of the tree, so every walk over a read file is bounded by it.
 
 .. cpp:function:: const stxlib::Optional<gui_forms::String>& locale_record_field(const LocaleRecord& record, LocaleField field) noexcept
 
@@ -3871,7 +3871,7 @@ Functions, constants and aliases
 
 .. cpp:function:: LocaleReadResult read_locale(std::string_view utf8, const LocaleLimits& limits = {}, const XmlLimits& xml_limits = locale_xml_limits())
 
-   Reads a ``locales-<tag>.xml`` file. Expected faults never throw: a refused file gives its error, rejected fields are listed and left out. The walk over ``<control>`` elements recurses once per nesting level and is bounded by xml_limits.maximum_depth, which the XML reader enforced before the walk began.
+   Reads a ``locales-<tag>.xml`` file. Expected faults never throw: a refused file gives its error, rejected fields are listed and left out. The walk over ``<control>`` elements recurses once per nesting level and is bounded by xml_limits.maximum_depth, capped at locale_maximum_xml_depth, which the XML reader enforced before the walk began.
 
 .. cpp:function:: XmlWriteResult write_locale(const LocaleLayer& records, const LocaleFileInfo& info, const XmlLimits& xml_limits = locale_xml_limits())
 
@@ -3892,6 +3892,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t locale_field_count
 
    Value: ``11U``.
+
+.. cpp:var:: constexpr std::uint32_t locale_maximum_xml_depth
+
+   The deepest locale file read_locale reads, whatever XmlLimits it is given: its ``<control>`` walk recurses once per level (STXC B3). Value: ``256U``.
 
 .. cpp:var:: constexpr std::size_t locale_maximum_ignored_diagnostics
 

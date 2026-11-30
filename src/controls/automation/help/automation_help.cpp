@@ -1,6 +1,9 @@
 #include "automation_help.hpp"
 
+#include "../../../core/failure/proven_calls.hpp"
 #include "../../../core/json/json_reader/json_reader.hpp"
+
+#include <stxlib/casts.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -28,7 +31,7 @@ constexpr std::string_view published_guide = "https://gui-forms.readthedocs.io/e
 
 std::string_view embedded_text(const unsigned char* bytes, std::size_t size) noexcept {
     // The array ends with a zero the text does not include.
-    const std::string_view text(reinterpret_cast<const char*>(bytes), size - 1U);
+    const std::string_view text(stxlib::byte_view<const char>(bytes), size - 1U);
     return text;
 }
 
@@ -64,7 +67,7 @@ std::string_view trimmed(std::string_view text) noexcept {
     while (first < text.size() && (text[first] == ' ' || text[first] == '\t' || text[first] == '\r')) ++first;
     std::size_t last = text.size();
     while (last > first && (text[last - 1U] == ' ' || text[last - 1U] == '\t' || text[last - 1U] == '\r')) --last;
-    return text.substr(first, last - first);
+    return text_slice(text, first, last - first);
 }
 
 std::string lowered(std::string_view text) {
@@ -182,6 +185,7 @@ std::string guide_pages() {
 }
 
 // A schema property's type as the help names it.
+// recursion-bound: json_depth_ceiling; stack 96 bytes per level
 std::string type_name(const detail::JsonValue& property) {
     const detail::JsonValue* const options = property.find("enum");
     if (options != nullptr && (*options).kind == detail::JsonKind::array) {
@@ -225,6 +229,7 @@ bool has_point_members(const detail::JsonValue& property) {
 }
 
 // A sample value for an example call, from the property's schema.
+// recursion-bound: json_depth_ceiling; stack 208 bytes per level
 std::string sample_value(const detail::JsonValue& property) {
     const detail::JsonValue* const options = property.find("enum");
     if (options != nullptr && (*options).kind == detail::JsonKind::array && !(*options).items.empty()) {

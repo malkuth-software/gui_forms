@@ -1,0 +1,315 @@
+# The call-graph cycles of the audit (~/Developer/work/audit, out/analysis.json, recursion),
+# one block per cycle (a one-line block is a function that calls itself), written by
+# `tools/check_stxc_smells.py --import-cycles`. GUI.Forms entries only; refresh it from
+# each audit re-run (STXC K1). Lines: <qualified name> @ <file at the audit's commit>.
+
+gui_forms::Control::collect_tab_order_controls @ src/core/control/control/control.cpp
+
+gui_forms::Control::apply_subtree_dirty @ src/core/control/control/control.cpp
+
+gui_forms::Control::collect_mnemonic_candidates @ src/core/control/control/control.cpp
+
+gui_forms::Control::inherited_values @ src/core/control/control/control.cpp
+
+gui_forms::SurfaceRoot::request_focus @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::composite_backplane_subtree @ src/core/window/backplane/window_backplane.cpp
+
+gui_forms::SurfaceRoot::replay_backplane_subtree @ src/core/window/backplane/window_backplane.cpp
+
+gui_forms::SurfaceRoot::attach_subtree_state @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::detach_subtree_state @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::collect_focus_candidates @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::collect_mnemonic_candidates @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::validate_children_recursive @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::collect_subtree_registration @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::unregister_subtree @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::mark_resized_measure @ src/core/window/lifecycle/window_lifecycle.cpp
+
+gui_forms::SurfaceRoot::apply_subtree_dirty @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::add_descendant_damage @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::hit_test_recursive @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::find_paint_cover @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::paint_recursive @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::measure_dirty_recursive @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::arrange_dirty_recursive @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::has_runnable_layout_dirty @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::mark_subtree_arrange @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::drop_unconverged_layout @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::commit_layout_requests_recursive @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::recompute_subtree_dirty @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::other_plane_crosses @ src/core/window/window.cpp
+
+gui_forms::Window::collect_visible_overlay_rectangles @ src/core/window/presentation/window_presentation.cpp
+
+gui_forms::Window::collect_overlay_attachment_cover @ src/core/window/presentation/window_presentation.cpp
+
+gui_forms::render::text::TextShapeEngine::shape @ src/render/text/shaping/text_shape_engine.cpp
+
+gui_forms::paint_surface_material @ src/core/theme/theme/theme.cpp
+
+gui_forms::HostWindowing::destroy_window @ src/core/host/windowing/host_windowing.cpp
+
+gui_forms::ListView::handle_pointer @ src/controls/panel/list_view/list_view.cpp
+
+gui_forms::DockLayout::minimum_size @ src/core/docking/dock_layout/dock_layout.cpp
+
+gui_forms::DockSite::extent_of @ src/controls/docking/dock_site/dock_site.cpp
+
+gui_forms::DockSite::place @ src/controls/docking/dock_site/dock_site.cpp
+
+gui_forms::RibbonGallery::set_items @ src/controls/ribbon_gallery/ribbon_gallery.cpp
+
+gui_forms::RibbonGallery::set_drop_down_size @ src/controls/ribbon_gallery/ribbon_gallery.cpp
+
+gui_forms::DragEngine::evaluate @ src/core/drag_engine/drag_engine.cpp
+
+gui_forms::(anonymous namespace)::valid_property_value_tree_impl @ src/core/binding/value/binding_value.cpp
+
+gui_forms::(anonymous namespace)::append_node @ src/core/semantics/snapshot/semantic_snapshot.cpp
+
+gui_forms::form_language::(anonymous namespace)::ModelBuilder::read_object @ src/core/form_language/form_model/form_model.cpp
+
+gui_forms::control_language::(anonymous namespace)::Parser::unary @ src/core/control_language/control_expression/control_expression.cpp
+
+gui_forms::control_language::(anonymous namespace)::DefinitionCompiler::copy_child @ src/core/control_language/composite_definition/composite_definition.cpp
+
+gui_forms::form_language::(anonymous namespace)::FixtureReader::read_item @ src/core/form_language/form_fixture/form_fixture.cpp
+
+gui_forms::(anonymous namespace)::node_element @ src/core/docking/dock_layout/dock_layout_persistence.cpp
+
+gui_forms::(anonymous namespace)::migrate_format_1 @ src/core/docking/dock_layout/dock_layout_persistence.cpp
+
+gui_forms::(anonymous namespace)::DockLayoutLoader::holds_panels @ src/core/docking/dock_layout/dock_layout_persistence.cpp
+
+gui_forms::(anonymous namespace)::DockLayoutLoader::harvest_panels @ src/core/docking/dock_layout/dock_layout_persistence.cpp
+
+gui_forms::(anonymous namespace)::translate_sub_surface_nodes @ src/core/surface_root/sub_surface/sub_surface_host.cpp
+
+gui_forms::(anonymous namespace)::find_sub_surface_node @ src/core/surface_root/sub_surface/sub_surface_host.cpp
+
+gui_forms::detail::(anonymous namespace)::node_with_id @ src/core/surface_root/sub_surface/sub_surface_tool_tips.cpp
+
+gui_forms::detail::(anonymous namespace)::item_with_id @ src/core/window/tool_tips/tool_tip_presenter.cpp
+
+gui_forms::detail::(anonymous namespace)::node_at @ src/core/window/tool_tips/tool_tip_subjects.cpp
+
+gui_forms::detail::(anonymous namespace)::node_with_state @ src/core/window/tool_tips/tool_tip_subjects.cpp
+
+gui_forms::(anonymous namespace)::append_semantic_nodes @ src/core/window/window.cpp
+
+gui_forms::(anonymous namespace)::dispatch_semantic_child_action @ src/core/window/window.cpp
+
+gui_forms::menu_detail::snapshot_items @ src/controls/menu/menu_utilities.hpp
+
+gui_forms::menu_detail::validate_specs @ src/controls/menu/menu_utilities.hpp
+
+gui_forms::menu_detail::prune_empty_submenus @ src/controls/menu/menu_utilities.hpp
+
+gui_forms::(anonymous namespace)::collect_menu_ids @ src/controls/tool_strip/tool_strip.cpp
+
+gui_forms::(anonymous namespace)::menu_contains @ src/controls/tool_strip/tool_strip.cpp
+
+gui_forms::(anonymous namespace)::split_span @ src/core/types/linear_light/linear_light.cpp
+
+gui_forms::(anonymous namespace)::collect_stacks @ src/controls/docking/dock_workspace/dock_workspace.cpp
+
+gui_forms::(anonymous namespace)::collect_area_stacks @ src/controls/docking/dock_workspace/dock_workspace_mdi.cpp
+
+gui_forms::dock_site_detail::first_focusable @ src/controls/docking/dock_site/dock_site_internal.hpp
+
+gui_forms::(anonymous namespace)::collect_main_stacks @ src/controls/docking/dock_site/dock_site.cpp
+
+gui_forms::CompositeEvaluator::argument_name @ src/controls/composite_control/composite_evaluator.cpp
+
+gui_forms::(anonymous namespace)::paint_part_clipped @ src/core/theme/part_painting/part_painting.cpp
+
+gui_forms::PropertyGrid::Impl::replace_at @ src/controls/panel/property_grid/property_grid.cpp
+
+gui_forms::PropertyGrid::Impl::same_shape @ src/controls/panel/property_grid/property_grid.cpp
+
+gui_forms::PropertyGrid::Impl::append_projected_rows @ src/controls/panel/property_grid/property_grid.cpp
+
+gui_forms::value_text::(anonymous namespace)::Parser::signed_value @ src/controls/range_control/value_bar/value_text.cpp
+
+gui_forms::automation::detail::append_json @ src/controls/automation/core/automation_arguments.cpp
+
+gui_forms::automation::(anonymous namespace)::type_name @ src/controls/automation/help/automation_help.cpp
+
+gui_forms::automation::(anonymous namespace)::sample_value @ src/controls/automation/help/automation_help.cpp
+
+gui_forms::(anonymous namespace)::first_focusable_descendant @ lab/src/instrument_rack.cpp
+
+gui_forms::host::macos::contains_text_ranges @ src/surface/macos/accessibility/macos_accessibility_element.mm
+
+gui_forms::host::macos::contains_live_region @ src/surface/macos/accessibility/macos_accessibility_element.mm
+
+gui_forms::host::macos::reconcile_accessibility_element @ src/surface/macos/accessibility/macos_accessibility_element.mm
+
+gui_forms::gallery::(anonymous namespace)::ShellActions::first_tab_stop @ src/controls/gallery_pages.cpp
+
+gui_forms::gallery::(anonymous namespace)::find_gallery_control @ src/controls/gallery_pages.cpp
+
+gui_forms::abi1::(anonymous namespace)::contains @ src/abi/stable/tables/abi_docking.cpp
+
+gui_forms::SurfaceRoot::settle_touch @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::mark_paint_dirty @ src/core/window/window.cpp
+gui_forms::detail::SurfaceTreeAccess::mark_paint_dirty @ src/core/surface_root/access/surface_tree_access.hpp
+gui_forms::Control::invalidate @ src/core/control/control/control.cpp
+gui_forms::SurfaceRoot::damage_engine_part @ src/core/window/engine_inputs/window_engine_inputs.cpp
+gui_forms::SurfaceRoot::damage_backplane_readers @ src/core/window/engine_inputs/window_engine_inputs.cpp
+gui_forms::SurfaceRoot::add_damage @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::add_damage_all_planes @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::apply_subtree_dirty @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::settle_subtree @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::settle_dirty @ src/core/window/window.cpp
+
+gui_forms::CompositeControl::command_enabled_at @ src/controls/composite_control/composite_control.cpp
+gui_forms::CompositeEvaluator::subject_state @ src/controls/composite_control/composite_evaluator.cpp
+gui_forms::CompositeEvaluator::holds @ src/controls/composite_control/composite_evaluator.cpp
+gui_forms::CompositeEvaluator::argument @ src/controls/composite_control/composite_evaluator.cpp
+gui_forms::CompositeEvaluator::evaluate_box @ src/controls/composite_control/composite_evaluator.cpp
+gui_forms::CompositeEvaluator::evaluate_geometry @ src/controls/composite_control/composite_evaluator.cpp
+gui_forms::CompositeControl::ensure_geometry @ src/controls/composite_control/composite_control.cpp
+gui_forms::CompositeEvaluator::part_box @ src/controls/composite_control/composite_evaluator.cpp
+gui_forms::CompositeEvaluator::subject_box @ src/controls/composite_control/composite_evaluator.cpp
+gui_forms::CompositeEvaluator::evaluate_call @ src/controls/composite_control/composite_evaluator.cpp
+gui_forms::CompositeEvaluator::evaluate @ src/controls/composite_control/composite_evaluator.cpp
+
+gui_forms::DragEngine::end @ src/core/drag_engine/drag_engine.cpp
+gui_forms::SurfaceRoot::release_pointer @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::capture_pointer @ src/core/window/window.cpp
+gui_forms::Control::set_pointer_capture @ src/core/control/control/control.cpp
+gui_forms::DragEngine::release_capture @ src/core/drag_engine/drag_engine.cpp
+gui_forms::DragEngine::disarm @ src/core/drag_engine/drag_engine.cpp
+gui_forms::DragEngine::note_capture_lost @ src/core/drag_engine/drag_engine.cpp
+gui_forms::SurfaceRoot::change_pointer_capture @ src/core/window/window.cpp
+
+gui_forms::control_language::(anonymous namespace)::Parser::call_arguments @ src/core/control_language/control_expression/control_expression.cpp
+gui_forms::control_language::(anonymous namespace)::Parser::primary @ src/core/control_language/control_expression/control_expression.cpp
+gui_forms::control_language::(anonymous namespace)::Parser::unary @ src/core/control_language/control_expression/control_expression.cpp
+gui_forms::control_language::(anonymous namespace)::Parser::product @ src/core/control_language/control_expression/control_expression.cpp
+gui_forms::control_language::(anonymous namespace)::Parser::sum @ src/core/control_language/control_expression/control_expression.cpp
+gui_forms::control_language::(anonymous namespace)::Parser::conjunction @ src/core/control_language/control_expression/control_expression.cpp
+gui_forms::control_language::(anonymous namespace)::Parser::expression @ src/core/control_language/control_expression/control_expression.cpp
+
+gui_forms::CompositeInstanceAccess::run_actions @ src/controls/composite_control/composite_control.cpp
+gui_forms::CompositeControl::fire @ src/controls/composite_control/composite_control.cpp
+gui_forms::CompositeInstanceAccess::fire_trigger @ src/controls/composite_control/composite_control.cpp
+gui_forms::CompositeControl::property_changed @ src/controls/composite_control/composite_control.cpp
+gui_forms::CompositeControl::write_property @ src/controls/composite_control/composite_control.cpp
+gui_forms::CompositeInstanceAccess::run_calls @ src/controls/composite_control/composite_control.cpp
+gui_forms::CompositeControl::run_command @ src/controls/composite_control/composite_control.cpp
+
+gui_forms::value_text::(anonymous namespace)::Parser::function @ src/controls/range_control/value_bar/value_text.cpp
+gui_forms::value_text::(anonymous namespace)::Parser::primary @ src/controls/range_control/value_bar/value_text.cpp
+gui_forms::value_text::(anonymous namespace)::Parser::power @ src/controls/range_control/value_bar/value_text.cpp
+gui_forms::value_text::(anonymous namespace)::Parser::signed_value @ src/controls/range_control/value_bar/value_text.cpp
+gui_forms::value_text::(anonymous namespace)::Parser::term @ src/controls/range_control/value_bar/value_text.cpp
+gui_forms::value_text::(anonymous namespace)::Parser::expression @ src/controls/range_control/value_bar/value_text.cpp
+
+gui_forms::DockSite::focus_into_flyout @ src/controls/docking/dock_site/dock_site_auto_hide.cpp
+gui_forms::DockSite::open_flyout @ src/controls/docking/dock_site/dock_site_auto_hide.cpp
+gui_forms::DockSite::focus_panel @ src/controls/docking/dock_site/dock_site.cpp
+gui_forms::DockWorkspace::activate_panel @ src/controls/docking/dock_workspace/dock_workspace.cpp
+gui_forms::DockSite::restore_focus_from_flyout @ src/controls/docking/dock_site/dock_site_auto_hide.cpp
+gui_forms::DockSite::close_flyout @ src/controls/docking/dock_site/dock_site_auto_hide.cpp
+
+gui_forms::SurfaceRoot::close_overlay @ src/core/window/window.cpp
+gui_forms::detail::SurfaceHandleAccess::close_overlay @ src/core/surface_root/access/surface_handle_access.hpp
+gui_forms::detail::OverlayAttachment::disconnect @ src/core/window/overlay/overlay_attachment.hpp
+gui_forms::SurfaceRoot::close_overlays_for_subtree @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::detach_subtree @ src/core/window/window.cpp
+
+gui_forms::(anonymous namespace)::valid_property_value_tree_impl @ src/core/binding/value/binding_value.cpp
+gui_forms::valid_property_value_tree @ src/core/binding/value/binding_value.cpp
+gui_forms::convert_binding_value @ src/core/binding/value/binding_value.cpp
+gui_forms::(anonymous namespace)::PropertyValueNormalizer::operator() @ src/core/binding/value/binding_value.cpp
+gui_forms::convert_property_value @ src/core/binding/value/binding_value.cpp
+
+lamps::plate_response @ tools/industrial_surfaces/lamp_keys.cpp
+lamps::through_ink @ tools/industrial_surfaces/lamp_keys.cpp
+lamps::internal_response @ tools/industrial_surfaces/lamp_keys.cpp
+lamps::lens_response @ tools/industrial_surfaces/lamp_keys.cpp
+lamps::outside_radiance @ tools/industrial_surfaces/lamp_keys.cpp
+
+gui_forms::detail::(anonymous namespace)::DockEditor::try_default @ src/core/docking/dock_layout/dock_layout_edits.cpp
+gui_forms::detail::(anonymous namespace)::DockEditor::try_edit @ src/core/docking/dock_layout/dock_layout_edits.cpp
+gui_forms::detail::(anonymous namespace)::DockEditor::try_remembered @ src/core/docking/dock_layout/dock_layout_edits.cpp
+gui_forms::detail::(anonymous namespace)::DockEditor::show @ src/core/docking/dock_layout/dock_layout_edits.cpp
+gui_forms::detail::(anonymous namespace)::DockEditor::apply @ src/core/docking/dock_layout/dock_layout_edits.cpp
+
+gui_forms::Control::measure_intrinsic @ src/core/control/control/control.cpp
+gui_forms::Control::measure_for_layout @ src/core/control/control/control.cpp
+gui_forms::(anonymous namespace)::measure_child_cached @ src/core/control/control/control.cpp
+gui_forms::Control::measure @ src/core/control/control/control.cpp
+
+gui_forms::(anonymous namespace)::paint_profiled_part @ src/core/theme/part_painting/part_painting.cpp
+gui_forms::(anonymous namespace)::paint_pointed_part @ src/core/theme/part_painting/part_painting.cpp
+gui_forms::(anonymous namespace)::paint_part_clipped @ src/core/theme/part_painting/part_painting.cpp
+gui_forms::paint_part @ src/core/theme/part_painting/part_painting.cpp
+
+gui_forms::layout_style::(anonymous namespace)::read_calc_factor @ src/core/layout/style_reader/layout_style_reader.cpp
+gui_forms::layout_style::(anonymous namespace)::read_calc_product @ src/core/layout/style_reader/layout_style_reader.cpp
+gui_forms::layout_style::(anonymous namespace)::read_calc_sum @ src/core/layout/style_reader/layout_style_reader.cpp
+gui_forms::layout_style::(anonymous namespace)::read_calc_group @ src/core/layout/style_reader/layout_style_reader.cpp
+
+gui_forms::(anonymous namespace)::DockLayoutLoader::load_document_area @ src/core/docking/dock_layout/dock_layout_persistence.cpp
+gui_forms::(anonymous namespace)::DockLayoutLoader::load_children @ src/core/docking/dock_layout/dock_layout_persistence.cpp
+gui_forms::(anonymous namespace)::DockLayoutLoader::load_split @ src/core/docking/dock_layout/dock_layout_persistence.cpp
+gui_forms::(anonymous namespace)::DockLayoutLoader::load_node @ src/core/docking/dock_layout/dock_layout_persistence.cpp
+
+gui_forms::DockSite::show_guest_drag @ src/controls/docking/dock_site/dock_site_drag.cpp
+gui_forms::DockSite::route_drag @ src/controls/docking/dock_site/dock_site_drag.cpp
+gui_forms::DockSite::update_drag_pointer @ src/controls/docking/dock_site/dock_site_drag.cpp
+gui_forms::DockSite::plan_drag_targets @ src/controls/docking/dock_site/dock_site_drag.cpp
+
+gui_forms::automation::CoreAccess::batch_step @ src/controls/automation/core/automation_core.cpp
+gui_forms::automation::CoreAccess::prepare_batch @ src/controls/automation/core/automation_core.cpp
+gui_forms::automation::CoreAccess::first_step @ src/controls/automation/core/automation_core.cpp
+gui_forms::automation::AutomationCore::step_call @ src/controls/automation/core/automation_core.cpp
+
+gui_forms::Control::restore_to_previous_parent @ src/core/control/control/control.cpp
+gui_forms::Control::attach_child @ src/core/control/control/control.cpp
+gui_forms::Control::add_child @ src/core/control/control/control.cpp
+
+gui_forms::SurfaceRoot::forward_to_popup @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::dispatch_key_in_frame @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::dispatch_key @ src/core/window/window.cpp
+
+gui_forms::SurfaceRoot::forward_to_popup @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::dispatch_text_in_frame @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::dispatch_text @ src/core/window/window.cpp
+
+gui_forms::RibbonToolTip::timer_tick @ src/controls/ribbon_tool_tip/ribbon_tool_tip.cpp
+gui_forms::RibbonToolTip::arm @ src/controls/ribbon_tool_tip/ribbon_tool_tip.cpp
+gui_forms::RibbonToolTip::show_now @ src/controls/ribbon_tool_tip/ribbon_tool_tip.cpp
+
+gui_forms::BlockPanel::resolve_item_inputs @ src/controls/scrollable_control/container_control/block_panel/block_panel.cpp
+gui_forms::BlockPanel::solve @ src/controls/scrollable_control/container_control/block_panel/block_panel.cpp
+gui_forms::BlockPanel::shared_margins @ src/controls/scrollable_control/container_control/block_panel/block_panel.cpp
+
+gui_forms::(anonymous namespace)::read_control @ src/core/text/locale_file/locale_file.cpp
+gui_forms::(anonymous namespace)::read_controls @ src/core/text/locale_file/locale_file.cpp
+
+gui_forms::abi1::(anonymous namespace)::read_collection @ src/abi/stable/values/abi_values.cpp
+gui_forms::abi1::read_value @ src/abi/stable/values/abi_values.cpp

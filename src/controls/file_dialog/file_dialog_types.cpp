@@ -3,6 +3,7 @@
 #include "file_dialog_support.hpp"
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/text.hpp"
+#include "../../core/failure/proven_calls.hpp"
 
 #include <filesystem>
 #include <utility>
@@ -20,7 +21,7 @@ std::string_view trimmed(std::string_view text) noexcept {
     while (first < text.size() && is_pattern_space(text[first])) ++first;
     std::size_t last = text.size();
     while (last > first && is_pattern_space(text[last - 1U])) --last;
-    const std::string_view result = text.substr(first, last - first);
+    const std::string_view result = text_slice(text, first, last - first);
     return result;
 }
 

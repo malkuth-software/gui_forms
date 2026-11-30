@@ -119,6 +119,36 @@ void place_stops(std::span<const AuthoredGradientStop> stops, double line, std::
     }
 }
 
+// The first and last offsets place_stops gives stops without units (the
+// even spacing between fixed stops moves neither end), without placing them:
+// authored_gradient_fixed is noexcept and allocates nothing (STXC A5).
+struct PlacedEnds final {
+    double first{};
+    double last{};
+};
+
+[[nodiscard]] PlacedEnds placed_ends(std::span<const AuthoredGradientStop> stops) noexcept {
+    const std::size_t count = stops.size();
+    double greatest = 0.0;
+    PlacedEnds ends{};
+    for (std::size_t index = 0U; index < count; ++index) {
+        const AuthoredGradientStop& stop = stops[index];
+        double offset = greatest;
+        if (stop.positioned) {
+            offset = stop.position.fraction;
+        } else if (index == 0U) {
+            offset = 0.0;
+        } else if (index + 1U == count) {
+            offset = 1.0;
+        }
+        if (index > 0U) offset = std::max(offset, greatest);
+        greatest = offset;
+        if (index == 0U) ends.first = offset;
+    }
+    ends.last = greatest;
+    return ends;
+}
+
 // The placed stops within [0, 1], with the colours at both ends, into
 // `stops`, which is cleared first.
 void clipped_stops(std::span<const GradientStop> placed, std::vector<GradientStop>& stops) {
@@ -527,10 +557,9 @@ bool authored_gradient_fixed(const AuthoredGradient& gradient) noexcept {
     if (gradient.kind != MaterialFillKind::linear_gradient || !gradient.repeating) return true;
     // A repeating linear gradient keeps its CSS angle only over the whole
     // line; another period needs the box's line.
-    std::vector<GradientStop> placed{};
-    placed.reserve(gradient.stops.size());
-    place_stops(gradient.stops, 0.0, placed);
-    const bool whole = placed.front().offset == 0.0 && placed.back().offset == 1.0;
+    if (gradient.stops.empty()) return true;
+    const PlacedEnds ends = placed_ends(gradient.stops);
+    const bool whole = ends.first == 0.0 && ends.last == 1.0;
     return whole;
 }
 

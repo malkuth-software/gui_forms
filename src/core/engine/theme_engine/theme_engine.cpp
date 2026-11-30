@@ -13,6 +13,7 @@
 #include "../../theme/theme/kept_resolutions.hpp"
 #include "../../surface_root/access/surface_engine_access.hpp"
 
+#include <stdexcept>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
@@ -1001,6 +1002,9 @@ ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint&
         kept.plans.push_back(std::move(entry));
         return made;
     } catch (const std::bad_alloc&) {
+        const PartPlan unkept = plan_from_rules(control, part, reads_ancestor_states);
+        return unkept;
+    } catch (const std::length_error&) {
         const PartPlan unkept = plan_from_rules(control, part, reads_ancestor_states);
         return unkept;
     }

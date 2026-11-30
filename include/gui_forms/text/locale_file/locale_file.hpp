@@ -92,10 +92,15 @@ struct GUI_FORMS_API LocaleLimits final {
     std::size_t maximum_records{20000U};
 };
 
+// The deepest locale file read_locale reads, whatever XmlLimits it is
+// given: its `<control>` walk recurses once per level (STXC B3).
+inline constexpr std::uint32_t locale_maximum_xml_depth = 256U;
+
 // The XML reader's bounds for a locale file (translation design, revision
-// B): 1 MiB, depth 256, 65,536 elements, 64 attributes, 256-byte names and
-// 64 KiB values. The reader enforces the depth while it parses, before any
-// walk of the tree, so every walk over a read file is bounded by it.
+// B): 1 MiB, depth locale_maximum_xml_depth (256), 65,536 elements, 64
+// attributes, 256-byte names and 64 KiB values. The reader enforces the
+// depth while it parses, before any walk of the tree, so every walk over a
+// read file is bounded by it.
 [[nodiscard]] GUI_FORMS_API XmlLimits locale_xml_limits() noexcept;
 
 // One text record as one layer gives it. An absent field lets a lower
@@ -275,8 +280,8 @@ GUI_FORMS_API void normalize_locale_help_body(std::string_view raw, std::string&
 // Reads a `locales-<tag>.xml` file. Expected faults never throw: a refused
 // file gives its error, rejected fields are listed and left out. The walk
 // over `<control>` elements recurses once per nesting level and is bounded
-// by xml_limits.maximum_depth, which the XML reader enforced before the
-// walk began.
+// by xml_limits.maximum_depth, capped at locale_maximum_xml_depth, which
+// the XML reader enforced before the walk began.
 [[nodiscard]] GUI_FORMS_API LocaleReadResult read_locale(std::string_view utf8, const LocaleLimits& limits = {},
                                            const XmlLimits& xml_limits = locale_xml_limits());
 

@@ -31,12 +31,9 @@ std::shared_ptr<const PropertyEnumDescriptor> value_bar_style_enum() {
     return value;
 }
 
-std::shared_ptr<const PropertyEnumDescriptor> value_unit_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "value_unit", {{"none", 0}, {"percent", 1}, {"length", 2}, {"angle", 3}, {"time", 4}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 5U> value_unit_enum_choices{{{"none", 0}, {"percent", 1}, {"length", 2}, {"angle", 3}, {"time", 4}}};
+constexpr PropertyEnumerationSpec value_unit_enum_spec{"value_unit", value_unit_enum_choices, false};
+constexpr PropertyEnumerationSource value_unit_enum = &property_enumeration<value_unit_enum_spec>;
 
 // The bar's measures, in logical units: the preferred size, the field
 // style's arrow width, the text's inline padding and the overrange
@@ -894,177 +891,111 @@ bool ValueBar::on_semantic_action(SemanticAction action, std::string_view value_
 
 namespace {
 
-PropertyDescriptor value_bar_soft_minimum_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "soft_minimum";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "Low end of the scrub and fill range; null for the hard minimum.";
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.nullable = true;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec value_bar_soft_minimum_spec{
+    .name = "soft_minimum",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "Low end of the scrub and fill range; null for the hard minimum.",
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::finite(),
+    .bindable = false,
+    .nullable = true,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_value_bar_soft_minimum() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        value_bar_soft_minimum_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec value_bar_soft_maximum_spec{
+    .name = "soft_maximum",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "High end of the scrub and fill range; null for the hard maximum.",
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::finite(),
+    .bindable = false,
+    .nullable = true,
+    .assignable_member = true,
+};
 
-PropertyDescriptor value_bar_soft_maximum_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "soft_maximum";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "High end of the scrub and fill range; null for the hard maximum.";
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.nullable = true;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec value_bar_snap_step_spec{
+    .name = "snap_step",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "Ctrl snapping grid while scrubbing; null for the small change.",
+    .effects = Dirty::semantics,
+    .range = PropertyRange::positive(),
+    .bindable = false,
+    .nullable = true,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_value_bar_soft_maximum() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        value_bar_soft_maximum_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec value_bar_precision_spec{
+    .name = "precision",
+    .kind = BindingValueKind::signed_integer,
+    .category = "Appearance",
+    .description = "Decimals the value shows, 0 to 12.",
+    .default_value = PropertyDefault::signed_integer(3),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::between(0.0, 12.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor value_bar_snap_step_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "snap_step";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "Ctrl snapping grid while scrubbing; null for the small change.";
-    descriptor.invalidation_effects = Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.nullable = true;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec value_bar_unit_spec{
+    .name = "unit",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "Unit the value is shown and typed in.",
+    .default_value = PropertyDefault::enumerator("value_unit", "none", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = value_unit_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_value_bar_snap_step() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        value_bar_snap_step_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec value_bar_default_value_spec{
+    .name = "default_value",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "Value the reset key restores.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = Dirty::semantics,
+    .range = PropertyRange::finite(),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor value_bar_precision_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "precision";
-    descriptor.kind = BindingValueKind::signed_integer;
-    descriptor.category = "Appearance";
-    descriptor.description = "Decimals the value shows, 0 to 12.";
-    descriptor.default_value = BindingValue{std::int64_t{3}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec value_bar_presentation_spec{
+    .name = "presentation",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "Fill (slider) or field (number with step arrows) style.",
+    .default_value = PropertyDefault::enumerator("value_bar_style", "fill", 0),
+    .effects = Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .enumeration = value_bar_style_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_value_bar_precision() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        value_bar_precision_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec value_bar_label_spec{
+    .name = "label",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "Name shown at the bar's start; empty centres the value.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .assignable_member = true,
+};
 
-PropertyDescriptor value_bar_unit_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "unit";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "Unit the value is shown and typed in.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"value_unit", "none", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = value_unit_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_value_bar_unit() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        value_bar_unit_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor value_bar_default_value_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "default_value";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "Value the reset key restores.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_value_bar_default_value() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        value_bar_default_value_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor value_bar_presentation_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "presentation";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "Fill (slider) or field (number with step arrows) style.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"value_bar_style", "fill", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = value_bar_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_value_bar_presentation() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        value_bar_presentation_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor value_bar_label_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "label";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "Name shown at the bar's start; empty centres the value.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_value_bar_label() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        value_bar_label_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor value_bar_scrub_rate_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "scrub_rate";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Behavior";
-    descriptor.description = "Value per unit of scrub travel; null for the soft range over the width.";
-    descriptor.invalidation_effects = Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.nullable = true;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_value_bar_scrub_rate() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        value_bar_scrub_rate_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec value_bar_scrub_rate_spec{
+    .name = "scrub_rate",
+    .kind = BindingValueKind::number,
+    .category = "Behavior",
+    .description = "Value per unit of scrub travel; null for the soft range over the width.",
+    .effects = Dirty::semantics,
+    .range = PropertyRange::positive(),
+    .bindable = false,
+    .nullable = true,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -1073,18 +1004,13 @@ PropertyType PropertyValueTraits<ValueUnit>::type() {
 }
 
 BindingValue PropertyValueTraits<ValueUnit>::to_binding(ValueUnit value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = value_unit_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, value_unit_enum());
+    return general;
 }
 
 ValueUnit PropertyValueTraits<ValueUnit>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<ValueUnit>(choice.value);
+    const ValueUnit typed = enumeration_value_from_binding<ValueUnit>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<ValueBarStyle>::type() {
@@ -1092,63 +1018,58 @@ PropertyType PropertyValueTraits<ValueBarStyle>::type() {
 }
 
 BindingValue PropertyValueTraits<ValueBarStyle>::to_binding(ValueBarStyle value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = value_bar_style_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, value_bar_style_enum());
+    return general;
 }
 
 ValueBarStyle PropertyValueTraits<ValueBarStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<ValueBarStyle>(choice.value);
+    const ValueBarStyle typed = enumeration_value_from_binding<ValueBarStyle>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, ValueBar::value_bar_property_count>& ValueBar::value_bar_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 9U> own{{
-        {"soft_minimum", &describe_value_bar_soft_minimum,
+        {"soft_minimum", &describe_property<value_bar_soft_minimum_spec>,
          &read_cell_entry<ValueBar, decltype(&ValueBar::soft_minimum), &ValueBar::soft_minimum>,
          &write_cell_entry<ValueBar, decltype(&ValueBar::soft_minimum), &ValueBar::soft_minimum>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"soft_maximum", &describe_value_bar_soft_maximum,
+        {"soft_maximum", &describe_property<value_bar_soft_maximum_spec>,
          &read_cell_entry<ValueBar, decltype(&ValueBar::soft_maximum), &ValueBar::soft_maximum>,
          &write_cell_entry<ValueBar, decltype(&ValueBar::soft_maximum), &ValueBar::soft_maximum>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"snap_step", &describe_value_bar_snap_step,
+        {"snap_step", &describe_property<value_bar_snap_step_spec>,
          &read_cell_entry<ValueBar, decltype(&ValueBar::snap_step), &ValueBar::snap_step>,
          &write_cell_entry<ValueBar, decltype(&ValueBar::snap_step), &ValueBar::snap_step>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"precision", &describe_value_bar_precision,
+        {"precision", &describe_property<value_bar_precision_spec>,
          &read_cell_entry<ValueBar, decltype(&ValueBar::precision), &ValueBar::precision>,
          &write_cell_entry<ValueBar, decltype(&ValueBar::precision), &ValueBar::precision>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"unit", &describe_value_bar_unit,
+        {"unit", &describe_property<value_bar_unit_spec>,
          &read_cell_entry<ValueBar, decltype(&ValueBar::unit), &ValueBar::unit>,
          &write_cell_entry<ValueBar, decltype(&ValueBar::unit), &ValueBar::unit>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"default_value", &describe_value_bar_default_value,
+        {"default_value", &describe_property<value_bar_default_value_spec>,
          &read_cell_entry<ValueBar, decltype(&ValueBar::default_value), &ValueBar::default_value>,
          &write_cell_entry<ValueBar, decltype(&ValueBar::default_value), &ValueBar::default_value>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"presentation", &describe_value_bar_presentation,
+        {"presentation", &describe_property<value_bar_presentation_spec>,
          &read_cell_entry<ValueBar, decltype(&ValueBar::presentation), &ValueBar::presentation>,
          &write_cell_entry<ValueBar, decltype(&ValueBar::presentation), &ValueBar::presentation>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"label", &describe_value_bar_label,
+        {"label", &describe_property<value_bar_label_spec>,
          &read_cell_entry<ValueBar, decltype(&ValueBar::label), &ValueBar::label>,
          &write_cell_entry<ValueBar, decltype(&ValueBar::label), &ValueBar::label>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"scrub_rate", &describe_value_bar_scrub_rate,
+        {"scrub_rate", &describe_property<value_bar_scrub_rate_spec>,
          &read_cell_entry<ValueBar, decltype(&ValueBar::scrub_rate), &ValueBar::scrub_rate>,
          &write_cell_entry<ValueBar, decltype(&ValueBar::scrub_rate), &ValueBar::scrub_rate>,
          nullptr, nullptr, nullptr,

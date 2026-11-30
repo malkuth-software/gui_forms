@@ -7,6 +7,7 @@
 #include "form_editor.hpp"
 
 #include "gui_forms/control/stable_id/stable_id.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <array>
@@ -274,14 +275,14 @@ public:
         for (std::size_t index = start; index < offset; ++index) {
             if (!is_blank(document_.text[index])) return std::nullopt;
         }
-        return std::string_view(document_.text).substr(start, offset - start);
+        return text_slice(std::string_view(document_.text), start, offset - start);
     }
     // The blanks that begin the line `offset` is on.
     [[nodiscard]] std::string_view leading_blanks(std::size_t offset) const noexcept {
         const std::size_t start = line_start(offset);
         std::size_t end = start;
         while (end < document_.text.size() && is_blank(document_.text[end])) ++end;
-        return std::string_view(document_.text).substr(start, end - start);
+        return text_slice(std::string_view(document_.text), start, end - start);
     }
     // Where the line after `offset` begins, when only blanks and the line
     // ending follow it; the text's end when it ends there.
@@ -296,7 +297,7 @@ public:
         return std::nullopt;
     }
     [[nodiscard]] bool same_line(std::size_t first, std::size_t second) const noexcept {
-        const std::string_view between = std::string_view(document_.text).substr(first, second - first);
+        const std::string_view between = text_slice(std::string_view(document_.text), first, second - first);
         return between.find('\n') == std::string_view::npos;
     }
 

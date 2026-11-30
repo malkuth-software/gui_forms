@@ -207,8 +207,9 @@ private:
     [[nodiscard]] gf_status check_written_elements(const Field& target, const gf_value& value,
                                                    SlotIdentity slot) const;
     // Copies the checked elements of value into target's records and points
-    // value at them.
-    void take_written_elements(const Field& target, gf_value& value) noexcept;
+    // value at them; fails only as check_array does, which the elements
+    // have passed already.
+    [[nodiscard]] gf_status take_written_elements(const Field& target, gf_value& value, SlotIdentity slot);
 
     // Writes the full name of name below the current prefix into out (an
     // empty name in no struct is "value", in a struct the struct's name).

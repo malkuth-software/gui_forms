@@ -50,77 +50,53 @@ void WizardPage::written(const decltype(can_advance)&) {
 
 namespace {
 
-PropertyDescriptor wizard_page_title_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "title";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The page's title.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec wizard_page_title_spec{
+    .name = "title",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The page's title.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_wizard_page_title() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        wizard_page_title_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec wizard_page_description_spec{
+    .name = "description",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The line under the title.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor wizard_page_description_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "description";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The line under the title.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_wizard_page_description() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        wizard_page_description_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor wizard_page_can_advance_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "can_advance";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether Next or Finish is available on this page.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_wizard_page_can_advance() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        wizard_page_can_advance_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec wizard_page_can_advance_spec{
+    .name = "can_advance",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether Next or Finish is available on this page.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::semantics,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, WizardPage::wizard_page_property_count>& WizardPage::wizard_page_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 3U> own{{
-        {"title", &describe_wizard_page_title,
+        {"title", &describe_property<wizard_page_title_spec>,
          &read_cell_entry<WizardPage, decltype(&WizardPage::title), &WizardPage::title>,
          &write_cell_entry<WizardPage, decltype(&WizardPage::title), &WizardPage::title>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"description", &describe_wizard_page_description,
+        {"description", &describe_property<wizard_page_description_spec>,
          &read_cell_entry<WizardPage, decltype(&WizardPage::description), &WizardPage::description>,
          &write_cell_entry<WizardPage, decltype(&WizardPage::description), &WizardPage::description>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"can_advance", &describe_wizard_page_can_advance,
+        {"can_advance", &describe_property<wizard_page_can_advance_spec>,
          &read_cell_entry<WizardPage, decltype(&WizardPage::can_advance), &WizardPage::can_advance>,
          &write_cell_entry<WizardPage, decltype(&WizardPage::can_advance), &WizardPage::can_advance>,
          nullptr, nullptr, nullptr,

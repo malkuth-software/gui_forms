@@ -190,19 +190,13 @@ std::shared_ptr<const PropertyEnumDescriptor> list_view_view_enum() {
     return value;
 }
 
-std::shared_ptr<const PropertyEnumDescriptor> list_view_activation_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "list_view_activation", {{"standard", 0}, {"one_click", 1}, {"two_click", 2}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 3U> list_view_activation_enum_choices{{{"standard", 0}, {"one_click", 1}, {"two_click", 2}}};
+constexpr PropertyEnumerationSpec list_view_activation_enum_spec{"list_view_activation", list_view_activation_enum_choices, false};
+constexpr PropertyEnumerationSource list_view_activation_enum = &property_enumeration<list_view_activation_enum_spec>;
 
-std::shared_ptr<const PropertyEnumDescriptor> list_view_header_style_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "list_view_header_style", {{"clickable", 0}, {"nonclickable", 1}, {"none", 2}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 3U> list_view_header_style_enum_choices{{{"clickable", 0}, {"nonclickable", 1}, {"none", 2}}};
+constexpr PropertyEnumerationSpec list_view_header_style_enum_spec{"list_view_header_style", list_view_header_style_enum_choices, false};
+constexpr PropertyEnumerationSource list_view_header_style_enum = &property_enumeration<list_view_header_style_enum_spec>;
 
 } // namespace
 
@@ -3547,216 +3541,134 @@ void ListView::append_interactions(std::vector<InteractionDeclaration>& interact
 
 namespace {
 
-PropertyDescriptor list_view_view_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "view";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "How the items are arranged: details, list, small_icon, large_icon or tile.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"list_view_view", "details", 0}};
-    descriptor.invalidation_effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = list_view_view_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
+constexpr PropertySpec list_view_view_spec{
+    .name = "view",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "How the items are arranged: details, list, small_icon, large_icon or tile.",
+    .default_value = PropertyDefault::enumerator("list_view_view", "details", 0),
+    .effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .enumeration = list_view_view_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
+
+constexpr PropertySpec list_view_check_boxes_spec{
+    .name = "check_boxes",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether each item shows a check box.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
+
+constexpr PropertySpec list_view_multi_select_spec{
+    .name = "multi_select",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether several items can be selected.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
+
+constexpr PropertySpec list_view_full_row_select_spec{
+    .name = "full_row_select",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the selection highlight spans the whole details row.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
+
+// list_view_font's default, which has no literal form.
+BindingValue list_view_font_default() {
+    BindingValue value = BindingValue{FontSpec{FontRole::content, 10.5, 400, false}};
+    return value;
 }
 
-const PropertyDescriptor& describe_list_view_view() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        list_view_view_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec list_view_font_spec{
+    .name = "font",
+    .kind = BindingValueKind::font,
+    .category = "Appearance",
+    .description = "The font of the items, headers and label editor.",
+    .default_value = PropertyDefault::made(&list_view_font_default),
+    .effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor list_view_check_boxes_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "check_boxes";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether each item shows a check box.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec list_view_tile_size_spec{
+    .name = "tile_size",
+    .kind = BindingValueKind::size,
+    .category = "Layout",
+    .description = "The tile view's tile in logical units; empty for the default.",
+    .default_value = PropertyDefault::size(Size{}),
+    .effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_list_view_check_boxes() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        list_view_check_boxes_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec list_view_show_groups_spec{
+    .name = "show_groups",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the items are shown in their groups.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor list_view_multi_select_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "multi_select";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether several items can be selected.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec list_view_default_group_header_spec{
+    .name = "default_group_header",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The default group's header.",
+    .default_value = PropertyDefault::text("Default"),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_list_view_multi_select() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        list_view_multi_select_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec list_view_label_edit_spec{
+    .name = "label_edit",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether the user can edit an item's text in place.",
+    .default_value = PropertyDefault::boolean(false),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor list_view_full_row_select_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "full_row_select";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the selection highlight spans the whole details row.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec list_view_activation_spec{
+    .name = "activation",
+    .kind = BindingValueKind::enumeration,
+    .category = "Behavior",
+    .description = "How the user activates an item: standard (double click), one_click or two_click.",
+    .default_value = PropertyDefault::enumerator("list_view_activation", "standard", 0),
+    .effects = Dirty::paint,
+    .enumeration = list_view_activation_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_list_view_full_row_select() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        list_view_full_row_select_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor list_view_font_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "font";
-    descriptor.kind = BindingValueKind::font;
-    descriptor.category = "Appearance";
-    descriptor.description = "The font of the items, headers and label editor.";
-    descriptor.default_value = BindingValue{FontSpec{FontRole::content, 10.5, 400, false}};
-    descriptor.invalidation_effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_list_view_font() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        list_view_font_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor list_view_tile_size_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "tile_size";
-    descriptor.kind = BindingValueKind::size;
-    descriptor.category = "Layout";
-    descriptor.description = "The tile view's tile in logical units; empty for the default.";
-    descriptor.default_value = BindingValue{Size{}};
-    descriptor.invalidation_effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_list_view_tile_size() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        list_view_tile_size_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor list_view_show_groups_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "show_groups";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the items are shown in their groups.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_list_view_show_groups() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        list_view_show_groups_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor list_view_default_group_header_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "default_group_header";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The default group's header.";
-    descriptor.default_value = BindingValue{std::string{"Default"}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_list_view_default_group_header() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        list_view_default_group_header_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor list_view_label_edit_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "label_edit";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether the user can edit an item's text in place.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_list_view_label_edit() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        list_view_label_edit_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor list_view_activation_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "activation";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Behavior";
-    descriptor.description = "How the user activates an item: standard (double click), one_click or two_click.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"list_view_activation", "standard", 0}};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.enumeration = list_view_activation_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_list_view_activation() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        list_view_activation_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor list_view_header_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "header_style";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "The details view's column headers: clickable, nonclickable or none.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"list_view_header_style", "clickable", 0}};
-    descriptor.invalidation_effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = list_view_header_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_list_view_header_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        list_view_header_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec list_view_header_style_spec{
+    .name = "header_style",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "The details view's column headers: clickable, nonclickable or none.",
+    .default_value = PropertyDefault::enumerator("list_view_header_style", "clickable", 0),
+    .effects = Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics,
+    .enumeration = list_view_header_style_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -3765,18 +3677,13 @@ PropertyType PropertyValueTraits<ListViewView>::type() {
 }
 
 BindingValue PropertyValueTraits<ListViewView>::to_binding(ListViewView value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = list_view_view_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, list_view_view_enum());
+    return general;
 }
 
 ListViewView PropertyValueTraits<ListViewView>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<ListViewView>(choice.value);
+    const ListViewView typed = enumeration_value_from_binding<ListViewView>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<ListViewActivation>::type() {
@@ -3784,18 +3691,13 @@ PropertyType PropertyValueTraits<ListViewActivation>::type() {
 }
 
 BindingValue PropertyValueTraits<ListViewActivation>::to_binding(ListViewActivation value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = list_view_activation_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, list_view_activation_enum());
+    return general;
 }
 
 ListViewActivation PropertyValueTraits<ListViewActivation>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<ListViewActivation>(choice.value);
+    const ListViewActivation typed = enumeration_value_from_binding<ListViewActivation>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<ListViewHeaderStyle>::type() {
@@ -3803,73 +3705,68 @@ PropertyType PropertyValueTraits<ListViewHeaderStyle>::type() {
 }
 
 BindingValue PropertyValueTraits<ListViewHeaderStyle>::to_binding(ListViewHeaderStyle value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = list_view_header_style_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, list_view_header_style_enum());
+    return general;
 }
 
 ListViewHeaderStyle PropertyValueTraits<ListViewHeaderStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<ListViewHeaderStyle>(choice.value);
+    const ListViewHeaderStyle typed = enumeration_value_from_binding<ListViewHeaderStyle>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, ListView::list_view_property_count>& ListView::list_view_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 11U> own{{
-        {"view", &describe_list_view_view,
+        {"view", &describe_property<list_view_view_spec>,
          &read_cell_entry<ListView, decltype(&ListView::view), &ListView::view>,
          &write_cell_entry<ListView, decltype(&ListView::view), &ListView::view>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"check_boxes", &describe_list_view_check_boxes,
+        {"check_boxes", &describe_property<list_view_check_boxes_spec>,
          &read_cell_entry<ListView, decltype(&ListView::check_boxes), &ListView::check_boxes>,
          &write_cell_entry<ListView, decltype(&ListView::check_boxes), &ListView::check_boxes>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"multi_select", &describe_list_view_multi_select,
+        {"multi_select", &describe_property<list_view_multi_select_spec>,
          &read_cell_entry<ListView, decltype(&ListView::multi_select), &ListView::multi_select>,
          &write_cell_entry<ListView, decltype(&ListView::multi_select), &ListView::multi_select>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"full_row_select", &describe_list_view_full_row_select,
+        {"full_row_select", &describe_property<list_view_full_row_select_spec>,
          &read_cell_entry<ListView, decltype(&ListView::full_row_select), &ListView::full_row_select>,
          &write_cell_entry<ListView, decltype(&ListView::full_row_select), &ListView::full_row_select>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"font", &describe_list_view_font,
+        {"font", &describe_property<list_view_font_spec>,
          &read_cell_entry<ListView, decltype(&ListView::font), &ListView::font>,
          &write_cell_entry<ListView, decltype(&ListView::font), &ListView::font>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"tile_size", &describe_list_view_tile_size,
+        {"tile_size", &describe_property<list_view_tile_size_spec>,
          &read_cell_entry<ListView, decltype(&ListView::tile_size), &ListView::tile_size>,
          &write_cell_entry<ListView, decltype(&ListView::tile_size), &ListView::tile_size>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"show_groups", &describe_list_view_show_groups,
+        {"show_groups", &describe_property<list_view_show_groups_spec>,
          &read_cell_entry<ListView, decltype(&ListView::show_groups), &ListView::show_groups>,
          &write_cell_entry<ListView, decltype(&ListView::show_groups), &ListView::show_groups>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"default_group_header", &describe_list_view_default_group_header,
+        {"default_group_header", &describe_property<list_view_default_group_header_spec>,
          &read_cell_entry<ListView, decltype(&ListView::default_group_header), &ListView::default_group_header>,
          &write_cell_entry<ListView, decltype(&ListView::default_group_header), &ListView::default_group_header>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"label_edit", &describe_list_view_label_edit,
+        {"label_edit", &describe_property<list_view_label_edit_spec>,
          &read_cell_entry<ListView, decltype(&ListView::label_edit), &ListView::label_edit>,
          &write_cell_entry<ListView, decltype(&ListView::label_edit), &ListView::label_edit>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"activation", &describe_list_view_activation,
+        {"activation", &describe_property<list_view_activation_spec>,
          &read_cell_entry<ListView, decltype(&ListView::activation), &ListView::activation>,
          &write_cell_entry<ListView, decltype(&ListView::activation), &ListView::activation>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"header_style", &describe_list_view_header_style,
+        {"header_style", &describe_property<list_view_header_style_spec>,
          &read_cell_entry<ListView, decltype(&ListView::header_style), &ListView::header_style>,
          &write_cell_entry<ListView, decltype(&ListView::header_style), &ListView::header_style>,
          nullptr, nullptr, nullptr,

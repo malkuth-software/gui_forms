@@ -10,6 +10,7 @@
 
 #include "layout_style_reader.hpp"
 
+#include "../../failure/proven_calls.hpp"
 #include "../../theme_language/syntax_tree/theme_syntax_tree.hpp"
 
 #include <algorithm>
@@ -412,7 +413,7 @@ struct ValueReader final {
 };
 
 std::string_view token_text(std::string_view text, const Token& token) noexcept {
-    const std::string_view written = text.substr(token.offset.value, token.length.value);
+    const std::string_view written = text_slice(text, token.offset.value, token.length.value);
     return written;
 }
 
@@ -429,7 +430,7 @@ std::string_view value_text(const ValueReader& reader, std::size_t index) noexce
 // A function token's name, without its `(`.
 std::string_view function_name(const ValueReader& reader, std::size_t index) noexcept {
     const std::string_view written = value_text(reader, index);
-    return written.substr(0U, written.size() - 1U);
+    return text_slice(written, 0U, written.size() - 1U);
 }
 
 // A dimension's unit: its text after the number.
@@ -437,7 +438,7 @@ std::string_view dimension_unit(const ValueReader& reader, std::size_t index) no
     const Token& token = value_token(reader, index);
     const ThemeNumber& number = reader.numbers[token.number];
     const std::string_view written = token_text(reader.text, token);
-    return written.substr(number.numeric_length.value);
+    return text_slice(written, number.numeric_length.value);
 }
 
 double token_number(const ValueReader& reader, std::size_t index) noexcept {
@@ -616,6 +617,7 @@ bool finite_calc_value(const CalcValue& value) noexcept {
 
 // A parenthesised sum, `( ... )` or a nested `calc( ... )`; `index` is at
 // the opener.
+// recursion-bound: maximum_nesting_depth; stack 176 bytes per level
 bool read_calc_group(ValueReader& reader, std::size_t& index, CalcValue& value) {
     const std::size_t closer = reader.closers[index];
     std::size_t inner = index + 1U;
@@ -626,6 +628,7 @@ bool read_calc_group(ValueReader& reader, std::size_t& index, CalcValue& value) 
     return true;
 }
 
+// recursion-bound: maximum_nesting_depth; stack 64 bytes per level
 bool read_calc_factor(ValueReader& reader, std::size_t& index, std::size_t last, CalcValue& value) {
     if (index == last) return refuse_missing(reader, index);
     const TokenKind kind = value_token(reader, index).kind;
@@ -654,6 +657,7 @@ bool read_calc_factor(ValueReader& reader, std::size_t& index, std::size_t last,
     return refuse_token(reader, DiagnosticCode::value_syntax, index);
 }
 
+// recursion-bound: maximum_nesting_depth; stack 144 bytes per level
 bool read_calc_product(ValueReader& reader, std::size_t& index, std::size_t last, CalcValue& value) {
     if (!read_calc_factor(reader, index, last, value)) return false;
     while (is_delim(reader, index, last, '*') || is_delim(reader, index, last, '/')) {
@@ -695,6 +699,7 @@ bool read_calc_product(ValueReader& reader, std::size_t& index, std::size_t last
 // The sum of products. CSS requires whitespace on both sides of `+` and
 // `-` (`100%-24px` is a percentage and a negative length, not a
 // difference).
+// recursion-bound: maximum_nesting_depth; stack 0 bytes per level (inlined into its caller at -O3)
 bool read_calc_sum(ValueReader& reader, std::size_t& index, std::size_t last, CalcValue& value) {
     if (!read_calc_product(reader, index, last, value)) return false;
     while (index < last) {

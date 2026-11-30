@@ -22,7 +22,7 @@ double usable_scale(double scale) noexcept {
 }
 } // namespace
 
-HostMonitor logical_monitor(const HostMonitor& device) noexcept {
+HostMonitor logical_monitor(const HostMonitor& device) {
     HostMonitor result = device;
     make_logical_monitor(result);
     return result;

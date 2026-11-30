@@ -20,11 +20,13 @@
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <exception>
 #include <optional>
 #include <stxlib/optional.hpp>
 #include <span>
@@ -308,9 +310,15 @@ bool window_band_texture_valid(const WindowBandTexture& texture) noexcept {
         break;
     default: return false;
     }
-    const SurfaceMaterial material = band_texture_material(texture);
-    const bool valid = valid_surface_material(material);
-    return valid;
+    // Assembling the material allocates; a failure to allocate is reported
+    // and ends the process (STXC A5; MEM52 deviation, fail-fast stop).
+    try {
+        const SurfaceMaterial material = band_texture_material(texture);
+        const bool valid = valid_surface_material(material);
+        return valid;
+    } catch (const std::exception& error) {
+        detail::fail_fast("window_band.texture_valid", error.what());
+    }
 }
 
 bool window_band_appearance_valid(const WindowBandAppearance& appearance) noexcept {

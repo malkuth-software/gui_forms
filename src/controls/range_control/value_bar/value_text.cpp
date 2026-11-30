@@ -1,6 +1,7 @@
 #include "value_text.hpp"
 
 #include "gui_forms/engine/engine_expression/engine_expression.hpp"
+#include "../../../core/failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <array>
@@ -220,7 +221,7 @@ Token Parser::scan_number(std::size_t start) const noexcept {
         while (suffix_end < text_.size() && is_letter(text_[suffix_end])) ++suffix_end;
     }
     if (suffix_end == suffix_start) return token;
-    const std::string_view suffix = text_.substr(suffix_start, suffix_end - suffix_start);
+    const std::string_view suffix = text_slice(text_, suffix_start, suffix_end - suffix_start);
     for (const UnitSuffix& candidate : (*format_).suffixes) {
         if (candidate.suffix != suffix) continue;
         token.number = parsed * candidate.factor;
@@ -308,6 +309,7 @@ bool Parser::fold(std::size_t start, double& value) noexcept {
 
 // Each pass of the loops below consumes at least one byte of the text, so
 // they end within maximum_value_text_bytes passes.
+// recursion-bound: maximum_value_text_depth; stack 128 bytes per level
 bool Parser::expression() noexcept {
     if (!term()) return false;
     for (std::size_t pass = 0U; pass < maximum_value_text_bytes; ++pass) {
@@ -329,6 +331,7 @@ bool Parser::expression() noexcept {
     return true;
 }
 
+// recursion-bound: maximum_value_text_depth; stack 0 bytes per level (inlined into its caller at -O3)
 bool Parser::term() noexcept {
     if (!signed_value()) return false;
     for (std::size_t pass = 0U; pass < maximum_value_text_bytes; ++pass) {
@@ -343,6 +346,7 @@ bool Parser::term() noexcept {
     return true;
 }
 
+// recursion-bound: maximum_value_text_depth; stack 144 bytes per level
 bool Parser::signed_value() noexcept {
     const TokenKind kind = current_.kind;
     if (kind != TokenKind::minus && kind != TokenKind::plus) {
@@ -359,6 +363,7 @@ bool Parser::signed_value() noexcept {
     return negated;
 }
 
+// recursion-bound: maximum_value_text_depth; stack 0 bytes per level (inlined into its caller at -O3)
 bool Parser::power() noexcept {
     const std::size_t base_start = count_;
     if (!primary()) return false;
@@ -399,6 +404,7 @@ bool Parser::close_parenthesis() noexcept {
     return true;
 }
 
+// recursion-bound: maximum_value_text_depth; stack 0 bytes per level (inlined into its caller at -O3)
 bool Parser::primary() noexcept {
     const Token token = current_;
     switch (token.kind) {
@@ -420,7 +426,7 @@ bool Parser::primary() noexcept {
     }
     case TokenKind::name: {
         advance();
-        const std::string_view name = text_.substr(token.position, token.length);
+        const std::string_view name = text_slice(text_, token.position, token.length);
         if (name == "pi") {
             last_suffixed_ = false;
             const bool emitted = emit(ExpressionInstruction::number(pi_value));
@@ -443,6 +449,7 @@ bool Parser::primary() noexcept {
 }
 
 // sqrt, min and max, after their name.
+// recursion-bound: maximum_value_text_depth; stack 0 bytes per level (inlined into its caller at -O3)
 bool Parser::function(std::string_view name, std::size_t position) noexcept {
     const bool root = name == "sqrt";
     const bool smallest = name == "min";

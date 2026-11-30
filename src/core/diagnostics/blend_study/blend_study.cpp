@@ -2,6 +2,7 @@
 
 #include "../../../platform/library_files.hpp"
 
+#include <stdexcept>
 #include <algorithm>
 #include <atomic>
 #include <exception>
@@ -9,6 +10,7 @@
 #include <filesystem>
 #include <new>
 #include <string_view>
+#include <stxlib/casts.hpp>
 #include <stxlib/files.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/threads.hpp>
@@ -218,7 +220,7 @@ void append_blend_study_log(const std::string_view window, const std::uint64_t f
         if (!log.file.is_open()) return;
         // Each line goes to the host whole, unbuffered, as the flushed line
         // did; a failed write is dropped.
-        const stxlib::View<stxlib::Byte> bytes(reinterpret_cast<const stxlib::Byte*>(line.data()),
+        const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(line.data()),
                                                static_cast<stxlib::usize>(line.size()));
         static_cast<void>(log.file.write_all(bytes));
     } catch (const std::exception&) {
@@ -284,6 +286,9 @@ bool BlendStudyPlanes::begin_frame(const std::uint32_t width, const std::uint32_
         if (depth_.size() < live) depth_.resize(live, 0U);
         if (classes_.size() < live) classes_.resize(live, 0U);
     } catch (const std::bad_alloc&) {
+        release();
+        return false;
+    } catch (const std::length_error&) {
         release();
         return false;
     }

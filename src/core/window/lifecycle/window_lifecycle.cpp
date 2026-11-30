@@ -385,6 +385,7 @@ void SurfaceRoot::set_chrome_insets(Insets insets) {
 // flags already cover it.
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
 void SurfaceRoot::mark_resized_measure(Control& control, bool width_reaches, bool height_reaches) {
     // add_dirty advances the measure generation, so a reached control's
     // cached measure answers (measure_for_layout) are not answered again.

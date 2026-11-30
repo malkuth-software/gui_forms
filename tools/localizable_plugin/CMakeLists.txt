@@ -40,7 +40,7 @@ if(NOT GUI_FORMS_CLANG_INCLUDE_DIR)
                         "mingw-w64-clang-x86_64-clang; Debian and Ubuntu: libclang-22-dev; Homebrew: llvm@22)")
 endif()
 
-add_library(gui_forms_localizable MODULE localizable_plugin.cpp effect_pass.cpp)
+add_library(gui_forms_localizable MODULE localizable_plugin.cpp effect_pass.cpp cast_pass.cpp)
 set_target_properties(gui_forms_localizable PROPERTIES
     PREFIX ""
     CXX_STANDARD 17

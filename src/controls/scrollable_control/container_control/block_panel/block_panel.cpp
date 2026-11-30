@@ -343,6 +343,7 @@ void BlockPanel::gather_children() {
     }
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 288 bytes per level
 void BlockPanel::resolve_item_inputs(const SolveRequest& request) {
     const std::size_t count = children_.size();
     inputs_.resize(count);
@@ -442,6 +443,7 @@ void BlockPanel::publish_slots(const BlockFlowLayoutWorkspace& workspace, Size c
     }
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 144 bytes per level
 BlockPanel::SolveResult BlockPanel::solve(const SolveRequest& request, BlockFlowLayoutWorkspace& workspace) {
     gather_children();
     SolveResult result{};
@@ -514,6 +516,7 @@ double BlockPanel::intrinsic_content_width(BlockFlowIntrinsicKind kind) {
     return width;
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 176 bytes per level
 BlockFlowSharedMargins BlockPanel::shared_margins(double width) {
     if (!shares_parent_flow()) return BlockFlowSharedMargins{};
     if (shared_entry_.valid && shared_entry_.width == width && shared_entry_.generation == measure_generation()) {
@@ -702,23 +705,15 @@ namespace {
 
 // The container settings as one CSS inline style text: a hand table entry
 // (extra_entries) over the panel's settings.
-PropertyDescriptor block_panel_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "style";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Layout";
-    descriptor.description = "The block container's settings as a CSS inline style: text-align.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = invalidation::bounds;
-    descriptor.bindable = false;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_block_panel_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        block_panel_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec block_panel_style_spec{
+    .name = "style",
+    .kind = BindingValueKind::text,
+    .category = "Layout",
+    .description = "The block container's settings as a CSS inline style: text-align.",
+    .default_value = PropertyDefault::text(""),
+    .effects = invalidation::bounds,
+    .bindable = false,
+};
 
 } // namespace
 
@@ -726,7 +721,7 @@ const PropertyDescriptor& describe_block_panel_style() {
 
 const std::array<PropertyEntry, BlockPanel::block_panel_property_count>& BlockPanel::block_panel_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"style", &describe_block_panel_style,
+        {"style", &describe_property<block_panel_style_spec>,
          &read_member_entry<BlockPanel, decltype(&BlockPanel::style_property), &BlockPanel::style_property>,
          &write_member_entry<BlockPanel, decltype(&BlockPanel::set_style_property), &BlockPanel::set_style_property>,
          nullptr, nullptr, nullptr,

@@ -21,12 +21,9 @@ namespace {
 
 // The BadgeMode enumeration, numbered as declared. Static storage; any
 // thread may read it.
-std::shared_ptr<const PropertyEnumDescriptor> badge_mode_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "badge_mode", {{"count", 0}, {"dot", 1}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 2U> badge_mode_enum_choices{{{"count", 0}, {"dot", 1}}};
+constexpr PropertyEnumerationSpec badge_mode_enum_spec{"badge_mode", badge_mode_enum_choices, false};
+constexpr PropertyEnumerationSource badge_mode_enum = &property_enumeration<badge_mode_enum_spec>;
 
 // The chip's metrics, in logical units: the space between the text and the
 // pill's ends and edges, and a dot's side.
@@ -184,81 +181,51 @@ Badge::Parts Badge::parts() const {
 
 namespace {
 
-PropertyDescriptor badge_count_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "count";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Appearance";
-    descriptor.description = "The number the badge shows.";
-    descriptor.default_value = BindingValue{std::uint64_t{0U}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec badge_count_spec{
+    .name = "count",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Appearance",
+    .description = "The number the badge shows.",
+    .default_value = PropertyDefault::unsigned_integer(0U),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::whole_type(),
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_badge_count() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        badge_count_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec badge_maximum_spec{
+    .name = "maximum",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Appearance",
+    .description = "The largest count shown as it is; a larger count shows it followed by +.",
+    .default_value = PropertyDefault::unsigned_integer(99U),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::at_least(1.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor badge_maximum_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "maximum";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Appearance";
-    descriptor.description = "The largest count shown as it is; a larger count shows it followed by +.";
-    descriptor.default_value = BindingValue{std::uint64_t{99U}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec badge_mode_spec{
+    .name = "mode",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "Whether the badge shows a count or a dot.",
+    .default_value = PropertyDefault::enumerator("badge_mode", "count", 0),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .enumeration = badge_mode_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_badge_maximum() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        badge_maximum_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor badge_mode_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "mode";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the badge shows a count or a dot.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"badge_mode", "count", 0}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = badge_mode_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_badge_mode() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        badge_mode_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor badge_show_zero_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "show_zero";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether a zero count still shows its chip.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_badge_show_zero() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        badge_show_zero_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec badge_show_zero_spec{
+    .name = "show_zero",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether a zero count still shows its chip.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -267,38 +234,33 @@ PropertyType PropertyValueTraits<BadgeMode>::type() {
 }
 
 BindingValue PropertyValueTraits<BadgeMode>::to_binding(BadgeMode value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = badge_mode_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, badge_mode_enum());
+    return general;
 }
 
 BadgeMode PropertyValueTraits<BadgeMode>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<BadgeMode>(choice.value);
+    const BadgeMode typed = enumeration_value_from_binding<BadgeMode>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, Badge::badge_property_count>& Badge::badge_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 4U> own{{
-        {"count", &describe_badge_count,
+        {"count", &describe_property<badge_count_spec>,
          &read_cell_entry<Badge, decltype(&Badge::count), &Badge::count>,
          &write_cell_entry<Badge, decltype(&Badge::count), &Badge::count>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"maximum", &describe_badge_maximum,
+        {"maximum", &describe_property<badge_maximum_spec>,
          &read_cell_entry<Badge, decltype(&Badge::maximum), &Badge::maximum>,
          &write_cell_entry<Badge, decltype(&Badge::maximum), &Badge::maximum>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"mode", &describe_badge_mode,
+        {"mode", &describe_property<badge_mode_spec>,
          &read_cell_entry<Badge, decltype(&Badge::mode), &Badge::mode>,
          &write_cell_entry<Badge, decltype(&Badge::mode), &Badge::mode>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"show_zero", &describe_badge_show_zero,
+        {"show_zero", &describe_property<badge_show_zero_spec>,
          &read_cell_entry<Badge, decltype(&Badge::show_zero), &Badge::show_zero>,
          &write_cell_entry<Badge, decltype(&Badge::show_zero), &Badge::show_zero>,
          nullptr, nullptr, nullptr,

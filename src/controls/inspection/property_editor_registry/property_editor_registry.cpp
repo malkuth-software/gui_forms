@@ -1,5 +1,6 @@
 #include "gui_forms/inspection/property_editor_registry/property_editor_registry.hpp"
 
+#include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/controls/color_value_editor.hpp"
 #include "gui_forms/controls/flags_value_editor.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -25,10 +26,10 @@ struct NumericEditorSynchronizer final {
 
     void operator()(const BindingValue& value) const {
         const std::shared_ptr<NumericUpDown> retained = editor.lock();
-        const stxlib::Optional<double> converted = binding_value_to_number(value);
-        if (!retained || converted.absent()) return;
+        const std::optional<double> converted = as_type(value, types::float64);
+        if (!retained || !converted) return;
         *synchronizing = true;
-        (*retained).value = (*converted.value());
+        (*retained).value = *converted;
         *synchronizing = false;
     }
 };
@@ -151,15 +152,15 @@ struct ColorEditorFailureConnector final {
 
 std::optional<PropertyEditorBinding> create_numeric_editor(
     const PropertyEditorRequest& request) {
-    const stxlib::Optional<double> number = binding_value_to_number(request.value);
-    if (number.absent()) return {};
+    const std::optional<double> number = as_type(request.value, types::float64);
+    if (!number) return {};
     const std::shared_ptr<NumericUpDown> editor = make_control<NumericUpDown>(
         StableId(request.stable_id));
     (*editor).set_range(std::numeric_limits<double>::lowest(),
                         std::numeric_limits<double>::max());
     (*editor).increment = 0.1;
     (*editor).decimal_places = 4U;
-    (*editor).value = (*number.value());
+    (*editor).value = *number;
     (*editor).enabled = request.writable;
     (*editor).accessible_name = request.property_path;
     (*editor).accessible_description = request.descriptor.description;

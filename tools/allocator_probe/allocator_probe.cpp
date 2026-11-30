@@ -24,6 +24,7 @@
 
 #include <stxlib/memory.hpp>
 
+#include <exception>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -63,8 +64,9 @@ const char* state_name(const ProgramAllocator state) {
 int expect_state(const ProgramAllocator expected) {
     const ProgramAllocator state = gui_forms::detail::program_allocator();
     if (state != expected) {
-        std::fprintf(stderr, "allocator probe: the program allocator is %s, expected %s\n", state_name(state),
-                     state_name(expected));
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "allocator probe: the program allocator is %s, expected %s\n", state_name(state),
+                                       state_name(expected)));
         return 1;
     }
     return 0;
@@ -75,8 +77,9 @@ int expect_state(const ProgramAllocator expected) {
 // process) a block that is not its own.
 int expect_library_blocks() {
     if (!stxlib::memory::tags_checked()) {
-        std::fprintf(stderr, "allocator probe: this STXlib build does not check releases, so the probe proves "
-                             "nothing\n");
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "allocator probe: this STXlib build does not check releases, so the probe proves "
+                                               "nothing\n"));
         return 1;
     }
     stxlib::memory::release(::operator new(48));
@@ -94,7 +97,10 @@ int expect_library_blocks() {
 
 } // namespace
 
-int main() {
+namespace {
+
+// The program, run by main.
+int run_program() {
 #if GUI_FORMS_PROBE_OPTED_IN
 #if GUI_FORMS_PROBE_SANITIZED
     if (expect_state(ProgramAllocator::left_out) != 0) return 1;
@@ -112,4 +118,19 @@ int main() {
     std::puts("allocator probe: not opted in, operator new is the toolchain's");
 #endif
     return 0;
+}
+
+} // namespace
+
+// The program's entry: a standard exception the run lets out (an
+// allocation) is reported and the program exits with failure, never
+// std::terminate (STXC A5).
+int main() {
+    try {
+        return run_program();
+    } catch (const std::exception& error) {
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "allocator_probe: %s\n", error.what()));
+        return EXIT_FAILURE;
+    }
 }

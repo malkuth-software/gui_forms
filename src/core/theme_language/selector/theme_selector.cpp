@@ -14,6 +14,7 @@
 #include "theme_selector.hpp"
 
 #include "gui_forms/theme/types/theme_types.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -1164,17 +1165,17 @@ std::string_view SelectorPass::token_text(std::uint32_t index) const noexcept {
         // The name it spells (run() decoded it).
         for (const DecodedName& name : workspace_.decoded_names) {
             if (name.token != index) continue;
-            const std::string_view decoded = std::string_view(workspace_.decoded).substr(name.offset, name.length);
+            const std::string_view decoded = text_slice(std::string_view(workspace_.decoded), name.offset, name.length);
             return decoded;
         }
     }
-    const std::string_view text = input_.source.text.substr(token.offset.value, token.length.value);
+    const std::string_view text = text_slice(input_.source.text, token.offset.value, token.length.value);
     return text;
 }
 
 std::string_view SelectorPass::function_name(std::uint32_t index) const noexcept {
     const std::string_view text = token_text(index);
-    const std::string_view name = text.substr(0U, text.size() - 1U);
+    const std::string_view name = text_slice(text, 0U, text.size() - 1U);
     return name;
 }
 

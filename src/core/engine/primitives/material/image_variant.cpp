@@ -5,6 +5,7 @@
 #include "../../../types/restrict/restrict.hpp"
 #include "material_image.hpp"
 
+#include <stdexcept>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -274,6 +275,8 @@ std::shared_ptr<PartRaster> make_image_variant(const ImageRegistry& registry,
         }
         return made;
     } catch (const std::bad_alloc&) {
+        return nullptr;
+    } catch (const std::length_error&) {
         return nullptr;
     }
 }

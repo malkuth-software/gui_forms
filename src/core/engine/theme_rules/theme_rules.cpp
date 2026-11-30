@@ -11,6 +11,7 @@
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <array>
@@ -37,7 +38,7 @@ constexpr std::size_t look_machine_base = std::size_t{1} << 28U;
 // A scoped custom property's name (P12): `--` and at least one character,
 // at most 256 bytes in all.
 [[nodiscard]] bool scoped_name_valid(std::string_view name) noexcept {
-    return name.size() > 2U && name.size() <= 256U && name.substr(0U, 2U) == "--";
+    return name.size() > 2U && name.size() <= 256U && text_slice(name, 0U, 2U) == "--";
 }
 
 bool lowercase_letter(char character) noexcept {
@@ -1157,30 +1158,40 @@ bool material_fields_read_box(
 
 namespace {
 
-enum class LengthWalkMode : std::uint8_t { read, write, add_em };
+// The walks over a declaration's lengths, in their fixed order
+// (walk_material_lengths, walk_recipe_lengths). One walker per purpose, each
+// holding only its own fields (STXC A2): reading allocates, so only
+// LengthReader's visit can throw; the writer and the em adder cannot, which
+// is what lets their callers be noexcept.
 
-// One walk over a declaration's lengths in their fixed order: reading them
-// into `read`, writing them from `values`, or adding `em` times each of
-// `values` to them.
-struct LengthWalk final {
-    LengthWalkMode mode{LengthWalkMode::read};
-    std::vector<double>& read;
+// Appends each length to `lengths`.
+struct LengthReader final {
+    std::vector<double>& lengths;
+
+    void visit(const double& length) { lengths.push_back(length); }
+};
+
+// Writes `values` over the lengths, in order; lengths past the end of
+// `values` are kept.
+struct LengthWriter final {
+    std::span<const double> values{};
+    std::size_t index{};
+
+    void visit(double& length) noexcept {
+        if (index < values.size()) length = values[index];
+        index = index + 1U;
+    }
+};
+
+// Adds `em` times each of `values` to the lengths, in order; lengths past
+// the end of `values` are kept.
+struct EmAdder final {
     std::span<const double> values{};
     double em{};
     std::size_t index{};
 
-    void visit(double& length) {
-        const bool given = index < values.size();
-        switch (mode) {
-        case LengthWalkMode::read: read.push_back(length); break;
-        case LengthWalkMode::write:
-            if (given) length = values[index];
-            break;
-        case LengthWalkMode::add_em:
-            if (given) length = length + em * values[index];
-            break;
-        default: break; // Not a listed mode: the length is kept.
-        }
+    void visit(double& length) noexcept {
+        if (index < values.size()) length = length + em * values[index];
         index = index + 1U;
     }
 };
@@ -1191,7 +1202,8 @@ bool width_field(MaterialField field) noexcept {
     return width;
 }
 
-void walk_material_lengths(MaterialDeclaration& declaration, LengthWalk& walk) {
+template <class Walker>
+void walk_material_lengths(MaterialDeclaration& declaration, Walker& walk) {
     const MaterialField field = declaration.field;
     const bool corner = corner_field(field) && !declaration.relative;
     const bool seat = field == MaterialField::seat && !declaration.relative;
@@ -1249,7 +1261,8 @@ bool part_length_field(RecipeField field) noexcept {
     return length;
 }
 
-void walk_recipe_lengths(RecipeDeclaration& declaration, LengthWalk& walk) {
+template <class Walker>
+void walk_recipe_lengths(RecipeDeclaration& declaration, Walker& walk) {
     const RecipeField field = declaration.field;
     if (field == RecipeField::outline_width || field == RecipeField::outline_offset) walk.visit(declaration.number);
     if (field == RecipeField::default_outline_width || field == RecipeField::stroke_width) {
@@ -1268,40 +1281,36 @@ void walk_recipe_lengths(RecipeDeclaration& declaration, LengthWalk& walk) {
 void material_declaration_lengths(const MaterialDeclaration& declaration, std::vector<double>& lengths) {
     lengths.clear();
     MaterialDeclaration walked = declaration;
-    LengthWalk walk{.mode = LengthWalkMode::read, .read = lengths};
+    LengthReader walk{.lengths = lengths};
     walk_material_lengths(walked, walk);
 }
 
 void set_material_declaration_lengths(MaterialDeclaration& declaration, std::span<const double> lengths) noexcept {
-    std::vector<double> unread{};
-    LengthWalk walk{.mode = LengthWalkMode::write, .read = unread, .values = lengths};
+    LengthWriter walk{.values = lengths};
     walk_material_lengths(declaration, walk);
 }
 
 void add_material_em(MaterialDeclaration& declaration, double em) noexcept {
     if (declaration.em_lengths.empty()) return;
-    std::vector<double> unread{};
-    LengthWalk walk{.mode = LengthWalkMode::add_em, .read = unread, .values = declaration.em_lengths, .em = em};
+    EmAdder walk{.values = declaration.em_lengths, .em = em};
     walk_material_lengths(declaration, walk);
 }
 
 void recipe_declaration_lengths(const RecipeDeclaration& declaration, std::vector<double>& lengths) {
     lengths.clear();
     RecipeDeclaration walked = declaration;
-    LengthWalk walk{.mode = LengthWalkMode::read, .read = lengths};
+    LengthReader walk{.lengths = lengths};
     walk_recipe_lengths(walked, walk);
 }
 
 void set_recipe_declaration_lengths(RecipeDeclaration& declaration, std::span<const double> lengths) noexcept {
-    std::vector<double> unread{};
-    LengthWalk walk{.mode = LengthWalkMode::write, .read = unread, .values = lengths};
+    LengthWriter walk{.values = lengths};
     walk_recipe_lengths(declaration, walk);
 }
 
 void add_recipe_em(RecipeDeclaration& declaration, double em) noexcept {
     if (declaration.em_lengths.empty()) return;
-    std::vector<double> unread{};
-    LengthWalk walk{.mode = LengthWalkMode::add_em, .read = unread, .values = declaration.em_lengths, .em = em};
+    EmAdder walk{.values = declaration.em_lengths, .em = em};
     walk_recipe_lengths(declaration, walk);
 }
 
@@ -1309,39 +1318,59 @@ void add_recipe_em(RecipeDeclaration& declaration, double em) noexcept {
 
 namespace {
 
-enum class ColourWalkMode : std::uint8_t { read, write, set_current };
+// The walks over a declaration's colours, in their fixed order
+// (walk_material_colours), one walker per purpose as for the lengths. No
+// walker allocates: the reader pushes within the capacity a counting walk
+// reserved, so the setters stay noexcept (STXC A5, class (a)).
 
-// One walk over a declaration's colours in their fixed order: reading them
-// into `read`, writing them from `values`, or setting those `slots` names
-// to `colour`.
-struct ColourWalk final {
-    ColourWalkMode mode{ColourWalkMode::read};
-    std::vector<Color>& read;
+// Counts the colours (`count` ends at the number walked).
+struct ColourCounter final {
+    std::size_t count{};
+
+    void visit(const Color&) noexcept { count = count + 1U; }
+};
+
+// Appends each colour to `colours`, within the capacity a ColourCounter walk
+// reserved.
+struct ColourReader final {
+    std::vector<Color>& colours;
+
+    void visit(const Color& visited) noexcept {
+        push_within_capacity(colours, visited, "theme_rules.material_colours");
+    }
+};
+
+// Writes `values` over the colours, in order; colours past the end of
+// `values` are kept.
+struct ColourWriter final {
     std::span<const Color> values{};
+    std::size_t index{};
+
+    void visit(Color& visited) noexcept {
+        if (index < values.size()) visited = values[index];
+        index = index + 1U;
+    }
+};
+
+// Sets the colours whose positions `slots` names (ascending) to `colour`.
+struct CurrentColourSetter final {
     std::span<const std::uint16_t> slots{};
     Color colour{};
     std::size_t index{};
     std::size_t slot{};
 
-    void visit(Color& visited) {
-        switch (mode) {
-        case ColourWalkMode::read: read.push_back(visited); break;
-        case ColourWalkMode::write:
-            if (index < values.size()) visited = values[index];
-            break;
-        case ColourWalkMode::set_current:
-            if (slot < slots.size() && slots[slot] == index) {
-                visited = colour;
-                slot = slot + 1U;
-            }
-            break;
-        default: break; // Not a listed mode: the colour is kept.
+    void visit(Color& visited) noexcept {
+        if (slot < slots.size() && slots[slot] == index) {
+            visited = colour;
+            slot = slot + 1U;
         }
         index = index + 1U;
     }
 };
 
-void walk_material_colours(MaterialDeclaration& declaration, ColourWalk& walk) {
+template <class Walker>
+void walk_material_colours(MaterialDeclaration& declaration, Walker& walk) noexcept {
+    static_assert(noexcept(walk.visit(declaration.colour)), "a colour walker's visit is noexcept");
     walk.visit(declaration.colour);
     for (AuthoredGradient& gradient : declaration.gradients) {
         for (AuthoredGradientStop& stop : gradient.stops) walk.visit(stop.colour);
@@ -1357,21 +1386,21 @@ void walk_material_colours(MaterialDeclaration& declaration, ColourWalk& walk) {
 void material_declaration_colours(const MaterialDeclaration& declaration, std::vector<Color>& colours) {
     colours.clear();
     MaterialDeclaration walked = declaration;
-    ColourWalk walk{.mode = ColourWalkMode::read, .read = colours};
+    ColourCounter counted{};
+    walk_material_colours(walked, counted);
+    colours.reserve(counted.count);
+    ColourReader walk{.colours = colours};
     walk_material_colours(walked, walk);
 }
 
 void set_material_declaration_colours(MaterialDeclaration& declaration, std::span<const Color> colours) noexcept {
-    std::vector<Color> unread{};
-    ColourWalk walk{.mode = ColourWalkMode::write, .read = unread, .values = colours};
+    ColourWriter walk{.values = colours};
     walk_material_colours(declaration, walk);
 }
 
 void set_material_current_colour(MaterialDeclaration& declaration, Color colour) noexcept {
     if (declaration.current_colours.empty()) return;
-    std::vector<Color> unread{};
-    ColourWalk walk{
-        .mode = ColourWalkMode::set_current, .read = unread, .slots = declaration.current_colours, .colour = colour};
+    CurrentColourSetter walk{.slots = declaration.current_colours, .colour = colour};
     walk_material_colours(declaration, walk);
 }
 

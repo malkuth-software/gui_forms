@@ -3,9 +3,11 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 
+#include "../../core/failure/proven_calls.hpp"
 #include "../../core/theme_language/package/theme_manifest.hpp"
 #include "theme_files.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cstddef>
@@ -211,7 +213,7 @@ bool value_follows(std::span<const std::string_view> arguments, std::size_t inde
 bool names_sheet(std::string_view value) noexcept {
     if (value.find('/') != std::string_view::npos || value.find('\\') != std::string_view::npos) return true;
     if (value.size() < sheet_suffix.size()) return false;
-    const std::string_view tail = value.substr(value.size() - sheet_suffix.size());
+    const std::string_view tail = text_slice(value, value.size() - sheet_suffix.size());
     for (std::size_t index = 0U; index < tail.size(); ++index) {
         const char character = tail[index];
         const bool upper = character >= 'A' && character <= 'Z';
@@ -248,7 +250,8 @@ std::string request_text(const ThemeRequest& request) {
 
 // Writes `line` to stderr and keeps it in the report.
 void report_line(ThemeRequestReport& report, std::string line) {
-    std::fprintf(stderr, "GUI.Forms: %s\n", line.c_str());
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr, "GUI.Forms: %s\n", line.c_str()));
     report.log.push_back(std::move(line));
 }
 
@@ -437,7 +440,7 @@ ThemeExportReport export_user_themes(const ThemeLibrary& program, const Applicat
         }
         const std::span<const std::byte> encoded = ((*view.value())).encoded;
         icon_paths.push_back(path);
-        icon_bytes.push_back(std::string_view(reinterpret_cast<const char*>(encoded.data()), encoded.size()));
+        icon_bytes.push_back(std::string_view(stxlib::byte_view<const char>(encoded.data()), encoded.size()));
     }
     for (const ThemePackageExport& theme : exports) {
         write_one(files::join_path(folder, theme.files.name + std::string(sheet_suffix)), theme.files.main_sheet,

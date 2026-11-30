@@ -59,6 +59,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::finite()",
         "category": "Layout",
         "description": "The anchor's x.",
         "default": "BindingValue{0.0}",
@@ -92,6 +93,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::finite()",
         "category": "Layout",
         "description": "The anchor's y.",
         "default": "BindingValue{0.0}",

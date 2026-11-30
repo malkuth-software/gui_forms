@@ -23,8 +23,9 @@ std::string json_escape(std::string_view text) {
         default:
             if (static_cast<unsigned char>(character) < 0x20U) {
                 char buffer[8];
-                std::snprintf(buffer, sizeof(buffer), "\\u%04x",
-                              static_cast<unsigned>(static_cast<unsigned char>(character)));
+                // The buffer fits the longest text this format writes.
+                static_cast<void>(std::snprintf(buffer, sizeof(buffer), "\\u%04x",
+                                                static_cast<unsigned>(static_cast<unsigned char>(character))));
                 result += buffer;
             } else {
                 result += character;
@@ -66,8 +67,9 @@ std::string frame_capture_report_json(bool saved, std::string_view path) {
 bool complete_frame_capture(std::string_view path, std::span<const std::byte> encoded_png) {
     const bool saved = write_file(path, encoded_png);
     const std::string line = frame_capture_report_json(saved, path);
-    std::fprintf(stdout, "%s\n", line.c_str());
-    std::fflush(stdout);
+    // Nowhere to report a failed write to standard output; its reader sees the line missing.
+    static_cast<void>(std::fprintf(stdout, "%s\n", line.c_str()));
+    static_cast<void>(std::fflush(stdout));
     return saved;
 }
 

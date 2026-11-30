@@ -60,22 +60,15 @@ std::shared_ptr<const PropertyEnumDescriptor> text_block_alignment_enum() {
 
 // TextBlock's fore_color entry, which replaces Control's: the resolved
 // colour, neither bindable nor nullable, as TextBlock has described it.
-PropertyDescriptor text_block_fore_color_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "fore_color";
-    descriptor.kind = BindingValueKind::color;
-    descriptor.category = "Appearance";
-    descriptor.description = "Effective text color; reset resumes inherited theme color.";
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_text_block_fore_color() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        text_block_fore_color_descriptor(), PropertyOperations{true, true, true, false});
-    return descriptor;
-}
+constexpr PropertySpec text_block_fore_color_spec{
+    .name = "fore_color",
+    .kind = BindingValueKind::color,
+    .category = "Appearance",
+    .description = "Effective text color; reset resumes inherited theme color.",
+    .effects = Dirty::paint | Dirty::semantics,
+    .operations = {true, true, true, false},
+    .bindable = false,
+};
 
 } // namespace
 
@@ -431,79 +424,50 @@ void TextBlock::append_interactions(std::vector<InteractionDeclaration>& interac
 
 namespace {
 
-PropertyDescriptor text_block_text_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "Text shown by the block; white space collapses as in CSS.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = invalidation::text_content;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec text_block_text_spec{
+    .name = "text",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "Text shown by the block; white space collapses as in CSS.",
+    .default_value = PropertyDefault::text(""),
+    .effects = invalidation::text_content,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_text_block_text() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        text_block_text_descriptor(), PropertyOperations{true, true, false, true});
-    return descriptor;
-}
+constexpr PropertySpec text_block_font_spec{
+    .name = "font",
+    .kind = BindingValueKind::font,
+    .category = "Appearance",
+    .description = "Effective font; reset resumes the theme's field typography.",
+    .effects = invalidation::text_content,
+    .operations = {true, true, true, false},
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor text_block_font_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "font";
-    descriptor.kind = BindingValueKind::font;
-    descriptor.category = "Appearance";
-    descriptor.description = "Effective font; reset resumes the theme's field typography.";
-    descriptor.invalidation_effects = invalidation::text_content;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec text_block_text_align_spec{
+    .name = "text_align",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "CSS text-align; start and end follow the layout direction.",
+    .default_value = PropertyDefault::enumerator("text_alignment", "start", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = text_block_alignment_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_text_block_font() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        text_block_font_descriptor(), PropertyOperations{true, true, true, false});
-    return descriptor;
-}
-
-PropertyDescriptor text_block_text_align_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "text_align";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "CSS text-align; start and end follow the layout direction.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"text_alignment", "start", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = text_block_alignment_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_text_block_text_align() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        text_block_text_align_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor text_block_line_height_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "line_height";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Layout";
-    descriptor.description = "CSS line-height in logical pixels at text scale 1; zero is normal.";
-    descriptor.default_value = BindingValue{0.0};
-    descriptor.invalidation_effects = invalidation::text_content;
-    descriptor.bindable = false;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_text_block_line_height() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        text_block_line_height_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec text_block_line_height_spec{
+    .name = "line_height",
+    .kind = BindingValueKind::number,
+    .category = "Layout",
+    .description = "CSS line-height in logical pixels at text scale 1; zero is normal.",
+    .default_value = PropertyDefault::number(0.0),
+    .effects = invalidation::text_content,
+    .range = PropertyRange::positive(),
+    .bindable = false,
+};
 
 } // namespace
 
@@ -512,23 +476,18 @@ PropertyType PropertyValueTraits<TextAlignment>::type() {
 }
 
 BindingValue PropertyValueTraits<TextAlignment>::to_binding(TextAlignment value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = text_block_alignment_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, text_block_alignment_enum());
+    return general;
 }
 
 TextAlignment PropertyValueTraits<TextAlignment>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<TextAlignment>(choice.value);
+    const TextAlignment typed = enumeration_value_from_binding<TextAlignment>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, TextBlock::text_block_property_count>& TextBlock::text_block_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> overrides{{
-        {"fore_color", &describe_text_block_fore_color,
+        {"fore_color", &describe_property<text_block_fore_color_spec>,
          &read_member_entry<TextBlock, decltype(&TextBlock::fore_color_property_value), &TextBlock::fore_color_property_value>,
          &write_member_entry<TextBlock, decltype(&TextBlock::write_fore_color_property), &TextBlock::write_fore_color_property>,
          &reset_member_entry<TextBlock, decltype(&TextBlock::reset_fore_color_property), &TextBlock::reset_fore_color_property>,
@@ -537,22 +496,22 @@ const std::array<PropertyEntry, TextBlock::text_block_property_count>& TextBlock
          nullptr},
     }};
     static constexpr std::array<PropertyEntry, 4U> own{{
-        {"text", &describe_text_block_text,
+        {"text", &describe_property<text_block_text_spec>,
          &read_cell_entry<TextBlock, decltype(&TextBlock::text), &TextBlock::text>,
          &write_cell_entry<TextBlock, decltype(&TextBlock::text), &TextBlock::text>,
          nullptr, nullptr, nullptr,
          &connect_event_entry<TextBlock, decltype(&TextBlock::text_changed_), &TextBlock::text_changed_>},
-        {"font", &describe_text_block_font,
+        {"font", &describe_property<text_block_font_spec>,
          &read_member_entry<TextBlock, decltype(&TextBlock::font_property_value), &TextBlock::font_property_value>,
          &write_cell_entry<TextBlock, decltype(&TextBlock::font), &TextBlock::font>,
          &reset_member_entry<TextBlock, decltype(&TextBlock::reset_font), &TextBlock::reset_font>, &should_serialize_member_entry<TextBlock, decltype(&TextBlock::font_serialized), &TextBlock::font_serialized>, &origin_member_entry<TextBlock, decltype(&TextBlock::font_property_origin), &TextBlock::font_property_origin>,
          nullptr},
-        {"text_align", &describe_text_block_text_align,
+        {"text_align", &describe_property<text_block_text_align_spec>,
          &read_cell_entry<TextBlock, decltype(&TextBlock::text_align), &TextBlock::text_align>,
          &write_cell_entry<TextBlock, decltype(&TextBlock::text_align), &TextBlock::text_align>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"line_height", &describe_text_block_line_height,
+        {"line_height", &describe_property<text_block_line_height_spec>,
          &read_member_entry<TextBlock, decltype(&TextBlock::line_height_property_value), &TextBlock::line_height_property_value>,
          &write_member_entry<TextBlock, decltype(&TextBlock::write_line_height_property), &TextBlock::write_line_height_property>,
          nullptr, nullptr, nullptr,

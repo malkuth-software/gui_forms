@@ -363,7 +363,9 @@ struct RuntimeOpen final {
             return result;
         }
         (*scope).prune();
+        // The entry is consumed from here, whatever the native request says.
         NativeWindow native = prepare_one<NativeWindow>(entry, *scope, failure, state);
+        result.consumed = true;
         const std::shared_ptr<detail::ApplicationWindowState> window = (*(*scope).windows.back()).state;
         const HostWindowAdmission admission = native_open(std::move(native));
         if (!admission.status.accepted()) {

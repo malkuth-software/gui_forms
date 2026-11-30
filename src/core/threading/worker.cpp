@@ -15,6 +15,7 @@
 #include "gui_forms/threading.hpp"
 
 #include <stxlib/error.hpp>
+#include <stxlib/require.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/text_view.hpp>
 #include <stxlib/thread_pool.hpp>
@@ -127,7 +128,9 @@ struct Worker::State final {
         try {
             wait();
         } catch (...) {
-            std::terminate();
+            // STXlib's requirement, not GUI.Forms' fail_fast: GUIForms::Threading links
+            // no GUI.Forms core library (an installed consumer of it alone has none).
+            STXLIB_REQUIRE(false, "worker.destroy: a worker's entry failed and its owner was destroyed without join");
         }
     }
     State(const State&) = delete;

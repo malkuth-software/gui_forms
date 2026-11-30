@@ -164,7 +164,7 @@ gf_status read_array(const Record* records, std::uint64_t count, std::uint64_t m
     if (count > maximum) {
         return fail(GF_STATUS_LIMIT_EXCEEDED, slot, "the array holds more records than the view does");
     }
-    std::uint32_t stride = 0U;
+    ArrayStride stride{};
     const gf_status checked = check_array(records, count, minimum, slot, stride);
     if (checked != GF_STATUS_OK) {
         return checked;

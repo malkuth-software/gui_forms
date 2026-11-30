@@ -152,9 +152,10 @@ void end_single_window_run(void* context) {
     const std::string metrics = [end.view metricsJSON];
     const std::string host = [end.view hostJSON];
     if (options.print_metrics_on_close) {
-        std::fprintf(stdout, "{\"window\":%s,\"host\":%s}\n",
-                     metrics.c_str(), host.c_str());
-        std::fflush(stdout);
+        // Nowhere to report a failed write to standard output; its reader sees the line missing.
+        static_cast<void>(std::fprintf(stdout, "{\"window\":%s,\"host\":%s}\n",
+                                       metrics.c_str(), host.c_str()));
+        static_cast<void>(std::fflush(stdout));
     }
     if (options.final_snapshot) {
         options.final_snapshot(metrics, host);

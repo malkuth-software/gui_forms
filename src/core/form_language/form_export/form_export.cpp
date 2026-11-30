@@ -4,6 +4,7 @@
 #include "../../theme_language/source_text/theme_source_text.hpp"
 
 #include "gui_forms/binding/value/binding_value.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <exception>
@@ -147,7 +148,7 @@ void FormExportRegistry::prune() noexcept {
         if (kept != index) records_[kept] = std::move(records_[index]);
         kept = kept + 1U;
     }
-    records_.resize(kept);
+    shrink_to(records_, kept, "form_export.prune");
 }
 
 FormExportRegistry::Record* FormExportRegistry::find(const Control& root) {

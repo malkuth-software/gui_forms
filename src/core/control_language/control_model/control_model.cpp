@@ -2,6 +2,7 @@
 
 #include "control_model.hpp"
 
+#include "../../failure/proven_calls.hpp"
 #include "../control_expression/control_expression.hpp"
 #include "../../form_language/form_xml/form_xml.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
@@ -315,7 +316,7 @@ bool key_gesture(const std::string_view gesture) {
 // The key a gesture ends in (after its last '+').
 std::string_view gesture_key(const std::string_view gesture) noexcept {
     const std::size_t plus = gesture.rfind('+');
-    const std::string_view key = plus == std::string_view::npos ? gesture : gesture.substr(plus + 1U);
+    const std::string_view key = plus == std::string_view::npos ? gesture : text_slice(gesture, plus + 1U);
     return key;
 }
 

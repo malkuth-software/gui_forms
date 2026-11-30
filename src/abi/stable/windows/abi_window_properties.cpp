@@ -77,14 +77,14 @@ PropertyEnumValue enumeration_value(const WindowPropertyEntry& property, std::in
 // enumeration value; false for any other kind, or one past 255 (no window
 // enumeration reaches that far; the hooks refuse the values in between).
 bool read_enumeration(const BindingValue& value, std::uint8_t& read) noexcept {
+    // std::get_if, not std::get: no std::bad_variant_access in a noexcept read.
     std::int64_t number = -1;
-    if (std::holds_alternative<std::int64_t>(value)) {
-        number = std::get<std::int64_t>(value);
-    } else if (std::holds_alternative<std::uint64_t>(value)) {
-        const std::uint64_t unsigned_number = std::get<std::uint64_t>(value);
-        if (unsigned_number <= 255U) number = static_cast<std::int64_t>(unsigned_number);
-    } else if (std::holds_alternative<PropertyEnumValue>(value)) {
-        number = std::get<PropertyEnumValue>(value).value;
+    if (const std::int64_t* const signed_number = std::get_if<std::int64_t>(&value)) {
+        number = *signed_number;
+    } else if (const std::uint64_t* const unsigned_number = std::get_if<std::uint64_t>(&value)) {
+        if (*unsigned_number <= 255U) number = static_cast<std::int64_t>(*unsigned_number);
+    } else if (const PropertyEnumValue* const enumerated = std::get_if<PropertyEnumValue>(&value)) {
+        number = (*enumerated).value;
     }
     if (number < 0 || number > 255) return false;
     read = static_cast<std::uint8_t>(number);
@@ -93,16 +93,16 @@ bool read_enumeration(const BindingValue& value, std::uint8_t& read) noexcept {
 
 // A number written as a number or an integer.
 bool read_number(const BindingValue& value, double& read) noexcept {
-    if (std::holds_alternative<double>(value)) {
-        read = std::get<double>(value);
+    if (const double* const real = std::get_if<double>(&value)) {
+        read = *real;
         return true;
     }
-    if (std::holds_alternative<std::int64_t>(value)) {
-        read = static_cast<double>(std::get<std::int64_t>(value));
+    if (const std::int64_t* const signed_number = std::get_if<std::int64_t>(&value)) {
+        read = static_cast<double>(*signed_number);
         return true;
     }
-    if (std::holds_alternative<std::uint64_t>(value)) {
-        read = static_cast<double>(std::get<std::uint64_t>(value));
+    if (const std::uint64_t* const unsigned_number = std::get_if<std::uint64_t>(&value)) {
+        read = static_cast<double>(*unsigned_number);
         return true;
     }
     return false;

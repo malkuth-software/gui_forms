@@ -22,6 +22,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <exception>
 #include <cstddef>
 #include <cstdlib>
 #include <limits>
@@ -342,7 +343,8 @@ private:
         Entries grown{};
         try {
             grown.resize(capacity);
-        } catch (const std::bad_alloc&) {
+        } catch (const std::exception&) {
+            // Allocation: std::bad_alloc, or std::length_error past max_size.
             return false;
         }
         for (const Entry& entry : entries_) {
@@ -1237,6 +1239,7 @@ std::optional<FontFaceId> TextShapeEngine::register_fallback_typeface(
     return result;
 }
 
+// recursion-bound: maximum_app_font_families; stack 1424 bytes per level
 ShapedText TextShapeEngine::shape(std::string_view utf8, FontSpec font) {
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
     TextLayoutDiagnostics& counters = (*impl_).diagnostics;
@@ -1773,8 +1776,7 @@ TextResolutionStatus TextShapeEngine::fill_line_break_opportunities_utf8(
     static_assert(std::is_trivially_destructible_v<Decision>);
     static_assert(std::is_trivially_destructible_v<LineBreakOpportunity>);
     const std::size_t size = utf8.size();
-    std::byte* const storage = reinterpret_cast<std::byte*>(opportunities.data());
-    Decision* const decisions = ::new (static_cast<void*>(storage)) Decision[size];
+    Decision* const decisions = ::new (static_cast<void*>(opportunities.data())) Decision[size];
     const stxlib::MutableView<Decision> output(decisions, size);
     // The whole text is one piece, as libunibreak read it: its end is
     // mandatory (LB3), so no forcing is needed. CJ is NS, which is what
@@ -1788,7 +1790,7 @@ TextResolutionStatus TextShapeEngine::fill_line_break_opportunities_utf8(
         Decision decision = Decision::prohibited;
         if (written) decision = decisions[index];
         const LineBreakOpportunity opportunity = line_break_opportunity(decision);
-        ::new (static_cast<void*>(storage + index)) LineBreakOpportunity(opportunity);
+        ::new (static_cast<void*>(opportunities.data() + index)) LineBreakOpportunity(opportunity);
     }
     if (!written) return TextResolutionStatus::invalid_request;
     return TextResolutionStatus::exact;

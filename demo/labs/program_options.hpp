@@ -126,14 +126,15 @@ struct ProgramOptions final {
 };
 
 inline void print_program_usage(const char* program) {
-    std::fprintf(stderr,
-                 "usage: %s [--mcp-shared|--mcp-fcfs] [--mcp-script <file.jsonl>] [--smoke-test] "
-                 "[--capture <path.png>] [--headless]\n"
-                 "       [--size <W>x<H>] [--scale <factor>] [--page <id>] [--backdrop <list>] [--theme-base <id>]\n"
-                 "       [--scheme light|dark] [--reveal <id>] [--open-menu <id>[/<item>]] [--check <id>]\n"
-                 "       [--familiar-theme <id>]\n"
-                 "       [--theme <name|built-in|path.css>]\n",
-                 program != nullptr && *program != '\0' ? program : "gui-forms-demo");
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr,
+                                   "usage: %s [--mcp-shared|--mcp-fcfs] [--mcp-script <file.jsonl>] [--smoke-test] "
+                                   "[--capture <path.png>] [--headless]\n"
+                                   "       [--size <W>x<H>] [--scale <factor>] [--page <id>] [--backdrop <list>] [--theme-base <id>]\n"
+                                   "       [--scheme light|dark] [--reveal <id>] [--open-menu <id>[/<item>]] [--check <id>]\n"
+                                   "       [--familiar-theme <id>]\n"
+                                   "       [--theme <name|built-in|path.css>]\n",
+                                   program != nullptr && *program != '\0' ? program : "gui-forms-demo"));
 }
 
 namespace detail {
@@ -395,18 +396,20 @@ template <class HostOptions>
 inline int smoke_test_result(const std::shared_ptr<SmokeTest>& state, int exit_code) {
     if (!state) return exit_code;
     if (!(*state).completed) {
-        std::fprintf(stderr, "GUI.Forms window smoke did not reach its scheduled close\n");
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms window smoke did not reach its scheduled close\n"));
         return exit_code == 0 ? 1 : exit_code;
     }
     if (!(*state).presented) {
-        std::fprintf(stderr, "GUI.Forms window smoke failed: no frame was presented%s\n",
-                     (*state).occluded ? " (the window was occluded at the deadline)" : "");
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms window smoke failed: no frame was presented%s\n",
+                                       (*state).occluded ? " (the window was occluded at the deadline)" : ""));
         return exit_code == 0 ? 1 : exit_code;
     }
     if (exit_code == 0) {
-        std::fprintf(stdout, "%.*s\n", static_cast<int>(smoke_test_pass_line.size()),
-                     smoke_test_pass_line.data());
-        std::fflush(stdout);
+        // Nowhere to report a failed write to standard output; its reader sees the line missing.
+        static_cast<void>(std::fprintf(stdout, "%.*s\n", static_cast<int>(smoke_test_pass_line.size()),
+                                       smoke_test_pass_line.data()));
+        static_cast<void>(std::fflush(stdout));
     }
     return exit_code;
 }

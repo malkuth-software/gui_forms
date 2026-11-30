@@ -354,120 +354,74 @@ void PlotSeriesItem::written(const decltype(y_axis)&) {
 
 namespace {
 
-PropertyDescriptor plot_series_item_kind_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "kind";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "What the series draws.";
-    descriptor.default_value = BindingValue{PropertyEnumValue{"plot_series_kind", "line", 0}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.enumeration = plot_series_kind_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec plot_series_item_kind_spec{
+    .name = "kind",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "What the series draws.",
+    .default_value = PropertyDefault::enumerator("plot_series_kind", "line", 0),
+    .effects = Dirty::paint | Dirty::semantics,
+    .enumeration = plot_series_kind_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_plot_series_item_kind() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_series_item_kind_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot_series_item_label_spec{
+    .name = "label",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The series' name in the legend.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor plot_series_item_label_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "label";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The series' name in the legend.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec plot_series_item_source_spec{
+    .name = "source",
+    .kind = BindingValueKind::text,
+    .category = "Data",
+    .description = "A signal program declaration, or empty.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_plot_series_item_label() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_series_item_label_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot_series_item_hidden_spec{
+    .name = "hidden",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the series is hidden.",
+    .default_value = PropertyDefault::boolean(false),
+    .effects = Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
-PropertyDescriptor plot_series_item_source_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "source";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Data";
-    descriptor.description = "A signal program declaration, or empty.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec plot_series_item_x_axis_spec{
+    .name = "x_axis",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Layout",
+    .description = "The horizontal axis's position.",
+    .default_value = PropertyDefault::unsigned_integer(0U),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::index_below("x_axes", 0.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_plot_series_item_source() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_series_item_source_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor plot_series_item_hidden_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "hidden";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the series is hidden.";
-    descriptor.default_value = BindingValue{false};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot_series_item_hidden() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_series_item_hidden_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor plot_series_item_x_axis_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "x_axis";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Layout";
-    descriptor.description = "The horizontal axis's position.";
-    descriptor.default_value = BindingValue{std::uint64_t{0U}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot_series_item_x_axis() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_series_item_x_axis_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor plot_series_item_y_axis_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "y_axis";
-    descriptor.kind = BindingValueKind::unsigned_integer;
-    descriptor.category = "Layout";
-    descriptor.description = "The vertical axis's position.";
-    descriptor.default_value = BindingValue{std::uint64_t{0U}};
-    descriptor.invalidation_effects = Dirty::paint | Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_plot_series_item_y_axis() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        plot_series_item_y_axis_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec plot_series_item_y_axis_spec{
+    .name = "y_axis",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Layout",
+    .description = "The vertical axis's position.",
+    .default_value = PropertyDefault::unsigned_integer(0U),
+    .effects = Dirty::paint | Dirty::semantics,
+    .range = PropertyRange::index_below("y_axes", 0.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -476,48 +430,43 @@ PropertyType PropertyValueTraits<PlotSeriesKind>::type() {
 }
 
 BindingValue PropertyValueTraits<PlotSeriesKind>::to_binding(PlotSeriesKind value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = plot_series_kind_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, plot_series_kind_enum());
+    return general;
 }
 
 PlotSeriesKind PropertyValueTraits<PlotSeriesKind>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<PlotSeriesKind>(choice.value);
+    const PlotSeriesKind typed = enumeration_value_from_binding<PlotSeriesKind>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, PlotSeriesItem::plot_series_item_property_count>& PlotSeriesItem::plot_series_item_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 6U> own{{
-        {"kind", &describe_plot_series_item_kind,
+        {"kind", &describe_property<plot_series_item_kind_spec>,
          &read_cell_entry<PlotSeriesItem, decltype(&PlotSeriesItem::kind), &PlotSeriesItem::kind>,
          &write_cell_entry<PlotSeriesItem, decltype(&PlotSeriesItem::kind), &PlotSeriesItem::kind>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"label", &describe_plot_series_item_label,
+        {"label", &describe_property<plot_series_item_label_spec>,
          &read_cell_entry<PlotSeriesItem, decltype(&PlotSeriesItem::label), &PlotSeriesItem::label>,
          &write_cell_entry<PlotSeriesItem, decltype(&PlotSeriesItem::label), &PlotSeriesItem::label>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"source", &describe_plot_series_item_source,
+        {"source", &describe_property<plot_series_item_source_spec>,
          &read_cell_entry<PlotSeriesItem, decltype(&PlotSeriesItem::source), &PlotSeriesItem::source>,
          &write_cell_entry<PlotSeriesItem, decltype(&PlotSeriesItem::source), &PlotSeriesItem::source>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"hidden", &describe_plot_series_item_hidden,
+        {"hidden", &describe_property<plot_series_item_hidden_spec>,
          &read_cell_entry<PlotSeriesItem, decltype(&PlotSeriesItem::hidden), &PlotSeriesItem::hidden>,
          &write_cell_entry<PlotSeriesItem, decltype(&PlotSeriesItem::hidden), &PlotSeriesItem::hidden>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"x_axis", &describe_plot_series_item_x_axis,
+        {"x_axis", &describe_property<plot_series_item_x_axis_spec>,
          &read_cell_entry<PlotSeriesItem, decltype(&PlotSeriesItem::x_axis), &PlotSeriesItem::x_axis>,
          &write_cell_entry<PlotSeriesItem, decltype(&PlotSeriesItem::x_axis), &PlotSeriesItem::x_axis>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"y_axis", &describe_plot_series_item_y_axis,
+        {"y_axis", &describe_property<plot_series_item_y_axis_spec>,
          &read_cell_entry<PlotSeriesItem, decltype(&PlotSeriesItem::y_axis), &PlotSeriesItem::y_axis>,
          &write_cell_entry<PlotSeriesItem, decltype(&PlotSeriesItem::y_axis), &PlotSeriesItem::y_axis>,
          nullptr, nullptr, nullptr,

@@ -364,30 +364,22 @@ void ModalLayer::on_dispose() noexcept {
 
 namespace {
 
-PropertyDescriptor modal_layer_close_on_escape_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "close_on_escape";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Behavior";
-    descriptor.description = "Whether Escape asks to close the layer.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::semantics;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_modal_layer_close_on_escape() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        modal_layer_close_on_escape_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec modal_layer_close_on_escape_spec{
+    .name = "close_on_escape",
+    .kind = BindingValueKind::boolean,
+    .category = "Behavior",
+    .description = "Whether Escape asks to close the layer.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, ModalLayer::modal_layer_property_count>& ModalLayer::modal_layer_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"close_on_escape", &describe_modal_layer_close_on_escape,
+        {"close_on_escape", &describe_property<modal_layer_close_on_escape_spec>,
          &read_cell_entry<ModalLayer, decltype(&ModalLayer::close_on_escape), &ModalLayer::close_on_escape>,
          &write_cell_entry<ModalLayer, decltype(&ModalLayer::close_on_escape), &ModalLayer::close_on_escape>,
          nullptr, nullptr, nullptr,

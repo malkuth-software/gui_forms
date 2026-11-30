@@ -302,6 +302,66 @@ template <typename To, typename From>
     }
 }
 
+// Whether a value already converted to Target's PropertyType fits Target:
+// false only for a narrower integer outside its range, the one case where
+// PropertyValueTraits<Target>::from_binding throws.
+template <typename Target>
+struct PropertyValueFit {
+    [[nodiscard]] static bool fits(const BindingValue& value) {
+        if constexpr (std::is_same_v<Target, std::int32_t>) {
+            const std::int64_t wide = std::get<std::int64_t>(value);
+            const bool inside = wide >= std::numeric_limits<std::int32_t>::min() &&
+                                wide <= std::numeric_limits<std::int32_t>::max();
+            return inside;
+        } else if constexpr (std::is_same_v<Target, std::uint8_t> || std::is_same_v<Target, std::uint32_t>) {
+            const std::uint64_t wide = std::get<std::uint64_t>(value);
+            const bool inside = wide <= std::numeric_limits<Target>::max();
+            return inside;
+        } else {
+            return true;
+        }
+    }
+};
+
+template <typename Value>
+struct PropertyValueFit<std::optional<Value>> {
+    [[nodiscard]] static bool fits(const BindingValue& value) {
+        const bool fitting = std::holds_alternative<std::monostate>(value) || PropertyValueFit<Value>::fits(value);
+        return fitting;
+    }
+};
+
+template <typename Value>
+struct PropertyValueFit<stxlib::Optional<Value>> {
+    [[nodiscard]] static bool fits(const BindingValue& value) {
+        const bool fitting = std::holds_alternative<std::monostate>(value) || PropertyValueFit<Value>::fits(value);
+        return fitting;
+    }
+};
+
 } // namespace detail
+
+// The one property-value conversion path (STXC H1), for a value that is
+// not in a cell: a binding value read from a table, a form document, a
+// data source or the C ABI. A cell's own as_type is the same conversion.
+//
+// To a runtime type: `as_type(value, (*c).visible.type())`. Nullopt when
+// the value has no form of that type (convert_to_property_type).
+[[nodiscard]] inline std::optional<BindingValue> as_type(const BindingValue& value, const PropertyType& target) {
+    std::optional<BindingValue> converted = convert_to_property_type(value, target);
+    return converted;
+}
+
+// To a value type named by its tag: `as_type(value, types::int32)`. A
+// binding value can hold anything, so every conversion can fail: nullopt
+// when the value has no form of Target's type or lies outside a narrower
+// Target. Needs a PropertyValueTraits entry for Target.
+template <typename Target>
+[[nodiscard]] std::optional<Target> as_type(const BindingValue& value, TypeTag<Target>) {
+    const std::optional<BindingValue> converted = convert_to_property_type(value, PropertyValueTraits<Target>::type());
+    if (!converted || !detail::PropertyValueFit<Target>::fits(*converted)) return std::nullopt;
+    std::optional<Target> read = PropertyValueTraits<Target>::from_binding(*converted);
+    return read;
+}
 
 } // namespace gui_forms

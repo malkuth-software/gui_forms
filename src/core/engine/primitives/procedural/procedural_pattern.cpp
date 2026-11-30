@@ -3,6 +3,7 @@
 #include "../kernel/pixel_kernel.hpp"
 #include "../material/material_bake_policy.hpp"
 
+#include <stdexcept>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -914,6 +915,8 @@ std::shared_ptr<PartRaster> make_procedural_pattern(const ProceduralFill& fill, 
         generate_procedural(fill, scale, (*made).view(), scratch);
         return made;
     } catch (const std::bad_alloc&) {
+        return nullptr;
+    } catch (const std::length_error&) {
         return nullptr;
     }
 }

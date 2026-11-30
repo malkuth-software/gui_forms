@@ -203,8 +203,8 @@ Insets plate_content_insets(PartShape shape, Size logical, DeviceScale scale, do
 
 // -- the pill plate --------------------------------------------------------------
 
-const PartRole plate_roles[] = {PartRole::face, PartRole::actuator, PartRole::thumb, PartRole::chip};
-const AnatomyState pill_states[] = {AnatomyState::hot, AnatomyState::pressed, AnatomyState::disabled,
+constexpr PartRole plate_roles[] = {PartRole::face, PartRole::actuator, PartRole::thumb, PartRole::chip};
+constexpr AnatomyState pill_states[] = {AnatomyState::hot, AnatomyState::pressed, AnatomyState::disabled,
                                     AnatomyState::preselect};
 
 enum PillParameter : std::size_t {
@@ -232,7 +232,7 @@ enum PillParameter : std::size_t {
     pill_parameter_count,
 };
 
-const PrimitiveParameterDeclaration pill_parameters[] = {
+constexpr PrimitiveParameterDeclaration pill_parameters[] = {
     {"shape", PrimitiveParameterKind::choice, 0.0, 0.0, 0.0, {}, false, part_shape_names},
     {"corner_radius", PrimitiveParameterKind::number, 0.0, 64.0, 3.0, {}},
     {"face_top", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {210, 228, 251, 255}},
@@ -258,14 +258,14 @@ const PrimitiveParameterDeclaration pill_parameters[] = {
 static_assert(std::size(pill_parameters) == pill_parameter_count, "one declaration per pill parameter");
 
 // Seven anti-aliased layers of a few operations each, and the gradient.
-const PrimitiveDescriptor pill_descriptor{
+constexpr PrimitiveDescriptor pill_descriptor{
     "pill_plate", EngineVersion{0, 2}, plate_roles, pill_states, pill_parameters, PrimitiveCost{256U, 64U, 0U},
     Insets{}, 0U};
 
 // -- the gold plate --------------------------------------------------------------
 
-const PartRole gold_roles[] = {PartRole::face, PartRole::actuator, PartRole::chip};
-const AnatomyState gold_states[] = {AnatomyState::pressed};
+constexpr PartRole gold_roles[] = {PartRole::face, PartRole::actuator, PartRole::chip};
+constexpr AnatomyState gold_states[] = {AnatomyState::pressed};
 
 enum GoldParameter : std::size_t {
     gold_shape,
@@ -282,7 +282,7 @@ enum GoldParameter : std::size_t {
     gold_parameter_count,
 };
 
-const PrimitiveParameterDeclaration gold_parameters[] = {
+constexpr PrimitiveParameterDeclaration gold_parameters[] = {
     {"shape", PrimitiveParameterKind::choice, 0.0, 0.0, 0.0, {}, false, part_shape_names},
     {"corner_radius", PrimitiveParameterKind::number, 0.0, 64.0, 2.0, {}},
     {"face_top", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {255, 237, 186, 255}},
@@ -297,14 +297,14 @@ const PrimitiveParameterDeclaration gold_parameters[] = {
 };
 static_assert(std::size(gold_parameters) == gold_parameter_count, "one declaration per gold parameter");
 
-const PrimitiveDescriptor gold_descriptor{
+constexpr PrimitiveDescriptor gold_descriptor{
     "gold_plate", EngineVersion{0, 2}, gold_roles, gold_states, gold_parameters, PrimitiveCost{192U, 64U, 0U},
     Insets{}, 0U};
 
 // -- the inset well --------------------------------------------------------------
 
 // An instrument's plot (W-5) is a well a reading is drawn in.
-const PartRole well_roles[] = {PartRole::well, PartRole::track, PartRole::plot};
+constexpr PartRole well_roles[] = {PartRole::well, PartRole::track, PartRole::plot};
 
 enum WellParameter : std::size_t {
     well_shape,
@@ -318,7 +318,7 @@ enum WellParameter : std::size_t {
     well_parameter_count,
 };
 
-const PrimitiveParameterDeclaration well_parameters[] = {
+constexpr PrimitiveParameterDeclaration well_parameters[] = {
     {"shape", PrimitiveParameterKind::choice, 0.0, 0.0, 0.0, {}, false, part_shape_names},
     {"corner_radius", PrimitiveParameterKind::number, 0.0, 64.0, 0.0, {}},
     {"face_top", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {248, 251, 255, 255}},
@@ -330,7 +330,7 @@ const PrimitiveParameterDeclaration well_parameters[] = {
 };
 static_assert(std::size(well_parameters) == well_parameter_count, "one declaration per well parameter");
 
-const PrimitiveDescriptor well_descriptor{
+constexpr PrimitiveDescriptor well_descriptor{
     "inset_well", EngineVersion{0, 2}, well_roles, {}, well_parameters, PrimitiveCost{160U, 64U, 0U}, Insets{},
     0U};
 
@@ -338,36 +338,36 @@ const PrimitiveDescriptor well_descriptor{
 
 // An instrument's graticule (W-5) and a plot's rules (axis, ticks, grid,
 // crosshair) are ruled as a divider.
-const PartRole divider_roles[] = {PartRole::divider,    PartRole::graticule,  PartRole::axis,
+constexpr PartRole divider_roles[] = {PartRole::divider,    PartRole::graticule,  PartRole::axis,
                                   PartRole::tick,       PartRole::grid_major, PartRole::grid_minor,
                                   PartRole::crosshair};
-const PartRole seam_roles[] = {PartRole::seam};
+constexpr PartRole seam_roles[] = {PartRole::seam};
 
-const PrimitiveParameterDeclaration divider_parameters[] = {
+constexpr PrimitiveParameterDeclaration divider_parameters[] = {
     {"shade_line", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {143, 170, 201, 125}},
     {"light_line", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {255, 255, 255, 235}},
 };
 
-const PrimitiveDescriptor divider_descriptor{
+constexpr PrimitiveDescriptor divider_descriptor{
     "etched_divider", EngineVersion{0, 2}, divider_roles, {}, divider_parameters, PrimitiveCost{32U, 16U, 0U},
     Insets{}, 0U};
 
-const PrimitiveParameterDeclaration seam_parameters[] = {
+constexpr PrimitiveParameterDeclaration seam_parameters[] = {
     {"line", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {148, 172, 200, 255}},
 };
 
-const PrimitiveDescriptor seam_descriptor{
+constexpr PrimitiveDescriptor seam_descriptor{
     "seam_line", EngineVersion{0, 2}, seam_roles, {}, seam_parameters, PrimitiveCost{16U, 16U, 0U}, Insets{}, 0U};
 
 // -- the grip --------------------------------------------------------------------
 
-const PartRole grip_roles[] = {PartRole::grip};
+constexpr PartRole grip_roles[] = {PartRole::grip};
 
-const PrimitiveParameterDeclaration grip_parameters[] = {
+constexpr PrimitiveParameterDeclaration grip_parameters[] = {
     {"dot", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {98, 121, 151, 255}},
 };
 
-const PrimitiveDescriptor grip_descriptor{
+constexpr PrimitiveDescriptor grip_descriptor{
     "grip", EngineVersion{0, 2}, grip_roles, {}, grip_parameters, PrimitiveCost{16U, 16U, 0U}, Insets{}, 0U};
 
 // The fading line pair's weight at position `p` in [0, 1] along it.
@@ -637,7 +637,10 @@ void GripPrimitive::fill(const PrimitiveParameterBlock& parameters, const Primit
     for (std::uint32_t row = 0U; row < destination.extent.height; ++row) {
         const std::size_t start = static_cast<std::size_t>(row) * destination.row_bytes;
         bool row_ink = false;
-        for (double y = 1.0; y + 2.0 <= logical_height; y += 4.0) {
+        // Integer dot counters (CERT FLP30-C): 1 + 4n is exact.
+        for (std::uint32_t dot_row = 0U;; ++dot_row) {
+            const double y = 1.0 + 4.0 * static_cast<double>(dot_row);
+            if (!(y + 2.0 <= logical_height)) break;
             const double top = std::floor(y * scale + 0.5);
             const double r = static_cast<double>(row);
             if (r >= top && r < top + dot) row_ink = true;
@@ -651,7 +654,9 @@ void GripPrimitive::fill(const PrimitiveParameterBlock& parameters, const Primit
         }
         for (std::uint32_t column = 0U; column < destination.extent.width; ++column) {
             bool inked = false;
-            for (double x = 1.0; x + 2.0 <= logical_width; x += 4.0) {
+            for (std::uint32_t dot_column = 0U;; ++dot_column) {
+                const double x = 1.0 + 4.0 * static_cast<double>(dot_column);
+                if (!(x + 2.0 <= logical_width)) break;
                 const double left = std::floor(x * scale + 0.5);
                 const double c = static_cast<double>(column);
                 if (c >= left && c < left + dot) inked = true;

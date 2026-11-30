@@ -90,6 +90,7 @@ Rect centred_glyph(Rect area, double side) noexcept {
     return glyph;
 }
 
+// recursion-bound: maximum_menu_depth; stack 64 bytes per level
 void collect_menu_ids(const std::vector<MenuItemSpec>& items, std::unordered_set<std::string>& ids) {
     for (const MenuItemSpec& item : items) {
         ids.insert(item.stable_id);
@@ -97,6 +98,7 @@ void collect_menu_ids(const std::vector<MenuItemSpec>& items, std::unordered_set
     }
 }
 
+// recursion-bound: maximum_menu_depth; stack 48 bytes per level
 bool menu_contains(const std::vector<MenuItemSpec>& items, std::string_view id) {
     for (const MenuItemSpec& item : items) {
         if (item.stable_id == id || menu_contains(item.children, id)) return true;

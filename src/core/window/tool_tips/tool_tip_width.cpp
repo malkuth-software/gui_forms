@@ -50,7 +50,11 @@ ToolTipWrapCandidates tool_tip_wrap_candidates(const ToolTipWrapInput& input) no
     const double root = (-b + std::sqrt(b * b - 4.0 * a * c)) / (2.0 * a);
     const double below = std::max(1.0, std::floor(root));
     const double first = std::max(1.0, below - 1.0);
-    for (double lines = first; lines <= below + 2.0; lines += 1.0) {
+    // At most four counts, from below - 1 to below + 2: an integer counter
+    // (CERT FLP30-C).
+    for (int offset = 0; offset < 4; ++offset) {
+        const double lines = first + static_cast<double>(offset);
+        if (!(lines <= below + 2.0)) break;
         const double even = input.total_width / lines;
         add_candidate(candidates, std::clamp(even, range.minimum, range.maximum));
         add_candidate(candidates, std::clamp(even * wrap_slack, range.minimum, range.maximum));

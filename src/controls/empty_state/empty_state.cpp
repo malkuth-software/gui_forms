@@ -261,75 +261,51 @@ EmptyState::Parts EmptyState::parts() const {
 
 namespace {
 
-PropertyDescriptor empty_state_image_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "image";
-    descriptor.kind = BindingValueKind::image;
-    descriptor.category = "Appearance";
-    descriptor.description = "The picture above the title.";
-    descriptor.default_value = BindingValue{ImageId{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec empty_state_image_spec{
+    .name = "image",
+    .kind = BindingValueKind::image,
+    .category = "Appearance",
+    .description = "The picture above the title.",
+    .default_value = PropertyDefault::image(ImageId{}),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_empty_state_image() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        empty_state_image_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec empty_state_title_spec{
+    .name = "title",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The heading that says what is empty.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics,
+    .assignable_member = true,
+};
 
-PropertyDescriptor empty_state_title_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "title";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The heading that says what is empty.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_empty_state_title() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        empty_state_title_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor empty_state_description_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "description";
-    descriptor.kind = BindingValueKind::text;
-    descriptor.category = "Appearance";
-    descriptor.description = "The line that says why it is empty or what to do next.";
-    descriptor.default_value = BindingValue{std::string{}};
-    descriptor.invalidation_effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_empty_state_description() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        empty_state_description_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec empty_state_description_spec{
+    .name = "description",
+    .kind = BindingValueKind::text,
+    .category = "Appearance",
+    .description = "The line that says why it is empty or what to do next.",
+    .default_value = PropertyDefault::text(""),
+    .effects = Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, EmptyState::empty_state_property_count>& EmptyState::empty_state_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 3U> own{{
-        {"image", &describe_empty_state_image,
+        {"image", &describe_property<empty_state_image_spec>,
          &read_cell_entry<EmptyState, decltype(&EmptyState::image), &EmptyState::image>,
          &write_cell_entry<EmptyState, decltype(&EmptyState::image), &EmptyState::image>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"title", &describe_empty_state_title,
+        {"title", &describe_property<empty_state_title_spec>,
          &read_cell_entry<EmptyState, decltype(&EmptyState::title), &EmptyState::title>,
          &write_cell_entry<EmptyState, decltype(&EmptyState::title), &EmptyState::title>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"description", &describe_empty_state_description,
+        {"description", &describe_property<empty_state_description_spec>,
          &read_cell_entry<EmptyState, decltype(&EmptyState::description), &EmptyState::description>,
          &write_cell_entry<EmptyState, decltype(&EmptyState::description), &EmptyState::description>,
          nullptr, nullptr, nullptr,

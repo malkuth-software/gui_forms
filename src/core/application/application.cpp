@@ -482,10 +482,11 @@ Application::Application(std::shared_ptr<ApplicationResources> resources, Presen
 
 Application::~Application() {
     if (window_count_ > 0U) {
-        std::fprintf(stderr,
-                     "GUI.Forms: the application was destroyed with %zu window(s) alive; they keep its theme "
-                     "and resources and read nothing more from it\n",
-                     window_count_);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr,
+                                       "GUI.Forms: the application was destroyed with %zu window(s) alive; they keep its theme "
+                                       "and resources and read nothing more from it\n",
+                                       window_count_));
     }
     // The windows forget the application: each keeps the resources and
     // tooltip switch it shares.
@@ -821,8 +822,11 @@ ApplicationWindowOpenResult ApplicationWindows::open_window(ApplicationWindow&& 
             (*run).open_window;
         result = open(std::move(window));
     } catch (...) {
+        // Where the operation failed is unknown, so the entry counts as
+        // taken: the caller must not use it again.
         result = {};
         result.status.error = HostServiceError::backend_failure;
+        result.consumed = true;
     }
     return result;
 }

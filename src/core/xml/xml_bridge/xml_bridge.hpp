@@ -94,10 +94,18 @@ inline void throw_unrepresented_xml_error(const stxlib::xml::Error error) {
     case stxlib::xml::Error::writer_misuse: break;
     case stxlib::xml::Error::entity_refused: break;
     case stxlib::xml::Error::expansion_limit_exceeded: break;
+    case stxlib::xml::Error::storage_not_ready: break;
+    case stxlib::xml::Error::node_storage_exceeded: break;
+    case stxlib::xml::Error::attribute_storage_exceeded: break;
+    case stxlib::xml::Error::arena_storage_exceeded: break;
+    case stxlib::xml::Error::entity_storage_exceeded: break;
+    case stxlib::xml::Error::output_storage_exceeded: break;
+    case stxlib::xml::Error::generation_exhausted: break;
     }
     // The fallback: out_of_memory and writer_misuse are thrown before this
     // is called; entity_refused and expansion_limit_exceeded come only from
-    // lenient reads, which the adapters never make; an unknown value is a
+    // lenient reads, and the storage errors only from the bounded Storage
+    // and Writer, neither of which the adapters use; an unknown value is a
     // malformed input to the adapter.
     return XmlError::syntax_error;
 }

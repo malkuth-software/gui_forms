@@ -516,6 +516,14 @@ private:
     std::weak_ptr<detail::WindowLifetime> lifetime_;
 };
 
+// How deep overlays may nest: an overlay whose owner sits inside another
+// overlay is one level deeper (a submenu's menu, a tooltip or drop-down
+// opened inside a popup). Sized for a full menu chain (maximum_menu_depth)
+// with room for the popups opened from its items. open_overlay refuses an
+// owner already this deep, so closing an overlay, which closes the overlays
+// owned inside it, recurses at most this many levels (STXC E1).
+inline constexpr std::size_t maximum_overlay_depth = 16U;
+
 // LibraryAllocated (allocation/library_memory): every window, and every
 // class derived from it, takes its storage from GUI.Forms' allocator
 // whoever creates it, and its delete releases it there.
@@ -2309,6 +2317,9 @@ private:
     enum class PassiveOverlays : std::uint8_t { close, keep };
     void close_overlays_for_subtree(const Control::Ptr& control, PassiveOverlays passive) noexcept;
     void close_overlay(detail::OverlayAttachment& overlay) noexcept;
+    // The overlays owner sits inside: 0 in the root's tree, one more per
+    // overlay; stops counting past maximum_overlay_depth.
+    [[nodiscard]] std::size_t overlay_depth_of(const Control::Ptr& owner) const noexcept;
     void close_accelerator(detail::AcceleratorAttachment& accelerator) noexcept;
     [[nodiscard]] bool dispatch_accelerator(const KeyEvent& event,
                                             bool preemptive);
@@ -3422,6 +3433,9 @@ private:
     bool deferred_input_drain_queued_{};
     bool draining_deferred_input_{};
     bool in_lifecycle_notification_{};
+    // close_overlay calls under way: the overlays it closes inside the one
+    // it closes nest at most maximum_overlay_depth deep.
+    std::size_t overlay_close_depth_{};
     bool second_layout_pass_requested_{};
     bool occluded_{};
     // The display timing frames are paced to (set_display_timing), and the

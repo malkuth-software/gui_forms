@@ -16,8 +16,10 @@
 #include <functional>
 #include <iostream>
 #include <limits>
+#include <span>
 #include <stdexcept>
 #include <string>
+#include <stxlib/casts.hpp>
 #include <stxlib/optional.hpp>
 #include <stxlib/threads.hpp>
 #include <utility>
@@ -293,7 +295,10 @@ presentation::DirectAcquire SurfaceHostDirectPath::acquire(presentation::Present
         age_ = 0U;
     }
     presentation::DirectBuffer buffer{};
-    buffer.pixels = reinterpret_cast<std::byte*>(view_.pixels);
+    // The surface's bytes, row_bytes by height of them (std::byte views
+    // through the standard's span functions, STXC B1).
+    const std::span<std::uint8_t> surface_bytes(view_.pixels, view_.row_bytes * view_.height);
+    buffer.pixels = std::as_writable_bytes(surface_bytes).data();
     buffer.row_bytes = view_.row_bytes;
     buffer.extent = extent;
     buffer.age = age_;
@@ -1067,14 +1072,21 @@ HostCapabilities Runtime::capabilities() const {
     return report;
 }
 
+// Closing calls application code (closed callbacks) and copies the list:
+// from the destructor it goes through the fail-fast gate, so an exception is
+// reported and ends the process (STXC A5, class (b)).
 Runtime::~Runtime() {
+    gui_forms::detail::call_failing_fast("surface_manager.runtime_end", &Runtime::close_windows, *this);
+    // The host's surface is its own, so nothing it may still read goes with
+    // the windows.
+    windows.clear();
+}
+
+void Runtime::close_windows() {
     // A copy: a closed callback may open a replacement window.
     const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
     for (std::size_t index = snapshot.size(); index > 0U; --index)
         (*snapshot[index - 1U]).close(HostCloseReason::application, true);
-    // The host's surface is its own, so nothing it may still read goes with
-    // the windows.
-    windows.clear();
 }
 
 std::shared_ptr<NativeWindow> Runtime::add(SurfaceApplicationWindow entry, HostWindowId window_id, Rect content,
@@ -1525,7 +1537,7 @@ void Runtime::compose() {
         scene_dirty_ = true;
         return;
     }
-    view_ = SurfaceView{reinterpret_cast<std::uint8_t*>((*granted).pixels), (*granted).row_bytes, width, height};
+    view_ = SurfaceView{stxlib::byte_view<std::uint8_t>((*granted).pixels), (*granted).row_bytes, width, height};
     // A new surface holds nothing yet.
     if ((*granted).age == 0U) surface_damage_.add({0.0, 0.0, extent.width, extent.height});
     build_layers();

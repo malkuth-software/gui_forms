@@ -1,4 +1,5 @@
 #include "console_log.hpp"
+#include "../../../core/failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -26,7 +27,7 @@ constexpr std::size_t maximum_counter_bytes = 96U;
 // A timing line the console leaves out: the window settled, or a program
 // tool replied without waiting on it.
 bool quiet_timing(std::string_view line) noexcept {
-    if (line.substr(0U, 8U) != "frames: ") return false;
+    if (text_slice(line, 0U, 8U) != "frames: ") return false;
     const bool quiet = line.find("; idle after ") != std::string_view::npos ||
                        line.find("; replied after ") != std::string_view::npos;
     return quiet;

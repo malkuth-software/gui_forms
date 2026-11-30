@@ -8,10 +8,12 @@
 
 #include <cstdio>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 #if defined(GUI_FORMS_MCP_TRANSPORT)
+#include <stxlib/casts.hpp>
 #include <stxlib/json.hpp>
 #include <stxlib/mcp.hpp>
 #include <stxlib/pipes.hpp>
@@ -31,7 +33,7 @@ constexpr stxlib::TextView model_meta_key = "model";
 
 // `text` as a view for stx_mcp; empty when it is not UTF-8 (every text
 // here is the program's own or the core's, so that does not happen).
-stxlib::TextView text_view(const std::string& text) noexcept {
+stxlib::TextView text_view(const std::string_view text) noexcept {
     const stxlib::OperationResult<stxlib::TextView> checked = stxlib::validate_utf8(text.data(), text.size());
     if (checked.failed()) return stxlib::TextView{};
     return *checked.value();
@@ -106,7 +108,7 @@ void call_tool(void* binding, const stxlib::mcp::ToolRequest& request, stxlib::m
         if (const ToolSuccess* const success = answer.success_value()) {
             reply.text(text_view((*success).text));
             for (const ToolImage& image : (*success).images) {
-                const stxlib::View<stxlib::Byte> bytes(reinterpret_cast<const stxlib::Byte*>(image.bytes.data()),
+                const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(image.bytes.data()),
                                                        image.bytes.size());
                 reply.image(bytes, text_view(image.mime_type));
             }
@@ -119,8 +121,9 @@ void call_tool(void* binding, const stxlib::mcp::ToolRequest& request, stxlib::m
         // JSON, never escaped inside the error's text (round 2).
         if (!failure.detail_json.empty()) reply.text(text_view(failure.detail_json));
     } catch (const std::exception& failure) {
-        const std::string message(failure.what());
-        reply.fail("internal", text_view(message), stxlib::TextView{});
+        // Viewed, not copied: the handler of an MCP edge allocates nothing
+        // (STXC A5).
+        reply.fail("internal", text_view(std::string_view(failure.what())), stxlib::TextView{});
     } catch (...) {
         reply.fail("internal", "the call failed", stxlib::TextView{});
     }
@@ -172,7 +175,8 @@ bool bind_one(McpTransport::State& state, const ToolSpec& spec) {
     bound.annotations.open_world = false;
     const stxlib::OperationStatus status = state.server.bind_tool(bound, &call_tool, state.run);
     if (status.failed()) {
-        std::fprintf(stderr, "GUI.Forms: the tool %s could not be bound\n", spec.name.c_str());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "GUI.Forms: the tool %s could not be bound\n", spec.name.c_str()));
         return false;
     }
     return true;

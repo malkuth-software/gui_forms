@@ -422,54 +422,39 @@ Dial::Parts Dial::parts() const {
 
 namespace {
 
-PropertyDescriptor dial_tick_frequency_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "tick_frequency";
-    descriptor.kind = BindingValueKind::number;
-    descriptor.category = "Appearance";
-    descriptor.description = "Distance in value units between scale marks.";
-    descriptor.default_value = BindingValue{10.0};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
+constexpr PropertySpec dial_tick_frequency_spec{
+    .name = "tick_frequency",
+    .kind = BindingValueKind::number,
+    .category = "Appearance",
+    .description = "Distance in value units between scale marks.",
+    .default_value = PropertyDefault::number(10.0),
+    .effects = Dirty::paint,
+    .range = PropertyRange::at_least(0.0),
+    .bindable = false,
+    .assignable_member = true,
+};
 
-const PropertyDescriptor& describe_dial_tick_frequency() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        dial_tick_frequency_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
-
-PropertyDescriptor dial_show_arc_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "show_arc";
-    descriptor.kind = BindingValueKind::boolean;
-    descriptor.category = "Appearance";
-    descriptor.description = "Whether the scale lights the arc up to the value.";
-    descriptor.default_value = BindingValue{true};
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_dial_show_arc() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        dial_show_arc_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec dial_show_arc_spec{
+    .name = "show_arc",
+    .kind = BindingValueKind::boolean,
+    .category = "Appearance",
+    .description = "Whether the scale lights the arc up to the value.",
+    .default_value = PropertyDefault::boolean(true),
+    .effects = Dirty::paint,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
 const std::array<PropertyEntry, Dial::dial_property_count>& Dial::dial_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 2U> own{{
-        {"tick_frequency", &describe_dial_tick_frequency,
+        {"tick_frequency", &describe_property<dial_tick_frequency_spec>,
          &read_cell_entry<Dial, decltype(&Dial::tick_frequency), &Dial::tick_frequency>,
          &write_cell_entry<Dial, decltype(&Dial::tick_frequency), &Dial::tick_frequency>,
          nullptr, nullptr, nullptr,
          nullptr},
-        {"show_arc", &describe_dial_show_arc,
+        {"show_arc", &describe_property<dial_show_arc_spec>,
          &read_cell_entry<Dial, decltype(&Dial::show_arc), &Dial::show_arc>,
          &write_cell_entry<Dial, decltype(&Dial::show_arc), &Dial::show_arc>,
          nullptr, nullptr, nullptr,

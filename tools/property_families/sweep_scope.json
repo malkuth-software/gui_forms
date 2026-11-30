@@ -56,6 +56,7 @@
       "localizable": null,
       "table": {
         "kind": "number",
+        "range": "PropertyRange::between(0.1, 60.0)",
         "category": "Behavior",
         "description": "Seconds the sweep takes to cross the trace once, from 0.1 to 60.",
         "default": "BindingValue{1.234568}",

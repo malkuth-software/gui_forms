@@ -1,6 +1,7 @@
 #include "../../core/text/prepared/prepared_storage.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "shaping/text_shape_engine.hpp"
+#include "../../core/failure/fail_fast.hpp"
 #include "../../core/threading/start_thread.hpp"
 
 #include <algorithm>
@@ -30,6 +31,12 @@ std::uint64_t acquire_service_instance() {
 bool owner_executor(const detail::PreparedServiceState& service) noexcept {
     const bool current = service.executor == stxlib::current_thread();
     return current;
+}
+
+// A member that must run on its executor was called from another thread:
+// the caller's defect, reported through fail_fast, which ends the process.
+[[noreturn]] void fail_wrong_executor(const stxlib::Operation site) noexcept {
+    detail::fail_fast(site, "a prepared text member was called off its executor's thread");
 }
 
 bool matching_primary(const detail::PreparedFontBank& bank, const FontSpec font) noexcept {
@@ -197,7 +204,7 @@ PreparedTextStatus PreparedTextService::open_session(const EncodedFontLease& fon
 }
 
 void PreparedTextService::begin_close() {
-    if (!owner_executor(*state_)) std::terminate();
+    if (!owner_executor(*state_)) fail_wrong_executor("prepared_text.service.begin_close");
     {
         detail::PreparedLedger& ledger = *(*state_).ledger;
         const stxlib::ScopedLock lock(ledger.mutex);
@@ -304,17 +311,17 @@ PreparedTextStatus PreparedTextSession::discard_ready() {
     return PreparedTextStatus::success;
 }
 void PreparedTextSession::cancel() {
-    if ((*state_).executor != stxlib::current_thread()) std::terminate();
+    if ((*state_).executor != stxlib::current_thread()) fail_wrong_executor("prepared_text.session.cancel");
     detail::PreparedAuthorityState& state = *(*state_).authority;
     const stxlib::ScopedLock lock(state.mutex);
     state.key.reset();
 }
 void PreparedTextSession::begin_close() {
-    if ((*state_).executor != stxlib::current_thread()) std::terminate();
+    if ((*state_).executor != stxlib::current_thread()) fail_wrong_executor("prepared_text.session.begin_close");
     (*state_).close();
 }
 void PreparedTextSession::join_and_release() {
-    if ((*state_).executor != stxlib::current_thread()) std::terminate();
+    if ((*state_).executor != stxlib::current_thread()) fail_wrong_executor("prepared_text.session.join_and_release");
     (*state_).close();
     (*state_).join();
 }

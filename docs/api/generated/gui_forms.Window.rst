@@ -744,7 +744,7 @@ gui_forms::Window
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Form``. Members declared here and by the counterpart: 271 supported, 0 deferred, 13 excluded, 138 unclassified; 282 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Form``. Members declared here and by the counterpart: 272 supported, 0 deferred, 13 excluded, 137 unclassified; 282 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1526,7 +1526,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 271 support
    * - property
      - GUI.Forms-only
      - ``model_veil_frames``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``motion_clock``

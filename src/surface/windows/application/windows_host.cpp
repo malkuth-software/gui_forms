@@ -998,14 +998,15 @@ bool apply_system_cursor(CursorKind kind) noexcept {
     HCURSOR installed = GetCursor();
     const bool applied = installed != nullptr;
     if (trace_win32_input()) {
-        std::fprintf(stderr,
-                     "win32-input=cursor|kind:%u|identifier:%p|loaded:%p|"
-                     "previous:%p|installed:%p|applied:%d\n",
-                     static_cast<unsigned>(kind),
-                     static_cast<const void*>(identifier),
-                     static_cast<void*>(cursor), static_cast<void*>(previous),
-                     static_cast<void*>(installed), applied);
-        std::fflush(stderr);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr,
+                                       "win32-input=cursor|kind:%u|identifier:%p|loaded:%p|"
+                                       "previous:%p|installed:%p|applied:%d\n",
+                                       static_cast<unsigned>(kind),
+                                       static_cast<const void*>(identifier),
+                                       static_cast<void*>(cursor), static_cast<void*>(previous),
+                                       static_cast<void*>(installed), applied));
+        static_cast<void>(std::fflush(stderr));
     }
     return applied;
 }
@@ -2214,10 +2215,11 @@ public:
         case WM_ACTIVATE:
             if (LOWORD(wparam) == WA_INACTIVE) { services_.revoke_cursor_interaction(); }
             if (trace_win32_input()) {
-                std::fprintf(stderr, "win32-input=activate|state:%u|active:%d|focus:%d\n",
-                             static_cast<unsigned>(LOWORD(wparam)),
-                             GetActiveWindow() == hwnd_, GetFocus() == hwnd_);
-                std::fflush(stderr);
+                // Nowhere to report a failed write to standard error.
+                static_cast<void>(std::fprintf(stderr, "win32-input=activate|state:%u|active:%d|focus:%d\n",
+                                               static_cast<unsigned>(LOWORD(wparam)),
+                                               GetActiveWindow() == hwnd_, GetFocus() == hwnd_));
+                static_cast<void>(std::fflush(stderr));
             }
             dispatch(HostActivationEvent{LOWORD(wparam) != WA_INACTIVE});
             collect_damage(); return 0;
@@ -2243,11 +2245,12 @@ public:
             break;
         case WM_MOUSEACTIVATE:
             if (trace_win32_input()) {
-                std::fprintf(stderr, "win32-input=mouse-activate|hit:%u|message:%u|active:%d|focus:%d\n",
-                             static_cast<unsigned>(LOWORD(lparam)),
-                             static_cast<unsigned>(HIWORD(lparam)),
-                             GetActiveWindow() == hwnd_, GetFocus() == hwnd_);
-                std::fflush(stderr);
+                // Nowhere to report a failed write to standard error.
+                static_cast<void>(std::fprintf(stderr, "win32-input=mouse-activate|hit:%u|message:%u|active:%d|focus:%d\n",
+                                               static_cast<unsigned>(LOWORD(lparam)),
+                                               static_cast<unsigned>(HIWORD(lparam)),
+                                               GetActiveWindow() == hwnd_, GetFocus() == hwnd_));
+                static_cast<void>(std::fflush(stderr));
             }
             // A passive popup leaves its owner active; the click still
             // reaches the popup.
@@ -3762,7 +3765,8 @@ private:
         if (!presented) {
             // One exposure-only recovery pass; retain damage until a later
             // application/native request instead of continuously retrying OOM.
-            std::fprintf(stderr, "gui-forms-host=transaction-frame-not-presented\n");
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr, "gui-forms-host=transaction-frame-not-presented\n"));
             recovery_expose_pending_ = true;
             if (hwnd_ != nullptr) InvalidateRect(hwnd_, nullptr, FALSE);
         }
@@ -3904,22 +3908,25 @@ private:
             const std::string_view target_id = target ? (*target).stable_id().value() : std::string_view{"<none>"};
             const TracedStableId traced = traced_stable_id(target_id);
             if (traced.cut_from_bytes != 0) {
-                std::fprintf(stderr,
-                             "win32-input=pointer|message:%u|action:%u|x:%.2f|y:%.2f|target:%.*s|target_cut_from:%zu|"
-                             "active:%d|focus:%d|capture:%d\n",
-                             static_cast<unsigned>(message), static_cast<unsigned>(action),
-                             event.position.x, event.position.y,
-                             traced.printed_bytes, target_id.data(), traced.cut_from_bytes,
-                             GetActiveWindow() == hwnd_, GetFocus() == hwnd_, GetCapture() == hwnd_);
+                // Nowhere to report a failed write to standard error.
+                static_cast<void>(std::fprintf(stderr,
+                                               "win32-input=pointer|message:%u|action:%u|x:%.2f|y:%.2f|target:%.*s|target_cut_from:%zu|"
+                                               "active:%d|focus:%d|capture:%d\n",
+                                               static_cast<unsigned>(message), static_cast<unsigned>(action),
+                                               event.position.x, event.position.y,
+                                               traced.printed_bytes, target_id.data(), traced.cut_from_bytes,
+                                               GetActiveWindow() == hwnd_, GetFocus() == hwnd_, GetCapture() == hwnd_));
             } else {
-                std::fprintf(stderr,
-                             "win32-input=pointer|message:%u|action:%u|x:%.2f|y:%.2f|target:%.*s|active:%d|focus:%d|capture:%d\n",
-                             static_cast<unsigned>(message), static_cast<unsigned>(action),
-                             event.position.x, event.position.y,
-                             traced.printed_bytes, target_id.data(),
-                             GetActiveWindow() == hwnd_, GetFocus() == hwnd_, GetCapture() == hwnd_);
+                // Nowhere to report a failed write to standard error.
+                static_cast<void>(std::fprintf(stderr,
+                                               "win32-input=pointer|message:%u|action:%u|x:%.2f|y:%.2f|target:%.*s|active:%d|focus:%d|capture:%d\n",
+                                               static_cast<unsigned>(message), static_cast<unsigned>(action),
+                                               event.position.x, event.position.y,
+                                               traced.printed_bytes, target_id.data(),
+                                               GetActiveWindow() == hwnd_, GetFocus() == hwnd_, GetCapture() == hwnd_));
             }
-            std::fflush(stderr);
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fflush(stderr));
         }
         dispatch(std::move(event));
         synchronize_capture();
@@ -4334,9 +4341,10 @@ private:
                                native_phase_ == NativePhase::visible;
         if (!receiving) {
             if (std::getenv("GUI_FORMS_TRACE_DROP") != nullptr) {
-                std::fprintf(stderr, "gui_forms drop:   refused outside the input phases (phase=%d)\n",
-                             static_cast<int>(native_phase_));
-                std::fflush(stderr);
+                // Nowhere to report a failed write to standard error.
+                static_cast<void>(std::fprintf(stderr, "gui_forms drop:   refused outside the input phases (phase=%d)\n",
+                                               static_cast<int>(native_phase_)));
+                static_cast<void>(std::fflush(stderr));
             }
             return DragEffect::none;
         }
@@ -4346,12 +4354,13 @@ private:
         const HostDispatchResult result = dispatch(std::move(event));
         collect_damage();
         if (std::getenv("GUI_FORMS_TRACE_DROP") != nullptr) {
-            std::fprintf(stderr,
-                         "gui_forms drop:   session result %s handled=%d deferred=%d effect=0x%x phase=%d\n",
-                         host_dispatch_error_name(result.error), result.handled ? 1 : 0,
-                         result.input_deferred ? 1 : 0, static_cast<unsigned>(result.drag_effect),
-                         static_cast<int>(native_phase_));
-            std::fflush(stderr);
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr,
+                                           "gui_forms drop:   session result %s handled=%d deferred=%d effect=0x%x phase=%d\n",
+                                           host_dispatch_error_name(result.error), result.handled ? 1 : 0,
+                                           result.input_deferred ? 1 : 0, static_cast<unsigned>(result.drag_effect),
+                                           static_cast<int>(native_phase_)));
+            static_cast<void>(std::fflush(stderr));
         }
         if (!result.accepted() || (action == DragAction::drop && !result.handled)) return DragEffect::none;
         return result.drag_effect;
@@ -4804,9 +4813,10 @@ int run_windows(std::unique_ptr<Window> model, WindowsHostOptions options) {
     const std::string metrics = state.metrics_json();
     const std::string host = state.host_json();
     if (options.print_metrics_on_close) {
-        std::fprintf(stdout, "{\"window\":%s,\"host\":%s}\n",
-                     metrics.c_str(), host.c_str());
-        std::fflush(stdout);
+        // Nowhere to report a failed write to standard output; its reader sees the line missing.
+        static_cast<void>(std::fprintf(stdout, "{\"window\":%s,\"host\":%s}\n",
+                                       metrics.c_str(), host.c_str()));
+        static_cast<void>(std::fflush(stdout));
     }
     if (options.final_snapshot) options.final_snapshot(metrics, host);
     if (SUCCEEDED(com_status)) CoUninitialize();
@@ -4981,7 +4991,8 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
             capture_failed = true;
         }
     }
-    std::fflush(stdout);
+    // Nowhere to report a failed write to standard output; its reader sees the line missing.
+    static_cast<void>(std::fflush(stdout));
     run.reset();
     if (SUCCEEDED(com_status)) CoUninitialize();
     if (capture_failed) return 6;

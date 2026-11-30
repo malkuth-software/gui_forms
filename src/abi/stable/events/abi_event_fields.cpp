@@ -3,6 +3,7 @@
 
 #include "abi_event_fields.hpp"
 
+#include "../../../core/failure/proven_calls.hpp"
 #include "../tables/abi_records.hpp"
 
 #include "gui_forms/detail/storage_growth.hpp"
@@ -148,7 +149,7 @@ EventFieldPrefix EventFields::enter(std::string_view name) {
 }
 
 void EventFields::leave(EventFieldPrefix prefix) noexcept {
-    prefix_.resize(prefix.length);
+    shrink_to(prefix_, prefix.length, "abi_event_fields.leave");
 }
 
 void EventFields::compose_name(std::string_view name, std::string& out) const {
@@ -169,14 +170,14 @@ bool EventFields::name_matches(const std::string& stored, std::string_view name)
     const std::string_view held(stored);
     if (!name.empty()) {
         const bool matches = held.size() == prefix_.size() + name.size() && held.starts_with(prefix_) &&
-                             held.substr(prefix_.size()) == name;
+                             text_slice(held, prefix_.size()) == name;
         return matches;
     }
     if (prefix_.empty()) {
         const bool matches = held == single_name;
         return matches;
     }
-    const std::string_view enclosing = std::string_view(prefix_).substr(0U, prefix_.size() - 1U);
+    const std::string_view enclosing = text_slice(std::string_view(prefix_), 0U, prefix_.size() - 1U);
     const bool matches = held == enclosing;
     return matches;
 }
@@ -557,7 +558,10 @@ gf_status EventFields::write(std::uint64_t field, const gf_value* value, SlotIde
     }
     if (target.fixed_count) {
         if (copy.kind == GF_VALUE_KIND_COLLECTION) {
-            take_written_elements(target, copy);
+            const gf_status taken = take_written_elements(target, copy, slot);
+            if (taken != GF_STATUS_OK) {
+                return taken;
+            }
         } else {
             // Absent: the caller's elements are not kept.
             copy.elements = nullptr;
@@ -582,7 +586,7 @@ gf_status EventFields::check_written_elements(const Field& target, const gf_valu
     }
     // Stepped by the first element's struct_size (gf_abi.h, the array rule),
     // the whole array validated before any element is kept.
-    std::uint32_t stride = 0U;
+    ArrayStride stride{};
     const gf_status array_checked = check_array(value.elements, value.element_count, value_size_1_0, slot, stride);
     if (array_checked != GF_STATUS_OK) {
         return array_checked;
@@ -605,9 +609,15 @@ gf_status EventFields::check_written_elements(const Field& target, const gf_valu
     return GF_STATUS_OK;
 }
 
-void EventFields::take_written_elements(const Field& target, gf_value& value) noexcept {
+gf_status EventFields::take_written_elements(const Field& target, gf_value& value, SlotIdentity slot) {
     std::vector<gf_value>& run = element_runs_[target.run];
-    const std::uint32_t stride = run.empty() ? value_size_1_0 : (*value.elements).struct_size;
+    // The stride comes from check_array alone (abi_records.hpp); the array
+    // was checked whole before this, so it is accepted again here.
+    ArrayStride stride{};
+    const gf_status array_checked = check_array(value.elements, static_cast<std::uint64_t>(run.size()), value_size_1_0, slot, stride);
+    if (array_checked != GF_STATUS_OK) {
+        return array_checked;
+    }
     std::size_t index = 0U;
     for (index = 0U; index < run.size(); ++index) {
         // Through a local copy: the caller may pass back the records this
@@ -624,6 +634,7 @@ void EventFields::take_written_elements(const Field& target, gf_value& value) no
     value.unsigned_integer = static_cast<std::uint64_t>(run.size());
     value.elements = run.empty() ? nullptr : run.data();
     value.element_count = static_cast<std::uint64_t>(run.size());
+    return GF_STATUS_OK;
 }
 
 gf_status EventFields::element(std::uint64_t field, std::uint64_t index, gf_value* out, SlotIdentity slot) {

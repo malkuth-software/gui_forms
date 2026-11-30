@@ -7,11 +7,13 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <exception>
 #include <iterator>
 #include <memory>
 #include <stdexcept>
@@ -22,12 +24,9 @@ namespace gui_forms {
 
 namespace {
 
-std::shared_ptr<const PropertyEnumDescriptor> border_style_enum() {
-    static const std::shared_ptr<const PropertyEnumDescriptor> value =
-        gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(PropertyEnumDescriptor{
-            "border_style", {{"none", 0}, {"line", 1}, {"sunken", 2}, {"raised", 3}}, false});
-    return value;
-}
+constexpr std::array<PropertyEnumChoiceSpec, 4U> border_style_enum_choices{{{"none", 0}, {"line", 1}, {"sunken", 2}, {"raised", 3}}};
+constexpr PropertyEnumerationSpec border_style_enum_spec{"border_style", border_style_enum_choices, false};
+constexpr PropertyEnumerationSource border_style_enum = &property_enumeration<border_style_enum_spec>;
 
 } // namespace
 
@@ -219,14 +218,20 @@ bool Panel::paint_depends_on_size() const noexcept {
 // An authored background keeps the material's border and shadows (T4-1),
 // so the outsets are the material's either way: the rule's material where
 // a rule's fields select the face (G3). Assembling it allocates; a failure
-// to allocate here ends the program, as under any noexcept.
+// to allocate here is reported and ends the program (fail_fast; STXC A5:
+// the outsets are read from noexcept layout and paint paths, and the owner
+// accepts a fail-fast stop on exhaustion, MEM52 deviation).
 Insets Panel::visual_outsets() const noexcept {
     const Rect arranged = committed_arranged_bounds();
     const Size box{arranged.width, arranged.height};
-    SurfaceMaterial assembled{};
-    if (rule_face_material(assembled)) return surface_material_visual_outsets(assembled, box);
-    return surface_material_visual_outsets(
-        effective_theme().resolve(visual_role.read(), visual_context()).material, box);
+    try {
+        SurfaceMaterial assembled{};
+        if (rule_face_material(assembled)) return surface_material_visual_outsets(assembled, box);
+        return surface_material_visual_outsets(
+            effective_theme().resolve(visual_role.read(), visual_context()).material, box);
+    } catch (const std::exception& error) {
+        detail::fail_fast("panel.visual_outsets", error.what());
+    }
 }
 
 void Panel::on_paint(Painter& painter, Rect) {
@@ -309,24 +314,16 @@ Panel::Parts Panel::parts() const {
 
 namespace {
 
-PropertyDescriptor panel_border_style_descriptor() {
-    PropertyDescriptor descriptor;
-    descriptor.name = "border_style";
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.category = "Appearance";
-    descriptor.description = "The panel's border: none, a line, sunken or raised.";
-    descriptor.invalidation_effects = Dirty::paint;
-    descriptor.bindable = false;
-    descriptor.enumeration = border_style_enum();
-    descriptor.assignable_member = true;
-    return descriptor;
-}
-
-const PropertyDescriptor& describe_panel_border_style() {
-    static const PropertyDescriptor descriptor = property_table_descriptor(
-        panel_border_style_descriptor(), PropertyOperations{true, true, false, false});
-    return descriptor;
-}
+constexpr PropertySpec panel_border_style_spec{
+    .name = "border_style",
+    .kind = BindingValueKind::enumeration,
+    .category = "Appearance",
+    .description = "The panel's border: none, a line, sunken or raised.",
+    .effects = Dirty::paint,
+    .enumeration = border_style_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
 
 } // namespace
 
@@ -335,23 +332,18 @@ PropertyType PropertyValueTraits<BorderStyle>::type() {
 }
 
 BindingValue PropertyValueTraits<BorderStyle>::to_binding(BorderStyle value) {
-    PropertyDescriptor descriptor;
-    descriptor.kind = BindingValueKind::enumeration;
-    descriptor.enumeration = border_style_enum();
-    const std::optional<BindingValue> converted =
-        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
-    return *converted;
+    BindingValue general = enumeration_value_to_binding(value, border_style_enum());
+    return general;
 }
 
 BorderStyle PropertyValueTraits<BorderStyle>::from_binding(const BindingValue& value) {
-    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    return static_cast<BorderStyle>(choice.value);
+    const BorderStyle typed = enumeration_value_from_binding<BorderStyle>(value);
+    return typed;
 }
 
 const std::array<PropertyEntry, Panel::panel_property_count>& Panel::panel_property_entries() noexcept {
     static constexpr std::array<PropertyEntry, 1U> own{{
-        {"border_style", &describe_panel_border_style,
+        {"border_style", &describe_property<panel_border_style_spec>,
          &read_cell_entry<Panel, decltype(&Panel::border_style), &Panel::border_style>,
          &write_cell_entry<Panel, decltype(&Panel::border_style), &Panel::border_style>,
          nullptr, nullptr, nullptr,
