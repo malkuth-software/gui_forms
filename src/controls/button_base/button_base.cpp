@@ -995,10 +995,14 @@ void ButtonBase::paint_flat_button(Painter& painter, Rect bounds, double border_
     cue.role = PartRole::focus;
     cue.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, cue);
-    // The text's ground (the polarity rule, owner 2026-11-29: text holds
-    // against the ground it sits on): a flat button with no face of its own
-    // shows its parent, so its content takes the panel family's ink, not the
-    // raised button's, which a theme may tie to a coloured key top.
+    // The text's ground: a flat button with no face of its own shows its
+    // parent's ground, so its content takes the ink chosen for that ground,
+    // the panel family's, not the raised button's, which a theme may tie to
+    // a coloured key top. The theme derives the panel's ink to meet the
+    // owner's contrast targets (perception.cpp, comfortable_text_on): the
+    // WCAG 4.5:1 floor; dark text on a light ground aiming at about 7:1;
+    // light text on a dark ground no brighter than #82b361; the switch
+    // between them at ground luminance 0.179.
     const bool own_ground = own_face != nullptr || (authored && (*override_style).face_light.alpha != 0U);
     const ControlVisualRole ink_family = own_ground ? ControlVisualRole::button : ControlVisualRole::panel;
     ButtonContentInk content_ink;
