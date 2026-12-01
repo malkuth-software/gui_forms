@@ -1946,9 +1946,9 @@ if(GUI_FORMS_ENABLE_SKIA)
     # which the Windows Application library links whole beside the host's copy.
     add_executable(gui_forms_lamp_keys tools/industrial_surfaces/lamp_keys.cpp
         $<TARGET_OBJECTS:gui_forms_sealed_pages_objects>)
+    # The legend face comes from the embedded font pack, so the baker runs
+    # on any machine (a path into this checkout ran only where it was built).
     target_link_libraries(gui_forms_lamp_keys PRIVATE gui_drawing_skia gui_forms_core)
-    target_compile_definitions(gui_forms_lamp_keys PRIVATE
-        GUI_FORMS_LEGEND_FONT="${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/PortsmouthMono.ttf")
 
     # Re-runs the baker and stores its bakes as the library ships them
     # (owner, 2026-11-22: the baker must be re-runnable): the dialog keys
@@ -2819,12 +2819,14 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
             demo/pages/live-surfaces.form demo/pages/industrial-surfaces.form
             demo/pages/node-graphs.form)
     # The industrial-surfaces page's theme and the GOST palette it imports
-    # (skeudoindustrial surfaces, phases 4 and 5). Unchecked here: the
-    # industrial package needs the palette in its library, which
-    # gui_forms_theme_gost_palette_tests supplies and checks.
+    # (skeudoindustrial surfaces, phases 4 and 5). The industrial package is
+    # checked with the palette installed in the check's library, as the
+    # page installs it (theme_check --library); the palette is checked
+    # through that import.
     gui_forms_add_theme(gui_forms_gallery_model demo/themes/gost_paints
         FUNCTION gost_paints_theme_package NAMESPACE gui_forms::gallery)
-    gui_forms_add_theme(gui_forms_gallery_model demo/themes/industrial
+    gui_forms_add_theme(gui_forms_gallery_model demo/themes/industrial CHECK
+        LIBRARY demo/themes/gost_paints
         FUNCTION industrial_theme_package NAMESPACE gui_forms::gallery)
     target_include_directories(gui_forms_gallery_model PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/gui_forms_forms>)
