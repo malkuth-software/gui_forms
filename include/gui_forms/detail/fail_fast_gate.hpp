@@ -28,17 +28,6 @@
 // src/core/failure/fail_fast.hpp, includes this one and adds the gates for
 // native callback entries (call_failing_fast).
 
-// Marks a fail-fast gate that takes the function it calls by name
-// (call_failing_fast): the exception graph's facts
-// (tools/exception_graph/exception_facts.cpp) read a function named in its
-// arguments as called inside the gate, not taken by the caller. Clang only;
-// other compilers see nothing.
-#if defined(__clang__)
-#define GUI_FORMS_GATE [[clang::annotate("gui_forms.gate")]]
-#else
-#define GUI_FORMS_GATE
-#endif
-
 namespace gui_forms::detail {
 
 // Installs GUI.Forms' reporter as the process's STXlib fail-fast reporter,

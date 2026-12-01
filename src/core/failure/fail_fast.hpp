@@ -100,7 +100,7 @@ struct FailingFastMember final {
 // lvalues (the gate passes them by reference), so target takes them by value
 // or by lvalue reference.
 template <typename Result, typename... Parameters, typename... Arguments>
-GUI_FORMS_GATE Result call_failing_fast(const stxlib::Operation site, Result (*target)(Parameters...),
+Result call_failing_fast(const stxlib::Operation site, Result (*target)(Parameters...),
                          Arguments&&... arguments) noexcept {
     ensure_fail_fast_reporter();
     const FailingFastFunction<Result, Parameters...> call{target};
@@ -111,7 +111,7 @@ GUI_FORMS_GATE Result call_failing_fast(const stxlib::Operation site, Result (*t
 // Calls `(owner.*target)(arguments...)` behind the fail-fast gate and
 // returns its result; an exception ends the process.
 template <typename Result, typename Owner, typename... Parameters, typename... Arguments>
-GUI_FORMS_GATE Result call_failing_fast(const stxlib::Operation site, Result (Owner::*target)(Parameters...), Owner& owner,
+Result call_failing_fast(const stxlib::Operation site, Result (Owner::*target)(Parameters...), Owner& owner,
                          Arguments&&... arguments) noexcept {
     ensure_fail_fast_reporter();
     const FailingFastMember<Result, Owner, Parameters...> call{target, &owner};

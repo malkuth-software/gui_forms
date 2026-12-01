@@ -83,6 +83,15 @@ path = "src/core/failure/fail_fast.*"
 function = "(?!.*operator\\(\\)$).*"
 kind = "gate"
 
+# call_failing_fast takes the function it calls by name (a function or
+# member pointer) and calls it inside invoke_callback_classified, which
+# catches everything: a name passed to it (a G fact) is not a name taken by
+# the function passing it.
+[[boundary]]
+path = "src/core/failure/fail_fast.hpp"
+function = "call_failing_fast"
+kind = "gate"
+
 [[edge]]
 path = "src/core/failure/failure_snapshot.*"
 function = ".*"

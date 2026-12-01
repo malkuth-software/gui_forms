@@ -15,6 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_exception_edges  # noqa: E402
 import exception_scan  # noqa: E402
 
+ROOT: Path = Path(__file__).resolve().parent.parent
+
 EDGES = '''
 [exclude]
 paths = ["third_party/**"]
@@ -271,6 +273,17 @@ class GraphTests(unittest.TestCase):
             ('post', 'a std::function call outside a handler that catches everything '
                      '(std::function dispatch is an edge)'),
         })
+
+    def test_the_fail_fast_gate_is_a_declared_boundary(self) -> None:
+        # call_failing_fast takes its target by name and calls it behind a
+        # catch-everything gate: the repository's toml declares it, so a
+        # name passed to it (G) is not followed as a call by the caller.
+        config = check_exception_edges.load_config(ROOT / 'tools' / 'exception_edges.toml')
+        for name in ('gui_forms::detail::call_failing_fast', 'call_failing_fast'):
+            self.assertIsNotNone(check_exception_edges.function_matches(
+                config.boundaries, 'src/core/failure/fail_fast.hpp', name))
+        self.assertIsNone(check_exception_edges.function_matches(
+            config.boundaries, 'src/core/failure/fail_fast.hpp', 'gui_forms::detail::call_object_failing_fast'))
 
     def test_a_rethrow_in_catch_all_passes_on_what_reached_it(self) -> None:
         # cleanup's catch (...) handler rethrows (^1): what reached region 1,
