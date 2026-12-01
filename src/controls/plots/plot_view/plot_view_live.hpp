@@ -117,7 +117,7 @@ struct PlotLiveState final {
     std::weak_ptr<PlotLiveInbox> inbox{};
 };
 
-class PlotLiveUpdate final : public SubSurfaceContentUpdate {
+struct PlotLiveUpdate final : public SubSurfaceContentUpdate {
 public:
     explicit PlotLiveUpdate(PlotLiveState state) : state(std::move(state)) {}
     PlotLiveState state;

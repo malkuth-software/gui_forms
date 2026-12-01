@@ -135,7 +135,7 @@
 
 namespace gui_forms {
 // A composite control's compiled definition (control_language).
-class CompositeDefinition;
+struct CompositeDefinition;
 } // namespace gui_forms
 
 namespace gui_forms::form_language {

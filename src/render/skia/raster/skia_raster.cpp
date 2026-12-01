@@ -661,7 +661,7 @@ SkBlendMode group_blend_mode(const PaintGroupComposite composite) noexcept {
 
 } // namespace
 
-class SkiaRaster::Impl {
+struct SkiaRaster::Impl {
 public:
     struct DecodedImage final {
         std::uint64_t content_hash{};
@@ -1240,7 +1240,7 @@ bool SkiaRaster::register_bundled_fonts(std::shared_ptr<gui_forms::detail::Bundl
     return true;
 }
 
-class SkiaFramebuffer final : public PaintFramebuffer {
+struct SkiaFramebuffer final : public PaintFramebuffer {
 public:
     SkiaRaster raster;
     // Stamps pixels(): the raster's buffer keeps its place for the
@@ -2076,7 +2076,7 @@ namespace {
 // Blurred coverage of one retained draw_box_shadow command. Its geometry is
 // fixed by the command; the mask depends only on the device scale and the
 // subpixel phase of the shadow's device origin, not on its position.
-class ShadowMaskMemo final : public RetainedDrawMemo {
+struct ShadowMaskMemo final : public RetainedDrawMemo {
 public:
     SkScalar scale_x{};
     SkScalar scale_y{};
@@ -2410,7 +2410,7 @@ namespace {
 
 // Shaping of one retained draw_text_utf8 command. Text and font are fixed by
 // the command; the result also depends on which faces the engine holds.
-class ShapedTextMemo final : public RetainedDrawMemo {
+struct ShapedTextMemo final : public RetainedDrawMemo {
 public:
     std::weak_ptr<const bool> engine;
     std::size_t face_count{};

@@ -19,7 +19,7 @@ enum class FrameRequestKind : std::uint8_t {
     engine_idle,
 };
 
-class ScheduledFrameRequest final : public Revocable {
+struct ScheduledFrameRequest final : public Revocable {
 public:
     ScheduledFrameRequest(FrameRequestKind request_kind,
                           Control::WeakPtr request_target,

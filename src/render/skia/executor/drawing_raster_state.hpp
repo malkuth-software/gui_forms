@@ -36,7 +36,7 @@ enum class RasterRecordRefusal : std::uint8_t {
 
 // Thrown where a raster entry needs the thread's record and cannot have
 // it. Each entry answers with its own refusal code and nothing more.
-class RasterRecordUnavailable final : public std::exception {
+struct RasterRecordUnavailable final : public std::exception {
 public:
     explicit RasterRecordUnavailable(RasterRecordRefusal why) noexcept : refusal(why) {}
     const char* what() const noexcept override {

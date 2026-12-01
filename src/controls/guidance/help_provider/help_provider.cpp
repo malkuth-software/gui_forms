@@ -62,7 +62,7 @@ void require_help_value(LocaleField field, std::string_view value) {
 
 } // namespace
 
-class HelpProvider::AcceleratorHolder final {
+struct HelpProvider::AcceleratorHolder final {
 public:
     explicit AcceleratorHolder(AcceleratorToken value) : token(std::move(value)) {}
     AcceleratorToken token;
@@ -72,7 +72,7 @@ bool HelpProvider::FocusedHelpAccelerator::operator()() const {
     return provider != nullptr && (*provider).request_focused_help();
 }
 
-class HelpProvider::WindowFallback final : public gui_forms::detail::WindowHelpFallback {
+struct HelpProvider::WindowFallback final : public gui_forms::detail::WindowHelpFallback {
 public:
     explicit WindowFallback(HelpProvider& owner) noexcept : provider(&owner) {}
     bool offer_window_help(HelpRequestEvent& request) override { return (*provider).offer_window_help(request); }

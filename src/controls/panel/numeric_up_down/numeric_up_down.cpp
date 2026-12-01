@@ -83,7 +83,7 @@ std::string delocalized_decimal(std::string_view text, const HostLocale& locale)
 // The scrub mode's drag client and target for one NumericUpDown, which
 // owns it (and so outlives the gesture inside it). Every call is on the
 // control's root's thread, from the engine's dispatch.
-class NumericUpDownScrub final : public ScrubTarget {
+struct NumericUpDownScrub final : public ScrubTarget {
 public:
     explicit NumericUpDownScrub(NumericUpDown& numeric) noexcept : numeric_(&numeric), gesture(numeric, *this) {}
 

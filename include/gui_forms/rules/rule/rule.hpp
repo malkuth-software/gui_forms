@@ -133,7 +133,7 @@ inline constexpr std::size_t maximum_rules = 1024U;
 
 namespace detail {
 
-class RuleTap;
+struct RuleTap;
 
 // The connection of a trigger whose event type varies: a control's typed
 // interaction, a Value<T>'s change, or (in the C ABI) an interaction named

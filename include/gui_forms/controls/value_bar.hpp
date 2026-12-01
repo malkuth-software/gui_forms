@@ -16,7 +16,7 @@
 
 namespace gui_forms {
 
-class ValueBarScrub;
+struct ValueBarScrub;
 
 // The two halves of a ValueBar's label for its contrast check (the value
 // bar study, section 3.6): the ratio of the label's text over the track and
@@ -197,7 +197,7 @@ protected:
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;
 
 private:
-    friend class ValueBarScrub;
+    friend struct ValueBarScrub;
 
     struct EditorValidatingCallback final {
         std::weak_ptr<ValueBar> target;

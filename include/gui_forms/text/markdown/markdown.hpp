@@ -139,7 +139,7 @@ struct GUI_FORMS_API MarkdownBlock final {
 
 // A parsed source: blocks in source order over one span table and one link
 // table. A document holds no borrow of the source it was parsed from.
-class GUI_FORMS_API MarkdownDocument final {
+struct GUI_FORMS_API MarkdownDocument final {
 public:
     std::vector<MarkdownBlock> blocks{};
     std::vector<MarkdownSpan> spans{};

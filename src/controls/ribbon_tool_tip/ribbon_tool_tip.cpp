@@ -91,13 +91,13 @@ struct RibbonToolTip::OverlayRevocationObserver final {
     }
 };
 
-class RibbonToolTip::OverlayHolder final {
+struct RibbonToolTip::OverlayHolder final {
 public:
     explicit OverlayHolder(OverlayToken value) : token(std::move(value)) {}
     OverlayToken token;
 };
 
-class RibbonToolTip::AcceleratorHolder final {
+struct RibbonToolTip::AcceleratorHolder final {
 public:
     explicit AcceleratorHolder(AcceleratorToken value) : token(std::move(value)) {}
     AcceleratorToken token;

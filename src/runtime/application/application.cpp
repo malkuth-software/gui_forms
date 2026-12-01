@@ -226,7 +226,7 @@ struct Closed final {
         } catch (...) { (*(*bridge).failure).capture(); }
     }
 };
-class BridgeScope final {
+struct BridgeScope final {
 public:
     BridgeScope() = default;
     BridgeScope(const BridgeScope&) = delete;

@@ -237,7 +237,7 @@ double vector_angle(double ux, double uy, double vx, double vy) noexcept {
 
 // Appends verbs and points to a layer, keeping SVG's current point,
 // subpath start and reflected control points (the codec's PathBuilder).
-class PathBuilder final {
+struct PathBuilder final {
 public:
     explicit PathBuilder(Layer& layer) noexcept : layer_(layer) {}
 

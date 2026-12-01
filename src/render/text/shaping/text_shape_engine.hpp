@@ -222,7 +222,7 @@ public:
 #endif
 
 private:
-    class Impl;
+    struct Impl;
     std::unique_ptr<Impl> impl_;
 };
 

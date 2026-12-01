@@ -144,7 +144,7 @@ Point drag_auto_scroll_velocity(const DragAutoScroll& scroll, Point pointer) noe
 
 namespace detail {
 
-class DragTrackerSession final : public DragClient {
+struct DragTrackerSession final : public DragClient {
 public:
     DragTrackerSession(DragTracker& tracker, Control& owner, DragInteractionEvents* interactions) noexcept
         : tracker_(&tracker), owner_(&owner), interactions_(interactions) {}

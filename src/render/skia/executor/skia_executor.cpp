@@ -1114,7 +1114,7 @@ constexpr std::uint32_t no_clip_flag = UINT32_C(0x4000);
 
 } // namespace
 
-class SkiaExecutor::Impl final {
+struct SkiaExecutor::Impl final {
 public:
     // The families of the font family registry
     // (gui_forms/typography/font_families/font_families.hpp), one slot per

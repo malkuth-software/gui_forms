@@ -16,7 +16,7 @@
 
 namespace gui_forms {
 
-class NumericUpDownScrub;
+struct NumericUpDownScrub;
 
 // The scrub glow's rise as a scrub starts and its fade as it ends.
 inline constexpr FrameInterval scrub_glow_rise = std::chrono::milliseconds(120);
@@ -108,7 +108,7 @@ protected:
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;
 
 private:
-    friend class NumericUpDownScrub;
+    friend struct NumericUpDownScrub;
     friend struct detail::StateFlipAccess;
 
     struct EditorChangeCallback final {

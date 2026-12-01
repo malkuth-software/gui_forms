@@ -206,7 +206,7 @@ struct GUI_FORMS_API PartTransitionChannel final {
 // window's MotionClock, and reports each step to on_step, which repaints
 // the part's extent on the control that recorded it. The record is released
 // with its control, which releases the values from the clock.
-class GUI_FORMS_API PartMotion final {
+struct GUI_FORMS_API PartMotion final {
 public:
     PartMotion(SurfaceRoot& window, PartRecordHandle record) noexcept;
     PartMotion(const PartMotion&) = delete;

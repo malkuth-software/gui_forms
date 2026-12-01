@@ -361,7 +361,7 @@ private:
 
 } // namespace
 
-class TextShapeEngine::Impl final {
+struct TextShapeEngine::Impl final {
 public:
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
     TextLayoutDiagnostics diagnostics{};

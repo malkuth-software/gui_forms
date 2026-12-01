@@ -93,7 +93,7 @@ StockSpecimenInstance held(Control::Ptr root, Control::Ptr subject, Control::Ptr
 // borrows (the base's children would otherwise end after the members).
 // The workspace, whose factory is this holder, ends while the holder is
 // still whole.
-class StockSpecimenHolder final : public Panel {
+struct StockSpecimenHolder final : public Panel {
 public:
     explicit StockSpecimenHolder(StableId stable_id) : Panel(std::move(stable_id)) {}
     // Clearing its own children cannot fail on the holder's thread: a

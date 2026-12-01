@@ -135,8 +135,8 @@ private:
 
         bool operator()() const;
     };
-    class OverlayHolder;
-    class AcceleratorHolder;
+    struct OverlayHolder;
+    struct AcceleratorHolder;
     using EntryMap = std::unordered_map<std::uint64_t, std::unique_ptr<Entry>>;
     enum class PendingAction : std::uint8_t { none, show, auto_hide };
 

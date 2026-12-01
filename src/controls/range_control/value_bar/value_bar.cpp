@@ -49,7 +49,7 @@ constexpr double value_bar_overrange_width = 3.0;
 // The drag engine's client and the scrub's target for one ValueBar, which
 // owns it (and so outlives the gesture inside it). Every call is on the
 // bar's root's thread, from the engine's dispatch.
-class ValueBarScrub final : public ScrubTarget {
+struct ValueBarScrub final : public ScrubTarget {
 public:
     explicit ValueBarScrub(ValueBar& bar) noexcept : bar_(&bar), gesture(bar, *this) {}
 

@@ -93,7 +93,7 @@ private:
     // destructor) disconnects the closed-event subscription first, then the
     // overlay, and releases the controls last: the window detaches the overlay's
     // tree while they still live, so no stale stable ID remains.
-    class Overlay final {
+    struct Overlay final {
     public:
         Overlay(std::shared_ptr<ToolTipLayer> layer_control, std::shared_ptr<ToolTipBubble> bubble_control,
                 OverlayToken overlay_token) noexcept;

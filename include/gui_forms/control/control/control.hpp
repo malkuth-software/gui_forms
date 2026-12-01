@@ -83,7 +83,7 @@ struct HelpRequestEvent;
 namespace detail {
 class ControlInputAccess;
 class DisplayChunk;
-class KeptResolutions;
+struct KeptResolutions;
 // The control's kept cascade results (src/core/theme/theme/kept_resolutions.hpp).
 [[nodiscard]] GUI_FORMS_API KeptResolutions& kept_resolutions_of(const Control& control);
 // Whether controls keep their layouts (S5); on by default. Off, every

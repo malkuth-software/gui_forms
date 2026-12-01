@@ -318,7 +318,7 @@ private:
     [[nodiscard]] bool apply_image_patch(const ImageResourceView& resource);
     friend struct SkiaLiveSurfaceTestAccess;
     friend struct SkiaCanvasTestAccess;
-    class Impl;
+    struct Impl;
     std::unique_ptr<Impl> impl_;
     bool fail_next_live_image_{};
     // Tests only: fill_image_pattern always samples directly, so the kept
