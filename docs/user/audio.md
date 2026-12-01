@@ -131,9 +131,14 @@ Speed
   before the transform change, and 10.5 ms on the Windows machine in an
   earlier session.
 
-The decoder bounds its memory (128 MiB by default) and per-packet work,
-reports its exact allocations, and returns status values instead of throwing
-once constructed.
+The decoder bounds its memory and per-packet work, reports its exact
+allocations, and returns status values instead of throwing once constructed.
+The memory bound counts the shifted FFT plans too: STXlib allocates them, so
+the decoder asks STXlib for their exact bytes before making them and charges
+those bytes to the bound (2026-12-01). The default bound is 128 MiB plus the
+bytes of the plans the largest legal stream needs, computed on the running
+machine, and a caller-supplied codec arena's cap rises by the same bytes,
+since the plans do not come from the arena.
 
 ## Status
 
