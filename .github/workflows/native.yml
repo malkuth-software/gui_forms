@@ -137,6 +137,10 @@ jobs:
           python3 tools/control_registry.py check
           python3 tools/control_registry.py emit-cpp --check
           python3 tools/control_registry.py emit-abi --check
+          # The C ABI's event connectors, interaction fields and order follow
+          # every append_interactions (a stale catalog refuses the new event's
+          # subscribe; c_abi_conformance, rollup 2 round 12).
+          python3 -B tools/abi_event_catalog.py --check
           # Stage C: the C ABI's generated C# interop and C++ wrappers (with the
           # wrappers' 1:1 slot map). The blocking audit against the sealed
           # 1.1 baseline is gui_forms_tests' gui_forms_abi_audit test, with
