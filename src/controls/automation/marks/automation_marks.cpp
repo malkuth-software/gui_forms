@@ -3,6 +3,7 @@
 #include "automation_marks_internal.hpp"
 
 #include "gui_forms/window.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <atomic>
 #include <cstddef>

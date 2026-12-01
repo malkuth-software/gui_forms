@@ -3,6 +3,7 @@
 
 #include "../../../core/failure/proven_calls.hpp"
 #include "../../../core/json/json_reader/json_reader.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <cstring>
 #include <exception>

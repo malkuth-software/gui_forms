@@ -16,6 +16,7 @@
 #include "../tool_tips/tool_tip_presenter.hpp"
 #include "../toasts/toast_presenter.hpp"
 #include "../../resources/stock_icons/stock_icon_cache.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>

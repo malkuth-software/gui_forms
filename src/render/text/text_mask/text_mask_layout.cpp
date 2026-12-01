@@ -1,5 +1,6 @@
 #include "text_mask_native.hpp"
 #include "../../../core/failure/fail_fast.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include <stxlib/result.hpp>
 #include <stxlib/text.hpp>
 #include <stxlib/textlayout.hpp>

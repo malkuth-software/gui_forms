@@ -3,6 +3,7 @@
 
 #include "../channel/content_channel.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/clocks.hpp>
 #include <stxlib/error.hpp>

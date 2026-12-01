@@ -29,6 +29,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "control_ic_checks.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
