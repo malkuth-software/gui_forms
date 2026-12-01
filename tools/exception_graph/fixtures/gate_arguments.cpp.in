@@ -1,0 +1,22 @@
+// A function named as an argument of a function marked as a fail-fast gate
+// ([[clang::annotate("gui_forms.gate")]], GUI_FORMS_GATE) is called inside
+// the gate, which catches everything: no A record from the caller. The same
+// name passed to an ordinary function is taken (A).
+// expect-none: A	c:@F@gated#	*	c:@F@hit#
+// expect: A	c:@F@plain#	*	c:@F@hit#
+struct Failure {};
+
+void hit() { throw Failure{}; }
+
+[[clang::annotate("gui_forms.gate")]] void call_gated(void (*target)()) noexcept {
+    try {
+        target();
+    } catch (...) {
+    }
+}
+
+void keep(void (*target)());
+
+void gated() noexcept { call_gated(&hit); }
+
+void plain() { keep(&hit); }

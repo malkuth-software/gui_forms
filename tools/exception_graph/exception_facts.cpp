@@ -346,6 +346,19 @@ public:
     bool VisitCallExpr(CallExpr *Call) {
         if (const Expr *Callee = (*Call).getCallee()) Callees.insert((*Callee).IgnoreParenImpCasts());
         const FunctionDecl *Target = (*Call).getDirectCallee();
+        // A function named as an argument of a fail-fast gate (a function
+        // the library marks GUI_FORMS_GATE: call_failing_fast and its kind)
+        // is called inside the gate, which catches everything it throws:
+        // its name is not taken by the caller. The callee's own body is
+        // still read where it is defined.
+        if (Target != nullptr && isGate(Target)) {
+            for (const Expr *Argument : (*Call).arguments()) {
+                const Expr *Plain = (*Argument).IgnoreParenImpCasts();
+                if (const UnaryOperator *Address = dyn_cast<UnaryOperator>(Plain))
+                    if ((*Address).getOpcode() == UO_AddrOf) Plain = (*(*Address).getSubExpr()).IgnoreParenImpCasts();
+                if (isa<DeclRefExpr>(Plain)) Callees.insert(Plain);
+            }
+        }
         if (Target == nullptr) {
             // A call through a pointer or a member pointer reaches what the
             // pointer holds: functions whose name was taken at run time (A
@@ -413,6 +426,20 @@ public:
 
 private:
     unsigned current() const { return Regions.empty() ? 0U : Regions.back(); }
+
+    // A function the library marks as a fail-fast gate
+    // (GUI_FORMS_GATE: [[clang::annotate("gui_forms.gate")]]), on any of its
+    // declarations or its template.
+    static bool isGate(const FunctionDecl *Function) {
+        const FunctionDecl *Pattern = (*Function).getTemplateInstantiationPattern();
+        for (const FunctionDecl *Candidate : {Function, Pattern}) {
+            if (Candidate == nullptr) continue;
+            for (const FunctionDecl *Declaration : (*Candidate).redecls())
+                for (const AnnotateAttr *Annotation : (*Declaration).specific_attrs<AnnotateAttr>())
+                    if ((*Annotation).getAnnotation() == "gui_forms.gate") return true;
+        }
+        return false;
+    }
 
     // A call to a function with no id (no USR) is not dropped: it may throw anything.
     void call(const FunctionDecl *Target) {
