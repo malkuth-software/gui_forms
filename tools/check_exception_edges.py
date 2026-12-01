@@ -105,8 +105,9 @@ class Config:
     endings: list[re.Pattern[str]]
     exclude: list[str]
     exempt: list[Edge]
-    # The boundaries: gates that call the functions passed to them behind a
-    # handler that catches everything (graph check, G facts).
+    # The boundaries: gates that call the functions or callable objects
+    # passed to them behind a handler that catches everything (graph check,
+    # G and H facts).
     boundaries: list[Edge] = field(default_factory=list)
 
 
@@ -315,6 +316,9 @@ class Graph:
     bases: dict[str, set[str]]
     # Names passed to a direct call (G): function -> (region, target, callee).
     passed: dict[str, list[tuple[int, str, str]]] = field(default_factory=lambda: defaultdict(list))
+    # Callable objects passed to a direct call (H): the call operators
+    # handed to each callee, as (target, callee).
+    handed: list[tuple[str, str]] = field(default_factory=list)
 
 
 def read_facts(directory: Path) -> Graph:
@@ -349,6 +353,8 @@ def read_facts(directory: Path) -> Graph:
                     graph.regions[fields[1]][int(fields[2])] = (int(fields[3]), types)
                 elif tag == 'G' and len(fields) >= 5 and fields[1] in unit_defined:
                     graph.passed[fields[1]].append((int(fields[2]), fields[3], fields[4]))
+                elif tag == 'H' and len(fields) >= 5 and fields[1] in unit_defined:
+                    graph.handed.append((fields[3], fields[4]))
                 elif tag == 'I' and len(fields) >= 4 and fields[1] in unit_defined:
                     graph.indirect[fields[1]].append(int(fields[2]))
                 elif tag == 'P' and len(fields) >= 3:
@@ -508,8 +514,22 @@ def resolve_passed(graph: Graph, config: Config) -> None:
     graph.passed = defaultdict(list)
 
 
+def behind_boundaries(graph: Graph, config: Config) -> set[str]:
+    """The call operators handed (H) to a declared boundary: the boundary
+    calls them inside its own handler that catches everything, so their
+    std::function calls are made behind it. What they throw is followed
+    through the boundary's body as usual."""
+    covered: set[str] = set()
+    for target, callee in graph.handed:
+        name, path, _ = graph.names.get(callee, ('', '', 0))
+        if name and function_matches(config.boundaries, path, name) is not None:
+            covered.add(target)
+    return covered
+
+
 def graph_findings(graph: Graph, config: Config, root: Path | None = None) -> list[tuple[str, str, str]]:
     resolve_passed(graph, config)
+    gated = behind_boundaries(graph, config)
     leaving = escapes(graph)
     index = HeadIndex(root if root is not None else Path('.'))
     findings: list[tuple[str, str, str]] = []
@@ -523,7 +543,7 @@ def graph_findings(graph: Graph, config: Config, root: Path | None = None) -> li
         if types and (is_noexcept(graph, function) or edge is not None):
             where = f'{edge.kind} edge' if edge is not None else 'noexcept function'
             findings.append((path, name, f'line {line}: {", ".join(types)} may leave this {where}'))
-        if edge is None:
+        if edge is None and function not in gated:
             for region in graph.indirect.get(function, ()):
                 if not covered_by_catch_all(graph, function, region):
                     findings.append((path, name, f'line {line}: a std::function call outside a handler that '

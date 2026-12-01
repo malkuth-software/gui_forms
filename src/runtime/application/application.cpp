@@ -9,7 +9,6 @@
 #endif
 
 #include <atomic>
-#include <exception>
 #include <optional>
 #include <utility>
 
@@ -360,21 +359,14 @@ HostServiceError runtime_entry_refusal(const ApplicationWindow& entry, const Hos
 // before the native request leave the entry unchanged; HostWindowing::admit
 // applies the same rules again in the adapter.
 // Hands the prepared entry to the host's open request by move; the relaying
-// gate passes on what the request throws to the open call's caller. The
-// handler only rethrows: it marks the std::function call as one whose
-// std::exception goes on to that caller (RelayingCall keeps it), while
-// anything else reaches the gate and fails fast.
+// gate passes on what the request throws to the open call's caller.
 template <typename NativeWindow>
 struct NativeOpenCall final {
     const std::function<HostWindowAdmission(NativeWindow)>* open{};
     NativeWindow* window{};
 
     HostWindowAdmission operator()() const {
-        try {
-            return (*open)(std::move(*window));
-        } catch (const std::exception&) {
-            throw;
-        }
+        return (*open)(std::move(*window));
     }
 };
 

@@ -1,0 +1,59 @@
+// A callable object handed to a direct call (a gate's target, as
+// application.cpp's NativeOpenCall to call_object_relaying) is an H record
+// per call operator of its class, with the callee: the check reads
+// [[boundary]] in tools/exception_edges.toml to decide that the callee calls
+// it behind its own handler. A call operator template's instantiations are
+// handed too, and so is a class template specialization's call operator.
+// expect: H	c:@F@relayed#	0	c:@S@Open@F@operator()#*	*call_object_relaying*
+// expect: H	c:@F@relayed_template#	0	c:@S@OpenT*operator()*	*call_object_relaying*
+// expect: H	c:@F@relayed_generic#	0	c:@S@Generic@*operator()*	*call_object_relaying*
+// expect: H	c:@F@kept#	0	c:@S@Open@F@operator()#*	c:@F@keep#*
+struct Failure {};
+
+struct Open {
+    int operator()() const { throw Failure{}; }
+};
+
+template <typename Value>
+struct OpenT {
+    Value operator()() const { throw Failure{}; }
+};
+
+struct Generic {
+    template <typename Value>
+    Value operator()(Value value) const {
+        return value;
+    }
+};
+
+template <typename Target, typename... Arguments>
+int call_object_relaying(const char *, Target &target, Arguments &...arguments) {
+    try {
+        return target(arguments...);
+    } catch (...) {
+        return 0;
+    }
+}
+
+void keep(const Open &open);
+
+int relayed() {
+    Open open{};
+    return call_object_relaying("relayed", open);
+}
+
+int relayed_template() {
+    OpenT<int> open{};
+    return call_object_relaying("relayed_template", open);
+}
+
+int relayed_generic() {
+    Generic generic{};
+    int value = 1;
+    return call_object_relaying("relayed_generic", generic, value);
+}
+
+void kept() {
+    const Open open{};
+    keep(open);
+}
