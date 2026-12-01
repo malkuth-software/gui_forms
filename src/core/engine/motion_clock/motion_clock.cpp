@@ -433,7 +433,10 @@ void MotionClock::release_owner(const Control& owner) noexcept {
 }
 
 void MotionClock::cancel() noexcept {
-    stop_ambient(false);
+    // Stopping the ambient request without a repaint cannot fail: a throw
+    // here is a defect, stopped at the gate.
+    const bool repaint = false;
+    detail::call_failing_fast("motion_clock.cancel", &MotionClock::stop_ambient, *this, repaint);
     for (std::size_t index = 0; index < slots_.size(); ++index) {
         Record& record = slots_[index];
         if (!record.live) continue;

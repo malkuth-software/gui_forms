@@ -780,9 +780,12 @@ Rect ObjectView::item_bounds(const std::size_t index) const noexcept {
 }
 
 stxlib::Optional<std::size_t> ObjectView::index_at(const Point absolute) const noexcept {
-    const Rect bounds = absolute_bounds();
+    const stxlib::Optional<ScaleFrame> frame = hit_frame();
+    if (frame.absent()) return stxlib::Optional<std::size_t>::none();
+    const Rect bounds = frame_to_outer((*frame.value()), local_bounds());
     if (!bounds.contains(absolute)) return stxlib::Optional<std::size_t>::none();
-    const Point reading = reading_local(absolute);
+    const Point drawn = frame_to_inner((*frame.value()), absolute);
+    const Point reading = details_detail::reading_point(drawn, local_bounds(), mirrored());
     const double local_x = reading.x - 4.0;
     const double local_y = reading.y - 2.0 - header_height();
     if (local_x < 0.0 || local_y < 0.0) return stxlib::Optional<std::size_t>::none();
@@ -889,7 +892,7 @@ Rect ObjectView::shown(Rect reading) const noexcept {
 }
 
 // A window position in the view's local coordinates, in reading order.
-Point ObjectView::reading_local(Point absolute) const noexcept {
+Point ObjectView::reading_local(Point absolute) const {
     const ScaleFrame bounds_frame = window_frame();
     const Point drawn = frame_to_inner(bounds_frame, absolute);
     const Point reading = details_detail::reading_point(drawn, local_bounds(), mirrored());

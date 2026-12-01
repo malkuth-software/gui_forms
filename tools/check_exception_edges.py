@@ -395,6 +395,53 @@ def surviving(graph: Graph, function: str, region: int, types: set[str]) -> set[
     return left
 
 
+def inside(graph: Graph, function: str, region: int, outer: int) -> bool:
+    """Whether try region `region` is `outer` or nested in it."""
+    regions = graph.regions.get(function, {})
+    while region:
+        if region == outer:
+            return True
+        region = regions.get(region, (0, []))[0]
+    return False
+
+
+def reaching(graph: Graph, function: str, outer: int, leaving: dict[str, set[str]]) -> set[str]:
+    """The types that reach the handlers of try region `outer`: what its
+    sites throw, less what the regions nested in it catch first. A bare
+    `throw;` in a catch (...) rethrows exactly these (the facts' ^R)."""
+    regions = graph.regions.get(function, {})
+    found: set[str] = set()
+    for region, tag, target in graph.sites.get(function, ()):
+        if not inside(graph, function, region, outer):
+            continue
+        if tag == 'T' and target.startswith('^'):
+            inner = int(target[1:]) if target[1:].isdigit() else 0
+            # A rethrow of a region nested in this one (its handler sits in
+            # the region around it); never of `outer` itself, which encloses it.
+            thrown = reaching(graph, function, inner, leaving) if inner and inner != outer else {ANY}
+        else:
+            thrown = site_types(graph, tag, target, leaving)
+        current = region
+        while current and current != outer and thrown:
+            parent, handlers = regions.get(current, (0, []))
+            thrown = {kind for kind in thrown if not any(catches(graph, handler, kind) for handler in handlers)}
+            current = parent
+        found |= thrown
+    return found
+
+
+def site_types(graph: Graph, tag: str, target: str, leaving: dict[str, set[str]]) -> set[str]:
+    """What one site may throw: a throw's type, or what its callees pass on
+    (nothing from a noexcept callee). A rethrow (^R) is resolved by the caller."""
+    if tag == 'T':
+        return set() if target.startswith('^') else {target}
+    thrown: set[str] = set()
+    for callee in [target, *graph.overrides.get(target, ())]:
+        if not is_noexcept(graph, callee):
+            thrown |= leaving.get(callee, set())
+    return thrown
+
+
 def covered_by_catch_all(graph: Graph, function: str, region: int) -> bool:
     regions = graph.regions.get(function, {})
     while region:
@@ -429,13 +476,11 @@ def escapes(graph: Graph) -> dict[str, set[str]]:
         queued.discard(function)
         found: set[str] = set()
         for region, tag, target in graph.sites.get(function, ()):
-            if tag == 'T':
-                thrown = {target}
+            if tag == 'T' and target.startswith('^'):
+                outer = int(target[1:]) if target[1:].isdigit() else 0
+                thrown = reaching(graph, function, outer, leaving) if outer else {ANY}
             else:
-                thrown = set()
-                for callee in [target, *graph.overrides.get(target, ())]:
-                    if not is_noexcept(graph, callee):
-                        thrown |= leaving.get(callee, set())
+                thrown = site_types(graph, tag, target, leaving)
             if thrown:
                 found |= surviving(graph, function, region, thrown)
         if len(found) > TYPE_CAP:

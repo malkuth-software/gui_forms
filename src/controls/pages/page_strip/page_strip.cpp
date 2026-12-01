@@ -1,4 +1,5 @@
 #include "gui_forms/controls/page_strip.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "../../panel/details_columns.hpp"
 
 #include "gui_forms/delegate.hpp"
@@ -131,7 +132,7 @@ void PageStrip::release_page_set() noexcept {
     ++settings_revision_;
     // Called from noexcept teardown too (the view's destructor, after the
     // strip may have been disposed): a disposed strip has nothing to redraw.
-    if (is_alive()) invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    invalidate_if_alive(Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
 // -- settings ------------------------------------------------------------------
@@ -1813,7 +1814,7 @@ bool PageStrip::show_insertion_mark(PagePosition gap) {
 void PageStrip::clear_insertion_mark() noexcept {
     if (insertion_gap_.absent()) return;
     insertion_gap_.reset();
-    invalidate(Dirty::paint);
+    invalidate_if_alive(Dirty::paint);
 }
 
 void PageStrip::request_context_menu(std::size_t position, Point anchor, PageContextMenuCause cause) {
@@ -2136,11 +2137,27 @@ void PageStrip::on_focus_changed(bool focused) {
 
 // -- mnemonics -----------------------------------------------------------------
 
+namespace {
+
+// A page's title behind the fail-fast gate: the position is below the
+// set's count, so a refusal breaks an invariant.
+struct PageTitleRead final {
+    const PageSet* pages;
+    std::size_t position;
+
+    std::string_view operator()() const {
+        return (*pages).record_at(PagePosition{position}).title;
+    }
+};
+
+} // namespace
+
 bool PageStrip::mnemonic_matches(char32_t character) const noexcept {
     if (!mnemonics_enabled.read() || pages_ == nullptr) return false;
     const std::size_t count = (*pages_).count();
     for (std::size_t position = 0; position < count; ++position) {
-        if (is_mnemonic(character, (*pages_).record_at(PagePosition{position}).title)) return true;
+        const PageTitleRead read{pages_, position};
+        if (is_mnemonic(character, detail::call_object_failing_fast("page_strip.mnemonic", read))) return true;
     }
     return false;
 }

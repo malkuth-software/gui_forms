@@ -101,8 +101,15 @@ struct AbandonedWorkerRoot final {
     std::vector<std::unique_ptr<ContentWorkerStart>> starts{};
 };
 
-AbandonedWorkerRoot& abandoned_worker_root() {
-    static AbandonedWorkerRoot* const root = new AbandonedWorkerRoot();
+// Built once behind the fail-fast gate: running out of memory for it is a
+// defect, and the accessor is noexcept.
+AbandonedWorkerRoot* make_abandoned_worker_root() {
+    return new AbandonedWorkerRoot();
+}
+
+AbandonedWorkerRoot& abandoned_worker_root() noexcept {
+    static AbandonedWorkerRoot* const root =
+        detail::call_failing_fast("content_worker.abandoned_root", &make_abandoned_worker_root);
     return *root;
 }
 

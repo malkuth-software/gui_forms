@@ -15,6 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_exception_edges  # noqa: E402
 import exception_scan  # noqa: E402
 
+ROOT: Path = Path(__file__).resolve().parent.parent
+
 EDGES = '''
 [exclude]
 paths = ["third_party/**"]
@@ -270,6 +272,45 @@ class GraphTests(unittest.TestCase):
             ('thread_main', 'ParseError may leave this thread edge'),
             ('post', 'a std::function call outside a handler that catches everything '
                      '(std::function dispatch is an edge)'),
+        })
+
+    def test_the_fail_fast_gate_is_a_declared_boundary(self) -> None:
+        # call_failing_fast takes its target by name and calls it behind a
+        # catch-everything gate: the repository's toml declares it, so a
+        # name passed to it (G) is not followed as a call by the caller.
+        config = check_exception_edges.load_config(ROOT / 'tools' / 'exception_edges.toml')
+        for name in ('gui_forms::detail::call_failing_fast', 'call_failing_fast'):
+            self.assertIsNotNone(check_exception_edges.function_matches(
+                config.boundaries, 'src/core/failure/fail_fast.hpp', name))
+        self.assertIsNone(check_exception_edges.function_matches(
+            config.boundaries, 'src/core/failure/fail_fast.hpp', 'gui_forms::detail::call_object_failing_fast'))
+
+    def test_a_rethrow_in_catch_all_passes_on_what_reached_it(self) -> None:
+        # cleanup's catch (...) handler rethrows (^1): what reached region 1,
+        # ParseError, not any type. nested's inner region catches
+        # std::exception first, so only the bare int-like Stop reaches the
+        # outer catch (...) and is rethrown.
+        facts(self.facts, '1', [
+            'N\tc:@F@paint\t0\tsrc/b.cpp\t1\tpaint',
+            'T\tc:@F@paint\t0\tParseError',
+            'B\tParseError\tstd::runtime_error',
+            'N\tc:@F@cleanup\t1\tsrc/b.cpp\t20\tcleanup',
+            'K\tc:@F@cleanup\t1\t0\t...',
+            'C\tc:@F@cleanup\t1\tc:@F@paint',
+            'T\tc:@F@cleanup\t0\t^1',
+            'N\tc:@F@stop\t0\tsrc/b.cpp\t30\tstop',
+            'T\tc:@F@stop\t0\tStop',
+            'N\tc:@F@nested\t1\tsrc/b.cpp\t40\tnested',
+            'K\tc:@F@nested\t1\t0\t...',
+            'K\tc:@F@nested\t2\t1\tstd::exception',
+            'C\tc:@F@nested\t2\tc:@F@paint',
+            'C\tc:@F@nested\t2\tc:@F@stop',
+            'T\tc:@F@nested\t0\t^1',
+        ])
+        found = {(name, detail.split(': ', 1)[1]) for _, name, detail in self.findings()}
+        self.assertEqual(found, {
+            ('cleanup', 'ParseError may leave this noexcept function'),
+            ('nested', 'Stop may leave this noexcept function'),
         })
 
     def test_a_table_entry_is_called_where_the_pointer_is_called(self) -> None:

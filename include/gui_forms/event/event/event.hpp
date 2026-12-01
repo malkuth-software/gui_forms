@@ -165,7 +165,7 @@ public:
     void emit_delivering(Arguments... arguments) {
         std::exception_ptr delivered{};
         emit_through(&delivered, arguments...);
-        if (delivered) std::rethrow_exception(delivered);
+        if (delivered) detail::rethrow_delivered(delivered);
     }
 
     void disconnect_all() noexcept {

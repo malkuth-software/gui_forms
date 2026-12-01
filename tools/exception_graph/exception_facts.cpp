@@ -17,7 +17,10 @@
 //                                  ("..." for catch (...))
 //   T id try type                  a throw of type in region try; a bare
 //                                  `throw;` throws the types of the handler
-//                                  it is in ("..." when unknown); an
+//                                  it is in ("..." when unknown), and in a
+//                                  catch (...) handler it is ^R: whatever
+//                                  reached the handlers of try region R
+//                                  (the gate computes it); an
 //                                  allocating operator new throws
 //                                  std::bad_alloc
 //   C id try callee                a call in region try (a direct call, a
@@ -289,6 +292,26 @@ public:
         return Result;
     }
 
+    // A function named in a template argument (Delegate::bind<Object,
+    // &Object::method>, a variable of type MemberCall<Object, Method>) is
+    // not called or taken here: the instantiation that receives it calls
+    // it, or takes it at run time, in its own body, which the unit visitor
+    // writes with that body's regions. Counting it here put the call
+    // outside the gate the instantiation calls it behind.
+    bool TraverseTemplateArgumentLoc(const TemplateArgumentLoc &Argument) {
+        TemplateArgumentDepth = TemplateArgumentDepth + 1;
+        const bool Result = Base::TraverseTemplateArgumentLoc(Argument);
+        TemplateArgumentDepth = TemplateArgumentDepth - 1;
+        return Result;
+    }
+
+    bool TraverseTemplateArgument(const TemplateArgument &Argument) {
+        TemplateArgumentDepth = TemplateArgumentDepth + 1;
+        const bool Result = Base::TraverseTemplateArgument(Argument);
+        TemplateArgumentDepth = TemplateArgumentDepth - 1;
+        return Result;
+    }
+
     bool TraverseCXXTryStmt(CXXTryStmt *Try) {
         const unsigned Region = ++NextRegion;
         std::string Types;
@@ -305,7 +328,9 @@ public:
         for (unsigned Index = 0; Index < (*Try).getNumHandlers(); ++Index) {
             CXXCatchStmt *Handler = (*Try).getHandler(Index);
             HandlerTypes.push_back(F.typeName((*Handler).getCaughtType()));
+            HandlerRegions.push_back(Region);
             TraverseStmt((*Handler).getHandlerBlock());
+            HandlerRegions.pop_back();
             HandlerTypes.pop_back();
         }
         return true;
@@ -317,7 +342,11 @@ public:
             F.out() << "T\t" << Id << '\t' << current() << '\t' << F.typeName((*Thrown).getType()) << '\n';
             F.bases((*Thrown).getType());
         } else {
-            const std::string Rethrown = HandlerTypes.empty() ? std::string("...") : HandlerTypes.back();
+            // A rethrow in catch (...) rethrows what reached that try's
+            // handlers: ^R names the region, so the gate passes on those
+            // types instead of "any type".
+            std::string Rethrown = HandlerTypes.empty() ? std::string("...") : HandlerTypes.back();
+            if (!HandlerTypes.empty() && Rethrown == "...") Rethrown = "^" + std::to_string(HandlerRegions.back());
             F.out() << "T\t" << Id << '\t' << current() << '\t' << Rethrown << '\n';
         }
         return true;
@@ -376,7 +405,8 @@ public:
 
     bool VisitDeclRefExpr(DeclRefExpr *Reference) {
         const FunctionDecl *Target = dyn_cast<FunctionDecl>((*Reference).getDecl());
-        if (Target == nullptr || Callees.contains(Reference) || ConstantDepth != 0) return true;
+        if (Target == nullptr || Callees.contains(Reference) || ConstantDepth != 0 || TemplateArgumentDepth != 0)
+            return true;
         const std::string To = F.idOf(Target);
         if (To.empty()) return true;
         const llvm::DenseMap<const DeclRefExpr *, std::string>::iterator Passed = PassedTo.find(Reference);
@@ -390,7 +420,8 @@ public:
 
     bool VisitMemberExpr(MemberExpr *Member) {
         const FunctionDecl *Target = dyn_cast<FunctionDecl>((*Member).getMemberDecl());
-        if (Target == nullptr || Callees.contains(Member) || ConstantDepth != 0) return true;
+        if (Target == nullptr || Callees.contains(Member) || ConstantDepth != 0 || TemplateArgumentDepth != 0)
+            return true;
         const std::string To = F.idOf(Target);
         if (!To.empty()) F.out() << "A\t" << Id << '\t' << current() << '\t' << To << '\n';
         return true;
@@ -468,10 +499,12 @@ private:
     std::string Id;
     std::vector<unsigned> Regions;
     std::vector<std::string> HandlerTypes;
+    std::vector<unsigned> HandlerRegions;
     llvm::DenseSet<const Expr *> Callees;
     llvm::DenseMap<const DeclRefExpr *, std::string> PassedTo;
     unsigned NextRegion = 0;
     unsigned ConstantDepth = 0;
+    unsigned TemplateArgumentDepth = 0;
 };
 
 // A constant initializer: every function it names (not one it calls while

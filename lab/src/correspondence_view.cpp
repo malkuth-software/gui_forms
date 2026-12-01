@@ -454,7 +454,9 @@ std::optional<Rect> CorrespondenceView::item_bounds(
 
 std::optional<std::size_t> CorrespondenceView::index_at(
     Point absolute) const noexcept {
-    const Rect bounds = absolute_bounds();
+    const stxlib::Optional<Rect> hit_bounds = hit_absolute_bounds();
+    if (hit_bounds.absent()) return {};
+    const Rect bounds = (*hit_bounds.value());
     if (!bounds.contains(absolute)) return {};
     const double content_y = absolute.y - bounds.y - 2.0 + scroll_offset_;
     if (content_y < 0.0 || items_.empty()) return {};

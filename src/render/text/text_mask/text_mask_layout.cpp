@@ -1,4 +1,5 @@
 #include "text_mask_native.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 #include <stxlib/result.hpp>
 #include <stxlib/text.hpp>
 #include <stxlib/textlayout.hpp>
@@ -210,10 +211,16 @@ public:
         } catch (const NativeFailure& failure) { return {failure.status}; }
     }
 };
+
+// Built once behind the fail-fast gate: running out of memory for it is a
+// defect, and the accessor is noexcept.
+NativeMaskBackend* make_native_mask_backend() {
+    return new NativeMaskBackend{};
+}
 }
 MaskBackend& native_mask_backend() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static NativeMaskBackend* const backend = new NativeMaskBackend{};
+    static NativeMaskBackend* const backend = call_failing_fast("text_mask.native_backend", &make_native_mask_backend);
     return *backend;
 }
 } // namespace gui_forms::detail

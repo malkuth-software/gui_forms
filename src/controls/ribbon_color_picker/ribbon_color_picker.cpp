@@ -1,4 +1,5 @@
 #include "gui_forms/controls/ribbon_color_picker.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include "ribbon_color_palette.hpp"
 
@@ -93,7 +94,12 @@ void RibbonColorPicker::on_dispose() noexcept {
     command_value_.disconnect();
     command_state_.disconnect();
     if (palette_overlay_) (*palette_overlay_).detach();
-    if (layer_) (*layer_).dispose();
+    // A part that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (layer_) {
+        Component& part = *layer_;
+        detail::call_failing_fast("ribbon_color_picker.dispose", &Component::dispose, part);
+    }
 }
 
 // -- model ---------------------------------------------------------------------

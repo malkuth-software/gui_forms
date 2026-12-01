@@ -73,7 +73,8 @@ protected:
 
 private:
     [[nodiscard]] bool ticks_drawn() const noexcept;
-    [[nodiscard]] double value_from_window_point(Point point) const noexcept;
+    // `previous` is kept when nothing is hit (a disposed bar).
+    [[nodiscard]] double value_from_window_point(Point point, double previous) const noexcept;
 
     bool tracking_{};
     bool focused_{};

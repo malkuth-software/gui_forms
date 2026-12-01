@@ -1896,6 +1896,10 @@ Related types
 
       Idempotently enters terminal state on the UI thread and invokes concrete adapter cleanup.
 
+   .. cpp:function:: bool supports(HostCapability capability) const noexcept
+
+      Whether the host offers ``capability``, read without copying the snapshot: a capability probe that cannot fail.
+
    .. cpp:function:: HostServiceStatus set_cursor(CursorKind cursor)
 
       Validates a defined cursor, delegates native mapping, and commits snapshot state only on success.

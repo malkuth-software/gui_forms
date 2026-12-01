@@ -1429,6 +1429,10 @@ HostServicesSnapshot HostServices::snapshot() const {
     return snapshot_;
 }
 
+bool HostServices::supports(HostCapability capability) const noexcept {
+    return snapshot_.capabilities.supports(capability);
+}
+
 } // namespace gui_forms
 
 namespace gui_forms::detail {

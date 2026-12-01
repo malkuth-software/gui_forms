@@ -1,4 +1,5 @@
 #include "material_primitive.hpp"
+#include "../../../failure/fail_fast.hpp"
 
 #include "material_bake_policy.hpp"
 #include "material_image.hpp"
@@ -283,10 +284,17 @@ static_assert(mask_layer == SurfaceMaterial::maximum_fill_layers, "one variant p
 const SurfaceMaterial& baked_material(const SurfaceMaterial& material,
                                       std::optional<SurfaceMaterial>& storage) noexcept {
     if (!(material.finish > 0.0)) return material;
+    // Out of memory (or a size past what can be allocated), the material is
+    // drawn without its finish, as before; any other refusal breaks the
+    // finish's own invariant (its gloss stops are constant) and fails fast.
     try {
         storage = finished_surface_material(material);
     } catch (const std::bad_alloc&) {
         return material;
+    } catch (const std::length_error&) {
+        return material;
+    } catch (const std::logic_error& error) {
+        detail::fail_fast("material.finish", error.what());
     }
     return *storage;
 }
@@ -974,6 +982,10 @@ void prepare_finishes(const SurfaceMaterial& material, const PrimitiveTarget& ta
             mapped.painted = std::move(painted);
             mapped.variant = mapped.painted.get();
         } catch (const std::bad_alloc&) {
+            continue;
+        } catch (const std::length_error&) {
+            // A scratch or raster larger than can be allocated: the finish
+            // is skipped, as for an allocation that fails.
             continue;
         }
     }

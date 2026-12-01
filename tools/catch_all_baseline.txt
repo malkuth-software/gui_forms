@@ -220,7 +220,6 @@ src/core/binding/value/binding_value.cpp parse_number 1
 src/core/binding/value/binding_value.cpp valid_property_value_tree 1
 src/core/control/control/control.cpp Control::attach_child 2
 src/core/control/control/control.cpp Control::restore_to_previous_parent 1
-src/core/dispatcher/state/post_dispatch.cpp wake_host_locked 1
 src/core/drag_engine/drag_engine.cpp DragEngine::client_gone 1
 src/core/drag_engine/drag_tracker.cpp DragTrackerSession::abandon 1
 src/core/drag_engine/drag_tracker.cpp DragTrackerSession::detaching 1

@@ -66,10 +66,30 @@ function = "main|wmain|WinMain|wWinMain"
 kind = "program_entry"
 
 # -- the fail-fast gates (over STXlib's invoke_callback_classified) ----------
+#
+# Every function in these files is a gate edge except the gates' targets:
+# the call operators of FailingFastFunction, FailingFastMember,
+# FailingFastEmission, DeliveringCall and RelayingCall, which only forward
+# the call. A gate calls its target inside invoke_callback_classified, so
+# what the target throws flows to that catch and stays modelled: the target
+# is not an edge, and its exceptions are not "leaving" anything.
+# DeliveringCall and RelayingCall keep a std::exception for the caller's
+# channel; detail::rethrow_delivered and call_object_relaying pass it on
+# there, so they are no edges either (owner ruling 2026-11-30: deliver where
+# there is a channel, fail fast where there is none).
 
 [[edge]]
 path = "src/core/failure/fail_fast.*"
-function = ".*"
+function = "(?!.*operator\\(\\)$).*"
+kind = "gate"
+
+# call_failing_fast takes the function it calls by name (a function or
+# member pointer) and calls it inside invoke_callback_classified, which
+# catches everything: a name passed to it (a G fact) is not a name taken by
+# the function passing it.
+[[boundary]]
+path = "src/core/failure/fail_fast.hpp"
+function = "call_failing_fast"
 kind = "gate"
 
 [[edge]]
@@ -82,7 +102,7 @@ kind = "gate"
 # template can call application code behind it.
 [[edge]]
 path = "include/gui_forms/detail/fail_fast_gate.*"
-function = ".*"
+function = "(?!.*operator\\(\\)$)(?!(gui_forms::detail::)?(rethrow_delivered|call_object_relaying)$).*"
 kind = "gate"
 
 # -- the C ABI: every entry translates an exception into a status ---------
@@ -148,9 +168,13 @@ kind = "c_abi"
 
 # -- MCP handlers ---------------------------------------------------------------
 
+# The MCP server's callbacks (stx_mcp calls them, noexcept): a tool call
+# answers an error reply on its request. The transport's own setup
+# (claim, over, serve, bind_tools) is ordinary C++ whose callers handle
+# what it throws.
 [[edge]]
 path = "src/runtime/automation/mcp_transport.cpp"
-function = ".*"
+function = "client_seen|input_ended|call_tool|read_app_note"
 kind = "mcp"
 
 [[edge]]
@@ -168,11 +192,6 @@ kind = "event_dispatch"
 [[edge]]
 path = "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp"
 function = "SurfaceRoot::drain_posted_work"
-kind = "event_dispatch"
-
-[[edge]]
-path = "src/core/dispatcher/state/post_dispatch.cpp"
-function = "post_dispatch_outcome"
 kind = "event_dispatch"
 
 # -- thread entry functions and their run functions --------------------------

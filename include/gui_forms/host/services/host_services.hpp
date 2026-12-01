@@ -247,6 +247,9 @@ public:
     void shutdown() noexcept;
 
     [[nodiscard]] HostServicesSnapshot snapshot() const;
+    // Whether the host offers `capability`, read without copying the
+    // snapshot: a capability probe that cannot fail.
+    [[nodiscard]] bool supports(HostCapability capability) const noexcept;
     [[nodiscard]] Event<const HostModalTransition&>& modal_changed() noexcept {
         return modal_changed_;
     }

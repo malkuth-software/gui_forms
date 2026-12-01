@@ -346,6 +346,22 @@ PropertyDescriptor assignable_descriptor(PropertyDescriptor descriptor, bool ass
     return descriptor;
 }
 
+// The theme, key map and locale getters are noexcept: what they build once
+// (the default and fallback themes, the detached key map and locale) runs
+// behind the fail-fast gate, where running out of memory is a defect.
+const Theme* fallback_theme() {
+    const Theme& fallback = *gui_forms_theme_build().theme;
+    return &fallback;
+}
+
+const KeyMap* make_detached_key_map() {
+    return new const KeyMap(pc_key_map());
+}
+
+const HostLocale* make_detached_locale() {
+    return new const HostLocale(portable_host_locale());
+}
+
 } // namespace
 
 PropertyType PropertyValueTraits<DockStyle>::type() {
@@ -1701,7 +1717,7 @@ const Theme& Control::effective_theme() const noexcept {
         return chosen;
     }
     // GUI.Forms' own theme has both variants; it lives for the program.
-    const Theme& fallback = *gui_forms_theme_build().theme;
+    const Theme& fallback = *detail::call_failing_fast("control.fallback_theme", &fallback_theme);
     return fallback;
 }
 
@@ -1712,7 +1728,7 @@ const Theme& Control::effective_theme() const noexcept {
 const Theme& Control::chosen_theme() const noexcept {
     const Theme* const nearest = inherited_values().theme_override;
     if (nearest != nullptr) return *nearest;
-    if (surface_root_ == nullptr) return *default_theme();
+    if (surface_root_ == nullptr) return *detail::call_failing_fast("control.default_theme", &default_theme);
     const WindowOverrides* const window_overrides = (*surface_root_).overrides();
     if (window_overrides != nullptr && (*window_overrides).theme) return *(*window_overrides).theme;
     const Theme& application = (*surface_root_).application_theme();
@@ -1753,13 +1769,14 @@ const Theme& Control::inherited_theme() const noexcept {
         return (*visual_parent).effective_theme();
     }
     if (surface_root_ != nullptr) return (*surface_root_).theme();
-    return *default_theme();
+    return *detail::call_failing_fast("control.default_theme", &default_theme);
 }
 
 const KeyMap& Control::effective_key_map() const noexcept {
     // Made once, on first use; never modified.
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const KeyMap* const detached_key_map = new const KeyMap(pc_key_map());
+    static const KeyMap* const detached_key_map =
+        detail::call_failing_fast("control.detached_key_map", &make_detached_key_map);
     if (surface_root_ != nullptr) return (*surface_root_).key_map();
     return *detached_key_map;
 }
@@ -1767,7 +1784,8 @@ const KeyMap& Control::effective_key_map() const noexcept {
 const HostLocale& Control::effective_locale() const noexcept {
     // Made once, on first use; never modified.
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const HostLocale* const detached_locale = new const HostLocale(portable_host_locale());
+    static const HostLocale* const detached_locale =
+        detail::call_failing_fast("control.detached_locale", &make_detached_locale);
     if (surface_root_ == nullptr) return *detached_locale;
     const std::shared_ptr<ApplicationResources> shared = (*surface_root_).resources();
     // The window holds its resources for as long as the control is
@@ -2542,7 +2560,9 @@ std::optional<BindingValue> Control::property_value(std::string_view name) const
     }
     if (!(*found).second.descriptor.readable || !(*found).second.get) return std::nullopt;
     const PropertyRegistration::Getter getter = (*found).second.get;
-    const BindingValue value = getter();
+    // The getter is application code: its std::exception reaches the caller
+    // (the gate relays it); anything else fails fast.
+    const BindingValue value = detail::call_object_relaying("control.property_get", getter);
     // The getter is application code and may have removed or redefined this
     // registration (A-gf-core-03-F4), so `found` is not read after it: the
     // property is looked up again and the value checked against what is
@@ -2588,7 +2608,9 @@ void Control::set_property_value(std::string_view name, BindingValue value) {
             registration.descriptor.name);
     }
     const PropertyRegistration::Setter setter = registration.set;
-    setter(*converted);
+    // Application code: a setter refusing the value with a std::exception
+    // refuses it to the caller (relayed through the gate).
+    detail::call_object_relaying("control.property_set", setter, *converted);
 }
 
 SubscriptionToken Control::subscribe_property_changed(
@@ -2607,8 +2629,10 @@ SubscriptionToken Control::subscribe_property_changed(
     }
     const PropertyRegistration::ChangeConnector connector =
         (*found).second.connect_changed;
-    return connector && changed
-        ? connector(owner, std::move(changed)) : SubscriptionToken{};
+    if (!connector || !changed) return SubscriptionToken{};
+    // Application code: its std::exception reaches the caller (relayed).
+    SubscriptionToken token = detail::call_object_relaying("control.property_connect", connector, owner, changed);
+    return token;
 }
 
 bool Control::reset_property(std::string_view name) {
@@ -2624,7 +2648,7 @@ bool Control::reset_property(std::string_view name) {
     const PropertyRegistration& registration = (*found).second;
     if (registration.reset) {
         const PropertyRegistration::Resetter resetter = registration.reset;
-        resetter();
+        detail::call_object_relaying("control.property_reset", resetter);
         return true;
     }
     if (!registration.descriptor.writable || !registration.set ||
@@ -2632,8 +2656,8 @@ bool Control::reset_property(std::string_view name) {
         return false;
     }
     const PropertyRegistration::Setter setter = registration.set;
-    const BindingValue default_value = *registration.descriptor.default_value;
-    setter(default_value);
+    BindingValue default_value = *registration.descriptor.default_value;
+    detail::call_object_relaying("control.property_set", setter, default_value);
     return true;
 }
 
@@ -2661,14 +2685,14 @@ bool Control::should_serialize_property(std::string_view name) const {
     }
     if (registration.should_serialize) {
         const PropertyRegistration::ShouldSerialize decide = registration.should_serialize;
-        const bool serialized = decide();
+        const bool serialized = detail::call_object_relaying("control.property_should_serialize", decide);
         return serialized;
     }
     if (!registration.descriptor.readable || !registration.get) return false;
     if (!registration.descriptor.default_value) return true;
     const BindingValue default_value = *registration.descriptor.default_value;
     const PropertyRegistration::Getter getter = registration.get;
-    const bool serialized = getter() != default_value;
+    const bool serialized = detail::call_object_relaying("control.property_get", getter) != default_value;
     return serialized;
 }
 
@@ -2695,15 +2719,16 @@ PropertyValueOrigin Control::property_value_origin(
     const PropertyRegistration& registration = (*found).second;
     if (registration.origin) {
         const PropertyRegistration::OriginProvider provider = registration.origin;
-        const PropertyValueOrigin origin = provider();
+        const PropertyValueOrigin origin = detail::call_object_relaying("control.property_origin", provider);
         return origin;
     }
     if (registration.descriptor.readable && registration.get &&
         registration.descriptor.default_value) {
         const BindingValue default_value = *registration.descriptor.default_value;
         const PropertyRegistration::Getter getter = registration.get;
-        const PropertyValueOrigin origin =
-            getter() == default_value ? PropertyValueOrigin::defaulted : PropertyValueOrigin::local;
+        const PropertyValueOrigin origin = detail::call_object_relaying("control.property_get", getter) == default_value
+                                               ? PropertyValueOrigin::defaulted
+                                               : PropertyValueOrigin::local;
         return origin;
     }
     return PropertyValueOrigin::computed;
@@ -3962,6 +3987,55 @@ Rect Control::rectangle_from_window(Rect window_rectangle) const {
     return local;
 }
 
+namespace {
+
+// The window frame read behind the fail-fast gate (Control::hit_frame).
+struct WindowFrameRead final {
+    const Control* control{};
+
+    ScaleFrame operator()() const {
+        return (*control).window_frame();
+    }
+};
+
+// One invalidation behind the fail-fast gate (Control::invalidate_if_alive).
+struct InvalidationCall final {
+    Control* control{};
+    Dirty dirty{};
+
+    void operator()() const {
+        (*control).invalidate(dirty);
+    }
+};
+
+} // namespace
+
+stxlib::Optional<ScaleFrame> Control::hit_frame() const noexcept {
+    if (!is_alive()) return stxlib::Optional<ScaleFrame>::none();
+    const WindowFrameRead read{this};
+    const ScaleFrame frame = detail::call_object_failing_fast("control.hit_frame", read);
+    return stxlib::Optional<ScaleFrame>::of(frame);
+}
+
+stxlib::Optional<Rect> Control::hit_absolute_bounds() const noexcept {
+    const stxlib::Optional<ScaleFrame> frame = hit_frame();
+    if (frame.absent()) return stxlib::Optional<Rect>::none();
+    const Rect local{0.0, 0.0, arranged_bounds_.width, arranged_bounds_.height};
+    return stxlib::Optional<Rect>::of(frame_to_outer((*frame.value()), local));
+}
+
+stxlib::Optional<Point> Control::hit_point_from_window(Point window_point) const noexcept {
+    const stxlib::Optional<ScaleFrame> frame = hit_frame();
+    if (frame.absent()) return stxlib::Optional<Point>::none();
+    return stxlib::Optional<Point>::of(frame_to_inner((*frame.value()), window_point));
+}
+
+stxlib::Optional<Rect> Control::hit_rectangle_from_window(Rect window_rectangle) const noexcept {
+    const stxlib::Optional<ScaleFrame> frame = hit_frame();
+    if (frame.absent()) return stxlib::Optional<Rect>::none();
+    return stxlib::Optional<Rect>::of(frame_to_inner((*frame.value()), window_rectangle));
+}
+
 bool Control::contains(const Control& candidate) const noexcept {
     for (const Control* current = candidate.parent_link_; current != nullptr; current = (*current).parent_link_) {
         if (current == this) return true;
@@ -4456,6 +4530,12 @@ void Control::invalidate(Dirty requested_dirty) {
     }
 }
 
+void Control::invalidate_if_alive(Dirty requested_dirty) noexcept {
+    if (!is_alive()) return;
+    const InvalidationCall call{this, requested_dirty};
+    detail::call_object_failing_fast("control.invalidate", call);
+}
+
 bool Control::scroll_content(Rect area, Point offset) {
     require_mutable();
     if (!area.finite() || !std::isfinite(offset.x) || !std::isfinite(offset.y)) {
@@ -4599,7 +4679,9 @@ void Control::publish_change(const void* event_key,
                              std::function<void()> publication) {
     if (!publication) return;
     if (initialization_depth_ == 0) {
-        publication();
+        // A change publication emits an event; what it throws reaches the
+        // caller as before (relayed), anything else fails fast.
+        detail::call_object_relaying("control.publish_change", publication);
         return;
     }
     DeferredInitializationChangeList::iterator pending =
@@ -4638,7 +4720,7 @@ void Control::end_init() {
     std::vector<gui_forms::Control::DeferredInitializationChange> changes = std::exchange(pending_initialization_changes_, {});
     for (std::size_t index = 0; index < changes.size(); ++index) {
         if (!is_alive()) return;
-        changes[index].publication();
+        detail::call_object_relaying("control.publish_change", changes[index].publication);
         // A callback may deliberately begin a new initialization transaction.
         // Do not deliver the previous transaction's remaining observers into
         // that newly partial state; retain them in original order instead.
@@ -5794,7 +5876,10 @@ void Control::on_dispose() noexcept {
     for (const std::shared_ptr<gui_forms::Control>& child : visual_children) {
         (*child).parent_.reset();
         (*child).parent_link_ = nullptr;
-        (*child).dispose();
+        // A child that cannot be disposed (no memory) is a defect, reported
+        // and stopped at the gate; the thread was checked at the top.
+        Component& part = *child;
+        detail::call_failing_fast("control.dispose_child", &Component::dispose, part);
     }
     // Audit A6: every event lets its subscribers go, last, so that the
     // notifications disposal itself raises (focus and capture leaving, the

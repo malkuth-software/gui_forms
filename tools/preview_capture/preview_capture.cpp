@@ -25,6 +25,7 @@
 // reason goes to stderr), 2 for a usage error or no raster.
 
 #include "gui_forms/application.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/capture/offscreen_raster/offscreen_raster.hpp"
 #include "gui_forms/controls/stock_specimens.hpp"
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
@@ -333,13 +334,19 @@ int run(const CaptureOptions& options) {
 
 namespace {
 
-// The program, run by main.
-int run_program(int argc, char** argv) {
-    const std::optional<CaptureOptions> options = parse_options(argc, argv);
-    if (!options) return 2;
-    const int exit_code = run(*options);
-    return exit_code;
-}
+// The program, relayed by main: a std::exception it throws reaches main's
+// handler; anything else is a defect and fails fast.
+struct ProgramRun final {
+    int argc;
+    char** argv;
+
+    int operator()() const {
+        const std::optional<CaptureOptions> options = parse_options(argc, argv);
+        if (!options) return 2;
+        const int exit_code = run(*options);
+        return exit_code;
+    }
+};
 
 } // namespace
 
@@ -348,7 +355,8 @@ int run_program(int argc, char** argv) {
 // std::terminate (STXC A5).
 int main(int argc, char** argv) {
     try {
-        return run_program(argc, argv);
+        const ProgramRun program{argc, argv};
+        return gui_forms::detail::call_object_relaying("preview_capture.main", program);
     } catch (const std::exception& error) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "preview_capture: %s\n", error.what()));

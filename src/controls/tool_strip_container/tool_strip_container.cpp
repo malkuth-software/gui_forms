@@ -355,16 +355,20 @@ void ToolStripContainer::move_to(const std::shared_ptr<ToolStrip>& strip, StripP
 
 // -- dragging strips -----------------------------------------------------------
 
+// Disposed, either side has no bounds here: an empty rectangle hits nothing.
 Rect ToolStripContainer::local_bounds_of(const Control& control) const noexcept {
-    const Rect theirs = control.absolute_bounds();
-    const Rect local = rectangle_from_window(theirs);
-    return local;
+    const stxlib::Optional<Rect> theirs = control.hit_absolute_bounds();
+    if (theirs.absent()) return {};
+    const stxlib::Optional<Rect> local = hit_rectangle_from_window((*theirs.value()));
+    if (local.absent()) return {};
+    return (*local.value());
 }
 
+// Disposed, the window point is kept as it is (nothing here is hit).
 Point ToolStripContainer::local_point(Point window_point) const noexcept {
-    const ScaleFrame mine_frame = window_frame();
-    const Point local = frame_to_inner(mine_frame, window_point);
-    return local;
+    const stxlib::Optional<Point> local = hit_point_from_window(window_point);
+    if (local.absent()) return window_point;
+    return (*local.value());
 }
 
 std::shared_ptr<ToolStrip> ToolStripContainer::grip_strip_at(Point window_point) const {

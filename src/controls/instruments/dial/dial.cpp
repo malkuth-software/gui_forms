@@ -143,7 +143,10 @@ Rect Dial::needle_bounds() const noexcept {
 }
 
 double Dial::value_from_window_point(Point point, double previous) const noexcept {
-    const Point local = point_from_window(point);
+    // A disposed dial is hit by nothing: the value stays.
+    const stxlib::Optional<Point> mapped = hit_point_from_window(point);
+    if (mapped.absent()) return previous;
+    const Point local = (*mapped.value());
     const Face placed = face();
     const double dx = local.x - placed.centre.x;
     const double dy = local.y - placed.centre.y;

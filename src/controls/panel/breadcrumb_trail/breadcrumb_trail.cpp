@@ -526,8 +526,9 @@ bool BreadcrumbTrail::raised_face_contains(Rect bounds, Point local) const noexc
 
 stxlib::Optional<std::size_t> BreadcrumbTrail::visible_index_at(
     Point absolute) const noexcept {
-    const ScaleFrame bounds_frame = window_frame();
-    const Point local = frame_to_inner(bounds_frame, absolute);
+    const stxlib::Optional<Point> mapped = hit_point_from_window(absolute);
+    if (mapped.absent()) return stxlib::Optional<std::size_t>::none();
+    const Point local = (*mapped.value());
     for (std::size_t index = visible_items_.size(); index > 0U; --index) {
         const VisibleItem& item = visible_items_[index - 1U];
         if (!item.bounds.contains(local)) continue;

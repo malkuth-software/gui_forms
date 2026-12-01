@@ -1,4 +1,5 @@
 #include "gui_forms/controls/dock_site.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 #include "dock_site_children.hpp"
 
 #include "dock_site_internal.hpp"
@@ -174,7 +175,12 @@ void DockSite::on_dispose() noexcept {
     close_navigator();
     close_position_menu();
     root_pointer_.disconnect();
-    if (menu_) (*menu_).dispose();
+    // A part that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (menu_) {
+        Component& part = *menu_;
+        detail::call_failing_fast("dock_site.dispose", &Component::dispose, part);
+    }
     focus_token_.disconnect();
     activation_token_.disconnect();
     release_frames();
@@ -874,7 +880,10 @@ void DockSite::on_detaching_from_window(SurfaceRoot& former_window) noexcept {
     // The guest showing this drag stops too (A-gf-controls-04-F2); the
     // former window ends the capture itself.
     abandon_drag(false);
-    end_frame_gesture(true);
+    // Ending the frame gesture on detach cannot fail on the site's thread:
+    // a throw here is a defect, stopped at the gate.
+    const bool cancelled = true;
+    detail::call_failing_fast("dock_site.detach_frame_gesture", &DockSite::end_frame_gesture, *this, cancelled);
     release_frame_buttons_on_strip();
     unbind_document_area();
     focus_token_.disconnect();

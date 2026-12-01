@@ -2209,7 +2209,7 @@ bool ListView::show_insertion_mark(ListViewInsertionMark mark) {
 void ListView::clear_insertion_mark() noexcept {
     if (insertion_mark_.absent()) return;
     insertion_mark_.reset();
-    invalidate(Dirty::paint);
+    invalidate_if_alive(Dirty::paint);
 }
 
 stxlib::Optional<ListViewInsertionMark> ListView::insertion_mark_at(Point window_point) const {

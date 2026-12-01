@@ -6,7 +6,9 @@
 #include <stxlib/gate.hpp>
 
 #include <exception>
+#include <optional>
 #include <type_traits>
+#include <utility>
 
 // The fail-fast gate for calls into application code that public headers
 // make: an event's handler, a delegate's target, a binding adapter's
@@ -88,6 +90,66 @@ void call_object_delivering(const stxlib::Operation site, Target& target, std::e
                             Arguments&... arguments) noexcept {
     const DeliveringCall<Target> call{&target, &delivered};
     call_object_failing_fast(site, call, arguments...);
+}
+
+// Rethrows what a delivering call kept, for its channel (Event's
+// emit_delivering: a Value's validating, a binding's format and parse). Only
+// a std::exception is ever kept, and the handler says so: the exception
+// graph (tools/check_exception_edges.py) reads the rethrow as a
+// std::exception reaching the caller, so the channel stays modelled. Not a
+// gate edge (tools/exception_edges.toml).
+[[noreturn]] inline void rethrow_delivered(const std::exception_ptr& delivered) {
+    try {
+        std::rethrow_exception(delivered);
+    } catch (const std::exception&) {
+        throw;
+    }
+}
+
+// The relaying gate's target: as DeliveringCall, keeping the target's
+// result as well.
+template <typename Target, typename Result>
+struct RelayingCall final {
+    Target* target;
+    std::exception_ptr* delivered;
+    std::optional<Result>* result;
+
+    template <typename... Given>
+    void operator()(Given&... given) const {
+        try {
+            (*result).emplace((*target)(given...));
+        } catch (const std::exception&) {
+            *delivered = std::current_exception();
+        }
+    }
+};
+
+// For a call into application code whose std::exception the caller's own
+// contract passes on (a registered property's getter or setter: the
+// caller of property_value or set_property_value receives it): calls
+// `target(arguments...)` behind the fail-fast gate, rethrows a
+// std::exception it threw, and returns its result. Anything else fails
+// fast. Not a gate edge: what it rethrows is the caller's (owner ruling
+// 2026-11-30, deliver where there is a channel). Inline; nothing is
+// allocated unless an exception is kept. The result is a value, not a
+// reference. The arguments may be temporaries; the target receives each as
+// an lvalue (a by-value parameter is copied from it).
+template <typename Target, typename... Arguments>
+std::invoke_result_t<Target&, std::remove_reference_t<Arguments>&...> call_object_relaying(
+    const stxlib::Operation site, Target& target, Arguments&&... arguments) {
+    using Result = std::invoke_result_t<Target&, std::remove_reference_t<Arguments>&...>;
+    static_assert(!std::is_reference_v<Result>, "call_object_relaying: the target returns a value");
+    std::exception_ptr delivered{};
+    if constexpr (std::is_void_v<Result>) {
+        call_object_delivering(site, target, delivered, arguments...);
+        if (delivered) rethrow_delivered(delivered);
+    } else {
+        std::optional<Result> result{};
+        const RelayingCall<Target, Result> call{&target, &delivered, &result};
+        call_object_failing_fast(site, call, arguments...);
+        if (delivered) rethrow_delivered(delivered);
+        return std::move(*result);
+    }
 }
 
 } // namespace gui_forms::detail

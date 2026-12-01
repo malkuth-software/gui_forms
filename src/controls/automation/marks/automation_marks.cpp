@@ -1,4 +1,5 @@
 #include "gui_forms/automation/marks/automation_marks.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 #include "automation_marks_internal.hpp"
 
 #include "gui_forms/window.hpp"
@@ -71,10 +72,16 @@ struct MarkTable final {
     std::vector<std::string> taken_arguments{};
 };
 
+// Built once behind the fail-fast gate: running out of memory for it is a
+// defect, and the accessor is noexcept.
+MarkTable* make_marks() {
+    return new MarkTable();
+}
+
 MarkTable& marks() noexcept {
     // Never destroyed (termination releases nothing): a late call at exit
     // never meets a destroyed lock.
-    static MarkTable* const instance = new MarkTable();
+    static MarkTable* const instance = gui_forms::detail::call_failing_fast("automation.marks", &make_marks);
     return *instance;
 }
 

@@ -871,6 +871,14 @@ void SurfaceRoot::close_overlay(detail::OverlayAttachment& overlay) noexcept {
         } catch (...) {
         }
     }
+    // Publishing the close is the overlay's own event (already behind its
+    // gate): a throw past it here is a defect, stopped at the gate.
+    detail::call_failing_fast("overlay.publish_closed", &SurfaceRoot::publish_overlay_closed, *this, owner, attachment);
+    --overlay_close_depth_;
+}
+
+void SurfaceRoot::publish_overlay_closed(const Control::Ptr& owner,
+                                         const std::shared_ptr<detail::OverlayAttachment>& attachment) {
     const detail::BoundMemberFunction<
         void (detail::OverlayAttachment::*)()> publish_closed(
             *attachment, &detail::OverlayAttachment::publish_closed);
@@ -880,7 +888,6 @@ void SurfaceRoot::close_overlay(detail::OverlayAttachment& overlay) noexcept {
     } else {
         publish_closed();
     }
-    --overlay_close_depth_;
 }
 
 // recursion-bound: maximum_overlay_depth; stack 160 bytes per level
@@ -4236,13 +4243,15 @@ void SurfaceRoot::set_invalidation_overlay(stxlib::Optional<bool> enabled) {
     sync_invalidation_overlay();
 }
 
+// The overlay is made or dropped behind the fail-fast gate: making it can
+// only run out of memory, a defect on these noexcept reads.
 bool SurfaceRoot::invalidation_overlay_enabled() noexcept {
-    sync_invalidation_overlay();
+    detail::call_failing_fast("surface_root.invalidation_overlay", &SurfaceRoot::sync_invalidation_overlay, *this);
     return invalidation_overlay_ != nullptr;
 }
 
 InvalidationOverlay* SurfaceRoot::invalidation_overlay() noexcept {
-    sync_invalidation_overlay();
+    detail::call_failing_fast("surface_root.invalidation_overlay", &SurfaceRoot::sync_invalidation_overlay, *this);
     return invalidation_overlay_.get();
 }
 

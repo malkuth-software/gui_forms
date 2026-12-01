@@ -1,4 +1,5 @@
 #include "console_overlay.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "../../../core/application/application_state.hpp"
 
@@ -726,6 +727,17 @@ private:
     Window* window_{};
 };
 
+// A probe's answer behind the fail-fast gate: the model probe hit-tests
+// the program's own window on its thread, so a throw is a defect.
+struct ProbeCovers final {
+    const ConsoleButtonProbe* probe;
+    Rect local;
+
+    bool operator()() const {
+        return (*probe).covers(local);
+    }
+};
+
 // The least title area the button sits in, and the step of the search
 // along the client area.
 constexpr double least_title_button = 20.0;
@@ -768,7 +780,8 @@ Rect ConsoleOverlay::button_place(const HostWindowFrame& frame, double reserve,
             const double x = right - static_cast<double>(column) * search_step;
             if (!(x >= content.x + inset)) break;
             const Rect local{x - content.x, y - content.y, button_width, button_height};
-            if (probe == nullptr || !(*probe).covers(local)) {
+            const ProbeCovers ask{probe, local};
+            if (probe == nullptr || !gui_forms::detail::call_object_failing_fast("console.button_probe", ask)) {
                 const Rect rect{x, y, button_width, button_height};
                 return rect;
             }

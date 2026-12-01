@@ -2,13 +2,16 @@
 
 #include "gui_forms/window/window.hpp"
 #include "../../surface_root/access/surface_handle_access.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include <utility>
 
 namespace gui_forms {
 
+// Leaving the scope flushes the deferred layout; from a destructor or a
+// move a throw there is a defect, stopped at the gate.
 UpdateScope::~UpdateScope() {
-    close();
+    detail::call_failing_fast("update_scope.close", &UpdateScope::close, *this);
 }
 
 UpdateScope::UpdateScope(UpdateScope&& other) noexcept
@@ -16,7 +19,7 @@ UpdateScope::UpdateScope(UpdateScope&& other) noexcept
 
 UpdateScope& UpdateScope::operator=(UpdateScope&& other) noexcept {
     if (this != &other) {
-        close();
+        detail::call_failing_fast("update_scope.close", &UpdateScope::close, *this);
         window_ = std::exchange(other.window_, nullptr);
     }
     return *this;
