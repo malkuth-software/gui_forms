@@ -508,7 +508,7 @@ DockNodeId DockSite::flyout_stack_id() const noexcept {
 // painting and the parts) and the overlay's bounds in window coordinates.
 void DockSite::place_flyout() {
     const std::size_t index = flyout_slot_index();
-    if (!flyout_ptr() || index >= stacks_.size()) return;
+    if ((flyout_ptr() == nullptr) || index >= stacks_.size()) return;
     const FlyoutGeometry placed = flyout_geometry();
     StackSlot& slot = stacks_[index];
     slot.bounds = placed.full;
@@ -542,7 +542,7 @@ bool DockSite::resize_flyout(double extent) {
 // -- opening and closing ------------------------------------------------------------------
 
 void DockSite::flyout_adopt(const Control::Ptr& view) {
-    if (flyout_ptr()) (*flyout_ptr()).adopt(view);
+    if (flyout_ptr() != nullptr) (*flyout_ptr()).adopt(view);
 }
 
 // The flyout stops observing the site and the record lets it go; the
@@ -557,7 +557,7 @@ void DockSite::release_flyout_control() noexcept {
 
 bool DockSite::focus_in_flyout() const {
     const Window* const host = attached_window();
-    if (host == nullptr || !flyout_ptr() || flyout_panel().absent()) return false;
+    if (host == nullptr || (flyout_ptr() == nullptr) || flyout_panel().absent()) return false;
     const Control::Ptr focused = (*host).focused_control();
     if (!focused) return false;
     const bool inside = (*focused).runtime_id() == (*flyout_ptr()).runtime_id() || (*flyout_ptr()).contains(*focused);
@@ -568,7 +568,7 @@ bool DockSite::focus_in_flyout() const {
 // focusable one), else onto the flyout itself.
 void DockSite::focus_into_flyout() {
     Window* const host = attached_window();
-    if (host == nullptr || flyout_panel().absent() || !flyout_ptr()) return;
+    if (host == nullptr || flyout_panel().absent() || (flyout_ptr() == nullptr)) return;
     const DockPanelId panel = flyout_panel().take();
     focus_panel(panel);
     const FlyoutShown* const held = flyout_presentation_.held_state();
@@ -581,7 +581,7 @@ void DockSite::restore_focus_from_flyout() {
     Window* const host = attached_window();
     if (host == nullptr) return;
     const Control::Ptr target = return_focus_.lock();
-    const bool inside = target && flyout_ptr() &&
+    const bool inside = target && (flyout_ptr() != nullptr) &&
                         ((*target).runtime_id() == (*flyout_ptr()).runtime_id() || (*flyout_ptr()).contains(*target));
     if (target && !inside && focus_candidate(*target) && (*host).request_focus(target)) return;
     if (workspace_ == nullptr) return;
@@ -890,7 +890,7 @@ DockSite::Hit DockSite::flyout_hit(Point local) const {
 // the panel's controls take their own). A press stays in the flyout.
 void DockSite::on_flyout_pointer(PointerEvent& event) {
     const std::size_t index = flyout_slot_index();
-    if (index >= stacks_.size() || !flyout_ptr()) return;
+    if (index >= stacks_.size() || (flyout_ptr() == nullptr)) return;
     const ScaleFrame local_frame = window_frame();
     const Point local = frame_to_inner(local_frame, event.position);
     const DockSide edge = stacks_[index].edge;
@@ -976,14 +976,14 @@ void DockSite::on_flyout_pointer(PointerEvent& event) {
     if (grip_captured_) {
         grip_captured_ = false;
         invalidate(Dirty::paint);
-        if (flyout_ptr()) (*flyout_ptr()).invalidate(Dirty::paint);
+        if (flyout_ptr() != nullptr) (*flyout_ptr()).invalidate(Dirty::paint);
         return;
     }
     const Hit pressed = pressed_;
     pressed_ = {};
     if (pressed.zone == Zone::none) return;
     const Hit released = flyout_hit(local);
-    if (flyout_ptr()) (*flyout_ptr()).invalidate(Dirty::paint);
+    if (flyout_ptr() != nullptr) (*flyout_ptr()).invalidate(Dirty::paint);
     if (pressed != released) return;
     press_caption_button(pressed.index, pressed.zone);
 }

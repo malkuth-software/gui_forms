@@ -16,7 +16,7 @@ namespace gui_forms::date_time_detail {
 
 std::int64_t days_from_civil(std::int64_t year, unsigned month,
                              unsigned day) noexcept {
-    year -= month <= 2U;
+    year -= static_cast<std::int64_t>(month <= 2U);
     const std::int64_t era = (year >= 0 ? year : year - 399) / 400;
     const unsigned year_of_era = static_cast<unsigned>(year - era * 400);
     const unsigned day_of_year =
@@ -39,7 +39,7 @@ DateTimeValue civil_from_days(std::int64_t serial, DateTimeValue time) noexcept 
     const unsigned month_prime = (5U * day_of_year + 2U) / 153U;
     const unsigned day = day_of_year - (153U * month_prime + 2U) / 5U + 1U;
     const unsigned month = month_prime < 10U ? month_prime + 3U : month_prime - 9U;
-    year += month <= 2U;
+    year += static_cast<std::int64_t>(month <= 2U);
     if (year < std::numeric_limits<std::int32_t>::min() ||
         year > std::numeric_limits<std::int32_t>::max()) return time;
     time.year = static_cast<std::int32_t>(year);

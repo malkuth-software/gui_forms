@@ -211,7 +211,7 @@ void BindingSource::require_access(std::string_view operation) const {
         throw std::logic_error("GUI.Forms cannot use a disposed BindingSource");
     }
     Window* owner = bound_window();
-    if (!owner) {
+    if (owner == nullptr) {
         throw std::logic_error("GUI.Forms cannot use BindingSource after Window shutdown");
     }
     (*owner).verify_access(operation);

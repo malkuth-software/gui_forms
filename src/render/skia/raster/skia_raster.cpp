@@ -1348,7 +1348,7 @@ bool SkiaRaster::carried_on_resize() const noexcept {
 void SkiaRaster::begin_frame(const DamageRegion& damage) {
     (*impl_).close_groups();
     SkCanvas* canvas = (*impl_).canvas();
-    if (!canvas) {
+    if (canvas == nullptr) {
         return;
     }
     (*canvas).restoreAll();
@@ -1812,7 +1812,7 @@ void SkiaRaster::save() {
 
 void SkiaRaster::restore() {
     if (SkCanvas* canvas = (*impl_).canvas();
-        canvas && (*canvas).getSaveCount() > (*impl_).save_floor) {
+        (canvas != nullptr) && (*canvas).getSaveCount() > (*impl_).save_floor) {
         if ((*impl_).current_text_clip(*canvas) != nullptr && (*impl_).text_clips.size() > 1U) {
             (*impl_).text_clips.pop_back();
         }
@@ -2677,7 +2677,7 @@ void SkiaRaster::draw_text_utf8(Point origin,
                                 std::string_view text,
                                 FontSpec font_spec,
                                 Color color) {
-    if (SkCanvas* canvas = (*impl_).canvas(); canvas && !text.empty()) {
+    if (SkCanvas* canvas = (*impl_).canvas(); (canvas != nullptr) && !text.empty()) {
         const text::ShapedText& shaped = (*impl_).shaped_text(text, font_spec);
         if ((*impl_).composite_run(*canvas, shaped, font_spec, origin, color, nullptr, nullptr, nullptr)) return;
         (*impl_).draw_shaped_text(*canvas, shaped, origin, font_spec, color);

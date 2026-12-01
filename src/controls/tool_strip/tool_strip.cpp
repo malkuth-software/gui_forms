@@ -1061,7 +1061,7 @@ bool ToolStrip::show_drop_down(std::string_view item_id, MenuOpenMode mode) {
     const std::string opened_id(item_id);
     const stxlib::Optional<std::size_t> found_index = index_of(opened_id);
     const std::size_t* const index = found_index.value();
-    if (index == nullptr || !has_menu(items_[*index].kind) || !item_interactive(*index) || !attached_window()) {
+    if (index == nullptr || !has_menu(items_[*index].kind) || !item_interactive(*index) || (attached_window() == nullptr)) {
         return false;
     }
     // A merge may have left the menu empty, or holding only empty submenus.
@@ -1129,7 +1129,7 @@ bool ToolStrip::show_overflow(MenuOpenMode mode) {
         throw std::invalid_argument("ToolStrip opening mode is invalid");
     }
     const Layout placed = layout();
-    if (placed.overflow_button.empty() || !attached_window()) return false;
+    if (placed.overflow_button.empty() || (attached_window() == nullptr)) return false;
     for (std::size_t index = 0; index < items_.size(); ++index) {
         if (!placed.overflowed[index] || items_[index].command ||
             items_[index].kind != ToolStripItemKind::button) continue;

@@ -2516,7 +2516,7 @@ void Control::child_leaving(const Control& child) noexcept {
 }
 
 std::optional<BindingValue> Control::child_property_value(const Control& child, std::string_view name) const {
-    if (surface_root_) detail::SurfaceTreeAccess::require_root_thread(*surface_root_, "child property query");
+    if (surface_root_ != nullptr) detail::SurfaceTreeAccess::require_root_thread(*surface_root_, "child property query");
     require_direct_child(child);
     const ChildPropertyEntry* const entry = find_child_property_entry(child_property_table(), name);
     if (entry == nullptr) return std::nullopt;
@@ -2555,7 +2555,7 @@ std::optional<BindingValue> Control::property_value(std::string_view name) const
     if (!is_alive()) {
         throw std::logic_error("GUI.Forms cannot query a disposed control property");
     }
-    if (surface_root_) detail::SurfaceTreeAccess::require_root_thread(*surface_root_, "control property query");
+    if (surface_root_ != nullptr) detail::SurfaceTreeAccess::require_root_thread(*surface_root_, "control property query");
     const std::string canonical = registered_name(name);
     const BindablePropertyMap::const_iterator found = bindable_properties_.find(canonical);
     if (found == bindable_properties_.end()) {
@@ -2680,7 +2680,7 @@ bool Control::should_serialize_property(std::string_view name) const {
         throw std::logic_error(
             "GUI.Forms cannot inspect a disposed control property");
     }
-    if (surface_root_) detail::SurfaceTreeAccess::require_root_thread(*surface_root_, "control property inspection");
+    if (surface_root_ != nullptr) detail::SurfaceTreeAccess::require_root_thread(*surface_root_, "control property inspection");
     const std::string canonical = registered_name(name);
     const BindablePropertyMap::const_iterator found =
         bindable_properties_.find(canonical);
@@ -2716,7 +2716,7 @@ PropertyValueOrigin Control::property_value_origin(
         throw std::logic_error(
             "GUI.Forms cannot inspect a disposed control property");
     }
-    if (surface_root_) {
+    if (surface_root_ != nullptr) {
         detail::SurfaceTreeAccess::require_root_thread(*surface_root_, "control property origin inspection");
     }
     const std::string canonical = registered_name(name);
@@ -2930,7 +2930,7 @@ void Control::attach_child(Ptr child, std::size_t index) {
     if (!(*child).is_alive()) {
         throw DisposedError("GUI.Forms cannot attach a disposed control");
     }
-    if ((*child).surface_root_) {
+    if ((*child).surface_root_ != nullptr) {
         detail::SurfaceTreeAccess::require_root_thread(*(*child).surface_root_, "visual-tree mutation");
         if (detail::SurfaceTreeAccess::in_lifecycle_notification(*(*child).surface_root_)) {
             throw std::logic_error("GUI.Forms cannot mutate the visual tree during lifecycle notification");
@@ -2948,7 +2948,7 @@ void Control::attach_child(Ptr child, std::size_t index) {
     if ((*child).parent().get() == this) {
         return;
     }
-    if ((*child).surface_root_ && (*child).surface_root_ != surface_root_) {
+    if (((*child).surface_root_ != nullptr) && (*child).surface_root_ != surface_root_) {
         throw std::logic_error("GUI.Forms control belongs to another window");
     }
     require_nesting_room(*child, depth);
@@ -2956,7 +2956,7 @@ void Control::attach_child(Ptr child, std::size_t index) {
     // its previous parent, so a clash leaves it where it was. A failure
     // later in the attachment (an attachment hook that throws) returns it
     // to its previous parent at its previous index.
-    if (surface_root_) detail::SurfaceTreeAccess::validate_subtree_registration(*surface_root_, *child);
+    if (surface_root_ != nullptr) detail::SurfaceTreeAccess::validate_subtree_registration(*surface_root_, *child);
     const Ptr previous_parent = (*child).parent();
     stxlib::Optional<std::size_t> previous_index{};
     if (previous_parent) {
@@ -2971,7 +2971,7 @@ void Control::attach_child(Ptr child, std::size_t index) {
             throw;
         }
         (*child).holds_direction_announcement_ = false;
-    } else if ((*child).surface_root_) {
+    } else if ((*child).surface_root_ != nullptr) {
         throw std::logic_error("GUI.Forms cannot reparent another window root");
     }
     if (!(*child).is_alive()) {
@@ -2998,7 +2998,7 @@ void Control::attach_child(Ptr child, std::size_t index) {
     // it resolved but unannounced.
     std::vector<Ptr> announcements{};
     (*child).refresh_resolved_direction(DirectionWalk::whole_subtree, announcements);
-    if (surface_root_) {
+    if (surface_root_ != nullptr) {
         try {
             detail::SurfaceTreeAccess::attach_subtree(*surface_root_, child, weak_from_this());
         } catch (...) {
@@ -3126,7 +3126,7 @@ Control::Ptr Control::remove_child(RuntimeId child_id) {
     }
     Ptr removed = *found;
     child_leaving(*removed);
-    if (surface_root_) {
+    if (surface_root_ != nullptr) {
         detail::SurfaceTreeAccess::detach_subtree(*surface_root_, removed);
     }
     ChildList::iterator current = children_.begin();
@@ -3150,7 +3150,7 @@ Control::Ptr Control::remove_child(RuntimeId child_id) {
     (*removed).anchor_reference_.reset();
     // Only this control's ancestor chain loses the removed subtree's flags
     // (audit N77).
-    if (surface_root_) detail::SurfaceTreeAccess::refresh_ancestor_summaries(*surface_root_, *this);
+    if (surface_root_ != nullptr) detail::SurfaceTreeAccess::refresh_ancestor_summaries(*surface_root_, *this);
     invalidate_declared(invalidation::visual_tree);
     // A reparenting (attach_child) announces the net change itself.
     if (!(*removed).holds_direction_announcement_) announce_direction_changes(announcements);
@@ -3216,7 +3216,7 @@ void Control::clear_children() {
     while (!children_.empty()) {
         Ptr removed = children_.back();
         child_leaving(*removed);
-        if (surface_root_) detail::SurfaceTreeAccess::detach_subtree(*surface_root_, removed);
+        if (surface_root_ != nullptr) detail::SurfaceTreeAccess::detach_subtree(*surface_root_, removed);
         // Normally still the last; a hook that reordered the list is
         // followed.
         if (!children_.empty() && children_.back() == removed) {
@@ -3235,7 +3235,7 @@ void Control::clear_children() {
         (*removed).anchor_reference_.reset();
     }
     advance_inherited_generation();
-    if (surface_root_) detail::SurfaceTreeAccess::refresh_ancestor_summaries(*surface_root_, *this);
+    if (surface_root_ != nullptr) detail::SurfaceTreeAccess::refresh_ancestor_summaries(*surface_root_, *this);
     invalidate_declared(invalidation::visual_tree);
     announce_direction_changes(announcements);
 }
@@ -3394,15 +3394,15 @@ void Control::prepare_write(const decltype(visible)&, bool&) {
 
 void Control::written(const decltype(visible)&) {
     advance_inherited_generation();
-    if (surface_root_ && !visible.read()) {
+    if ((surface_root_ != nullptr) && !visible.read()) {
         detail::SurfaceTreeAccess::on_eligibility_changed(*surface_root_, shared_from_this());
     }
     if (!is_alive()) return;
     invalidate_subtree(invalidation::visibility);
-    if (surface_root_) detail::SurfaceTreeAccess::publish_control_availability(*surface_root_, *this);
+    if (surface_root_ != nullptr) detail::SurfaceTreeAccess::publish_control_availability(*surface_root_, *this);
     if (!is_alive()) return;
     on_visible_changed();
-    if (is_alive() && surface_root_ && visible.read()) {
+    if (is_alive() && (surface_root_ != nullptr) && visible.read()) {
         detail::SurfaceTreeAccess::on_eligibility_restored(*surface_root_, shared_from_this());
     }
 }
@@ -3422,15 +3422,15 @@ void Control::prepare_write(const decltype(enabled)&, bool&) {
 
 void Control::written(const decltype(enabled)&) {
     advance_inherited_generation();
-    if (surface_root_ && !enabled.read()) {
+    if ((surface_root_ != nullptr) && !enabled.read()) {
         detail::SurfaceTreeAccess::on_enabled_withdrawn(*surface_root_, shared_from_this());
     }
     if (!is_alive()) return;
     invalidate_declared(invalidation::enabled);
-    if (surface_root_) detail::SurfaceTreeAccess::publish_control_availability(*surface_root_, *this);
+    if (surface_root_ != nullptr) detail::SurfaceTreeAccess::publish_control_availability(*surface_root_, *this);
     if (!is_alive()) return;
     on_enabled_changed();
-    if (is_alive() && surface_root_ && enabled.read()) {
+    if (is_alive() && (surface_root_ != nullptr) && enabled.read()) {
         detail::SurfaceTreeAccess::on_eligibility_restored(*surface_root_, shared_from_this());
     }
 }
@@ -3799,7 +3799,7 @@ void Control::prepare_write(const decltype(allow_drop)&, bool&) {
 }
 
 void Control::written(const decltype(allow_drop)&) {
-    if (surface_root_ && !allow_drop.read()) {
+    if ((surface_root_ != nullptr) && !allow_drop.read()) {
         detail::SurfaceTreeAccess::on_eligibility_changed(*surface_root_, shared_from_this());
     }
     if (!is_alive()) return;
@@ -3811,7 +3811,7 @@ void Control::prepare_write(const decltype(hit_test_transparent)&, bool&) {
 }
 
 void Control::written(const decltype(hit_test_transparent)&) {
-    if (surface_root_ && hit_test_transparent.read()) {
+    if ((surface_root_ != nullptr) && hit_test_transparent.read()) {
         detail::SurfaceTreeAccess::on_hit_test_transparency_changed(*surface_root_, shared_from_this());
     }
     if (!is_alive()) return;
@@ -3852,7 +3852,7 @@ Size Control::get_preferred_size(Size proposed) {
 }
 
 Rect Control::arranged_bounds() const {
-    if (surface_root_) {
+    if (surface_root_ != nullptr) {
         detail::SurfaceTreeAccess::ensure_layout(*surface_root_, true);
     }
     return arranged_bounds_;
@@ -3941,7 +3941,7 @@ Rect Control::absolute_bounds() const {
 }
 
 ScaleFrame Control::window_frame() const {
-    if (surface_root_) {
+    if (surface_root_ != nullptr) {
         detail::SurfaceTreeAccess::ensure_layout(*surface_root_, true);
         const ScaleFrame placed = detail::SurfaceTreeAccess::local_frame_of(*surface_root_, *this);
         return placed;
@@ -4147,7 +4147,7 @@ void Control::prepare_write(const decltype(focusable)&, bool&) {
 }
 
 void Control::written(const decltype(focusable)&) {
-    if (surface_root_ && !focusable.read()) {
+    if ((surface_root_ != nullptr) && !focusable.read()) {
         detail::SurfaceTreeAccess::on_eligibility_changed(*surface_root_, shared_from_this());
     }
     if (!is_alive()) {
@@ -4472,7 +4472,7 @@ void Control::set_paint_plane(PaintPlane plane) {
     if (paint_plane_ == plane) {
         return;
     }
-    if (surface_root_) {
+    if (surface_root_ != nullptr) {
         detail::SurfaceTreeAccess::change_paint_plane(*surface_root_, *this, plane);
         return;
     }
@@ -4521,7 +4521,7 @@ void Control::invalidate(Dirty requested_dirty) {
         if (has_dirty(requested_dirty, Dirty::paint)) detail::advance_style_epoch();
         return;
     }
-    if (surface_root_) {
+    if (surface_root_ != nullptr) {
         detail::SurfaceTreeAccess::mark_dirty(*surface_root_, *this, requested_dirty);
         return;
     }
@@ -4584,7 +4584,7 @@ void Control::invalidate(Rect local_damage) {
         pending_initialization_dirty_ |= Dirty::paint;
         return;
     }
-    if (surface_root_) {
+    if (surface_root_ != nullptr) {
         detail::SurfaceTreeAccess::mark_paint_dirty(*surface_root_, *this, local_damage);
         return;
     }
@@ -4629,7 +4629,7 @@ void Control::invalidate_subtree(Dirty requested_dirty) {
         if (has_dirty(requested_dirty, Dirty::paint)) detail::advance_style_epoch();
         return;
     }
-    if (surface_root_) {
+    if (surface_root_ != nullptr) {
         detail::SurfaceTreeAccess::mark_subtree_dirty(*surface_root_, *this, requested_dirty);
         return;
     }
@@ -4675,7 +4675,7 @@ void Control::invalidate_declared(Dirty declared_effects) {
     // happened, so throwing would leave it applied and unpainted; the
     // conservative invalidation keeps the window correct and the counter
     // (undeclared_mutations) reports the missing declaration to tests.
-    if (surface_root_) {
+    if (surface_root_ != nullptr) {
         (*surface_root_).metrics().record_undeclared_mutation();
     }
     invalidate_subtree(invalidation::conservative_subtree);
@@ -5823,7 +5823,7 @@ void Control::require_mutable() const {
     if (!is_alive()) {
         throw DisposedError("GUI.Forms cannot mutate a disposed control");
     }
-    if (surface_root_) {
+    if (surface_root_ != nullptr) {
         detail::SurfaceTreeAccess::require_root_thread(*surface_root_, "control mutation");
     }
 }
@@ -5833,7 +5833,7 @@ void Control::verify_dispose_thread() {
         (surface_root_ != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*surface_root_))) {
         throw std::logic_error("GUI.Forms cannot dispose a control during lifecycle notification");
     }
-    if (surface_root_) {
+    if (surface_root_ != nullptr) {
         detail::SurfaceTreeAccess::require_root_thread(*surface_root_, "control disposal");
     }
 }
@@ -5860,7 +5860,7 @@ void Control::on_dispose() noexcept {
     if (std::shared_ptr<gui_forms::Control> leaving_parent = parent_.lock()) {
         (*leaving_parent).child_leaving(*this);
     }
-    if (surface_root_ && self) {
+    if ((surface_root_ != nullptr) && self) {
         detail::SurfaceTreeAccess::dispose_subtree(*surface_root_, self);
     } else if (std::shared_ptr<gui_forms::Control> visual_parent = parent_.lock()) {
         ChildList::iterator found = (*visual_parent).children_.begin();

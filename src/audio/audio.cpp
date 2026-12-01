@@ -667,7 +667,7 @@ AudioStatus AudioVoice::set_rate(double rate) {
 bool AudioVoice::playing() const {
     if (!state_) { return false; }
     const AudioVoiceState& state = *state_;
-    const bool active = state.usable() && ma_sound_is_playing(&state.sound);
+    const bool active = state.usable() && (ma_sound_is_playing(&state.sound) != 0u);
     return active;
 }
 AudioEngine::AudioEngine() = default;

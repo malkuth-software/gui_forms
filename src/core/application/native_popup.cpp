@@ -94,7 +94,7 @@ NativePopupRefusal native_popup_refusal(const std::weak_ptr<ApplicationWindowSta
 bool native_popup_translucent(const std::weak_ptr<ApplicationWindowState>& owner, const SurfaceRoot& model) noexcept {
     const std::shared_ptr<ApplicationWindowState> state = owner.lock();
     const std::shared_ptr<ApplicationRunState> run = owner_run(state);
-    if (!run || !(*run).windowing) return true;
+    if (!run || ((*run).windowing == nullptr)) return true;
     if (!(*(*run).windowing).transient_windows_translucent()) return false;
     // The grant a popup of the owner would have: the same host's compositor
     // and the owner's settings, which the popup shares.

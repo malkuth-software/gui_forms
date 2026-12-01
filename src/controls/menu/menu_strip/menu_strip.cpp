@@ -297,7 +297,7 @@ bool MenuStrip::open(const std::size_t index, const MenuOpenMode mode) {
     if (mode != MenuOpenMode::keyboard && mode != MenuOpenMode::pointer)
         throw std::invalid_argument("MenuStrip opening mode is invalid");
     if (index >= items_.size() || !items_[index].visible ||
-        !items_[index].enabled || !attached_window()) return false;
+        !items_[index].enabled || (attached_window() == nullptr)) return false;
     if (holds(active_index_, index) && (*overlay_).is_open()) return true;
     // A merge may have left the menu empty, or holding only empty submenus.
     std::vector<MenuItemSpec> menu = menu_detail::prune_empty_submenus(items_[index].items);
@@ -956,7 +956,7 @@ bool MenuStrip::on_semantic_child_action(std::string_view id,
     // taken, and nothing of the window it showed in is reached again.
     const Control::Ptr lifetime = shared_from_this();
     Window* const shown_in = window();
-    if (shown_in) static_cast<void>((*shown_in).request_focus(lifetime));
+    if (shown_in != nullptr) static_cast<void>((*shown_in).request_focus(lifetime));
     if (!is_alive() || window() != shown_in) return true;
     const stxlib::Optional<std::size_t> again = find_top_level(items_, id);
     if (again.absent()) return true;
@@ -1004,8 +1004,8 @@ bool MenuStrip::process_mnemonic_self(char32_t character) {
     const std::string selected_id = items_[selected].stable_id;
     const Control::Ptr lifetime = shared_from_this();
     Window* const shown_in = window();
-    const Control::Ptr previous = shown_in ? (*shown_in).focused_control() : Control::Ptr{};
-    if (shown_in && !(*shown_in).request_focus(lifetime)) {
+    const Control::Ptr previous = (shown_in != nullptr) ? (*shown_in).focused_control() : Control::Ptr{};
+    if ((shown_in != nullptr) && !(*shown_in).request_focus(lifetime)) {
         // The mnemonic is still owned, but prevent-mode validation may reject
         // the focus transaction that would authorize opening the overlay.
         return true;

@@ -256,7 +256,7 @@ struct PropertyList::Impl final {
         std::size_t remaining = groups[state.group_index].rows.size();
         while (!(*current).parent_id.empty() && remaining-- > 0U) {
             const RowState* parent = find_row((*current).parent_id);
-            if (!parent || (*parent).group_index != state.group_index ||
+            if ((parent == nullptr) || (*parent).group_index != state.group_index ||
                 !spec(*parent).expandable || !spec(*parent).expanded) {
                 return false;
             }
@@ -523,7 +523,7 @@ struct PropertyList::Impl final {
 
     void ensure_visible(std::string_view row_id) {
         RowState* row = find_row(row_id);
-        if (!row) return;
+        if (row == nullptr) return;
         const double viewport = owner.committed_arranged_bounds().height;
         if ((*row).row_bounds.y < scroll_offset) {
             scroll_offset = (*row).row_bounds.y;
@@ -709,7 +709,7 @@ bool PropertyList::set_value(std::string_view row_id, std::string value) {
     require_mutable();
     require_property_text(value, "row value");
     Impl::RowState* row = (*impl_).find_row(row_id);
-    if (!row) return false;
+    if (row == nullptr) return false;
     PropertyRowSpec& model = (*impl_).spec(*row);
     if (model.editor == PropertyEditorKind::choice && !value.empty() &&
         std::find(model.choices.begin(), model.choices.end(), value) ==
@@ -751,7 +751,7 @@ bool PropertyList::set_description(std::string_view row_id,
     require_mutable();
     require_property_text(description, "row description");
     Impl::RowState* row = (*impl_).find_row(row_id);
-    if (!row) return false;
+    if (row == nullptr) return false;
     PropertyRowSpec& model = (*impl_).spec(*row);
     if (model.description == description) return true;
     model.description = std::move(description);
@@ -771,7 +771,7 @@ bool PropertyList::set_validation(std::string_view row_id, std::string message) 
     require_mutable();
     require_property_text(message, "validation message");
     Impl::RowState* row = (*impl_).find_row(row_id);
-    if (!row) return false;
+    if (row == nullptr) return false;
     PropertyRowSpec& model = (*impl_).spec(*row);
     if (model.validation_message == message) return true;
     model.validation_message = std::move(message);
@@ -793,7 +793,7 @@ bool PropertyList::set_validation(std::string_view row_id, std::string message) 
 bool PropertyList::set_reset_enabled(std::string_view row_id, bool enabled) {
     require_mutable();
     Impl::RowState* row = (*impl_).find_row(row_id);
-    if (!row || !(*impl_).spec(*row).resettable || !(*row).reset_button) return false;
+    if ((row == nullptr) || !(*impl_).spec(*row).resettable || !(*row).reset_button) return false;
     PropertyRowSpec& model = (*impl_).spec(*row);
     if (model.reset_enabled == enabled) return true;
     model.reset_enabled = enabled;
@@ -823,7 +823,7 @@ bool PropertyList::set_group_expanded(std::string_view id, bool expanded) {
 bool PropertyList::set_row_expanded(std::string_view id, bool expanded) {
     require_mutable();
     Impl::RowState* row = (*impl_).find_row(id);
-    if (!row || !(*impl_).spec(*row).expandable) return false;
+    if ((row == nullptr) || !(*impl_).spec(*row).expandable) return false;
     PropertyRowSpec& model = (*impl_).spec(*row);
     if (model.expanded == expanded) return true;
     model.expanded = expanded;
@@ -838,28 +838,28 @@ bool PropertyList::set_row_expanded(std::string_view id, bool expanded) {
 
 stxlib::Optional<bool> PropertyList::row_expanded(std::string_view id) const {
     const Impl::RowState* row = (*impl_).find_row(id);
-    return row && (*impl_).spec(*row).expandable
+    return (row != nullptr) && (*impl_).spec(*row).expandable
         ? stxlib::Optional<bool>::of((*impl_).spec(*row).expanded)
         : stxlib::Optional<bool>::none();
 }
 
 stxlib::Optional<gui_forms::String> PropertyList::value(std::string_view id) const {
     const Impl::RowState* row = (*impl_).find_row(id);
-    return row ? stxlib::Optional<gui_forms::String>::of((*impl_).spec(*row).value)
+    return (row != nullptr) ? stxlib::Optional<gui_forms::String>::of((*impl_).spec(*row).value)
                : stxlib::Optional<gui_forms::String>::none();
 }
 
 Control::Ptr PropertyList::editor(std::string_view id) const {
     const Impl::RowState* row = (*impl_).find_row(id);
-    return row ? (*row).editor : Control::Ptr{};
+    return (row != nullptr) ? (*row).editor : Control::Ptr{};
 }
 
 bool PropertyList::replace_editor(std::string_view id, Control::Ptr editor) {
     require_mutable();
     Impl::RowState* row = (*impl_).find_row(id);
-    if (!row) return false;
+    if (row == nullptr) return false;
     if (!editor || !(*editor).is_alive() || (*editor).parent() ||
-        (*editor).attached_window()) {
+        ((*editor).attached_window() != nullptr)) {
         throw std::invalid_argument(
             "PropertyList replacement editor must be an unattached live control");
     }
@@ -898,7 +898,7 @@ bool PropertyList::replace_editor(std::string_view id, Control::Ptr editor) {
 
 std::shared_ptr<Button> PropertyList::reset_button(std::string_view id) const {
     const Impl::RowState* row = (*impl_).find_row(id);
-    return row ? (*row).reset_button : std::shared_ptr<Button>{};
+    return (row != nullptr) ? (*row).reset_button : std::shared_ptr<Button>{};
 }
 
 void PropertyList::set_header_content(Control::Ptr content, double height) {
@@ -1407,7 +1407,7 @@ bool PropertyList::on_semantic_child_action(std::string_view id,
     }
     if (found != (*impl_).groups.end()) {
         if (action == SemanticAction::focus) {
-            if (window()) {
+            if (window() != nullptr) {
                 static_cast<void>((*window()).request_focus(shared_from_this()));
             }
             return true;
@@ -1419,7 +1419,7 @@ bool PropertyList::on_semantic_child_action(std::string_view id,
         return false;
     }
     const Impl::RowState* row = (*impl_).find_row(id);
-    if (row && (*impl_).spec(*row).expandable &&
+    if ((row != nullptr) && (*impl_).spec(*row).expandable &&
         (action == SemanticAction::expand ||
          action == SemanticAction::collapse)) {
         return set_row_expanded(id, action == SemanticAction::expand);

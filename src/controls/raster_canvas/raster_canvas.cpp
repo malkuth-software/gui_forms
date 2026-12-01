@@ -49,7 +49,7 @@ void RasterCanvas::write_view(const decltype(bitmap)&,
     tiles_.clear();
     presented_generation_ = 0U;
     last_resource_error_ = ImageResourceError::none;
-    if (bitmap_ && window()) static_cast<void>(publish_full_bitmap());
+    if (bitmap_ && (window() != nullptr)) static_cast<void>(publish_full_bitmap());
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
@@ -247,7 +247,7 @@ bool RasterCanvas::synchronize_bitmap() {
     require_mutable();
     if (!bitmap_) return true;
     Window* owner = window();
-    if (!owner) return false;
+    if (owner == nullptr) return false;
     for (std::size_t index = 0; index < tiles_.size(); ++index) {
         if ((*owner).image_resources().find(tiles_[index].image).absent()) {
             release_tiles(*owner);

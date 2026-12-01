@@ -782,7 +782,7 @@ bool SurfaceRoot::dispatch_accelerator(const KeyEvent& event, bool preemptive) {
             (*accelerator).gesture().physical_key != event.physical_key ||
             (*accelerator).gesture().modifiers != event.modifiers) continue;
         Component* owner = (*accelerator).owner();
-        if (!owner || !(*owner).is_alive()) continue;
+        if ((owner == nullptr) || !(*owner).is_alive()) continue;
         if ((*accelerator).invoke()) return true;
     }
     return false;
@@ -2877,11 +2877,11 @@ DeferredInputSnapshot SurfaceRoot::deferred_input_snapshot() const noexcept {
 
 bool SurfaceRoot::defer_input(DeferredInput input) {
     if (gui_forms::PointerEvent* pointer = std::get_if<PointerEvent>(&input);
-        pointer && (*pointer).action == PointerAction::move &&
+        (pointer != nullptr) && (*pointer).action == PointerAction::move &&
         !deferred_inputs_.empty()) {
         if (gui_forms::PointerEvent* previous =
                 std::get_if<PointerEvent>(&deferred_inputs_.back());
-            previous && (*previous).action == PointerAction::move &&
+            (previous != nullptr) && (*previous).action == PointerAction::move &&
             (*previous).pointer_id == (*pointer).pointer_id) {
             *previous = std::move(*pointer);
             ++deferred_inputs_received_;
@@ -2890,11 +2890,11 @@ bool SurfaceRoot::defer_input(DeferredInput input) {
         }
     }
     if (gui_forms::DragEvent* drag = std::get_if<DragEvent>(&input);
-        drag && (*drag).action == DragAction::over &&
+        (drag != nullptr) && (*drag).action == DragAction::over &&
         !deferred_inputs_.empty()) {
         if (gui_forms::DragEvent* previous =
                 std::get_if<DragEvent>(&deferred_inputs_.back());
-            previous && (*previous).action == DragAction::over &&
+            (previous != nullptr) && (*previous).action == DragAction::over &&
             (*previous).session_id == (*drag).session_id) {
             *previous = std::move(*drag);
             ++deferred_inputs_received_;

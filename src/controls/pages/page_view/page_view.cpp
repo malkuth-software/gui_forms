@@ -310,7 +310,7 @@ void PageView::on_selection_changed(const PageSelectionChange& change) {
             focus_was_in_old_page = true;
         }
     }
-    if (change.new_page.present() && !pages_.content((*change.new_page.value()))) {
+    if (change.new_page.present() && (pages_.content((*change.new_page.value())) == nullptr)) {
         std::size_t index = slot_index((*change.new_page.value()));
         if (index == slots_.size()) {
             PageSlot added{};

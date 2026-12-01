@@ -52,7 +52,7 @@ struct PropertyValueFactoryAccess final {
 
 std::span<const BindingValue> property_collection_items(
     const PropertyCollectionValue& value) noexcept {
-    return value.data() ? std::span<const BindingValue>((*value.data()).items)
+    return (value.data() != nullptr) ? std::span<const BindingValue>((*value.data()).items)
                         : std::span<const BindingValue>{};
 }
 
@@ -243,7 +243,7 @@ std::optional<std::int64_t> enum_numeric_value(
         if (!descriptor.flags) {
             const PropertyEnumChoice* choice = enum_choice_by_name(
                 descriptor, *item);
-            return choice ? std::optional<std::int64_t>{(*choice).value}
+            return (choice != nullptr) ? std::optional<std::int64_t>{(*choice).value}
                           : std::nullopt;
         }
         std::uint64_t combined{};
@@ -257,7 +257,7 @@ std::optional<std::int64_t> enum_numeric_value(
             if (token.empty()) return std::nullopt;
             const PropertyEnumChoice* choice = enum_choice_by_name(
                 descriptor, token);
-            if (!choice || (*choice).value < 0) return std::nullopt;
+            if ((choice == nullptr) || (*choice).value < 0) return std::nullopt;
             combined |= static_cast<std::uint64_t>((*choice).value);
             saw_choice = true;
             if (separator == std::string::npos) break;

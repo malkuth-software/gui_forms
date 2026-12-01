@@ -117,7 +117,7 @@ void HelpProvider::require_access(std::string_view operation) const {
         throw std::logic_error("GUI.Forms cannot use a disposed HelpProvider");
     }
     Window* owner = bound_window();
-    if (!owner) {
+    if (owner == nullptr) {
         throw std::logic_error("GUI.Forms cannot use a HelpProvider after Window shutdown");
     }
     (*owner).verify_access(operation);
@@ -125,7 +125,7 @@ void HelpProvider::require_access(std::string_view operation) const {
 
 bool HelpProvider::can_extend(const std::shared_ptr<Control>& target) const {
     Window* owner = bound_window();
-    if (!owner || !target || !(*target).is_alive()) return false;
+    if ((owner == nullptr) || !target || !(*target).is_alive()) return false;
     (*owner).verify_access("HelpProvider target query");
     return (*target).attached_window() == owner &&
            (*owner).find((*target).stable_id().value()).get() == target.get();
@@ -225,7 +225,7 @@ void HelpProvider::set_help_navigator(const std::shared_ptr<Control>& target,
 HelpNavigator HelpProvider::help_navigator(const Control& target) const {
     if (Window* owner = bound_window()) (*owner).verify_access("HelpProvider navigator query");
     const Entry* entry = find_entry(target);
-    return entry ? (*entry).navigator : HelpNavigator::topic;
+    return (entry != nullptr) ? (*entry).navigator : HelpNavigator::topic;
 }
 
 void HelpProvider::set_show_help(const std::shared_ptr<Control>& target, bool show) {
@@ -239,13 +239,13 @@ void HelpProvider::set_show_help(const std::shared_ptr<Control>& target, bool sh
 bool HelpProvider::show_help(const Control& target) const {
     if (Window* owner = bound_window()) (*owner).verify_access("HelpProvider show-help query");
     const Entry* entry = find_entry(target);
-    return entry && entry_effective(*entry);
+    return (entry != nullptr) && entry_effective(*entry);
 }
 
 void HelpProvider::reset_show_help(const Control& target) {
     require_access("HelpProvider show-help reset");
     Entry* entry = find_entry(target);
-    if (!entry || !(*entry).show_help.has_value()) return;
+    if ((entry == nullptr) || !(*entry).show_help.has_value()) return;
     (*entry).show_help.reset();
     publish_semantics(*entry);
     erase_if_empty(target.runtime_id().value);
@@ -279,7 +279,7 @@ bool HelpProvider::request_help(const std::shared_ptr<Control>& target,
     require_access("HelpProvider help request");
     if (!target || !can_extend(target)) return false;
     const Entry* entry = find_entry(*target);
-    if (!entry || !entry_effective(*entry)) return false;
+    if ((entry == nullptr) || !entry_effective(*entry)) return false;
     if (keyboard_initiated) {
         const ScaleFrame bounds_frame = (*target).window_frame();
         const Rect bounds = frame_to_outer(bounds_frame, (*target).client_rectangle());
@@ -323,12 +323,12 @@ bool HelpProvider::offer_window_help(HelpRequestEvent& request) {
 
 bool HelpProvider::request_focused_help() {
     Window* owner = bound_window();
-    if (!owner) return false;
+    if (owner == nullptr) return false;
     std::shared_ptr<Control> target = (*owner).focused_control();
     if (!target) target = (*owner).root();
     for (std::shared_ptr<Control> current = target; current; current = (*current).parent()) {
         const Entry* entry = find_entry(*current);
-        if (entry && entry_effective(*entry)) {
+        if ((entry != nullptr) && entry_effective(*entry)) {
             return request_help(current, {}, true);
         }
     }

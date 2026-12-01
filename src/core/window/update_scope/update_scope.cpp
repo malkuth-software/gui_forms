@@ -26,7 +26,7 @@ UpdateScope& UpdateScope::operator=(UpdateScope&& other) noexcept {
 }
 
 void UpdateScope::perform_layout() {
-    if (window_) {
+    if (window_ != nullptr) {
         (*window_).perform_layout();
     }
 }
@@ -36,7 +36,7 @@ void UpdateScope::abandon() noexcept {
 }
 
 void UpdateScope::close() {
-    if (window_) {
+    if (window_ != nullptr) {
         SurfaceRoot* closing = std::exchange(window_, nullptr);
         detail::SurfaceHandleAccess::leave_update_scope(*closing);
     }

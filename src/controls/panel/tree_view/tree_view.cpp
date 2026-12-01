@@ -246,7 +246,7 @@ void TreeView::prepare_write(const decltype(image_list)&, std::shared_ptr<ImageL
     if (incoming && !(*incoming).is_alive()) {
         throw std::invalid_argument("TreeView requires a live ImageList");
     }
-    if (incoming && window() && !(*incoming).belongs_to(*window())) {
+    if (incoming && (window() != nullptr) && !(*incoming).belongs_to(*window())) {
         throw std::invalid_argument("TreeView and ImageList must belong to one Window");
     }
 }
@@ -467,7 +467,7 @@ void TreeView::on_paint(Painter& painter, Rect damage) {
                 : selected ? ImageVisualState::selected
                 : hovered_row_ == stxlib::Optional<std::size_t>::of(row) ? ImageVisualState::hot
                                       : ImageVisualState::normal;
-            const double scale = window() ? (*window()).scale() : 1.0;
+            const double scale = (window() != nullptr) ? (*window()).scale() : 1.0;
             const ImageListResolution resolved =
                 (*image_list.read()).resolve(item.image_key, state, scale);
             const Size logical = (*image_list.read()).image_size();
@@ -561,7 +561,7 @@ void TreeView::handle_pointer(PointerEvent& event) {
         // `lifetime` keeps it alive through the press, and the row is hit
         // after the focus handlers ran.
         const Control::Ptr lifetime = shared_from_this();
-        if (window()) static_cast<void>((*window()).request_focus(lifetime));
+        if (window() != nullptr) static_cast<void>((*window()).request_focus(lifetime));
         if (!is_alive()) return;
         pressed_row_ = visible_row_at(event.position);
         pressed_click_count_ = event.click_count;
@@ -793,7 +793,7 @@ bool TreeView::on_semantic_child_action(std::string_view id,
     // (A-gf-controls-10-F6).
     const std::string identity(id);
     const Control::Ptr retained = shared_from_this();
-    if (window()) static_cast<void>((*window()).request_focus(retained));
+    if (window() != nullptr) static_cast<void>((*window()).request_focus(retained));
     if (!is_alive()) return false;
     const stxlib::Optional<std::size_t> current = item_index(identity);
     if (current.absent()) return false;

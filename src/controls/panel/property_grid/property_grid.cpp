@@ -196,7 +196,7 @@ struct PropertyGrid::Impl final {
             }
             if (segment.kind == PathSegmentKind::object_member) {
                 const gui_forms::PropertyObjectValue* object = std::get_if<PropertyObjectValue>(&value);
-                if (!object || !*object) return {};
+                if ((object == nullptr) || !*object) return {};
                 const std::string wanted = registered_name(segment.name);
                 const PropertyObjectMember* member = nullptr;
                 for (const PropertyObjectMember& candidate :
@@ -211,7 +211,7 @@ struct PropertyGrid::Impl final {
                 continue;
             }
             const gui_forms::PropertyCollectionValue* collection = std::get_if<PropertyCollectionValue>(&value);
-            if (!collection || !*collection) return {};
+            if ((collection == nullptr) || !*collection) return {};
             const std::span<const BindingValue> items = property_collection_items(*collection);
             if (segment.index >= items.size()) return {};
             value = items[segment.index];
@@ -236,7 +236,7 @@ struct PropertyGrid::Impl final {
         }
         if (segment.kind == PathSegmentKind::object_member) {
             const gui_forms::PropertyObjectValue* object = std::get_if<PropertyObjectValue>(&value);
-            if (!object || !*object) return {};
+            if ((object == nullptr) || !*object) return {};
             std::vector<PropertyObjectMember> members(
                 (*object).members().begin(), (*object).members().end());
             const std::string wanted = registered_name(segment.name);
@@ -253,7 +253,7 @@ struct PropertyGrid::Impl final {
                 std::string((*object).type_name()), std::move(members))};
         }
         const gui_forms::PropertyCollectionValue* collection = std::get_if<PropertyCollectionValue>(&value);
-        if (!collection || !*collection) return {};
+        if ((collection == nullptr) || !*collection) return {};
         const std::span<const BindingValue> current = property_collection_items(*collection);
         if (segment.index >= current.size()) return {};
         std::vector<BindingValue> items(current.begin(), current.end());
@@ -271,8 +271,8 @@ struct PropertyGrid::Impl final {
         if (binding_value_kind(left) != binding_value_kind(right)) return false;
         const gui_forms::PropertyObjectValue* left_object = std::get_if<PropertyObjectValue>(&left);
         const gui_forms::PropertyObjectValue* right_object = std::get_if<PropertyObjectValue>(&right);
-        if (left_object || right_object) {
-            if (!left_object || !right_object || !*left_object || !*right_object ||
+        if ((left_object != nullptr) || (right_object != nullptr)) {
+            if ((left_object == nullptr) || (right_object == nullptr) || !*left_object || !*right_object ||
                 (*left_object).type_name() != (*right_object).type_name() ||
                 (*left_object).members().size() != (*right_object).members().size()) {
                 return false;
@@ -305,8 +305,8 @@ struct PropertyGrid::Impl final {
             std::get_if<PropertyCollectionValue>(&left);
         const gui_forms::PropertyCollectionValue* right_collection =
             std::get_if<PropertyCollectionValue>(&right);
-        if (left_collection || right_collection) {
-            if (!left_collection || !right_collection || !*left_collection ||
+        if ((left_collection != nullptr) || (right_collection != nullptr)) {
+            if ((left_collection == nullptr) || (right_collection == nullptr) || !*left_collection ||
                 !*right_collection ||
                 (*left_collection).item_type_name() !=
                     (*right_collection).item_type_name() ||
@@ -574,7 +574,7 @@ struct PropertyGrid::Impl final {
         }
         if (const gui_forms::PropertyObjectValue* nested_object =
                 std::get_if<PropertyObjectValue>(&value);
-            nested_object && *nested_object) {
+            (nested_object != nullptr) && *nested_object) {
             for (const PropertyObjectMember& member : (*nested_object).members()) {
                 std::vector<PathSegment> child_segments = segments;
                 child_segments.push_back(
@@ -608,7 +608,7 @@ struct PropertyGrid::Impl final {
         }
         if (const gui_forms::PropertyCollectionValue* collection =
                 std::get_if<PropertyCollectionValue>(&value);
-            collection && *collection) {
+            (collection != nullptr) && *collection) {
             const std::span<const BindingValue> items = property_collection_items(*collection);
             for (std::size_t index = 0U; index < items.size(); ++index) {
                 std::vector<PathSegment> child_segments = segments;
@@ -1147,7 +1147,7 @@ struct PropertyGrid::Impl final {
         const std::optional<BindingValue> current = value_at(*property, (*target_entry).second.path);
         if (!current) return {};
         const gui_forms::PropertyCollectionValue* collection = std::get_if<PropertyCollectionValue>(&*current);
-        return collection && *collection
+        return (collection != nullptr) && *collection
             ? std::optional<PropertyCollectionValue>{*collection}
             : std::optional<PropertyCollectionValue>{};
     }

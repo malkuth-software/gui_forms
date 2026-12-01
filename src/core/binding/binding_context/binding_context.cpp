@@ -49,7 +49,7 @@ Window* BindingContext::bound_window() const noexcept {
 CurrencyManager& BindingContext::manager(
     const std::shared_ptr<BindingSource>& source) {
     Window* owner = bound_window();
-    if (!is_alive() || !owner) {
+    if (!is_alive() || (owner == nullptr)) {
         throw std::logic_error("GUI.Forms cannot use a retired BindingContext");
     }
     (*owner).verify_access("BindingContext lookup");
