@@ -322,8 +322,27 @@ void EnginePartTable::unlink_control(const std::uint32_t slot) noexcept {
     unlinked.control_next = no_slot;
 }
 
-void EnginePartTable::list_raster_newest(CachedPartRaster& cached) noexcept {
+std::size_t raster_cache_budget_for(const Size client_size, const double scale) noexcept {
+    const bool sized = std::isfinite(client_size.width) && std::isfinite(client_size.height) &&
+                       client_size.width > 0.0 && client_size.height > 0.0 && std::isfinite(scale) && scale > 0.0;
+    if (!sized) return raster_cache_budget_bytes;
+    // In double: a client's device area times the multiple and the pixel
+    // size is far inside double's exact integers, and the result is clamped
+    // to the ceiling before it is converted.
+    const double device_width = std::ceil(client_size.width * scale);
+    const double device_height = std::ceil(client_size.height * scale);
+    const double wanted = device_width * device_height * static_cast<double>(part_raster_bytes_per_pixel) *
+                          static_cast<double>(raster_cache_window_multiple);
+    const double ceiling = static_cast<double>(maximum_raster_cache_budget_bytes);
+    const double floor = static_cast<double>(raster_cache_budget_bytes);
+    const double bounded = std::clamp(wanted, floor, ceiling);
+    const std::size_t budget = static_cast<std::size_t>(bounded);
+    return budget;
+}
+
+void EnginePartTable::list_raster_newest(CachedPartRaster& cached, const std::uint64_t paint_sequence) noexcept {
     if (cached.listed) unlist_raster(cached);
+    cached.listed_paint = paint_sequence;
     cached.older_raster = newest_raster_;
     cached.newer_raster = nullptr;
     if (newest_raster_ != nullptr) (*newest_raster_).newer_raster = &cached;
@@ -527,16 +546,34 @@ void EnginePartTable::drop_cached_raster(CachedPartRaster& cached) noexcept {
     cached.shared = false;
 }
 
-void EnginePartTable::make_room(const std::size_t incoming, const EnginePartRecord* const keep) noexcept {
+bool EnginePartTable::make_room(const std::size_t incoming, const EnginePartRecord* const keep,
+                                const std::uint64_t paint_sequence) noexcept {
     // N37: the least recently painted held raster, other than `keep`'s, is
     // the oldest on the recency list; of rasters painted in the same frame,
-    // the one painted first goes first, so eviction order is fixed.
+    // the one painted first goes first, so eviction order is fixed. The list
+    // is in paint order, so once the oldest candidate was painted by this
+    // paint, every raster after it was too: none may go, and the incoming
+    // raster is not kept (evicting them would make the next paint draw them
+    // again, and so on round the cycle).
     const CachedPartRaster* const kept = keep != nullptr ? (*keep).cached.get() : nullptr;
-    while (statistics_.bytes + incoming > raster_cache_budget_bytes) {
+    while (statistics_.bytes + incoming > raster_budget_) {
         CachedPartRaster* oldest = oldest_raster_;
         if (oldest != nullptr && oldest == kept) oldest = (*oldest).newer_raster;
-        if (oldest == nullptr) return;
+        if (oldest == nullptr) return false;
+        if ((*oldest).listed_paint == paint_sequence) return false;
         drop_cached_raster(*oldest);
+        statistics_.evictions = statistics_.evictions + 1U;
+    }
+    return true;
+}
+
+void EnginePartTable::set_raster_cache_budget(const std::size_t bytes) noexcept {
+    const std::size_t budget = std::clamp(bytes, raster_cache_budget_bytes, maximum_raster_cache_budget_bytes);
+    raster_budget_ = budget;
+    // A lower budget evicts at once, least recently painted first; no paint
+    // is in progress, so none is spared.
+    while (statistics_.bytes > raster_budget_ && oldest_raster_ != nullptr) {
+        drop_cached_raster(*oldest_raster_);
         statistics_.evictions = statistics_.evictions + 1U;
     }
 }
@@ -1211,7 +1248,7 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
     if (request.primitive == nullptr) return PartRasterResult{nullptr, PartRasterStatus::refused};
     EnginePartRecord& part = *found;
     part.last_painted = paint_sequence;
-    if (part.cached && (*part.cached).listed) list_raster_newest(*part.cached);
+    if (part.cached && (*part.cached).listed) list_raster_newest(*part.cached, paint_sequence);
     if (raster_current(part, request)) {
         statistics_.hits = statistics_.hits + 1U;
         return PartRasterResult{(*part.cached).raster, PartRasterStatus::cached};
@@ -1259,7 +1296,7 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
     } else {
         storage = PartRaster::create(request.extent, request.target.scale);
         if (!storage) return PartRasterResult{nullptr, PartRasterStatus::refused};
-        status = bytes > raster_cache_budget_bytes ? PartRasterStatus::uncached : PartRasterStatus::new_storage;
+        status = bytes > raster_budget_ ? PartRasterStatus::uncached : PartRasterStatus::new_storage;
     }
 
     // The lent material's copy, made before anything is drawn or committed.
@@ -1287,13 +1324,18 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
     }
     if (status == PartRasterStatus::new_storage) {
         drop_raster(part);
-        make_room(bytes, &part);
+        // Only this paint's rasters are left to evict: this one is drawn
+        // but not kept, and they stay for the next paint.
+        if (!make_room(bytes, &part, paint_sequence)) {
+            statistics_.uncached = statistics_.uncached + 1U;
+            return PartRasterResult{storage, PartRasterStatus::uncached};
+        }
         cached.raster = storage;
         cached.shared = false;
         statistics_.bytes = statistics_.bytes + bytes;
         statistics_.rasters = statistics_.rasters + 1U;
         statistics_.storage_allocations = statistics_.storage_allocations + 1U;
-        list_raster_newest(cached);
+        list_raster_newest(cached, paint_sequence);
     } else {
         statistics_.storage_reuses = statistics_.storage_reuses + 1U;
     }

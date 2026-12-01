@@ -37,6 +37,8 @@ SurfaceRoot::SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<Ap
       lifetime_(gui_forms::detail::make_library_shared<detail::WindowLifetime>()) {
     // A theme with no light variant shows GUI.Forms' own light theme.
     if (resources_) theme_ = scheme_theme((*resources_).theme_ptr());
+    // The part raster cache is sized for the client area it starts with.
+    refresh_raster_cache_budget();
 }
 
 Window* WindowRef::get() const noexcept {

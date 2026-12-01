@@ -247,6 +247,7 @@ bool SurfaceRoot::resize_surface(Size client_size) {
     // apart from the client area's edges.
     const Rect old_slot = root_slot();
     client_size_ = client_size;
+    refresh_raster_cache_budget();
     const Rect new_slot = root_slot();
     const bool width_changed = old_slot.width != new_slot.width;
     const bool height_changed = old_slot.height != new_slot.height;
@@ -418,6 +419,7 @@ bool SurfaceRoot::set_surface_scale(double scale) {
         return false;
     }
     scale_ = scale;
+    refresh_raster_cache_budget();
     // A resolution media query may give the window another backdrop.
     lower_theme_backdrop_chain();
     // The band is snapped to whole device pixels of the new scale.
@@ -430,6 +432,10 @@ bool SurfaceRoot::set_surface_scale(double scale) {
         }
     }
     return true;
+}
+
+void SurfaceRoot::refresh_raster_cache_budget() noexcept {
+    engine_parts_.set_raster_cache_budget(raster_cache_budget_for(client_size_, scale_));
 }
 
 bool valid_pointer_settings(const PointerSettings& settings) noexcept {

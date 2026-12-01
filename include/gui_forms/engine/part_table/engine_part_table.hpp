@@ -50,8 +50,14 @@ namespace gui_forms {
 // The raster cache (GIVEN F2-1): a record keeps the raster its primitive
 // last drew while what drew it is unchanged, and reuses the raster's
 // storage when it must draw again at the same size. The table holds at most
-// raster_cache_budget_bytes of cached rasters and evicts the least recently
-// painted part's raster first to make room. A raster is invalidated by
+// its raster budget of cached rasters (raster_cache_budget_bytes unless
+// its window sets another; see raster_cache_budget_for) and evicts the
+// least recently painted part's raster first to make room, but never a
+// raster the paint in progress drew or used: a paint whose parts outgrow
+// the budget keeps those it reached first and draws the rest uncached, so
+// that the next paint finds the kept ones instead of evicting each in turn
+// and drawing every part again (a least-recently-used cycle that misses on
+// every part once a frame's rasters exceed the budget). A raster is invalidated by
 // generation: invalidate_raster() for one part, invalidate_rasters() for the
 // whole table (a theme change). A raster's transparency passes through as
 // its own premultiplied alpha when it is composited. Releasing or evicting a
@@ -120,8 +126,10 @@ struct GUI_FORMS_API CachedPartRaster final {
     std::uint64_t raster_table_generation{};
     // N37: the table's recency list of part rasters it budgets (held, not
     // shared), least recently painted first. Observing links, kept by the
-    // table; `listed` says whether this raster is on the list.
+    // table; `listed` says whether this raster is on the list, and
+    // `listed_paint` the paint that last moved it to the newest end.
     bool listed{};
+    std::uint64_t listed_paint{};
     CachedPartRaster* older_raster{};
     CachedPartRaster* newer_raster{};
 };
@@ -451,8 +459,24 @@ struct GUI_FORMS_API BackplaneRegion final {
     }
 };
 
-// The most bytes of cached rasters one window keeps (GIVEN F2-1: 8 MB).
+// The fewest bytes of cached rasters one window keeps (GIVEN F2-1: 8 MB),
+// and the budget of a table no window has sized.
 inline constexpr std::size_t raster_cache_budget_bytes = 8U * 1024U * 1024U;
+// A window's raster budget follows its device area (raster_cache_budget_for):
+// this many whole-client rasters, since one page's nested faces (a group's
+// face under its children's) cover the client more than once, and the page
+// shown before it should still be held when it is shown again. The most
+// bytes any window keeps, whatever its area.
+inline constexpr std::size_t raster_cache_window_multiple = 3U;
+inline constexpr std::size_t maximum_raster_cache_budget_bytes = 96U * 1024U * 1024U;
+
+// The raster budget for a window whose client area is `client_size`
+// logical units at `scale` device pixels per unit: raster_cache_window_multiple
+// times the client's device bytes, at least raster_cache_budget_bytes and at
+// most maximum_raster_cache_budget_bytes. A size or scale that is not finite
+// and positive gives raster_cache_budget_bytes. (A 1450 x 894 client: 15 MB at
+// scale 1, 35 MB at 1.5, 62 MB at 2.)
+[[nodiscard]] GUI_FORMS_API std::size_t raster_cache_budget_for(Size client_size, double scale) noexcept;
 
 // The most bytes of shared bakes one window keeps (E7r), apart from
 // raster_cache_budget_bytes: slice references, a few kilobytes each for a
@@ -600,8 +624,10 @@ public:
     //   otherwise.
     // - New storage is made room for by evicting other parts' rasters,
     //   least recently painted first, until the cache fits its budget. A
-    //   raster larger than the whole budget is drawn and returned but not
-    //   kept.
+    //   raster painted on `paint_sequence` itself is never evicted: when
+    //   only such rasters are left to evict, the new raster is drawn and
+    //   returned but not kept (uncached), as is a raster larger than the
+    //   whole budget.
     // - The record's preparation is remade when the primitive refuses it as
     //   stale.
     // If the primitive refuses, nothing is evicted and the record keeps its
@@ -700,6 +726,16 @@ public:
 
     [[nodiscard]] RasterCacheStatistics cache_statistics() const noexcept { return statistics_; }
 
+    // The most bytes of part rasters the table holds; raster_cache_budget_bytes
+    // until set. set_raster_cache_budget raises it to at least
+    // raster_cache_budget_bytes and lowers it to at most
+    // maximum_raster_cache_budget_bytes; a lower budget than the bytes held
+    // evicts the least recently painted rasters until they fit (counted as
+    // evictions). The window sets it when its size or scale changes
+    // (raster_cache_budget_for), never during a paint.
+    void set_raster_cache_budget(std::size_t bytes) noexcept;
+    [[nodiscard]] std::size_t raster_cache_budget() const noexcept { return raster_budget_; }
+
     // Records what a part's paint read and where it was drawn (E6; see
     // EnginePartRecord::inputs_read). A stale handle does nothing. If the
     // control's ID cannot be copied, std::bad_alloc propagates and the
@@ -782,8 +818,9 @@ private:
     // control_first_; link before the first record, unlink anywhere.
     void link_control(std::uint32_t slot, std::string_view control_id) noexcept;
     void unlink_control(std::uint32_t slot) noexcept;
-    // N37: the raster recency list.
-    void list_raster_newest(CachedPartRaster& cached) noexcept;
+    // N37: the raster recency list; moving a raster to the newest end
+    // records the paint that did it.
+    void list_raster_newest(CachedPartRaster& cached, std::uint64_t paint_sequence) noexcept;
     void unlist_raster(CachedPartRaster& cached) noexcept;
 
     // Recency list of item records: link at the newest end, unlink anywhere.
@@ -806,11 +843,15 @@ private:
     void drop_raster(EnginePartRecord& record) noexcept;
     // Moves the reader counts from a record's old inputs to `inputs`.
     void count_readers(std::uint64_t old_inputs, std::uint64_t inputs) noexcept;
-    // Evicts the least recently painted cached rasters, never `keep`'s,
-    // until `incoming` more bytes fit the budget.
     // drop_raster for a record's cache.
     void drop_cached_raster(CachedPartRaster& cached) noexcept;
-    void make_room(std::size_t incoming, const EnginePartRecord* keep) noexcept;
+    // Evicts the least recently painted cached rasters, never `keep`'s and
+    // never one painted on `paint_sequence`, until `incoming` more bytes fit
+    // the budget; returns whether they fit. When they do not, the rasters
+    // evicted on the way stay evicted (they were older than every raster of
+    // this paint, so the next paint would evict them first anyway).
+    [[nodiscard]] bool make_room(std::size_t incoming, const EnginePartRecord* keep,
+                                 std::uint64_t paint_sequence) noexcept;
     // Whether the record's cached raster answers `request` now.
     [[nodiscard]] bool raster_current(const EnginePartRecord& record, const PartRasterRequest& request) const noexcept;
 
@@ -907,6 +948,8 @@ private:
     // cached a raster (raster_table_generation 0) is never current.
     std::uint64_t raster_table_generation_{1U};
     RasterCacheStatistics statistics_{};
+    // The most bytes of held part rasters (set_raster_cache_budget).
+    std::size_t raster_budget_{raster_cache_budget_bytes};
     // The shared bakes, in no order; a few hundred at most, and looked up
     // only when a part's own raster is not current, so lookups scan them.
     std::vector<SharedBake> shared_bakes_;
