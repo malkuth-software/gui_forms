@@ -1,4 +1,5 @@
 #include "gui_forms/window.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/application.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
 #include "gui_forms/host/services/host_services.hpp"
@@ -760,11 +761,13 @@ namespace {
 // The PC convention, read by a window holding no table and joined to no
 // application. Made once; never changed.
 const KeyBindings* make_pc_key_bindings() {
-    return new const KeyBindings{};
+    static const gui_forms::detail::ProcessStatic<const KeyBindings> held{};
+    return &held.get();
 }
 
 const std::shared_ptr<KeyBindings>* make_no_key_bindings() {
-    return new const std::shared_ptr<KeyBindings>{};
+    static const gui_forms::detail::ProcessStatic<const std::shared_ptr<KeyBindings>> held{};
+    return &held.get();
 }
 
 // Built once behind the fail-fast gate: the getters reading them are

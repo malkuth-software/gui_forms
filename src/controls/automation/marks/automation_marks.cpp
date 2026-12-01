@@ -1,4 +1,5 @@
 #include "gui_forms/automation/marks/automation_marks.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "automation_marks_internal.hpp"
 
@@ -75,7 +76,8 @@ struct MarkTable final {
 // Built once behind the fail-fast gate: running out of memory for it is a
 // defect, and the accessor is noexcept.
 MarkTable* make_marks() {
-    return new MarkTable();
+    static gui_forms::detail::ProcessStatic<MarkTable> held{};
+    return &held.get();
 }
 
 MarkTable& marks() noexcept {

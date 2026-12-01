@@ -1,4 +1,5 @@
 #include "text_mask_native.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include <stxlib/result.hpp>
 #include <stxlib/text.hpp>
@@ -215,7 +216,8 @@ public:
 // Built once behind the fail-fast gate: running out of memory for it is a
 // defect, and the accessor is noexcept.
 NativeMaskBackend* make_native_mask_backend() {
-    return new NativeMaskBackend{};
+    static ProcessStatic<NativeMaskBackend> held{};
+    return &held.get();
 }
 }
 MaskBackend& native_mask_backend() noexcept {
