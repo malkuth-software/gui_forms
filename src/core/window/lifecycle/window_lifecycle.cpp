@@ -759,12 +759,24 @@ namespace {
 
 // The PC convention, read by a window holding no table and joined to no
 // application. Made once; never changed.
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldPcKeyBindings = gui_forms::detail::ProcessStatic<const KeyBindings>;
+static_assert(std::is_trivially_destructible_v<HeldPcKeyBindings>);
+
 const KeyBindings* make_pc_key_bindings() {
-    return new const KeyBindings{};
+    static const HeldPcKeyBindings held{};
+    return &held.get();
 }
 
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldNoKeyBindings = gui_forms::detail::ProcessStatic<const std::shared_ptr<KeyBindings>>;
+static_assert(std::is_trivially_destructible_v<HeldNoKeyBindings>);
+
 const std::shared_ptr<KeyBindings>* make_no_key_bindings() {
-    return new const std::shared_ptr<KeyBindings>{};
+    static const HeldNoKeyBindings held{};
+    return &held.get();
 }
 
 // Built once behind the fail-fast gate: the getters reading them are

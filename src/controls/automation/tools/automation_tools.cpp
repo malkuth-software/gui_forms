@@ -6,6 +6,7 @@
 
 #include <cstring>
 #include <exception>
+#include <type_traits>
 #include <stxlib/threads.hpp>
 
 namespace gui_forms::automation {
@@ -275,8 +276,14 @@ namespace {
 
 // Built once behind the fail-fast gate: running out of memory for it is a
 // defect, and the accessor is noexcept.
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldToolRegistry = gui_forms::detail::ProcessStatic<ToolRegistry>;
+static_assert(std::is_trivially_destructible_v<HeldToolRegistry>);
+
 ToolRegistry* make_tool_registry() {
-    return new ToolRegistry();
+    static const HeldToolRegistry held{};
+    return &held.get();
 }
 
 } // namespace

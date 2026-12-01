@@ -1294,7 +1294,10 @@ public:
     // Raises the window's help request, as a message box's Help button or
     // F1 does: true when a handler or a provider handled it. UI thread. A
     // handler may dispose a provider, which is then not offered the
-    // request, or destroy the window, which ends the offers.
+    // request, or destroy the window, which ends the offers. A handler's
+    // std::exception passes on to the caller (show_message_box throws it once
+    // the box has closed; the C ABI's request_help returns it as a status);
+    // any other exception ends the process.
     bool request_help(bool keyboard_initiated = false);
     // Browser-style focus-visible modality: keyboard and semantic navigation
     // expose a cue; primary-pointer focus suppresses it without losing focus.

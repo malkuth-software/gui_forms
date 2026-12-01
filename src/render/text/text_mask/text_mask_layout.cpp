@@ -5,6 +5,7 @@
 #include <stxlib/textlayout.hpp>
 #include <stxlib/view.hpp>
 #include <algorithm>
+#include <type_traits>
 
 namespace gui_forms::detail {
 namespace {
@@ -214,8 +215,14 @@ public:
 
 // Built once behind the fail-fast gate: running out of memory for it is a
 // defect, and the accessor is noexcept.
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldNativeMaskBackend = gui_forms::detail::ProcessStatic<NativeMaskBackend>;
+static_assert(std::is_trivially_destructible_v<HeldNativeMaskBackend>);
+
 NativeMaskBackend* make_native_mask_backend() {
-    return new NativeMaskBackend{};
+    static const HeldNativeMaskBackend held{};
+    return &held.get();
 }
 }
 MaskBackend& native_mask_backend() noexcept {

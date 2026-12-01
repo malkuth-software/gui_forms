@@ -13,6 +13,7 @@
 
 #include "gui_forms/application/splashscreen/splashscreen.hpp"
 #include "../ic/abi_runtime_ic_checks.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/optional.hpp>
 #include <cmath>
@@ -23,6 +24,7 @@
 #include <optional>
 #include <string_view>
 #include <stxlib/threads.hpp>
+#include <type_traits>
 #include <utility>
 
 namespace gui_forms::abi1 {
@@ -43,12 +45,16 @@ struct SplashscreenState final {
     gf_splashscreen last_handle{};
 };
 
+using HeldSplashscreenState = gui_forms::detail::ProcessStatic<SplashscreenState>;
+static_assert(std::is_trivially_destructible_v<HeldSplashscreenState>);
+
 SplashscreenState& splashscreen_state() noexcept {
     // Never destroyed (termination releases none of our state, rule 1;
     // A-gf-abi-03-F2): no client callback or control is released by a static
     // destructor at exit.
-    static SplashscreenState* const state = new SplashscreenState();
-    return *state;
+    // Built in place (nothing allocated).
+    static const HeldSplashscreenState held{};
+    return held.get();
 }
 
 gf_status splashscreen_status(const SplashscreenError error) noexcept {

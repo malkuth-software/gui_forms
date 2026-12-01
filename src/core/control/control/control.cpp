@@ -41,6 +41,7 @@
 #include <new>
 #include <stdexcept>
 #include <string_view>
+#include <type_traits>
 
 namespace gui_forms {
 namespace ic = detail::ic::control;
@@ -354,12 +355,24 @@ const Theme* fallback_theme() {
     return &fallback;
 }
 
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldDetachedKeyMap = gui_forms::detail::ProcessStatic<const KeyMap>;
+static_assert(std::is_trivially_destructible_v<HeldDetachedKeyMap>);
+
 const KeyMap* make_detached_key_map() {
-    return new const KeyMap(pc_key_map());
+    static const HeldDetachedKeyMap held{pc_key_map};
+    return &held.get();
 }
 
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldDetachedLocale = gui_forms::detail::ProcessStatic<const HostLocale>;
+static_assert(std::is_trivially_destructible_v<HeldDetachedLocale>);
+
 const HostLocale* make_detached_locale() {
-    return new const HostLocale(portable_host_locale());
+    static const HeldDetachedLocale held{portable_host_locale};
+    return &held.get();
 }
 
 } // namespace

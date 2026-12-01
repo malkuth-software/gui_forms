@@ -26,6 +26,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../windows/abi_window_handle.hpp"
 #include "../ic/abi_rules_ic_checks.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/optional.hpp>
 #include <cstdint>
@@ -34,6 +35,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -84,12 +86,16 @@ struct TokenTable final {
     std::size_t occupied{};
 };
 
+using HeldTokenTable = gui_forms::detail::ProcessStatic<TokenTable>;
+static_assert(std::is_trivially_destructible_v<HeldTokenTable>);
+
 TokenTable& tokens() noexcept {
     // Never destroyed (termination releases none of our state, rule 1;
     // A-gf-abi-03-F2): no client callback or control is released by a static
     // destructor at exit.
-    static TokenTable* const table = new TokenTable();
-    return *table;
+    // Built in place (empty, so nothing is allocated).
+    static const HeldTokenTable held{};
+    return held.get();
 }
 
 // The slot of a token add gave and remove has not freed, or null.
