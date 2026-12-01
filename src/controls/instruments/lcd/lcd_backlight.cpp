@@ -2,6 +2,7 @@
 
 #include "lcd_backlight_property.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "stxlib/math.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -9,8 +10,6 @@
 
 namespace gui_forms {
 namespace {
-
-constexpr double pi = 3.14159265358979323846;
 
 double safe_seconds(double seconds) noexcept {
     const double safe = std::isfinite(seconds) ? std::max(0.0, seconds) : 0.0;
@@ -69,7 +68,8 @@ double lcd_lamp_level(LcdBacklight mode, double seconds, bool reduced_motion, co
     case LcdBacklight::timed: return timed_level(t, reduced_motion, timing);
     case LcdBacklight::slow_blink: {
         if (reduced_motion) return 1.0;
-        const double level = 0.5 + 0.5 * std::cos(2.0 * pi * t / blink_period(timing));
+        // cos(2 pi t / period) in half turns, so no multiple of pi is rounded.
+        const double level = 0.5 + 0.5 * stxlib::math::cospi(2.0 * t / blink_period(timing));
         return level;
     }
     case LcdBacklight::flash: {

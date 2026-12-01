@@ -5,6 +5,7 @@
 #include "../primitives/kernel/pixel_kernel.hpp"
 #include "../../image/resource_pixels.hpp"
 #include "../../resources/bundled_images/bundled_images.hpp"
+#include "stxlib/math.hpp"
 
 #include <algorithm>
 #include <array>
@@ -196,8 +197,9 @@ void soften_plane(const std::vector<float>& plane, std::uint32_t width, std::uin
 // -- the scattered daylight -------------------------------------------------------------------
 
 // The bundled window light's alpha, decoded once for the process: its size
-// and one float a pixel. Empty where the image is not shipped or cannot be
-// decoded; glass C then shows its wash and haze alone.
+// and one float a pixel. Empty where the image is not shipped, cannot be
+// decoded or its storage cannot be had; glass C then shows its wash and
+// haze alone.
 struct ScatterAlpha final {
     std::uint32_t width{};
     std::uint32_t height{};
@@ -229,7 +231,12 @@ ScatterAlpha decode_scatter_alpha() noexcept {
         }
         decoded.width = width;
         decoded.height = height;
-    } catch (...) {
+    } catch (const std::bad_alloc&) {
+        // The decode's storage (bounded above at 4096 x 4096) cannot be
+        // had: no scatter, as for an image not shipped. The finding, the
+        // view and the decoder are noexcept, so nothing else is thrown.
+        decoded = ScatterAlpha{};
+    } catch (const std::length_error&) {
         decoded = ScatterAlpha{};
     }
     return decoded;
@@ -739,8 +746,11 @@ LcdPixelBox lcd_needle_box(const LcdNeedleSettings& needle, const LcdGaugeGeomet
     NeedleFrame frame{};
     frame.pivot_x = geometry.pivot_x;
     frame.pivot_y = geometry.pivot_y;
-    frame.ux = std::sin(angle);
-    frame.uy = -std::cos(angle);
+    double angle_sine = 0.0;
+    double angle_cosine = 1.0;
+    stxlib::math::sincos(angle, angle_sine, angle_cosine);
+    frame.ux = angle_sine;
+    frame.uy = -angle_cosine;
     frame.vx = -frame.uy;
     frame.vy = frame.ux;
     // The blade's and the tail's corners (bake_lcd_needle's shapes), then
@@ -923,8 +933,11 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
     NeedleFrame frame{};
     frame.pivot_x = geometry.pivot_x;
     frame.pivot_y = geometry.pivot_y;
-    frame.ux = std::sin(angle);
-    frame.uy = -std::cos(angle);
+    double angle_sine = 0.0;
+    double angle_cosine = 1.0;
+    stxlib::math::sincos(angle, angle_sine, angle_cosine);
+    frame.ux = angle_sine;
+    frame.uy = -angle_cosine;
     frame.vx = -frame.uy;
     frame.vy = frame.ux;
     frame.unit = u;
@@ -1006,7 +1019,7 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
             const double coverage = static_cast<double>(inside) * per_pixel;
             const double lit_x = static_cast<double>(x) + 0.5 - (weight_x - 2.2 * u);
             const double lit_y = static_cast<double>(y) + 0.5 - (weight_y - 2.6 * u);
-            const double reach = std::hypot(lit_x, lit_y) / weight_r;
+            const double reach = stxlib::math::hypot(lit_x, lit_y) / weight_r;
             const double dome = clamp_unit(1.0 - reach * reach);
             const double body_tone = 0.62 + 0.55 * dome;
             const double highlight = 0.30 * std::pow(dome, 6.0);
@@ -1021,7 +1034,7 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
     // runs across them as two opposed bright sectors, and the bevel round
     // the rim is light toward the lamp and dark away from it.
     const double hub_r = hub_radius * u;
-    const double light_angle = std::atan2(light_y, light_x);
+    const double light_angle = stxlib::math::atan2(light_y, light_x);
     const PixelBox hub_box = box_around(geometry.pivot_x, geometry.pivot_y, hub_r, width, height);
     for (std::uint32_t y = hub_box.top; y < hub_box.bottom; ++y) {
         for (std::uint32_t x = hub_box.left; x < hub_box.right; ++x) {
@@ -1036,10 +1049,11 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
             const double coverage = static_cast<double>(inside) * per_pixel;
             const double hx = static_cast<double>(x) + 0.5 - geometry.pivot_x;
             const double hy = static_cast<double>(y) + 0.5 - geometry.pivot_y;
-            const double reach = std::hypot(hx, hy) / hub_r;
-            const double theta = std::atan2(hy, hx);
-            const double sectors = std::pow(std::abs(std::cos(theta - light_angle)), 6.0);
-            const double rings = 0.5 + 0.5 * std::cos(reach * 2.0 * pi * needle.boss_rings);
+            const double reach = stxlib::math::hypot(hx, hy) / hub_r;
+            const double theta = stxlib::math::atan2(hy, hx);
+            const double sectors = std::pow(std::abs(stxlib::math::cos(theta - light_angle)), 6.0);
+            // cos(2 pi reach rings) in half turns, so no multiple of pi is rounded.
+            const double rings = 0.5 + 0.5 * stxlib::math::cospi(2.0 * reach * needle.boss_rings);
             const double bevel = clamp_unit((reach - 0.80) / 0.20);
             const double toward = -(hx * light_x + hy * light_y) / (hub_r * std::max(reach, 1e-6));
             const double metal = needle.boss + needle.boss_sectors * sectors * (0.75 + 0.25 * rings) * (1.0 - bevel) +
@@ -1067,7 +1081,7 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
             const double coverage = static_cast<double>(inside) * per_pixel;
             const double hx = static_cast<double>(x) + 0.5 - geometry.pivot_x;
             const double hy = static_cast<double>(y) + 0.5 - geometry.pivot_y;
-            const double reach = std::hypot(hx + 1.6 * u, hy + 2.0 * u) / cap_r;
+            const double reach = stxlib::math::hypot(hx + 1.6 * u, hy + 2.0 * u) / cap_r;
             const double dome = clamp_unit(1.0 - reach * reach);
             const double steel_tone = needle.cap_steel + needle.cap_dome * dome + 0.25 * std::pow(dome, 8.0);
             const double slot_offset = (hx * 0.7071 + hy * 0.7071) / (0.9 * u);

@@ -7,6 +7,7 @@
 #include "lcd_backlight_property.hpp"
 #include "lcd_controls_shared.hpp"
 #include "../../../core/engine/lcd/lcd_ink_coverage.hpp"
+#include "stxlib/math.hpp"
 
 #include <algorithm>
 #include <array>
@@ -353,10 +354,13 @@ void LcdGauge::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record;
     record.region = PartGeometry::from_bounds(client);
     record.face = PartGeometry::from_bounds(client);
-    const double reach = placed.radius * std::sin(placed.sweep);
+    double sweep_sine = 0.0;
+    double sweep_cosine = 1.0;
+    stxlib::math::sincos(placed.sweep, sweep_sine, sweep_cosine);
+    const double reach = placed.radius * sweep_sine;
     record.scale = PartGeometry::from_bounds(Rect{client.x + placed.pivot_x - reach,
                                                   client.y + placed.pivot_y - placed.radius, reach * 2.0,
-                                                  placed.radius * (1.0 - std::cos(placed.sweep))});
+                                                  placed.radius * (1.0 - sweep_cosine)});
     const double hub = hub_half * placed.unit;
     record.needle = PartGeometry::from_bounds(
         Rect{client.x + placed.pivot_x - hub, client.y + placed.pivot_y - hub, hub * 2.0, hub * 2.0});
