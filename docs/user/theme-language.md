@@ -441,6 +441,40 @@ button:family(button)::part(face) { primitive: light-map; bake: bezel; over-mate
 button:family(button):hover::part(face) { primitive: light-map; lamp-power: 0.9; }
 ```
 
+A primitive can be a texture generator (owner, 2026-11-30): it evaluates
+every device pixel of a part (a background, or a layer above it) from the
+pixel's position, the window's exact display scale and its parameters,
+straight into the part's raster, which is then composited as any part and
+its shadows are. The control painting the part supplies only what the
+theme cannot know (`PartPaint::generator`: a few numbers it moves, a colour
+the application chose, the content it shows); the window keeps the raster
+until a parameter, the size, the scale or those inputs change, never per
+frame. A generator's noise is a hash of the pixel's position, or of the
+cell of a lattice set in logical units that the pixel covers, never a
+repeating tile, so nothing repeats however large the part, and a grain set
+in logical units keeps its size on every display. A control whose inputs
+fix the raster marks them shareable, and at rest every part of an
+identical request then shares one raster. The LCD controls are drawn this
+way, their settings in four generators: `lcd-film` (the backing and its
+lamp; `grain-size` in logical units), `lcd-ink` (the lattice, the dots'
+shadow and the dots, or a gauge's scale), `lcd-needle` and `lcd-glass`.
+Each part's rule sets its generator's numbers, but a pane is drawn in one
+raster (the film draws the ink and the glass over itself, by their parts'
+settings) and a gauge in two (that face, and the needle as a small sprite
+under the glass), so the controls hold a raster each and alike ones share
+it:
+
+```css
+lcd-pane::part(backing), lcd-gauge::part(face) { primitive: lcd-film; grain: 0.05; grain-size: 0.5; lamp-colour: #6bdbd6; }
+lcd-pane::part(dots), lcd-gauge::part(scale) { primitive: lcd-ink; pitch: 2; ghost: 0.03; }
+lcd-gauge::part(needle) { primitive: lcd-needle; sweep: 58; }
+lcd-pane::part(glass) { primitive: lcd-glass; style: window; }
+```
+
+A theme that selects no `lcd-film` and `lcd-ink` (and, for the gauge,
+`lcd-needle`) for them leaves the LCD controls drawn plainly; gui.material
+sets every one of their numbers.
+
 | Area | Properties |
 |---|---|
 | fills | `background-color`, `background-image` (linear, radial and conic gradients and their `repeating-` and `reflecting-` forms, images, `pattern()`, `finish()`), `background` (up to 8 layers), `background-blend-mode`, `background-size`, `background-repeat` (`repeat`, `no-repeat`, and the GUI.Forms additions `mirror` and `extend`), `background-position`, `gradient-dither` (`none`, `ordered`, `blue-noise`), `overlay-image` (one image composited over the finished face) |

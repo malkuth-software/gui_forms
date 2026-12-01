@@ -217,6 +217,7 @@ HEADER_TO_CATEGORY: dict[str, str] = {
     "include/gui_forms/controls/stock_specimens.hpp": "Diagnostics",
     "include/gui_forms/controls/notice_values.hpp": "Information display",
     "include/gui_forms/controls/plot_values.hpp": "Information display",
+    "include/gui_forms/controls/lcd_values.hpp": "Information display",
     "include/gui_forms/controls/anchored_overlay_placement.hpp": "Dialogs and overlays",
     "include/gui_forms/controls/border_style.hpp": "Grouping",
     "include/gui_forms/controls/text_items_capability.hpp": "Grouping",

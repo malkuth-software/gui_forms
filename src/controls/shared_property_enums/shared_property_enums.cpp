@@ -4,6 +4,7 @@
 #include "gui_forms/controls/shared_property_enums.hpp"
 
 #include "../button_base/choice_indicator_property.hpp"
+#include "../instruments/lcd/lcd_backlight_property.hpp"
 #include "../label/horizontal_alignment_property.hpp"
 #include "../scrollable_control/container_control/scaled_aspect_property.hpp"
 
@@ -54,6 +55,25 @@ BindingValue PropertyValueTraits<ScaledAspect>::to_binding(ScaledAspect value) {
 ScaledAspect PropertyValueTraits<ScaledAspect>::from_binding(const BindingValue& value) {
     const ScaledAspect typed = enumeration_value_from_binding<ScaledAspect>(value);
     return typed;
+}
+
+PropertyType PropertyValueTraits<LcdBacklight>::type() {
+    return PropertyType{BindingValueKind::enumeration, false, lcd_detail::lcd_backlight_enum()};
+}
+
+BindingValue PropertyValueTraits<LcdBacklight>::to_binding(LcdBacklight value) {
+    PropertyDescriptor descriptor;
+    descriptor.kind = BindingValueKind::enumeration;
+    descriptor.enumeration = lcd_detail::lcd_backlight_enum();
+    const std::optional<BindingValue> converted =
+        convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
+    if (!converted) detail::fail_retained_enumerator(descriptor);
+    return *converted;
+}
+
+LcdBacklight PropertyValueTraits<LcdBacklight>::from_binding(const BindingValue& value) {
+    const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
+    return static_cast<LcdBacklight>(choice.value);
 }
 
 } // namespace gui_forms

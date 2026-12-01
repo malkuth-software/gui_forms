@@ -178,7 +178,7 @@ public:
         names = [primitive["name"] for primitive in engine["primitives"]]
         self.assertEqual(names, ["bulge", "dithered_bulge", "pill_plate", "gold_plate", "inset_well", "etched_divider",
                                  "seam_line", "grip", "material", "overlay_shadow", "sheen", "glass",
-                                 "light_map"])
+                                 "light_map", "lcd_film", "lcd_ink", "lcd_glass", "lcd_needle"])
         bulge = engine["primitives"][0]
         self.assertEqual(bulge["roles"], ["face"])
         amplitude = next(item for item in bulge["parameters"] if item["name"] == "amplitude")

@@ -126,6 +126,8 @@ Types
      - A raster's size in device pixels.
    * - :cpp:class:`DeviceScale <gui_forms::DeviceScale>`
      - Device pixels per logical unit.
+   * - :cpp:class:`DotBuffer <gui_forms::engine_lcd::DotBuffer>`
+     - A grid of dots, lit or dark: the pane's text set onto its grid, or an application's icons and bars (LcdPane::icon_dots), ``columns`` x ``rows``, row by row.
    * - :cpp:class:`EffectAdvance <gui_forms::EffectAdvance>`
      - What advancing an instance's time did.
    * - :cpp:class:`EffectArray <gui_forms::EffectArray>`
@@ -248,6 +250,36 @@ Types
      - A lamp as composited: its colour and its power (0 off, 1 the baked unit; the strike envelope passes through, lamp_power).
    * - :cpp:class:`LampGlint <gui_forms::engine_light::LampGlint>`
      - One glint: its centre in the dot's radii from the dot's centre (x right, y down) and its strength now, 0 for none.
+   * - :cpp:class:`LcdDotContent <gui_forms::engine_lcd::LcdDotContent>`
+     - A pane's lit dots (its text and icons) for lcd_ink, on the grid lcd_grid_shape gives the part's size: lcd_ink draws the ghost lattice of that grid, the dots' shadow and the dots.
+   * - :cpp:class:`LcdFilmPlanes <gui_forms::engine_lcd::LcdFilmPlanes>`
+     - Each plane is extent.width x extent.height floats, row by row.
+   * - :cpp:class:`LcdFilmSettings <gui_forms::engine_lcd::LcdFilmSettings>`
+     - The backing and the lamp (primitive lcd_film).
+   * - :cpp:class:`LcdGaugeGeometry <gui_forms::engine_lcd::LcdGaugeGeometry>`
+     - Where a gauge of ``extent`` device pixels lays its scale and needle, after the study: the pivot centred across, four fifths down; the scale's arc 208 reference pixels out; ``unit`` device pixels per reference pixel, the largest scale at which the study's 560 x 330 fits; ``sweep`` either side of twelve o'clock, in radians.
+   * - :cpp:class:`LcdGlassPlanes <gui_forms::engine_lcd::LcdGlassPlanes>`
+     - The glass: the share of what lies beneath that its shade takes away, and the light it adds over that (screened: v + (1 - v) x light).
+   * - :cpp:class:`LcdGlassSettings <gui_forms::engine_lcd::LcdGlassSettings>`
+     - The glass (primitive lcd_glass).
+   * - :cpp:class:`LcdGridShape <gui_forms::engine_lcd::LcdGridShape>`
+     - The grid a pane of ``logical`` size shows under ``ink``: the dots that fit the active area (the pane less glass_margin on every side) at the pitch.
+   * - :cpp:class:`LcdInkMaskContent <gui_forms::engine_lcd::LcdInkMaskContent>`
+     - A gauge's scale as smooth ink coverage over ``extent`` (device pixels) for lcd_ink: its shadow and the ink, no lattice.
+   * - :cpp:class:`LcdInkPlanes <gui_forms::engine_lcd::LcdInkPlanes>`
+     - The ink: the ghost lattice's coverage (the pane only), the shadow's coverage before its strength, and the dots (or the gauge's ink) at the dark lamp's soft edge and at the ceiling's softer one.
+   * - :cpp:class:`LcdInkSettings <gui_forms::engine_lcd::LcdInkSettings>`
+     - The lattice, the shadow and the dots (primitive lcd_ink); the gauge's smooth ink reads the colour, the shadow and the lamp's terms.
+   * - :cpp:class:`LcdNeedlePlacement <gui_forms::engine_lcd::LcdNeedlePlacement>`
+     - Where lcd_needle's sprite lies on its gauge's face: the face's extent, the sprite's top-left corner on it (device pixels; the part's own extent is the sprite's size), and the glass over both, so the sprite carries the glass the face carries.
+   * - :cpp:class:`LcdNeedlePlanes <gui_forms::engine_lcd::LcdNeedlePlanes>`
+     - The needle, premultiplied (its blade, counterweight, boss and cap composited bottom to top), and its two shadows' coverage before their strengths.
+   * - :cpp:class:`LcdNeedleSettings <gui_forms::engine_lcd::LcdNeedleSettings>`
+     - The gauge's needle (primitive lcd_needle; gauge studies 1 and 2): a pressure gauge's pointer riding well above the face.
+   * - :cpp:class:`LcdPixelBox <gui_forms::engine_lcd::LcdPixelBox>`
+     - A box of device pixels: [left, left + width) x [top, top + height).
+   * - :cpp:class:`LcdStackContent <gui_forms::engine_lcd::LcdStackContent>`
+     - What a control's face draws over its film in lcd_film's one raster: the ink's and the glass's settings (read from the control's ink and glass parts) and the ink's content (an LcdDotContent, an LcdInkMaskContent, or null for the empty grid's lattice).
    * - :cpp:class:`LentImageVariants <gui_forms::LentImageVariants>`
      - The variants lent for one bake, by fill layer; null where none is lent.
    * - :cpp:class:`LightComposite <gui_forms::engine_light::LightComposite>`
@@ -360,6 +392,12 @@ Types
      - An arc's or a needle's angles (design language 8.5; row 2.5, owner option (a)), in radians clockwise from twelve o'clock, on the circle inscribed in the part's bounds (centred in them, its diameter their shorter side).
    * - :cpp:class:`PartCornerRadii <gui_forms::PartCornerRadii>`
      - The four corners' radii of a shape drawn in a box, in the box's units: top-left, top-right, bottom-right and bottom-left.
+   * - :cpp:class:`PartGeneratorContent <gui_forms::PartGeneratorContent>`
+     - What a control's part shows, for its generator to draw through (an LCD pane's dots, a gauge's scale as ink coverage).
+   * - :cpp:class:`PartGeneratorInputs <gui_forms::PartGeneratorInputs>`
+     - A control's inputs to the generator a theme selects for one of its parts.
+   * - :cpp:class:`PartGeneratorMemo <gui_forms::PartGeneratorMemo>`
+     - What a generator keeps between rasters of one part while a control moves one of its numbers (PartGeneratorInputs::moving): planes derived from everything but the moving numbers, with the key they were derived for.
    * - :cpp:class:`PartHitRegion <gui_forms::PartHitRegion>`
      - A part's hit region (T1's hand-off): its shape in its bounds, never less than the minimum target.
    * - :cpp:class:`PartKey <gui_forms::PartKey>`
@@ -931,6 +969,10 @@ Types
    .. cpp:member:: std::optional<SurfaceMaterial> material
 
    .. cpp:member:: std::uint64_t image_revision
+
+   .. cpp:member:: PartGeneratorInputs generator
+
+      The generator inputs the raster was drawn with (PrimitiveTarget:: generator), kept as a copy, its content shared; empty for a part drawn without any.
 
    .. cpp:member:: stxlib::Optional<std::uint64_t> awaited_patterns
 
@@ -2094,6 +2136,61 @@ Types
 
       Default: ``{1.0}``.
 
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:class:: DotBuffer final
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   A grid of dots, lit or dark: the pane's text set onto its grid, or an application's icons and bars (LcdPane::icon_dots), :cpp:func:`columns <gui_forms::engine_lcd::DotBuffer::columns>` x :cpp:func:`rows <gui_forms::engine_lcd::DotBuffer::rows>`, row by row. A value: copy it, keep it, compare it.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: DotBuffer() = default
+
+   .. cpp:function:: DotBuffer(std::uint32_t columns, std::uint32_t rows)
+
+      A dark grid. Throws std::invalid_argument when a side passes maximum_lcd_dot_side.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: std::uint32_t columns() const noexcept
+
+   .. cpp:function:: std::uint32_t rows() const noexcept
+
+   .. cpp:function:: std::size_t lit_count() const noexcept
+
+      How many dots are lit.
+
+   .. cpp:function:: std::span<const std::uint8_t> cells() const& noexcept
+
+      The cells, 1 for lit, row by row.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: bool lit(std::uint32_t column, std::uint32_t row) const noexcept
+
+      Whether the dot at (column, row) is lit; false outside the grid.
+
+   .. cpp:function:: void set(std::uint32_t column, std::uint32_t row, bool lit) noexcept
+
+      Lights or darkens one dot; nothing outside the grid.
+
+   .. cpp:function:: void fill(std::uint32_t column, std::uint32_t row, std::uint32_t width, std::uint32_t height, bool lit) noexcept
+
+      Lights or darkens the dots of [column, column + width) x [row, row + height), clipped to the grid: a bar, a block of an icon.
+
+   .. cpp:function:: void merge(const DotBuffer& other) noexcept
+
+      Lights every dot ``other`` lights where both grids have it (from the top-left corner); the rest is unchanged.
+
+   .. cpp:function:: void clear() noexcept
+
+      Darkens every dot; the size stays.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: EffectAdvance final
@@ -2714,6 +2811,10 @@ Types
    .. cpp:member:: PrimitivePreparation preparation
 
       What the part's primitive derived for its geometry; empty until a primitive draws the part (never, before themes select one in T3).
+
+   .. cpp:member:: std::unique_ptr<PartGeneratorMemo> generator_memo
+
+      What the part's generator keeps between rasters while its control moves one of its numbers (PartGeneratorMemo); null otherwise.
 
    .. cpp:member:: std::uint64_t last_painted
 
@@ -3659,6 +3760,617 @@ Types
    .. cpp:member:: double y
 
    .. cpp:member:: double strength
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:class:: LcdDotContent final : public PartGeneratorContent
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   A pane's lit dots (its text and icons) for lcd_ink, on the grid lcd_grid_shape gives the part's size: lcd_ink draws the ghost lattice of that grid, the dots' shadow and the dots.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: explicit LcdDotContent(DotBuffer dots) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: const DotBuffer& dots() const& noexcept
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: std::uint32_t kind() const noexcept override
+
+   .. cpp:function:: bool same_content(const PartGeneratorContent& other) const noexcept override
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:struct:: LcdFilmPlanes final
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   Each plane is extent.width x extent.height floats, row by row. The backing in the room's light (linear in the study's tone units) and the lamp's field times the film's grain (the lamp's light at unit colour and unit backlight is lamp_field x lamp colour).
+
+   .. cpp:member:: std::vector<float> red
+
+   .. cpp:member:: std::vector<float> green
+
+   .. cpp:member:: std::vector<float> blue
+
+   .. cpp:member:: std::vector<float> lamp_field
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:struct:: LcdFilmSettings final
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   The backing and the lamp (primitive lcd_film).
+
+   .. cpp:member:: Color base
+
+      The reflector's colour in the room's light. Default: ``{Color::rgba(184, 196, 175)}``.
+
+   .. cpp:member:: double sheen
+
+      The sheen from the upper left: how much brighter the upper-left corner is than the lower right, and how far across and down it falls (shares of the width and height). Default: ``{0.10}``.
+
+   .. cpp:member:: double sheen_across
+
+      Default: ``{0.55}``.
+
+   .. cpp:member:: double sheen_down
+
+      Default: ``{0.75}``.
+
+   .. cpp:member:: double grain
+
+      The grain's span (0.05 is ±2.5%) and its size, logical units (0.5: the study's one device pixel at scale 2). Default: ``{0.05}``.
+
+   .. cpp:member:: double grain_size
+
+      Default: ``{0.5}``.
+
+   .. cpp:member:: double streak
+
+      The streak across, and its run (logical units; 2.5 is five device pixels at scale 2). Default: ``{0.035}``.
+
+   .. cpp:member:: double streak_run
+
+      Default: ``{2.5}``.
+
+   .. cpp:member:: double mottle
+
+      The pearly mottle, its cell (logical units) and its warm-cool drift. Default: ``{0.03}``.
+
+   .. cpp:member:: double mottle_cell
+
+      Default: ``{3.0}``.
+
+   .. cpp:member:: double pearl
+
+      Default: ``{0.012}``.
+
+   .. cpp:member:: Color lamp_colour
+
+      The lamp: its colour, its ceiling (at most maximum_lcd_lamp_ceiling), its field (a floor, a rise toward the lower edge reaching ``lamp_reach`` of the height, four soft hot spots ``lamp_spot_width`` of the width wide, and a fall ``lamp_corner`` into the upper corners), and how much of the room's light the lit lamp outshines. Default: ``{aqua_lamp}``.
+
+   .. cpp:member:: double lamp_ceiling
+
+      Default: ``{maximum_lcd_lamp_ceiling}``.
+
+   .. cpp:member:: double lamp_floor
+
+      Default: ``{0.30}``.
+
+   .. cpp:member:: double lamp_rise
+
+      Default: ``{0.36}``.
+
+   .. cpp:member:: double lamp_reach
+
+      Default: ``{0.55}``.
+
+   .. cpp:member:: double lamp_spots
+
+      Default: ``{0.10}``.
+
+   .. cpp:member:: double lamp_spot_width
+
+      Default: ``{0.10}``.
+
+   .. cpp:member:: double lamp_corner
+
+      Default: ``{0.22}``.
+
+   .. cpp:member:: double lamp_dim
+
+      Default: ``{0.25}``.
+
+   .. cpp:member:: double blink_period
+
+      The lamp's motion (LcdBacklight): a slow blink's period, a flash's rate (held under three a second whatever the theme says), the timed lamp's hold after activity and its fade, in seconds. Default: ``{2.4}``.
+
+   .. cpp:member:: double flash_rate
+
+      Default: ``{2.0}``.
+
+   .. cpp:member:: double timed_hold
+
+      Default: ``{6.0}``.
+
+   .. cpp:member:: double timed_fade
+
+      Default: ``{1.5}``.
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:struct:: LcdGaugeGeometry final
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   Where a gauge of ``extent`` device pixels lays its scale and needle, after the study: the pivot centred across, four fifths down; the scale's arc 208 reference pixels out; ``unit`` device pixels per reference pixel, the largest scale at which the study's 560 x 330 fits; ``sweep`` either side of twelve o'clock, in radians.
+
+   .. cpp:member:: double pivot_x
+
+   .. cpp:member:: double pivot_y
+
+   .. cpp:member:: double radius
+
+   .. cpp:member:: double unit
+
+   .. cpp:member:: double sweep
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:struct:: LcdGlassPlanes final
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   The glass: the share of what lies beneath that its shade takes away, and the light it adds over that (screened: v + (1 - v) x light).
+
+   .. cpp:member:: std::vector<float> shade
+
+   .. cpp:member:: std::vector<float> light
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:struct:: LcdGlassSettings final
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   The glass (primitive lcd_glass).
+
+   .. cpp:member:: double bezel
+
+      The bezel's shade along the top and left: its reach (4.5 units: nine device pixels at scale 2) and its darkness at the edge. Default: ``{4.5}``.
+
+   .. cpp:member:: double bezel_shade
+
+      Default: ``{0.34}``.
+
+   .. cpp:member:: LcdGlassStyle style
+
+      Default: ``{LcdGlassStyle::window}``.
+
+   .. cpp:member:: double band
+
+      Glass A's peak. Default: ``{0.06}``.
+
+   .. cpp:member:: double window
+
+      Glass B: its peak, its centre and half-size as shares of the pane (across and down), its lean (the reflection on a tilted face: the panes move one half-width across per ``window_lean`` heights), the mullion's and the transom's half-widths (shares of the half-sizes), its blur (a sigma, logical units), how much dimmer its far end is, and the faint wash toward the top. Default: ``{0.15}``.
+
+   .. cpp:member:: double window_x
+
+      Default: ``{0.56}``.
+
+   .. cpp:member:: double window_width
+
+      Default: ``{0.30}``.
+
+   .. cpp:member:: double window_y
+
+      Default: ``{0.36}``.
+
+   .. cpp:member:: double window_height
+
+      Default: ``{0.52}``.
+
+   .. cpp:member:: double window_lean
+
+      Default: ``{2.6}``.
+
+   .. cpp:member:: double mullion
+
+      Default: ``{0.045}``.
+
+   .. cpp:member:: double transom
+
+      Default: ``{0.05}``.
+
+   .. cpp:member:: double window_blur
+
+      Default: ``{2.5}``.
+
+   .. cpp:member:: double window_falloff
+
+      Default: ``{0.45}``.
+
+   .. cpp:member:: double wash
+
+      Default: ``{0.025}``.
+
+   .. cpp:member:: double scatter
+
+      Glass C's peak. Default: ``{0.30}``.
+
+   .. cpp:member:: double haze
+
+      The haze. Default: ``{0.012}``.
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:struct:: LcdGridShape final
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   The grid a pane of ``logical`` size shows under ``ink``: the dots that fit the active area (the pane less glass_margin on every side) at the pitch. Empty for a pane too small or a pitch that is not positive.
+
+   .. cpp:member:: std::uint32_t columns
+
+   .. cpp:member:: std::uint32_t rows
+
+   .. cpp:member:: double left
+
+      The active area's top-left corner, in logical units from the pane's.
+
+   .. cpp:member:: double top
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:class:: LcdInkMaskContent final : public PartGeneratorContent
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   A gauge's scale as smooth ink coverage over :cpp:func:`extent <gui_forms::engine_lcd::LcdInkMaskContent::extent>` (device pixels) for lcd_ink: its shadow and the ink, no lattice. Kept as a byte a pixel inside the box its marks cover (the coverage is drawn in bytes, so nothing is lost); a part of another extent reads the mask stretched over it.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: LcdInkMaskContent(DeviceExtent extent, std::span<const float> mask)
+
+      ``mask`` is one coverage a device pixel (0 to 1, row by row). Throws std::invalid_argument when it is not extent's size, std::bad_alloc when the box cannot be held.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: DeviceExtent extent() const noexcept
+
+   .. cpp:function:: LcdPixelBox box() const noexcept
+
+      The box the marks cover; empty for a clear mask.
+
+   .. cpp:function:: std::size_t held_bytes() const noexcept
+
+      The bytes the content holds.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: void fill_mask(std::vector<float>& mask) const
+
+      The mask over the whole extent, one float a pixel, into ``mask`` (replaced). Throws std::bad_alloc, ``mask`` then unspecified.
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: std::uint32_t kind() const noexcept override
+
+   .. cpp:function:: bool same_content(const PartGeneratorContent& other) const noexcept override
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:struct:: LcdInkPlanes final
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   The ink: the ghost lattice's coverage (the pane only), the shadow's coverage before its strength, and the dots (or the gauge's ink) at the dark lamp's soft edge and at the ceiling's softer one.
+
+   .. cpp:member:: std::vector<float> lattice
+
+   .. cpp:member:: std::vector<float> shadow
+
+   .. cpp:member:: std::vector<float> sharp
+
+   .. cpp:member:: std::vector<float> soft
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:struct:: LcdInkSettings final
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   The lattice, the shadow and the dots (primitive lcd_ink); the gauge's smooth ink reads the colour, the shadow and the lamp's terms.
+
+   .. cpp:member:: Color ink
+
+      The dots' colour and opacity in the room's light. Default: ``{Color::rgba(19, 24, 22)}``.
+
+   .. cpp:member:: double ink_opacity
+
+      Default: ``{0.90}``.
+
+   .. cpp:member:: double pitch
+
+      The grid: its pitch (2 units: four device pixels at scale 2), the lit share of a cell (three of four), and the coverage a glyph must pass to light a dot (more than half: lcd_dot_lit). Default: ``{2.0}``.
+
+   .. cpp:member:: double lit_share
+
+      Default: ``{0.75}``.
+
+   .. cpp:member:: double coverage
+
+      Default: ``{0.5}``.
+
+   .. cpp:member:: double ghost
+
+      The ghost lattice, and how much more it shows at the lamp's ceiling per unit of backlight. Default: ``{0.03}``.
+
+   .. cpp:member:: double ghost_lamp
+
+      Default: ``{0.03}``.
+
+   .. cpp:member:: double shadow_x
+
+      The shadow: offset right and down, its blur (a Gaussian's sigma), its darkness, and how much of it the lamp takes away per unit of backlight. 1, 1.5 and 0.65 units are the studies' 2, 3 and 1.3 device pixels at scale 2. Default: ``{1.0}``.
+
+   .. cpp:member:: double shadow_y
+
+      Default: ``{1.5}``.
+
+   .. cpp:member:: double shadow_blur
+
+      Default: ``{0.65}``.
+
+   .. cpp:member:: double shadow
+
+      Default: ``{0.30}``.
+
+   .. cpp:member:: double shadow_fade
+
+      Default: ``{0.85}``.
+
+   .. cpp:member:: double edge
+
+      The dots' soft edge (a sigma, under half a device pixel at scale 2) and how much softer per unit of backlight; how much opacity they lose and how much of the lamp they pass per unit of backlight. Default: ``{0.225}``.
+
+   .. cpp:member:: double edge_lamp
+
+      Default: ``{0.175}``.
+
+   .. cpp:member:: double ink_drop
+
+      Default: ``{0.02}``.
+
+   .. cpp:member:: double leak
+
+      Default: ``{0.08}``.
+
+   .. cpp:member:: double font_dots
+
+      The text on the grid: Portsmouth Mono's size and line pitch in dots, the text's margin in dots, and the glass round the active area. Default: ``{13.0}``.
+
+   .. cpp:member:: double line_dots
+
+      Default: ``{15.0}``.
+
+   .. cpp:member:: double margin_x
+
+      Default: ``{2.0}``.
+
+   .. cpp:member:: double margin_y
+
+      Default: ``{3.0}``.
+
+   .. cpp:member:: double glass_margin
+
+      Default: ``{7.0}``.
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:class:: LcdNeedlePlacement final : public PartGeneratorContent
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   Where lcd_needle's sprite lies on its gauge's face: the face's extent, the sprite's top-left corner on it (device pixels; the part's own extent is the sprite's size), and the glass over both, so the sprite carries the glass the face carries.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: LcdNeedlePlacement(DeviceExtent face, std::uint32_t left, std::uint32_t top, const LcdGlassSettings& glass) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: DeviceExtent face() const noexcept
+
+   .. cpp:function:: std::uint32_t left() const noexcept
+
+   .. cpp:function:: std::uint32_t top() const noexcept
+
+   .. cpp:function:: const LcdGlassSettings& glass() const& noexcept
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: std::uint32_t kind() const noexcept override
+
+   .. cpp:function:: bool same_content(const PartGeneratorContent& other) const noexcept override
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:struct:: LcdNeedlePlanes final
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   The needle, premultiplied (its blade, counterweight, boss and cap composited bottom to top), and its two shadows' coverage before their strengths.
+
+   .. cpp:member:: std::vector<float> red
+
+   .. cpp:member:: std::vector<float> green
+
+   .. cpp:member:: std::vector<float> blue
+
+   .. cpp:member:: std::vector<float> alpha
+
+   .. cpp:member:: std::vector<float> long_shadow
+
+   .. cpp:member:: std::vector<float> tight_shadow
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:struct:: LcdNeedleSettings final
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   The gauge's needle (primitive lcd_needle; gauge studies 1 and 2): a pressure gauge's pointer riding well above the face. Lengths are the reference gauge's pixels (the study's 560 x 330), scaled with the gauge (LcdGaugeGeometry::unit).
+
+   .. cpp:member:: Color blade
+
+      The blade: red enamel over a ridge; its shaded flank's level, how far the lit flank rises above it, the ridge's highlight, and how much it deepens toward the tip. Default: ``{Color::rgba(204, 33, 23)}``.
+
+   .. cpp:member:: double blade_shade
+
+      Default: ``{0.78}``.
+
+   .. cpp:member:: double blade_flank
+
+      Default: ``{0.34}``.
+
+   .. cpp:member:: double ridge
+
+      Default: ``{0.42}``.
+
+   .. cpp:member:: double tip_deepen
+
+      Default: ``{0.18}``.
+
+   .. cpp:member:: double boss
+
+      The boss: turned black metal, its two opposed bright sectors, its turned rings (count across the radius) and the bevel's light. Default: ``{0.13}``.
+
+   .. cpp:member:: double boss_sectors
+
+      Default: ``{0.34}``.
+
+   .. cpp:member:: double boss_rings
+
+      Default: ``{7.0}``.
+
+   .. cpp:member:: double boss_bevel
+
+      Default: ``{0.32}``.
+
+   .. cpp:member:: double cap_steel
+
+      The cap screw: steel, its dome's highlight and the slot's depth. Default: ``{0.50}``.
+
+   .. cpp:member:: double cap_dome
+
+      Default: ``{0.42}``.
+
+   .. cpp:member:: double cap_slot
+
+      Default: ``{0.62}``.
+
+   .. cpp:member:: double long_x
+
+      The needle's two shadows: the long soft one and the tight one, each offset right and down, blurred (a sigma) and dark; how much of them the lamp takes away per unit of backlight. Default: ``{10.0}``.
+
+   .. cpp:member:: double long_y
+
+      Default: ``{14.0}``.
+
+   .. cpp:member:: double long_blur
+
+      Default: ``{4.6}``.
+
+   .. cpp:member:: double long_shadow
+
+      Default: ``{0.38}``.
+
+   .. cpp:member:: double tight_x
+
+      Default: ``{3.0}``.
+
+   .. cpp:member:: double tight_y
+
+      Default: ``{4.0}``.
+
+   .. cpp:member:: double tight_blur
+
+      Default: ``{1.2}``.
+
+   .. cpp:member:: double tight_shadow
+
+      Default: ``{0.20}``.
+
+   .. cpp:member:: double shadow_fade
+
+      Default: ``{0.85}``.
+
+   .. cpp:member:: double sweep
+
+      The scale's sweep either side of twelve o'clock, in degrees. Default: ``{58.0}``.
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:struct:: LcdPixelBox final
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   A box of device pixels: [left, left + width) x [top, top + height).
+
+   .. cpp:member:: std::uint32_t left
+
+   .. cpp:member:: std::uint32_t top
+
+   .. cpp:member:: std::uint32_t width
+
+   .. cpp:member:: std::uint32_t height
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:class:: LcdStackContent final : public PartGeneratorContent
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   What a control's face draws over its film in lcd_film's one raster: the ink's and the glass's settings (read from the control's ink and glass parts) and the ink's content (an LcdDotContent, an LcdInkMaskContent, or null for the empty grid's lattice).
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: LcdStackContent(const LcdInkSettings& ink, const LcdGlassSettings& glass, std::shared_ptr<const PartGeneratorContent> ink_content) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: const LcdInkSettings& ink() const& noexcept
+
+   .. cpp:function:: const LcdGlassSettings& glass() const& noexcept
+
+   .. cpp:function:: const std::shared_ptr<const PartGeneratorContent>& ink_content() const& noexcept
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: std::uint32_t kind() const noexcept override
+
+   .. cpp:function:: bool same_content(const PartGeneratorContent& other) const noexcept override
 
 .. cpp:namespace:: gui_forms
 
@@ -5435,6 +6147,65 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: PartGeneratorContent
+
+   ``#include <gui_forms/engine/part_generator/part_generator.hpp>`` (:src:`source <include/gui_forms/engine/part_generator/part_generator.hpp>`)
+
+   What a control's part shows, for its generator to draw through (an LCD pane's dots, a gauge's scale as ink coverage). Shared and immutable once made: a control makes a new one when what it shows changes and keeps passing the same one otherwise, so the part table's comparison is a pointer comparison in the common case. ``kind`` names the content's type, which a generator checks before reading it as its own (a content of another kind is ignored); same_content compares two contents of one kind by value.
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: virtual std::uint32_t kind() const noexcept = 0
+
+   .. cpp:function:: virtual bool same_content(const PartGeneratorContent& other) const noexcept = 0
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PartGeneratorInputs final
+
+   ``#include <gui_forms/engine/part_generator/part_generator.hpp>`` (:src:`source <include/gui_forms/engine/part_generator/part_generator.hpp>`)
+
+   A control's inputs to the generator a theme selects for one of its parts. Each generator documents what its numbers mean by position; a number past ``number_count`` reads as the generator's default. ``moving`` says the control is moving a number frame by frame; it changes nothing drawn and is not compared. ``shareable`` says these inputs, with the part's parameters, size and scale, fix the raster, so a part at rest may share one with every identical request (the part table's shared bakes); it is compared.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: double number_or(std::size_t index, double fallback) const noexcept
+
+      The number at ``index``, or ``fallback`` past number_count or when it is not finite.
+
+   .. cpp:member:: std::array<double, maximum_part_generator_numbers> numbers
+
+   .. cpp:member:: std::size_t number_count
+
+   .. cpp:member:: stxlib::Optional<Color> colour
+
+   .. cpp:member:: std::shared_ptr<const PartGeneratorContent> content
+
+   .. cpp:member:: bool moving
+
+   .. cpp:member:: bool shareable
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: PartGeneratorMemo
+
+   ``#include <gui_forms/engine/part_generator/part_generator.hpp>`` (:src:`source <include/gui_forms/engine/part_generator/part_generator.hpp>`)
+
+   What a generator keeps between rasters of one part while a control moves one of its numbers (PartGeneratorInputs::moving): planes derived from everything but the moving numbers, with the key they were derived for. Each generator defines its own; the part's record owns it and drops it with the record. A generator recognises its own by its ``kind``.
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: virtual std::uint32_t kind() const noexcept = 0
+
+   .. cpp:function:: virtual std::size_t held_bytes() const noexcept = 0
+
+      The bytes its planes hold now (their capacity), for instrumentation.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: PartHitRegion final
 
    ``#include <gui_forms/engine/part_shape/part_shape.hpp>`` (:src:`source <include/gui_forms/engine/part_shape/part_shape.hpp>`)
@@ -5632,6 +6403,10 @@ Types
    .. cpp:member:: std::shared_ptr<const PartRaster> raster
 
       A picture the control rendered itself (a PartRaster, such as a 3D plot's frame), or null. The image role draws it as given, never tinted, dimmed or resampled, its top left at the top left of ``bounds`` (Painter::draw_part_raster); a raster of another display scale than the painter's is not drawn. It stands in place of ``image``. Shared read-only for the call; a recording keeps it for as long as the recording lives, so its maker writes a raster again only while it holds the last reference. Every other role ignores it.
+
+   .. cpp:member:: const PartGeneratorInputs* generator
+
+      The control's inputs to the generator its theme selects for the part (texture generators, owner 2026-11-30; engine/part_generator/ part_generator.hpp), or null: the numbers it moves, a colour it was given and the content it shows. The theme names the generator and its parameters; the window's part table keeps its raster until any of these changes. Read only by a part drawn by a generator (a primitive a rule selects) with a key; ignored otherwise. Borrowed for the call.
 
 .. cpp:namespace:: gui_forms
 
@@ -6210,6 +6985,14 @@ Types
       The backplane image's top-left pixel in the window's device pixels.
 
    .. cpp:member:: bool reduced_transparency
+
+   .. cpp:member:: const PartGeneratorInputs* generator
+
+      The control's inputs to the part's generator (PartPaint::generator, part_generator.hpp), or null; borrowed, as ``material`` is. The part table compares them (same_generator_inputs) to decide whether a cached raster is current.
+
+   .. cpp:member:: std::unique_ptr<PartGeneratorMemo>* memo
+
+      The part's memo (PartGeneratorMemo), for a generator to keep what it derives while a control moves one of its numbers; null for a part drawn without a record or as a shared bake. Owned by the part's record; borrowed for the raster.
 
 .. cpp:namespace:: gui_forms
 
@@ -9219,6 +10002,20 @@ Enumerations
 
    .. cpp:enumerator:: last
 
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:enum-class:: LcdGlassStyle
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: band
+
+   .. cpp:enumerator:: window
+
+   .. cpp:enumerator:: scatter
+
 .. cpp:namespace:: gui_forms::engine_light
 
 .. cpp:enum-class:: LightPlanesDefect
@@ -11036,6 +11833,110 @@ Functions, constants and aliases
 
    Value: ``static_cast<std::size_t>(ExpressionOperation::count)``.
 
+.. cpp:namespace:: gui_forms::engine_lcd
+
+``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+.. cpp:function:: bool read_lcd_film_settings(const EnginePrimitive* primitive, const PrimitiveParameterBlock& block, LcdFilmSettings& settings) noexcept
+
+   The settings a part's resolution gives (ThemeEngine::plan): the parameters of the primitive its rules select when that is the record's primitive (lcd_film, lcd_ink, lcd_glass, lcd_needle), each read into its field; otherwise ``settings`` is left as it is (the defaults, for a theme that does not dress the controls). Returns whether the theme's values were read. ``primitive`` may be null.
+
+.. cpp:function:: bool read_lcd_ink_settings(const EnginePrimitive* primitive, const PrimitiveParameterBlock& block, LcdInkSettings& settings) noexcept
+
+.. cpp:function:: bool read_lcd_glass_settings(const EnginePrimitive* primitive, const PrimitiveParameterBlock& block, LcdGlassSettings& settings) noexcept
+
+.. cpp:function:: bool read_lcd_needle_settings(const EnginePrimitive* primitive, const PrimitiveParameterBlock& block, LcdNeedleSettings& settings) noexcept
+
+.. cpp:function:: double lcd_backlight(double level, double ceiling) noexcept
+
+   The backlight the stack is drawn at for a lamp at ``level`` (0 dark, 1 the lamp at full) under a theme's ``ceiling``: level clamped to [0, 1] times ceiling clamped to [0, maximum_lcd_lamp_ceiling], so no level and no theme draws it brighter than the studies' "half". A non-finite level or ceiling reads as 0.
+
+.. cpp:function:: bool lcd_dot_lit(double coverage, double threshold) noexcept
+
+   Whether a dot whose cell a glyph covers by ``coverage`` (0 to 1) is lit under the theme's ``threshold``: strictly more than it (LCD-PANE.md: "a dot is lit where the glyph covers more than half of it").
+
+.. cpp:function:: void rasterise_lcd_coverage(std::span<const float> samples, std::uint32_t sample_columns, std::uint32_t sample_rows, std::uint32_t samples_per_dot, double threshold, DotBuffer& dots)
+
+   Sets glyph coverage onto a grid (the over-half rule): ``samples`` holds ``sample_columns`` x ``sample_rows`` coverages (0 to 1, row by row), a dot every ``samples_per_dot`` samples each way, and the result is a grid of sample_columns / samples_per_dot by sample_rows / samples_per_dot dots (the remainder samples are dropped), each lit where lcd_dot_lit holds for the mean of its samples. ``dots`` is replaced. Throws std::invalid_argument when samples_per_dot is 0, the samples are fewer than the sizes say, or the grid passes maximum_lcd_dot_side.
+
+.. cpp:function:: LcdGridShape lcd_grid_shape(double width, double height, const LcdInkSettings& ink) noexcept
+
+.. cpp:function:: LcdGaugeGeometry lcd_gauge_geometry(DeviceExtent extent, double sweep_degrees) noexcept
+
+.. cpp:function:: double lcd_gauge_angle(const LcdGaugeGeometry& geometry, double ratio) noexcept
+
+   The needle's angle for ``ratio`` (0 the minimum, 1 the maximum, clamped), in radians clockwise from twelve o'clock.
+
+.. cpp:function:: void bake_lcd_film(const LcdFilmSettings& film, DeviceExtent extent, double scale, std::uint32_t seed, LcdFilmPlanes& planes)
+
+   Each bake replaces its planes at ``extent`` (each side at most maximum_part_raster_side) for display ``scale``; ``seed`` places the film's grain and mottle, so a seed repeats exactly. Throws std::bad_alloc when the planes cannot be held (they are then unspecified), std::invalid_argument for an extent past the bound or a scale outside [minimum_device_scale, maximum_device_scale].
+
+.. cpp:function:: void bake_lcd_glass(const LcdGlassSettings& glass, DeviceExtent extent, double scale, std::uint32_t seed, LcdGlassPlanes& planes)
+
+.. cpp:function:: void bake_lcd_dots(const LcdInkSettings& ink, const DotBuffer& dots, double left, double top, DeviceExtent extent, double scale, double ceiling, LcdInkPlanes& planes)
+
+   The dots of ``dots`` on the grid whose top-left corner is ``left``, ``top`` (logical units from the extent's corner) at ink.pitch: the lattice over every cell of the grid, the lit cells' shadow and their two soft edges (the softer at ``ceiling``'s backlight).
+
+.. cpp:function:: void bake_lcd_ink(const LcdInkSettings& ink, std::span<const float> mask, DeviceExtent extent, double scale, LcdInkPlanes& planes)
+
+   The gauge's smooth ink from its coverage ``mask`` (one float a device pixel, the extent's size): its shadow, and the mask itself as both edges. No lattice.
+
+.. cpp:function:: void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& geometry, double ratio, DeviceExtent extent, LcdNeedlePlanes& planes)
+
+   The needle at ``ratio`` of the scale, with its shadows.
+
+.. cpp:function:: LcdPixelBox lcd_needle_box(const LcdNeedleSettings& needle, const LcdGaugeGeometry& geometry, double ratio, DeviceExtent extent) noexcept
+
+   The box of a gauge face of ``extent`` that the needle at ``ratio`` and its two shadows touch (bake_lcd_needle's drawing, its shadows moved and blurred), with a pixel to spare, inside the extent; empty for an empty extent or a geometry with no unit.
+
+.. cpp:var:: constexpr double maximum_lcd_lamp_ceiling
+
+   The lamp's ceiling: the studies' "half" is the lamp at full. Value: ``0.5``.
+
+.. cpp:var:: constexpr std::uint32_t maximum_lcd_dot_side
+
+   The largest dot grid, per side; a pane holds far fewer. Value: ``4096U``.
+
+.. cpp:var:: constexpr Color aqua_lamp
+
+   The default lamp colours: aqua (the owner's choice) and green ("green is also good"). Value: ``Color::rgba(107, 219, 214)``.
+
+.. cpp:var:: constexpr Color green_lamp
+
+   Value: ``Color::rgba(153, 230, 107)``.
+
+.. cpp:var:: constexpr std::size_t lcd_backlight_input
+
+   The positions of the LCD generators' numbers (PartGeneratorInputs): the backlight now (lcd_backlight's value, the lamp's level under the film's ceiling), the film's lamp ceiling (the ink's softer edge is drawn for it, and the backlight's share of it softens the dots), and the needle's value (0 to 1 of the sweep; lcd_needle only), and the seed that places the film's grain and mottle and the glass's haze (a whole number below 2^32; 0 where none is given; the controls give one seed for all, so identical controls draw identical faces and share them). The inputs' colour is the lamp's (the control's lamp_color, else the film's lamp_colour), read by lcd_film and lcd_ink. lcd_film reads an LcdStackContent, lcd_ink an LcdDotContent or an LcdInkMaskContent, lcd_needle an LcdNeedlePlacement. Value: ``0U``.
+
+.. cpp:var:: constexpr std::size_t lcd_ceiling_input
+
+   Value: ``1U``.
+
+.. cpp:var:: constexpr std::size_t lcd_value_input
+
+   Value: ``2U``.
+
+.. cpp:var:: constexpr std::size_t lcd_seed_input
+
+   Value: ``3U``.
+
+.. cpp:var:: constexpr std::uint32_t lcd_dot_content_kind
+
+   The kinds of the LCD contents (PartGeneratorContent::kind). Value: ``0x4c434464U``.
+
+.. cpp:var:: constexpr std::uint32_t lcd_ink_mask_content_kind
+
+   Value: ``0x4c43446dU``.
+
+.. cpp:var:: constexpr std::uint32_t lcd_stack_content_kind
+
+   Value: ``0x4c434473U``.
+
+.. cpp:var:: constexpr std::uint32_t lcd_needle_placement_kind
+
+   Value: ``0x4c434470U``.
+
 .. cpp:namespace:: gui_forms::engine_light
 
 ``#include <gui_forms/engine/light_planes/light_planes.hpp>`` (:src:`source <include/gui_forms/engine/light_planes/light_planes.hpp>`)
@@ -11331,6 +12232,18 @@ Functions, constants and aliases
 .. cpp:type:: MotionListener = Delegate<const MotionStep&>
 
    A value's listener: a named member or function of the owner, bound with Delegate::bind. It runs on the UI thread, from the clock's frame or from the window event that ended the motion, after the value moved and after the owner was invalidated as declared. It may retarget, finish or jump any value, its own included; a value it starts is first advanced on the next frame.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/engine/part_generator/part_generator.hpp>`` (:src:`source <include/gui_forms/engine/part_generator/part_generator.hpp>`)
+
+.. cpp:function:: bool same_generator_inputs(const PartGeneratorInputs& left, const PartGeneratorInputs& right) noexcept
+
+   Whether a raster drawn for ``left`` is a raster for ``right``: the same numbers, colour, sharing and content (the same object, or contents of one kind equal by value). ``moving`` is not compared.
+
+.. cpp:var:: constexpr std::size_t maximum_part_generator_numbers
+
+   Value: ``4``.
 
 .. cpp:namespace:: gui_forms
 

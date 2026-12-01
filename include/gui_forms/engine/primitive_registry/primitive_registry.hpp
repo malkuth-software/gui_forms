@@ -2,6 +2,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
+#include "gui_forms/engine/part_generator/part_generator.hpp"
 #include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/engine/types/engine_types.hpp"
 #include "gui_forms/surface_material/procedural_fill/procedural_fill.hpp"
@@ -269,6 +270,16 @@ struct GUI_FORMS_API PrimitiveTarget final {
     // The backplane image's top-left pixel in the window's device pixels.
     Point backplane_origin{};
     bool reduced_transparency{};
+    // The control's inputs to the part's generator (PartPaint::generator,
+    // part_generator.hpp), or null; borrowed, as `material` is. The part
+    // table compares them (same_generator_inputs) to decide whether a
+    // cached raster is current.
+    const PartGeneratorInputs* generator{};
+    // The part's memo (PartGeneratorMemo), for a generator to keep what it
+    // derives while a control moves one of its numbers; null for a part
+    // drawn without a record or as a shared bake. Owned by the part's
+    // record; borrowed for the raster.
+    std::unique_ptr<PartGeneratorMemo>* memo{};
 };
 
 // Slicing (E7r, owner 2026-10-22). A primitive whose raster repeats along

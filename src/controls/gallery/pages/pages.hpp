@@ -158,6 +158,8 @@ void add_lookups_and_pickers(const std::shared_ptr<Surface>& page, const std::sh
 void add_media_and_motion(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_navigation_patterns(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_dashboard_pieces(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+// lcd-panes: the LCD pane and the LCD needle gauge in gui.material.
+void add_lcd_panes(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_authoring_pieces(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_workspaces_and_themes(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_ui_templates(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
@@ -220,6 +222,7 @@ inline constexpr std::array<PageBuilderEntry, 47> page_builders{{
     {"media-and-motion", &add_media_and_motion},
     {"navigation-patterns", &add_navigation_patterns},
     {"dashboard-pieces", &add_dashboard_pieces},
+    {"lcd-panes", &add_lcd_panes},
     {"authoring-pieces", &add_authoring_pieces},
     {"workspaces-and-themes", &add_workspaces_and_themes},
     {"ui-templates", &add_ui_templates},
