@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <ios>
 #include <iomanip>
 #include <locale>
@@ -37,7 +38,7 @@ bool GaugeBase::in_alarm() const noexcept {
 std::string GaugeBase::value_text() const {
     std::ostringstream text;
     text.imbue(std::locale::classic());
-    text << std::fixed << std::setprecision(static_cast<int>(decimal_places.read())) << value.read();
+    text << std::fixed << std::setprecision(static_cast<std::int32_t>(decimal_places.read())) << value.read();
     const std::string& unit = units.read();
     if (!unit.empty()) text << ' ' << unit;
     return text.str();

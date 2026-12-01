@@ -4,6 +4,7 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -50,7 +51,7 @@ std::string TabPage::read_view(const decltype(image_key)&) const {
     return image_key_;
 }
 
-void TabPage::write_view(const decltype(image_index)&, int incoming) {
+void TabPage::write_view(const decltype(image_index)&, std::int32_t incoming) {
     require_mutable();
     if (incoming < -1) throw std::out_of_range("TabPage image index must be -1 or nonnegative");
     if (image_index_ == incoming && image_key_.empty()) return;
@@ -59,7 +60,7 @@ void TabPage::write_view(const decltype(image_index)&, int incoming) {
     invalidate_tab();
 }
 
-int TabPage::read_view(const decltype(image_index)&) const {
+std::int32_t TabPage::read_view(const decltype(image_index)&) const {
     return image_index_;
 }
 

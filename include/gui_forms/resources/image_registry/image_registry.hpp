@@ -5,6 +5,7 @@
 #include "gui_forms/resources/types/image_resource_types.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <span>

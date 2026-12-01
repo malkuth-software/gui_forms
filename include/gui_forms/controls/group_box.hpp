@@ -6,6 +6,7 @@
 #include "gui_forms/event.hpp"
 #include "gui_forms/text/localizable/localizable_property.hpp"
 
+#include <cstddef>
 #include <span>
 #include <string>
 #include <vector>

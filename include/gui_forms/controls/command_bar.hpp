@@ -8,6 +8,7 @@
 #include "gui_forms/window.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <vector>
@@ -15,7 +16,7 @@
 namespace gui_forms {
 
 struct GUI_FORMS_API CommandItem final {
-    int id{};
+    std::int32_t id{};
     GUI_FORMS_LOCALIZABLE(text) std::string label{};
     std::string glyph{};
     GUI_FORMS_LOCALIZABLE(accessible_name) std::string accessible_name{};
@@ -34,8 +35,8 @@ public:
     [[nodiscard]] BorrowedSpan<CommandItem> items() const noexcept;
     [[nodiscard]] Event<const CommandItem&>& invoked() noexcept { return invoked_; }
     // Named skin part "item". The returned borrow lasts until list replacement.
-    [[nodiscard]] Button& item(int index) const;
-    [[nodiscard]] Control* part(std::string_view name, int index) const;
+    [[nodiscard]] Button& item(std::int32_t index) const;
+    [[nodiscard]] Control* part(std::string_view name, std::int32_t index) const;
     void arrange(Rect bounds) override;
     void on_key_bubble(KeyEvent& event) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
@@ -56,7 +57,7 @@ private:
     struct ItemClick;
     struct ItemAvailability;
     void refresh_tab_stop();
-    void invoke_item(int id);
+    void invoke_item(std::int32_t id);
     void install_shortcuts();
     void clear_shortcuts() noexcept;
     std::shared_ptr<Revision> revision_{};

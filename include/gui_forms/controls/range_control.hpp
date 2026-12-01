@@ -8,6 +8,7 @@
 #include "gui_forms/controls/range_control_values.hpp"
 #include "gui_forms/controls/range_control_capabilities.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>

@@ -16,6 +16,8 @@
 #include <bit>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <iomanip>
 #include <limits>
 #include <locale>
@@ -486,14 +488,14 @@ struct BindingValueTextVisitor final {
         } else if constexpr (std::is_same_v<Type, Color>) {
             std::ostringstream output;
             output << '#' << std::hex << std::uppercase << std::setfill('0')
-                   << std::setw(2) << static_cast<unsigned>(item.red)
-                   << std::setw(2) << static_cast<unsigned>(item.green)
-                   << std::setw(2) << static_cast<unsigned>(item.blue)
-                   << std::setw(2) << static_cast<unsigned>(item.alpha);
+                   << std::setw(2) << static_cast<std::uint32_t>(item.red)
+                   << std::setw(2) << static_cast<std::uint32_t>(item.green)
+                   << std::setw(2) << static_cast<std::uint32_t>(item.blue)
+                   << std::setw(2) << static_cast<std::uint32_t>(item.alpha);
             return output.str();
         } else if constexpr (std::is_same_v<Type, FontSpec>) {
             return "font(" +
-                std::to_string(static_cast<unsigned>(item.role)) + "," +
+                std::to_string(static_cast<std::uint32_t>(item.role)) + "," +
                 std::to_string(item.size) + "," +
                 std::to_string(item.weight) + "," +
                 (item.italic ? "italic" : "regular") + "," +

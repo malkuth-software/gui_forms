@@ -425,8 +425,8 @@ bool SvgPathReader::read_number(double& value) noexcept {
         at_ = at_ + 1U;
     }
     std::int64_t mantissa = 0;
-    int significant = 0;
-    int scale = 0;
+    std::int32_t significant = 0;
+    std::int32_t scale = 0;
     bool digits = false;
     bool point = false;
     while (at_ < text_.size()) {
@@ -455,7 +455,7 @@ bool SvgPathReader::read_number(double& value) noexcept {
             exponent_negative = text_[at_] == '-';
             at_ = at_ + 1U;
         }
-        int exponent = 0;
+        std::int32_t exponent = 0;
         bool exponent_digits = false;
         while (at_ < text_.size() && text_[at_] >= '0' && text_[at_] <= '9') {
             exponent = exponent * 10 + (text_[at_] - '0');
@@ -468,7 +468,7 @@ bool SvgPathReader::read_number(double& value) noexcept {
     }
     if (scale < -22 || scale > 22) return false;
     double power = 1.0;
-    for (int step = 0; step < std::abs(scale); ++step) power = power * 10.0;
+    for (std::int32_t step = 0; step < std::abs(scale); ++step) power = power * 10.0;
     const double magnitude = static_cast<double>(mantissa);
     const double read = scale < 0 ? magnitude / power : magnitude * power;
     value = negative ? -read : read;

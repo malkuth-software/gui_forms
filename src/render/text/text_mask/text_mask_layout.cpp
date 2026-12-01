@@ -6,6 +6,8 @@
 #include <stxlib/textlayout.hpp>
 #include <stxlib/view.hpp>
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <type_traits>
 
 namespace gui_forms::detail {

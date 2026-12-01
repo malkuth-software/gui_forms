@@ -13,6 +13,7 @@
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <memory>
 #include <span>
 #include <string>

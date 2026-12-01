@@ -1,6 +1,7 @@
 #include "touch_contact_rules.hpp"
 
 #include <cmath>
+#include <cstdint>
 
 namespace gui_forms::host::touch_detail {
 

@@ -20,6 +20,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
@@ -64,7 +66,7 @@ Rect to_window(Rect absolute, Rect local) noexcept {
 std::string hosted_key(const RibbonCommandSpec& command) {
     std::string key = command.stable_id;
     key.push_back('/');
-    key.push_back(static_cast<char>('0' + static_cast<int>(command.kind)));
+    key.push_back(static_cast<char>('0' + static_cast<std::int32_t>(command.kind)));
     return key;
 }
 

@@ -8,6 +8,8 @@
 #include "gui_forms/window.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <stxlib/threads.hpp>
 #include <utility>

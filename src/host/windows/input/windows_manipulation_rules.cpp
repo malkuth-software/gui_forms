@@ -1,6 +1,7 @@
 #include "windows_manipulation_rules.hpp"
 
 #include <cmath>
+#include <cstdint>
 
 namespace gui_forms::host::windows_detail {
 

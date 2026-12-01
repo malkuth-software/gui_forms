@@ -3,6 +3,7 @@
 #include "../../../platform/library_files.hpp"
 #include "../../image/png_scale.hpp"
 
+#include <cstdint>
 #include <cstdio>
 #include <filesystem>
 #include <stxlib/files.hpp>
@@ -27,7 +28,7 @@ std::string json_escape(std::string_view text) {
                 char buffer[8];
                 // The buffer fits the longest text this format writes.
                 static_cast<void>(std::snprintf(buffer, sizeof(buffer), "\\u%04x",
-                                                static_cast<unsigned>(static_cast<unsigned char>(character))));
+                                                static_cast<std::uint32_t>(static_cast<unsigned char>(character))));
                 result += buffer;
             } else {
                 result += character;

@@ -1122,7 +1122,7 @@ double rim_tone(const RimField& field, double x, double y) noexcept {
 std::int8_t rim_step(double value, double threshold) noexcept {
     const double scaled = std::clamp(value, 0.0, 0.999) * 3.0;
     const double floor_step = std::floor(scaled);
-    int step = static_cast<int>(floor_step);
+    std::int32_t step = static_cast<std::int32_t>(floor_step);
     if (scaled - floor_step > threshold) step = step + 1;
     return static_cast<std::int8_t>(step);
 }

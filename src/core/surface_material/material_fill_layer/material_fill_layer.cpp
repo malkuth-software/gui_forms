@@ -1,5 +1,6 @@
 #include "gui_forms/surface_material/material_fill_layer/material_fill_layer.hpp"
 
+#include <cstddef>
 #include <stdexcept>
 #include <utility>
 

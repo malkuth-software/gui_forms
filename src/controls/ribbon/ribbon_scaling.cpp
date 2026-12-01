@@ -12,6 +12,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -141,7 +143,7 @@ std::vector<RibbonGroupLayout> prepare_group_layouts(const RibbonGroupSpec& grou
             if (collapsed && !layout.command_sizes.empty()) {
                 throw std::invalid_argument("Ribbon group's collapsed layout has no command sizes");
             }
-            if (index > 0U && static_cast<int>(layout.size) < static_cast<int>(group.layouts[index - 1U].size)) {
+            if (index > 0U && static_cast<std::int32_t>(layout.size) < static_cast<std::int32_t>(group.layouts[index - 1U].size)) {
                 throw std::invalid_argument("Ribbon group layouts must run from the largest size down");
             }
             if (!layout.command_sizes.empty() && layout.command_sizes.size() != count) {

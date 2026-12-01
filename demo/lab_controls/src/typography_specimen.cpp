@@ -8,6 +8,7 @@
 
 #include <array>
 #include <algorithm>
+#include <cstddef>
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>

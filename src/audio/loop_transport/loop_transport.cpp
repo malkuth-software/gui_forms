@@ -1,6 +1,8 @@
 #include "loop_transport_state.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <stxlib/threads.hpp>
 #include <utility>

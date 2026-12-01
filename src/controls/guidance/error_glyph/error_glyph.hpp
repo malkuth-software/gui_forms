@@ -3,6 +3,7 @@
 #include "gui_forms/components/error_provider/error_provider.hpp"
 #include "gui_forms/animation/animation_timer/animation_timer.hpp"
 #include "gui_forms/control.hpp"
+#include <cstddef>
 
 namespace gui_forms {
 

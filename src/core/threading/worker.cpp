@@ -24,6 +24,7 @@
 #include <stxlib/view.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <limits>
 #include <new>

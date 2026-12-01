@@ -2,6 +2,8 @@
 #include "../../../core/host/image/clipboard_image_wire.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <sstream>
 
 namespace gui_forms::host {

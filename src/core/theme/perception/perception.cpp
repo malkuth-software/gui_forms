@@ -20,7 +20,7 @@ namespace {
 constexpr double pi = 3.14159265358979323846;
 // Bisections run a fixed count: 40 halvings resolve any of these unit
 // intervals far below one 8-bit step.
-constexpr int bisection_steps = 40;
+constexpr std::int32_t bisection_steps = 40;
 // Where dark and light text reach the same contrast: sqrt(1.05 x 0.05) -
 // 0.05. A brighter ground takes dark text.
 constexpr double polarity_luminance = 0.179;
@@ -166,7 +166,7 @@ double hue_of(const Lab& lab) noexcept {
 double maximum_chroma(double lightness, double hue_degrees) noexcept {
     double low = 0.0;
     double high = 0.4;
-    for (int step = 0; step < bisection_steps; ++step) {
+    for (std::int32_t step = 0; step < bisection_steps; ++step) {
         const double middle = (low + high) * 0.5;
         if (in_gamut(linear_of(lab_at(lightness, middle, hue_degrees)))) {
             low = middle;
@@ -200,7 +200,7 @@ double luminance_of_lightness(double perceived) noexcept {
 Color colour_with_luminance(double luminance, double chroma, double hue_degrees) noexcept {
     double low = 0.0;
     double high = 1.0;
-    for (int step = 0; step < bisection_steps; ++step) {
+    for (std::int32_t step = 0; step < bisection_steps; ++step) {
         const double middle = (low + high) * 0.5;
         if (detail::relative_luminance(colour_at(middle, chroma, hue_degrees)) < luminance) {
             low = middle;
@@ -287,7 +287,7 @@ Color hsl_with_luminance(double luminance, double hue_degrees, double saturation
     Hsl probe{};
     probe.hue_degrees = hue_degrees;
     probe.saturation = saturation;
-    for (int step = 0; step < bisection_steps; ++step) {
+    for (std::int32_t step = 0; step < bisection_steps; ++step) {
         probe.lightness = (low + high) * 0.5;
         if (detail::relative_luminance(colour_of_hsl(probe)) < luminance) {
             low = probe.lightness;
@@ -330,7 +330,7 @@ Color with_contrast_against(Color colour, std::span<const Color> against, double
     double lightness = lab.lightness;
     Color result = colour;
     constexpr double lightness_step = 0.005;
-    for (int step = 0; step < 220; ++step) {
+    for (std::int32_t step = 0; step < 220; ++step) {
         bool reached = true;
         for (const Color other : against) {
             if (detail::contrast_ratio(result, other) < ratio) reached = false;
@@ -465,7 +465,7 @@ Color comfortable_text_on(Color ground, Color hue_source) noexcept {
     Hsl nudged = hsl_of(result);
     nudged.hue_degrees = hue;
     nudged.saturation = saturation;
-    for (int step = 0; step < 32 && detail::contrast_ratio(result, ground) < text_contrast_floor; ++step) {
+    for (std::int32_t step = 0; step < 32 && detail::contrast_ratio(result, ground) < text_contrast_floor; ++step) {
         nudged.lightness = dark_text ? std::max(0.0, nudged.lightness - 0.004) : std::min(1.0, nudged.lightness + 0.004);
         result = colour_of_hsl(nudged);
     }

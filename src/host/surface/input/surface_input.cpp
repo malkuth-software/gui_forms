@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <stxlib/clocks.hpp>
 #include <stxlib/threads.hpp>

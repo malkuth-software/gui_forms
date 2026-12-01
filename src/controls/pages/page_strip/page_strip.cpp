@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -1482,7 +1484,7 @@ void PageStrip::reveal(std::size_t position) {
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
-bool PageStrip::scroll_by(int direction) {
+bool PageStrip::scroll_by(std::int32_t direction) {
     const bool possible = direction < 0 ? can_scroll_backward() : can_scroll_forward();
     if (!possible) return false;
     const Layout& placed = layout();
@@ -1537,7 +1539,7 @@ std::size_t PageStrip::hidden_count() const {
     return hidden;
 }
 
-bool PageStrip::select_relative(int direction, PageSelectionCause cause) {
+bool PageStrip::select_relative(std::int32_t direction, PageSelectionCause cause) {
     require_mutable();
     if (pages_ == nullptr || (*pages_).count() == 0U || (direction != 1 && direction != -1)) return false;
     const std::size_t count = (*pages_).count();
@@ -1547,7 +1549,7 @@ bool PageStrip::select_relative(int direction, PageSelectionCause cause) {
     return chosen;
 }
 
-bool PageStrip::move_selected(int direction) {
+bool PageStrip::move_selected(std::int32_t direction) {
     require_mutable();
     if (pages_ == nullptr || (direction != 1 && direction != -1)) return false;
     const stxlib::Optional<std::size_t> held = selected_position();
@@ -1999,7 +2001,7 @@ void PageStrip::handle_pointer(PointerEvent& event) {
         if (event.wheel_delta.y == 0.0 && event.wheel_delta.x == 0.0) return;
         // A vertical turn decides when there is one; else a turn to the
         // right scrolls towards the end and to the left towards the start.
-        int direction = event.wheel_delta.y > 0.0 ? -1 : 1;
+        std::int32_t direction = event.wheel_delta.y > 0.0 ? -1 : 1;
         if (event.wheel_delta.y == 0.0) direction = event.wheel_delta.x > 0.0 ? 1 : -1;
         static_cast<void>(scroll_by(direction));
         event.handled = true;

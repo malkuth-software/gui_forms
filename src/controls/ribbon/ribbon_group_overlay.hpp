@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/controls/ribbon.hpp"
+#include <cstdint>
 
 namespace gui_forms {
 

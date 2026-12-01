@@ -18,6 +18,8 @@
 #include "gui_forms_lab/instrument_rack.hpp"
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace gui_forms::gallery::pages {
@@ -70,8 +72,8 @@ private:
     static constexpr std::string_view enabled_row = "gallery.value-editors.properties.enabled";
     static constexpr std::string_view tint_row = "gallery.value-editors.properties.tint";
     static constexpr std::string_view edges_row = "gallery.value-editors.properties.edges";
-    static constexpr int command_register = 1;
-    static constexpr int command_release = 2;
+    static constexpr std::int32_t command_register = 1;
+    static constexpr std::int32_t command_release = 2;
 
     void mount_document(const std::shared_ptr<Surface>& body) {
         // The document's root is a declared boundary only: its children move
@@ -180,9 +182,9 @@ private:
     void picker_moved(const Color value) {
         const ColorPickerHsv hsv = (*picker_).hsv();
         (*readout_hex_).text = ColorValueEditor::format_value(value);
-        (*readout_hue_).text = std::to_string(static_cast<int>(hsv.hue + 0.5)) + " degrees";
-        (*readout_saturation_).text = std::to_string(static_cast<int>(hsv.saturation * 100.0 + 0.5)) + "%";
-        (*readout_brightness_).text = std::to_string(static_cast<int>(hsv.brightness * 100.0 + 0.5)) + "%";
+        (*readout_hue_).text = std::to_string(static_cast<std::int32_t>(hsv.hue + 0.5)) + " degrees";
+        (*readout_saturation_).text = std::to_string(static_cast<std::int32_t>(hsv.saturation * 100.0 + 0.5)) + "%";
+        (*readout_brightness_).text = std::to_string(static_cast<std::int32_t>(hsv.brightness * 100.0 + 0.5)) + "%";
     }
 
     // A finished pick is a user commit of the tint: the owner's one

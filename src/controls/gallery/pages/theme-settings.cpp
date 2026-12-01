@@ -10,6 +10,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -584,7 +585,7 @@ void ThemeSettingsPage::rebuild_seeded() {
     themes_[static_cast<std::size_t>(ThemeChoice::candy)] = nullptr;
     themes_[static_cast<std::size_t>(ThemeChoice::gui_material)] = nullptr;
     const Color seed = (*document_.gallery_theme_settings_preview_seed).value.read();
-    std::string caption = "seed " + colour_hex(seed) + ", tint " + std::to_string(static_cast<int>(tint_.get())) + "%";
+    std::string caption = "seed " + colour_hex(seed) + ", tint " + std::to_string(static_cast<std::int32_t>(tint_.get())) + "%";
     const bool shows_seeded = selected_ && (*selected_ == ThemeChoice::lodestone || *selected_ == ThemeChoice::candy ||
                                             *selected_ == ThemeChoice::gui_material);
     if (shows_seeded) {

@@ -1181,7 +1181,7 @@ bool add_loops(const KeyframesDefinition& definition, const AnimationSettings& s
     const double longest = std::chrono::duration<double>(maximum_loop_period).count();
     if (!(settings.duration > 0.0 && settings.duration <= longest)) {
         fail_at(problem, DiagnosticCode::value_out_of_range, token,
-                "a loop's duration, above 0s and at most " + std::to_string(static_cast<int>(longest)) + "s");
+                "a loop's duration, above 0s and at most " + std::to_string(static_cast<std::int32_t>(longest)) + "s");
         return false;
     }
     if (!(settings.pose < settings.duration)) {

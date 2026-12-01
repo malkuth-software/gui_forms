@@ -3598,11 +3598,11 @@ namespace detail {
 // moving members passes this guard; tools/layout_probe compares offsets.
 template <std::size_t Size, std::size_t Alignment>
 struct SurfaceRootLayout final {
-    static const int marker;
+    static const std::int32_t marker;
 };
 
 #if defined(__GNUC__) || defined(__clang__)
-[[gnu::used]] static const int* const surface_root_layout_marker =
+[[gnu::used]] static const std::int32_t* const surface_root_layout_marker =
     &SurfaceRootLayout<sizeof(SurfaceRoot), alignof(SurfaceRoot)>::marker;
 #endif
 

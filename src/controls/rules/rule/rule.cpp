@@ -2,6 +2,7 @@
 // built-in action makers and the kinds' names.
 
 #include "gui_forms/rules/rule/rule.hpp"
+#include <cstdint>
 
 namespace gui_forms {
 namespace {
@@ -55,7 +56,7 @@ RuleCondition flag_condition(Value<bool>& flag, bool negated) {
     return made;
 }
 
-RuleCondition number_condition(Value<int>& number, int expected, bool negated) {
+RuleCondition number_condition(Value<std::int32_t>& number, std::int32_t expected, bool negated) {
     RuleCondition made{};
     made.kind = RuleConditionKind::equals;
     made.negated = negated;
@@ -227,8 +228,8 @@ RuleCondition not_drop_candidate(Control& control) {
 }
 RuleCondition is_true(Value<bool>& flag) { return flag_condition(flag, false); }
 RuleCondition not_true(Value<bool>& flag) { return flag_condition(flag, true); }
-RuleCondition equals(Value<int>& number, int expected) { return number_condition(number, expected, false); }
-RuleCondition not_equals(Value<int>& number, int expected) { return number_condition(number, expected, true); }
+RuleCondition equals(Value<std::int32_t>& number, std::int32_t expected) { return number_condition(number, expected, false); }
+RuleCondition not_equals(Value<std::int32_t>& number, std::int32_t expected) { return number_condition(number, expected, true); }
 
 } // namespace condition
 

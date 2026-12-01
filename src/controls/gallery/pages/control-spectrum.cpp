@@ -3,6 +3,8 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "control-spectrum_form.hpp"
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::gallery::pages {
 namespace {
@@ -51,7 +53,7 @@ private:
             document_.gallery_controls_button_2, document_.gallery_controls_button_3};
         for (std::size_t index = 0; index < buttons.size(); ++index) {
             on((*buttons[index]).clicked(), *this, &ControlSpectrumPage::on_style_button,
-               static_cast<int>(index));
+               static_cast<std::int32_t>(index));
         }
         on((*document_.gallery_controls_button_default).clicked(), *this,
            &ControlSpectrumPage::on_default_action);
@@ -64,7 +66,7 @@ private:
         for (std::size_t index = 0; index < checks.size(); ++index) {
             // State event: fires for pointer, keyboard, and programmatic changes alike.
             on((*checks[index]).checked_changed(), *this, &ControlSpectrumPage::on_check_changed,
-               static_cast<int>(index));
+               static_cast<std::int32_t>(index));
         }
         on((*document_.gallery_controls_check_tri).check_state_changed(), *this,
            &ControlSpectrumPage::on_tri_state_changed);
@@ -73,7 +75,7 @@ private:
             document_.gallery_controls_radio_2};
         for (std::size_t index = 0; index < radios.size(); ++index) {
             on((*radios[index]).checked_changed(), *this, &ControlSpectrumPage::on_radio_changed,
-               static_cast<int>(index));
+               static_cast<std::int32_t>(index));
         }
     }
 
@@ -88,11 +90,11 @@ private:
             document_.gallery_controls_sound_2, document_.gallery_controls_sound_3};
         for (std::size_t index = 0U; index < cue_buttons.size(); ++index) {
             on((*cue_buttons[index]).clicked(), *this, &ControlSpectrumPage::on_cue_clicked,
-               static_cast<int>(index));
+               static_cast<std::int32_t>(index));
         }
     }
 
-    void on_style_button(const int index, ButtonBase& source) {
+    void on_style_button(const std::int32_t index, ButtonBase& source) {
         static constexpr std::array<std::string_view, 4> names{
             "standard", "flat", "accent", "command"};
         (*status_).text = "Button " + std::string(names[static_cast<std::size_t>(index)]) +
@@ -105,7 +107,7 @@ private:
                             "a Window accept button";
     }
 
-    void on_check_changed(const int index, const bool checked) {
+    void on_check_changed(const std::int32_t index, const bool checked) {
         (*status_).text = "Check box " + std::to_string(index + 1) +
                             (checked ? " checked" : " unchecked") +
                             " · checked_changed reports every state change";
@@ -118,7 +120,7 @@ private:
                                                                   : "unchecked");
     }
 
-    void on_radio_changed(const int index, const bool checked) {
+    void on_radio_changed(const std::int32_t index, const bool checked) {
         if (!checked) return;
         (*status_).text = "Radio " + std::to_string(index + 1) +
                             " checked · its group mates unchecked themselves";
@@ -129,7 +131,7 @@ private:
                                     : "Sound cues muted · visual meaning remains complete";
     }
 
-    void on_cue_clicked(const int index, ButtonBase& source) {
+    void on_cue_clicked(const std::int32_t index, ButtonBase& source) {
         const HostSoundCue cue = cues[static_cast<std::size_t>(index)].first;
         HostServices* services = source.attached_window() == nullptr
             ? nullptr : (*source.attached_window()).host_services();

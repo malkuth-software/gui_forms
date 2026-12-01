@@ -3,6 +3,7 @@
 #include "../date_time_utilities.hpp"
 
 #include <array>
+#include <cstdint>
 #include <limits>
 
 namespace gui_forms {

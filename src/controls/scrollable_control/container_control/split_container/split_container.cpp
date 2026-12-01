@@ -12,6 +12,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <limits>
 #include <numeric>
@@ -124,7 +126,7 @@ public:
         const bool shows_selection = frame.end == DragEnd::none || frame.end == DragEnd::free;
         const double shown = shows_selection ? frame.selection.value : container.pointer_start_distance_;
         std::array<char, 96> text{};
-        const int written = std::snprintf(text.data(), text.size(), "Split position %.0f%s", shown,
+        const std::int32_t written = std::snprintf(text.data(), text.size(), "Split position %.0f%s", shown,
                                           split_announcement_suffix(frame.end));
         if (written <= 0) return;
         const std::size_t length = std::min(static_cast<std::size_t>(written), text.size() - 1U);

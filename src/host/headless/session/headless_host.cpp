@@ -3,6 +3,8 @@
 #include "../../../core/failure/fail_fast.hpp"
 
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <sstream>
 #include <variant>
 

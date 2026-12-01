@@ -13,6 +13,7 @@
 #include <array>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <stdexcept>
@@ -384,7 +385,7 @@ void DateTimePicker::on_focus_changed(bool focused) {
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
-void DateTimePicker::step_days(int days) {
+void DateTimePicker::step_days(std::int32_t days) {
     if (show_check_box.read() && !checked.read()) checked = true;
     const DateTimeValue candidate = add_days(value.read(), days);
     if (!civil_in_range(candidate, minimum.read(), maximum.read())) return;

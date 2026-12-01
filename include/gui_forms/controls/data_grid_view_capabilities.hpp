@@ -8,6 +8,7 @@
 #include "gui_forms/theme/owner_draw/owner_draw.hpp"
 #include "gui_forms/types.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>

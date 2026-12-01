@@ -6,6 +6,8 @@
 #include <stxlib/optional.hpp>
 #include <array>
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <optional>
 #include <stxlib/threads.hpp>

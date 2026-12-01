@@ -11,6 +11,8 @@
 #include <stxlib/thread_safety.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <span>
 #include <utility>

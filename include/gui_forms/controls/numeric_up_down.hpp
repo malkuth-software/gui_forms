@@ -8,6 +8,7 @@
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -117,7 +118,7 @@ private:
     };
     struct SpinnerStepCallback final {
         std::weak_ptr<NumericUpDown> target;
-        void operator()(int direction) const;
+        void operator()(std::int32_t direction) const;
     };
     // The glow timer's target. Observes the control.
     struct ScrubGlowTick final {
@@ -125,7 +126,7 @@ private:
         AnimationTickResult operator()(FrameTime now) const;
     };
 
-    void step(int direction);
+    void step(std::int32_t direction);
     void commit_editor_text();
     void synchronize_editor();
     [[nodiscard]] std::string formatted_value() const;

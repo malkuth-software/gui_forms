@@ -1,6 +1,7 @@
 #include "gui_forms/drawing/image_snapshot/image_snapshot.hpp"
 
 #include "../support/drawing_support.hpp"
+#include <cstddef>
 
 bool ImageSnapshot::has_pixels() const noexcept {
     return storage_ != nullptr;

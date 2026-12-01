@@ -8,6 +8,7 @@
 
 #include <array>
 #include <chrono>
+#include <cstdint>
 #include <exception>
 #include <functional>
 #include <optional>
@@ -123,7 +124,7 @@ void BackgroundWorkerTask::set_cancelled(bool cancelled) noexcept {
     (*run_).cancelled = cancelled;
 }
 
-void BackgroundWorkerTask::report_progress(int percent, BindingValue user_state) {
+void BackgroundWorkerTask::report_progress(std::int32_t percent, BindingValue user_state) {
     if (!(*run_).reports_progress) {
         throw std::logic_error("GUI.Forms BackgroundWorker does not report progress");
     }

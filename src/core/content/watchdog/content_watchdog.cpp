@@ -1,6 +1,7 @@
 #include "gui_forms/content/watchdog/content_watchdog.hpp"
 
 #include <algorithm>
+#include <cstdint>
 
 namespace gui_forms {
 

@@ -17,6 +17,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
@@ -870,7 +872,7 @@ std::string ToolStrip::focused_item_id() const {
     return items_[*hot].stable_id;
 }
 
-stxlib::Optional<std::size_t> ToolStrip::next_interactive(std::size_t start, int direction) const {
+stxlib::Optional<std::size_t> ToolStrip::next_interactive(std::size_t start, std::int32_t direction) const {
     const Layout placed = layout();
     const std::ptrdiff_t count = static_cast<std::ptrdiff_t>(items_.size());
     if (count == 0) return stxlib::Optional<std::size_t>::none();

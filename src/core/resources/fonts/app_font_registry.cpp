@@ -200,7 +200,7 @@ void log_refused_use(FontFamilyId family) noexcept {
     static_cast<void>(std::fprintf(stderr,
                                    "gui-forms-app-font=refused_use|family:%u|an application font family draws only inside "
                                    "composites and sub-surfaces; the bundled faces drew instead\n",
-                                   static_cast<unsigned>(family.value)));
+                                   static_cast<std::uint32_t>(family.value)));
     static_cast<void>(std::fflush(stderr));
 }
 
@@ -347,7 +347,7 @@ void quarantine_app_font_family(FontFamilyId family, AppFontQuarantine reason) n
     static_cast<void>(std::fprintf(stderr,
                                    "gui-forms-app-font=quarantined|family:%u|reason:%s|the family draws no more text in "
                                    "this process; its font's bundled faces draw instead\n",
-                                   static_cast<unsigned>(family.value), quarantine_name(reason)));
+                                   static_cast<std::uint32_t>(family.value), quarantine_name(reason)));
     static_cast<void>(std::fflush(stderr));
 }
 

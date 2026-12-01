@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <utility>
 
@@ -627,7 +629,7 @@ SemanticDescriptor FontDialog::semantic_descriptor() const {
     std::string value(face.family);
     value += selection_.weight >= 700U ? " Bold" : "";
     value += selection_.italic ? " Italic" : "";
-    value += " " + std::to_string(static_cast<int>(std::lround(selection_.size)));
+    value += " " + std::to_string(static_cast<std::int32_t>(std::lround(selection_.size)));
     descriptor.value = value;
     descriptor.description = accessible_description.read();
     descriptor.actions = {SemanticAction::focus};

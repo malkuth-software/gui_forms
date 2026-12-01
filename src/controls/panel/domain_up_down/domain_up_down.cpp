@@ -11,6 +11,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <utility>
 
@@ -107,7 +108,7 @@ void DomainUpDown::EditorChangeCallback::operator()(const std::string&) const {
     if ((*domain).is_alive()) (*domain).on_text_changed();
 }
 
-void DomainUpDown::SpinnerStepCallback::operator()(int direction) const {
+void DomainUpDown::SpinnerStepCallback::operator()(std::int32_t direction) const {
     const std::shared_ptr<DomainUpDown> domain = target.lock();
     if (!domain) return;
     // The upper arrow moves up the list, to the previous item.

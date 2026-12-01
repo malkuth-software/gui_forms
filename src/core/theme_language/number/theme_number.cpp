@@ -2,6 +2,8 @@
 
 #include <array>
 #include <bit>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::theme_language {
 
@@ -205,7 +207,7 @@ void bignum_halve(Bignum& number) noexcept {
 }
 
 // −1, 0 or 1 as left is below, equal to or above right.
-[[nodiscard]] int bignum_compare(const Bignum& left, const Bignum& right) noexcept {
+[[nodiscard]] std::int32_t bignum_compare(const Bignum& left, const Bignum& right) noexcept {
     if (left.size != right.size) return left.size < right.size ? -1 : 1;
     for (std::size_t limb = left.size; limb > 0U; --limb) {
         const std::uint32_t a = left.limbs[limb - 1U];
@@ -307,7 +309,7 @@ inline constexpr std::uint64_t exact_integer_limit = std::uint64_t{1} << 53U;
     // divisor.
     Bignum twice_remainder = division.remainder;
     bignum_shift_left(twice_remainder, 1U);
-    const int half = bignum_compare(twice_remainder, division.divisor);
+    const std::int32_t half = bignum_compare(twice_remainder, division.divisor);
     std::uint64_t quotient = division.quotient;
     const bool odd = (quotient & 1U) != 0U;
     if (half > 0 || (half == 0 && odd)) ++quotient;

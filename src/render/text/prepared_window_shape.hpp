@@ -5,6 +5,7 @@
 #include "shaping/text_shape_engine.hpp"
 
 #include <stxlib/threads.hpp>
+#include <cstddef>
 
 namespace gui_forms::render::text {
 

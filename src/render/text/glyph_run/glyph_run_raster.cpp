@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <optional>
 #include <stdexcept>
@@ -396,9 +398,9 @@ private:
                 const std::size_t target_row = static_cast<std::size_t>(piece.top - bounds.top) + row;
                 const std::size_t target = target_row * result.width + static_cast<std::size_t>(piece.left - bounds.left);
                 for (std::uint32_t column = 0; column < piece.width; ++column) {
-                    const unsigned coverage = impl.piece_pixels_[source + column];
-                    const unsigned previous = result.pixels[target + column];
-                    const unsigned combined = coverage + previous * (255U - coverage) / 255U;
+                    const std::uint32_t coverage = impl.piece_pixels_[source + column];
+                    const std::uint32_t previous = result.pixels[target + column];
+                    const std::uint32_t combined = coverage + previous * (255U - coverage) / 255U;
                     result.pixels[target + column] = static_cast<std::uint8_t>(combined);
                 }
             }

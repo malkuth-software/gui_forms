@@ -2,6 +2,7 @@
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "application_state.hpp"
 
+#include <cstddef>
 #include <stdexcept>
 #include <string>
 #include <utility>

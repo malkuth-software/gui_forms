@@ -6,6 +6,7 @@
 #include "gui_forms/live_surface/wake_connection/live_surface_wake_connection.hpp"
 #include "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp"
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 

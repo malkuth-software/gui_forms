@@ -44,6 +44,7 @@
 #include "gui_forms/theme/perception/theme_depth.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <fstream>
 #include <iostream>
@@ -67,9 +68,9 @@ using gui_forms::ThemePackage;
 using gui_forms::ThemePackageFile;
 using gui_forms::ThemeValidation;
 
-constexpr int exit_valid = 0;
-constexpr int exit_refused = 1;
-constexpr int exit_usage = 2;
+constexpr std::int32_t exit_valid = 0;
+constexpr std::int32_t exit_refused = 1;
+constexpr std::int32_t exit_usage = 2;
 
 struct Arguments final {
     std::vector<std::string> packages{};
@@ -195,7 +196,7 @@ std::optional<ThemePackage> read_package(const std::string& directory) {
 // Installs each --library package into `library`, in order; false after
 // printing a refused package's findings, or naming what could not be read
 // (`status` then says which).
-bool install_library(const Arguments& arguments, ThemeLibrary& library, int& status) {
+bool install_library(const Arguments& arguments, ThemeLibrary& library, std::int32_t& status) {
     for (const std::string& directory : arguments.library) {
         std::optional<ThemePackage> package = read_package(directory);
         if (!package) {
@@ -232,7 +233,7 @@ bool print_diagnostics(std::span<const ThemeCompileDiagnostic> diagnostics) {
     return warned;
 }
 
-int check(const Arguments& arguments) {
+std::int32_t check(const Arguments& arguments) {
     std::vector<ThemePackage> packages{};
     packages.reserve(arguments.packages.size());
     for (const std::string& directory : arguments.packages) {
@@ -241,7 +242,7 @@ int check(const Arguments& arguments) {
         packages.push_back(std::move(*package));
     }
     ThemeLibrary library{};
-    int status = exit_valid;
+    std::int32_t status = exit_valid;
     if (!install_library(arguments, library, status)) return status;
     ThemeCompileOptions options{};
     options.controls = gui_forms::stock_control_anatomies();
@@ -264,7 +265,7 @@ int check(const Arguments& arguments) {
 
 // Prints the depth report of the packages compiled onto the base, or of the
 // familiar theme named.
-int report_depth(const Arguments& arguments) {
+std::int32_t report_depth(const Arguments& arguments) {
     // The registry outlives the theme, whose images it holds.
     gui_forms::ImageRegistry images{};
     std::shared_ptr<const gui_forms::Theme> theme{};
@@ -283,7 +284,7 @@ int report_depth(const Arguments& arguments) {
             packages.push_back(std::move(*package));
         }
         ThemeLibrary library{};
-        int status = exit_valid;
+        std::int32_t status = exit_valid;
         if (!install_library(arguments, library, status)) return status;
         ThemeCompileOptions options{};
         options.controls = gui_forms::stock_control_anatomies();
@@ -313,7 +314,7 @@ int main(int argc, char** argv) {
             print_usage();
             return exit_usage;
         }
-        const int status = (*arguments).depth ? report_depth(*arguments) : check(*arguments);
+        const std::int32_t status = (*arguments).depth ? report_depth(*arguments) : check(*arguments);
         return status;
     } catch (const std::exception& failure) {
         // The program's boundary: an allocation or a stream that failed.

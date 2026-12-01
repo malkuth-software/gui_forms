@@ -6,6 +6,7 @@
 #include "../../../core/failure/fail_fast.hpp"
 
 #include <array>
+#include <cstdint>
 #include <stxlib/threads.hpp>
 #include <vector>
 
@@ -17,7 +18,7 @@ class StatesPage;
 // owning callable, so this small posted record carries the step back to the
 // page's named handler; the page is borrowed weakly because posted work may
 // outlive it.
-enum class DispatcherStep : int {
+enum class DispatcherStep : std::int32_t {
     append_a,
     append_b_then_post_d,
     commit_turn_one,

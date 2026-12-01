@@ -9,6 +9,7 @@
 #endif
 
 #include <atomic>
+#include <cstddef>
 #include <optional>
 #include <utility>
 

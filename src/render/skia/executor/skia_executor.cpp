@@ -50,6 +50,8 @@
 #include <array>
 #include <optional>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <limits>
 #include <stdexcept>
@@ -108,14 +110,14 @@ namespace {
 [[nodiscard]] std::uint8_t premultiply(std::uint8_t channel,
                                        std::uint8_t alpha) noexcept {
     return static_cast<std::uint8_t>(
-        (static_cast<unsigned>(channel) * alpha + 127U) / 255U);
+        (static_cast<std::uint32_t>(channel) * alpha + 127U) / 255U);
 }
 
 [[nodiscard]] std::uint8_t unpremultiply(std::uint8_t channel,
                                          std::uint8_t alpha) noexcept {
     if (alpha == 0U) return 0U;
     return static_cast<std::uint8_t>(std::min(
-        255U, (static_cast<unsigned>(channel) * 255U + alpha / 2U) / alpha));
+        255U, (static_cast<std::uint32_t>(channel) * 255U + alpha / 2U) / alpha));
 }
 
 void assign_raster_error(RasterError* output, RasterError value) noexcept {
@@ -124,7 +126,7 @@ void assign_raster_error(RasterError* output, RasterError value) noexcept {
 
 template <std::size_t Count>
 void mark_hatch_pixel(std::array<SkPMColor, Count>& pixels,
-                      int extent, int x, int y, SkPMColor color) noexcept {
+                      std::int32_t extent, std::int32_t x, std::int32_t y, SkPMColor color) noexcept {
     pixels[static_cast<std::size_t>(y * extent + x)] = color;
 }
 
@@ -171,7 +173,7 @@ void mark_hatch_pixel(std::array<SkPMColor, Count>& pixels,
 // Bitmaps and images are premultiplied BGRA8 in sRGB.
 [[nodiscard]] SkImageInfo image_info(std::uint32_t width, std::uint32_t height) {
     return SkImageInfo::Make(
-        static_cast<int>(width), static_cast<int>(height), kBGRA_8888_SkColorType,
+        static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), kBGRA_8888_SkColorType,
         kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
 }
 
@@ -427,14 +429,14 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
         return true;
     }
     if (brush.kind == BrushKind::hatch) {
-        constexpr int extent = 8;
+        constexpr std::int32_t extent = 8;
         // Premultiplied, as the image info below declares (and as the
         // checker brush makes its cells): a translucent colour's channels
         // are scaled by its alpha (A-gf-core-09-F3).
         std::array<SkPMColor, extent * extent> pixels;
         pixels.fill(SkPreMultiplyColor(to_sk_color(brush.secondary)));
         const SkPMColor hatch_color = SkPreMultiplyColor(to_sk_color(brush.primary));
-        for (int coordinate = 0; coordinate < extent; ++coordinate) {
+        for (std::int32_t coordinate = 0; coordinate < extent; ++coordinate) {
             switch (brush.hatch_style) {
             case HatchStyle::horizontal:
                 mark_hatch_pixel(pixels, extent, coordinate, 3, hatch_color);
@@ -636,7 +638,7 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
 // (draw_line_segments).
 [[nodiscard]] SkPath batch_line_path(const std::vector<PointF>& points, bool pairs) {
     SkPathBuilder builder;
-    builder.incReserve(static_cast<int>(points.size()));
+    builder.incReserve(static_cast<std::int32_t>(points.size()));
     const std::size_t step = pairs ? 2U : points.size();
     for (std::size_t start = 0U; start + 1U < points.size(); start += step) {
         builder.moveTo(to_sk_point(points[start]));
@@ -1048,11 +1050,11 @@ struct ResolvedFont final {
 // A face's weight: OS/2's usWeightClass, or, when the face has no OS/2 (or
 // gives 0), bold or regular by fsSelection's bold bit (FreeType's style flag
 // read from OS/2; a face with no OS/2 counts as regular).
-[[nodiscard]] int face_weight(const stxlib::glyphs::Font& font) noexcept {
+[[nodiscard]] std::int32_t face_weight(const stxlib::glyphs::Font& font) noexcept {
     const bool has_os2 = font.os2_version != 0xFFFFU;
-    if (has_os2 && font.weight_class != 0U) return static_cast<int>(font.weight_class);
+    if (has_os2 && font.weight_class != 0U) return static_cast<std::int32_t>(font.weight_class);
     const bool bold = has_os2 && (font.selection & 0x20U) != 0U;
-    const int weight = bold ? bold_weight : regular_weight;
+    const std::int32_t weight = bold ? bold_weight : regular_weight;
     return weight;
 }
 
@@ -1175,10 +1177,10 @@ public:
     // at most 64 faces. Nullopt when the bytes hold no usable face.
     [[nodiscard]] std::optional<FaceRecord> select_face(std::string_view family, const std::span<const std::byte> bytes,
                                                         const std::shared_ptr<const void>& owner,
-                                                        const int requested_weight) const {
+                                                        const std::int32_t requested_weight) const {
         const std::string requested_family = ascii_lower(family);
         std::optional<FaceRecord> best;
-        int best_score = std::numeric_limits<int>::min();
+        std::int32_t best_score = std::numeric_limits<std::int32_t>::min();
         const stxlib::View<stxlib::u8> encoded(stxlib::byte_view<const stxlib::u8>(bytes.data()), bytes.size());
         const stxlib::u32 count = std::min<stxlib::u32>(stxlib::glyphs::face_count(encoded), 64U);
         for (stxlib::u32 index = 0; index < count; ++index) {
@@ -1186,8 +1188,8 @@ public:
             const stxlib::OperationStatus opened = stxlib::glyphs::open_font(encoded, index, font);
             if (opened.failed() || font.outlines == stxlib::glyphs::OutlineKind::none) continue;
             const bool exact_family = lower_family_name(font) == requested_family;
-            const int weight_distance = std::abs(face_weight(font) - requested_weight);
-            const int score = (exact_family ? 100000 : 0) - weight_distance;
+            const std::int32_t weight_distance = std::abs(face_weight(font) - requested_weight);
+            const std::int32_t score = (exact_family ? 100000 : 0) - weight_distance;
             if (score > best_score) {
                 best_score = score;
                 best = FaceRecord{bytes, owner, static_cast<std::uint32_t>(index), face_metrics(font)};

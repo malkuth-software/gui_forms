@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <stxlib/threads.hpp>
 #include <string>
@@ -424,10 +425,10 @@ void keep_taken_argument(std::string_view argument) noexcept {
 
 } // namespace
 
-void take_mcp_arguments(int& argc, char** argv) noexcept {
+void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept {
     if (argv == nullptr || argc <= 1) return;
-    int write = 1;
-    int read = 1;
+    std::int32_t write = 1;
+    std::int32_t read = 1;
     while (read < argc) {
         const char* const argument = argv[read];
         const std::string_view text = argument == nullptr ? std::string_view{} : std::string_view(argument);

@@ -5,6 +5,8 @@
 #include "gui_forms_demo/visual_inspector_view_capabilities.hpp"
 #include "gui_forms_demo/visual_inspector_overlay_capabilities.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <string>

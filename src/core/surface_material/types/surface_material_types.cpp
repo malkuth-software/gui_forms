@@ -1,5 +1,6 @@
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 
+#include <cstddef>
 #include <stdexcept>
 
 namespace gui_forms {

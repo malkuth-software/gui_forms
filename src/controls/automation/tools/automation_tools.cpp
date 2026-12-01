@@ -5,6 +5,8 @@
 #include "../../../core/json/json_reader/json_reader.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <exception>
 #include <type_traits>

@@ -6,6 +6,7 @@
 #include "perceptual-depth_form.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cstdio>
 #include <string>
 

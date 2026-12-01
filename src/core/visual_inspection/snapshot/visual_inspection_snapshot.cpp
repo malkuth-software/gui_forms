@@ -3,6 +3,8 @@
 
 #include "../../json/json_text/json_text.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <iomanip>
 #include <sstream>
 #include <type_traits>
@@ -56,10 +58,10 @@ void append_insets(std::ostringstream& output, Insets value) {
 }
 
 void append_color(std::ostringstream& output, Color value) {
-    output << '[' << static_cast<unsigned>(value.red) << ','
-           << static_cast<unsigned>(value.green) << ','
-           << static_cast<unsigned>(value.blue) << ','
-           << static_cast<unsigned>(value.alpha) << ']';
+    output << '[' << static_cast<std::uint32_t>(value.red) << ','
+           << static_cast<std::uint32_t>(value.green) << ','
+           << static_cast<std::uint32_t>(value.blue) << ','
+           << static_cast<std::uint32_t>(value.alpha) << ']';
 }
 
 void append_font(std::ostringstream& output, FontSpec value) {
@@ -476,7 +478,7 @@ void append_material(std::ostringstream& output,
         output << ",\"colour_table\":[";
         for (std::size_t index = 0U; index < (*colour_table).entries.size(); ++index) {
             if (index != 0U) output << ',';
-            output << static_cast<unsigned int>((*colour_table).entries[index]);
+            output << static_cast<std::uint32_t>((*colour_table).entries[index]);
         }
         output << ']';
     }
@@ -648,7 +650,7 @@ void append_control(std::ostringstream& output,
     output << ",\"dock\":";
     append_json_string(output, dock_style_name(control.layout.dock));
     output << ",\"anchor_mask\":"
-           << static_cast<unsigned>(control.layout.anchor)
+           << static_cast<std::uint32_t>(control.layout.anchor)
            << ",\"auto_size\":" << (control.layout.auto_size ? "true" : "false")
            << ",\"clipped_by_ancestor\":"
            << (control.layout.clipped_by_ancestor ? "true" : "false")
@@ -851,7 +853,7 @@ std::string VisualInspectionSnapshot::to_json() const {
     output << ",\"window_active\":" << (window_active ? "true" : "false")
            << ",\"window_occluded\":" << (window_occluded ? "true" : "false")
            << ",\"paint_lease\":{\"state\":"
-           << static_cast<unsigned>(paint_lease.state)
+           << static_cast<std::uint32_t>(paint_lease.state)
            << ",\"content_revision\":" << paint_lease.content_revision
            << ",\"rendered_revision\":" << paint_lease.rendered_revision
            << ",\"presented_revision\":" << paint_lease.presented_revision

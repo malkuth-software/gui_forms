@@ -129,7 +129,7 @@ struct Bridge final {
     bool refused{};
     Outgoing up{};   // toward the program
     Outgoing down{}; // toward the client
-    int status{};
+    std::int32_t status{};
 };
 
 // Sends what `out` holds; true once all of it is sent (or its stream is
@@ -300,7 +300,7 @@ void any_ended(void* context, io::StreamId stream, const io::StreamEnd&) noexcep
     }
 }
 
-int list_programs() {
+std::int32_t list_programs() {
     const std::vector<AttachListing> listings = gui_forms::automation::list_attach_endpoints();
     for (const AttachListing& listing : listings) {
         std::printf("%lld\t%s\t%zu tools\t%s\t%s\n", static_cast<long long>(listing.process),
@@ -311,7 +311,7 @@ int list_programs() {
     return 0;
 }
 
-int bridge_main(const std::string& wanted) {
+std::int32_t bridge_main(const std::string& wanted) {
     stxlib::OperationResult<stxlib::ProtocolStreams> claimed = stxlib::claim_protocol_streams();
     if (claimed.failed()) {
         static_cast<void>(std::fputs("gui-forms-attach: standard input and output could not be claimed\n", stderr));
@@ -361,9 +361,9 @@ int bridge_main(const std::string& wanted) {
 namespace {
 
 // The program, run by main.
-int run_program(int argc, char** argv) {
+std::int32_t run_program(std::int32_t argc, char** argv) {
     std::string wanted{};
-    for (int index = 1; index < argc; ++index) {
+    for (std::int32_t index = 1; index < argc; ++index) {
         const std::string_view argument(argv[index]);
         if (argument == "--list") return list_programs();
         if (argument == "--program" && index + 1 < argc) {
@@ -372,14 +372,14 @@ int run_program(int argc, char** argv) {
             continue;
         }
         if (argument == "--version") {
-            std::printf("gui-forms-attach %.*s\n", static_cast<int>(bridge_version.size()), bridge_version.data());
+            std::printf("gui-forms-attach %.*s\n", static_cast<std::int32_t>(bridge_version.size()), bridge_version.data());
             return 0;
         }
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "usage: gui-forms-attach [--list | --program NAME]\n"));
         return 2;
     }
-    const int status = bridge_main(wanted);
+    const std::int32_t status = bridge_main(wanted);
     static_cast<void>(std::fflush(nullptr));
     return status;
 }

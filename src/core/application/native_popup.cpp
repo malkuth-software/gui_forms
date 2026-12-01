@@ -7,6 +7,7 @@
 
 #include <stxlib/optional.hpp>
 #include <cmath>
+#include <cstddef>
 #include <string>
 #include <utility>
 

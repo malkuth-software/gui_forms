@@ -12,6 +12,8 @@
 #include <cmath>
 #include <array>
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <new>
 #include <sstream>
 #include <stxlib/threads.hpp>

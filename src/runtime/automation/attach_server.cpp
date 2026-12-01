@@ -48,6 +48,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <exception>
@@ -64,7 +65,7 @@ namespace io = stxlib::io;
 namespace {
 
 // The JSON-RPC error code of a connection that cannot be served.
-constexpr int refused_code = -32001;
+constexpr std::int32_t refused_code = -32001;
 constexpr std::string_view console_prompt = "gui-forms> ";
 // The longest client name a label shows.
 constexpr std::size_t label_name_bytes = 24U;

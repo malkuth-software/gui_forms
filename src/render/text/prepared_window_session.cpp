@@ -2,6 +2,8 @@
 #include "../../core/failure/fail_fast.hpp"
 #include "../../core/threading/start_thread.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <new>
 #include <stxlib/threads.hpp>
 #include <system_error>

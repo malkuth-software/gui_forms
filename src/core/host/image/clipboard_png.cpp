@@ -3,6 +3,8 @@
 #include "../../image/png_pixels.hpp"
 #include "../../image/png_writer.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <new>
 #include <stdexcept>
 

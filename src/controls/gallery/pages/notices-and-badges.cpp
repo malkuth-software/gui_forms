@@ -2,6 +2,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "notices-and-badges_form.hpp"
+#include <cstdint>
 
 namespace gui_forms::gallery::pages {
 

@@ -1,5 +1,6 @@
 #include "gui_forms/docking/types/dock_types.hpp"
 
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms {

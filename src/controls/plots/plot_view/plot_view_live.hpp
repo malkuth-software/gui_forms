@@ -15,6 +15,8 @@
 #include "gui_forms/surface_root/sub_surface/sub_surface.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>

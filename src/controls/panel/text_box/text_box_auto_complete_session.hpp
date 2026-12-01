@@ -10,6 +10,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/window/native_popup/popup_lift.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>

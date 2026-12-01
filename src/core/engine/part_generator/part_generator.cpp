@@ -1,6 +1,7 @@
 #include "gui_forms/engine/part_generator/part_generator.hpp"
 
 #include <cmath>
+#include <cstddef>
 
 namespace gui_forms {
 

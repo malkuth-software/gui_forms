@@ -12,6 +12,8 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <span>
 #include <vector>
 
@@ -194,13 +196,13 @@ private:
     // rules: no start, no pointer and no replan inside one.
     class CallbackScope final {
     public:
-        explicit CallbackScope(int& depth) noexcept : depth_(&depth) { ++(*depth_); }
+        explicit CallbackScope(std::int32_t& depth) noexcept : depth_(&depth) { ++(*depth_); }
         ~CallbackScope() { --(*depth_); }
         CallbackScope(const CallbackScope&) = delete;
         CallbackScope& operator=(const CallbackScope&) = delete;
 
     private:
-        int* depth_;
+        std::int32_t* depth_;
     };
 
     // The engine of the owner's root when it runs this session; null
@@ -254,7 +256,7 @@ private:
     // A keyboard withdrawal inside a callback, announced with the next frame.
     bool announce_withdrawal_{};
     std::uint32_t announced_id_{};
-    int depth_{};
+    std::int32_t depth_{};
     // The landings of the placement's targets: capacity
     // maximum_drag_targets, reserved at the first start, never grown.
     std::vector<DragLanding> landings_{};

@@ -14,6 +14,8 @@
 #include <stxlib/optional.hpp>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <limits>
 #include <stdexcept>
@@ -70,8 +72,8 @@ Rect inset_by(Rect well, double frame) noexcept {
 std::string color_name(Color color) {
     std::array<char, 8> text{};
     // The buffer fits the longest text this format writes.
-    static_cast<void>(std::snprintf(text.data(), text.size(), "#%02X%02X%02X", static_cast<unsigned int>(color.red),
-                                    static_cast<unsigned int>(color.green), static_cast<unsigned int>(color.blue)));
+    static_cast<void>(std::snprintf(text.data(), text.size(), "#%02X%02X%02X", static_cast<std::uint32_t>(color.red),
+                                    static_cast<std::uint32_t>(color.green), static_cast<std::uint32_t>(color.blue)));
     return std::string(text.data());
 }
 

@@ -78,7 +78,7 @@ struct FormMockupHandlerEntry final {
 struct FormMockupGeneration final {
     std::vector<FormMockupHandlerEntry> handlers{};
     std::vector<std::shared_ptr<Value<bool>>> booleans{};
-    std::vector<std::shared_ptr<Value<int>>> integers{};
+    std::vector<std::shared_ptr<Value<std::int32_t>>> integers{};
     std::vector<std::shared_ptr<Value<double>>> numbers{};
     std::vector<std::shared_ptr<Command>> commands{};
     std::vector<std::shared_ptr<BindingSource>> records{};
@@ -355,8 +355,8 @@ void MockupLoad::add_scalar(detail::FormMockupGeneration& generation, form_langu
         // The source holds an int: a value outside it is not readable.
         const std::optional<std::int32_t> read = as_type(text, types::int32);
         readable = written == nullptr || read.has_value();
-        const int initial = read.value_or(0);
-        generation.integers.push_back(gui_forms::detail::make_library_shared<Value<int>>(initial));
+        const std::int32_t initial = read.value_or(0);
+        generation.integers.push_back(gui_forms::detail::make_library_shared<Value<std::int32_t>>(initial));
         sources.add(name, *generation.integers.back());
     } else {
         // The model binds a field-less source only to the three scalar

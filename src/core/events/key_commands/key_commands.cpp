@@ -1,6 +1,8 @@
 #include "gui_forms/events/key_commands/key_commands.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 
 namespace gui_forms {

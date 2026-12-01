@@ -7,6 +7,7 @@
 #include "drawing_raster_state.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 

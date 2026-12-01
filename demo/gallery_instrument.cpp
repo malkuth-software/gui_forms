@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 
 namespace gui_forms::gallery {
@@ -40,7 +41,7 @@ void Instrument::on_paint(Painter& painter, Rect) {
     const Rect bounds{0.0, 0.0, committed_arranged_bounds().width, committed_arranged_bounds().height};
     painter.fill_rect(bounds, instrument_face);
     painter.stroke_rect({0.5, 0.5, bounds.width - 1.0, bounds.height - 1.0}, deep_shadow, 1.0);
-    for (int line = 1; line < 5; ++line) {
+    for (std::int32_t line = 1; line < 5; ++line) {
         const double y = bounds.height * static_cast<double>(line) / 5.0;
         painter.draw_line({8.0, y}, {bounds.width - 8.0, y}, instrument_rule, 1.0);
     }

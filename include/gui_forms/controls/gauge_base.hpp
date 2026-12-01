@@ -5,6 +5,7 @@
 #include "gui_forms/controls/gauge_base_capabilities.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>

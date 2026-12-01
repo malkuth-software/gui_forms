@@ -6,6 +6,7 @@
 #include <array>
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <stdexcept>
 #include <utility>
 
@@ -132,7 +133,7 @@ Size Card::measure(Size available) {
     const double inner_width = std::max(0.0, available.width - horizontal);
     double width{};
     double height = vertical;
-    unsigned sections{};
+    std::uint32_t sections{};
     const Control::Ptr retained_header = header_;
     const Control::Ptr retained_body = body_;
     const Control::Ptr retained_footer = footer_;

@@ -22,6 +22,8 @@
 
 #include <stxlib/optional.hpp>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms {

@@ -4,6 +4,7 @@
 #include "gui_forms/controls/range_control.hpp"
 #include "gui_forms/controls/scroll_bar_capabilities.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>

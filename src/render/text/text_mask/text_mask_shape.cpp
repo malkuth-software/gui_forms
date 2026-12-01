@@ -3,6 +3,8 @@
 #include <stxlib/text.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <new>
 
 namespace gui_forms::detail::mask_native {

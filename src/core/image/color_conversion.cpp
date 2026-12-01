@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <new>
 #include <stdexcept>
 
@@ -186,7 +188,7 @@ void settle_gamma_chromaticities(ColorEncoding& colour) noexcept {
         ? ColorSource::gamma_chromaticity : ColorSource::srgb_default;
 }
 
-bool convert_samples_to_srgb(const ColorEncoding& encoding, unsigned depth,
+bool convert_samples_to_srgb(const ColorEncoding& encoding, std::uint32_t depth,
     std::span<std::uint16_t> samples, ColorWorkspace& work) {
     if (!encoding.converts() || samples.size() % 4U != 0U) return false;
     const std::vector<double>& thresholds = encode_thresholds().values;

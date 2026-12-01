@@ -2,6 +2,7 @@
 
 #include "../../../platform/stxlib_bridge.hpp"
 
+#include <cstddef>
 #include <stdexcept>
 #include <string>
 #include <string_view>

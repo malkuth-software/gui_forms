@@ -15,6 +15,7 @@
 #include "gui_forms/controls/button_base.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
 #include <stdexcept>
 #include <string>
 #include <utility>

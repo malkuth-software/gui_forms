@@ -798,7 +798,7 @@ private:
     }
 
     // Value
-    void on_view_mode_changed(const int mode) {
+    void on_view_mode_changed(const std::int32_t mode) {
         (*objects_).view_mode = mode == 0 ? ObjectViewMode::icons : ObjectViewMode::details;
         (*status_).text = std::string("ObjectView ") + (mode == 0 ? "icons" : "details") +
                             " · one ChoiceGroup bound to a Value<int>";
@@ -816,7 +816,7 @@ private:
     // messages_ borrows its targets (see the destructor).
     SeededMessages messages_source_{};
     std::shared_ptr<Label> status_;
-    Value<int> view_mode_{1};
+    Value<std::int32_t> view_mode_{1};
     // Declared after the Value its view-mode row binds, so it is released first.
     TreeAndObjectViewsDocument<TreeAndObjectViewsPage> document_{};
     ObjectDetailsSort sort_{};

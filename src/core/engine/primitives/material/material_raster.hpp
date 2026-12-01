@@ -4,6 +4,7 @@
 #include "gui_forms/engine/types/engine_types.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 

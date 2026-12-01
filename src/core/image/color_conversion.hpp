@@ -81,6 +81,6 @@ struct ColorWorkspace final {
 // depth is the source's bits per sample: 16, or 8 and below (whose samples
 // are multiples of 257 after expansion).
 [[nodiscard]] bool convert_samples_to_srgb(const ColorEncoding& encoding,
-    unsigned depth, std::span<std::uint16_t> samples, ColorWorkspace& work);
+    std::uint32_t depth, std::span<std::uint16_t> samples, ColorWorkspace& work);
 
 } // namespace gui_forms::image

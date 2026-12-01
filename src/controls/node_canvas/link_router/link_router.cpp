@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <limits>
 
@@ -90,7 +92,7 @@ bool collinear(WorldPoint a, WorldPoint b, WorldPoint c) noexcept {
     return vertical || horizontal;
 }
 
-int sign_of(double value) noexcept {
+std::int32_t sign_of(double value) noexcept {
     if (value > 0.0) return 1;
     if (value < 0.0) return -1;
     return 0;
@@ -762,8 +764,8 @@ void LinkRouter::nudge(const LinkRouterOptions& options, LinkRouteStatistics& st
             segment.coordinate = segment.horizontal ? start.y : start.x;
             const double before_across = segment.horizontal ? before.y : before.x;
             const double after_across = segment.horizontal ? after.y : after.x;
-            const int side_before = sign_of(before_across - segment.coordinate);
-            const int side_after = sign_of(after_across - segment.coordinate);
+            const std::int32_t side_before = sign_of(before_across - segment.coordinate);
+            const std::int32_t side_after = sign_of(after_across - segment.coordinate);
             const double leg_before = std::fabs(before_across - segment.coordinate);
             const double leg_after = std::fabs(after_across - segment.coordinate);
             const bool forward = start_along <= end_along;
@@ -930,17 +932,17 @@ void append_link_route_trace(std::string& out, const LinkRouter& router) {
         const std::string_view from = port_side_name(route.from_side);
         const std::string_view to = port_side_name(route.to_side);
         // Side names are a few characters; the bound keeps the precision an int.
-        const int from_length = static_cast<int>(std::min(from.size(), std::size_t{16U}));
-        const int to_length = static_cast<int>(std::min(to.size(), std::size_t{16U}));
-        const int written = std::snprintf(head.data(), head.size(), "link %u.%u %.*s>%.*s bends=%u%s:",
-                                          static_cast<unsigned>(route.link.index),
-                                          static_cast<unsigned>(route.link.generation), from_length,
+        const std::int32_t from_length = static_cast<std::int32_t>(std::min(from.size(), std::size_t{16U}));
+        const std::int32_t to_length = static_cast<std::int32_t>(std::min(to.size(), std::size_t{16U}));
+        const std::int32_t written = std::snprintf(head.data(), head.size(), "link %u.%u %.*s>%.*s bends=%u%s:",
+                                          static_cast<std::uint32_t>(route.link.index),
+                                          static_cast<std::uint32_t>(route.link.generation), from_length,
                                           from.data(), to_length, to.data(),
-                                          static_cast<unsigned>(route.bends), route.fallback ? " fallback" : "");
+                                          static_cast<std::uint32_t>(route.bends), route.fallback ? " fallback" : "");
         if (written > 0) out.append(head.data(), std::min(static_cast<std::size_t>(written), head.size() - 1U));
         for (const WorldPoint point : router.points(route)) {
             std::array<char, 64> text{};
-            const int length = std::snprintf(text.data(), text.size(), " %.6g,%.6g", rounded_64(point.x),
+            const std::int32_t length = std::snprintf(text.data(), text.size(), " %.6g,%.6g", rounded_64(point.x),
                                              rounded_64(point.y));
             if (length > 0) out.append(text.data(), std::min(static_cast<std::size_t>(length), text.size() - 1U));
         }

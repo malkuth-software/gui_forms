@@ -20,6 +20,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -985,7 +987,7 @@ bool DockSite::handle_drag_key(KeyEvent& event) {
 
 // Tab's stops: each pane (on its centre when that is a target, else its
 // first target), then each edge. Steps cyclically by `direction`.
-void DockSite::step_keyboard_target(int direction) {
+void DockSite::step_keyboard_target(std::int32_t direction) {
     if (drag_.targets.empty()) return;
     std::vector<std::size_t> stops{};
     stops.reserve(drag_.targets.size());

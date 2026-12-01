@@ -1,4 +1,5 @@
 #include "../support/drawing_support.hpp"
+#include <cstdint>
 
 ImageReference::ImageReference(std::uint64_t stable_id, std::uint32_t width,
                                std::uint32_t height, PixelFormat pixel_format,

@@ -19,6 +19,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <memory>
 #include <optional>
@@ -358,7 +360,7 @@ void ButtonBase::on_image_list_changed(const ImageListChange&) {
     }
 }
 
-void ButtonBase::set_image_index(int image_index) {
+void ButtonBase::set_image_index(std::int32_t image_index) {
     require_mutable();
     if (image_index < -1) {
         throw std::out_of_range("Button image index must be -1 or nonnegative");

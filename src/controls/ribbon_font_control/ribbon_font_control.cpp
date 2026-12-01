@@ -6,6 +6,8 @@
 
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
@@ -27,7 +29,7 @@ constexpr double maximum_field_width = 512.0;
 std::string size_text(double size) {
     std::string text;
     const bool whole = std::floor(size) == size;
-    const int decimals = whole ? 0 : 1;
+    const std::int32_t decimals = whole ? 0 : 1;
     number_text::append_number_text(text, size, std::chars_format::fixed, decimals);
     return text;
 }

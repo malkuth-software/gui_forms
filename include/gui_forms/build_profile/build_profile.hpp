@@ -77,7 +77,7 @@ namespace detail {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
 [[gnu::used]] static const int* const build_profile_link_marker = &gui_forms_build_profile_high_integrity_v1;
 #else
-[[gnu::used]] static const int* const build_profile_link_marker = &gui_forms_build_profile_standard_v1;
+[[gnu::used]] static const std::int32_t* const build_profile_link_marker = &gui_forms_build_profile_standard_v1;
 #endif
 #endif
 

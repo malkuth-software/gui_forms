@@ -9,6 +9,7 @@
 // core's own `events` section (track M2).
 
 #include "../tools/automation_tools.hpp"
+#include <cstddef>
 
 namespace gui_forms::automation {
 

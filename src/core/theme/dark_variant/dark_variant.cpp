@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace gui_forms::detail {
 
@@ -137,7 +138,7 @@ std::uint8_t channel_byte(double linear) noexcept {
 }
 
 // The number of bisection steps that reduce an out-of-gamut chroma.
-constexpr int gamut_steps = 24;
+constexpr std::int32_t gamut_steps = 24;
 
 // `colour` in sRGB with `alpha`: when it lies outside the gamut, its
 // chroma is reduced by bisection and its lightness and hue kept.
@@ -146,7 +147,7 @@ Color srgb_of(Lch colour, std::uint8_t alpha) noexcept {
     if (!in_gamut(linear)) {
         double inside = 0.0;
         double outside = colour.chroma;
-        for (int step = 0; step < gamut_steps; ++step) {
+        for (std::int32_t step = 0; step < gamut_steps; ++step) {
             const double middle = (inside + outside) * 0.5;
             Lch trial = colour;
             trial.chroma = middle;
@@ -501,7 +502,7 @@ ControlVisualRecipe dark_recipe(const ControlVisualRecipe& light, ControlVisualR
     // A scrim dims a dark ground: black, deeper than the light theme's, so
     // that the content above it still stands apart (row 2.5; owner option
     // (a)). The dial geometry is the light theme's.
-    const std::uint8_t deeper = static_cast<std::uint8_t>(std::min(255, static_cast<int>(light.scrim.alpha) + 64));
+    const std::uint8_t deeper = static_cast<std::uint8_t>(std::min(255, static_cast<std::int32_t>(light.scrim.alpha) + 64));
     result.scrim = Color::rgba(0, 0, 0, deeper);
     ControlTextShadow* const dark_shadow = result.text_shadow.value();
     if (dark_shadow != nullptr) {

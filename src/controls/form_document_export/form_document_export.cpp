@@ -9,6 +9,8 @@
 
 #include "../../core/form_language/form_loader/form_loader.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -82,7 +84,7 @@ struct ProcessExports final {
             into.add(std::move(name), *static_cast<Value<bool>*>(source.source));
             return true;
         case FormDocumentSourceKind::integer_value:
-            into.add(std::move(name), *static_cast<Value<int>*>(source.source));
+            into.add(std::move(name), *static_cast<Value<std::int32_t>*>(source.source));
             return true;
         case FormDocumentSourceKind::number_value:
             into.add(std::move(name), *static_cast<Value<double>*>(source.source));
@@ -109,7 +111,7 @@ FormDocumentSource form_document_source(const char* name, std::size_t name_bytes
     return make_source(name, name_bytes, FormDocumentSourceKind::boolean_value, &source);
 }
 
-FormDocumentSource form_document_source(const char* name, std::size_t name_bytes, Value<int>& source) noexcept {
+FormDocumentSource form_document_source(const char* name, std::size_t name_bytes, Value<std::int32_t>& source) noexcept {
     return make_source(name, name_bytes, FormDocumentSourceKind::integer_value, &source);
 }
 

@@ -218,7 +218,7 @@ void ink_from(const PrimitiveParameterBlock& block, engine_lcd::LcdInkSettings& 
 }
 
 engine_lcd::LcdGlassStyle glass_style_from(double position) noexcept {
-    const int chosen = static_cast<int>(position);
+    const std::int32_t chosen = static_cast<std::int32_t>(position);
     switch (chosen) {
     case 0: return engine_lcd::LcdGlassStyle::none;
     case 1: return engine_lcd::LcdGlassStyle::band;

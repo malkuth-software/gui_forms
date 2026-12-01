@@ -7,6 +7,7 @@
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <stdexcept>
 #include <utility>

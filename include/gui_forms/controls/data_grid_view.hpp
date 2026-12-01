@@ -245,7 +245,7 @@ struct GUI_FORMS_API DataGridViewSortCompareEvent final {
     std::string_view row_id2{};
     DataGridViewRowPosition row1{};
     DataGridViewRowPosition row2{};
-    int sort_result{};
+    std::int32_t sort_result{};
     bool handled{};
 };
 
@@ -257,7 +257,7 @@ struct GUI_FORMS_API DataGridViewSortCompareEvent final {
 class GUI_FORMS_API DataGridViewRowComparer {
 public:
     virtual ~DataGridViewRowComparer();
-    [[nodiscard]] virtual int compare(const DataGridViewRow& left, const DataGridViewRow& right) const = 0;
+    [[nodiscard]] virtual std::int32_t compare(const DataGridViewRow& left, const DataGridViewRow& right) const = 0;
 };
 
 // A row an event concerns: its identity and its position when the event is

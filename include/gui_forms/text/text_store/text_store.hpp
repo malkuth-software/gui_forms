@@ -5,6 +5,7 @@
 #include "gui_forms/text/types/text_types.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>

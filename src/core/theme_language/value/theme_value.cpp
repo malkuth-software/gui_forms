@@ -20,6 +20,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <stxlib/optional.hpp>
 #include <utility>
@@ -306,7 +308,7 @@ constexpr std::array<std::string_view, 35> refused_functions{{
 
 // -- colour arithmetic ----------------------------------------------------------
 
-[[nodiscard]] int hex_digit(char character) noexcept {
+[[nodiscard]] std::int32_t hex_digit(char character) noexcept {
     if (character >= '0' && character <= '9') return character - '0';
     if (character >= 'a' && character <= 'f') return character - 'a' + 10;
     if (character >= 'A' && character <= 'F') return character - 'A' + 10;
@@ -318,7 +320,7 @@ constexpr std::array<std::string_view, 35> refused_functions{{
 [[nodiscard]] std::optional<Color> hex_colour(std::string_view digits) noexcept {
     const std::size_t count = digits.size();
     if (count != 3U && count != 4U && count != 6U && count != 8U) return std::nullopt;
-    std::array<int, 8> values{};
+    std::array<std::int32_t, 8> values{};
     for (std::size_t index = 0U; index < count; ++index) {
         values[index] = hex_digit(digits[index]);
         if (values[index] < 0) return std::nullopt;
@@ -328,8 +330,8 @@ constexpr std::array<std::string_view, 35> refused_functions{{
     const std::size_t channel_count = short_form ? count : count / 2U;
     for (std::size_t channel = 0U; channel < channel_count; ++channel) {
         // A short form's digit d stands for dd.
-        const int high = short_form ? values[channel] : values[channel * 2U];
-        const int low = short_form ? values[channel] : values[channel * 2U + 1U];
+        const std::int32_t high = short_form ? values[channel] : values[channel * 2U];
+        const std::int32_t low = short_form ? values[channel] : values[channel * 2U + 1U];
         channels[channel] = static_cast<std::uint8_t>(high * 16 + low);
     }
     const Color colour = Color::rgba(channels[0], channels[1], channels[2], channels[3]);
@@ -396,7 +398,7 @@ struct Pending final {
 };
 
 // Groups bind loosest, so popping operators stops at the nearest group.
-[[nodiscard]] int precedence(PendingKind kind) noexcept {
+[[nodiscard]] std::int32_t precedence(PendingKind kind) noexcept {
     if (kind == PendingKind::multiply || kind == PendingKind::divide) return 2;
     if (kind == PendingKind::add || kind == PendingKind::subtract) return 1;
     return 0;
@@ -1291,7 +1293,7 @@ bool ValuePass::colour_from_contrast_hold(std::uint32_t function) {
     // on one side of the colour, and each step moves it away from all).
     Color held = colours[0];
     const bool darken = gui_forms::perceived_lightness(held) <= gui_forms::perceived_lightness(colours[1]);
-    for (int pass = 0; pass < 2; ++pass) {
+    for (std::int32_t pass = 0; pass < 2; ++pass) {
         for (std::size_t ground = 1U; ground < colour_count; ++ground) {
             held = gui_forms::with_contrast(held, colours[ground], ratio, darken);
         }

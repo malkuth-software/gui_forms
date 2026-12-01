@@ -13,12 +13,13 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <utility>
 
 namespace gui_forms {
 
-HostedClient::HostedClient(int channel, std::byte* region, std::uint64_t slot_bytes, std::uint32_t slot_count) noexcept
+HostedClient::HostedClient(std::int32_t channel, std::byte* region, std::uint64_t slot_bytes, std::uint32_t slot_count) noexcept
     : channel_(channel), region_(region), slot_bytes_(slot_bytes), slot_count_(slot_count) {}
 
 void HostedClient::close_channel(bool flush) noexcept {

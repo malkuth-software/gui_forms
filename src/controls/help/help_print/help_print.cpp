@@ -3,6 +3,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <string_view>
 
 namespace gui_forms {

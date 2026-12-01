@@ -4,6 +4,8 @@
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <stxlib/threads.hpp>
 #include <utility>
 #include <vector>

@@ -6,6 +6,7 @@
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
+#include <cstddef>
 #include <sstream>
 #include <stdexcept>
 #include <utility>

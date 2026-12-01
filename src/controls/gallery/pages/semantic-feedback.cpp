@@ -6,6 +6,8 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "semantic-feedback_form.hpp"
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::gallery::pages {
 
@@ -34,7 +36,7 @@ private:
     void connect_commands();
     void connect_policy();
     [[nodiscard]] bool ensure_feedback();
-    void on_announce(int index);
+    void on_announce(std::int32_t index);
     void on_clear();
     void on_sound_changed(bool enabled);
     void on_emitted(const SemanticFeedbackRecord& record);
@@ -59,7 +61,7 @@ SemanticFeedbackPage::SemanticFeedbackPage(const std::shared_ptr<Surface>& body)
     connect_policy();
     for (std::size_t index = 0U; index < kinds.size(); ++index) {
         on(commands_[index].invoked(), *this, &SemanticFeedbackPage::on_announce,
-           static_cast<int>(index));
+           static_cast<std::int32_t>(index));
     }
     on(clear_.invoked(), *this, &SemanticFeedbackPage::on_clear);
     on(sound_.changed(), *this, &SemanticFeedbackPage::on_sound_changed);
@@ -92,7 +94,7 @@ void SemanticFeedbackPage::connect_commands() {
                                 semantic_feedback_kind_name(kinds[index]) +
                                 " through SemanticFeedback");
         CommandItem item;
-        item.id = static_cast<int>(index);
+        item.id = static_cast<std::int32_t>(index);
         item.label = std::string(labels[index]);
         item.accessible_name = std::string("Announce ") +
                                semantic_feedback_kind_name(kinds[index]);
@@ -124,7 +126,7 @@ bool SemanticFeedbackPage::ensure_feedback() {
     return true;
 }
 
-void SemanticFeedbackPage::on_announce(const int index) {
+void SemanticFeedbackPage::on_announce(const std::int32_t index) {
     if (index < 0 || static_cast<std::size_t>(index) >= kinds.size()) return;
     if (!ensure_feedback()) return;
     static_cast<void>((*feedback_).emit(kinds[static_cast<std::size_t>(index)]));

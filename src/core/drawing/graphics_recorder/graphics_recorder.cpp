@@ -1,6 +1,8 @@
 #include "../support/drawing_support.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 #include <stxlib/optional.hpp>
+#include <cstddef>
+#include <cstdint>
 
 GraphicsStateToken GraphicsRecorder::save() {
     require_recordable();
@@ -788,7 +790,7 @@ std::string colors_text(std::span<const Color> colors) {
 }
 
 std::string marker_text(const MarkerStyle& marker) {
-    return std::to_string(static_cast<unsigned>(marker.shape)) + "," + number(marker.size) + "," +
+    return std::to_string(static_cast<std::uint32_t>(marker.shape)) + "," + number(marker.size) + "," +
            color_text(marker.fill) + "," + color_text(marker.edge) + "," + number(marker.edge_width);
 }
 
@@ -837,9 +839,9 @@ void append_command_fields(const DrawingCommand& command, std::string& trace) {
                  number(command.font.size) + "," +
                  std::to_string(command.font.style) +
                  "|brush=" + color_text(command.color) +
-                 "|format=" + std::to_string(static_cast<unsigned>(command.format.alignment)) +
-                 "," + std::to_string(static_cast<unsigned>(command.format.line_alignment)) +
-                 "," + std::to_string(static_cast<unsigned>(command.format.trimming)) +
+                 "|format=" + std::to_string(static_cast<std::uint32_t>(command.format.alignment)) +
+                 "," + std::to_string(static_cast<std::uint32_t>(command.format.line_alignment)) +
+                 "," + std::to_string(static_cast<std::uint32_t>(command.format.trimming)) +
                  "," + std::to_string(command.format.flags) +
                  "|text=" + escaped(command.text);
         if (command.laid_out) trace += "|layout=" + rect_text(command.rect);
@@ -854,7 +856,7 @@ void append_command_fields(const DrawingCommand& command, std::string& trace) {
         return;
     case CommandKind::fill_polygon:
         trace += "|fill=" +
-                 std::to_string(static_cast<unsigned>(command.path.fill_mode)) +
+                 std::to_string(static_cast<std::uint32_t>(command.path.fill_mode)) +
                  "|points=" + points_text(command.points) +
                  "|brush=" + brush_text(command.brush);
         return;
@@ -870,7 +872,7 @@ void append_command_fields(const DrawingCommand& command, std::string& trace) {
         trace += "|image=" + std::to_string(command.image.stable_id) + "," +
                  std::to_string(command.image.width) + "," +
                  std::to_string(command.image.height) + "," +
-                 std::to_string(static_cast<unsigned>(command.image.pixel_format)) +
+                 std::to_string(static_cast<std::uint32_t>(command.image.pixel_format)) +
                  "," + std::to_string(command.image.generation) +
                  "|destination=" + rect_text(command.rect) +
                  "|source=" + point_text(command.first) + "," +
@@ -893,7 +895,7 @@ void append_command_fields(const DrawingCommand& command, std::string& trace) {
     case CommandKind::fill_proportion:
         trace += "|track=" + rect_text(command.rect) + "|radii=" + radii_text(command.radii) +
                  "|proportion=" + number(command.scalar) +
-                 "|direction=" + std::to_string(static_cast<unsigned>(command.direction)) +
+                 "|direction=" + std::to_string(static_cast<std::uint32_t>(command.direction)) +
                  "|brush=" + brush_text(command.brush);
         return;
     case CommandKind::fill_triangles:
@@ -921,11 +923,11 @@ std::string GraphicsRecorder::deterministic_trace() const {
         trace += "|transform=" + matrix_text(command.state.transform);
         trace += command.state.clip.present() ? "|clip=" + rect_text((*command.state.clip.value())) : "|clip=none";
         trace += "|quality=" +
-                 std::to_string(static_cast<unsigned>(command.state.smoothing)) + "," +
-                 std::to_string(static_cast<unsigned>(command.state.interpolation)) + "," +
-                 std::to_string(static_cast<unsigned>(command.state.pixel_offset)) + "," +
-                 std::to_string(static_cast<unsigned>(command.state.compositing)) + "," +
-                 std::to_string(static_cast<unsigned>(command.state.compositing_quality));
+                 std::to_string(static_cast<std::uint32_t>(command.state.smoothing)) + "," +
+                 std::to_string(static_cast<std::uint32_t>(command.state.interpolation)) + "," +
+                 std::to_string(static_cast<std::uint32_t>(command.state.pixel_offset)) + "," +
+                 std::to_string(static_cast<std::uint32_t>(command.state.compositing)) + "," +
+                 std::to_string(static_cast<std::uint32_t>(command.state.compositing_quality));
         trace += "\n";
     }
     trace += "end|commands=" + std::to_string(commands_.size()) +

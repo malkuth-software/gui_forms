@@ -25,6 +25,7 @@
 #include <cmath>
 #include <exception>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <limits>
 #include <new>
@@ -459,9 +460,9 @@ public:
 
         // Fallback faces drawn for the font's language (set_face_language) come before the
         // other fallback faces.
-        [[nodiscard]] int tier(const Face& face) const noexcept {
+        [[nodiscard]] std::int32_t tier(const Face& face) const noexcept {
             const stxlib::Optional<std::size_t> position = font_family_position(order, family_of(face));
-            if (position.present()) return static_cast<int>((*position.value())) - static_cast<int>(order.families.size());
+            if (position.present()) return static_cast<std::int32_t>((*position.value())) - static_cast<std::int32_t>(order.families.size());
             if (face.named_family.value != 0U) return 4;
             if (face.role && *face.role == font.role) return 0;
             if (face.role && *face.role == FontRole::content) return 1;
@@ -472,8 +473,8 @@ public:
 
         [[nodiscard]] bool operator()(const Face* left,
                                       const Face* right) const noexcept {
-            const int left_tier = tier(*left);
-            const int right_tier = tier(*right);
+            const std::int32_t left_tier = tier(*left);
+            const std::int32_t right_tier = tier(*right);
             if (left_tier != right_tier) {
                 const bool preferred = left_tier < right_tier;
                 return preferred;
@@ -1370,7 +1371,7 @@ std::unique_ptr<BoundedShapedText> TextShapeEngine::shape_bounded(
     (*impl_).diagnostics = TextLayoutDiagnostics{};
 #endif
     if (limits.input_bytes == 0 || limits.runs == 0 || limits.glyphs == 0 ||
-        utf8.size() > limits.input_bytes || utf8.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        utf8.size() > limits.input_bytes || utf8.size() > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
         throw std::length_error("Bounded shaping input capacity exceeded");
     }
     if (!valid_font_spec(font)) throw std::invalid_argument("Invalid bounded shaping font");
@@ -1580,7 +1581,7 @@ TextExtent TextShapeEngine::shape_in_workspace(const std::string_view utf8, cons
     workspace.forget_shaping();
     // Checks, before anything is shaped.
     if (workspace.engine_ != (*impl_).identity || utf8.size() > workspace.capacity_ || !valid_font_spec(font) ||
-        utf8.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        utf8.size() > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
         return refused_extent();
     }
     const Utf8ValidationResult validation = validate_utf8(utf8);

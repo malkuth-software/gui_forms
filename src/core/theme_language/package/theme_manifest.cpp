@@ -2,6 +2,7 @@
 #include "../../failure/proven_calls.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <utility>

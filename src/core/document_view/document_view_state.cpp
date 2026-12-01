@@ -3,6 +3,8 @@
 #include "gui_forms/text/types/text_types.hpp"
 
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <span>
 #include <string_view>
@@ -30,7 +32,7 @@ bool scalar_boundary(std::string_view text, std::size_t offset) noexcept {
     if (offset > text.size()) { return false; }
     if (offset == text.size()) { return true; }
     const unsigned char byte = static_cast<unsigned char>(text[offset]);
-    const unsigned int marker = byte & 0xc0U;
+    const std::uint32_t marker = byte & 0xc0U;
     const bool boundary = marker != 0x80U;
     return boundary;
 }

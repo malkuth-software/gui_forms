@@ -8,20 +8,22 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <limits>
 #include <stdexcept>
 
 namespace gui_forms::date_time_detail {
 
-std::int64_t days_from_civil(std::int64_t year, unsigned month,
-                             unsigned day) noexcept {
+std::int64_t days_from_civil(std::int64_t year, std::uint32_t month,
+                             std::uint32_t day) noexcept {
     year -= static_cast<std::int64_t>(month <= 2U);
     const std::int64_t era = (year >= 0 ? year : year - 399) / 400;
-    const unsigned year_of_era = static_cast<unsigned>(year - era * 400);
-    const unsigned day_of_year =
+    const std::uint32_t year_of_era = static_cast<std::uint32_t>(year - era * 400);
+    const std::uint32_t day_of_year =
         (153U * (month > 2U ? month - 3U : month + 9U) + 2U) / 5U + day - 1U;
-    const unsigned day_of_era = year_of_era * 365U + year_of_era / 4U -
+    const std::uint32_t day_of_era = year_of_era * 365U + year_of_era / 4U -
         year_of_era / 100U + day_of_year;
     return era * 146097 + static_cast<std::int64_t>(day_of_era) - 719468;
 }
@@ -29,16 +31,16 @@ std::int64_t days_from_civil(std::int64_t year, unsigned month,
 DateTimeValue civil_from_days(std::int64_t serial, DateTimeValue time) noexcept {
     serial += 719468;
     const std::int64_t era = (serial >= 0 ? serial : serial - 146096) / 146097;
-    const unsigned day_of_era = static_cast<unsigned>(serial - era * 146097);
-    const unsigned year_of_era =
+    const std::uint32_t day_of_era = static_cast<std::uint32_t>(serial - era * 146097);
+    const std::uint32_t year_of_era =
         (day_of_era - day_of_era / 1460U + day_of_era / 36524U -
          day_of_era / 146096U) / 365U;
     std::int64_t year = static_cast<std::int64_t>(year_of_era) + era * 400;
-    const unsigned day_of_year = day_of_era -
+    const std::uint32_t day_of_year = day_of_era -
         (365U * year_of_era + year_of_era / 4U - year_of_era / 100U);
-    const unsigned month_prime = (5U * day_of_year + 2U) / 153U;
-    const unsigned day = day_of_year - (153U * month_prime + 2U) / 5U + 1U;
-    const unsigned month = month_prime < 10U ? month_prime + 3U : month_prime - 9U;
+    const std::uint32_t month_prime = (5U * day_of_year + 2U) / 153U;
+    const std::uint32_t day = day_of_year - (153U * month_prime + 2U) / 5U + 1U;
+    const std::uint32_t month = month_prime < 10U ? month_prime + 3U : month_prime - 9U;
     year += static_cast<std::int64_t>(month <= 2U);
     if (year < std::numeric_limits<std::int32_t>::min() ||
         year > std::numeric_limits<std::int32_t>::max()) return time;
@@ -67,7 +69,7 @@ bool civil_in_range(DateTimeValue value, DateTimeValue minimum,
     return date >= civil_part(minimum) && date <= civil_part(maximum);
 }
 
-[[nodiscard]] std::string padded(unsigned value, unsigned digits) {
+[[nodiscard]] std::string padded(std::uint32_t value, std::uint32_t digits) {
     char buffer[32]{};
     // The buffer fits the longest text this format writes.
     static_cast<void>(std::snprintf(buffer, sizeof(buffer), digits == 2U ? "%02u" : "%04u", value));
@@ -102,8 +104,8 @@ bool civil_in_range(DateTimeValue value, DateTimeValue minimum,
         switch (token) {
         case 'y':
             result += count <= 2U
-                ? padded(static_cast<unsigned>(std::abs(value.year) % 100), 2U)
-                : padded(static_cast<unsigned>(std::abs(value.year)), 4U);
+                ? padded(static_cast<std::uint32_t>(std::abs(value.year) % 100), 2U)
+                : padded(static_cast<std::uint32_t>(std::abs(value.year)), 4U);
             break;
         case 'M':
             if (count >= 4U) result += provider.month_names[value.month - 1U];
@@ -122,7 +124,7 @@ bool civil_in_range(DateTimeValue value, DateTimeValue minimum,
                                   : std::to_string(value.hour);
             break;
         case 'h': {
-            const unsigned hour = value.hour % 12U == 0U ? 12U : value.hour % 12U;
+            const std::uint32_t hour = value.hour % 12U == 0U ? 12U : value.hour % 12U;
             result += count >= 2U ? padded(hour, 2U) : std::to_string(hour);
             break;
         }
@@ -192,9 +194,9 @@ void validate_provider(const DateTimeFormatProvider& provider) {
 
 bool parse_iso_date(std::string_view text, DateTimeValue& value) {
     if (text.size() != 10U || text[4] != '-' || text[7] != '-') return false;
-    int year{};
-    unsigned month{};
-    unsigned day{};
+    std::int32_t year{};
+    std::uint32_t month{};
+    std::uint32_t day{};
     const std::from_chars_result year_result =
         std::from_chars(text.data(), text.data() + 4U, year);
     const std::from_chars_result month_result =

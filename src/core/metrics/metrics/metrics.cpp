@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <bit>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <exception>
 #include <string>
@@ -272,9 +274,9 @@ namespace {
 // there, so the printed length always fits printf's int.
 constexpr std::size_t maximum_reported_identity_bytes = 256U;
 
-int reported_length(std::string_view text) noexcept {
+std::int32_t reported_length(std::string_view text) noexcept {
     const std::size_t shown = std::min(text.size(), maximum_reported_identity_bytes);
-    return static_cast<int>(shown);
+    return static_cast<std::int32_t>(shown);
 }
 
 // Whether a count going from `before` to `after` reached a new power of

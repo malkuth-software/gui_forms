@@ -12,6 +12,8 @@
 #include "../../failure/proven_calls.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <optional>
 #include <stdexcept>

@@ -3,6 +3,8 @@
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms {

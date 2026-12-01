@@ -12,6 +12,8 @@
 #include "../overlay/overlay_attachment.hpp"
 
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <stxlib/optional.hpp>
 #include <vector>

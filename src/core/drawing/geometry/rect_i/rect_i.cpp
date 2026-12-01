@@ -3,6 +3,7 @@
 #include "../../support/drawing_support.hpp"
 
 #include <algorithm>
+#include <cstdint>
 
 bool RectI::contains(PointI point) const noexcept {
     return !empty() && point.x >= left() && point.x < right() &&

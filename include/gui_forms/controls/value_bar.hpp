@@ -6,6 +6,7 @@
 #include "gui_forms/controls/text_box.hpp"
 #include "gui_forms/controls/value_bar_capabilities.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>

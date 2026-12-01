@@ -8,6 +8,7 @@
 #include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/controls/block_panel_capabilities.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>

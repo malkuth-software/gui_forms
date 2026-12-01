@@ -4,6 +4,8 @@
 #include "gui_forms/controls/panel.hpp"
 #include "gui_forms/controls/scaled_panel_capabilities.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <unordered_map>
 
 #include <stxlib/optional.hpp>

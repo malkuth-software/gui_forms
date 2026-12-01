@@ -8,6 +8,7 @@
 #include "tool_tip_subjects.hpp"
 
 #include <chrono>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <optional>

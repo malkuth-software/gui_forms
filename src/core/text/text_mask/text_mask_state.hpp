@@ -3,6 +3,8 @@
 #include "text_mask_budget.hpp"
 #include "../prepared/prepared_storage.hpp"
 #include <stxlib/threads.hpp>
+#include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace gui_forms::detail {

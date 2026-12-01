@@ -6,6 +6,7 @@
 #include "gui_forms/controls/button_values.hpp"
 #include "gui_forms/controls/button_capabilities.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 

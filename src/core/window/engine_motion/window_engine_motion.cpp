@@ -3,6 +3,8 @@
 // window's one motion clock.
 
 #include "gui_forms/window.hpp"
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms {
 

@@ -2,6 +2,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/binding/binding_manager_base/binding_manager_base.hpp"
+#include <cstddef>
 
 
 namespace gui_forms {

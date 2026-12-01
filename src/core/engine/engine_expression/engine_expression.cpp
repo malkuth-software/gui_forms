@@ -4,6 +4,8 @@
 #include "gui_forms/engine/engine_expression/engine_expression.hpp"
 
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 
 // Identical bits on every host need the same operations in the same order:
 // no fused multiply-add for this translation unit (T2 plan, "Numerics").

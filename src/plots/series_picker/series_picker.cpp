@@ -1,4 +1,6 @@
 #include "gui_forms/plots/series_picker/series_picker.hpp"
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::plots {
 

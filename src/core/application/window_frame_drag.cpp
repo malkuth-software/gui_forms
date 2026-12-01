@@ -1,5 +1,6 @@
 #include "gui_forms/application/window_frame_drag/window_frame_drag.hpp"
 #include "application_state.hpp"
+#include <cstdint>
 
 namespace gui_forms {
 

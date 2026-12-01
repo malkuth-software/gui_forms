@@ -1,6 +1,7 @@
 #include "theme_packages.hpp"
 
 #include <array>
+#include <cstddef>
 #include <span>
 #include <string>
 #include <utility>

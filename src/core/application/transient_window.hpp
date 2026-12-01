@@ -2,6 +2,7 @@
 
 #include "native_popup_record.hpp"
 
+#include <cstdint>
 #include <memory>
 
 namespace gui_forms::detail {

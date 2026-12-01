@@ -9,6 +9,8 @@
 
 #include <array>
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <stdexcept>
@@ -74,7 +76,7 @@ private:
 } // namespace expandable_sections_detail
 
 struct ExpandableSections::Entry final {
-    int id{};
+    std::int32_t id{};
     std::shared_ptr<CheckBox> heading{};
     Control::Ptr content{};
     std::shared_ptr<expandable_sections_detail::SectionHost> host{};
@@ -94,7 +96,7 @@ struct ExpandableSections::Revision final {
 };
 struct ExpandableSections::HeadingChange final {
     ExpandableSections& sections;
-    int id;
+    std::int32_t id;
     void operator()(const bool expanded) const { sections.on_toggled(id, expanded); }
 };
 
@@ -109,23 +111,23 @@ BorrowedSpan<SectionItem> ExpandableSections::items() const noexcept {
     BorrowedSpan<SectionItem> view = detail::lend_view(current.data(), current.size(), (*revision_).lender);
     return view;
 }
-ExpandableSections::Entry& ExpandableSections::entry(const int index) const {
+ExpandableSections::Entry& ExpandableSections::entry(const std::int32_t index) const {
     if (!revision_ || index < 0 || static_cast<std::size_t>(index) >= (*revision_).entries.size()) {
         throw std::out_of_range("ExpandableSections item index");
     }
     return *(*revision_).entries[static_cast<std::size_t>(index)];
 }
-bool ExpandableSections::expanded(const int index) const {
+bool ExpandableSections::expanded(const std::int32_t index) const {
     const Entry& item = entry(index);
     const bool value = (*item.heading).checked.read();
     return value;
 }
-void ExpandableSections::set_expanded(const int index, const bool expanded) {
+void ExpandableSections::set_expanded(const std::int32_t index, const bool expanded) {
     require_mutable();
     Entry& item = entry(index);
     (*item.heading).checked = expanded;
 }
-Control* ExpandableSections::part(const std::string_view name, const int index) const {
+Control* ExpandableSections::part(const std::string_view name, const std::int32_t index) const {
     const Entry& item = entry(index);
     Control* control = nullptr;
     if (name == "header") control = item.heading.get();
@@ -153,7 +155,7 @@ void ExpandableSections::written(const decltype(single_open)&) {
 void ExpandableSections::set_items(std::vector<SectionItem> items) {
     require_mutable();
     if (replacing_) throw std::logic_error("ExpandableSections cannot replace items recursively");
-    if (items.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+    if (items.size() > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
         throw std::length_error("too many sections");
     }
     for (std::size_t index = 0U; index < items.size(); ++index) {
@@ -259,7 +261,7 @@ void ExpandableSections::set_items(std::vector<SectionItem> items) {
         throw;
     }
 }
-void ExpandableSections::on_toggled(const int id, const bool expanded) {
+void ExpandableSections::on_toggled(const std::int32_t id, const bool expanded) {
     const Control::Ptr retained = shared_from_this();
     const std::shared_ptr<Revision> revision = revision_;
     if (!revision || replacing_) return;
@@ -278,7 +280,7 @@ void ExpandableSections::on_toggled(const int id, const bool expanded) {
             }
         }
         invalidate(Dirty::layout | Dirty::paint | Dirty::semantics);
-        toggled_.emit(static_cast<int>(index), expanded);
+        toggled_.emit(static_cast<std::int32_t>(index), expanded);
         return;
     }
 }
@@ -302,7 +304,7 @@ void ExpandableSections::arrange(const Rect bounds) {
     }
 }
 
-double ExpandableSections::section_reveal(const int index) const {
+double ExpandableSections::section_reveal(const std::int32_t index) const {
     const Entry& item = entry(index);
     return item.reveal;
 }

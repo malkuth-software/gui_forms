@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -160,7 +161,7 @@ public:
         const Rect overlay = frame_to_outer(overlay_frame, client_rectangle());
         const double s = effective_text_scale();
         nodes.reserve(dates.size() + 2U);
-        for (const int direction : {-1, 1}) {
+        for (const std::int32_t direction : {-1, 1}) {
             SemanticNode node;
             node.stable_id = std::string(stable_id().value()) +
                 (direction < 0 ? ".previous-month" : ".next-month");
@@ -251,7 +252,7 @@ private:
         return cell;
     }
 
-    void move_selection(int days) {
+    void move_selection(std::int32_t days) {
         const DateTimeValue candidate = add_days(selected_, days);
         if (!civil_in_range(candidate, minimum_, maximum_)) return;
         const DateTimeValue next = std::clamp(candidate, minimum_, maximum_);
@@ -262,19 +263,19 @@ private:
         invalidate(Dirty::paint | Dirty::semantics);
     }
 
-    [[nodiscard]] DateTimeValue month_candidate(int direction) const noexcept {
+    [[nodiscard]] DateTimeValue month_candidate(std::int32_t direction) const noexcept {
         const calendar_detail::CalendarMonth target = calendar_detail::shifted_month(
             calendar_detail::CalendarMonth{display_year_, display_month_}, direction);
         const DateTimeValue next = calendar_detail::in_month(selected_, target);
         return std::clamp(next, minimum_, maximum_);
     }
 
-    [[nodiscard]] bool can_change_month(int direction) const noexcept {
+    [[nodiscard]] bool can_change_month(std::int32_t direction) const noexcept {
         const DateTimeValue next = month_candidate(direction);
         return next.year != display_year_ || next.month != display_month_;
     }
 
-    void change_month(int direction) {
+    void change_month(std::int32_t direction) {
         const DateTimeValue next = month_candidate(direction);
         if (next.year == display_year_ && next.month == display_month_) return;
         selected_ = next;
@@ -288,7 +289,7 @@ private:
     }
 
     [[nodiscard]] static std::string iso_date(DateTimeValue date) {
-        return padded(static_cast<unsigned>(date.year), 4U) + "-" +
+        return padded(static_cast<std::uint32_t>(date.year), 4U) + "-" +
                padded(date.month, 2U) + "-" + padded(date.day, 2U);
     }
 

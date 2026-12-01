@@ -5,6 +5,8 @@
 #include <stdexcept>
 #include <algorithm>
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <cstdlib>
 #include <filesystem>
@@ -77,14 +79,14 @@ constexpr std::array<HeatTint, 4> class_tints{{
 // the pixel unchanged where it is zero. Arithmetic, not a branch: weight is
 // 0 or 1.
 void tint_pixel(std::byte* const pixel, const HeatTint tint) noexcept {
-    const unsigned keep = 1U - tint.weight;
-    const unsigned blue = std::to_integer<unsigned>(pixel[0]);
-    const unsigned green = std::to_integer<unsigned>(pixel[1]);
-    const unsigned red = std::to_integer<unsigned>(pixel[2]);
-    const unsigned alpha = std::to_integer<unsigned>(pixel[3]);
-    const unsigned tinted_blue = (blue + tint.blue + 1U) / 2U;
-    const unsigned tinted_green = (green + tint.green + 1U) / 2U;
-    const unsigned tinted_red = (red + tint.red + 1U) / 2U;
+    const std::uint32_t keep = 1U - tint.weight;
+    const std::uint32_t blue = std::to_integer<std::uint32_t>(pixel[0]);
+    const std::uint32_t green = std::to_integer<std::uint32_t>(pixel[1]);
+    const std::uint32_t red = std::to_integer<std::uint32_t>(pixel[2]);
+    const std::uint32_t alpha = std::to_integer<std::uint32_t>(pixel[3]);
+    const std::uint32_t tinted_blue = (blue + tint.blue + 1U) / 2U;
+    const std::uint32_t tinted_green = (green + tint.green + 1U) / 2U;
+    const std::uint32_t tinted_red = (red + tint.red + 1U) / 2U;
     pixel[0] = static_cast<std::byte>(blue * keep + tinted_blue * tint.weight);
     pixel[1] = static_cast<std::byte>(green * keep + tinted_green * tint.weight);
     pixel[2] = static_cast<std::byte>(red * keep + tinted_red * tint.weight);

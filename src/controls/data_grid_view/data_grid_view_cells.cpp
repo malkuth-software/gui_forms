@@ -6,6 +6,7 @@
 #include "../../core/failure/proven_calls.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <span>
 #include <string_view>
 #include <utility>

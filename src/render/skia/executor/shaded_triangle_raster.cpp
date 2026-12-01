@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <utility>
 
@@ -122,7 +123,7 @@ struct DeviceCorner final {
 }
 
 [[nodiscard]] std::uint8_t premultiplied(std::uint8_t channel, std::uint8_t alpha) noexcept {
-    const unsigned product = static_cast<unsigned>(channel) * alpha;
+    const std::uint32_t product = static_cast<std::uint32_t>(channel) * alpha;
     return static_cast<std::uint8_t>((product + 127U) / 255U);
 }
 
@@ -351,12 +352,12 @@ void composite_pixel(const PixelSums& sums, std::uint64_t samples, CompositingMo
     // Source over: the alpha is the coverage-weighted mean alpha.
     const std::uint64_t scale = samples * weight_one;
     const std::uint8_t alpha = static_cast<std::uint8_t>((sums.alpha + scale / 2U) / scale);
-    const unsigned remaining = 255U - alpha;
+    const std::uint32_t remaining = 255U - alpha;
     for (std::size_t channel = 0U; channel < 4U; ++channel) {
-        const unsigned source = channel == 3U ? alpha : premultiplied(straight[channel], alpha);
-        const unsigned target = std::to_integer<std::uint8_t>(pixel[channel]);
-        const unsigned kept = (target * remaining + 127U) / 255U;
-        const unsigned blended = std::min(255U, source + kept);
+        const std::uint32_t source = channel == 3U ? alpha : premultiplied(straight[channel], alpha);
+        const std::uint32_t target = std::to_integer<std::uint8_t>(pixel[channel]);
+        const std::uint32_t kept = (target * remaining + 127U) / 255U;
+        const std::uint32_t blended = std::min(255U, source + kept);
         pixel[channel] = static_cast<std::byte>(blended);
     }
 }

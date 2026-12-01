@@ -4,6 +4,8 @@
 #include "gui_forms/surface_material/presets/material_presets.hpp"
 
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <string>
 
 namespace gui_forms::engine_samples {

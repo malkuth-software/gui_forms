@@ -1,6 +1,8 @@
 #include "reusable_shape_workspace.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <new>
 #include <stdexcept>

@@ -57,8 +57,8 @@ inline constexpr std::uint64_t maximum_hosted_slot_bytes = maximum_content_frame
 // the environment names them as well, with the slot shape. On Windows the
 // two are inherited handles, and the channel and frames variables hold
 // their values in decimal.
-inline constexpr int hosted_channel_descriptor = 3;
-inline constexpr int hosted_frames_descriptor = 4;
+inline constexpr std::int32_t hosted_channel_descriptor = 3;
+inline constexpr std::int32_t hosted_frames_descriptor = 4;
 inline constexpr std::string_view hosted_environment_channel = "GUI_FORMS_HOSTED_CHANNEL";
 inline constexpr std::string_view hosted_environment_frames = "GUI_FORMS_HOSTED_FRAMES";
 inline constexpr std::string_view hosted_environment_slot_bytes = "GUI_FORMS_HOSTED_SLOT_BYTES";

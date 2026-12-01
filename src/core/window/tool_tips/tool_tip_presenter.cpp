@@ -13,6 +13,8 @@
 #include "../../application/native_popup_record.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 

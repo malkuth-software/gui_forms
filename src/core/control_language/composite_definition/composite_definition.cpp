@@ -1147,7 +1147,7 @@ void CompositeLook::prepare(const Theme& theme, std::uint64_t& held) {
             const std::string line = format_theme_diagnostic(diagnostic);
             // Nowhere to report a failed write to standard error.
             static_cast<void>(std::fprintf(stderr, "%s: look refused under theme %.*s: %s\n", file_.c_str(),
-                                           static_cast<int>(theme.id().size()), theme.id().data(), line.c_str()));
+                                           static_cast<std::int32_t>(theme.id().size()), theme.id().data(), line.c_str()));
             break;
         }
     }

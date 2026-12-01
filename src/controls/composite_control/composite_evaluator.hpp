@@ -25,6 +25,7 @@
 
 #include "gui_forms/composites/composite_control/composite_control.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>

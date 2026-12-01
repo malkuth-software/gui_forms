@@ -2,6 +2,7 @@
 
 #include "../state/live_surface_state.hpp"
 
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms {

@@ -13,6 +13,8 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <utility>
 
@@ -276,7 +278,7 @@ void DockSite::collect_side_panels(DockSide edge, std::vector<DockPanelId>& out)
     out.clear();
     if (workspace_ == nullptr) return;
     const DockLayout& layout = (*workspace_).layout();
-    for (int pass = 0; pass < 2; ++pass) {
+    for (std::int32_t pass = 0; pass < 2; ++pass) {
         for (const StackSlot& slot : stacks_) {
             const bool behind = pass == 0 ? slot.auto_hidden : (slot.side_tabbed && !slot.auto_hidden);
             if (!behind || slot.edge != edge) continue;

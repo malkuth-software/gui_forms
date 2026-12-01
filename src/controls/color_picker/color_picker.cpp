@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <stdexcept>
 #include <memory>
@@ -38,7 +39,7 @@ constexpr double fine_step = 0.01;
 constexpr double coarse_step = 0.1;
 constexpr double hue_step = 5.0;
 constexpr double hue_coarse_step = 30.0;
-constexpr int alpha_step = 16;
+constexpr std::int32_t alpha_step = 16;
 
 double clamp_unit(double value) noexcept {
     const double result = std::clamp(value, 0.0, 1.0);
@@ -164,7 +165,7 @@ Color ColorPicker::color_of(ColorPickerHsv hsv, std::uint8_t alpha) noexcept {
     double red = 0.0;
     double green = 0.0;
     double blue = 0.0;
-    switch (static_cast<int>(std::floor(sector))) {
+    switch (static_cast<std::int32_t>(std::floor(sector))) {
     case 0: red = chroma; green = second; break;
     case 1: red = second; green = chroma; break;
     case 2: green = chroma; blue = second; break;
@@ -364,7 +365,7 @@ void ColorPicker::on_key_down(KeyEventArgs& arguments) {
     const bool shift = has_modifier(arguments.modifiers, Modifier::shift);
     const double step = shift ? coarse_step : fine_step;
     ColorPickerHsv next = hsv_;
-    int alpha = static_cast<int>(value.read().alpha);
+    std::int32_t alpha = static_cast<std::int32_t>(value.read().alpha);
     bool recognized = true;
     switch (arguments.physical_key) {
     case PhysicalKey::left:

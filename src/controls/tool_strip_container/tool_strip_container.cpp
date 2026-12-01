@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -960,7 +962,7 @@ void ToolStripContainer::show_keyboard_target() {
 // `across` steps the stop through the rows (a new row, then joining that
 // row, in turn); `along` steps the position in a joined row. Both stop at
 // the ends.
-void ToolStripContainer::step_keyboard(int across, int along) {
+void ToolStripContainer::step_keyboard(std::int32_t across, std::int32_t along) {
     const std::shared_ptr<ToolStrip> dragged = drag_.strip.lock();
     if (!dragged) return;
     const std::vector<std::vector<std::shared_ptr<ToolStrip>>> rows = rows_without(drag_.key_edge, *dragged);
@@ -982,7 +984,7 @@ void ToolStripContainer::step_keyboard(int across, int along) {
 
 // The next or previous shown panel (in the order top, bottom, left, right,
 // wrapping) that admits the strip, at its first stop.
-void ToolStripContainer::step_keyboard_panel(int step) {
+void ToolStripContainer::step_keyboard_panel(std::int32_t step) {
     const std::shared_ptr<ToolStrip> dragged = drag_.strip.lock();
     if (!dragged) return;
     std::size_t index = 0U;

@@ -3,6 +3,7 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/scheduler.hpp"
 
+#include <cstdint>
 #include <functional>
 
 namespace gui_forms::detail {

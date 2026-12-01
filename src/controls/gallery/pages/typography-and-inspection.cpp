@@ -6,6 +6,8 @@
 
 #include "gui_forms_demo/typography_specimen.hpp"
 #include "gui_forms_demo/visual_inspector_view.hpp"
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::gallery::pages {
 
@@ -30,7 +32,7 @@ private:
     void connect_policy();
     void on_overlay_invoked(const CommandInvocation& invocation);
     void on_overlay_state(const CommandState& state);
-    void on_target_changed(int index);
+    void on_target_changed(std::int32_t index);
     void on_diagnostics_changed(bool visible);
     void on_size_changed(double size);
 
@@ -38,7 +40,7 @@ private:
     // mount_document() has moved them there.
     TypographyDocument<TypographyPage> document_{};
     Command overlay_{};
-    Value<int> target_{0};
+    Value<std::int32_t> target_{0};
     Value<bool> diagnostics_{true};
     Value<double> size_{14.0};
     std::array<std::shared_ptr<TypographySpecimen>, 4> specimens_{};
@@ -108,7 +110,7 @@ void TypographyPage::on_overlay_state(const CommandState& state) {
     if (visible) overlay.refresh();
 }
 
-void TypographyPage::on_target_changed(const int index) {
+void TypographyPage::on_target_changed(const std::int32_t index) {
     if (index < 0 || static_cast<std::size_t>(index) >= specimen_ids.size()) return;
     const std::string target(specimen_ids[static_cast<std::size_t>(index)]);
     VisualInspectorView& inspector = *document_.gallery_typography_inspector;

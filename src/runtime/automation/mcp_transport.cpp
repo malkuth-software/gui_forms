@@ -6,6 +6,7 @@
 
 #include "automation_run_internal.hpp"
 
+#include <cstddef>
 #include <cstdio>
 #include <string>
 #include <string_view>

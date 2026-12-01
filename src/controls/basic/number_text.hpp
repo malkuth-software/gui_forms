@@ -109,7 +109,7 @@ namespace gui_forms::number_text {
 // (..., std::chars_format::fixed, 0). Appends nothing when the text would not
 // fit 64 bytes, which no general form and no fixed form of a value below 1e40
 // reaches.
-inline void append_number_text(std::string& out, double value, std::chars_format format, int precision) {
+inline void append_number_text(std::string& out, double value, std::chars_format format, std::int32_t precision) {
     std::array<char, 64> text{};
     char* const first = text.data();
     char* const last = first + text.size();

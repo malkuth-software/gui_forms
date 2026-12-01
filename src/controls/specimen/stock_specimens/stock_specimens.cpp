@@ -348,7 +348,7 @@ StockSpecimenInstance make_command_bar(const StockSpecimen&, StableId id) {
         const std::shared_ptr<Command> command =
             make_command(child_name(id, "." + std::string(labels[index])), labels[index], shortcuts[index]);
         (*holder).commands.push_back(command);
-        items[index].id = static_cast<int>(index) + 1;
+        items[index].id = static_cast<std::int32_t>(index) + 1;
         items[index].label = std::string(labels[index]);
         items[index].command = command.get();
     }

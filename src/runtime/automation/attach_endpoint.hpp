@@ -390,7 +390,7 @@ struct ConsoleCommand final {
 [[nodiscard]] ConsoleCommand parse_console_command(std::string_view line);
 
 // A JSON-RPC error response line (newline included) for request `id_json`.
-[[nodiscard]] std::string json_rpc_error_line(std::string_view id_json, int code, std::string_view message);
+[[nodiscard]] std::string json_rpc_error_line(std::string_view id_json, std::int32_t code, std::string_view message);
 
 // A discovery entry's text ("key: value" lines) and its reading.
 [[nodiscard]] std::string attach_info_text(const AttachListing& listing);

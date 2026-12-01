@@ -3,6 +3,8 @@
 #include "../../json/json_text/json_text.hpp"
 
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <sstream>
 #include <stdexcept>
 #include <stxlib/threads.hpp>

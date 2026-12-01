@@ -2,6 +2,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/text_mask/types/text_mask_types.hpp"
+#include <cstdint>
 #include <memory>
 #include <span>
 

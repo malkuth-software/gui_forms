@@ -343,7 +343,7 @@ struct CurveState final {
     std::vector<Point> points{};
     // The monotone cubic's tangent at each point (refresh_tangents).
     std::vector<double> tangents{};
-    int selected{-1};
+    std::int32_t selected{-1};
 };
 
 [[nodiscard]] std::vector<Point> default_curve() {
@@ -450,7 +450,7 @@ public:
         painter.stroke_polyline(line, style);
         for (std::size_t point = 0; point < (*state_).points.size(); ++point) {
             const Point centre = curve_to_local(plot, (*state_).points[point]);
-            const bool selected = static_cast<int>(point) == (*state_).selected;
+            const bool selected = static_cast<std::int32_t>(point) == (*state_).selected;
             const Rect mark{centre.x - 4.0, centre.y - 4.0, 8.0, 8.0};
             painter.fill_rect(mark, selected ? accent : paper);
             painter.stroke_rect(mark, selected ? accent : ink, 1.0);
@@ -486,13 +486,13 @@ constexpr std::array<std::string_view, 30> menu_commands{
 // How well `query` (lower case words) names `command`: 0 for no match;
 // each query word scores 2 when it starts a word of the command and 1 when
 // it only lies inside it, so "ad cu" finds "Add Cube" first.
-[[nodiscard]] int command_score(const std::vector<std::string>& query, std::string_view command) {
+[[nodiscard]] std::int32_t command_score(const std::vector<std::string>& query, std::string_view command) {
     if (query.empty()) return 1;
     const std::string lowered = ascii_lower(command);
     const std::vector<std::string> words = split_words(lowered);
-    int total = 0;
+    std::int32_t total = 0;
     for (const std::string& wanted : query) {
-        int best = 0;
+        std::int32_t best = 0;
         for (const std::string& word : words) {
             if (word.starts_with(wanted)) best = 2;
         }
@@ -504,7 +504,7 @@ constexpr std::array<std::string_view, 30> menu_commands{
 }
 
 struct CommandScoreHigher final {
-    const std::vector<int>* scores{};
+    const std::vector<std::int32_t>* scores{};
 
     bool operator()(std::size_t left, std::size_t right) const { return (*scores)[right] < (*scores)[left]; }
 };
@@ -527,7 +527,7 @@ struct PanelsState final {
     std::array<bool, panel_count> pinned{};
     std::array<bool, panel_count> open{true, true, true};
     std::array<std::size_t, panel_count> order{0U, 1U, 2U};
-    int dragging{-1};
+    std::int32_t dragging{-1};
     bool line_shown{};
     // The insertion line, in the stack's design units from its top.
     double line_y{};
@@ -550,7 +550,7 @@ public:
         const double x_scale = bounds.width / panels_design.width;
         const double middle = bounds.y + bounds.height * 0.5;
         painter.fill_rounded_rect(bounds, 3.0, Color::rgba(226, 232, 238));
-        if (state.dragging == static_cast<int>(panel_)) painter.stroke_rounded_rect(bounds, 3.0, accent, 1.5);
+        if (state.dragging == static_cast<std::int32_t>(panel_)) painter.stroke_rounded_rect(bounds, 3.0, accent, 1.5);
         for (std::size_t row = 0; row < 3U; ++row) {
             for (std::size_t column = 0; column < 2U; ++column) {
                 const Rect dot{bounds.x + (6.0 + 4.0 * static_cast<double>(column)) * x_scale,
@@ -621,7 +621,7 @@ struct EyedropperState final {
     const double falling = value - chroma * fraction;
     const double rising = value - chroma * (1.0 - fraction);
     std::array<double, 3> rgb{value, rising, low};
-    const int part = static_cast<int>(sector) % 6;
+    const std::int32_t part = static_cast<std::int32_t>(sector) % 6;
     if (part == 1) rgb = {falling, value, low};
     if (part == 2) rgb = {low, value, rising};
     if (part == 3) rgb = {low, falling, value};
@@ -684,10 +684,10 @@ struct HotkeyState final {
 
 [[nodiscard]] std::string key_name(std::uint32_t key) {
     if (key >= PhysicalKey::a && key <= PhysicalKey::z) {
-        return std::string(1U, static_cast<char>('A' + static_cast<int>(key - PhysicalKey::a)));
+        return std::string(1U, static_cast<char>('A' + static_cast<std::int32_t>(key - PhysicalKey::a)));
     }
     // The digit row: HID 0x1E to 0x26 are 1 to 9, 0x27 is 0.
-    if (key >= 0x1EU && key <= 0x26U) return std::string(1U, static_cast<char>('1' + static_cast<int>(key - 0x1EU)));
+    if (key >= 0x1EU && key <= 0x26U) return std::string(1U, static_cast<char>('1' + static_cast<std::int32_t>(key - 0x1EU)));
     if (key == 0x27U) return "0";
     if (key >= PhysicalKey::f1 && key <= PhysicalKey::f12) return "F" + std::to_string(key - PhysicalKey::f1 + 1U);
     if (key == PhysicalKey::enter) return "Enter";
@@ -1075,11 +1075,11 @@ private:
     // The bar whose rows hold `position` (window coordinates); with
     // `rows_only` the x is not checked, so a drag down the column collects
     // a bar it passes beside.
-    [[nodiscard]] int bar_at(Point position, bool rows_only) const {
+    [[nodiscard]] std::int32_t bar_at(Point position, bool rows_only) const {
         for (std::size_t bar = 0; bar < bar_count; ++bar) {
             const Rect bounds = (*bars_[bar]).absolute_bounds();
             const bool in_rows = position.y >= bounds.y && position.y < bounds.bottom();
-            if (in_rows && (rows_only || bounds.contains(position))) return static_cast<int>(bar);
+            if (in_rows && (rows_only || bounds.contains(position))) return static_cast<std::int32_t>(bar);
         }
         return -1;
     }
@@ -1095,7 +1095,7 @@ private:
                 return;
             }
             if (event.button != PointerButton::primary) return;
-            const int bar = bar_at(event.position, false);
+            const std::int32_t bar = bar_at(event.position, false);
             if (bar < 0) return;
             multi_mode_ = MultiMode::pressed;
             multi_origin_ = static_cast<std::size_t>(bar);
@@ -1144,7 +1144,7 @@ private:
     }
 
     void update_collect(const PointerEvent& event) {
-        const int crossed = bar_at(event.position, true);
+        const std::int32_t crossed = bar_at(event.position, true);
         if (crossed >= 0 && !(*bars_overlay_state_).collected[static_cast<std::size_t>(crossed)]) {
             (*bars_overlay_state_).collected[static_cast<std::size_t>(crossed)] = true;
             (*bars_overlay_).invalidate(Dirty::paint);
@@ -1329,13 +1329,13 @@ private:
         CurveState& state = *curve_state_;
         const Rect client = (*curve_).client_rectangle();
         const Rect plot = curve_plot({0.0, 0.0, client.width, client.height});
-        int nearest = -1;
+        std::int32_t nearest = -1;
         double nearest_distance = 7.0;
         for (std::size_t point = 0; point < state.points.size(); ++point) {
             const Point local = curve_to_local(plot, state.points[point]);
             const double distance = stxlib::math::hypot(local.x - arguments.location.x, local.y - arguments.location.y);
             if (distance <= nearest_distance) {
-                nearest = static_cast<int>(point);
+                nearest = static_cast<std::int32_t>(point);
                 nearest_distance = distance;
             }
         }
@@ -1362,7 +1362,7 @@ private:
         if (crowded || at >= state.points.size()) return;
         const Point added{unit.x, curve_at(state, unit.x)};
         state.points.insert(state.points.begin() + static_cast<std::ptrdiff_t>(at), added);
-        state.selected = static_cast<int>(at);
+        state.selected = static_cast<std::int32_t>(at);
         refresh_tangents(state);
         curve_dragging_ = true;
         curve_changed_ = true;
@@ -1472,13 +1472,13 @@ private:
         RampState& state = *ramp_state_;
         const Rect client = (*ramp_).client_rectangle();
         const Rect bar = ramp_bar({0.0, 0.0, client.width, client.height});
-        int nearest = -1;
+        std::int32_t nearest = -1;
         double nearest_distance = 7.0;
         const bool in_markers = arguments.location.y >= bar.bottom() && arguments.location.y <= bar.bottom() + 22.0;
         for (std::size_t stop = 0; stop < state.stops.size() && in_markers; ++stop) {
             const double distance = std::fabs(bar.x + state.stops[stop].offset * bar.width - arguments.location.x);
             if (distance <= nearest_distance) {
-                nearest = static_cast<int>(stop);
+                nearest = static_cast<std::int32_t>(stop);
                 nearest_distance = distance;
             }
         }
@@ -1635,7 +1635,7 @@ private:
                 report("Panels: a pinned panel stays first");
                 return;
             }
-            state.dragging = static_cast<int>(panel);
+            state.dragging = static_cast<std::int32_t>(panel);
             panel_drop_ = -1;
             (*panel_headers_[panel]).invalidate(Dirty::paint);
             return;
@@ -1666,7 +1666,7 @@ private:
 
     void on_panel_move(std::size_t panel, const MouseEventArgs& arguments) {
         PanelsState& state = *panels_state_;
-        if (state.dragging != static_cast<int>(panel)) return;
+        if (state.dragging != static_cast<std::int32_t>(panel)) return;
         const Point local = (*panels_overlay_).point_from_window(arguments.window_position);
         const double height = (*panels_overlay_).client_rectangle().height;
         const double y = height > 0.0 ? local.y * panels_design.height / height : 0.0;
@@ -1680,8 +1680,8 @@ private:
         slot = std::max(slot, pinned);
         const double line = slot < others.size() ? panel_top_[others[slot]] - panel_gap * 0.5
                                                  : panel_bottom_[others.back()] + panel_gap * 0.5;
-        if (state.line_shown && panel_drop_ == static_cast<int>(slot)) return;
-        panel_drop_ = static_cast<int>(slot);
+        if (state.line_shown && panel_drop_ == static_cast<std::int32_t>(slot)) return;
+        panel_drop_ = static_cast<std::int32_t>(slot);
         state.line_shown = true;
         state.line_y = line;
         (*panels_overlay_).invalidate(Dirty::paint);
@@ -1690,7 +1690,7 @@ private:
     void on_panel_up(std::size_t panel, const MouseEventArgs& arguments) {
         static_cast<void>(arguments);
         PanelsState& state = *panels_state_;
-        if (state.dragging != static_cast<int>(panel)) return;
+        if (state.dragging != static_cast<std::int32_t>(panel)) return;
         state.dragging = -1;
         state.line_shown = false;
         (*panels_overlay_).invalidate(Dirty::paint);
@@ -1731,11 +1731,11 @@ private:
 
     // The box whose row holds `position` (window coordinates); with
     // `rows_only` the x is not checked.
-    [[nodiscard]] int box_at(Point position, bool rows_only) const {
+    [[nodiscard]] std::int32_t box_at(Point position, bool rows_only) const {
         for (std::size_t box = 0; box < sweep_boxes_.size(); ++box) {
             const Rect bounds = (*sweep_boxes_[box]).absolute_bounds();
             const bool in_row = position.y >= bounds.y && position.y < bounds.bottom();
-            if (in_row && (rows_only || bounds.contains(position))) return static_cast<int>(box);
+            if (in_row && (rows_only || bounds.contains(position))) return static_cast<std::int32_t>(box);
         }
         return -1;
     }
@@ -1759,7 +1759,7 @@ private:
             return;
         }
         if (event.action == PointerAction::move && sweep_pressed_ >= 0) {
-            const int crossed = box_at(event.position, true);
+            const std::int32_t crossed = box_at(event.position, true);
             if (crossed < 0) return;
             if (!sweep_active_) {
                 if (crossed == sweep_pressed_) return;
@@ -1769,9 +1769,9 @@ private:
                 (*sweep_group_).set_pointer_capture(true);
                 sweep_box(static_cast<std::size_t>(sweep_pressed_));
             }
-            const int first = std::min(sweep_last_, crossed);
-            const int last = std::max(sweep_last_, crossed);
-            for (int box = first; box <= last; ++box) sweep_box(static_cast<std::size_t>(box));
+            const std::int32_t first = std::min(sweep_last_, crossed);
+            const std::int32_t last = std::max(sweep_last_, crossed);
+            for (std::int32_t box = first; box <= last; ++box) sweep_box(static_cast<std::size_t>(box));
             sweep_last_ = crossed;
             return;
         }
@@ -1835,7 +1835,7 @@ private:
 
     void on_menu_query(const std::string& query) {
         const std::vector<std::string> wanted = split_words(ascii_lower(query));
-        std::vector<int> scores(menu_commands.size(), 0);
+        std::vector<std::int32_t> scores(menu_commands.size(), 0);
         menu_shown_.clear();
         for (std::size_t command = 0; command < menu_commands.size(); ++command) {
             scores[command] = command_score(wanted, menu_commands[command]);
@@ -1958,13 +1958,13 @@ private:
         if (column >= capture.pixel_width || row >= capture.pixel_height) return stxlib::Optional<Color>::none();
         const std::size_t first = (row * static_cast<std::size_t>(capture.pixel_width) + column) * 4U;
         if (first + 3U >= capture.bgra.size()) return stxlib::Optional<Color>::none();
-        const unsigned alpha = std::to_integer<unsigned>(capture.bgra[first + 3U]);
+        const std::uint32_t alpha = std::to_integer<std::uint32_t>(capture.bgra[first + 3U]);
         // The capture's pixels are premultiplied; the swatch shows the
         // straight colour.
-        const unsigned blue = std::to_integer<unsigned>(capture.bgra[first]);
-        const unsigned green = std::to_integer<unsigned>(capture.bgra[first + 1U]);
-        const unsigned red = std::to_integer<unsigned>(capture.bgra[first + 2U]);
-        const unsigned divisor = alpha == 0U ? 1U : alpha;
+        const std::uint32_t blue = std::to_integer<std::uint32_t>(capture.bgra[first]);
+        const std::uint32_t green = std::to_integer<std::uint32_t>(capture.bgra[first + 1U]);
+        const std::uint32_t red = std::to_integer<std::uint32_t>(capture.bgra[first + 2U]);
+        const std::uint32_t divisor = alpha == 0U ? 1U : alpha;
         const Color colour = Color::rgba(static_cast<std::uint8_t>(std::min(255U, red * 255U / divisor)),
                                          static_cast<std::uint8_t>(std::min(255U, green * 255U / divisor)),
                                          static_cast<std::uint8_t>(std::min(255U, blue * 255U / divisor)));
@@ -2241,12 +2241,12 @@ private:
     std::shared_ptr<DrawingSurface> panels_overlay_;
     std::array<double, panel_count> panel_top_{};
     std::array<double, panel_count> panel_bottom_{};
-    int panel_drop_{-1};
+    std::int32_t panel_drop_{-1};
 
     std::shared_ptr<LayoutGroup> sweep_group_;
     std::array<std::shared_ptr<CheckBox>, sweep_names.size()> sweep_boxes_{};
-    int sweep_pressed_{-1};
-    int sweep_last_{-1};
+    std::int32_t sweep_pressed_{-1};
+    std::int32_t sweep_last_{-1};
     bool sweep_target_{};
     bool sweep_active_{};
     std::size_t sweep_count_{};

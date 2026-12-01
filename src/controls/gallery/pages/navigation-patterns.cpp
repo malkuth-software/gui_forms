@@ -16,6 +16,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -69,21 +70,21 @@ struct RadialState final {
     bool open{};
     Point centre{};
     // The sector under the pointer, or -1.
-    int hot{-1};
+    std::int32_t hot{-1};
 };
 
 // The sector at `offset` from the centre: -1 in the hub or outside the
 // ring. Sector 0 is centred straight up, then clockwise.
-[[nodiscard]] int radial_sector(Point offset) {
+[[nodiscard]] std::int32_t radial_sector(Point offset) {
     const double distance = std::sqrt(offset.x * offset.x + offset.y * offset.y);
     if (distance < radial_hub || distance > radial_outer + 24.0) return -1;
     const double sector_angle = 2.0 * pi / static_cast<double>(radial_items.size());
     double angle = stxlib::math::atan2(offset.x, -offset.y) + sector_angle * 0.5;
     while (angle < 0.0) angle += 2.0 * pi;
     // The items' count as an int, the array's own size.
-    constexpr int radial_count = 6;
+    constexpr std::int32_t radial_count = 6;
     static_assert(radial_items.size() == static_cast<std::size_t>(radial_count));
-    const int sector = static_cast<int>(angle / sector_angle) % radial_count;
+    const std::int32_t sector = static_cast<std::int32_t>(angle / sector_angle) % radial_count;
     return sector;
 }
 
@@ -116,7 +117,7 @@ public:
                 outline[steps + 1U + step] =
                     Point{centre.x + radial_hub * stxlib::math::cos(back), centre.y + radial_hub * stxlib::math::sin(back)};
             }
-            const bool hot = static_cast<int>(sector) == (*state_).hot;
+            const bool hot = static_cast<std::int32_t>(sector) == (*state_).hot;
             painter.fill_polygon(outline, hot ? Color::rgba(39, 116, 184) : Color::rgba(255, 255, 255),
                                  PolygonFillRule::nonzero);
             const double middle = -pi * 0.5 + sector_angle * static_cast<double>(sector);
@@ -154,7 +155,7 @@ constexpr std::array<AccordionEntry, 4> accordion_entries{{
 
 // -- drawer -------------------------------------------------------------------
 constexpr double drawer_width = 150.0;
-constexpr int drawer_frames = 12;
+constexpr std::int32_t drawer_frames = 12;
 constexpr std::array<std::string_view, 4> drawer_items{"Home", "Reports", "People", "Settings"};
 
 // -- tour ---------------------------------------------------------------------
@@ -224,7 +225,7 @@ private:
             const std::string id = "gallery.navigation.accordion.body." + std::to_string(entry);
             std::shared_ptr<Label> content = wrapped_label(id, std::string(accordion_entries[entry].body), 11.0, 400, "ink");
             SectionItem section{};
-            section.id = static_cast<int>(entry);
+            section.id = static_cast<std::int32_t>(entry);
             section.label = std::string(accordion_entries[entry].title);
             section.content = content;
             sections.push_back(std::move(section));
@@ -236,7 +237,7 @@ private:
         (*box).add_at(accordion_mode_, {12.0, 222.0, 276.0, 26.0});
     }
 
-    void on_section_toggled(int index, bool expanded) {
+    void on_section_toggled(std::int32_t index, bool expanded) {
         if (index < 0 || static_cast<std::size_t>(index) >= accordion_entries.size()) return;
         report(std::string(accordion_entries[static_cast<std::size_t>(index)].title) +
                (expanded ? " opened" : " closed"));
@@ -315,7 +316,7 @@ private:
     }
 
     void on_drawer_tick() {
-        const int target = drawer_open_ ? drawer_frames : 0;
+        const std::int32_t target = drawer_open_ ? drawer_frames : 0;
         if (drawer_frame_ < target) ++drawer_frame_;
         if (drawer_frame_ > target) --drawer_frame_;
         place_drawer();
@@ -437,7 +438,7 @@ private:
         if (state.open) {
             // The second click of click-click use: a sector picks, the hub
             // or outside closes.
-            const int sector = radial_sector({arguments.location.x - state.centre.x,
+            const std::int32_t sector = radial_sector({arguments.location.x - state.centre.x,
                                               arguments.location.y - state.centre.y});
             close_radial(sector);
             return;
@@ -455,7 +456,7 @@ private:
     void on_radial_move(const MouseEventArgs& arguments) {
         RadialState& state = *radial_state_;
         if (!state.open) return;
-        const int sector = radial_sector({arguments.location.x - state.centre.x, arguments.location.y - state.centre.y});
+        const std::int32_t sector = radial_sector({arguments.location.x - state.centre.x, arguments.location.y - state.centre.y});
         if (sector == state.hot) return;
         state.hot = sector;
         (*radial_).invalidate(Dirty::paint);
@@ -466,7 +467,7 @@ private:
         radial_pressed_ = false;
         (*radial_).set_pointer_capture(false);
         const RadialState& state = *radial_state_;
-        const int sector = radial_sector({arguments.location.x - state.centre.x, arguments.location.y - state.centre.y});
+        const std::int32_t sector = radial_sector({arguments.location.x - state.centre.x, arguments.location.y - state.centre.y});
         // A release in the hub keeps the menu open for a second click.
         if (sector < 0) {
             report("Radial menu open: click a sector, or the hub to close");
@@ -475,7 +476,7 @@ private:
         close_radial(sector);
     }
 
-    void close_radial(int sector) {
+    void close_radial(std::int32_t sector) {
         RadialState& state = *radial_state_;
         state.open = false;
         state.hot = -1;
@@ -560,7 +561,7 @@ private:
     std::shared_ptr<Panel> drawer_;
     std::array<std::shared_ptr<Button>, drawer_items.size()> drawer_buttons_{};
     bool drawer_open_{};
-    int drawer_frame_{};
+    std::int32_t drawer_frame_{};
 
     std::shared_ptr<TextBox> editor_;
     std::shared_ptr<CommandBar> mini_bar_;

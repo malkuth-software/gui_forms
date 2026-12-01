@@ -217,12 +217,12 @@ public:
     // Selects the next (+1) or previous (-1) page, wrapping, with `cause`,
     // and raises `page_invoked` unless a `selecting` handler cancelled.
     // Ctrl+PageDown and Ctrl+PageUp, and PageView's Ctrl+Tab, come here.
-    bool select_relative(int direction, PageSelectionCause cause);
+    bool select_relative(std::int32_t direction, PageSelectionCause cause);
     // Moves the selected page one place later (+1) or earlier (-1) within its
     // group, the pinned group or the ordinary pages: Ctrl+Shift+PageDown and
     // Ctrl+Shift+PageUp. False at its group's end, with nothing selected, or
     // when the set refuses.
-    bool move_selected(int direction);
+    bool move_selected(std::int32_t direction);
     // Raises `page_close_requested` for a closable page in the set, then,
     // when no handler set `handled`, gives the owner its fallback (PageView's
     // close policy). True when the request was handled (by a handler or the
@@ -555,7 +555,7 @@ private:
     void move_keyboard(std::size_t position);
     [[nodiscard]] stxlib::Optional<std::size_t> keyboard_position() const;
     [[nodiscard]] stxlib::Optional<std::size_t> selected_position() const;
-    bool scroll_by(int direction);
+    bool scroll_by(std::int32_t direction);
     void reveal(std::size_t position);
     void freeze_widths();
     void thaw_widths();

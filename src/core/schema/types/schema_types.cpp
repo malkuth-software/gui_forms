@@ -1,6 +1,7 @@
 #include "gui_forms/schema/types/schema_types.hpp"
 
 #include <array>
+#include <cstddef>
 #include <stdexcept>
 
 namespace gui_forms {

@@ -228,7 +228,7 @@ private:
     // Calls being driven: the run's end waits a moment for them, so a reply
     // to the call that closed the last window (disconnect) still reaches the
     // client before the transport stops.
-    std::atomic<int> driving_{0};
+    std::atomic<std::int32_t> driving_{0};
     std::uint64_t tool_generation_{};
     // UI thread: the tool generation the discovery entry last counted
     // (none yet: the maximum).
@@ -245,7 +245,7 @@ private:
     std::atomic<bool> stdio_client_seen_{false};
     std::atomic<bool> stdio_ended_{false};
     // Connections begun and not yet ended (begin_attached, end_attached).
-    std::atomic<int> connections_{0};
+    std::atomic<std::int32_t> connections_{0};
     // Under mutex_: the attached connections' transports while they serve,
     // for sync_tools.
     std::vector<McpTransport*> attached_transports_{};

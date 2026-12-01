@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <cstdint>
 #include <optional>
@@ -828,7 +829,7 @@ DataGridView::GridLayout DataGridView::grid_layout() const {
     // A bar on one axis narrows the other; three passes settle both.
     bool horizontal = false;
     bool vertical = false;
-    for (int pass = 0; pass < 3; ++pass) {
+    for (std::int32_t pass = 0; pass < 3; ++pass) {
         const double available_width = std::max(0.0, width - header_width - (vertical ? bar : 0.0));
         const double available_height = std::max(0.0, height - header_height - (horizontal ? bar : 0.0));
         const bool next_horizontal = content_x > available_width + fit_tolerance;

@@ -71,7 +71,7 @@ constexpr double lamp_spot_below = 3.0;
 // wells carry).
 constexpr std::string_view scatter_image = "window-light-2";
 // Samples a pixel along each axis for the needle's masks.
-constexpr int needle_samples = 4;
+constexpr std::int32_t needle_samples = 4;
 
 // -- noise ------------------------------------------------------------------------------------
 
@@ -109,15 +109,15 @@ std::size_t checked_pixels(DeviceExtent extent, double scale) {
 // by `sigma` device pixels with the engine's three box passes, into
 // `result`. The plane is quantized to 8 bits for the passes. A sigma whose
 // box would be empty leaves the moved plane unblurred.
-void shift_and_blur(const std::vector<float>& plane, std::uint32_t width, std::uint32_t height, int dx, int dy,
+void shift_and_blur(const std::vector<float>& plane, std::uint32_t width, std::uint32_t height, std::int32_t dx, std::int32_t dy,
                     double sigma, BoxBlurWork& work, std::vector<float>& result) {
     const std::uint32_t half = engine_primitives::box_blur_half(2.0 * std::max(0.0, sigma), 1.0);
     const std::size_t margin = static_cast<std::size_t>(half) * 3U;
     const std::size_t columns = static_cast<std::size_t>(width) + 2U * margin;
     const std::size_t rows = static_cast<std::size_t>(height) + 2U * margin;
     engine_primitives::prepare_box_blur(work, columns, rows, 1U);
-    const std::size_t shift_x = static_cast<std::size_t>(std::clamp(dx, 0, static_cast<int>(width)));
-    const std::size_t shift_y = static_cast<std::size_t>(std::clamp(dy, 0, static_cast<int>(height)));
+    const std::size_t shift_x = static_cast<std::size_t>(std::clamp(dx, 0, static_cast<std::int32_t>(width)));
+    const std::size_t shift_y = static_cast<std::size_t>(std::clamp(dy, 0, static_cast<std::int32_t>(height)));
     const std::size_t copied_columns = width - shift_x;
     const std::size_t copied_rows = height - shift_y;
     for (std::size_t y = 0U; y < copied_rows; ++y) {
@@ -149,15 +149,15 @@ void soften_plane(const std::vector<float>& plane, std::uint32_t width, std::uin
                   std::vector<float>& result) {
     result = plane;
     if (!(sigma >= 0.05) || width == 0U || height == 0U) return;
-    const int reach = std::clamp(static_cast<int>(std::ceil(sigma * 3.0)), 1, 4);
+    const std::int32_t reach = std::clamp(static_cast<std::int32_t>(std::ceil(sigma * 3.0)), 1, 4);
     std::array<float, 9> taps{};
     double total = 0.0;
-    for (int offset = -reach; offset <= reach; ++offset) {
+    for (std::int32_t offset = -reach; offset <= reach; ++offset) {
         const double weight = std::exp(-0.5 * (static_cast<double>(offset) * offset) / (sigma * sigma));
         taps[static_cast<std::size_t>(offset + reach)] = static_cast<float>(weight);
         total += weight;
     }
-    for (int offset = -reach; offset <= reach; ++offset) {
+    for (std::int32_t offset = -reach; offset <= reach; ++offset) {
         taps[static_cast<std::size_t>(offset + reach)] /= static_cast<float>(total);
     }
     const std::size_t span = static_cast<std::size_t>(reach) * 2U + 1U;
@@ -227,7 +227,7 @@ ScatterAlpha decode_scatter_alpha() noexcept {
         }
         decoded.alpha.assign(static_cast<std::size_t>(width) * height, 0.0F);
         for (std::size_t index = 0U; index < decoded.alpha.size(); ++index) {
-            decoded.alpha[index] = static_cast<float>(std::to_integer<unsigned>(pixels[index * 4U + 3U])) / 255.0F;
+            decoded.alpha[index] = static_cast<float>(std::to_integer<std::uint32_t>(pixels[index * 4U + 3U])) / 255.0F;
         }
         decoded.width = width;
         decoded.height = height;
@@ -891,8 +891,8 @@ void bake_lcd_dots(const LcdInkSettings& ink, const DotBuffer& dots, double left
     std::vector<float> mask(pixels, 0.0F);
     fill_cells(across, down, shown, padded_columns, mask);
     BoxBlurWork work{};
-    const int shift_x = static_cast<int>(std::lround(ink.shadow_x * scale));
-    const int shift_y = static_cast<int>(std::lround(ink.shadow_y * scale));
+    const std::int32_t shift_x = static_cast<std::int32_t>(std::lround(ink.shadow_x * scale));
+    const std::int32_t shift_y = static_cast<std::int32_t>(std::lround(ink.shadow_y * scale));
     shift_and_blur(mask, width, height, shift_x, shift_y, ink.shadow_blur * scale, work, planes.shadow);
     const double safe_ceiling = std::clamp(ceiling, 0.0, maximum_lcd_lamp_ceiling);
     soften_plane(mask, width, height, ink.edge * scale, planes.sharp);
@@ -907,8 +907,8 @@ void bake_lcd_ink(const LcdInkSettings& ink, std::span<const float> mask, Device
     planes.sharp.assign(mask.begin(), mask.begin() + static_cast<std::ptrdiff_t>(pixels));
     planes.soft = planes.sharp;
     BoxBlurWork work{};
-    const int shift_x = static_cast<int>(std::lround(ink.shadow_x * scale));
-    const int shift_y = static_cast<int>(std::lround(ink.shadow_y * scale));
+    const std::int32_t shift_x = static_cast<std::int32_t>(std::lround(ink.shadow_x * scale));
+    const std::int32_t shift_y = static_cast<std::int32_t>(std::lround(ink.shadow_y * scale));
     shift_and_blur(planes.sharp, extent.width, extent.height, shift_x, shift_y, ink.shadow_blur * scale, work,
                    planes.shadow);
 }
@@ -973,9 +973,9 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
                                           width, height);
     for (std::uint32_t y = blade_box.top; y < blade_box.bottom; ++y) {
         for (std::uint32_t x = blade_box.left; x < blade_box.right; ++x) {
-            int inside = 0;
-            for (int sy = 0; sy < needle_samples; ++sy) {
-                for (int sx = 0; sx < needle_samples; ++sx) {
+            std::int32_t inside = 0;
+            for (std::int32_t sy = 0; sy < needle_samples; ++sy) {
+                for (std::int32_t sx = 0; sx < needle_samples; ++sx) {
                     const double px = static_cast<double>(x) + (static_cast<double>(sx) + 0.5) * sample_step;
                     const double py = static_cast<double>(y) + (static_cast<double>(sy) + 0.5) * sample_step;
                     const NeedlePoint point = to_needle(frame, px, py);
@@ -1008,9 +1008,9 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
     const PixelBox weight_box = box_around(weight_x, weight_y, weight_r, width, height);
     for (std::uint32_t y = weight_box.top; y < weight_box.bottom; ++y) {
         for (std::uint32_t x = weight_box.left; x < weight_box.right; ++x) {
-            int inside = 0;
-            for (int sy = 0; sy < needle_samples; ++sy) {
-                for (int sx = 0; sx < needle_samples; ++sx) {
+            std::int32_t inside = 0;
+            for (std::int32_t sy = 0; sy < needle_samples; ++sy) {
+                for (std::int32_t sx = 0; sx < needle_samples; ++sx) {
                     const double dx = static_cast<double>(x) + (static_cast<double>(sx) + 0.5) * sample_step - weight_x;
                     const double dy = static_cast<double>(y) + (static_cast<double>(sy) + 0.5) * sample_step - weight_y;
                     inside += dx * dx + dy * dy <= weight_r * weight_r ? 1 : 0;
@@ -1038,9 +1038,9 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
     const PixelBox hub_box = box_around(geometry.pivot_x, geometry.pivot_y, hub_r, width, height);
     for (std::uint32_t y = hub_box.top; y < hub_box.bottom; ++y) {
         for (std::uint32_t x = hub_box.left; x < hub_box.right; ++x) {
-            int inside = 0;
-            for (int sy = 0; sy < needle_samples; ++sy) {
-                for (int sx = 0; sx < needle_samples; ++sx) {
+            std::int32_t inside = 0;
+            for (std::int32_t sy = 0; sy < needle_samples; ++sy) {
+                for (std::int32_t sx = 0; sx < needle_samples; ++sx) {
                     const double dx = static_cast<double>(x) + (static_cast<double>(sx) + 0.5) * sample_step - geometry.pivot_x;
                     const double dy = static_cast<double>(y) + (static_cast<double>(sy) + 0.5) * sample_step - geometry.pivot_y;
                     inside += dx * dx + dy * dy <= hub_r * hub_r ? 1 : 0;
@@ -1070,9 +1070,9 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
     const PixelBox cap_box = box_around(geometry.pivot_x, geometry.pivot_y, cap_r, width, height);
     for (std::uint32_t y = cap_box.top; y < cap_box.bottom; ++y) {
         for (std::uint32_t x = cap_box.left; x < cap_box.right; ++x) {
-            int inside = 0;
-            for (int sy = 0; sy < needle_samples; ++sy) {
-                for (int sx = 0; sx < needle_samples; ++sx) {
+            std::int32_t inside = 0;
+            for (std::int32_t sy = 0; sy < needle_samples; ++sy) {
+                for (std::int32_t sx = 0; sx < needle_samples; ++sx) {
                     const double dx = static_cast<double>(x) + (static_cast<double>(sx) + 0.5) * sample_step - geometry.pivot_x;
                     const double dy = static_cast<double>(y) + (static_cast<double>(sy) + 0.5) * sample_step - geometry.pivot_y;
                     inside += dx * dx + dy * dy <= cap_r * cap_r ? 1 : 0;
@@ -1095,10 +1095,10 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
     // The needle rides well above the face: a long soft shadow and a tight
     // one, the distance between them the depth.
     BoxBlurWork work{};
-    shift_and_blur(body, width, height, static_cast<int>(std::lround(needle.long_x * u)),
-                   static_cast<int>(std::lround(needle.long_y * u)), needle.long_blur * u, work, planes.long_shadow);
-    shift_and_blur(body, width, height, static_cast<int>(std::lround(needle.tight_x * u)),
-                   static_cast<int>(std::lround(needle.tight_y * u)), needle.tight_blur * u, work, planes.tight_shadow);
+    shift_and_blur(body, width, height, static_cast<std::int32_t>(std::lround(needle.long_x * u)),
+                   static_cast<std::int32_t>(std::lround(needle.long_y * u)), needle.long_blur * u, work, planes.long_shadow);
+    shift_and_blur(body, width, height, static_cast<std::int32_t>(std::lround(needle.tight_x * u)),
+                   static_cast<std::int32_t>(std::lround(needle.tight_y * u)), needle.tight_blur * u, work, planes.tight_shadow);
 }
 
 // -- contents -----------------------------------------------------------------------------------

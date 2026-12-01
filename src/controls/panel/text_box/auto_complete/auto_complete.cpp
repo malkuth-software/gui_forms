@@ -4,6 +4,7 @@
 #include "../../../../core/failure/proven_calls.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 
+#include <cstddef>
 #include <stdexcept>
 #include <utility>
 

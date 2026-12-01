@@ -17,6 +17,8 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -516,7 +518,7 @@ void ListBox::list_pointer(MouseEventArgs& arguments) {
     }
     if (arguments.action == PointerAction::wheel) {
         if (!items.read().empty() && arguments.wheel_delta.y != 0.0) {
-            const int direction = arguments.wheel_delta.y > 0.0 ? -1 : 1;
+            const std::int32_t direction = arguments.wheel_delta.y > 0.0 ? -1 : 1;
             // The wheel stops where the last item reaches the bottom: the
             // list never scrolls past its end, leaving empty rows below.
             const std::size_t count = items.read().size();

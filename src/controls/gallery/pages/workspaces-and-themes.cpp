@@ -18,6 +18,7 @@
 #include <array>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -207,7 +208,7 @@ private:
         creation.content = content;
     }
 
-    void apply_workspace(int index) {
+    void apply_workspace(std::int32_t index) {
         if (index < 0 || index > 3) return;
         const std::string name = index == 3 ? std::string("Custom") : std::string(workspace_names[static_cast<std::size_t>(index)]);
         const DockRestoreResult result = (*workspace_).apply_named_layout(name);
@@ -215,7 +216,7 @@ private:
         report(restored ? "Workspace " + name + " applied" : "Workspace " + name + " kept the current layout");
     }
 
-    void on_workspace_chosen(int index) { apply_workspace(index); }
+    void on_workspace_chosen(std::int32_t index) { apply_workspace(index); }
 
     void on_workspace_save() {
         static_cast<void>((*workspace_).save_named_layout("Custom"));

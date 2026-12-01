@@ -2,6 +2,7 @@
 
 #include "gui_forms/text_mask.hpp"
 #include <algorithm>
+#include <cstddef>
 #include <limits>
 #include <stdexcept>
 #include <stxlib/threads.hpp>

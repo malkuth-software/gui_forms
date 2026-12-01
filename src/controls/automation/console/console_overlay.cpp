@@ -147,7 +147,7 @@ public:
                 for (std::size_t x = 0U; x < cell_width_ && left + x < frame_width; ++x) {
                     const std::size_t at = (top + y) * row_bytes + (left + x) * 4U + 3U;
                     if (at >= pixels.size()) continue;
-                    mask[y * cell_width_ + x] = static_cast<float>(std::to_integer<unsigned>(pixels[at])) / 255.0F;
+                    mask[y * cell_width_ + x] = static_cast<float>(std::to_integer<std::uint32_t>(pixels[at])) / 255.0F;
                 }
             }
             masks_[missing[index]] = std::move(mask);
@@ -742,7 +742,7 @@ struct ProbeCovers final {
 // along the client area.
 constexpr double least_title_button = 20.0;
 constexpr double search_step = 16.0;
-constexpr int search_rows = 6;
+constexpr std::int32_t search_rows = 6;
 
 } // namespace
 
@@ -771,12 +771,12 @@ Rect ConsoleOverlay::button_place(const HostWindowFrame& frame, double reserve,
         }
     }
     const double right = content.x + content.width - inset - button_width;
-    for (int row = 0; row < search_rows; ++row) {
+    for (std::int32_t row = 0; row < search_rows; ++row) {
         const double y = content.y + inset + static_cast<double>(row) * (button_height + inset);
         if (y + button_height > content.y + content.height) break;
         // An integer counter (CERT FLP30-C): each place is computed from it,
         // never accumulated.
-        for (int column = 0;; ++column) {
+        for (std::int32_t column = 0;; ++column) {
             const double x = right - static_cast<double>(column) * search_step;
             if (!(x >= content.x + inset)) break;
             const Rect local{x - content.x, y - content.y, button_width, button_height};

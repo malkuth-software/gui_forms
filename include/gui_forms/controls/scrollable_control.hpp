@@ -7,6 +7,7 @@
 #include "gui_forms/engine/motion_value/motion_value.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>

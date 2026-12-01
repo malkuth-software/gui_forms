@@ -15,6 +15,8 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <new>
 #include <numbers>
@@ -388,7 +390,7 @@ Color PieChart::slice_color(std::size_t slice) const {
 std::string PieChart::State::share_text(const PieChart& self, std::size_t slice) {
     const double percent = self.share(slice) * 100.0;
     std::string text;
-    const int precision = percent > 0.0 && percent < 1.0 ? 1 : 0;
+    const std::int32_t precision = percent > 0.0 && percent < 1.0 ? 1 : 0;
     number_text::append_number_text(text, percent, std::chars_format::fixed, precision);
     text += "%";
     return text;

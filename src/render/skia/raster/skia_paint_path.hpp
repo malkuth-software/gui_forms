@@ -14,15 +14,16 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <span>
 
 namespace gui_forms::skia_paint_path {
 
 // The point count a path builder reserves, held within int.
-[[nodiscard]] inline int reserved_path_points(std::size_t count) noexcept {
+[[nodiscard]] inline std::int32_t reserved_path_points(std::size_t count) noexcept {
     constexpr std::size_t limit = std::size_t{1} << 24U;
     const std::size_t bounded = std::min(count, limit);
-    return static_cast<int>(bounded);
+    return static_cast<std::int32_t>(bounded);
 }
 
 [[nodiscard]] inline SkPoint path_point(Point point) noexcept {

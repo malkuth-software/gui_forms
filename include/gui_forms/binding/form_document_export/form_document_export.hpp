@@ -52,7 +52,7 @@ struct GUI_FORMS_API FormDocumentSource final {
 [[nodiscard]] GUI_FORMS_API FormDocumentSource form_document_source(const char* name, std::size_t name_bytes,
                                                                     Value<bool>& source) noexcept;
 [[nodiscard]] GUI_FORMS_API FormDocumentSource form_document_source(const char* name, std::size_t name_bytes,
-                                                                    Value<int>& source) noexcept;
+                                                                    Value<std::int32_t>& source) noexcept;
 [[nodiscard]] GUI_FORMS_API FormDocumentSource form_document_source(const char* name, std::size_t name_bytes,
                                                                     Value<double>& source) noexcept;
 [[nodiscard]] GUI_FORMS_API FormDocumentSource form_document_source(const char* name, std::size_t name_bytes,

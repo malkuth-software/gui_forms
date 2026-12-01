@@ -1,6 +1,7 @@
 #pragma once
 #include "gui_forms/threading.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <memory>

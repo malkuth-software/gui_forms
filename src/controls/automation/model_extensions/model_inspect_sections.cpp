@@ -5,6 +5,7 @@
 #include "gui_forms/allocation/statistics/allocation_statistics.hpp"
 #include "gui_forms/window/window.hpp"
 
+#include <cstddef>
 #include <string>
 
 namespace gui_forms::automation {

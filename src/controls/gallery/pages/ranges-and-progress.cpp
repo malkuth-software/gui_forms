@@ -7,6 +7,8 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "ranges-and-progress_form.hpp"
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::gallery::pages {
 
@@ -33,8 +35,8 @@ public:
 private:
     static constexpr std::array<std::string_view, 3> track_names{
         "Classic ticks", "Filled rail", "Compact rail"};
-    static constexpr int horizontal_source = 3;
-    static constexpr int vertical_source = 4;
+    static constexpr std::int32_t horizontal_source = 3;
+    static constexpr std::int32_t vertical_source = 4;
 
     void mount_document(const std::shared_ptr<Surface>& body) {
         // The document's root is a declared boundary only: its children move
@@ -57,7 +59,7 @@ private:
             document_.gallery_ranges_slider_2};
         for (std::size_t index = 0; index < tracks.size(); ++index) {
             (*tracks[index]).bind(level_);
-            on((*tracks[index]).scroll(), *this, &RangesPage::on_scroll, static_cast<int>(index));
+            on((*tracks[index]).scroll(), *this, &RangesPage::on_scroll, static_cast<std::int32_t>(index));
         }
         HScrollBar& horizontal = *document_.gallery_ranges_scroll_horizontal;
         horizontal.bind(level_);
@@ -85,13 +87,13 @@ private:
 
     // State: fires for every change of the shared level, user or programmatic.
     void on_level_changed(const double value) {
-        level_text_ = "Value<double> level = " + std::to_string(static_cast<int>(value)) +
+        level_text_ = "Value<double> level = " + std::to_string(static_cast<std::int32_t>(value)) +
                       " · bound to 3 TrackBars, 2 ScrollBars, 6 ProgressBars, 1 SweepScope";
         publish_status();
     }
 
     // Input: fires only for the user's gesture on the originating control.
-    void on_scroll(const int source, const RangeScrollEvent& event) {
+    void on_scroll(const std::int32_t source, const RangeScrollEvent& event) {
         input_text_ = " · last input: " + source_name(source) + " (" +
                       std::string(range_action_name(event.action)) + ")";
         publish_status();
@@ -101,7 +103,7 @@ private:
         if (shared_) (*shared_).text = level_text_ + input_text_;
     }
 
-    [[nodiscard]] static std::string source_name(const int source) {
+    [[nodiscard]] static std::string source_name(const std::int32_t source) {
         if (source == horizontal_source) return "horizontal ScrollBar";
         if (source == vertical_source) return "vertical ScrollBar";
         if (source >= 0 && static_cast<std::size_t>(source) < track_names.size()) {

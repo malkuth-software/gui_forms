@@ -8,6 +8,8 @@
 #include "checked-collections_form.hpp"
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -16,9 +18,9 @@ namespace {
 
 // CommandBar item ids; the bar names its retained buttons
 // "gallery.checked.command.item.<id>".
-constexpr int command_check_all = 1;
-constexpr int command_clear_all = 2;
-constexpr int command_set_mixed = 3;
+constexpr std::int32_t command_check_all = 1;
+constexpr std::int32_t command_clear_all = 2;
+constexpr std::int32_t command_set_mixed = 3;
 
 // Owns the checked-collections page: the controls
 // demo/pages/checked-collections.form describes, and their behaviour.
@@ -174,7 +176,7 @@ private:
     }
 
     // Bound value 0/1 names the list; both lists share one handler.
-    void on_item_checked(const int list, const std::size_t index, const CheckState state) {
+    void on_item_checked(const std::int32_t list, const std::size_t index, const CheckState state) {
         (*status_).text = std::string(list == 0 ? "Deliberate" : "Immediate") + " item " +
                             std::to_string(index + 1U) + " committed " +
                             (state == CheckState::checked ? "checked"

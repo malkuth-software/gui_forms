@@ -3,6 +3,7 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms_demo/typography_specimen_capabilities.hpp"
 
+#include <cstddef>
 #include <span>
 #include <string>
 #include <utility>

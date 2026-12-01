@@ -4,6 +4,8 @@
 #include "../number/theme_number.hpp"
 #include "../../xml/xml_characters/xml_characters.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <utility>
 

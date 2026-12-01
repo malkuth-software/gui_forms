@@ -17,6 +17,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -728,7 +730,7 @@ void FlexPanel::arrange(Rect final_bounds) {
     // content box's start (moved inside by overflow_shift_).
     overflow_shift_ = Point{};
     if (auto_scroll.read()) {
-        for (int pass = 0; pass < 3; ++pass) {
+        for (std::int32_t pass = 0; pass < 3; ++pass) {
             SolveRequest request{};
             request.width = FlexAvailableExtent{std::max(0.0, available.width - inset.left - inset.right), true};
             request.height = FlexAvailableExtent{std::max(0.0, available.height - inset.top - inset.bottom), true};

@@ -12,6 +12,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -473,7 +475,7 @@ void TabControl::on_image_list_changed(const ImageListChange&) {
 
 std::string TabControl::tab_image_key(const TabPage& page) const {
     if (!page.image_key.read().empty()) return page.image_key.read();
-    const int index = page.image_index.read();
+    const std::int32_t index = page.image_index.read();
     if (index < 0 || !image_list.read() || !(*image_list.read()).is_alive()) return {};
     const std::size_t position = static_cast<std::size_t>(index);
     if (position >= (*image_list.read()).count()) return {};
@@ -750,7 +752,7 @@ bool TabControl::nested_tab_control_has_focus() const {
     return false;
 }
 
-void TabControl::select_relative(int delta) {
+void TabControl::select_relative(std::int32_t delta) {
     const std::vector<std::shared_ptr<TabPage>> live = pages();
     if (live.empty()) return;
     const std::size_t current = selected_index.read().value_or(0U);
@@ -770,7 +772,7 @@ void TabControl::on_key_preview(KeyEvent& event) {
         window() == nullptr) return;
     if (nested_tab_control_has_focus()) return;
     const KeyMap& keys = effective_key_map();
-    int direction = 0;
+    std::int32_t direction = 0;
     if (keys.matches(KeyCommand::cycle_forward, event) || keys.matches(KeyCommand::next_tab, event)) {
         direction = 1;
     } else if (keys.matches(KeyCommand::cycle_backward, event) || keys.matches(KeyCommand::previous_tab, event)) {

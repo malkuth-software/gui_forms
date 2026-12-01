@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <atomic>
+#include <cstdint>
 #include <stxlib/threads.hpp>
 #include <utility>
 #include <variant>

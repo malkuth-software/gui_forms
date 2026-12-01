@@ -1,5 +1,6 @@
 #include "gui_forms/commands/command_route/command_route.hpp"
 
+#include <cstddef>
 #include <stdexcept>
 #include <utility>
 

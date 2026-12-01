@@ -104,7 +104,7 @@ public:
     // channel_handle() instead. The client's io loop reads and writes it, so
     // a program neither reads it nor waits on it; write() on it goes
     // between the client's own sends.
-    [[nodiscard]] int channel_descriptor() const noexcept { return channel_; }
+    [[nodiscard]] std::int32_t channel_descriptor() const noexcept { return channel_; }
     // Windows: the channel's HANDLE value, for the same use; 0 once closed,
     // and always elsewhere. It is the child end of a named pipe opened with
     // FILE_FLAG_OVERLAPPED and served by the client's io loop through its
@@ -114,14 +114,14 @@ public:
     [[nodiscard]] std::uintptr_t channel_handle() const noexcept { return channel_handle_; }
 
 private:
-    HostedClient(int channel, std::byte* region, std::uint64_t slot_bytes, std::uint32_t slot_count) noexcept;
+    HostedClient(std::int32_t channel, std::byte* region, std::uint64_t slot_bytes, std::uint32_t slot_count) noexcept;
     bool send(HostedMessageKind kind, std::span<const std::byte> payload);
     void handle(const HostedMessage& message);
     // Closes the stream: flushing (the destructor) or discarding (a broken
     // protocol).
     void close_channel(bool flush) noexcept;
 
-    int channel_{-1};
+    std::int32_t channel_{-1};
     std::uintptr_t channel_handle_{};
     stxlib::Unique<detail::HostedClientChannelState> channel_state_{};
     std::byte* region_{};

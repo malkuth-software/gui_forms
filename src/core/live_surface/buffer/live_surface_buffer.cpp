@@ -1,6 +1,8 @@
 #include "live_surface_buffer.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <new>
 

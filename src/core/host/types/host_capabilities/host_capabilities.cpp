@@ -3,6 +3,8 @@
 #include "../../../json/json_text/json_text.hpp"
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <sstream>
 #include <utility>
 
@@ -31,7 +33,7 @@ void append_chord(std::ostringstream& output, KeyChord chord, bool first) {
     if (chord.empty()) return;
     if (!first) output << ',';
     output << "{\"key\":" << chord.physical_key
-           << ",\"modifiers\":" << static_cast<unsigned>(chord.modifiers) << '}';
+           << ",\"modifiers\":" << static_cast<std::uint32_t>(chord.modifiers) << '}';
 }
 
 } // namespace

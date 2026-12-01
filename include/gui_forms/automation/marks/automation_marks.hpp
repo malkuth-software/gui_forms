@@ -20,6 +20,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/semantics/types/semantic_types.hpp"
+#include <cstdint>
 
 namespace gui_forms {
 
@@ -131,7 +132,7 @@ GUI_FORMS_API bool report_model_effect(const char* utf8_text);
 // library reads the process's own arguments, so a program that never calls
 // this still gets MCP; one that parses argv calls it first so the arguments
 // do not reach its parser.
-GUI_FORMS_API void take_mcp_arguments(int& argc, char** argv) noexcept;
+GUI_FORMS_API void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept;
 
 } // namespace automation
 } // namespace gui_forms

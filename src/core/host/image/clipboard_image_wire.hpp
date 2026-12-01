@@ -2,6 +2,7 @@
 
 #include "gui_forms/host/types/host_types.hpp"
 #include "gui_forms/export/application_export.hpp"
+#include <cstdint>
 
 namespace gui_forms::detail {
 // Private lossless clipboard representation. 16-byte little-endian header:

@@ -19,6 +19,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cmath>
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -1304,7 +1305,7 @@ struct ContextMenu::Impl final {
         layout_rows(depth);
     }
 
-    void scroll(std::size_t depth, int rows) {
+    void scroll(std::size_t depth, std::int32_t rows) {
         if (depth >= panels.size()) return;
         PanelState& state = panels[depth];
         const double maximum = std::max(0.0,
@@ -1578,7 +1579,7 @@ struct ContextMenu::Impl final {
         }
     }
 
-    void move_focus(std::size_t depth, std::size_t index, int direction) {
+    void move_focus(std::size_t depth, std::size_t index, std::int32_t direction) {
         if (depth >= panels.size() || panels[depth].rows.empty()) return;
         const std::size_t count = panels[depth].rows.size();
         for (std::size_t step = 1U; step <= count; ++step) {
@@ -1718,7 +1719,7 @@ struct ContextMenu::Impl final {
                panels.size() > depth + 1U;
     }
 
-    [[nodiscard]] bool navigate_root(int direction) {
+    [[nodiscard]] bool navigate_root(std::int32_t direction) {
         return root_navigation_handler &&
                detail::call_object_relaying("context_menu.root_navigation", root_navigation_handler, direction);
     }
@@ -1778,7 +1779,7 @@ struct ContextMenu::Impl final {
     // owner (A-gf-controls-06-F1). Allocated with the menu: a menu that
     // cannot allocate it is not made.
     std::shared_ptr<bool> destroyed = gui_forms::detail::make_library_shared<bool>(false);
-    std::function<bool(int)> root_navigation_handler;
+    std::function<bool(std::int32_t)> root_navigation_handler;
     std::function<bool(const PointerEvent&)> outside_pointer_handler;
 };
 
@@ -1839,7 +1840,7 @@ bool ContextMenu::is_open() const noexcept {
 }
 
 void ContextMenu::set_root_navigation_handler(
-    std::function<bool(int)> handler) {
+    std::function<bool(std::int32_t)> handler) {
     (*impl_).root_navigation_handler = std::move(handler);
 }
 

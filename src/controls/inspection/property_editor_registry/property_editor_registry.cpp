@@ -11,6 +11,7 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <bit>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <utility>
