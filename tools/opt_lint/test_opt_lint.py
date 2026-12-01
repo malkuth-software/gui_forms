@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Self-test of tools/opt_lint/opt_lint.py on recorded objdump text.
+
+Run: python3 -B tools/opt_lint/test_opt_lint.py
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import opt_lint  # noqa: E402
+
+FIXTURES = os.path.join(HERE, 'fixtures')
+
+
+def fixture(name: str) -> str:
+    with open(os.path.join(FIXTURES, name), encoding='utf-8') as stream:
+        return stream.read()
+
+
+def by_function(findings: list[dict], pass_name: str) -> dict:
+    out: dict = {}
+    for finding in findings:
+        if finding['pass'] == pass_name:
+            out.setdefault(finding['mangled'], []).append(finding)
+    return out
+
+
+class SpillPass(unittest.TestCase):
+    def setUp(self) -> None:
+        self.findings, _eh, self.stats = opt_lint.analyse_text(fixture('spill.objdump'))
+        self.spills = by_function(self.findings, 'spill')
+
+    def test_spill_in_innermost_loop_is_found(self) -> None:
+        found = self.spills['__Z10spill_loopPii']
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]['count'], 2)
+        self.assertEqual((found[0]['loads'], found[0]['stores']), (1, 1))
+        self.assertIn('18: str w9, [sp, #0xc]', found[0]['instructions'])
+        self.assertIn('1c: ldur w10, [x29, #-0x14]', found[0]['instructions'])
+
+    def test_spill_outside_a_loop_is_not_flagged(self) -> None:
+        self.assertNotIn('__Z13no_loop_spillv', self.spills)
+
+    def test_prologue_and_epilogue_are_not_flagged(self) -> None:
+        # The prologue stores and epilogue loads of spill_loop are absent, and
+        # an epilogue placed inside a loop region is excluded too.
+        for line in self.spills['__Z10spill_loopPii'][0]['instructions']:
+            self.assertNotIn('stp', line)
+            self.assertNotIn('ldp', line)
+        self.assertNotIn('__Z15epilogue_insidePi', self.spills)
+
+    def test_outer_loop_spill_is_not_innermost(self) -> None:
+        self.assertNotIn('__Z10outer_onlyPii', self.spills)
+        self.assertGreaterEqual(self.stats['outer'], 1)
+
+    def test_irreducible_loop_is_skipped_and_counted(self) -> None:
+        self.assertNotIn('__Z11irreduciblei', self.spills)
+        self.assertEqual(self.stats['irreducible'], 1)
+
+    def test_x29_counts_only_as_frame_base(self) -> None:
+        function = opt_lint.Function('f', 0)
+        function.insns = [opt_lint.Insn(0, 'ldr', 'w8, [x29, #0x8]')]
+        self.assertTrue(opt_lint.stack_access(function.insns[0], True))
+        self.assertFalse(opt_lint.stack_access(function.insns[0], False))
+
+
+class ReloadPass(unittest.TestCase):
+    def setUp(self) -> None:
+        self.findings, _eh, self.stats = opt_lint.analyse_text(fixture('reload.objdump'))
+        self.reloads = by_function(self.findings, 'reload')
+
+    def test_reload_with_aliasing_store_is_found(self) -> None:
+        found = self.reloads['__Z12reload_aliasPcPKim']
+        self.assertEqual(len(found), 1)
+        self.assertEqual((found[0]['load_base'], found[0]['store_base']), ('x1', 'x0'))
+        self.assertEqual(found[0]['load'], '4: ldr w8, [x1, #0x8]')
+        self.assertEqual(found[0]['store'], '8: strb w8, [x0], #0x1')
+
+    def test_reload_without_a_store_is_not_flagged(self) -> None:
+        self.assertNotIn('__Z14reload_nostorePKim', self.reloads)
+
+    def test_loop_with_a_call_is_skipped(self) -> None:
+        self.assertNotIn('__Z11reload_callPcPKim', self.reloads)
+        self.assertEqual(self.stats['reload_loops_with_call'], 1)
+
+    def test_written_base_register_offset_and_ordered_loads_are_not_flagged(self) -> None:
+        self.assertNotIn('__Z11chase_chainPPvS_', self.reloads)
+
+    def test_register_writes(self) -> None:
+        def w(mnem: str, ops: str) -> set:
+            return opt_lint.writes(opt_lint.Insn(0, mnem, ops))
+        self.assertEqual(w('ldp', 'x8, x9, [x10], #0x10'), {'x8', 'x9', 'x10'})
+        self.assertEqual(w('str', 'w8, [x0, #0x4]'), set())
+        self.assertEqual(w('stlxr', 'w9, x8, [x0]'), {'x9'})
+        self.assertEqual(w('ldadd', 'w1, w2, [x0]'), {'x2'})
+        self.assertEqual(w('cmp', 'x0, x1'), set())
+        self.assertIn('x0', w('bl', '<L0>'))
+        self.assertNotIn('x19', w('bl', '<L0>'))
+
+
+DEMANGLED = {
+    '__Z9safe_stopv': 'safe_stop()',
+    '__Z10throws_nowv': 'throws_now()',
+    '__Z9may_throwv': 'may_throw()',
+    '__Z7catcherv': 'catcher()',
+}
+
+
+class UnwindPass(unittest.TestCase):
+    def setUp(self) -> None:
+        _findings, self.eh, self.stats = opt_lint.analyse_text(
+            fixture('unwind.objdump'), fixture('unwind.symbols'), fixture('unwind.unwind'))
+        self.noexcept = opt_lint.NoexceptMap(opt_lint.load_facts(FIXTURES))
+        self.counts: dict = {}
+        found = opt_lint.unwind_findings({'unwind.o': self.eh}, DEMANGLED, self.noexcept, self.counts)
+        self.found = {f['mangled']: f for f in found}
+
+    def test_symbol_table_names_the_function_at_ltmp0(self) -> None:
+        self.assertIn('__Z9safe_stopv', self.eh)
+        self.assertNotIn('ltmp0', self.eh)
+        self.assertNotIn('___clang_call_terminate', self.eh)
+
+    def test_implicit_terminate_pad_is_expected(self) -> None:
+        finding = self.found['__Z9safe_stopv']
+        self.assertEqual(finding['class'], 'terminate')
+        self.assertEqual(finding['lsda'], 'GCC_except_table0')
+
+    def test_real_throw_in_noexcept_is_found(self) -> None:
+        finding = self.found['__Z10throws_nowv']
+        self.assertEqual(finding['class'], 'real')
+        self.assertEqual(finding['kinds'], {'throw': 2, 'terminate': 1})
+
+    def test_catch_in_noexcept_is_real(self) -> None:
+        finding = self.found['__Z7catcherv']
+        self.assertEqual((finding['class'], finding['kinds']), ('real', {'catch': 2}))
+
+    def test_throwing_function_is_not_checked(self) -> None:
+        self.assertNotIn('__Z9may_throwv', self.found)
+        self.assertEqual(self.counts['unwind_real'], 2)
+        self.assertEqual(self.counts['unwind_terminate'], 1)
+
+    def test_mixed_overload_set_is_ambiguous(self) -> None:
+        self.assertEqual(self.noexcept.lookup('ns::over(int)'), 'ambiguous')
+        self.assertEqual(self.noexcept.lookup('nowhere::f()'), 'unmapped')
+
+    def test_coverage_counts_mapped_noexcept_facts(self) -> None:
+        cov = self.noexcept.coverage('/src/')
+        self.assertEqual(cov['noexcept_facts'], 4)
+        self.assertEqual(cov['noexcept_mapped'], 3)
+
+
+class QualifiedNames(unittest.TestCase):
+    def test_names(self) -> None:
+        cases = {
+            'void gui_forms::foo<int>(int) const': 'gui_forms::foo',
+            'gui_forms::Point::operator<(gui_forms::Point const&) const': 'gui_forms::Point::operator<',
+            'gui_forms::Out::operator<<(int)': 'gui_forms::Out::operator<<',
+            'gui_forms::Flag::operator bool() const': 'gui_forms::Flag::operator bool',
+            '(anonymous namespace)::helper(int)': '(anonymous namespace)::helper',
+            'std::__1::basic_string<char>::size[abi:ne220108]() const': 'std::basic_string<char>::size',
+            'gui_forms::Box::~Box()': 'gui_forms::Box::~Box',
+            'vtable for gui_forms::Box': None,
+        }
+        for demangled, expected in cases.items():
+            self.assertEqual(opt_lint.qualified_name(demangled), expected, demangled)
+
+    def test_template_arguments_drop_for_the_loose_key(self) -> None:
+        demangled = ('std::__1::__cxx_atomic_impl<bool, std::__1::__cxx_atomic_base_impl<bool>>'
+                     '::__cxx_atomic_impl(bool)')
+        loose = opt_lint.drop_templates(opt_lint.qualified_name(demangled))
+        self.assertEqual(loose, opt_lint.drop_templates('std::__cxx_atomic_impl<bool>::__cxx_atomic_impl'))
+        self.assertEqual(opt_lint.drop_templates('a::operator<<'), 'a::operator<<')
+
+
+if __name__ == '__main__':
+    unittest.main()
