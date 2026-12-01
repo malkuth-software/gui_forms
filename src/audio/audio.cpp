@@ -168,7 +168,8 @@ struct OggExtent final {
 template<class Cancellation>
 OggExtent inspect_ogg(std::span<const unsigned char> bytes, const Cancellation& cancellation) {
     std::size_t offset = 0;
-    std::uint32_t serial = 0, sequence = 0;
+    std::uint32_t serial = 0;
+    std::uint32_t sequence = 0;
     std::uint64_t previous_granule = 0;
     bool continued = false;
     while (offset < bytes.size()) {
@@ -278,7 +279,9 @@ AudioClipResult AudioClip::load_wav(const std::filesystem::path& path, std::uint
             std::uint64_t(little32(header.data() + 4)) + 8 != file_bytes) {
             return {{}, AudioStatus::invalid_format};
         }
-        std::uint64_t position = 12, data_offset = 0, data_bytes = 0;
+        std::uint64_t position = 12;
+        std::uint64_t data_offset = 0;
+        std::uint64_t data_bytes = 0;
         unsigned sample_bytes = 0;
         bool format_seen = false;
         while (position + 8 <= file_bytes) {
