@@ -331,7 +331,7 @@ row's open remainder is named in its status.
 | Unicode text, shaping and editing | A strict UTF-8 text store with distinct position types, Unicode grapheme boundaries, STXlib's shaping over bundled faces with script fallback, bidirectional analysis, and single and multiline editing with selection, clipboard and undo | in progress: preedit on X11 remains |
 | Layout, scrolling and virtualization | Measure and arrange with Dock/Anchor, flow, table, split and responsive-track containers; scrollable containers with real scrollbars; read barriers and bounded passes; lists and trees that realize only visible rows | done: FlexPanel, GridPanel and BlockPanel pass a box and text gate against a browser layout oracle; VirtualRowsView, TreeListView and DataGridView share one row engine, with row heights indexed by STXlib's `stx_btree` (fixed-point heights); DataGridView virtual mode is tested with a million rows |
 | Basic Forms controls | Panel, GroupBox, Label, LinkLabel, Button, CheckBox, RadioButton, TextBox, ListBox, ComboBox, NumericUpDown, scroll bars, TrackBar, ProgressBar, PictureBox, ContainerControl, UserControl, Timer, ToolTip, ErrorProvider, HelpProvider, ImageList and commands, with initialization scopes, mnemonics and accept/cancel targets | done |
-| Collection, command and data controls | TreeView, ObjectView, CheckedListBox, TabControl, SplitContainer, MasterDetailView, MenuStrip, ContextMenu, CommandBar, DateTimePicker and a metadata-driven PropertyGrid; `Value<T>` and `Command` bindings with record currency and validation | in progress: DataGridView (with link and sparkline columns), ListView, StatusStrip and MessageBox are implemented; menu first-letter jumps and the DataGridView breadth (frozen columns and rows, click events, cell tooltips, hit testing) are done; MDI (with docking) is open |
+| Collection, command and data controls | TreeView, ObjectView, CheckedListBox, TabControl, SplitContainer, MasterDetailView, MenuStrip, ContextMenu, CommandBar, DateTimePicker and a metadata-driven PropertyGrid; `Value<T>` and `Command` bindings with record currency and validation | in progress: DataGridView (with link and sparkline columns), ListView, StatusStrip and MessageBox are implemented; menu first-letter jumps and the DataGridView breadth (frozen columns and rows, click events, cell tooltips, hit testing, cell mouse events, `EditingControlShowing`, the selected-cell collections) and MDI over the docking document area are done |
 | Semantic tree | A retained semantic graph with stable-ID snapshots, default adapters for stock controls, virtual children and semantic actions, independent of authored metadata | done |
 | Native accessibility on every host | Publication of the semantic tree through each platform's accessibility API, exercised by tests | done: macOS (NSAccessibility), Windows (MSAA and UI Automation) and Linux (ATK/AT-SPI) publish the tree and editable text ranges, client tests read each through its own API, and every native host advertises the capability |
 | Themes, assets and localization | Immutable theme records with named visual roles and high-contrast recipes, atomic theme replacement, layered surface materials, OKLab/OKLCH colour and a fixed bundled font set | in progress: the theme language is complete (packages, imports, user themes, effects), with the GUI.Forms theme and four familiar themes whose gate records are open; language files carry each control's translatable text and help records; the industrial theme and the GOST paint palette ship as Gallery packages; the font family registry and the embedded font pack are done |
@@ -447,10 +447,10 @@ Compositor cooperation
   and reduced-transparency rows.
 
 Windows Forms controls
-: MDI with the docking work, the slow-click label edit, the remaining
-  ListView and TabControl gaps, and the DataGridView members still deferred
-  (cell mouse events, `EditingControlShowing`, the selected-cell
-  collections and others).
+: The slow-click label edit and the remaining ListView and TabControl
+  gaps. MDI (over the docking document area) and the DataGridView members
+  once deferred (cell mouse events, `EditingControlShowing`, the
+  selected-cell collections and others) are done.
 
 ## Not planned
 
