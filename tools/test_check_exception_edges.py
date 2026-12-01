@@ -38,6 +38,11 @@ function = ".*"
 signature = '\\bGF_CALL\\b'
 kind = "c_abi"
 
+[[boundary]]
+path = "src/abi/registry.hpp"
+function = "call_slot"
+kind = "c_abi"
+
 [[exempt]]
 path = "src/host/**"
 function = ".*"
@@ -288,6 +293,49 @@ class GraphTests(unittest.TestCase):
         found = self.findings()
         self.assertEqual([(path, name) for path, name, _ in found], [('src/b.cpp', 'apply_entry')])
         self.assertIn('std::length_error may leave this noexcept function', found[0][2])
+
+    def test_a_name_passed_to_a_boundary_is_called_there(self) -> None:
+        # A GF_CALL slot hands its body to call_slot (a declared boundary,
+        # which calls it behind catch (...)): the body's throw does not reach
+        # the slot. The same body passed to an ordinary function (G with a
+        # callee that is no boundary) is a name taken, followed as a call.
+        source = self.facts / 'src' / 'abi'
+        source.mkdir(parents=True)
+        (source / 't.cpp').write_text(
+            'gf_status GF_CALL controls_close(gf_object o) noexcept { return call_slot(slot, body, o); }\n'
+            'gf_status GF_CALL controls_open(gf_object o) noexcept { return call_plain(slot, body, o); }\n'
+            'gf_status body(gf_object o) { return inner(o); }\n')
+        facts(self.facts, '1', [
+            'N\tc:@F@body\t0\tsrc/abi/t.cpp\t3\tgui_forms::abi1::body',
+            'T\tc:@F@body\t0\tstd::__1::bad_alloc',
+            'N\tc:@F@call_slot<body>\t1\tsrc/abi/registry.hpp\t40\tgui_forms::abi1::call_slot',
+            'K\tc:@F@call_slot<body>\t1\t0\t...',
+            'X\tc:@F@call_slot<body>\t1\tint (unsigned long long)',
+            'N\tc:@F@call_plain<body>\t0\tsrc/abi/other.hpp\t9\tgui_forms::abi1::call_plain',
+            'N\tc:@F@close\t1\tsrc/abi/t.cpp\t1\tgui_forms::abi1::controls_close',
+            'C\tc:@F@close\t0\tc:@F@call_slot<body>',
+            'G\tc:@F@close\t0\tc:@F@body\tc:@F@call_slot<body>',
+            'N\tc:@F@open\t1\tsrc/abi/t.cpp\t2\tgui_forms::abi1::controls_open',
+            'C\tc:@F@open\t0\tc:@F@call_plain<body>',
+            'G\tc:@F@open\t0\tc:@F@body\tc:@F@call_plain<body>',
+        ])
+        found = check_exception_edges.graph_findings(check_exception_edges.read_facts(self.facts), self.config,
+                                                     self.facts)
+        self.assertEqual([(path, name) for path, name, _ in found],
+                         [('src/abi/t.cpp', 'gui_forms::abi1::controls_open')])
+        self.assertIn('std::bad_alloc may leave this c_abi edge', found[0][2])
+
+    def test_a_boundary_unknown_to_the_facts_is_no_boundary(self) -> None:
+        # A G fact whose callee no unit defines cannot be judged: the name is
+        # followed as taken by the function passing it.
+        facts(self.facts, '1', [
+            'N\tc:@F@body\t0\tsrc/a.cpp\t3\tbody',
+            'T\tc:@F@body\t0\tstd::__1::bad_alloc',
+            'N\tc:@F@close\t1\tsrc/a.cpp\t9\tclose',
+            'G\tc:@F@close\t0\tc:@F@body\tc:@F@call_slot<body>',
+        ])
+        found = self.findings()
+        self.assertEqual([(path, name) for path, name, _ in found], [('src/a.cpp', 'close')])
 
     def test_units_share_header_functions_once(self) -> None:
         line = 'N\tc:@F@inline_helper\t1\tinclude/h.hpp\t2\tinline_helper'

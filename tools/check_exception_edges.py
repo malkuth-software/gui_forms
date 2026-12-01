@@ -24,7 +24,11 @@ are listed in tools/exception_edges.toml. Three checks:
              taken at run time; a name in a constant initializer (a static
              or constexpr table) is not a call from the function holding
              the table: a call through a pointer reaches every table entry
-             of the pointer's signature instead (P and X facts); a call
+             of the pointer's signature instead (P and X facts); a name
+             passed to a declared boundary ([[boundary]]: a gate that calls
+             what it is handed behind a handler that catches everything,
+             such as the C ABI's call_slot) is called there, not by the
+             function passing it (G facts); a call
              through std::function is an edge of its own (its
              site must be in a handler that catches everything, or in a
              declared edge).
@@ -50,7 +54,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import fnmatch
 import gzip
 from pathlib import Path
@@ -101,6 +105,9 @@ class Config:
     endings: list[re.Pattern[str]]
     exclude: list[str]
     exempt: list[Edge]
+    # The boundaries: gates that call the functions passed to them behind a
+    # handler that catches everything (graph check, G facts).
+    boundaries: list[Edge] = field(default_factory=list)
 
 
 def load_config(path: Path) -> Config:
@@ -112,7 +119,9 @@ def load_config(path: Path) -> Config:
               for entry in data.get('exempt', [])]
     endings = [re.compile(pattern) for pattern in data.get('endings', {}).get('patterns', [])]
     exclude = list(data.get('exclude', {}).get('paths', []))
-    return Config(edges, endings, exclude, exempt)
+    boundaries = [Edge(entry['path'], re.compile(entry['function']), entry.get('kind', 'boundary'))
+                  for entry in data.get('boundary', [])]
+    return Config(edges, endings, exclude, exempt, boundaries)
 
 
 def path_matches(path: str, pattern: str) -> bool:
@@ -304,6 +313,8 @@ class Graph:
     indirect: dict[str, list[int]]
     overrides: dict[str, set[str]]
     bases: dict[str, set[str]]
+    # Names passed to a direct call (G): function -> (region, target, callee).
+    passed: dict[str, list[tuple[int, str, str]]] = field(default_factory=lambda: defaultdict(list))
 
 
 def read_facts(directory: Path) -> Graph:
@@ -336,6 +347,8 @@ def read_facts(directory: Path) -> Graph:
                 elif tag == 'K' and len(fields) >= 5 and fields[1] in unit_defined:
                     types = [normal_type(kind) for kind in fields[4].split('|') if kind]
                     graph.regions[fields[1]][int(fields[2])] = (int(fields[3]), types)
+                elif tag == 'G' and len(fields) >= 5 and fields[1] in unit_defined:
+                    graph.passed[fields[1]].append((int(fields[2]), fields[3], fields[4]))
                 elif tag == 'I' and len(fields) >= 4 and fields[1] in unit_defined:
                     graph.indirect[fields[1]].append(int(fields[2]))
                 elif tag == 'P' and len(fields) >= 3:
@@ -436,7 +449,22 @@ def escapes(graph: Graph) -> dict[str, set[str]]:
     return leaving
 
 
+def resolve_passed(graph: Graph, config: Config) -> None:
+    """Each name passed to a direct call (G) becomes a name taken (A) by the
+    function passing it, unless the callee is a declared boundary: that gate
+    calls it behind a handler that catches everything, so nothing it throws
+    reaches the function passing it (or the gate's own callers)."""
+    for function, entries in graph.passed.items():
+        for region, target, callee in entries:
+            name, path, _ = graph.names.get(callee, ('', '', 0))
+            if name and function_matches(config.boundaries, path, name) is not None:
+                continue
+            graph.sites[function].append((region, 'A', target))
+    graph.passed = defaultdict(list)
+
+
 def graph_findings(graph: Graph, config: Config, root: Path | None = None) -> list[tuple[str, str, str]]:
+    resolve_passed(graph, config)
     leaving = escapes(graph)
     index = HeadIndex(root if root is not None else Path('.'))
     findings: list[tuple[str, str, str]] = []
