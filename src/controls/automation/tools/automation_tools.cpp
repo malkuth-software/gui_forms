@@ -1,4 +1,5 @@
 #include "automation_tools.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
@@ -276,7 +277,8 @@ namespace {
 // Built once behind the fail-fast gate: running out of memory for it is a
 // defect, and the accessor is noexcept.
 ToolRegistry* make_tool_registry() {
-    return new ToolRegistry();
+    static gui_forms::detail::ProcessStatic<ToolRegistry> held{};
+    return &held.get();
 }
 
 } // namespace

@@ -1,4 +1,5 @@
 #include "gui_forms/content/operation/content_operation.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "../channel/content_channel.hpp"
@@ -104,7 +105,8 @@ struct AbandonedWorkerRoot final {
 // Built once behind the fail-fast gate: running out of memory for it is a
 // defect, and the accessor is noexcept.
 AbandonedWorkerRoot* make_abandoned_worker_root() {
-    return new AbandonedWorkerRoot();
+    static gui_forms::detail::ProcessStatic<AbandonedWorkerRoot> held{};
+    return &held.get();
 }
 
 AbandonedWorkerRoot& abandoned_worker_root() noexcept {

@@ -71,6 +71,26 @@ class ExitStaticsTests(unittest.TestCase):
         ])
         self.assertEqual(rules(text), [])
 
+    def test_process_statics_pass(self) -> None:
+        # The one static-storage helper (process_static.hpp): built in place,
+        # never destroyed, named or through an alias of it in the same file.
+        text: str = '\n'.join([
+            'using HeldTable = gui_forms::detail::ProcessStatic<const Table>;',
+            'Registry& registry() noexcept {',
+            '    static detail::ProcessStatic<Registry> registry{};',
+            '    return registry.get();',
+            '}',
+            'const Table& table() {',
+            '    static const HeldTable held{make_table};',
+            '    return held.get();',
+            '}',
+            'Store& store() {',
+            '    static ProcessStatic<Store> held{};',
+            '    return held.get();',
+            '}',
+        ])
+        self.assertEqual(rules(text), [])
+
     def test_outside_src_is_skipped(self) -> None:
         text: str = 'void f() {\n    static std::vector<int> values;\n}\nstd::mutex lock;\n'
         self.assertEqual(rules(text, Path('tests/example_tests.cpp')), [])

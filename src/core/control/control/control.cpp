@@ -1,4 +1,5 @@
 #include "gui_forms/control.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "stxlib/math.hpp"
@@ -355,11 +356,13 @@ const Theme* fallback_theme() {
 }
 
 const KeyMap* make_detached_key_map() {
-    return new const KeyMap(pc_key_map());
+    static const gui_forms::detail::ProcessStatic<const KeyMap> held{pc_key_map};
+    return &held.get();
 }
 
 const HostLocale* make_detached_locale() {
-    return new const HostLocale(portable_host_locale());
+    static const gui_forms::detail::ProcessStatic<const HostLocale> held{portable_host_locale};
+    return &held.get();
 }
 
 } // namespace
