@@ -1,4 +1,5 @@
 #include "gui_forms/components/context_menu/context_menu.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "../menu_utilities.hpp"
 
@@ -167,7 +168,8 @@ struct ContextMenu::Impl final {
             Impl* const impl = live();
             if (impl == nullptr || !(*impl).outside_pointer_handler) return false;
             const PointerEvent event = pointer_event_of(arguments);
-            const bool taken = (*impl).outside_pointer_handler(event);
+            const bool taken = detail::call_object_relaying("context_menu.outside_pointer",
+                                                            (*impl).outside_pointer_handler, event);
             if (taken) arguments.handled = true;
             return taken;
         }
@@ -1717,7 +1719,8 @@ struct ContextMenu::Impl final {
     }
 
     [[nodiscard]] bool navigate_root(int direction) {
-        return root_navigation_handler && root_navigation_handler(direction);
+        return root_navigation_handler &&
+               detail::call_object_relaying("context_menu.root_navigation", root_navigation_handler, direction);
     }
 
     ContextMenu& owner;

@@ -1,4 +1,5 @@
 #include "gui_forms/controls/dock_site.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 #include "dock_site_children.hpp"
 
 #include "dock_site_internal.hpp"
@@ -174,7 +175,12 @@ void DockSite::on_dispose() noexcept {
     close_navigator();
     close_position_menu();
     root_pointer_.disconnect();
-    if (menu_) (*menu_).dispose();
+    // A part that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (menu_) {
+        Component& part = *menu_;
+        detail::call_failing_fast("dock_site.dispose", &Component::dispose, part);
+    }
     focus_token_.disconnect();
     activation_token_.disconnect();
     release_frames();

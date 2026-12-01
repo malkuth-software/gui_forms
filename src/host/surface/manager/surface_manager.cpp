@@ -3,6 +3,7 @@
 // composed into the host's surface.
 #include "surface_manager_internal.hpp"
 #include "../../../core/failure/fail_fast.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "../../../core/damage/device_damage/device_damage.hpp"
 #include "../../../render/skia/raster/skia_splash_bake.hpp"
 #include "gui_forms/live_surface.hpp"
@@ -147,7 +148,8 @@ bool frame_part_clicks(SurfaceDeskPart part) noexcept {
 struct Closing final {
     NativeWindow* window;
     void operator()(HostCloseRequest& request) const {
-        if ((*window).entry.options.close_request) (*window).entry.options.close_request(request);
+        if ((*window).entry.options.close_request)
+            gui_forms::detail::call_object_relaying("surface.close_request", (*window).entry.options.close_request, request);
     }
 };
 // The dialog and clipboard functions the program keeps (host_ready): like
@@ -576,14 +578,22 @@ void NativeWindow::ready() {
     const WindowAction show{weak_from_this(), runtime.actions, ActionKind::show};
     const WindowAction hide{weak_from_this(), runtime.actions, ActionKind::hide};
     const WindowAction close_window{weak_from_this(), runtime.actions, ActionKind::close};
+    // The window options' callbacks are the application's: a std::exception
+    // reaches the caller as before (relayed through the gate).
     if (entry.options.host_ready)
-        entry.options.host_ready(Wake{&runtime.queue}, close_window, Dialog{weak_from_this()},
-                                 ReadText{weak_from_this()}, WriteText{weak_from_this()});
+        gui_forms::detail::call_object_relaying("surface.host_ready", entry.options.host_ready, Wake{&runtime.queue},
+                                     close_window, Dialog{weak_from_this()}, ReadText{weak_from_this()},
+                                     WriteText{weak_from_this()});
     if (entry.options.full_screen_ready)
-        entry.options.full_screen_ready(WindowAction{weak_from_this(), runtime.actions, ActionKind::fullscreen});
-    if (entry.options.title_ready) entry.options.title_ready(WindowTitle{weak_from_this()});
-    if (entry.options.client_size_ready) entry.options.client_size_ready(WindowClientSize{weak_from_this()});
-    if (entry.options.visibility_ready) entry.options.visibility_ready(show, hide);
+        gui_forms::detail::call_object_relaying("surface.full_screen_ready", entry.options.full_screen_ready,
+                                     WindowAction{weak_from_this(), runtime.actions, ActionKind::fullscreen});
+    if (entry.options.title_ready)
+        gui_forms::detail::call_object_relaying("surface.title_ready", entry.options.title_ready, WindowTitle{weak_from_this()});
+    if (entry.options.client_size_ready)
+        gui_forms::detail::call_object_relaying("surface.client_size_ready", entry.options.client_size_ready,
+                                     WindowClientSize{weak_from_this()});
+    if (entry.options.visibility_ready)
+        gui_forms::detail::call_object_relaying("surface.visibility_ready", entry.options.visibility_ready, show, hide);
     if (is_primary(entry)) runtime.host.set_title(entry.options.title);
 }
 
@@ -651,7 +661,7 @@ void NativeWindow::close(HostCloseReason reason, bool force) {
     // in the windowing table.
     if (runtime.windowing && (*runtime.windowing).live(window_id)) (*runtime.windowing).retire(window_id);
     if (was_active) runtime.activate_topmost();
-    if (entry.options.closed) entry.options.closed();
+    if (entry.options.closed) gui_forms::detail::call_object_relaying("surface.closed", entry.options.closed);
 }
 
 void NativeWindow::apply_content(Rect next) {
@@ -794,7 +804,8 @@ bool NativeWindow::wants_frames() const noexcept {
 
 void NativeWindow::update() {
     if (closed) return;
-    if (entry.options.dispatch_pending) entry.options.dispatch_pending();
+    if (entry.options.dispatch_pending)
+        gui_forms::detail::call_object_relaying("surface.dispatch_pending", entry.options.dispatch_pending);
     if (closed) return;
     static_cast<void>((*entry.model).drain_posted_work());
     static_cast<void>((*entry.model).poll_frame_schedule(std::chrono::steady_clock::now()));

@@ -4,6 +4,7 @@
 #include "../../core/application/splashscreen_surface.hpp"
 #if defined(GUI_FORMS_MCP_BUILT)
 #include "../automation/automation_run.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #endif
 
 #include <atomic>
@@ -341,6 +342,18 @@ HostServiceError runtime_entry_refusal(const ApplicationWindow& entry, const Hos
 // The run's open operation (ApplicationWindows::open_window). Refusals found
 // before the native request leave the entry unchanged; HostWindowing::admit
 // applies the same rules again in the adapter.
+// Hands the prepared entry to the host's open request by move; the relaying
+// gate passes on what the request throws to the open call's caller.
+template <typename NativeWindow>
+struct NativeOpenCall final {
+    const std::function<HostWindowAdmission(NativeWindow)>* open{};
+    NativeWindow* window{};
+
+    HostWindowAdmission operator()() const {
+        return (*open)(std::move(*window));
+    }
+};
+
 template <typename NativeWindow>
 struct RuntimeOpen final {
     // Borrowed: BridgeScope lives in Application::run's frame, which outlives
@@ -367,7 +380,8 @@ struct RuntimeOpen final {
         NativeWindow native = prepare_one<NativeWindow>(entry, *scope, failure, state);
         result.consumed = true;
         const std::shared_ptr<detail::ApplicationWindowState> window = (*(*scope).windows.back()).state;
-        const HostWindowAdmission admission = native_open(std::move(native));
+        const NativeOpenCall<NativeWindow> open{&native_open, &native};
+        const HostWindowAdmission admission = detail::call_object_relaying("application.native_open", open);
         if (!admission.status.accepted()) {
             detail::revoke_window_state(*window);
             result.status = admission.status;

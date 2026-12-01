@@ -9,6 +9,7 @@
 #include "gui_forms/component.hpp"
 #include "gui_forms/control/active_border/active_border.hpp"
 #include "gui_forms/control/stable_id/stable_id.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/binding_types.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
 #include "gui_forms/binding/property_type/property_type.hpp"
@@ -2784,9 +2785,11 @@ private:
     struct RegisteredPropertyChangeRelay final {
         std::function<void()> changed;
 
+        // Runs inside an event handler, behind the event's gate; the
+        // registration's callable is application code, gated as one.
         template <typename Value>
         void operator()(const Value&) const {
-            changed();
+            detail::call_object_failing_fast("control.property_changed", changed);
         }
     };
 

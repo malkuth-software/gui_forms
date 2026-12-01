@@ -1,4 +1,5 @@
 #include "gui_forms/controls/property_list.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include "property_list_utilities.hpp"
 #include "gui_forms/text.hpp"
@@ -268,7 +269,13 @@ struct PropertyList::Impl final {
     // hunt N1): removing an editor whose drop-down is open closes it, moves
     // focus and may flush layout, and that layout must find no rows rather
     // than old rows indexing new groups.
+    // An editor that cannot be removed or disposed (wrong thread, no
+    // memory) is a defect, reported and stopped at the gate.
     void clear_editors() noexcept {
+        detail::call_failing_fast("property_list.clear_editors", &Impl::remove_editors, *this);
+    }
+
+    void remove_editors() {
         std::vector<RowState> leaving = std::move(rows);
         rows.clear();
         for (RowState& row : leaving) {

@@ -1,4 +1,5 @@
 #include "gui_forms/controls/property_grid.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "gui_forms/controls/color_value_editor.hpp"
 #include "gui_forms/controls/flags_value_editor.hpp"
@@ -876,7 +877,8 @@ struct PropertyGrid::Impl final {
                 if (const InstalledEditorMap::iterator installed =
                         installed_editors.find(path_name);
                     installed != installed_editors.end()) {
-                    (*installed).second.binding.synchronize(*path_value);
+                    detail::call_object_relaying("property_grid.synchronize",
+                                                 (*installed).second.binding.synchronize, *path_value);
                 }
                 static_cast<void>((*list).set_validation((*path_row).second, {}));
             }

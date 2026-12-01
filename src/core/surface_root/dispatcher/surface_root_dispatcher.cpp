@@ -1,5 +1,6 @@
 #include "../../dispatcher/state/dispatcher_state.hpp"
 
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 // Complete Window: a control's back link is still its Window (stage S1
 // moves it to the surface root with the control table).
@@ -47,7 +48,9 @@ void SurfaceRoot::invoke(std::function<void()> callback) {
     }
     if (check_access()) {
         record_inline_invoke(dispatcher_state_);
-        callback();
+        // Invoke rethrows the callback's std::exception on the calling
+        // thread, as documented (relayed through the gate).
+        detail::call_object_relaying("surface_root.invoke", callback);
         return;
     }
     DispatchOperation operation = detail::post_dispatch(
@@ -69,7 +72,7 @@ void SurfaceRoot::invoke(const Control::Ptr& owner,
                 "GUI.Forms owned Invoke requires an attached live control");
         }
         record_inline_invoke(dispatcher_state_);
-        callback();
+        detail::call_object_relaying("surface_root.invoke", callback);
         return;
     }
     DispatchOperation operation = detail::post_dispatch(

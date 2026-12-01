@@ -2542,7 +2542,9 @@ std::optional<BindingValue> Control::property_value(std::string_view name) const
     }
     if (!(*found).second.descriptor.readable || !(*found).second.get) return std::nullopt;
     const PropertyRegistration::Getter getter = (*found).second.get;
-    const BindingValue value = getter();
+    // The getter is application code: its std::exception reaches the caller
+    // (the gate relays it); anything else fails fast.
+    const BindingValue value = detail::call_object_relaying("control.property_get", getter);
     // The getter is application code and may have removed or redefined this
     // registration (A-gf-core-03-F4), so `found` is not read after it: the
     // property is looked up again and the value checked against what is
@@ -2588,7 +2590,9 @@ void Control::set_property_value(std::string_view name, BindingValue value) {
             registration.descriptor.name);
     }
     const PropertyRegistration::Setter setter = registration.set;
-    setter(*converted);
+    // Application code: a setter refusing the value with a std::exception
+    // refuses it to the caller (relayed through the gate).
+    detail::call_object_relaying("control.property_set", setter, *converted);
 }
 
 SubscriptionToken Control::subscribe_property_changed(
@@ -2607,8 +2611,10 @@ SubscriptionToken Control::subscribe_property_changed(
     }
     const PropertyRegistration::ChangeConnector connector =
         (*found).second.connect_changed;
-    return connector && changed
-        ? connector(owner, std::move(changed)) : SubscriptionToken{};
+    if (!connector || !changed) return SubscriptionToken{};
+    // Application code: its std::exception reaches the caller (relayed).
+    SubscriptionToken token = detail::call_object_relaying("control.property_connect", connector, owner, changed);
+    return token;
 }
 
 bool Control::reset_property(std::string_view name) {
@@ -2624,7 +2630,7 @@ bool Control::reset_property(std::string_view name) {
     const PropertyRegistration& registration = (*found).second;
     if (registration.reset) {
         const PropertyRegistration::Resetter resetter = registration.reset;
-        resetter();
+        detail::call_object_relaying("control.property_reset", resetter);
         return true;
     }
     if (!registration.descriptor.writable || !registration.set ||
@@ -2632,8 +2638,8 @@ bool Control::reset_property(std::string_view name) {
         return false;
     }
     const PropertyRegistration::Setter setter = registration.set;
-    const BindingValue default_value = *registration.descriptor.default_value;
-    setter(default_value);
+    BindingValue default_value = *registration.descriptor.default_value;
+    detail::call_object_relaying("control.property_set", setter, default_value);
     return true;
 }
 
@@ -2661,14 +2667,14 @@ bool Control::should_serialize_property(std::string_view name) const {
     }
     if (registration.should_serialize) {
         const PropertyRegistration::ShouldSerialize decide = registration.should_serialize;
-        const bool serialized = decide();
+        const bool serialized = detail::call_object_relaying("control.property_should_serialize", decide);
         return serialized;
     }
     if (!registration.descriptor.readable || !registration.get) return false;
     if (!registration.descriptor.default_value) return true;
     const BindingValue default_value = *registration.descriptor.default_value;
     const PropertyRegistration::Getter getter = registration.get;
-    const bool serialized = getter() != default_value;
+    const bool serialized = detail::call_object_relaying("control.property_get", getter) != default_value;
     return serialized;
 }
 
@@ -2695,15 +2701,16 @@ PropertyValueOrigin Control::property_value_origin(
     const PropertyRegistration& registration = (*found).second;
     if (registration.origin) {
         const PropertyRegistration::OriginProvider provider = registration.origin;
-        const PropertyValueOrigin origin = provider();
+        const PropertyValueOrigin origin = detail::call_object_relaying("control.property_origin", provider);
         return origin;
     }
     if (registration.descriptor.readable && registration.get &&
         registration.descriptor.default_value) {
         const BindingValue default_value = *registration.descriptor.default_value;
         const PropertyRegistration::Getter getter = registration.get;
-        const PropertyValueOrigin origin =
-            getter() == default_value ? PropertyValueOrigin::defaulted : PropertyValueOrigin::local;
+        const PropertyValueOrigin origin = detail::call_object_relaying("control.property_get", getter) == default_value
+                                               ? PropertyValueOrigin::defaulted
+                                               : PropertyValueOrigin::local;
         return origin;
     }
     return PropertyValueOrigin::computed;
@@ -4599,7 +4606,9 @@ void Control::publish_change(const void* event_key,
                              std::function<void()> publication) {
     if (!publication) return;
     if (initialization_depth_ == 0) {
-        publication();
+        // A change publication emits an event; what it throws reaches the
+        // caller as before (relayed), anything else fails fast.
+        detail::call_object_relaying("control.publish_change", publication);
         return;
     }
     DeferredInitializationChangeList::iterator pending =
@@ -4638,7 +4647,7 @@ void Control::end_init() {
     std::vector<gui_forms::Control::DeferredInitializationChange> changes = std::exchange(pending_initialization_changes_, {});
     for (std::size_t index = 0; index < changes.size(); ++index) {
         if (!is_alive()) return;
-        changes[index].publication();
+        detail::call_object_relaying("control.publish_change", changes[index].publication);
         // A callback may deliberately begin a new initialization transaction.
         // Do not deliver the previous transaction's remaining observers into
         // that newly partial state; retain them in original order instead.
@@ -5794,7 +5803,10 @@ void Control::on_dispose() noexcept {
     for (const std::shared_ptr<gui_forms::Control>& child : visual_children) {
         (*child).parent_.reset();
         (*child).parent_link_ = nullptr;
-        (*child).dispose();
+        // A child that cannot be disposed (no memory) is a defect, reported
+        // and stopped at the gate; the thread was checked at the top.
+        Component& part = *child;
+        detail::call_failing_fast("control.dispose_child", &Component::dispose, part);
     }
     // Audit A6: every event lets its subscribers go, last, so that the
     // notifications disposal itself raises (focus and capture leaving, the

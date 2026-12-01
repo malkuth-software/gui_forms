@@ -279,7 +279,12 @@ NavigationPane::~NavigationPane() {
 void NavigationPane::on_dispose() noexcept {
     close_overlay();
     close_configure_menu();
-    if (menu_) (*menu_).dispose();
+    // A part that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (menu_) {
+        Component& part = *menu_;
+        detail::call_failing_fast("navigation_pane.dispose", &Component::dispose, part);
+    }
     Control::on_dispose();
 }
 

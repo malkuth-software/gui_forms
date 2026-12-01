@@ -1,4 +1,5 @@
 #include "gui_forms/controls/data_grid_view.hpp"
+#include "../../core/failure/fail_fast.hpp"
 #include "gui_forms/window/window.hpp"
 
 #include "../panel/input_control_utilities.hpp"
@@ -282,7 +283,12 @@ void DataGridView::initialize_control_tree() {
 
 void DataGridView::on_dispose() noexcept {
     close_drop_down();
-    if (choices_) (*choices_).dispose();
+    // A part that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (choices_) {
+        Component& part = *choices_;
+        detail::call_failing_fast("data_grid_view.dispose", &Component::dispose, part);
+    }
     detach_data_source();
     Control::on_dispose();
 }
