@@ -12,6 +12,7 @@
 #include "../compositor/x11_compositor.hpp"
 #include "../settings/xsettings_watch.hpp"
 #include "../../../host/linux/application/linux_input_rules.hpp"
+#include "../../../host/touch/touch_contact_rules.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
 #include "gui_forms/host/windowing/desktop_coordinates.hpp"
 #include "gui_forms/host/windowing/first_frame_show.hpp"
@@ -448,6 +449,16 @@ public:
   void pinch_event(LinuxPinchStage stage, bool cancelled, Point device_position,
                    double absolute_scale, double delta_angle_clockwise, Point device_delta,
                    unsigned modifier_state, Time time);
+  // One touch screen contact report (XI 2.2 XI_TouchBegin, Update, End,
+  // Runtime::dispatch), its position in device pixels: through the touch
+  // rules (touch_contact_rules.hpp) to pointer, wheel, gesture and context
+  // events, as the Windows host does with WM_POINTER.
+  void touch_event(touch_detail::TouchSampleAction action, std::uint32_t touch_id, Point device_position,
+                   unsigned modifier_state, Time time);
+  // The touch rules' hold wake: a pending contact's context request when
+  // its deadline passed (Runtime::service_windows, each turn). Returns the
+  // milliseconds to the deadline still ahead, or -1 when none is pending.
+  int touch_hold_service(std::uint64_t now_nanoseconds);
   // Reports the compositor's state to this window (stage T5, C4): after
   // attach, and on each XFixes notification about _NET_WM_CM_S<screen>. A
   // reading that differs from the window's last report only by its
@@ -629,6 +640,9 @@ public:
   // The touchpad pinch in progress (XI 2.4 gesture events): its scale since
   // it began, for the per-event ratio (linux_input_rules.hpp).
   LinuxPinchState pinch{};
+  // Touch screen contacts in progress (XI 2.2 touch events, through the
+  // touch rules), whose hold wake Runtime::service_windows keeps.
+  touch_detail::TouchTracker touch_tracker{};
   std::vector<char> presentation;
   // A present's rectangles in device pixels (the logical damage times the
   // window's scale), reused across presents.
@@ -793,6 +807,12 @@ public:
   // (XI_GesturePinchBegin/Update/End). Otherwise no gesture is reported
   // (an older server sends a pinch as nothing, never as wheel events).
   bool xi_gestures{false};
+  // Whether the server speaks XI 2.2 and the build's libXi defines its
+  // touch events: each window then selects touch screen contacts
+  // (XI_TouchBegin/Update/End), which the server then no longer turns into
+  // pointer events for it. Otherwise a touch arrives as the server's
+  // pointer emulation.
+  bool xi_touch{false};
   // The Present extension's opcode (x11_present_direct.hpp); -1 without it.
   int present_opcode{-1};
   // The server offers XSync (GUI_FORMS_HAVE_XSYNC): windows make their

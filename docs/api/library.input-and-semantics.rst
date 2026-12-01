@@ -1092,7 +1092,7 @@ Types
 
    ``#include <gui_forms/events/mouse_events/mouse_events.hpp>`` (:src:`source <include/gui_forms/events/mouse_events/mouse_events.hpp>`)
 
-   One mouse event as WinForms' MouseEventArgs gives it, with the routed pointer event's own fields. The WinForms members: the button (Button; none for a move or wheel without one), the click count the host reported for the press (Clicks: 1, 2 for the second press of a double-click, and so on; a release carries its press's count; 0 for a move or wheel), the position in the control's own coordinates (Location) and in the window's, the wheel delta (Delta; logical pixels or lines, positive away from the user and to the right) and the modifiers held. handled is HandledMouseEventArgs.Handled: a raiser that sets it ends the pointer event's route at its target, so no ancestor's bubble handler sees it (the subscribers still run when the raiser calls its base); it suppresses nothing else. suppress_click, set by a MouseUp raiser or its override, cancels the release's Click and MouseClick (DoubleClick and MouseDoubleClick on a double-click's second press) and the activation (the owner's input order, rule 3); elsewhere it is ignored. The rest have no WinForms counterpart: what the pointer did (action; enter and leave reach no MouseEventArgs), the host's pointer identity (pointer_id; one for the mouse), the route phase the raiser runs in (phase; target for the raisers), what wheel_delta counts (wheel_unit) and the event's place in a scroll gesture (wheel_phase). timestamp_nanoseconds is when the host took the event (PointerEvent: FrameClock nanoseconds, monotonic, the same clock on every host), so a fling's speed is measured between events and not by when a handler runs. The hosts report no touch or pen data yet, so the record carries none.
+   One mouse event as WinForms' MouseEventArgs gives it, with the routed pointer event's own fields. The WinForms members: the button (Button; none for a move or wheel without one), the click count the host reported for the press (Clicks: 1, 2 for the second press of a double-click, and so on; a release carries its press's count; 0 for a move or wheel), the position in the control's own coordinates (Location) and in the window's, the wheel delta (Delta; logical pixels or lines, positive away from the user and to the right) and the modifiers held. handled is HandledMouseEventArgs.Handled: a raiser that sets it ends the pointer event's route at its target, so no ancestor's bubble handler sees it (the subscribers still run when the raiser calls its base); it suppresses nothing else. suppress_click, set by a MouseUp raiser or its override, cancels the release's Click and MouseClick (DoubleClick and MouseDoubleClick on a double-click's second press) and the activation (the owner's input order, rule 3); elsewhere it is ignored. The rest have no WinForms counterpart: what the pointer did (action; enter and leave reach no MouseEventArgs), the host's pointer identity (pointer_id; one for the mouse, a touch or pen contact's own identity otherwise: pointer_source tells which), the route phase the raiser runs in (phase; target for the raisers), what wheel_delta counts (wheel_unit) and the event's place in a scroll gesture (wheel_phase). timestamp_nanoseconds is when the host took the event (PointerEvent: FrameClock nanoseconds, monotonic, the same clock on every host), so a fling's speed is measured between events and not by when a handler runs. A touch or pen contact arrives as the primary button (a tap, a drag past the slop), a context request (a hold) or a wheel or gesture (two fingers); the record carries no pressure or contact size.
 
    .. cpp:member:: PointerButton button
 
@@ -2324,6 +2324,18 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: PointerSource
+
+   ``#include <gui_forms/events/input_events/input_events.hpp>`` (:src:`source <include/gui_forms/events/input_events/input_events.hpp>`)
+
+   .. cpp:enumerator:: mouse
+
+   .. cpp:enumerator:: touch
+
+   .. cpp:enumerator:: pen
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: RelativePointerEnd
 
    ``#include <gui_forms/events/relative_pointer/relative_pointer.hpp>`` (:src:`source <include/gui_forms/events/relative_pointer/relative_pointer.hpp>`)
@@ -2823,7 +2835,23 @@ Functions, constants and aliases
 
 .. cpp:function:: constexpr bool has_modifier(Modifier modifiers, Modifier requested) noexcept
 
+.. cpp:function:: constexpr std::uint32_t contact_pointer_id(std::uint32_t contact_identity, bool pen) noexcept
+
+.. cpp:function:: constexpr PointerSource pointer_source(std::uint32_t pointer_id) noexcept
+
 .. cpp:function:: constexpr bool has_drag_effect(DragEffect available, DragEffect requested) noexcept
+
+.. cpp:var:: constexpr std::uint32_t contact_pointer_bit
+
+   A touch or pen contact's pointer_id: the platform's contact identity in the low 30 bits, contact_pointer_bit set, and pen_pointer_bit set for a pen. Every other identity (the mouse's 1 included) has contact_pointer_bit clear. Value: ``0x8000'0000U``.
+
+.. cpp:var:: constexpr std::uint32_t pen_pointer_bit
+
+   Value: ``0x4000'0000U``.
+
+.. cpp:var:: constexpr std::uint32_t contact_identity_mask
+
+   Value: ``0x3FFF'FFFFU``.
 
 .. cpp:type:: DragDataItem = std::variant<DragTextData, DragFileListData, DragBinaryData>
 

@@ -2156,6 +2156,7 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         src/host/linux/frame_sync/x11_frame_sync.cpp
         src/host/linux/locale/strftime_date_pattern.cpp
         src/host/linux/application/linux_input_rules.cpp
+        src/host/touch/touch_contact_rules.cpp
         src/surface/linux/settings/xsettings_watch.cpp
         src/surface/linux/accessibility/linux_accessibility.cpp
         src/surface/linux/services/linux_services.cpp
@@ -2343,6 +2344,7 @@ if(GUI_FORMS_ENABLE_WINDOWS_HOST)
         src/surface/windows/display/windows_vblank_clock.cpp
         src/surface/windows/input/windows_direct_manipulation.cpp
         src/host/windows/input/windows_manipulation_rules.cpp
+        src/host/touch/touch_contact_rules.cpp
     )
     target_include_directories(gui_forms_windows_host_objects PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/host/windows)
     target_compile_definitions(gui_forms_windows_host_objects PRIVATE ${GUI_FORMS_WINDOWS_DEFINITIONS})
