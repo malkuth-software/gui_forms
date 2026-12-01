@@ -217,5 +217,83 @@ class StxcGateRuleTests(unittest.TestCase):
         self.assertEqual(config_hits("bare-termination", text), [])
 
 
+def built_in_hits(identifier: str, text: str) -> list[int]:
+    """The lines of `text` a built-in rule finds, after comments and literals are stripped."""
+    compiled = rules.compile_rules([rules.RULES_BY_IDENTIFIER[identifier]])[0]
+    lines: list[str] = text.splitlines()
+    stripped: list[str] = rules.strip_comments_and_literals(text).splitlines()
+    hits: list[int] = []
+    pattern: object
+    for pattern in compiled.headers:
+        hits.extend(rules.matching_lines(pattern, lines, rules.joined_lines(lines)))
+    for pattern in compiled.names:
+        hits.extend(rules.matching_lines(pattern, stripped, rules.joined_lines(stripped)))
+    return sorted(set(hits))
+
+
+class WeakSpotRuleTests(unittest.TestCase):
+    """The std:: weak-spots plan's S1 rules (2026-12-01)."""
+
+    def test_sto_and_floating_to_string_are_found(self) -> None:
+        text: str = ("int a = std::stoi(text);\n"
+                     "double b = stod(text);\n"
+                     "label = std::to_string(3.5);\n"
+                     "label = std::to_string(static_cast<double>(ratio));\n"
+                     "label = std::to_string(width * 0.5F);\n"
+                     "label = std::to_string(std::round(value * 1e3));\n"
+                     "label = std::to_wstring(.25);\n")
+        self.assertEqual(built_in_hits("numeric-text", text), [1, 2, 3, 4, 5, 6, 7])
+
+    def test_integer_to_string_and_members_pass(self) -> None:
+        text: str = ("label = std::to_string(count);\n"
+                     "label = std::to_string(items.size());\n"
+                     "label = std::to_string(index) + format(ratio, 0.5);\n"
+                     "value = parser.stoi(text);\n"
+                     "// std::to_string(1.5)\n"
+                     "const char* text = \"std::stod(x)\";\n"
+                     "label = std::to_string(version.major);\n")
+        self.assertEqual(built_in_hits("numeric-text", text), [])
+
+    def test_random_engines_are_found(self) -> None:
+        text: str = ("#include <random>\n"
+                     "std::mt19937 engine(seed);\n"
+                     "std::uniform_int_distribution<int> pick(0, 5);\n"
+                     "std::random_device device;\n"
+                     "std::shuffle(begin, end, engine);\n"
+                     "stxlib::Random random;\n")
+        self.assertEqual(built_in_hits("random-engines", text), [1, 2, 3, 4])
+
+    def test_rule_paths_scope_a_rule(self) -> None:
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as scratch:
+            root: Path = Path(scratch)
+            (root / "src").mkdir()
+            (root / "lab").mkdir()
+            (root / "src" / "a.cpp").write_text("int a = std::stoi(t);\n", encoding="utf-8")
+            (root / "lab" / "b.cpp").write_text("int b = std::stoi(t);\n", encoding="utf-8")
+            (root / "rules.toml").write_text('paths = ["src", "lab"]\n[rule_paths]\n"numeric-text" = ["src/*"]\n',
+                                             encoding="utf-8")
+            done = subprocess.run([sys.executable, "-I", str(TOOL), "--config", str(root / "rules.toml")],
+                                  capture_output=True, text=True)
+            self.assertEqual(done.returncode, 1)
+            self.assertIn("src/a.cpp:1: [numeric-text]", done.stdout)
+            self.assertNotIn("lab/b.cpp", done.stdout)
+            (root / "rules.toml").write_text('paths = ["src"]\n[rule_paths]\n"no-such-rule" = ["src/*"]\n',
+                                             encoding="utf-8")
+            refused = subprocess.run([sys.executable, "-I", str(TOOL), "--config", str(root / "rules.toml")],
+                                     capture_output=True, text=True)
+            self.assertEqual(refused.returncode, 2)
+            self.assertIn("rule_paths: no rule in force named no-such-rule", refused.stderr)
+
+    def test_iostreams_rule_finds_streams(self) -> None:
+        text: str = ("#include <iostream>\n"
+                     "std::cout << value;\n"
+                     "std::ostringstream stream;\n"
+                     "stream << std::setprecision(3);\n"
+                     "console.write(text);\n")
+        self.assertEqual(config_hits("iostreams", text), [2, 3, 4])
+
+
 if __name__ == "__main__":
     unittest.main()

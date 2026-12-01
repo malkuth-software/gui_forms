@@ -109,3 +109,25 @@ patterns = ['(?:\bstd\s*::\s*|(?<![\w.>:])::\s*)(?:abort|terminate|_Exit|quick_e
 paths = ["src/runtime/automation/automation_run.cpp"]
 rules = ["bare-termination"]
 reason = "the automation runner's exit status: the help, listing and socket queries and the library-allocator check end the program with their status after flushing what they printed (STXC A4)"
+
+# The std:: weak-spots plan, S1 (2026-12-01): rules that point GUI.Forms at
+# STXlib's existing replacements. The allowance records today's counts and
+# shrinks as each component's restructure step burns them down (S4); tests
+# are gui_forms_tests', outside these paths.
+# - numeric-text (built in): std::sto* and to_string of a floating value, in
+#   src and include. Integer to_string stays allowed.
+# - random-engines (built in): <random>; GUI.Forms has none, so it only
+#   keeps it that way.
+# - iostreams: streams in src. The command-line tools (tools/form_compiler,
+#   tools/theme_check) are outside src and keep their streams.
+[[rules]]
+id = "iostreams"
+what = "iostreams in the library: two locale synchronisations per output call, sticky format state, and mojibake on a Windows console"
+instead = "stxlib/console.hpp for a console, TextWriter (and the numeric_text formatters) for text; the headless host's output is a contract, compared byte for byte"
+qualified = ["cout", "cerr", "clog", "cin", "wcout", "wcerr", "(?:basic_)?(?:i|o)?stringstream", "(?:basic_)?(?:i|o)?stream",
+             "iostream", "endl", "setw", "setprecision", "setfill", "put_time", "get_time", "quoted"]
+headers = ["iostream", "sstream", "iomanip", "istream", "ostream"]
+
+[rule_paths]
+"numeric-text" = ["src/*", "include/*"]
+"iostreams" = ["src/*"]

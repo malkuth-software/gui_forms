@@ -3,9 +3,13 @@
 # (60dea8f0175319987ac067080a37be278846f795, branch claude/std-rules-adoptable;
 # D15, decision 6a), with STXlib branch claude/std-rules-speed's whole-text
 # reading applied (one-pass strip_comments_and_literals, matching_lines; the
-# same change to STXlib's own copy). Update it by copying a newer STXlib
-# commit over this file and changing this line; GUI.Forms' configuration is
-# tools/std_rules.toml, and tools/test_check_std_rules.py checks the reading.
+# same change to STXlib's own copy), and the std:: weak-spots plan's S1
+# (2026-12-01): the numeric-text and random-engines rules and the
+# [rule_paths] table. GUI.Forms holds the consumer copy; stx, plan-paint,
+# games, swiftedit and books carry this file byte for byte. Update it by
+# copying a newer commit over this file and changing this line; GUI.Forms'
+# configuration is tools/std_rules.toml, and tools/test_check_std_rules.py
+# checks the reading.
 r"""check_std_rules: rules for the C and C++ standard library, as a CI gate.
 
 Audit B (STXlib's notes, audits/B-std-capabilities.md, section 3.16) sorts
@@ -64,6 +68,8 @@ Configuration (TOML, every key optional; an unknown key is an error):
   exclude = ["third_party/*"]
   allowance = "tools/std_rules_allowance.txt"
   disable = ["wide-text"]          # built-in rules turned off
+  [rule_paths]                     # where a rule applies (globs); a rule
+  "numeric-text" = ["src/*"]       # not named here applies everywhere
   atomic_lock_free = true          # the lock-free check (default: strict)
   atomic_assert_file = "src/core/atomic_rules.cpp"  # named in its message
   [atomic_aliases]                 # the project's integer names
@@ -164,6 +170,16 @@ class Rule:
     host_only: bool = False  # allowed in host code
 
 
+# A floating-point argument to to_string, as far as text shows one: a
+# floating literal, or the word double or float (a cast), at the call's own
+# depth or one parenthesis deeper. An argument whose type is floating but
+# not written there (a variable, a function's result) is not seen; that is
+# the limit of a text check.
+FLOATING_CUE: str = (r'(?:(?<![\w.])\d+\.\d*(?:[eE][+-]?\d+)?[fFlL]?(?![\w.])|(?<![\w.])\.\d+(?:[eE][+-]?\d+)?[fFlL]?(?![\w.])'
+                     r'|(?<![\w.])\d+[eE][+-]?\d+[fFlL]?(?![\w.])|\b(?:double|float)\b)')
+FLOATING_ARGUMENT: str = (r'(?=(?:[^;()]|\((?:[^;()]|\([^;()]*\))*\))*?'
+                          r'(?:\((?:[^;()]|\([^;()]*\))*?)?' + FLOATING_CUE + ')')
+
 RULES: tuple[Rule, ...] = (
     Rule('regex', 'consumer',
          'std::regex: matching time and stack depth are the library\'s and can be exponential; the classes follow '
@@ -204,6 +220,22 @@ RULES: tuple[Rule, ...] = (
          'atoi, atol, atoll and atof: undefined behaviour on overflow and no failure report',
          'parse_* in stxlib/numeric_text.hpp',
          names=(calls('atoi', 'atol', 'atoll', 'atof', '_wtoi', '_wtol', '_wtof'),)),
+    Rule('numeric-text', 'consumer',
+         'std::sto* throw on bad text and follow the C locale; to_string of a floating value prints six decimals '
+         '(printf %f, the C locale until C++26), not a format a person chose',
+         'parse_* and format_* in stxlib/numeric_text.hpp (a floating value with a named format)',
+         names=(calls('stoi', 'stol', 'stoll', 'stoul', 'stoull', 'stof', 'stod', 'stold'),
+                rf'(?:{CALL_PREFIX}|\bstd\s*::\s*)to_w?string\s*\(' + FLOATING_ARGUMENT)),
+    Rule('random-engines', 'consumer',
+         '<random>: the distributions give different numbers on each standard library (P2059), so a seeded '
+         'sequence differs by host; random_device can be deterministic',
+         'stxlib/random.hpp (and stxlib/entropy.hpp for a seed)',
+         names=(qualified('mt19937', 'mt19937_64', 'minstd_rand0', 'minstd_rand', 'ranlux24', 'ranlux48',
+                          'ranlux24_base', 'ranlux48_base', 'knuth_b', 'default_random_engine', 'random_device',
+                          'seed_seq', 'generate_canonical', 'linear_congruential_engine', 'mersenne_twister_engine',
+                          'subtract_with_carry_engine', 'discard_block_engine', 'independent_bits_engine',
+                          'shuffle_order_engine', r'\w+_distribution', 'random_shuffle'),),
+         headers=(includes('random'),)),
     Rule('tmpnam', 'consumer',
          'tmpnam, tempnam and mktemp name a file that another process can create first',
          'a file created with exclusive creation in a directory the program owns (R10)',
@@ -506,7 +538,7 @@ PROFILES: dict[str, str] = {'consumer': 'consumer', 'strict': 'strict', 'stxlib'
 RULE_IDENTIFIER: re.Pattern[str] = re.compile(r'^[a-z0-9][a-z0-9-]*$')
 CONFIG_KEYS: frozenset[str] = frozenset(
     ('format', 'root', 'profile', 'paths', 'host_paths', 'exclude', 'allowance', 'disable', 'atomic_lock_free',
-     'atomic_assert_file', 'atomic_aliases', 'rules', 'allow'))
+     'atomic_assert_file', 'atomic_aliases', 'rules', 'allow', 'rule_paths'))
 CUSTOM_RULE_KEYS: frozenset[str] = frozenset(
     ('id', 'what', 'instead', 'calls', 'qualified', 'patterns', 'headers', 'host_only'))
 ALLOW_KEYS: frozenset[str] = frozenset(('paths', 'rules', 'reason'))
@@ -537,6 +569,8 @@ class Settings:
     atomic_aliases: dict[str, str] = dataclasses.field(default_factory=dict)
     custom_rules: list[Rule] = dataclasses.field(default_factory=list)
     path_allowances: list[PathAllowance] = dataclasses.field(default_factory=list)
+    # A rule named here applies only to the files these globs match.
+    rule_paths: dict[str, tuple[str, ...]] = dataclasses.field(default_factory=dict)
 
     def lock_free_check(self) -> bool:
         if self.atomic_lock_free is None:
@@ -665,6 +699,14 @@ def read_config(path: pathlib.Path) -> Settings:
     if not isinstance(allows, list):
         raise ConfigError(f'{where}: allow must be an array of tables ([[allow]])')
     settings.path_allowances = [path_allowance(table, index) for index, table in enumerate(allows)]
+    scopes: Any = document.get('rule_paths', {})
+    if not isinstance(scopes, dict):
+        raise ConfigError(f'{where}: rule_paths must be a table of rule = [globs]')
+    for identifier in scopes:
+        globs: list[str] = string_list(scopes, identifier, f'{where}: rule_paths')
+        if not globs:
+            raise ConfigError(f'{where}: rule_paths.{identifier} names no path')
+        settings.rule_paths[identifier] = tuple(globs)
     return settings
 
 
@@ -1006,6 +1048,9 @@ def run(arguments: argparse.Namespace) -> int:
         unknown: frozenset[str] = allow.rules - known
         if unknown:
             raise ConfigError(f'[[allow]] {", ".join(allow.paths)}: no rule in force named {", ".join(sorted(unknown))}')
+    unscoped: set[str] = set(settings.rule_paths) - known
+    if unscoped:
+        raise ConfigError(f'rule_paths: no rule in force named {", ".join(sorted(unscoped))}')
     compiled: list[CompiledRule] = compile_rules(rules)
     targets: list[pathlib.Path]
     if arguments.paths:
@@ -1028,7 +1073,8 @@ def run(arguments: argparse.Namespace) -> int:
         checked += 1
         host_code: bool = matches_any(relative, settings.host_paths)
         standing: frozenset[str] = frozenset().union(
-            *(allow.rules for allow in settings.path_allowances if matches_any(relative, allow.paths)))
+            *(allow.rules for allow in settings.path_allowances if matches_any(relative, allow.paths)),
+            (identifier for identifier, globs in settings.rule_paths.items() if not matches_any(relative, globs)))
         result: FileResult = check_file(path, relative, compiled, host_code, standing, known, settings)
         findings.extend(result.findings)
         all_uses.extend(result.uses)
