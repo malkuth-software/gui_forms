@@ -38,6 +38,15 @@
 //                                  boundary (tools/exception_edges.toml,
 //                                  [[boundary]]), which calls it behind a
 //                                  handler that catches everything
+//   H id try target callee         a callable object (a class with a call
+//                                  operator) passed as an argument of a
+//                                  direct call to callee in region try:
+//                                  target is each of its call operators.
+//                                  The call itself is followed through the
+//                                  callee's body (C records); when callee is
+//                                  a declared boundary, the gate also reads
+//                                  the target's indirect calls (I) as made
+//                                  behind that boundary's handler
 //   I id try kind                  an indirect call the gate cannot follow:
 //                                  kind std_function (std::function's call
 //                                  operator, which the gate treats as an
@@ -439,8 +448,39 @@ private:
         if (Callee.empty()) return;
         for (const Expr *Argument : (*Call).arguments()) {
             const DeclRefExpr *Named = namedFunction(Argument);
-            if (Named != nullptr) PassedTo[Named] = Callee;
+            if (Named != nullptr) {
+                PassedTo[Named] = Callee;
+                continue;
+            }
+            handedCallable(Argument, Callee);
         }
+    }
+
+    // A callable object handed to a direct call (a gate's target such as
+    // call_object_relaying("site", open)): one H record per call operator of
+    // its class, instantiated ones of a call operator template included.
+    void handedCallable(const Expr *Argument, const std::string &Callee) {
+        if (Argument == nullptr) return;
+        const Expr *Bare = (*Argument).IgnoreParenImpCasts();
+        const QualType Type = (*Bare).getType();
+        if (Type.isNull() || (*Bare).isTypeDependent()) return;
+        const CXXRecordDecl *Record = (*Type.getNonReferenceType()).getAsCXXRecordDecl();
+        if (Record == nullptr || !(*Record).hasDefinition()) return;
+        Record = (*Record).getDefinition();
+        for (const Decl *Member : (*Record).decls()) {
+            if (const CXXMethodDecl *Method = dyn_cast<CXXMethodDecl>(Member)) {
+                if ((*Method).getOverloadedOperator() == OO_Call) handed(Method, Callee);
+            } else if (const FunctionTemplateDecl *Template = dyn_cast<FunctionTemplateDecl>(Member)) {
+                const FunctionDecl *Pattern = (*Template).getTemplatedDecl();
+                if (Pattern == nullptr || (*Pattern).getOverloadedOperator() != OO_Call) continue;
+                for (const FunctionDecl *Specialization : (*Template).specializations()) handed(Specialization, Callee);
+            }
+        }
+    }
+
+    void handed(const FunctionDecl *Target, const std::string &Callee) {
+        const std::string To = F.idOf(Target);
+        if (!To.empty()) F.out() << "H\t" << Id << '\t' << current() << '\t' << To << '\t' << Callee << '\n';
     }
 
     static const DeclRefExpr *namedFunction(const Expr *Argument) {

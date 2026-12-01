@@ -366,6 +366,41 @@ class GraphTests(unittest.TestCase):
                          [('src/abi/t.cpp', 'gui_forms::abi1::controls_open')])
         self.assertIn('std::bad_alloc may leave this c_abi edge', found[0][2])
 
+    def test_a_relayed_std_function_call_is_behind_its_boundary(self) -> None:
+        # A named function object holding a std::function (application.cpp's
+        # NativeOpenCall) is handed (H) to a gate declared as a boundary
+        # (call_slot here, call_object_relaying in the repository): its
+        # std::function call is made inside the gate's handler, so it is no
+        # finding. The same call operator handed to an ordinary function is
+        # still a std::function call outside a catch-all.
+        facts(self.facts, '1', [
+            'N\tc:@S@Open@F@operator()#1\t0\tsrc/a.cpp\t5\tOpen::operator()',
+            'I\tc:@S@Open@F@operator()#1\t0\tstd_function',
+            'N\tc:@S@Kept@F@operator()#1\t0\tsrc/a.cpp\t15\tKept::operator()',
+            'I\tc:@S@Kept@F@operator()#1\t0\tstd_function',
+            'N\tc:@F@call_slot<Open>\t0\tsrc/abi/registry.hpp\t40\tgui_forms::abi1::call_slot',
+            'N\tc:@F@keep\t0\tsrc/a.cpp\t30\tkeep',
+            'N\tc:@F@open\t0\tsrc/a.cpp\t20\topen',
+            'C\tc:@F@open\t0\tc:@F@call_slot<Open>',
+            'H\tc:@F@open\t0\tc:@S@Open@F@operator()#1\tc:@F@call_slot<Open>',
+            'N\tc:@F@kept\t0\tsrc/a.cpp\t25\tkept',
+            'C\tc:@F@kept\t0\tc:@F@keep',
+            'H\tc:@F@kept\t0\tc:@S@Kept@F@operator()#1\tc:@F@keep',
+        ])
+        found = self.findings()
+        self.assertEqual([(path, name) for path, name, _ in found], [('src/a.cpp', 'Kept::operator()')])
+        self.assertIn('std::function call outside a handler', found[0][2])
+
+    def test_the_public_gates_are_declared_boundaries(self) -> None:
+        # call_object_failing_fast, call_object_delivering and
+        # call_object_relaying call their callable object inside catch (...).
+        config = check_exception_edges.load_config(ROOT / 'tools' / 'exception_edges.toml')
+        for name in ('call_object_failing_fast', 'call_object_delivering', 'gui_forms::detail::call_object_relaying'):
+            self.assertIsNotNone(check_exception_edges.function_matches(
+                config.boundaries, 'include/gui_forms/detail/fail_fast_gate.hpp', name))
+        self.assertIsNone(check_exception_edges.function_matches(
+            config.boundaries, 'include/gui_forms/detail/fail_fast_gate.hpp', 'rethrow_delivered'))
+
     def test_a_boundary_unknown_to_the_facts_is_no_boundary(self) -> None:
         # A G fact whose callee no unit defines cannot be judged: the name is
         # followed as taken by the function passing it.
