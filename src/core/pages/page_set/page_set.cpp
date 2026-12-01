@@ -3,6 +3,8 @@
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include "../../failure/fail_fast.hpp"
+
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cstddef>
@@ -515,7 +517,7 @@ PageEditStatus PageSet::select(const PageId& id, PageSelectionCause cause) {
     const std::shared_ptr<bool> alive = alive_;
     {
         SelectingScope scope(*this);
-        selecting_.emit(selecting);
+        selecting_.emit_delivering(selecting);
     }
     if (!*alive || selecting.cancel) {
         return PageEditStatus::selection_cancelled;
@@ -567,7 +569,8 @@ void PageSet::publish_pending() {
     drain_notifications();
 }
 
-// Emits queued notifications in order. A handler's edit appends to the queue
+// Emits queued notifications in order; a handler's std::exception reaches
+// the edit's caller (emit_delivering). A handler's edit appends to the queue
 // and returns; the outermost drain emits it after the current notification.
 // Each notification is copied out first because a handler's edit can
 // reallocate the queue.
@@ -580,9 +583,9 @@ void PageSet::drain_notifications() {
     for (std::size_t index = 0U; index < notifications_.size(); ++index) {
         const Notification notification = notifications_[index];
         if (notification.kind == Notification::Kind::pages) {
-            pages_changed_.emit(notification.pages);
+            pages_changed_.emit_delivering(notification.pages);
         } else {
-            selected_page_changed_.emit(notification.selection);
+            selected_page_changed_.emit_delivering(notification.selection);
         }
         if (!*alive) {
             return;
@@ -594,13 +597,11 @@ PageSetBatch::PageSetBatch(PageSet& set) noexcept : set_(&set) {
     (*set_).begin_batch();
 }
 
-// Publishing can run a handler that throws; a destructor may not let that
-// out (see the class comment for what is left behind).
+// Publishing can run a handler that throws; a destructor has no channel to
+// hand that to, so it closes behind the fail-fast gate (see the class
+// comment).
 PageSetBatch::~PageSetBatch() {
-    try {
-        close();
-    } catch (...) {
-    }
+    detail::call_failing_fast("page_set.batch_close", &PageSetBatch::close, *this);
 }
 
 void PageSetBatch::close() {

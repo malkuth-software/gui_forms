@@ -60,11 +60,12 @@ struct GUI_FORMS_API ItemContentPaint final {
                                       AnatomyStateSet states) noexcept;
 
 // Raises `event` once with `item`, with `item.painter` saved and clipped to
-// `item.content` and restored afterwards (also when a handler throws), so
-// that nothing a handler draws reaches the plate, the focus cue or another
-// item. Returns whether the control then draws its default content: true
-// only when a handler set `draw_default`. An empty or non-finite content
-// rectangle raises nothing and returns false.
+// `item.content` and restored afterwards, so that nothing a handler draws
+// reaches the plate, the focus cue or another item. Returns whether the
+// control then draws its default content: true only when a handler set
+// `draw_default`. An empty or non-finite content rectangle raises nothing and
+// returns false. Paint has no channel for a handler's exception: it ends the
+// process (fail fast, site "event.handler" or "delegate.callback").
 [[nodiscard]] GUI_FORMS_API bool raise_item_content_paint(Event<ItemContentPaint&>& event, ItemContentPaint& item);
 
 } // namespace gui_forms

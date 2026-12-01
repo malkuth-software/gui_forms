@@ -949,9 +949,11 @@ HostDialogResult HostServices::show_dialog(const HostDialogRequest& request) {
     snapshot_.modal_depth = static_cast<std::uint32_t>(modal_stack_.size());
     snapshot_.maximum_modal_depth =
         std::max(snapshot_.maximum_modal_depth, snapshot_.modal_depth);
+    // A modal observer's std::exception is the dialog's backend failure
+    // (emit_delivering); any other exception fails fast.
     try {
-        modal_changed_.emit(HostModalTransition{request.request_id,
-                                                snapshot_.modal_depth, true});
+        modal_changed_.emit_delivering(HostModalTransition{request.request_id,
+                                                           snapshot_.modal_depth, true});
         if (!snapshot_.shutdown) {
             result = show_dialog_impl(request);
         }
@@ -963,8 +965,8 @@ HostDialogResult HostServices::show_dialog(const HostDialogRequest& request) {
     modal_stack_.pop_back();
     snapshot_.modal_depth = static_cast<std::uint32_t>(modal_stack_.size());
     try {
-        modal_changed_.emit(HostModalTransition{request.request_id,
-                                                snapshot_.modal_depth, false});
+        modal_changed_.emit_delivering(HostModalTransition{request.request_id,
+                                                           snapshot_.modal_depth, false});
     } catch (...) {
         result = {{HostServiceError::backend_failure}, request.request_id,
                   HostMessageDialogResult{}};

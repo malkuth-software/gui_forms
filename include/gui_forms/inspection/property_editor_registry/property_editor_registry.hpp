@@ -35,6 +35,11 @@ public:
     void clear_kind(BindingValueKind kind);
     [[nodiscard]] stxlib::Optional<gui_forms::String> factory_for(
         BindingValueKind kind) const;
+    // Makes the editor for `request` with its factory; nothing when no
+    // factory serves it. Throws std::invalid_argument when a declared factory
+    // is not registered or a factory returns an invalid binding. A factory's
+    // std::exception is its refusal and passes on to the caller (PropertyGrid
+    // reports each through edit_failed); any other exception ends the process.
     [[nodiscard]] std::optional<PropertyEditorBinding> create(
         const PropertyEditorRequest& request) const;
     [[nodiscard]] static std::shared_ptr<PropertyEditorRegistry> create_default();

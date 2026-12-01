@@ -11,6 +11,11 @@ class GUI_FORMS_API UserControl : public ContainerControl {
 public:
     explicit UserControl(StableId stable_id);
 
+    // Raised once, when the control first attaches to a window. A handler's
+    // std::exception reaches the call that attached it (add_child and the
+    // like), which takes the attachment back; any other exception ends the
+    // process. Attached inside BeginInit/EndInit, the event waits for the
+    // outer end_init, where a handler's exception ends the process.
     [[nodiscard]] Event<>& loaded() noexcept { return loaded_event_; }
     [[nodiscard]] bool is_loaded() const noexcept { return loaded_; }
     [[nodiscard]] bool is_attached() const noexcept { return attached_; }

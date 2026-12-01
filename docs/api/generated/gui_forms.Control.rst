@@ -2589,7 +2589,7 @@ gui_forms::Control
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Control``. Members declared here and by the counterpart: 260 supported, 0 deferred, 12 excluded, 324 unclassified; 239 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Control``. Members declared here and by the counterpart: 265 supported, 0 deferred, 12 excluded, 324 unclassified; 244 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -4254,6 +4254,14 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 260 supp
      - unclassified (untested)
    * - property
      - GUI.Forms-only
+     - ``hit_absolute_bounds``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``hit_frame``
+     - supported
+   * - property
+     - GUI.Forms-only
      - ``hit_test_transparent``
      - unclassified (untested)
    * - property
@@ -4606,6 +4614,14 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 260 supp
      - supported
    * - method
      - GUI.Forms-only
+     - ``hit_point_from_window``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``hit_rectangle_from_window``
+     - supported
+   * - method
+     - GUI.Forms-only
      - ``hit_test_local``
      - supported
    * - method
@@ -4615,6 +4631,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 260 supp
    * - method
      - GUI.Forms-only
      - ``invalidate_declared``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``invalidate_if_alive``
      - supported
    * - method
      - GUI.Forms-only

@@ -250,6 +250,9 @@ public:
     // Whether the host offers `capability`, read without copying the
     // snapshot: a capability probe that cannot fail.
     [[nodiscard]] bool supports(HostCapability capability) const noexcept;
+    // Raised as a dialog's modal loop is entered and left (show_dialog). An
+    // observer's std::exception fails that dialog with backend_failure, and
+    // the modal state still unwinds; any other exception ends the process.
     [[nodiscard]] Event<const HostModalTransition&>& modal_changed() noexcept {
         return modal_changed_;
     }
