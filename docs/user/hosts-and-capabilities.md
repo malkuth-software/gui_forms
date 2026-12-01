@@ -271,8 +271,9 @@ expect it (audit N62): the extra mouse buttons (X1 and X2, Windows
 `WM_XBUTTON*`, macOS buttons 3 and up, X11 buttons 8 and 9) are dropped,
 since `PointerButton` names only the primary, secondary and middle buttons
 and adding back and forward is an ABI change not yet made; touch and
-pen input arrive only as the platform's mouse emulation (no `WM_POINTER*`,
-`WM_TOUCH`, macOS touch events or XInput2 touch); horizontal wheel scrolling
+pen input on Windows are the host's own (`WM_POINTER*`, through the touch
+rules in [Mouse events](mouse-events.md#touch-and-pen)), while other hosts
+see only the platform's mouse emulation (no XInput2 touch); horizontal wheel scrolling
 is delivered by every native host (Windows `WM_MOUSEHWHEEL`, macOS
 `scrollingDeltaX`, X11 buttons 6 and 7). Monitor changes reach the window as
 `HostDisplayEvent`: Windows on `WM_DISPLAYCHANGE`, macOS on
