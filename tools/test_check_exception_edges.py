@@ -391,6 +391,41 @@ class GraphTests(unittest.TestCase):
         self.assertEqual([(path, name) for path, name, _ in found], [('src/a.cpp', 'Kept::operator()')])
         self.assertIn('std::function call outside a handler', found[0][2])
 
+    def test_a_unique_callback_call_is_an_edge_of_its_own(self) -> None:
+        # STXlib's UniqueCallback (stxlib/unique_callback.hpp) dispatches as
+        # std::function does: its call site must be inside a catch-all or a
+        # declared edge, and the finding names the callable it went through.
+        facts(self.facts, '1', [
+            'N\tc:@F@post_owned\t0\tsrc/b.cpp\t40\tpost_owned',
+            'I\tc:@F@post_owned\t0\tunique_callback',
+            'N\tc:@F@guarded_post_owned\t0\tsrc/b.cpp\t50\tguarded_post_owned',
+            'K\tc:@F@guarded_post_owned\t1\t0\t...',
+            'I\tc:@F@guarded_post_owned\t1\tunique_callback',
+            'N\tc:@F@post\t0\tsrc/b.cpp\t60\tpost',
+            'I\tc:@F@post\t0\tstd_function',
+        ])
+        found = {(name, detail.split(': ', 1)[1]) for _, name, detail in self.findings()}
+        self.assertEqual(found, {
+            ('post_owned', 'a UniqueCallback call outside a handler that catches everything '
+                           '(UniqueCallback dispatch is an edge)'),
+            ('post', 'a std::function call outside a handler that catches everything '
+                     '(std::function dispatch is an edge)'),
+        })
+
+    def test_a_relayed_unique_callback_call_is_behind_its_boundary(self) -> None:
+        # A named function object holding a UniqueCallback, handed (H) to a
+        # declared boundary, calls it inside the boundary's handler: no
+        # finding, as for std::function.
+        facts(self.facts, '1', [
+            'N\tc:@S@Open@F@operator()#1\t0\tsrc/a.cpp\t5\tOpen::operator()',
+            'I\tc:@S@Open@F@operator()#1\t0\tunique_callback',
+            'N\tc:@F@call_slot<Open>\t0\tsrc/abi/registry.hpp\t40\tgui_forms::abi1::call_slot',
+            'N\tc:@F@open\t0\tsrc/a.cpp\t20\topen',
+            'C\tc:@F@open\t0\tc:@F@call_slot<Open>',
+            'H\tc:@F@open\t0\tc:@S@Open@F@operator()#1\tc:@F@call_slot<Open>',
+        ])
+        self.assertEqual(self.findings(), [])
+
     def test_the_public_gates_are_declared_boundaries(self) -> None:
         # call_object_failing_fast, call_object_delivering and
         # call_object_relaying call their callable object inside catch (...).
