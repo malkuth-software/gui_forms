@@ -227,7 +227,21 @@ if(GUI_FORMS_LOCALIZABLE_PLUGIN)
         get_filename_component(_gf_llvm_root "${_gf_compiler_dir}/.." ABSOLUTE)
     endif()
     set(_gf_plugin_dir "${CMAKE_CURRENT_BINARY_DIR}/localizable_plugin")
-    set(_gf_plugin_path "${_gf_plugin_dir}/gui_forms_localizable${CMAKE_SHARED_MODULE_SUFFIX}")
+    # The plugin is a module of the host's compiler, built by a host project
+    # (no toolchain file is passed to it): a cross build names it with the
+    # host's module suffix, not the target's (.dll for Windows), and gives it
+    # the host's macOS settings.
+    set(_gf_plugin_suffix "${CMAKE_SHARED_MODULE_SUFFIX}")
+    set(_gf_plugin_host_apple ${APPLE})
+    if(CMAKE_CROSSCOMPILING)
+        if(CMAKE_HOST_WIN32)
+            set(_gf_plugin_suffix ".dll")
+        else()
+            set(_gf_plugin_suffix ".so")
+        endif()
+        set(_gf_plugin_host_apple ${CMAKE_HOST_APPLE})
+    endif()
+    set(_gf_plugin_path "${_gf_plugin_dir}/gui_forms_localizable${_gf_plugin_suffix}")
     set(_gf_plugin_arguments
         "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
         "-DGUI_FORMS_LLVM_ROOT=${_gf_llvm_root}"
@@ -248,6 +262,9 @@ if(GUI_FORMS_LOCALIZABLE_PLUGIN)
             "-DCMAKE_OSX_SYSROOT=${CMAKE_OSX_SYSROOT}"
             "-DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}"
             "-DCMAKE_OSX_ARCHITECTURES=${CMAKE_HOST_SYSTEM_PROCESSOR}")
+    elseif(_gf_plugin_host_apple)
+        # A cross build on a Mac: the host project finds the SDK itself.
+        list(APPEND _gf_plugin_arguments "-DCMAKE_OSX_ARCHITECTURES=${CMAKE_HOST_SYSTEM_PROCESSOR}")
     endif()
     # A probe that succeeded is not repeated while its inputs stay the same;
     # a failed one is repeated at every configure, so installing the package

@@ -59,7 +59,13 @@ function(gui_forms_add_theme_check target)
     if(NOT directories)
         message(FATAL_ERROR "gui_forms_add_theme_check: name at least one package directory")
     endif()
-    if(NOT TARGET GUIForms::theme_check)
+    # A cross build of GUI.Forms runs the host's theme check
+    # (cmake/HostTools.cmake, GUI_FORMS_HOST_TOOLS_DIR).
+    set(theme_check GUIForms::theme_check)
+    if(COMMAND gui_forms_host_tool_for)
+        gui_forms_host_tool_for(theme_check GUIForms::theme_check)
+    endif()
+    if(NOT TARGET ${theme_check})
         message(FATAL_ERROR "gui_forms_add_theme_check: GUIForms::theme_check is not available "
                             "(build or install GUI.Forms with GUI_FORMS_BUILD_FORM_COMPILER)")
     endif()
@@ -95,8 +101,8 @@ function(gui_forms_add_theme_check target)
     add_custom_command(
         OUTPUT "${stamp}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/gui_forms_themes"
-        COMMAND GUIForms::theme_check ${arguments} --stamp "${stamp}" ${packages}
-        DEPENDS ${depends} "$<TARGET_FILE:GUIForms::theme_check>"
+        COMMAND ${theme_check} ${arguments} --stamp "${stamp}" ${packages}
+        DEPENDS ${depends} "$<TARGET_FILE:${theme_check}>"
         COMMENT "Checking the theme ${directories}"
         VERBATIM)
     # The stamp is a source of the target, so the check runs before it
