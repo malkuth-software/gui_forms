@@ -1741,6 +1741,9 @@ endif()
 # SDK consumers.
 include(cmake/GUIFormsForms.cmake)
 install(FILES cmake/GUIFormsForms.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
+# The host-tool mechanism, for consumers (GUIFormsConfig.cmake includes it):
+# a cross-compiled SDK's form compiler and theme check are target programs.
+install(FILES cmake/HostTools.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms RENAME GUIFormsHostTools.cmake)
 include(cmake/GUIFormsThemes.cmake)
 install(FILES cmake/GUIFormsThemes.cmake cmake/GUIFormsThemeEmbed.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)

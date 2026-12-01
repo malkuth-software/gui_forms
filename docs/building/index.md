@@ -306,7 +306,12 @@ packer (`stx_fontpack`), the form compilers (`gui_forms_form_compiler`,
 and, for the manual `gui_forms_light_planes` re-bake only, the lamp baker
 (`gui_forms_lamp_keys`). A native build records their paths in
 `<build>/gui_forms_host_tools.cmake`; without that file they are looked up
-by name in the folder, its `bin/` and its `stx-package/stx/bin/`. A tool the
+by name in the folder, its `bin/` and its `stx-package/stx/bin/`
+(`GUI_FORMS_HOST_TOOLS_DIR` may list several folders, searched in order). The
+SDK installs the mechanism as `GUIFormsHostTools.cmake`, which
+`GUIFormsConfig.cmake` loads, so a consumer's `gui_forms_add_form` runs the
+host's form compiler too, and a consumer registers its own tools with
+`gui_forms_add_host_tool(<file> <target>...)`. A tool the
 build needs and the folder lacks stops the configure. Their outputs do not
 depend on the target (text, and a font pack that is little-endian
 throughout), but the native build must be of the same commit and control

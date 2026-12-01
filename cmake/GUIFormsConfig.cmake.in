@@ -44,6 +44,14 @@ endif()
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/GUIFormsThemeCheckTargets.cmake")
     include("${CMAKE_CURRENT_LIST_DIR}/GUIFormsThemeCheckTargets.cmake")
 endif()
+# Where gui_forms_add_form and gui_forms_add_theme_check take their tools
+# from: the SDK's, or in a cross build a native build's
+# (GUI_FORMS_HOST_TOOLS_DIR; GUIFormsHostTools.cmake, gui_forms
+# cmake/HostTools.cmake). A consumer registers its own build-time tools
+# there too (gui_forms_add_host_tool).
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/GUIFormsHostTools.cmake")
+    include("${CMAKE_CURRENT_LIST_DIR}/GUIFormsHostTools.cmake")
+endif()
 include("${CMAKE_CURRENT_LIST_DIR}/GUIFormsForms.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/GUIFormsThemes.cmake")
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/GUIFormsAudioTargets.cmake")
