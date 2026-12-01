@@ -973,7 +973,7 @@ bool SurfaceRoot::request_help(bool keyboard_initiated) {
     // A handler may destroy the window: nothing of it is read once its
     // lifetime says it is gone.
     const std::weak_ptr<detail::WindowLifetime> watched = lifetime_;
-    help_requested_.emit(request);
+    help_requested_.emit_delivering(request);
     if (request.handled) return true;
     // A handler that disposed the window (the C ABI's objects.dispose on a
     // window that has not run) leaves help_fallbacks_ freed: test before

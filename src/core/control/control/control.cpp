@@ -1,5 +1,4 @@
 #include "gui_forms/control.hpp"
-#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "stxlib/math.hpp"
@@ -42,6 +41,7 @@
 #include <new>
 #include <stdexcept>
 #include <string_view>
+#include <type_traits>
 
 namespace gui_forms {
 namespace ic = detail::ic::control;
@@ -355,13 +355,23 @@ const Theme* fallback_theme() {
     return &fallback;
 }
 
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldDetachedKeyMap = gui_forms::detail::ProcessStatic<const KeyMap>;
+static_assert(std::is_trivially_destructible_v<HeldDetachedKeyMap>);
+
 const KeyMap* make_detached_key_map() {
-    static const gui_forms::detail::ProcessStatic<const KeyMap> held{pc_key_map};
+    static const HeldDetachedKeyMap held{pc_key_map};
     return &held.get();
 }
 
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldDetachedLocale = gui_forms::detail::ProcessStatic<const HostLocale>;
+static_assert(std::is_trivially_destructible_v<HeldDetachedLocale>);
+
 const HostLocale* make_detached_locale() {
-    static const gui_forms::detail::ProcessStatic<const HostLocale> held{portable_host_locale};
+    static const HeldDetachedLocale held{portable_host_locale};
     return &held.get();
 }
 

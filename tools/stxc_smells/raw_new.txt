@@ -4,18 +4,12 @@
 # <path> | <key> | <verdict>; a TODO verdict still fails.
 src/abi/drawing_c_api.cpp | static Registry* const value = new Registry(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
 src/abi/drawing_c_api.cpp | static stxlib::Mutex* const value = new stxlib::Mutex(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
-src/abi/stable/custom/abi_composite.cpp | static LoadedComposites* const instance = new LoadedComposites(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
 src/abi/stable/engine/abi_engine.cpp | static EngineState* const state = new EngineState(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
 src/abi/stable/registry/abi_registry.cpp | HandleRegistry* const made = new HandleRegistry(); | immortal: published once by compare-exchange; the losing thread deletes its copy
 src/abi/stable/tables/abi_automation.cpp | static Adapters* const held = new Adapters(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
-src/abi/stable/tables/abi_binding_provider.cpp | static ProviderRegistry* const registry = new ProviderRegistry(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
 src/abi/stable/tables/abi_content.cpp | static SinkTable* const table = new SinkTable(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
-src/abi/stable/tables/abi_docking.cpp | new std::vector<std::unique_ptr<WorkspaceContents>>(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
 src/abi/stable/tables/abi_fonts.cpp | static HeldAppFonts* const held = new HeldAppFonts(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
 src/abi/stable/tables/abi_overlays.cpp | new std::unordered_map<gf_object, std::shared_ptr<OpenOverlay>>(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
-src/abi/stable/tables/abi_overlays.cpp | new std::unordered_map<gf_object, std::shared_ptr<AnchoredSession>>(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
-src/abi/stable/tables/abi_rules.cpp | static TokenTable* const table = new TokenTable(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
-src/abi/stable/tables/abi_splashscreen.cpp | static SplashscreenState* const state = new SplashscreenState(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
 src/abi/stable/tables/abi_windows.cpp | static std::vector<std::shared_ptr<OwnedWindow>>* const windows = new std::vector<std::shared_ptr<OwnedWindow>>(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
 src/abi/stable/windows/abi_windows_paint_endpoint.cpp | static EndpointRegistry* registry = new EndpointRegistry(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
 src/audio/audio.cpp | static stxlib::Mutex* const value = new stxlib::Mutex(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)

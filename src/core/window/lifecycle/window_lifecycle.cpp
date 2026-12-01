@@ -1,5 +1,4 @@
 #include "gui_forms/window.hpp"
-#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/application.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
 #include "gui_forms/host/services/host_services.hpp"
@@ -760,13 +759,23 @@ namespace {
 
 // The PC convention, read by a window holding no table and joined to no
 // application. Made once; never changed.
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldPcKeyBindings = gui_forms::detail::ProcessStatic<const KeyBindings>;
+static_assert(std::is_trivially_destructible_v<HeldPcKeyBindings>);
+
 const KeyBindings* make_pc_key_bindings() {
-    static const gui_forms::detail::ProcessStatic<const KeyBindings> held{};
+    static const HeldPcKeyBindings held{};
     return &held.get();
 }
 
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldNoKeyBindings = gui_forms::detail::ProcessStatic<const std::shared_ptr<KeyBindings>>;
+static_assert(std::is_trivially_destructible_v<HeldNoKeyBindings>);
+
 const std::shared_ptr<KeyBindings>* make_no_key_bindings() {
-    static const gui_forms::detail::ProcessStatic<const std::shared_ptr<KeyBindings>> held{};
+    static const HeldNoKeyBindings held{};
     return &held.get();
 }
 

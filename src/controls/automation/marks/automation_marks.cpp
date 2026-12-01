@@ -1,5 +1,4 @@
 #include "gui_forms/automation/marks/automation_marks.hpp"
-#include "gui_forms/detail/process_static.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "automation_marks_internal.hpp"
 
@@ -11,6 +10,7 @@
 #include <stxlib/threads.hpp>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 namespace gui_forms::automation {
@@ -75,8 +75,13 @@ struct MarkTable final {
 
 // Built once behind the fail-fast gate: running out of memory for it is a
 // defect, and the accessor is noexcept.
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldMarkTable = gui_forms::detail::ProcessStatic<MarkTable>;
+static_assert(std::is_trivially_destructible_v<HeldMarkTable>);
+
 MarkTable* make_marks() {
-    static gui_forms::detail::ProcessStatic<MarkTable> held{};
+    static const HeldMarkTable held{};
     return &held.get();
 }
 

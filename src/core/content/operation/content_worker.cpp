@@ -1,5 +1,4 @@
 #include "gui_forms/content/operation/content_operation.hpp"
-#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "../channel/content_channel.hpp"
@@ -17,6 +16,7 @@
 #include <new>
 #include <stdexcept>
 #include <system_error>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -104,8 +104,13 @@ struct AbandonedWorkerRoot final {
 
 // Built once behind the fail-fast gate: running out of memory for it is a
 // defect, and the accessor is noexcept.
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldAbandonedWorkerRoot = gui_forms::detail::ProcessStatic<AbandonedWorkerRoot>;
+static_assert(std::is_trivially_destructible_v<HeldAbandonedWorkerRoot>);
+
 AbandonedWorkerRoot* make_abandoned_worker_root() {
-    static gui_forms::detail::ProcessStatic<AbandonedWorkerRoot> held{};
+    static const HeldAbandonedWorkerRoot held{};
     return &held.get();
 }
 

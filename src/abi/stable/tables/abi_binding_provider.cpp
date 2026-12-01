@@ -8,6 +8,7 @@
 #include "../values/abi_values.hpp"
 
 #include "gui_forms/text/types/text_types.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -18,6 +19,7 @@
 #include <string>
 #include <string_view>
 #include <stxlib/threads.hpp>
+#include <type_traits>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -55,13 +57,17 @@ struct ProviderRegistry final {
     std::unordered_map<std::uint64_t, BindingProviderLink> links;
 };
 
-ProviderRegistry& provider_registry() {
+using HeldProviderRegistry = gui_forms::detail::ProcessStatic<ProviderRegistry>;
+static_assert(std::is_trivially_destructible_v<HeldProviderRegistry>);
+
+ProviderRegistry& provider_registry() noexcept {
     // Never destroyed (termination releases none of our state, rule 1;
     // A-gf-abi-03-F2): bindings.notify may be called from any thread, so the
     // mutex and the links outlive every caller, and no link is released by a
-    // static destructor at exit.
-    static ProviderRegistry* const registry = new ProviderRegistry();
-    return *registry;
+    // static destructor at exit. Built in place; an empty map allocates
+    // nothing.
+    static const HeldProviderRegistry held{};
+    return held.get();
 }
 
 std::atomic<std::uint64_t>& provider_counter() noexcept {
