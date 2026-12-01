@@ -13,7 +13,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "../../core/failure/proven_calls.hpp"
-#include "../../core/allocation/immortal/immortal.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -42,13 +42,13 @@ namespace {
 // (the header's contract), so they need no lock.
 ProgramIdentity& identity_storage() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static detail::Immortal<ProgramIdentity> identity{};
+    static detail::ProcessStatic<ProgramIdentity> identity{};
     return identity.get();
 }
 
 BusinessCardRemarkSource& remark_source_storage() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static detail::Immortal<BusinessCardRemarkSource> source{};
+    static detail::ProcessStatic<BusinessCardRemarkSource> source{};
     return source.get();
 }
 
@@ -267,7 +267,7 @@ struct ShownCards final {
 
 ShownCards& shown_cards() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static detail::Immortal<ShownCards> cards{};
+    static detail::ProcessStatic<ShownCards> cards{};
     return cards.get();
 }
 
@@ -796,7 +796,7 @@ FrameTime BusinessCard::card_now() const noexcept {
 
 const std::string& BusinessCard::remark() const& noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static detail::Immortal<std::string> none{};
+    static detail::ProcessStatic<std::string> none{};
     if (remarks_.empty()) return none.get();
     return remarks_.back().text;
 }

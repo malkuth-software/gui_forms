@@ -27,7 +27,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "program_typefaces.hpp"
-#include "../../allocation/immortal/immortal.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <array>
 #include <atomic>
@@ -107,7 +107,7 @@ constinit AppFontCounters app_font_counters_storage{};
 // never destroyed (as the drawing ABI's raster service lock is not), so a static destructor that
 // unloads families after this file's statics are gone still finds it.
 [[nodiscard]] stxlib::Mutex& app_font_registration() noexcept {
-    static detail::Immortal<stxlib::Mutex> value{};
+    static detail::ProcessStatic<stxlib::Mutex> value{};
     return value.get();
 }
 

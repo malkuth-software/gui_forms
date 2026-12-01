@@ -22,6 +22,20 @@
 // built in place (guaranteed copy elision): T needs no copy or move
 // constructor, and nothing is built twice.
 //
+// Both constructors are noexcept exactly when building T is, so a
+// noexcept accessor holds one only when nothing in the build throws: the
+// exception call-graph gate (G-EXC-1) sees a throwing build as an
+// exception leaving the accessor. Nothing is allocated for the holder
+// itself, so the old form's std::bad_alloc on first use is gone too.
+//
+// ProcessStatic is the one helper for this; check_globals.py accepts a
+// static whose type is a ProcessStatic (kind `held`): the holder is built
+// once, by the language's thread-safe local-static initialization, and
+// never changes or is destroyed after, so there is no initialization race
+// and no static-destruction order hazard. The held object's own state is
+// its type's to keep safe (its locks, GUARDED_BY members and the thread
+// rules), as it was for the `T* const` pointer this replaces.
+//
 // ProcessStatic itself is trivially destructible (its storage is bytes and
 // a pointer), so leaving the static at exit runs no code; T's destructor is
 // never called. A file declaring one names its alias in a

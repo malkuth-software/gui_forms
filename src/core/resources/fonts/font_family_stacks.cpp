@@ -8,7 +8,7 @@
 
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
-#include "../../allocation/immortal/immortal.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -28,7 +28,7 @@ struct FontFamilyStackTable final {
 
 [[nodiscard]] FontFamilyStackTable& stack_table() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static detail::Immortal<FontFamilyStackTable> table{};
+    static detail::ProcessStatic<FontFamilyStackTable> table{};
     return table.get();
 }
 

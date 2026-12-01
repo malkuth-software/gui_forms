@@ -16,7 +16,7 @@
 #include "../out_of_flow.hpp"
 
 #include "gui_forms/binding/property_table/property_table.hpp"
-#include "../../../../core/allocation/immortal/immortal.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -264,12 +264,12 @@ static_assert(maximum_grid_span_extent == maximum_grid_tracks, "spans end within
 // Never destroyed (rule 1: process termination releases none of our state):
 // both hold a std::string.
 const GridItemLayout& default_item_layout() noexcept {
-    static detail::Immortal<GridItemLayout> layout{};
+    static detail::ProcessStatic<GridItemLayout> layout{};
     return layout.get();
 }
 
 const GridPlacement& automatic_placement() noexcept {
-    static detail::Immortal<GridPlacement> placement{};
+    static detail::ProcessStatic<GridPlacement> placement{};
     return placement.get();
 }
 
