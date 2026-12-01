@@ -1,0 +1,113 @@
+// STXlib's owning callable, UniqueCallback<Signature> (stxlib/unique_callback.hpp,
+// 2026-12-01), which replaces std::function at gui_forms' internal sites as
+// they are converted. Its call operator calls the target through a function
+// pointer make() took, so a C record into it would lose the throw: like
+// std::function's, a call through it is an indirect call of its own (I, kind
+// unique_callback), outside or inside a handler. A class of the same name
+// outside stxlib::detail is an ordinary call. A callable object holding one,
+// handed to a gate, is still an H record, and its call operator's I record is
+// what the check reads behind the gate's handler. The shape below is the
+// header's, cut down: the alias names stxlib::detail::UniqueCallbackOf.
+// expect: I	c:@F@post_owned#	0	unique_callback
+// expect: I	c:@F@guarded_post_owned#	1	unique_callback
+// expect: I	c:@F@post_constant#	0	unique_callback
+// expect: I	c:@S@Relay@F@operator()#*	0	unique_callback
+// expect: H	c:@F@relayed#	0	c:@S@Relay@F@operator()#*	*call_object_relaying*
+// expect: C	c:@F@lookalike#	0	*UniqueCallbackOf*operator()*
+// expect-none: C	c:@F@post_owned#	*	*UniqueCallbackOf*
+// expect-none: C	c:@F@guarded_post_owned#	*	*UniqueCallbackOf*
+// expect-none: I	c:@F@lookalike#	*	*
+namespace stxlib {
+namespace detail {
+
+template <typename Return, bool Const, bool Noexcept, typename... Arguments>
+class UniqueCallbackOf final {
+public:
+    using Invoke = Return (*)(void* storage, Arguments... arguments);
+
+    Return operator()(Arguments... arguments)
+        requires(!Const)
+    {
+        return invoke_(storage_, arguments...);
+    }
+
+    Return operator()(Arguments... arguments) const
+        requires(Const)
+    {
+        return invoke_(storage_, arguments...);
+    }
+
+private:
+    void* storage_{nullptr};
+    Invoke invoke_{nullptr};
+};
+
+template <typename Signature>
+struct UniqueCallbackFor;
+
+template <typename Return, typename... Arguments>
+struct UniqueCallbackFor<Return(Arguments...)> final {
+    using Type = UniqueCallbackOf<Return, false, false, Arguments...>;
+};
+
+template <typename Return, typename... Arguments>
+struct UniqueCallbackFor<Return(Arguments...) const> final {
+    using Type = UniqueCallbackOf<Return, true, false, Arguments...>;
+};
+
+} // namespace detail
+
+template <typename Signature>
+using UniqueCallback = typename detail::UniqueCallbackFor<Signature>::Type;
+
+} // namespace stxlib
+
+namespace other {
+
+template <typename Return>
+class UniqueCallbackOf final {
+public:
+    Return operator()() { return Return{}; }
+};
+
+} // namespace other
+
+stxlib::UniqueCallback<int(int)> pending{};
+const stxlib::UniqueCallback<int(int) const> constant{};
+
+int post_owned() { return pending(1); }
+
+int guarded_post_owned() {
+    try {
+        return pending(2);
+    } catch (...) {
+        return 0;
+    }
+}
+
+int post_constant() { return constant(3); }
+
+int lookalike() {
+    other::UniqueCallbackOf<int> plain{};
+    return plain();
+}
+
+struct Relay {
+    stxlib::UniqueCallback<int(int)>* callback;
+
+    int operator()() const { return (*callback)(4); }
+};
+
+template <typename Target, typename... Arguments>
+int call_object_relaying(const char *, Target &target, Arguments &...arguments) {
+    try {
+        return target(arguments...);
+    } catch (...) {
+        return 0;
+    }
+}
+
+int relayed() {
+    Relay relay{&pending};
+    return call_object_relaying("relayed", relay);
+}

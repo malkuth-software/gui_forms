@@ -305,13 +305,23 @@ def normal_type(name: str) -> str:
     return ' '.join(name.split())
 
 
+# The callable each I fact's kind names, as findings print it. The message
+# for std_function is the one the baseline already holds.
+INDIRECT_DISPATCH: dict[str, str] = {
+    'std_function': 'std::function',
+    'unique_callback': 'UniqueCallback',
+}
+
+
 @dataclass
 class Graph:
     names: dict[str, tuple[str, str, int]]
     noexcept: dict[str, str]
     sites: dict[str, list[tuple[int, str, str]]]
     regions: dict[str, dict[int, tuple[int, list[str]]]]
-    indirect: dict[str, list[int]]
+    # Indirect calls (I): function -> (region, kind), kind std_function or
+    # unique_callback.
+    indirect: dict[str, list[tuple[int, str]]]
     overrides: dict[str, set[str]]
     bases: dict[str, set[str]]
     # Names passed to a direct call (G): function -> (region, target, callee).
@@ -356,7 +366,7 @@ def read_facts(directory: Path) -> Graph:
                 elif tag == 'H' and len(fields) >= 5 and fields[1] in unit_defined:
                     graph.handed.append((fields[3], fields[4]))
                 elif tag == 'I' and len(fields) >= 4 and fields[1] in unit_defined:
-                    graph.indirect[fields[1]].append(int(fields[2]))
+                    graph.indirect[fields[1]].append((int(fields[2]), fields[3]))
                 elif tag == 'P' and len(fields) >= 3:
                     table_entries[fields[2]].add(fields[1])
                 elif tag == 'X' and len(fields) >= 4 and fields[1] in unit_defined:
@@ -544,10 +554,11 @@ def graph_findings(graph: Graph, config: Config, root: Path | None = None) -> li
             where = f'{edge.kind} edge' if edge is not None else 'noexcept function'
             findings.append((path, name, f'line {line}: {", ".join(types)} may leave this {where}'))
         if edge is None and function not in gated:
-            for region in graph.indirect.get(function, ()):
+            for region, kind in graph.indirect.get(function, ()):
                 if not covered_by_catch_all(graph, function, region):
-                    findings.append((path, name, f'line {line}: a std::function call outside a handler that '
-                                                 'catches everything (std::function dispatch is an edge)'))
+                    dispatch: str = INDIRECT_DISPATCH.get(kind, 'std::function')
+                    findings.append((path, name, f'line {line}: a {dispatch} call outside a handler that '
+                                                 f'catches everything ({dispatch} dispatch is an edge)'))
     return findings
 
 

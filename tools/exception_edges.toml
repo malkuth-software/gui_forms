@@ -98,8 +98,8 @@ kind = "gate"
 # call it inside their catch (...) handler: call_object_failing_fast and
 # call_object_delivering fail fast on anything, call_object_relaying passes
 # a std::exception on to its caller (followed through its body) and fails
-# fast on the rest. A std::function call in a call operator handed to one
-# is made behind that handler (H facts).
+# fast on the rest. A std::function or UniqueCallback call in a call
+# operator handed to one is made behind that handler (H facts).
 [[boundary]]
 path = "include/gui_forms/detail/fail_fast_gate.hpp"
 function = "call_object_(failing_fast|delivering|relaying)"

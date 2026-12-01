@@ -49,8 +49,11 @@
 //                                  behind that boundary's handler
 //   I id try kind                  an indirect call the gate cannot follow:
 //                                  kind std_function (std::function's call
-//                                  operator, which the gate treats as an
-//                                  edge of its own)
+//                                  operator) or unique_callback (the call
+//                                  operator of STXlib's UniqueCallback,
+//                                  stxlib::detail::UniqueCallbackOf in
+//                                  stxlib/unique_callback.hpp), which the
+//                                  gate treats as an edge of its own
 //   P target signature             a function whose name is taken in a
 //                                  constant initializer (a static or
 //                                  constexpr table): not a call from the
@@ -273,6 +276,23 @@ bool isStdFunctionCall(const FunctionDecl *Callee) {
     return (*Record).isInStdNamespace();
 }
 
+// The call operator of STXlib's owning callable: UniqueCallback<Signature>
+// names stxlib::detail::UniqueCallbackOf<...> (stxlib/unique_callback.hpp).
+// Its body calls the target through a function pointer that make() took,
+// so following it as a direct call would find the throw nowhere: it is an
+// indirect call of its own, as std::function's is.
+bool isUniqueCallbackCall(const FunctionDecl *Callee) {
+    const CXXMethodDecl *Method = dyn_cast_or_null<CXXMethodDecl>(Callee);
+    if (Method == nullptr || (*Method).getOverloadedOperator() != OO_Call) return false;
+    const CXXRecordDecl *Record = (*Method).getParent();
+    if (Record == nullptr || (*Record).getName() != "UniqueCallbackOf") return false;
+    const NamespaceDecl *Detail = dyn_cast<NamespaceDecl>((*Record).getDeclContext());
+    if (Detail == nullptr || (*Detail).getName() != "detail") return false;
+    const NamespaceDecl *Library = dyn_cast<NamespaceDecl>((*Detail).getDeclContext());
+    if (Library == nullptr || (*Library).getName() != "stxlib") return false;
+    return (*(*Library).getDeclContext()).isTranslationUnit();
+}
+
 // One function body: regions, throws, calls and names taken.
 class BodyWalker : public RecursiveASTVisitor<BodyWalker> {
     using Base = RecursiveASTVisitor<BodyWalker>;
@@ -383,6 +403,10 @@ public:
         }
         if (isStdFunctionCall(Target)) {
             F.out() << "I\t" << Id << '\t' << current() << "\tstd_function\n";
+            return true;
+        }
+        if (isUniqueCallbackCall(Target)) {
+            F.out() << "I\t" << Id << '\t' << current() << "\tunique_callback\n";
             return true;
         }
         allocation(Target);
