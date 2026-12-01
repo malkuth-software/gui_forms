@@ -50,6 +50,10 @@ Usage:
   python3 -B tools/opt_lint/opt_lint.py run --build DIR --facts DIR --out DIR
       [--jobs N] [--objdump PATH] [--cxxfilt PATH] [--exclude REGEX]...
 Writes DIR/opt_lint.json (every finding) and DIR/opt_lint_summary.txt.
+  python3 -B tools/opt_lint/opt_lint.py resummarise --json FILE --out DIR
+      [--facts DIR|FILE --symbols FILE] [--cxxfilt PATH]
+Reclassifies an earlier result's unwind findings and, given the facts and a
+symbol list, recomputes the mapping coverage, without reading objects.
 """
 
 from __future__ import annotations
@@ -799,12 +803,16 @@ def drop_templates(name: str) -> str:
 
 
 def load_facts(directory: str) -> dict:
-    """USR -> (spec, file, qualified name) from every N record."""
+    """USR -> (spec, file, qualified name) from every N record of a facts
+    directory, or of one facts file (gzip or plain)."""
     facts = {}
-    for entry in sorted(os.listdir(directory)):
-        if not entry.endswith('.facts.gz') and not entry.endswith('.facts'):
-            continue
-        path = os.path.join(directory, entry)
+    if os.path.isdir(directory):
+        paths = [os.path.join(directory, entry) for entry in sorted(os.listdir(directory))
+                 if entry.endswith('.facts.gz') or entry.endswith('.facts')]
+    else:
+        paths = [directory]
+    for path in paths:
+        entry = path
         opener = gzip.open if entry.endswith('.gz') else open
         with opener(path, 'rt', encoding='utf-8', errors='replace') as stream:
             for line in stream:
@@ -857,7 +865,8 @@ class NoexceptMap:
             hit = name in self.matched_names or drop_templates(name) in self.matched_loose
             total += 1
             mapped += hit
-            if first_party_root and path.startswith(first_party_root):
+            # The facts write first-party files relative to the source root.
+            if not path.startswith('/') or (first_party_root and path.startswith(first_party_root)):
                 fp_total += 1
                 fp_mapped += hit
         return {'noexcept_facts': total, 'noexcept_mapped': mapped,
@@ -870,19 +879,57 @@ def unwind_findings(eh_by_object: dict, demangled: dict, noexcept: NoexceptMap, 
         for mangled, evidence in functions.items():
             if noexcept.lookup(demangled.get(mangled, mangled)) != 'noexcept':
                 continue
-            kinds = collections.Counter(kind for kind, _line in evidence['calls'])
-            real = {k: v for k, v in kinds.items() if k != 'terminate'}
-            if real:
-                classification = 'real'
-            else:
-                classification = 'terminate'
+            calls = terminate_paths(evidence['calls'])
+            classification, kinds = classify(calls)
             stats['unwind_' + classification] = stats.get('unwind_' + classification, 0) + 1
             finding = {
                 'pass': 'unwind', 'file': path, 'mangled': mangled, 'function': demangled.get(mangled, mangled),
-                'class': classification, 'kinds': dict(kinds), 'lsda': evidence.get('lsda'),
-                'instructions': [kind + ': ' + line for kind, line in evidence['calls']]}
+                'class': classification, 'kinds': kinds, 'lsda': evidence.get('lsda'),
+                'instructions': [kind + ': ' + line for kind, line in calls]}
             findings.append(finding)
     return findings
+
+
+def terminate_paths(calls: list) -> list:
+    """A `___cxa_guard_abort` whose next unwind call is terminate belongs to
+    the terminate pad (a static's initialiser threw inside noexcept)."""
+    out = []
+    for n, (kind, line) in enumerate(calls):
+        following = calls[n + 1][0] if n + 1 < len(calls) else None
+        if kind == 'resume' and line.endswith('___cxa_guard_abort') and following == 'terminate':
+            kind = 'terminate'
+        out.append((kind, line))
+    return out
+
+
+def classify(calls: list) -> tuple[str, dict]:
+    """terminate: only the implicit terminate pad (expected for noexcept).
+    contained: the function catches, so its throws end inside it (a gate,
+    a delivering slot, a destructor that swallows). escape: a throw or a
+    resume with no catch in the function, so the exception reaches the
+    noexcept boundary and terminates: the case that contradicts the facts."""
+    kinds = dict(collections.Counter(kind for kind, _line in calls))
+    if 'catch' in kinds:
+        return 'contained', kinds
+    if 'throw' in kinds or 'resume' in kinds:
+        return 'escape', kinds
+    return 'terminate', kinds
+
+
+def reclassify(result: dict) -> None:
+    """Applies the current classification to an existing result's unwind
+    findings (no objdump needed)."""
+    for key in [k for k in result['stats'] if k.startswith('unwind_')]:
+        del result['stats'][key]
+    for finding in result['findings']:
+        if finding['pass'] != 'unwind':
+            continue
+        calls = [tuple(line.split(': ', 1)) for line in finding['instructions']]
+        calls = terminate_paths(calls)
+        finding['class'], finding['kinds'] = classify(calls)
+        finding['instructions'] = [kind + ': ' + line for kind, line in calls]
+        key = 'unwind_' + finding['class']
+        result['stats'][key] = result['stats'].get(key, 0) + 1
 
 
 # ---------------------------------------------------------------------------
@@ -943,8 +990,10 @@ def summarise(result: dict) -> str:
         by_pass['spill'], sum(f['count'] for f in spills), sum(1 for f in spills if f['loop_has_call'])))
     lines.append('reload: %d loads (loops with a call skipped: %d)' % (
         by_pass['reload'], stats.get('reload_loops_with_call', 0)))
-    lines.append('unwind: %d noexcept functions with real machinery, %d with only the terminate pad' % (
-        stats.get('unwind_real', 0), stats.get('unwind_terminate', 0)))
+    lines.append('unwind: noexcept functions with unwind code: %d escape (throw or resume, no catch), '
+                 '%d contained (catch inside), %d only the terminate pad' % (
+                     stats.get('unwind_escape', 0), stats.get('unwind_contained', 0),
+                     stats.get('unwind_terminate', 0)))
     cov = result.get('coverage', {})
     if cov:
         lines.append('noexcept facts mapped to symbols: %d of %d (first party %d of %d); symbols: %s' % (
@@ -953,10 +1002,10 @@ def summarise(result: dict) -> str:
     for name in ('spill', 'reload', 'unwind'):
         weight = collections.Counter()
         for f in findings:
-            if f['pass'] != name or (name == 'unwind' and f['class'] != 'real'):
+            if f['pass'] != name or (name == 'unwind' and f['class'] == 'terminate'):
                 continue
             weight[(f['function'], f['file'])] += f.get('count', 1)
-        lines.append('top %s functions:' % name)
+        lines.append('top %s functions%s:' % (name, ' (escape and contained)' if name == 'unwind' else ''))
         for (function, path), count in weight.most_common(10):
             lines.append('  %4d  %s  [%s]' % (count, function[:140], path))
     return '\n'.join(lines) + '\n'
@@ -1023,11 +1072,46 @@ def main(argv: list[str]) -> int:
     go.add_argument('--cxxfilt')
     go.add_argument('--exclude', action='append', default=[], help='regex of object paths to skip')
     go.add_argument('--first-party-root', help='source root that marks a fact as first party')
+    again = sub.add_parser('resummarise', help='reclassify an existing opt_lint.json and recompute coverage')
+    again.add_argument('--json', required=True)
+    again.add_argument('--out', required=True)
+    again.add_argument('--facts', help='facts directory or file of N records')
+    again.add_argument('--symbols', help='file of mangled function symbols, one per line (gzip or plain)')
+    again.add_argument('--cxxfilt', default=os.path.join(LLVM_BIN, 'llvm-cxxfilt'))
+    again.add_argument('--first-party-root')
     args = parser.parse_args(argv)
-    if args.command != 'run':
-        parser.print_help()
-        return 2
-    return run(args)
+    if args.command == 'run':
+        return run(args)
+    if args.command == 'resummarise':
+        return resummarise(args)
+    parser.print_help()
+    return 2
+
+
+def resummarise(args: argparse.Namespace) -> int:
+    with open(args.json, encoding='utf-8') as stream:
+        result = json.load(stream)
+    reclassify(result)
+    if args.facts and args.symbols:
+        opener = gzip.open if args.symbols.endswith('.gz') else open
+        with opener(args.symbols, 'rt', encoding='utf-8', errors='replace') as stream:
+            names = sorted({line.strip() for line in stream if line.strip()})
+        noexcept = NoexceptMap(load_facts(args.facts))
+        demangled = demangle(names, args.cxxfilt)
+        # A symbol list from nm also holds data (vtables, typeinfo, guards):
+        # only names that demangle to a function count.
+        mapping = collections.Counter(noexcept.lookup(demangled[name]) for name in names
+                                      if qualified_name(demangled[name]) is not None)
+        result['symbol_mapping'] = dict(mapping)
+        result['coverage'] = noexcept.coverage(args.first_party_root)
+    os.makedirs(args.out, exist_ok=True)
+    with open(os.path.join(args.out, 'opt_lint.json'), 'w', encoding='utf-8') as stream:
+        json.dump(result, stream, indent=1)
+    summary = summarise(result)
+    with open(os.path.join(args.out, 'opt_lint_summary.txt'), 'w', encoding='utf-8') as stream:
+        stream.write(summary)
+    sys.stdout.write(summary)
+    return 0
 
 
 if __name__ == '__main__':

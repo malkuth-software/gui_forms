@@ -133,17 +133,31 @@ class UnwindPass(unittest.TestCase):
 
     def test_real_throw_in_noexcept_is_found(self) -> None:
         finding = self.found['__Z10throws_nowv']
-        self.assertEqual(finding['class'], 'real')
+        self.assertEqual(finding['class'], 'escape')
         self.assertEqual(finding['kinds'], {'throw': 2, 'terminate': 1})
 
     def test_catch_in_noexcept_is_real(self) -> None:
         finding = self.found['__Z7catcherv']
-        self.assertEqual((finding['class'], finding['kinds']), ('real', {'catch': 2}))
+        self.assertEqual((finding['class'], finding['kinds']), ('contained', {'catch': 2}))
 
     def test_throwing_function_is_not_checked(self) -> None:
         self.assertNotIn('__Z9may_throwv', self.found)
-        self.assertEqual(self.counts['unwind_real'], 2)
-        self.assertEqual(self.counts['unwind_terminate'], 1)
+        self.assertEqual(self.counts, {'unwind_escape': 1, 'unwind_contained': 1, 'unwind_terminate': 1})
+
+    def test_guard_abort_before_terminate_is_the_terminate_pad(self) -> None:
+        calls = [('resume', '89c: bl <L16> -> ___cxa_guard_abort'),
+                 ('terminate', '8a4: bl <L17> -> ___clang_call_terminate')]
+        self.assertEqual(opt_lint.classify(opt_lint.terminate_paths(calls))[0], 'terminate')
+        self.assertEqual(opt_lint.classify([('resume', '10: bl <L1> -> __Unwind_Resume')])[0], 'escape')
+
+    def test_reclassify_rewrites_an_old_result(self) -> None:
+        old = {'stats': {'unwind_real': 1},
+               'findings': [{'pass': 'unwind', 'class': 'real', 'kinds': {},
+                             'instructions': ['resume: 89c: bl <L16> -> ___cxa_guard_abort',
+                                              'terminate: 8a4: bl <L17> -> ___clang_call_terminate']}]}
+        opt_lint.reclassify(old)
+        self.assertEqual(old['stats'], {'unwind_terminate': 1})
+        self.assertEqual(old['findings'][0]['class'], 'terminate')
 
     def test_mixed_overload_set_is_ambiguous(self) -> None:
         self.assertEqual(self.noexcept.lookup('ns::over(int)'), 'ambiguous')
