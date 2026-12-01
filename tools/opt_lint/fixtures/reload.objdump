@@ -44,3 +44,13 @@ Disassembly of section __TEXT,__text:
       60:      	ldar	w10, [x3]
       64:      	cbnz	x8,  <L0>
       68:      	ret
+
+000000000000006c <__Z10sink_countP4Sinkd>:
+<L0>:
+      6c:      	ldr	x14, [x2, #0x4000]
+      70:      	str	d0, [x9, x14, lsl #3]
+      74:      	add	x14, x14, #0x1
+      78:      	str	x14, [x2, #0x4000]
+      7c:      	subs	w3, w3, #0x1
+      80:      	b.ne	 <L0>
+      84:      	ret

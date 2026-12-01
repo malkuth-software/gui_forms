@@ -114,6 +114,10 @@ class ReloadPass(unittest.TestCase):
         self.assertEqual(found[0]['load'], '4: ldr w8, [x1, #0x8]')
         self.assertEqual(found[0]['store'], '8: strb w8, [x0], #0x1')
 
+    def test_load_of_an_address_the_loop_stores_is_not_flagged(self) -> None:
+        self.assertNotIn('__Z10sink_countP4Sinkd', self.reloads)
+        self.assertEqual(self.stats['reload_same_address_stored'], 1)
+
     def test_reload_without_a_store_is_not_flagged(self) -> None:
         self.assertNotIn('__Z14reload_nostorePKim', self.reloads)
 

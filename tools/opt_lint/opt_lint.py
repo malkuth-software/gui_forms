@@ -18,8 +18,10 @@ Three passes over `llvm-objdump --disassemble` output, one finding list:
             is constant (the same address every iteration), flagged only when
             the loop also stores through a different base register: the
             aliasing case, where the compiler reloads because the store might
-            have changed the value. Loops that call out are skipped (a call
-            forces the reload on its own) and counted; acquire and exclusive
+            have changed the value. A load from an address the loop also
+            stores to (a counter kept in memory) is not flagged. Loops that
+            call out are skipped (a call forces the reload on its own) and
+            counted; acquire and exclusive
             loads are never candidates; stores to the stack do not count as
             the aliasing store.
   unwind    inside a function the exception facts mark noexcept: calls to
@@ -697,6 +699,12 @@ def pass_reload(function: Function, found_loops: list[Loop], excluded: set[int],
             if mem is None or not mem.constant or mem.writeback or mem.base == 'sp':
                 continue
             if (fp_base and mem.base == 'x29') or mem.base in written or not mem.base.startswith('x'):
+                continue
+            slot = (mem.base, (mem.offset or '').replace(' ', ''))
+            if any((m.base, (m.offset or '').replace(' ', '')) == slot for _s, m in stores):
+                # The loop writes this address itself (a counter kept in
+                # memory): the reload is needed, not an aliasing artefact.
+                stats['reload_same_address_stored'] += 1
                 continue
             other = [(s, m) for s, m in stores if m.base != mem.base]
             if not other:
