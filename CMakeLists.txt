@@ -91,6 +91,9 @@ include(cmake/HighIntegrity.cmake)
 # The tests live in malkuth-software/gui_forms_tests and build against the
 # test cache this tree describes (cmake/TestCache.cmake, tools/test_cache.py).
 include(cmake/TestCache.cmake)
+# The build-time tools (generators and checks): a native build runs its own,
+# a cross build those of a native build named by GUI_FORMS_HOST_TOOLS_DIR.
+include(cmake/HostTools.cmake)
 # The Gallery model (the control specimen catalogue: gui_forms_gallery_model).
 # The tests read it (the schema export, anatomy coverage, the Gallery page,
 # interaction and accessibility tests), so the test cache builds it, and the
@@ -98,8 +101,9 @@ include(cmake/TestCache.cmake)
 # the Gallery program and the other demonstrators live in
 # malkuth-software/gui_forms_devkit and build against the installed SDK. A
 # tree added with add_subdirectory builds it only when asked, and a cross
-# build, which has no form compiler to generate its window, never by default.
-if((PROJECT_IS_TOP_LEVEL OR GUI_FORMS_TEST_CACHE) AND NOT CMAKE_CROSSCOMPILING)
+# build only with a host form compiler to generate its window
+# (GUI_FORMS_HOST_TOOLS_DIR, cmake/HostTools.cmake).
+if((PROJECT_IS_TOP_LEVEL OR GUI_FORMS_TEST_CACHE) AND (NOT CMAKE_CROSSCOMPILING OR GUI_FORMS_HOST_TOOLS_DIR))
     set(GUI_FORMS_GALLERY_MODEL_DEFAULT ON)
 else()
     set(GUI_FORMS_GALLERY_MODEL_DEFAULT OFF)
@@ -171,7 +175,8 @@ option(GUI_FORMS_ENABLE_WEB_HOST "Build the browser host (Emscripten) with the p
 # fonts, shapes, measures and draws with STXlib and is always built.
 option(GUI_FORMS_WARNINGS_AS_ERRORS "Fail the build on any compiler warning in the library and its programs (tools/ci_build.py turns it on)" OFF)
 # Stage FD5: the program that generates a form document's C++ header; the SDK
-# installs it. A cross build has no host to run it on.
+# installs it. A cross build generates with the host's form compiler
+# (cmake/HostTools.cmake) and builds the target's only when asked.
 if(CMAKE_CROSSCOMPILING)
     set(GUI_FORMS_FORM_COMPILER_DEFAULT OFF)
 else()
@@ -598,12 +603,9 @@ add_custom_command(
 # stock_icon_data.inc in the build tree, regenerated when an SVG file or the
 # generator changes. The build needs no Python: tools/stock_icon_codec.py is
 # the generator's test oracle and runs only with the tests. A cross build
-# has no host to run the generator it builds, so it names a host-built one in
-# GUI_FORMS_STOCK_ICON_GENERATOR.
-set(GUI_FORMS_STOCK_ICON_GENERATOR "" CACHE FILEPATH
-    "A host-built gui_forms_stock_icon_generator to run in place of the one this build compiles (cross builds)")
-if(GUI_FORMS_STOCK_ICON_GENERATOR)
-    set(_gf_stock_icon_generator ${GUI_FORMS_STOCK_ICON_GENERATOR})
+# runs the host's generator (cmake/HostTools.cmake) and compiles none.
+if(GUI_FORMS_USE_HOST_TOOLS)
+    gui_forms_host_tool_for(_gf_stock_icon_generator gui_forms_stock_icon_generator)
 else()
     add_executable(gui_forms_stock_icon_generator tools/stock_icon_generator/stock_icon_generator.cpp)
     target_compile_features(gui_forms_stock_icon_generator PRIVATE cxx_std_20)
@@ -1958,19 +1960,25 @@ if(GUI_FORMS_ENABLE_SKIA)
     # (GUI_FORMS_LIGHT_PLANE_RECORDS) and the checkout commits. Not part of
     # ALL: a bake takes about a CPU second a key. `check` prints the
     # CIEDE2000 between each store and its float bake.
+    # A cross build bakes with the host's baker (cmake/HostTools.cmake);
+    # without one it has no gui_forms_light_planes target, and says so.
     find_package(Python3 COMPONENTS Interpreter QUIET)
-    if(Python3_Interpreter_FOUND)
+    gui_forms_host_tool_for(_gf_lamp_keys gui_forms_lamp_keys OPTIONAL)
+    if(NOT _gf_lamp_keys)
+        message(STATUS "GUI.Forms: no gui_forms_light_planes target (no gui_forms_lamp_keys in "
+                       "GUI_FORMS_HOST_TOOLS_DIR); the shipped bakes in assets/light_planes are embedded as always")
+    elseif(Python3_Interpreter_FOUND)
         set(_gf_bakes ${CMAKE_CURRENT_BINARY_DIR}/light_plane_bakes)
         add_custom_target(gui_forms_light_planes
             COMMAND ${CMAKE_COMMAND} -E make_directory ${_gf_bakes}
-            COMMAND gui_forms_lamp_keys ${_gf_bakes} 240 dialog
-            COMMAND gui_forms_lamp_keys ${_gf_bakes} 112 indicator
-            COMMAND gui_forms_lamp_keys ${_gf_bakes} 240 lit
+            COMMAND ${_gf_lamp_keys} ${_gf_bakes} 240 dialog
+            COMMAND ${_gf_lamp_keys} ${_gf_bakes} 112 indicator
+            COMMAND ${_gf_lamp_keys} ${_gf_bakes} 240 lit
             COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tools/industrial_surfaces/pack_light_planes.py
                 pack ${_gf_bakes} ${CMAKE_CURRENT_SOURCE_DIR}/assets/light_planes
             COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tools/industrial_surfaces/pack_light_planes.py
                 check ${_gf_bakes} ${CMAKE_CURRENT_SOURCE_DIR}/assets/light_planes
-            DEPENDS gui_forms_lamp_keys
+            DEPENDS ${_gf_lamp_keys}
             COMMENT "Baking the lamps and lit keys and packing them into assets/light_planes"
             VERBATIM)
     endif()
@@ -2630,9 +2638,10 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     # gallery_window.hpp, the GalleryWindow class bound to its GalleryModel
     # (demo/gallery_model.hpp); gallery_context.hpp includes it, so its
     # directory is public.
-    if(NOT GUI_FORMS_BUILD_FORM_COMPILER)
+    if(NOT GUI_FORMS_BUILD_FORM_COMPILER AND NOT GUI_FORMS_USE_HOST_TOOLS)
         message(FATAL_ERROR "The Gallery needs the form compiler: its window is "
-                            "demo/gallery.form (set GUI_FORMS_BUILD_FORM_COMPILER=ON)")
+                            "demo/gallery.form (set GUI_FORMS_BUILD_FORM_COMPILER=ON, or "
+                            "GUI_FORMS_HOST_TOOLS_DIR for a host one)")
     endif()
     gui_forms_add_form(gui_forms_gallery_model demo/gallery.form
         CLASS GalleryWindow NAMESPACE gui_forms::gallery
@@ -2858,10 +2867,14 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         # knows the lab and demonstration controls the pages name: an SDK
         # consumer that generates the page documents passes it as
         # gui_forms_add_form's COMPILER (examples/reference).
-        set_target_properties(gui_forms_form_compiler_lab PROPERTIES EXPORT_NAME form_compiler_lab)
-        install(TARGETS gui_forms_form_compiler_lab
-                EXPORT GUIFormsGalleryModelTargets
-                RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT demo_controls)
+        # A cross build without GUI_FORMS_BUILD_FORM_COMPILER generates
+        # with the host's and has none of its own to install.
+        if(TARGET gui_forms_form_compiler_lab)
+            set_target_properties(gui_forms_form_compiler_lab PROPERTIES EXPORT_NAME form_compiler_lab)
+            install(TARGETS gui_forms_form_compiler_lab
+                    EXPORT GUIFormsGalleryModelTargets
+                    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT demo_controls)
+        endif()
         install(EXPORT GUIFormsGalleryModelTargets
                 FILE GUIFormsGalleryModelTargets.cmake
                 NAMESPACE GUIForms::
@@ -3271,3 +3284,7 @@ if(GUI_FORMS_MCP AND NOT GUI_FORMS_HIGH_INTEGRITY AND TARGET gui_forms_automatio
     endforeach()
     file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/demonstrators.txt" CONTENT "${_gf_demonstrators}")
 endif()
+
+# Where this native build's build-time tools are, for a cross build's
+# GUI_FORMS_HOST_TOOLS_DIR (cmake/HostTools.cmake): <build>/gui_forms_host_tools.cmake.
+gui_forms_write_host_tools()

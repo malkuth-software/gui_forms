@@ -178,7 +178,9 @@ function(gui_forms_describe_test_cache)
     set(foreign_targets "")
     _gui_forms_test_cache_imported("${CMAKE_SOURCE_DIR}" imported_targets)
     foreach(target IN LISTS imported_targets)
-        if(target MATCHES "^(stx|stxlib|Threads::)" OR target IN_LIST foreign_targets)
+        # GUIFormsHost:: names a cross build's host tools (cmake/HostTools.cmake),
+        # programs of another build that no consumer links.
+        if(target MATCHES "^(stx|stxlib|Threads::|GUIFormsHost::)" OR target IN_LIST foreign_targets)
             continue()
         endif()
         get_target_property(type ${target} TYPE)
