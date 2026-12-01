@@ -1,3 +1,9 @@
 # STXC D1 initialised: every variable is initialised where it is declared
 # Shrink-only verdicts (tools/stxc_passes/README.md): path<TAB>rule<TAB>source line<TAB>verdict.
-# state: pending
+# state: recorded
+src/abi/conformance/gf_conformance_host.c	cppcoreguidelines-init-variables	pthread_t thread;	unreviewed: variable 'thread' is not initialized
+src/abi/conformance/gf_conformance_schema.c	cppcoreguidelines-init-variables	pthread_t thread;	unreviewed: variable 'thread' is not initialized
+src/abi/conformance/gf_conformance_splashscreen.c	cppcoreguidelines-init-variables	pthread_t thread;	unreviewed: variable 'thread' is not initialized
+src/abi/conformance/gf_conformance_threads.c	cppcoreguidelines-init-variables	pthread_t thread;	unreviewed: variable 'thread' is not initialized
+src/surface/posix/hosted/hosted_content_posix.cpp	cppcoreguidelines-init-variables	sigset_t defaults;	unreviewed: variable 'defaults' is not initialized
+src/surface/posix/hosted/hosted_content_posix.cpp	cppcoreguidelines-init-variables	sigset_t empty_mask;	unreviewed: variable 'empty_mask' is not initialized
