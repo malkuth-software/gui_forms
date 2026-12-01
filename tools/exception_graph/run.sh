@@ -29,10 +29,12 @@ if [ ! -x "$tool" ] || [ "$(cat "$tool.stamp" 2>/dev/null || true)" != "$stamp" 
     sh "$here/build.sh" "$(dirname "$tool")"
     printf '%s\n' "$stamp" > "$tool.stamp"
 fi
+# The old facts go first: when the fixtures below fail, the script stops
+# with no facts, never with an earlier run's facts for the graph check to read.
+rm -rf "$facts"
 # The tool's regression fixtures (check_fixtures.py: catch (...) handlers,
 # dependent types, lambdas, structured bindings, a C unit) before any unit.
 python3 -B "$here/check_fixtures.py" --tool "$tool"
-rm -rf "$facts"
 mkdir -p "$facts/log"
 python3 -B - "$build/compile_commands.json" "$root" "$facts" <<'PY'
 import json, sys, os

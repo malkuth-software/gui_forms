@@ -6,10 +6,10 @@
 // it. The same name passed to an ordinary function is also G; the check
 // follows it as a name taken because that callee is no boundary.
 // expect: G	c:@F@gated#	0	c:@F@hit#	*call_failing_fast*
-// expect: G	c:@F@gated_member#	0	c:@S@Part@F@dispose#	*call_failing_fast*
+// expect: G	c:@F@gated_member#*	0	c:@S@Part@F@dispose#	*call_failing_fast*
 // expect: G	c:@F@plain#	0	c:@F@hit#	c:@F@keep#*
 // expect-none: A	c:@F@gated#	*	*
-// expect-none: A	c:@F@gated_member#	*	*
+// expect-none: A	c:@F@gated_member#*	*	*
 struct Failure {};
 
 void hit() { throw Failure{}; }

@@ -17,11 +17,13 @@
 #include <stxlib/view.hpp>
 
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <exception>
 #include <string_view>
+#include <type_traits>
 
 namespace gui_forms::detail {
 namespace {
@@ -396,6 +398,34 @@ void ensure_fail_fast_reporter() noexcept {
     // concurrent callers waiting ([stmt.dcl]).
     static const bool installed = install_reporter();
     static_cast<void>(installed);
+}
+
+namespace {
+
+// A gate site as STXlib's operation. stxlib::Operation is made only from a
+// string literal (its constructor is consteval), and so is GateSite (its own
+// consteval constructor), so the bytes the record keeps live as long as the
+// process. Operation is one TextView and nothing else: the site's
+// well-formed text (cut at its last whole UTF-8 sequence, never copied) is
+// its value bit for bit. This is the one place GateSite becomes an
+// Operation; public headers name no STXlib type (fail_fast_gate.hpp).
+stxlib::Operation operation_of(const GateSite site) noexcept {
+    static_assert(sizeof(stxlib::Operation) == sizeof(stxlib::TextView));
+    static_assert(std::is_trivially_copyable_v<stxlib::Operation> && std::is_trivially_copyable_v<stxlib::TextView>);
+    const stxlib::TextView name = well_formed_text(site.name());
+    const stxlib::Operation operation = std::bit_cast<stxlib::Operation>(name);
+    return operation;
+}
+
+} // namespace
+
+void fail_fast_at_gate(const GateSite site) noexcept {
+    ensure_fail_fast_reporter();
+    // What stxlib::invoke_callback_classified does in its handler: the
+    // record (a thread cancellation fails fast inside), then the stop.
+    const stxlib::ErrorRecord record =
+        stxlib::detail::record_current_exception_classified(operation_of(site), fail_fast_classifier);
+    stxlib::fail_fast(record);
 }
 
 

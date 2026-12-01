@@ -41,9 +41,16 @@
 
 namespace gui_forms::detail {
 
-// ensure_fail_fast_reporter, fail_fast_classifier and
-// call_object_failing_fast are in gui_forms/detail/fail_fast_gate.hpp, which
-// public headers (event dispatch, delegates) share.
+// ensure_fail_fast_reporter, fail_fast_at_gate and call_object_failing_fast
+// are in gui_forms/detail/fail_fast_gate.hpp, which public headers (event
+// dispatch, delegates) share; it names no STXlib type, so the classifier the
+// STXlib gates here take is declared here.
+
+// The fail-fast gates' classifier: it keeps STXlib's standard classification
+// and copies the exception's whole what() (failure_snapshot_message_capacity
+// bytes) into the calling thread's fail-fast message, which the reporter
+// prints in place of the record's 200 bytes.
+extern GUI_FORMS_API const stxlib::ExceptionClassifier fail_fast_classifier;
 
 // Fails fast at site with message, without an exception: an internal
 // invariant a caller found broken (a reserved capacity missing). The record

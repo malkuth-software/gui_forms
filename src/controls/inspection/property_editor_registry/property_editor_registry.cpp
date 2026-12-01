@@ -313,9 +313,11 @@ std::optional<PropertyEditorBinding> PropertyEditorRegistry::create(
         }
         return {};
     }
-    // The factory is application code, called behind the fail-fast gate.
+    // The factory is application code. Its std::exception is a refusal that
+    // passes on to create's caller (PropertyGrid reports it through
+    // edit_failed); anything else fails fast.
     std::optional<gui_forms::PropertyEditorBinding> result =
-        detail::call_object_failing_fast("property_editor.factory", (*found).second, request);
+        detail::call_object_relaying("property_editor.factory", (*found).second, request);
     if (!result) return {};
     if (!(*result).control || !(*(*result).control).is_alive() ||
         (*(*result).control).parent() || (*(*result).control).attached_window() ||
