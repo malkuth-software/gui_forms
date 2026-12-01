@@ -29,6 +29,15 @@
 //   A id try target                a function's name taken in region try
 //                                  (its address, a member pointer): the
 //                                  gate follows it as a call from here
+//   G id try target callee         a function's name passed as an argument
+//                                  of a direct call to callee in region try
+//                                  (a slot body handed to the C ABI's
+//                                  call_slot, an operation to translate):
+//                                  the gate follows it as a call from here
+//                                  (as A), unless callee is a declared
+//                                  boundary (tools/exception_edges.toml,
+//                                  [[boundary]]), which calls it behind a
+//                                  handler that catches everything
 //   I id try kind                  an indirect call the gate cannot follow:
 //                                  kind std_function (std::function's call
 //                                  operator, which the gate treats as an
@@ -346,19 +355,7 @@ public:
     bool VisitCallExpr(CallExpr *Call) {
         if (const Expr *Callee = (*Call).getCallee()) Callees.insert((*Callee).IgnoreParenImpCasts());
         const FunctionDecl *Target = (*Call).getDirectCallee();
-        // A function named as an argument of a fail-fast gate (a function
-        // the library marks GUI_FORMS_GATE: call_failing_fast and its kind)
-        // is called inside the gate, which catches everything it throws:
-        // its name is not taken by the caller. The callee's own body is
-        // still read where it is defined.
-        if (Target != nullptr && isGate(Target)) {
-            for (const Expr *Argument : (*Call).arguments()) {
-                const Expr *Plain = (*Argument).IgnoreParenImpCasts();
-                if (const UnaryOperator *Address = dyn_cast<UnaryOperator>(Plain))
-                    if ((*Address).getOpcode() == UO_AddrOf) Plain = (*(*Address).getSubExpr()).IgnoreParenImpCasts();
-                if (isa<DeclRefExpr>(Plain)) Callees.insert(Plain);
-            }
-        }
+        if (Target != nullptr) passedNames(Call, Target);
         if (Target == nullptr) {
             // A call through a pointer or a member pointer reaches what the
             // pointer holds: functions whose name was taken at run time (A
@@ -411,7 +408,13 @@ public:
         if (Target == nullptr || Callees.contains(Reference) || ConstantDepth != 0 || TemplateArgumentDepth != 0)
             return true;
         const std::string To = F.idOf(Target);
-        if (!To.empty()) F.out() << "A\t" << Id << '\t' << current() << '\t' << To << '\n';
+        if (To.empty()) return true;
+        const llvm::DenseMap<const DeclRefExpr *, std::string>::iterator Passed = PassedTo.find(Reference);
+        if (Passed != PassedTo.end()) {
+            F.out() << "G\t" << Id << '\t' << current() << '\t' << To << '\t' << (*Passed).second << '\n';
+            return true;
+        }
+        F.out() << "A\t" << Id << '\t' << current() << '\t' << To << '\n';
         return true;
     }
 
@@ -427,18 +430,41 @@ public:
 private:
     unsigned current() const { return Regions.empty() ? 0U : Regions.back(); }
 
-    // A function the library marks as a fail-fast gate
-    // (GUI_FORMS_GATE: [[clang::annotate("gui_forms.gate")]]), on any of its
-    // declarations or its template.
-    static bool isGate(const FunctionDecl *Function) {
-        const FunctionDecl *Pattern = (*Function).getTemplateInstantiationPattern();
-        for (const FunctionDecl *Candidate : {Function, Pattern}) {
-            if (Candidate == nullptr) continue;
-            for (const FunctionDecl *Declaration : (*Candidate).redecls())
-                for (const AnnotateAttr *Annotation : (*Declaration).specific_attrs<AnnotateAttr>())
-                    if ((*Annotation).getAnnotation() == "gui_forms.gate") return true;
+    // The function names among a direct call's arguments (f, &f, a template
+    // parameter substituted by one): written as G, with the callee, when
+    // VisitDeclRefExpr reaches them (calls are visited before their
+    // arguments).
+    void passedNames(const CallExpr *Call, const FunctionDecl *Target) {
+        const std::string Callee = F.idOf(Target);
+        if (Callee.empty()) return;
+        for (const Expr *Argument : (*Call).arguments()) {
+            const DeclRefExpr *Named = namedFunction(Argument);
+            if (Named != nullptr) PassedTo[Named] = Callee;
         }
-        return false;
+    }
+
+    static const DeclRefExpr *namedFunction(const Expr *Argument) {
+        const Expr *Current = Argument;
+        while (Current != nullptr) {
+            Current = (*Current).IgnoreParenImpCasts();
+            if (const SubstNonTypeTemplateParmExpr *Substituted = dyn_cast<SubstNonTypeTemplateParmExpr>(Current)) {
+                Current = (*Substituted).getReplacement();
+                continue;
+            }
+            if (const UnaryOperator *Unary = dyn_cast<UnaryOperator>(Current)) {
+                if ((*Unary).getOpcode() != UO_AddrOf) return nullptr;
+                Current = (*Unary).getSubExpr();
+                continue;
+            }
+            if (const MaterializeTemporaryExpr *Materialized = dyn_cast<MaterializeTemporaryExpr>(Current)) {
+                Current = (*Materialized).getSubExpr();
+                continue;
+            }
+            const DeclRefExpr *Reference = dyn_cast<DeclRefExpr>(Current);
+            if (Reference == nullptr || !isa<FunctionDecl>((*Reference).getDecl())) return nullptr;
+            return Reference;
+        }
+        return nullptr;
     }
 
     // A call to a function with no id (no USR) is not dropped: it may throw anything.
@@ -475,6 +501,7 @@ private:
     std::vector<std::string> HandlerTypes;
     std::vector<unsigned> HandlerRegions;
     llvm::DenseSet<const Expr *> Callees;
+    llvm::DenseMap<const DeclRefExpr *, std::string> PassedTo;
     unsigned NextRegion = 0;
     unsigned ConstantDepth = 0;
     unsigned TemplateArgumentDepth = 0;
