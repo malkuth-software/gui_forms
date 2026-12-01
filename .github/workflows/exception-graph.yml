@@ -28,6 +28,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  # The optimisation lint's unwind pass downloads the macOS job's artifact.
+  actions: read
 concurrency:
   group: exception-graph-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
@@ -171,6 +173,47 @@ jobs:
           python3 -B gui_forms/tools/check_exception_edges.py graph --root gui_forms \
             --facts "$RUNNER_TEMP/exception-facts" | tee exception-graph.txt
           exit "$facts_status"
+      # The optimisation lint's unwind pass (tools/opt_lint/README.md, "CI"):
+      # the facts' N records (noexcept per function) go up as this commit's
+      # artifact, only when every unit has facts (partial facts would map
+      # fewer functions and stale baseline lines); then the macOS native job's
+      # unwind evidence of the same commit is fetched and checked against
+      # tools/opt_lint/baseline.txt. Whichever of the two jobs finishes second
+      # runs the pass; the facts come from this Linux tree, so functions of
+      # the macOS host (not configured here) are unmapped and not checked.
+      - name: Keep the noexcept facts for the optimisation lint
+        id: opt-lint-facts
+        if: always() && steps.scope.outputs.scope != 'none'
+        run: |
+          facts="$RUNNER_TEMP/exception-facts"
+          if [ ! -f "$facts/units.txt" ] || [ -s "$facts/failed.txt" ] || ! ls "$facts"/*.facts.gz > /dev/null 2>&1; then
+            echo "Incomplete exception facts: the optimisation lint's unwind pass is not run."
+            exit 0
+          fi
+          mkdir -p opt-lint-facts
+          for unit in "$facts"/*.facts.gz; do gzip -dc "$unit"; done | awk -F '\t' '$1 == "N"' | gzip > opt-lint-facts/noexcept.facts.gz
+          echo "written=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.opt-lint-facts.outputs.written == 'true'
+        with:
+          name: opt-lint-facts-${{ github.sha }}
+          path: opt-lint-facts/noexcept.facts.gz
+          overwrite: true
+          retention-days: 3
+      - name: Optimisation lint's unwind pass, when the macOS objects' evidence is ready
+        if: always() && steps.opt-lint-facts.outputs.written == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=0
+          sh gui_forms/tools/opt_lint/fetch_artifact.sh "opt-lint-objects-$GITHUB_SHA" opt-lint-objects || status=$?
+          if [ "$status" = 3 ]; then
+            echo "The native macOS job runs the unwind pass when it has linted this commit's objects."
+            exit 0
+          fi
+          [ "$status" = 0 ] || exit "$status"
+          python3 -B gui_forms/tools/opt_lint/opt_lint.py check --json opt-lint-objects/opt_lint.json \
+            --baseline gui_forms/tools/opt_lint/baseline.txt --passes unwind --facts opt-lint-facts/noexcept.facts.gz
       - name: Show the findings
         if: always() && steps.scope.outputs.scope != 'none'
         run: |

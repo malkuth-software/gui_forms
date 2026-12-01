@@ -478,6 +478,49 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
           retention-days: 7
+      # The optimisation lint (tools/opt_lint/README.md), a shrink-only gate
+      # against tools/opt_lint/baseline.txt: spills in call-free innermost
+      # loops and constant reloads across an aliasing store, here; unwind code
+      # in noexcept functions needs the exception facts, which only the
+      # exception-graph workflow writes (about 20 minutes on Linux), so this
+      # job uploads its objects' unwind evidence and runs that pass only when
+      # the facts of this commit are already there; otherwise the
+      # exception-graph job runs it when its facts are written (whichever
+      # finishes second). macOS arm64 only: the tool reads AArch64 Mach-O.
+      # The library objects only (--scope library: no programs, labs, Gallery
+      # model or test kits), to stay inside one minute; the step prints the
+      # run's seconds. Skipped when the build was reused: no objects.
+      - name: Optimisation lint of the library objects (spill and reload passes)
+        id: opt-lint
+        if: inputs.platform == 'macos-arm64' && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true'
+        run: |
+          python3 -B gui_forms/tools/opt_lint/opt_lint.py run --build .build/native-macos-arm64/gui-forms \
+            --scope library --jobs 3 --out .ci/opt-lint \
+            --objdump "$(command -v llvm-objdump)" --cxxfilt "$(command -v llvm-cxxfilt)"
+          python3 -B gui_forms/tools/opt_lint/opt_lint.py check --json .ci/opt-lint/opt_lint.json \
+            --baseline gui_forms/tools/opt_lint/baseline.txt --passes spill,reload
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.opt-lint.outcome != 'skipped' && hashFiles('.ci/opt-lint/opt_lint.json') != ''
+        with:
+          name: opt-lint-objects-${{ github.sha }}
+          path: .ci/opt-lint/opt_lint.json
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 3
+      - name: Optimisation lint's unwind pass, when this commit's exception facts are ready
+        if: always() && steps.opt-lint.outcome != 'skipped' && hashFiles('.ci/opt-lint/opt_lint.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=0
+          sh gui_forms/tools/opt_lint/fetch_artifact.sh "opt-lint-facts-$GITHUB_SHA" .ci/opt-lint-facts || status=$?
+          if [ "$status" = 3 ]; then
+            echo "The exception-graph job runs the unwind pass when it has written this commit's facts."
+            exit 0
+          fi
+          [ "$status" = 0 ] || exit "$status"
+          python3 -B gui_forms/tools/opt_lint/opt_lint.py check --json .ci/opt-lint/opt_lint.json \
+            --baseline gui_forms/tools/opt_lint/baseline.txt --passes unwind --facts .ci/opt-lint-facts/noexcept.facts.gz
       - name: Prove one compression and PNG implementation in the link map
         if: steps.promotion.outputs.reused != 'true' && (steps.reuse.outputs.reused != 'true')
         run: |
