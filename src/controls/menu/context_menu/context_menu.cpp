@@ -267,7 +267,7 @@ struct ContextMenu::Impl final {
         void set_shadow(const bool cast) noexcept {
             if (shadow_ == cast) return;
             shadow_ = cast;
-            invalidate(Dirty::layout | Dirty::paint);
+            invalidate_if_alive(Dirty::layout | Dirty::paint);
         }
 
         [[nodiscard]] Insets visual_outsets() const noexcept override {

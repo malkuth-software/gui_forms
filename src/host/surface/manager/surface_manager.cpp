@@ -272,6 +272,22 @@ struct WindowAction final {
     }
 };
 
+// Takes the host's handlers off a window model as the host lets it go
+// (FrameChrome's and NativeWindow's destructors, behind the fail-fast gate:
+// on the window's thread a throw here is a defect).
+void release_frame_model(Window& model) {
+    model.set_text_metrics_provider(nullptr);
+    model.set_framebuffer_painter(nullptr);
+}
+
+void release_window_model(Window& model) {
+    model.set_dispatch_wake_handler({});
+    model.set_live_surface_idle_wake_handler({});
+    model.set_paint_wake_handler({});
+    install_schedule_wake(model, nullptr);
+    release_frame_model(model);
+}
+
 } // namespace
 
 SurfaceHost::~SurfaceHost() = default;
@@ -398,10 +414,7 @@ FrameChrome::FrameChrome(Runtime& runtime, std::string_view title, double width,
 }
 
 FrameChrome::~FrameChrome() {
-    if (model_) {
-        (*model_).set_text_metrics_provider(nullptr);
-        (*model_).set_framebuffer_painter(nullptr);
-    }
+    if (model_) gui_forms::detail::call_failing_fast("surface.release_frame", &release_frame_model, *model_);
     if (session_) (*session_).shutdown();
 }
 
@@ -543,12 +556,7 @@ NativeWindow::NativeWindow(Runtime& host, SurfaceApplicationWindow source, HostW
 }
 
 NativeWindow::~NativeWindow() {
-    (*entry.model).set_dispatch_wake_handler({});
-    (*entry.model).set_live_surface_idle_wake_handler({});
-    (*entry.model).set_paint_wake_handler({});
-    install_schedule_wake(*entry.model, nullptr);
-    (*entry.model).set_text_metrics_provider(nullptr);
-    (*entry.model).set_framebuffer_painter(nullptr);
+    gui_forms::detail::call_failing_fast("surface.release_window", &release_window_model, *entry.model);
     if (session) (*session).shutdown();
 }
 

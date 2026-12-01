@@ -2,6 +2,7 @@
 // transient_window.hpp.
 
 #include "transient_window.hpp"
+#include "../failure/fail_fast.hpp"
 
 #include <cmath>
 #include <string_view>
@@ -88,7 +89,12 @@ void TransientWindow::detach_content() noexcept {
     if (!content_) return;
     const Control::Ptr content = std::move(content_);
     content_.reset();
-    if ((*content).parent() == root_) static_cast<void>((*root_).remove_child((*content).runtime_id()));
+    if ((*content).parent() != root_) return;
+    // Taking the content out of its own root cannot fail on the window's
+    // thread: a throw here is a defect, stopped at the gate.
+    Control& root = *root_;
+    const RuntimeId child = (*content).runtime_id();
+    static_cast<void>(call_failing_fast("transient_window.detach_content", &Control::remove_child, root, child));
 }
 
 bool TransientWindow::show(const Control::Ptr& content, const Rect desktop) {

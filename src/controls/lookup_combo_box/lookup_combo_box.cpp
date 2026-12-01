@@ -1,4 +1,5 @@
 #include "gui_forms/controls/lookup_combo_box.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/delegate.hpp"
@@ -580,7 +581,12 @@ void LookupComboBox::release_overlay() noexcept {
     (*closing).activation.disconnect();
     (*closing).dismissal.disconnect();
     (*closing).lease.overlay_closed.disconnect();
-    if ((*closing).layer) (*(*closing).layer).clear_content();
+    // Taking the content out of the layer cannot fail on the owner's
+    // thread: a throw here is a defect, stopped at the gate.
+    if ((*closing).layer) {
+        AnchoredOverlayLayer& layer = *(*closing).layer;
+        detail::call_failing_fast("lookup_combo_box.release_overlay", &AnchoredOverlayLayer::clear_content, layer);
+    }
     (*closing).lease.overlay.disconnect();
 }
 

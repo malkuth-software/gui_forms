@@ -357,9 +357,11 @@ std::size_t TreeView::visible_row_count() const noexcept {
 }
 
 stxlib::Optional<std::size_t> TreeView::visible_row_at(Point absolute) const noexcept {
-    const Rect bounds = absolute_bounds();
-    const double local_y = point_from_window(absolute).y;
-    if (!bounds.contains(absolute) || local_y < 2.0) return stxlib::Optional<std::size_t>::none();
+    const stxlib::Optional<Rect> bounds = hit_absolute_bounds();
+    const stxlib::Optional<Point> local = hit_point_from_window(absolute);
+    if (bounds.absent() || local.absent()) return stxlib::Optional<std::size_t>::none();
+    const double local_y = (*local.value()).y;
+    if (!(*bounds.value()).contains(absolute) || local_y < 2.0) return stxlib::Optional<std::size_t>::none();
     const double row_height = item_height.read() * effective_text_scale();
     const std::size_t row = top_row_ + static_cast<std::size_t>(
         std::floor((local_y - 2.0) / row_height));

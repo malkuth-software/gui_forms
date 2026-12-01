@@ -1532,7 +1532,7 @@ void NavigationPane::release_overlay(FocusScopeCloseReason reason) noexcept {
     if (closing.flyout) (*closing.flyout).release_pane();
     presentation_.finish_closing();
     if (!is_alive()) return;
-    invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
+    invalidate_if_alive(Dirty::arrange | Dirty::paint | Dirty::semantics);
     // An overlay closed while it opened never reported opening.
     if (was_open) detail::emit_failing_fast("navigation_pane.release_overlay", overlay_open_changed_, false);
 }

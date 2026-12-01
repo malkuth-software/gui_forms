@@ -2322,6 +2322,10 @@ private:
     enum class PassiveOverlays : std::uint8_t { close, keep };
     void close_overlays_for_subtree(const Control::Ptr& control, PassiveOverlays passive) noexcept;
     void close_overlay(detail::OverlayAttachment& overlay) noexcept;
+    // close_overlay's last step, behind its fail-fast gate: the closed
+    // event through the owner's keyed change, or at once.
+    void publish_overlay_closed(const Control::Ptr& owner,
+                                const std::shared_ptr<detail::OverlayAttachment>& attachment);
     // The overlays owner sits inside: 0 in the root's tree, one more per
     // overlay; stops counting past maximum_overlay_depth.
     [[nodiscard]] std::size_t overlay_depth_of(const Control::Ptr& owner) const noexcept;

@@ -811,8 +811,9 @@ Rect BusinessCard::remark_room() const noexcept {
     // (through its window frame, stage VA).
     const Rect window_room{remark_margin, remark_margin, std::max(0.0, client.width - remark_margin * 2.0),
                            std::max(0.0, client.height - remark_margin * 2.0)};
-    const Rect room = rectangle_from_window(window_room);
-    return room;
+    const stxlib::Optional<Rect> room = hit_rectangle_from_window(window_room);
+    if (room.absent()) return client_rectangle();
+    return (*room.value());
 }
 
 Insets BusinessCard::visual_outsets() const noexcept {
@@ -821,7 +822,9 @@ Insets BusinessCard::visual_outsets() const noexcept {
     const Size client = (*root).client_size();
     // The window's client area in this card's coordinates: the outsets
     // reach its edges.
-    const Rect window_area = rectangle_from_window(Rect{0.0, 0.0, client.width, client.height});
+    const stxlib::Optional<Rect> mapped = hit_rectangle_from_window(Rect{0.0, 0.0, client.width, client.height});
+    if (mapped.absent()) return Control::visual_outsets();
+    const Rect window_area = (*mapped.value());
     const Rect own = client_rectangle();
     const Insets outsets{std::max(0.0, own.x - window_area.x), std::max(0.0, own.y - window_area.y),
                          std::max(0.0, window_area.right() - own.right()),
@@ -1252,9 +1255,11 @@ stxlib::Optional<double> BusinessCard::heading_band_bottom() const noexcept {
     const SurfaceRoot* const theirs = (*band).attached_surface_root();
     if (mine == nullptr || mine != theirs) return stxlib::Optional<double>::none();
     // The band's bottom edge in this card's coordinates.
-    const double band_bottom = (*band).absolute_bounds().bottom();
-    const double bottom = point_from_window(Point{0.0, band_bottom}).y;
-    return stxlib::Optional<double>::of(bottom);
+    const stxlib::Optional<Rect> band_bounds = (*band).hit_absolute_bounds();
+    if (band_bounds.absent()) return stxlib::Optional<double>::none();
+    const stxlib::Optional<Point> bottom = hit_point_from_window(Point{0.0, (*band_bounds.value()).bottom()});
+    if (bottom.absent()) return stxlib::Optional<double>::none();
+    return stxlib::Optional<double>::of((*bottom.value()).y);
 }
 
 SemanticDescriptor BusinessCard::semantic_descriptor() const {

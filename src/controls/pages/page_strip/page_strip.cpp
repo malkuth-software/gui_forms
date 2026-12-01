@@ -131,7 +131,7 @@ void PageStrip::release_page_set() noexcept {
     ++settings_revision_;
     // Called from noexcept teardown too (the view's destructor, after the
     // strip may have been disposed): a disposed strip has nothing to redraw.
-    if (is_alive()) invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    invalidate_if_alive(Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
 // -- settings ------------------------------------------------------------------
@@ -1813,7 +1813,7 @@ bool PageStrip::show_insertion_mark(PagePosition gap) {
 void PageStrip::clear_insertion_mark() noexcept {
     if (insertion_gap_.absent()) return;
     insertion_gap_.reset();
-    invalidate(Dirty::paint);
+    invalidate_if_alive(Dirty::paint);
 }
 
 void PageStrip::request_context_menu(std::size_t position, Point anchor, PageContextMenuCause cause) {

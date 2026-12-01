@@ -523,6 +523,14 @@ public:
     [[nodiscard]] Point point_from_window(Point window_point) const;
     [[nodiscard]] Rect rectangle_to_window(Rect local) const;
     [[nodiscard]] Rect rectangle_from_window(Rect window_rectangle) const;
+    // The same maps for a hit test or a placement read on a path that must
+    // not throw: none when this control is disposed (nothing hits a disposed
+    // control). A call from a thread other than the window's is a defect and
+    // fails fast at its check, as does a layout flush that throws.
+    [[nodiscard]] stxlib::Optional<ScaleFrame> hit_frame() const noexcept;
+    [[nodiscard]] stxlib::Optional<Rect> hit_absolute_bounds() const noexcept;
+    [[nodiscard]] stxlib::Optional<Point> hit_point_from_window(Point window_point) const noexcept;
+    [[nodiscard]] stxlib::Optional<Rect> hit_rectangle_from_window(Rect window_rectangle) const noexcept;
     [[nodiscard]] bool contains(const Control& candidate) const noexcept;
     [[nodiscard]] Ptr get_child_at_point(
         Point client_point,
@@ -952,6 +960,10 @@ public:
     }
     const std::shared_ptr<const PaintGroupEffect>& shown_content_effect() const&& = delete;
     void invalidate(Dirty dirty);
+    // invalidate for a path that must not throw: a disposed control has
+    // nothing to redraw, so this does nothing then. A call from a thread
+    // other than the window's is a defect and fails fast at its check.
+    void invalidate_if_alive(Dirty dirty) noexcept;
     // Marks only a local client rectangle for repaint. The retained display
     // chunk remains the authoritative complete presentation, while host
     // damage and replay stay clipped to this bounded region.

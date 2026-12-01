@@ -743,15 +743,6 @@ double SplitContainer::axis_extent(Rect bounds) const noexcept {
     return orientation.read() == Orientation::vertical ? bounds.width : bounds.height;
 }
 
-double SplitContainer::pointer_axis(Point point) const noexcept {
-    const Point local = point_from_window(point);
-    if (orientation.read() != Orientation::vertical) return local.y;
-    // Mirrored, the distance is measured from the right edge.
-    const double from_left = local.x;
-    const double along = mirrored_split() ? client_rectangle().width - from_left : from_left;
-    return along;
-}
-
 bool SplitContainer::mirrored_split() const noexcept {
     const bool mirrored = orientation.read() == Orientation::vertical &&
                           effective_layout_direction() == LayoutDirection::right_to_left;
@@ -815,10 +806,12 @@ double SplitContainer::constrained_distance(double requested,
 }
 
 Rect SplitContainer::collapse_tab_bounds() const noexcept {
-    const ScaleFrame bounds_frame = (*splitter_).window_frame();
+    // A disposed grip has no tab: an empty rectangle hits nothing.
+    const stxlib::Optional<ScaleFrame> bounds_frame = (*splitter_).hit_frame();
+    if (bounds_frame.absent()) return {};
     const Rect actuator =
         static_cast<const SplitterGrip&>(*splitter_).actuator_bounds();
-    return frame_to_outer(bounds_frame, actuator);
+    return frame_to_outer((*bounds_frame.value()), actuator);
 }
 
 bool SplitContainer::collapse_target_is_collapsed() const noexcept {
@@ -903,8 +896,11 @@ void SplitContainer::cancel_splitter_interaction(
     previewed_ = false;
     collapse_tab_tracking_ = false;
     SplitterGrip& grip = static_cast<SplitterGrip&>(*splitter_);
-    grip.set_dragging(false);
-    grip.set_actuator_pressed(false);
+    // Clearing the grip's states cannot fail on its thread: a throw here is
+    // a defect, stopped at the gate.
+    const bool off = false;
+    detail::call_failing_fast("split_container.cancel_dragging", &SplitterGrip::set_dragging, grip, off);
+    detail::call_failing_fast("split_container.cancel_pressed", &SplitterGrip::set_actuator_pressed, grip, off);
     if ((*splitter_).has_pointer_capture()) {
         try {
             (*splitter_).set_pointer_capture(false);

@@ -346,6 +346,22 @@ PropertyDescriptor assignable_descriptor(PropertyDescriptor descriptor, bool ass
     return descriptor;
 }
 
+// The theme, key map and locale getters are noexcept: what they build once
+// (the default and fallback themes, the detached key map and locale) runs
+// behind the fail-fast gate, where running out of memory is a defect.
+const Theme* fallback_theme() {
+    const Theme& fallback = *gui_forms_theme_build().theme;
+    return &fallback;
+}
+
+const KeyMap* make_detached_key_map() {
+    return new const KeyMap(pc_key_map());
+}
+
+const HostLocale* make_detached_locale() {
+    return new const HostLocale(portable_host_locale());
+}
+
 } // namespace
 
 PropertyType PropertyValueTraits<DockStyle>::type() {
@@ -1701,7 +1717,7 @@ const Theme& Control::effective_theme() const noexcept {
         return chosen;
     }
     // GUI.Forms' own theme has both variants; it lives for the program.
-    const Theme& fallback = *gui_forms_theme_build().theme;
+    const Theme& fallback = *detail::call_failing_fast("control.fallback_theme", &fallback_theme);
     return fallback;
 }
 
@@ -1712,7 +1728,7 @@ const Theme& Control::effective_theme() const noexcept {
 const Theme& Control::chosen_theme() const noexcept {
     const Theme* const nearest = inherited_values().theme_override;
     if (nearest != nullptr) return *nearest;
-    if (surface_root_ == nullptr) return *default_theme();
+    if (surface_root_ == nullptr) return *detail::call_failing_fast("control.default_theme", &default_theme);
     const WindowOverrides* const window_overrides = (*surface_root_).overrides();
     if (window_overrides != nullptr && (*window_overrides).theme) return *(*window_overrides).theme;
     const Theme& application = (*surface_root_).application_theme();
@@ -1753,13 +1769,14 @@ const Theme& Control::inherited_theme() const noexcept {
         return (*visual_parent).effective_theme();
     }
     if (surface_root_ != nullptr) return (*surface_root_).theme();
-    return *default_theme();
+    return *detail::call_failing_fast("control.default_theme", &default_theme);
 }
 
 const KeyMap& Control::effective_key_map() const noexcept {
     // Made once, on first use; never modified.
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const KeyMap* const detached_key_map = new const KeyMap(pc_key_map());
+    static const KeyMap* const detached_key_map =
+        detail::call_failing_fast("control.detached_key_map", &make_detached_key_map);
     if (surface_root_ != nullptr) return (*surface_root_).key_map();
     return *detached_key_map;
 }
@@ -1767,7 +1784,8 @@ const KeyMap& Control::effective_key_map() const noexcept {
 const HostLocale& Control::effective_locale() const noexcept {
     // Made once, on first use; never modified.
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const HostLocale* const detached_locale = new const HostLocale(portable_host_locale());
+    static const HostLocale* const detached_locale =
+        detail::call_failing_fast("control.detached_locale", &make_detached_locale);
     if (surface_root_ == nullptr) return *detached_locale;
     const std::shared_ptr<ApplicationResources> shared = (*surface_root_).resources();
     // The window holds its resources for as long as the control is
@@ -3969,6 +3987,55 @@ Rect Control::rectangle_from_window(Rect window_rectangle) const {
     return local;
 }
 
+namespace {
+
+// The window frame read behind the fail-fast gate (Control::hit_frame).
+struct WindowFrameRead final {
+    const Control* control{};
+
+    ScaleFrame operator()() const {
+        return (*control).window_frame();
+    }
+};
+
+// One invalidation behind the fail-fast gate (Control::invalidate_if_alive).
+struct InvalidationCall final {
+    Control* control{};
+    Dirty dirty{};
+
+    void operator()() const {
+        (*control).invalidate(dirty);
+    }
+};
+
+} // namespace
+
+stxlib::Optional<ScaleFrame> Control::hit_frame() const noexcept {
+    if (!is_alive()) return stxlib::Optional<ScaleFrame>::none();
+    const WindowFrameRead read{this};
+    const ScaleFrame frame = detail::call_object_failing_fast("control.hit_frame", read);
+    return stxlib::Optional<ScaleFrame>::of(frame);
+}
+
+stxlib::Optional<Rect> Control::hit_absolute_bounds() const noexcept {
+    const stxlib::Optional<ScaleFrame> frame = hit_frame();
+    if (frame.absent()) return stxlib::Optional<Rect>::none();
+    const Rect local{0.0, 0.0, arranged_bounds_.width, arranged_bounds_.height};
+    return stxlib::Optional<Rect>::of(frame_to_outer((*frame.value()), local));
+}
+
+stxlib::Optional<Point> Control::hit_point_from_window(Point window_point) const noexcept {
+    const stxlib::Optional<ScaleFrame> frame = hit_frame();
+    if (frame.absent()) return stxlib::Optional<Point>::none();
+    return stxlib::Optional<Point>::of(frame_to_inner((*frame.value()), window_point));
+}
+
+stxlib::Optional<Rect> Control::hit_rectangle_from_window(Rect window_rectangle) const noexcept {
+    const stxlib::Optional<ScaleFrame> frame = hit_frame();
+    if (frame.absent()) return stxlib::Optional<Rect>::none();
+    return stxlib::Optional<Rect>::of(frame_to_inner((*frame.value()), window_rectangle));
+}
+
 bool Control::contains(const Control& candidate) const noexcept {
     for (const Control* current = candidate.parent_link_; current != nullptr; current = (*current).parent_link_) {
         if (current == this) return true;
@@ -4461,6 +4528,12 @@ void Control::invalidate(Dirty requested_dirty) {
         const std::shared_ptr<gui_forms::Control> visual_parent = (*current).parent_.lock();
         current = visual_parent.get();
     }
+}
+
+void Control::invalidate_if_alive(Dirty requested_dirty) noexcept {
+    if (!is_alive()) return;
+    const InvalidationCall call{this, requested_dirty};
+    detail::call_object_failing_fast("control.invalidate", call);
 }
 
 bool Control::scroll_content(Rect area, Point offset) {

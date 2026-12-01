@@ -545,7 +545,9 @@ Rect ErrorProvider::icon_bounds(const Entry& entry) const noexcept {
     const std::shared_ptr<gui_forms::Control> target = entry.target.lock();
     Window* owner = bound_window();
     if (!target || !owner) return {};
-    const Rect anchor = (*target).absolute_bounds();
+    const stxlib::Optional<Rect> anchor_bounds = (*target).hit_absolute_bounds();
+    if (anchor_bounds.absent()) return {};
+    const Rect anchor = (*anchor_bounds.value());
     ErrorIconAlignment alignment = entry.alignment;
     if (right_to_left.read()) alignment = mirrored_alignment(alignment);
     const bool left = alignment == ErrorIconAlignment::top_left ||

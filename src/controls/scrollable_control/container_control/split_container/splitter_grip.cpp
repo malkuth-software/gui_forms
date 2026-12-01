@@ -348,7 +348,9 @@ Rect SplitterGrip::actuator_bounds(double cross_extent,
 }
 
 bool SplitterGrip::point_in_proximity(const Point window_point) const noexcept {
-    const Point local = point_from_window(window_point);
+    const stxlib::Optional<Point> mapped = hit_point_from_window(window_point);
+    if (mapped.absent()) return false;
+    const Point local = (*mapped.value());
     return actuator_bounds(expanded_actuator_width,
                            expanded_actuator_extent).contains(local);
 }

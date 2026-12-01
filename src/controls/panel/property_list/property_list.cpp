@@ -557,9 +557,11 @@ struct PropertyList::Impl final {
     }
 
     RowState* disclosure_at(Point absolute) noexcept {
-        const Rect bounds = owner.absolute_bounds();
-        if (!bounds.contains(absolute)) return nullptr;
-        const Point pointer = owner.point_from_window(absolute);
+        const stxlib::Optional<Rect> bounds = owner.hit_absolute_bounds();
+        if (bounds.absent() || !(*bounds.value()).contains(absolute)) return nullptr;
+        const stxlib::Optional<Point> mapped = owner.hit_point_from_window(absolute);
+        if (mapped.absent()) return nullptr;
+        const Point pointer = (*mapped.value());
         const Point local{pointer.x, pointer.y + scroll_offset};
         for (RowState& state : rows) {
             const PropertyRowSpec& row = spec(state);

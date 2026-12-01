@@ -1052,8 +1052,12 @@ void SubSurfaceHost::stop_thread() noexcept {
     if (alert_relay_) (*alert_relay_).revoke();
     alert_relay_.reset();
     SurfaceRoot* const root = attached_surface_root();
+    // Withdrawing an alert on the window's thread cannot fail: a throw
+    // here is a defect, stopped at the gate.
     for (const RaisedAlert& alert : alerts_) {
-        if (root != nullptr) (*root).withdraw_alert(alert.raised);
+        if (root != nullptr) {
+            detail::call_failing_fast("sub_surface.withdraw_alert", &SurfaceRoot::withdraw_alert, *root, alert.raised);
+        }
     }
     alerts_.clear();
     // Snapshot notices already posted find the target revoked; the nodes go

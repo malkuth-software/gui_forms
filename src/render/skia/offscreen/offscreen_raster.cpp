@@ -126,7 +126,13 @@ public:
         changed_scale_ = options.scale != scale_;
         if (changed_scale_) window.set_scale(options.scale);
     }
+    // Restoring the window's settings cannot fail on its own thread with
+    // the settings it had: a throw here is a defect, stopped at the gate.
     ~CaptureSettingsScope() {
+        detail::call_failing_fast("offscreen_capture.restore", &CaptureSettingsScope::restore, *this);
+    }
+
+    void restore() {
         if (changed_scale_) window_.set_scale(scale_);
         if (changed_overrides_) window_.set_presentation_overrides(overrides_);
     }

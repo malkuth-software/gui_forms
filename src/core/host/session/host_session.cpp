@@ -767,9 +767,13 @@ void HostSession::shutdown() noexcept {
     if (window != nullptr) {
         (*window).invalidate_cursor_interaction(CursorError::closing);
         // As for the closed event: release, then shut the dispatcher down.
-        (*window).release_pointer();
+        // On the window's thread, releasing the pointer and cancelling its
+        // frame requests cannot fail: a throw here is a defect, stopped at
+        // the gate.
+        SurfaceRoot& root = *window;
+        detail::call_failing_fast("host_session.release_pointer", &SurfaceRoot::release_pointer, root);
         (*window).cancel_drag();
-        (*window).cancel_frame_requests();
+        detail::call_failing_fast("host_session.cancel_frame_requests", &SurfaceRoot::cancel_frame_requests, root);
         (*window).shutdown_dispatcher();
         detail::SurfaceHostAccess::release_host_services(*window, services_);
     } else {

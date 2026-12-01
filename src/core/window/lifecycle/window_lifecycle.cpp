@@ -5,6 +5,7 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../failure/fail_fast.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
 #include "../../drag_engine/drag_engine.hpp"
 #include "../../scheduler/request/scheduled_frame_request.hpp"
@@ -194,9 +195,10 @@ void SurfaceRoot::release_tree() noexcept {
         (*request).disconnect();
     }
     frame_requests_.clear();
-    if (root_) {
-        detach_subtree(root_);
-    }
+    // Detaching the tree on its own thread is the controls' notifications,
+    // each behind its gate: a throw past them here is a defect, stopped at
+    // the gate.
+    if (root_) detail::call_failing_fast("surface_root.release_tree", &SurfaceRoot::detach_subtree, *this, root_);
     shutdown_dispatcher();
 }
 
@@ -594,7 +596,7 @@ void SurfaceRoot::apply_presentation(PresentationSettings settings) {
 }
 
 const Theme& SurfaceRoot::application_theme() const noexcept {
-    if (!resources_) return *default_theme();
+    if (!resources_) return *detail::call_failing_fast("surface_root.default_theme", &default_theme);
     const Theme& chosen = (*resources_).theme();
     return chosen;
 }
@@ -757,16 +759,28 @@ namespace {
 
 // The PC convention, read by a window holding no table and joined to no
 // application. Made once; never changed.
-const KeyBindings& pc_key_bindings() {
+const KeyBindings* make_pc_key_bindings() {
+    return new const KeyBindings{};
+}
+
+const std::shared_ptr<KeyBindings>* make_no_key_bindings() {
+    return new const std::shared_ptr<KeyBindings>{};
+}
+
+// Built once behind the fail-fast gate: the getters reading them are
+// noexcept, and running out of memory here is a defect.
+const KeyBindings& pc_key_bindings() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const KeyBindings* const convention = new const KeyBindings{};
+    static const KeyBindings* const convention =
+        detail::call_failing_fast("surface_root.pc_key_bindings", &make_pc_key_bindings);
     return *convention;
 }
 
 // The null table key_bindings() names for a window reading the convention.
-const std::shared_ptr<KeyBindings>& no_key_bindings() {
+const std::shared_ptr<KeyBindings>& no_key_bindings() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const std::shared_ptr<KeyBindings>* const none = new const std::shared_ptr<KeyBindings>{};
+    static const std::shared_ptr<KeyBindings>* const none =
+        detail::call_failing_fast("surface_root.no_key_bindings", &make_no_key_bindings);
     return *none;
 }
 

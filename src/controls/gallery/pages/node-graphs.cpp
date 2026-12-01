@@ -1,6 +1,7 @@
 #include "pages.hpp"
 
 #include "node-graphs_form.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/controls/node_canvas.hpp"
 #include "gui_forms/controls/node_graph.hpp"
@@ -168,8 +169,11 @@ NodeGraphsPage::NodeGraphsPage(const std::shared_ptr<Surface>& body) {
 
 NodeGraphsPage::~NodeGraphsPage() {
     // The canvas may outlive the page in the window's tree: it must not
-    // keep a borrow of graph_.
-    (*document_.gallery_node_graphs_canvas).set_graph(nullptr);
+    // keep a borrow of graph_. Dropping it cannot fail on the page's
+    // thread: a throw here is a defect, stopped at the gate.
+    NodeCanvas& canvas = *document_.gallery_node_graphs_canvas;
+    NodeGraph* const none = nullptr;
+    gui_forms::detail::call_failing_fast("node_graphs_page.release", &NodeCanvas::set_graph, canvas, none);
 }
 
 void NodeGraphsPage::mount_document(const std::shared_ptr<Surface>& body) {

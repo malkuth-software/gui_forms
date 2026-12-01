@@ -172,7 +172,9 @@ void DateTimePicker::follow_host_locale() {
 }
 
 DateTimePicker::HitPart DateTimePicker::part_at(Point absolute) const noexcept {
-    const Rect bounds = absolute_bounds();
+    const stxlib::Optional<Rect> hit_bounds = hit_absolute_bounds();
+    if (hit_bounds.absent()) return HitPart::none;
+    const Rect bounds = (*hit_bounds.value());
     if (!bounds.contains(absolute)) return HitPart::none;
     // In the left-to-right layout the parts are drawn mirrored from.
     const Rect frame{0.0, 0.0, bounds.width, bounds.height};
