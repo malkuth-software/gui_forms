@@ -1,5 +1,5 @@
 #include "../support/drawing_support.hpp"
-#include "../../allocation/immortal/immortal.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 Color Color::from_name(std::string_view name) {
     struct Entry { std::string_view name; std::uint32_t argb; };
@@ -283,7 +283,7 @@ OklchGamutMapping map_oklch_to_srgb_gamut(Oklch color) {
 
 const SystemPalette& default_system_palette() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static gui_forms::detail::Immortal<SystemPalette> palette{};
+    static gui_forms::detail::ProcessStatic<SystemPalette> palette{};
     return palette.get();
 }
 

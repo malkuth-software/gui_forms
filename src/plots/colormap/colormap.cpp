@@ -1,7 +1,7 @@
 #include "gui_forms/plots/colormap/colormap.hpp"
 
 #include "stxlib/math.hpp"
-#include "../../core/allocation/immortal/immortal.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -35,7 +35,7 @@ SrgbTable make_srgb_table() noexcept {
 
 const SrgbTable& srgb_table() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static gui_forms::detail::Immortal<const SrgbTable> table{&make_srgb_table};
+    static gui_forms::detail::ProcessStatic<const SrgbTable> table{&make_srgb_table};
     return table.get();
 }
 
@@ -225,7 +225,7 @@ Color categorical_color(std::uint64_t key, const Colormap& map) noexcept {
 
 const Colormap& built_in_colormap(BuiltInColormap which) noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static gui_forms::detail::Immortal<const BuiltInMaps> maps{&make_built_in_maps};
+    static gui_forms::detail::ProcessStatic<const BuiltInMaps> maps{&make_built_in_maps};
     const BuiltInMaps& built = maps.get();
     const std::size_t index = static_cast<std::size_t>(which);
     return built.maps[index < built.maps.size() ? index : built.maps.size() - 1U];

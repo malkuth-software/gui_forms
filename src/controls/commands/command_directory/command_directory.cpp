@@ -1,5 +1,5 @@
 #include "command_directory.hpp"
-#include "../../../core/allocation/immortal/immortal.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <cstddef>
 #include <stxlib/threads.hpp>
@@ -16,7 +16,7 @@ struct CommandDirectory final {
 CommandDirectory& directory() noexcept {
     // Never destroyed (termination releases nothing): a late call at exit
     // never meets a destroyed lock.
-    static Immortal<CommandDirectory> instance{};
+    static ProcessStatic<CommandDirectory> instance{};
     return instance.get();
 }
 
