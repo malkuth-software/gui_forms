@@ -170,12 +170,12 @@
       "reason": "Restricted parameters on the internal convert_samples; convert_rgba16_samples rejects overlap first and convert_rows asserts it."
     },
     {
-      "path": "stx_vorbis/src/bfft_imdct.hpp",
-      "function": "stx_vorbis::detail::BfftWorkspace::execute",
+      "path": "stx_vorbis/src/shifted_imdct.hpp",
+      "function": "stx_vorbis::detail::ShiftedImdct::execute",
       "variable": "output",
       "kind": "restrict_span",
       "decision": "apply",
-      "reason": "Restricted parameters on the private member execute_parts; execute asserts input and output disjoint from each other and from the workspace's spectrum, samples and DCT storage."
+      "reason": "Restricted parameters on the private member execute_parts; execute asserts input and output disjoint from each other and from the object's rotations, spectrum, samples and DCT storage."
     },
     {
       "path": "stx_vorbis/src/packet.cpp",

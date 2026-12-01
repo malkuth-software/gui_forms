@@ -121,7 +121,4 @@ if(GUI_FORMS_AUDIO_VORBIS_BACKEND STREQUAL "stb")
 else()
     install(FILES "${GUI_FORMS_STX_PREFIX_DIR}/share/licenses/stx_vorbis/LICENSE"
         DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_vorbis-LICENSE.txt)
-    # stx_vorbis compiles BFFT's BODFT sources (its third_party/bfft).
-    install(FILES "${GUI_FORMS_STX_PREFIX_DIR}/share/licenses/stx_vorbis/BFFT-LICENSE.txt"
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME bfft-LICENSE.txt)
 endif()
