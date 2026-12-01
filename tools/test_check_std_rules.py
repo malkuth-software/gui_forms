@@ -286,6 +286,20 @@ class WeakSpotRuleTests(unittest.TestCase):
             self.assertEqual(refused.returncode, 2)
             self.assertIn("rule_paths: no rule in force named no-such-rule", refused.stderr)
 
+    def test_a_suppression_of_a_disabled_rule_is_not_malformed(self) -> None:
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as scratch:
+            root: Path = Path(scratch)
+            (root / "src").mkdir()
+            (root / "src" / "main.cpp").write_text(
+                "// std-rules: allow(locale-change) the program chooses its locale\nstd::setlocale(LC_ALL, \"\");\n",
+                encoding="utf-8")
+            (root / "rules.toml").write_text('paths = ["src"]\ndisable = ["locale-change"]\n', encoding="utf-8")
+            done = subprocess.run([sys.executable, "-I", str(TOOL), "--config", str(root / "rules.toml")],
+                                  capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_iostreams_rule_finds_streams(self) -> None:
         text: str = ("#include <iostream>\n"
                      "std::cout << value;\n"

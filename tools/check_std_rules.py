@@ -729,7 +729,9 @@ def rules_in_force(settings: Settings) -> list[Rule]:
 
 
 def known_identifiers(settings: Settings, rules: list[Rule]) -> frozenset[str]:
-    names: set[str] = {rule.identifier for rule in rules}
+    # A disabled built-in rule is still a rule: a suppression naming it in
+    # the source is not malformed, it just has nothing to allow here.
+    names: set[str] = {rule.identifier for rule in rules} | set(settings.disable)
     if settings.lock_free_check():
         names.add(LOCK_FREE_RULE)
     return frozenset(names)
