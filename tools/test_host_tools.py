@@ -133,6 +133,19 @@ class HostToolTests(unittest.TestCase):
         self.assertIn('GUIForms::form_compiler,gui_forms_form_compiler|gui_forms_form_compiler',
                       (ROOT / 'cmake/HostTools.cmake').read_text(encoding='utf-8'))
 
+    def test_the_sdk_installs_and_loads_the_mechanism(self) -> None:
+        top: str = (ROOT / 'CMakeLists.txt').read_text(encoding='utf-8')
+        self.assertIn('install(FILES cmake/HostTools.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms '
+                      'RENAME GUIFormsHostTools.cmake)', top)
+        config: str = (ROOT / 'cmake/GUIFormsConfig.cmake.in').read_text(encoding='utf-8')
+        loads: int = config.index('include("${CMAKE_CURRENT_LIST_DIR}/GUIFormsHostTools.cmake")')
+        self.assertLess(loads, config.index('include("${CMAKE_CURRENT_LIST_DIR}/GUIFormsForms.cmake")'))
+
+    def test_consumers_register_their_own_tools(self) -> None:
+        host_tools: str = (ROOT / 'cmake/HostTools.cmake').read_text(encoding='utf-8')
+        self.assertIn('function(gui_forms_add_host_tool file)', host_tools)
+        self.assertIn('foreach(_gf_given IN LISTS GUI_FORMS_HOST_TOOLS_DIR)', host_tools)
+
     def test_the_old_per_tool_settings_are_gone(self) -> None:
         text: str
         for text in self.texts:
