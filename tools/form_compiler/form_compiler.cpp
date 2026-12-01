@@ -36,6 +36,7 @@
 // and column. Exit status: 0 done, 1 refused or stale, 2 usage or I/O.
 
 #include "form_catalog.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "../../src/core/control_language/composite_definition/composite_definition.hpp"
 #include "../../src/core/control_language/control_generator/control_generator.hpp"
@@ -314,6 +315,22 @@ int compile(const Arguments& arguments) {
     return exit_done;
 }
 
+// The program, relayed by main: a std::exception it throws reaches main's
+// handler; anything else is a defect and fails fast.
+struct ProgramRun final {
+    std::span<char* const> words;
+
+    int operator()() const {
+        const std::optional<Arguments> arguments = read_arguments(words);
+        if (!arguments) {
+            print_usage();
+            return exit_usage;
+        }
+        const int status = compile(*arguments);
+        return status;
+    }
+};
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -321,12 +338,8 @@ int main(int argc, char** argv) {
     // Reading the arguments allocates too, so it is inside the boundary
     // (STXC A5).
     try {
-        const std::optional<Arguments> arguments = read_arguments(words);
-        if (!arguments) {
-            print_usage();
-            return exit_usage;
-        }
-        const int status = compile(*arguments);
+        const ProgramRun run{words};
+        const int status = gui_forms::detail::call_object_relaying("form_compiler.main", run);
         return status;
     } catch (const std::exception& failure) {
         // The program's boundary: a refused option, an application type

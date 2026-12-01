@@ -52,7 +52,7 @@ void NotifyIcon::require_ui(std::string_view operation) const {
 bool NotifyIcon::supported() const noexcept {
     HostServices* const services = current_services();
     if (services == nullptr) return false;
-    const bool result = (*services).snapshot().capabilities.supports(HostCapability::notification_area);
+    const bool result = (*services).supports(HostCapability::notification_area);
     return result;
 }
 

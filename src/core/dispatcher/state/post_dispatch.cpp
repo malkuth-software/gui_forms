@@ -1,4 +1,5 @@
 #include "dispatcher_state.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -56,12 +57,15 @@ void set_thread_revocable_invokes(RevocableInvokes* invokes) noexcept {
     thread_revocable_invokes = invokes;
 }
 
+// The wake is the host's callback: relayed, a std::exception it throws
+// reaches the poster (the post fails as a whole); anything else is a defect
+// and fails fast.
 void wake_host_locked(DispatcherState& state) {
     state.wake_pending = true;
     ++state.wake_requests;
     try {
-        state.wake();
-    } catch (...) {
+        gui_forms::detail::call_object_relaying("dispatcher.wake", state.wake);
+    } catch (const std::exception&) {
         state.wake_pending = false;
         --state.wake_requests;
         throw;
@@ -143,7 +147,7 @@ PostOutcome post_dispatch_outcome(const std::shared_ptr<DispatcherState>& state,
             if (!(*state).wake_pending) {
                 try {
                     wake_host_locked(*state);
-                } catch (...) {
+                } catch (const std::exception&) {
                     // The post fails as a whole: its work leaves the queue
                     // (the last entry, under this lock) and the counters
                     // return to what they were, so the caller's exception

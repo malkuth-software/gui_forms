@@ -1,4 +1,5 @@
 #include "gui_forms/controls/combo_box.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "drop_down_layer.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -112,8 +113,25 @@ void ComboBox::reset_text_property() {
     selected_index = stxlib::Optional<std::size_t>::none();
 }
 
+namespace {
+
+// Whether the editor holds text, read behind the fail-fast gate: the read
+// copies the text, and running out of memory there is a defect.
+struct EditorTextPresent final {
+    const TextBox* editor;
+
+    bool operator()() const {
+        return !(*editor).text.read().empty();
+    }
+};
+
+} // namespace
+
 bool ComboBox::should_serialize_text_property() const noexcept {
-    if (editor_) return !(*editor_).text.read().empty();
+    if (editor_) {
+        const EditorTextPresent read{editor_.get()};
+        return detail::call_object_failing_fast("combo_box.serialize_text", read);
+    }
     return selected_index_.present();
 }
 

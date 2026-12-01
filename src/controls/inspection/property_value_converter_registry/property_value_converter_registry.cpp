@@ -1,4 +1,5 @@
 #include "gui_forms/inspection/property_value_converter_registry/property_value_converter_registry.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/controls/color_value_editor.hpp"
 #include "gui_forms/text.hpp"
@@ -132,9 +133,15 @@ stxlib::Optional<gui_forms::String> PropertyValueConverterRegistry::converter_fo
 
 const PropertyValueConverter* PropertyValueConverterRegistry::find(
     std::string_view name) const noexcept {
-    if (name.empty() || !validate_utf8(name).valid()) return nullptr;
-    const ConverterMap::const_iterator found =
-        converters_.find(canonical_binding_name(name));
+    // A blank name names no converter (canonical_binding_name refuses it).
+    if (name.empty() || !validate_utf8(name).valid() ||
+        name.find_first_not_of(" \t\r\n") == std::string_view::npos) {
+        return nullptr;
+    }
+    // Spelling the canonical key can only run out of memory: a defect,
+    // stopped at the gate.
+    const std::string key = detail::call_failing_fast("converter_registry.find", &canonical_binding_name, name);
+    const ConverterMap::const_iterator found = converters_.find(key);
     return found == converters_.end() ? nullptr : &(*found).second;
 }
 

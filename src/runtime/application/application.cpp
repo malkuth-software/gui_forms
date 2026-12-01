@@ -2,9 +2,10 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../core/application/application_state.hpp"
 #include "../../core/application/splashscreen_surface.hpp"
+#include "../../core/failure/fail_fast.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #if defined(GUI_FORMS_MCP_BUILT)
 #include "../automation/automation_run.hpp"
-#include "gui_forms/detail/fail_fast_gate.hpp"
 #endif
 
 #include <atomic>
@@ -83,6 +84,22 @@ struct CallbackFailure final {
         stop();
     }
 };
+// A floating window's show and hide, routed to the run's floating policy
+// (VisibilityReady, behind the fail-fast gate: wrapping them can only run
+// out of memory).
+void route_to_floating_policy(const std::shared_ptr<detail::ApplicationWindowState>& state) {
+    (*state).show = detail::PolicyVisibility{state, true};
+    (*state).hide = detail::PolicyVisibility{state, false};
+}
+
+// The host's show and hide (VisibilityReady, behind the fail-fast gate:
+// moving them in can only run out of memory).
+void adopt_host_visibility(const std::shared_ptr<detail::ApplicationWindowState>& state,
+                           std::function<void()>& show, std::function<void()>& hide) {
+    (*state).show = std::move(show);
+    (*state).hide = std::move(hide);
+}
+
 struct WindowBridge final {
     std::shared_ptr<detail::ApplicationWindowState> state{};
     std::shared_ptr<CallbackFailure> failure{};
@@ -147,11 +164,10 @@ struct VisibilityReady final {
     std::shared_ptr<WindowBridge> bridge{};
     void operator()(std::function<void()> show, std::function<void()> hide) const noexcept {
         if ((*bridge).floating) {
-            (*(*bridge).state).show = detail::PolicyVisibility{(*bridge).state, true};
-            (*(*bridge).state).hide = detail::PolicyVisibility{(*bridge).state, false};
+            detail::call_failing_fast("application.floating_visibility", &route_to_floating_policy, (*bridge).state);
         } else {
-            (*(*bridge).state).show = std::move(show);
-            (*(*bridge).state).hide = std::move(hide);
+            detail::call_failing_fast("application.host_visibility", &adopt_host_visibility, (*bridge).state, show,
+                                      hide);
         }
         (*bridge).visibility_ready = true;
         (*bridge).notify();

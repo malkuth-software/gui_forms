@@ -347,11 +347,37 @@ void TextBox::set_selection(TextSelection selection, bool reveal_caret) {
     publish_change(selection_changed_, (*editing_).selection());
 }
 
+namespace {
+
+// Store reads behind the fail-fast gate: the offsets come from the box's
+// own editing state (a caret, a selection end, a count clamped to the
+// store), so a refusal breaks an invariant.
+struct GraphemeIndexRead final {
+    const TextStore* store;
+    Utf8Offset offset;
+
+    GraphemeIndex operator()() const {
+        return (*store).grapheme_index(offset);
+    }
+};
+
+struct Utf8OffsetRead final {
+    const TextStore* store;
+    GraphemeIndex index;
+
+    Utf8Offset operator()() const {
+        return (*store).utf8_offset(index);
+    }
+};
+
+} // namespace
+
 double TextBox::boundary_x(Utf8Offset offset) const noexcept {
     if (layout_positions_.empty() ||
         layout_positions_.size() != layout_offsets_.size() ||
         layout_text_scale_ != effective_text_scale()) {
-        const GraphemeIndex index = (*editing_).store().grapheme_index(offset);
+        const GraphemeIndexRead read{&(*editing_).store(), offset};
+        const GraphemeIndex index = detail::call_object_failing_fast("text_box.boundary_x", read);
         const FontSpec content_font = text_font(font.read());
         const double grapheme_count = static_cast<double>(index.value());
         const double position = grapheme_count * content_font.size * 0.55;
@@ -833,8 +859,8 @@ Utf8Offset TextBox::position_at(double local_x) const noexcept {
             static_cast<std::size_t>(std::lround(content_x /
                                                   (content_font.size * 0.55))),
             (*editing_).store().grapheme_count().value());
-        const GraphemeIndex index(grapheme);
-        const Utf8Offset position = (*editing_).store().utf8_offset(index);
+        const Utf8OffsetRead read{&(*editing_).store(), GraphemeIndex(grapheme)};
+        const Utf8Offset position = detail::call_object_failing_fast("text_box.position_at", read);
         return position;
     }
     const std::size_t index = detail::lower_bound_index(

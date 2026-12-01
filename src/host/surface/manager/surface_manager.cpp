@@ -1232,7 +1232,10 @@ void Runtime::show_cursor(CursorKind cursor) {
 }
 
 void Runtime::damage_surface() noexcept {
-    surface_damage_.add({0.0, 0.0, extent.width, extent.height});
+    // Growing the damage list can only run out of memory: a defect, stopped
+    // at the gate.
+    const Rect whole{0.0, 0.0, extent.width, extent.height};
+    gui_forms::detail::call_failing_fast("surface.damage_surface", &DamageRegion::add, surface_damage_, whole);
     scene_dirty_ = true;
 }
 

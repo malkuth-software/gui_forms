@@ -1,4 +1,5 @@
 #include "gui_forms/controls/raster_canvas.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -113,13 +114,29 @@ bool RasterCanvas::binary_view() const noexcept {
     return scale_power == scale && zoom_power == zoom_;
 }
 
+namespace {
+
+struct BitmapExtent final {
+    std::uint32_t width{};
+    std::uint32_t height{};
+};
+
+// The bitmap's size behind the fail-fast gate: the canvas holds a live
+// bitmap, so a refusal is a defect.
+BitmapExtent bitmap_extent(const gui_drawing::Bitmap& bitmap) {
+    const BitmapExtent extent{bitmap.width(), bitmap.height()};
+    return extent;
+}
+
+} // namespace
+
 int RasterCanvas::offset_reach_bits() const noexcept {
     // Twice the bitmap's extent in device pixels, at least 2^10.
     constexpr int least = 10;
     constexpr int most = 23;
     if (!bitmap_) return least;
-    const double extent = static_cast<double>(std::max((*bitmap_).width(), (*bitmap_).height())) * zoom_ *
-                          device_scale();
+    const BitmapExtent size = detail::call_failing_fast("raster_canvas.bitmap_size", &bitmap_extent, *bitmap_);
+    const double extent = static_cast<double>(std::max(size.width, size.height)) * zoom_ * device_scale();
     const int bits = static_cast<int>(std::ceil(std::log2(std::max(1.0, extent * 2.0))));
     return std::clamp(bits, least, most);
 }
@@ -146,7 +163,8 @@ bool RasterCanvas::pan_copies_exactly() const noexcept {
     if (!binary_view()) return false;
     if (!bitmap_) return true;
     const Point offset = content_offset();
-    const double extent = static_cast<double>(std::max((*bitmap_).width(), (*bitmap_).height())) * zoom_;
+    const BitmapExtent size = detail::call_failing_fast("raster_canvas.bitmap_size", &bitmap_extent, *bitmap_);
+    const double extent = static_cast<double>(std::max(size.width, size.height)) * zoom_;
     const double furthest = (std::max(std::abs(offset.x), std::abs(offset.y)) + extent) * device_scale();
     return furthest <= std::exp2(static_cast<double>(offset_reach_bits()));
 }
@@ -318,8 +336,8 @@ gui_drawing::PointF RasterCanvas::client_to_bitmap(Point client) const noexcept 
 
 Rect RasterCanvas::visible_destination() const noexcept {
     if (!bitmap_) return Rect{};
-    const gui_drawing::RectI whole{0, 0, static_cast<std::int32_t>((*bitmap_).width()),
-                                   static_cast<std::int32_t>((*bitmap_).height())};
+    const BitmapExtent size = detail::call_failing_fast("raster_canvas.bitmap_size", &bitmap_extent, *bitmap_);
+    const gui_drawing::RectI whole{0, 0, static_cast<std::int32_t>(size.width), static_cast<std::int32_t>(size.height)};
     return Rect::intersection(bitmap_to_client(whole), client_rectangle());
 }
 

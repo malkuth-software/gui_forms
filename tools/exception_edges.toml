@@ -168,9 +168,13 @@ kind = "c_abi"
 
 # -- MCP handlers ---------------------------------------------------------------
 
+# The MCP server's callbacks (stx_mcp calls them, noexcept): a tool call
+# answers an error reply on its request. The transport's own setup
+# (claim, over, serve, bind_tools) is ordinary C++ whose callers handle
+# what it throws.
 [[edge]]
 path = "src/runtime/automation/mcp_transport.cpp"
-function = ".*"
+function = "client_seen|input_ended|call_tool|read_app_note"
 kind = "mcp"
 
 [[edge]]
@@ -188,11 +192,6 @@ kind = "event_dispatch"
 [[edge]]
 path = "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp"
 function = "SurfaceRoot::drain_posted_work"
-kind = "event_dispatch"
-
-[[edge]]
-path = "src/core/dispatcher/state/post_dispatch.cpp"
-function = "post_dispatch_outcome"
 kind = "event_dispatch"
 
 # -- thread entry functions and their run functions --------------------------
