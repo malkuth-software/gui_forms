@@ -7,6 +7,7 @@ Run: python3 -B tools/opt_lint/test_opt_lint.py
 from __future__ import annotations
 
 import os
+import re
 import sys
 import unittest
 
@@ -62,6 +63,37 @@ class SpillPass(unittest.TestCase):
     def test_irreducible_loop_is_skipped_and_counted(self) -> None:
         self.assertNotIn('__Z11irreduciblei', self.spills)
         self.assertEqual(self.stats['irreducible'], 1)
+
+    def test_loop_with_a_call_is_counted_not_reported(self) -> None:
+        self.assertNotIn('__Z9call_loopPi', self.spills)
+        self.assertEqual(self.stats['spill_loops_with_call'], 1)
+
+    def test_paired_byte_slot_is_not_a_spill(self) -> None:
+        self.assertNotIn('__Z10byte_slotsPc', self.spills)
+        self.assertEqual(self.stats['spill_loops_byte_slots_only'], 1)
+        found = self.spills['__Z15byte_slot_spillPc'][0]
+        self.assertEqual(found['instructions'], ['118: ldr x9, [sp, #0x8]'])
+
+    def test_refilter_applies_the_filters_to_an_old_result(self) -> None:
+        line = '18: str w9, [sp, #0xc]'
+        old = {'stats': {}, 'findings': [
+            {'pass': 'spill', 'file': 'localizable_plugin/build/x.cpp.o', 'loop_has_call': False,
+             'instructions': [line]},
+            {'pass': 'spill', 'file': 'CMakeFiles/a.cpp.o', 'loop_has_call': True, 'instructions': [line]},
+            {'pass': 'spill', 'file': 'CMakeFiles/b.cpp.o', 'loop_has_call': False,
+             'instructions': ['f0: strb w10, [sp, #0x17]', 'f4: ldrsb x8, [sp, #0x17]']},
+            {'pass': 'spill', 'file': 'CMakeFiles/c.cpp.o', 'loop_has_call': False,
+             'instructions': ['f0: strb w10, [sp, #0x17]', 'f4: ldrsb x8, [sp, #0x17]', line]},
+            {'pass': 'reload', 'file': 'CMakeFiles/d.cpp.o'}]}
+        opt_lint.refilter_spills(old)
+        self.assertEqual(old['stats'], {'spill_loops_excluded_objects': 1, 'spill_loops_with_call': 1,
+                                        'spill_loops_byte_slots_only': 1})
+        self.assertEqual([f['file'] for f in old['findings']], ['CMakeFiles/c.cpp.o', 'CMakeFiles/d.cpp.o'])
+        self.assertEqual((old['findings'][0]['instructions'], old['findings'][0]['stores']), ([line], 1))
+
+    def test_plugin_objects_are_excluded_by_default(self) -> None:
+        self.assertTrue(any(re.search(p, '/build/localizable_plugin/build/CMakeFiles/a.cpp.o')
+                            for p in opt_lint.DEFAULT_EXCLUDES))
 
     def test_x29_counts_only_as_frame_base(self) -> None:
         function = opt_lint.Function('f', 0)

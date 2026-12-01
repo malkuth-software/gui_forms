@@ -8,7 +8,12 @@ Three passes over `llvm-objdump --disassemble` output, one finding list:
             counts as a stack base only when the function's prologue makes it
             the frame pointer (`add x29, sp, #n` or `mov x29, sp`). An address
             built from sp in another register (`add x8, sp, #8`) is not
-            followed, so the pass undercounts rather than guesses.
+            followed, so the pass undercounts rather than guesses. Not
+            reported (counted instead): loops that call out, where stack
+            traffic is mostly address-taken locals kept for the callee; byte
+            stores and loads sharing one slot (a small string's size byte,
+            an optional's engaged flag); objects of the localizable plugin,
+            a build-time tool (DEFAULT_EXCLUDES).
   reload    a load whose base register the loop never writes and whose offset
             is constant (the same address every iteration), flagged only when
             the loop also stores through a different base register: the
@@ -573,20 +578,96 @@ def stack_access(insn: Insn, fp_base: bool) -> bool:
     return mem is not None and (mem.base == 'sp' or (fp_base and mem.base == 'x29'))
 
 
-def pass_spill(function: Function, found_loops: list[Loop], excluded: set[int], fp_base: bool) -> list[dict]:
+BYTE_STORES = {'strb', 'sturb'}
+BYTE_LOADS = {'ldrb', 'ldrsb', 'ldurb', 'ldursb'}
+# Object files of build-time tools that are not shipped code.
+DEFAULT_EXCLUDES = [r'/localizable_plugin/']
+
+
+def without_byte_slots(hits: list[Insn]) -> list[Insn]:
+    """Drops byte stores and byte loads that share a stack slot with each
+    other: a local object's flag byte (a small string's size byte, an
+    optional's engaged flag) written and read in place, not a spill."""
+    slots: dict[tuple, set[str]] = collections.defaultdict(set)
+    for insn in hits:
+        mnem = base_mnem(insn.mnem)
+        mem = memory(insn)
+        if mem is not None and (mnem in BYTE_STORES or mnem in BYTE_LOADS):
+            slots[(mem.base, (mem.offset or '').replace(' ', ''))].add('store' if mnem in BYTE_STORES else 'load')
+    paired = {slot for slot, kinds in slots.items() if kinds == {'store', 'load'}}
+    out = []
+    for insn in hits:
+        mnem = base_mnem(insn.mnem)
+        mem = memory(insn)
+        if (mem is not None and (mnem in BYTE_STORES or mnem in BYTE_LOADS)
+                and (mem.base, (mem.offset or '').replace(' ', '')) in paired):
+            continue
+        out.append(insn)
+    return out
+
+
+def insn_from_line(line: str) -> Insn:
+    """The inverse of Insn.line() (relocation dropped)."""
+    addr, rest = line.split(': ', 1)
+    rest = rest.split(' -> ', 1)[0]
+    mnem, _space, ops = rest.partition(' ')
+    return Insn(int(addr, 16), mnem, ops)
+
+
+def pass_spill(function: Function, found_loops: list[Loop], excluded: set[int], fp_base: bool,
+               stats: dict) -> list[dict]:
+    """Stack traffic in innermost loops that make no call. A loop that calls
+    out keeps address-taken locals in memory for the callee, so its stack
+    traffic is mostly not spilling: such loops are counted, not reported."""
     findings = []
     for loop in found_loops:
         hits = [function.insns[i] for i in loop.indexes
                 if i not in excluded and stack_access(function.insns[i], fp_base)]
         if not hits:
             continue
-        calls = any(base_mnem(function.insns[i].mnem) in CALLS for i in loop.indexes)
-        loads = sum(1 for insn in hits if base_mnem(insn.mnem) in LOADS)
+        if any(base_mnem(function.insns[i].mnem) in CALLS for i in loop.indexes):
+            stats['spill_loops_with_call'] += 1
+            continue
+        kept = without_byte_slots(hits)
+        if not kept:
+            stats['spill_loops_byte_slots_only'] += 1
+            continue
+        loads = sum(1 for insn in kept if base_mnem(insn.mnem) in LOADS)
         findings.append({
-            'pass': 'spill', 'loop': loop.name(), 'loop_has_call': calls,
-            'loads': loads, 'stores': len(hits) - loads, 'count': len(hits),
-            'instructions': [insn.line() for insn in hits]})
+            'pass': 'spill', 'loop': loop.name(), 'loop_has_call': False,
+            'loads': loads, 'stores': len(kept) - loads, 'count': len(kept),
+            'instructions': [insn.line() for insn in kept]})
     return findings
+
+
+def refilter_spills(result: dict) -> None:
+    """Applies the spill filters (no calls, no paired byte slots, no
+    excluded objects) to an earlier result's spill findings."""
+    stats = result['stats']
+    patterns = [re.compile(p) for p in DEFAULT_EXCLUDES]
+    kept = []
+    for finding in result['findings']:
+        if finding['pass'] != 'spill':
+            kept.append(finding)
+            continue
+        if any(p.search('/' + finding['file']) for p in patterns):
+            stats['spill_loops_excluded_objects'] = stats.get('spill_loops_excluded_objects', 0) + 1
+            continue
+        if finding.get('loop_has_call'):
+            stats['spill_loops_with_call'] = stats.get('spill_loops_with_call', 0) + 1
+            continue
+        insns = without_byte_slots([insn_from_line(line) for line in finding['instructions']])
+        lines = set(insn.line() for insn in insns)
+        finding['instructions'] = [line for line in finding['instructions']
+                                   if insn_from_line(line).line() in lines]
+        if not finding['instructions']:
+            stats['spill_loops_byte_slots_only'] = stats.get('spill_loops_byte_slots_only', 0) + 1
+            continue
+        finding['count'] = len(finding['instructions'])
+        finding['loads'] = sum(1 for insn in insns if base_mnem(insn.mnem) in LOADS)
+        finding['stores'] = finding['count'] - finding['loads']
+        kept.append(finding)
+    result['findings'] = kept
 
 
 def pass_reload(function: Function, found_loops: list[Loop], excluded: set[int], fp_base: bool,
@@ -665,7 +746,7 @@ def analyse_function(function: Function, unwind: dict[int, dict], stats: dict) -
     found, loop_stats = loops(function)
     for key, value in loop_stats.items():
         stats[key] += value
-    findings = pass_spill(function, found, excluded, fp_base)
+    findings = pass_spill(function, found, excluded, fp_base, stats)
     findings += pass_reload(function, found, excluded, fp_base, stats)
     calls = eh_calls(function)
     entry = unwind.get(function.addr)
@@ -986,8 +1067,10 @@ def summarise(result: dict) -> str:
                                stats.get('outer', 0), stats.get('object_errors', 0))]
     by_pass = collections.Counter(f['pass'] for f in findings)
     spills = [f for f in findings if f['pass'] == 'spill']
-    lines.append('spill:  %d loops with stack traffic (%d instructions; %d of the loops call out)' % (
-        by_pass['spill'], sum(f['count'] for f in spills), sum(1 for f in spills if f['loop_has_call'])))
+    lines.append('spill:  %d call-free innermost loops with stack traffic (%d instructions); not reported: '
+                 '%d loops that call out, %d with only paired byte slots, %d in excluded objects' % (
+                     by_pass['spill'], sum(f['count'] for f in spills), stats.get('spill_loops_with_call', 0),
+                     stats.get('spill_loops_byte_slots_only', 0), stats.get('spill_loops_excluded_objects', 0)))
     lines.append('reload: %d loads (loops with a call skipped: %d)' % (
         by_pass['reload'], stats.get('reload_loops_with_call', 0)))
     lines.append('unwind: noexcept functions with unwind code: %d escape (throw or resume, no catch), '
@@ -1016,7 +1099,7 @@ def run(args: argparse.Namespace) -> int:
     objdump = args.objdump or os.path.join(LLVM_BIN, 'llvm-objdump')
     cxxfilt = args.cxxfilt or os.path.join(LLVM_BIN, 'llvm-cxxfilt')
     build = os.path.realpath(args.build)
-    objects = find_objects(build, args.exclude)
+    objects = find_objects(build, DEFAULT_EXCLUDES + args.exclude)
     jobs = [(path, os.path.relpath(path, build), objdump) for path in objects]
     stats = collections.Counter(objects=len(objects))
     findings, eh_by_object, errors, all_symbols = [], {}, [], set()
@@ -1092,6 +1175,7 @@ def resummarise(args: argparse.Namespace) -> int:
     with open(args.json, encoding='utf-8') as stream:
         result = json.load(stream)
     reclassify(result)
+    refilter_spills(result)
     if args.facts and args.symbols:
         opener = gzip.open if args.symbols.endswith('.gz') else open
         with opener(args.symbols, 'rt', encoding='utf-8', errors='replace') as stream:
