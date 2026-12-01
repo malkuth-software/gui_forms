@@ -607,6 +607,35 @@ void ScrollableControl::glide_to(Point target) {
                                  ScrollEventType::thumb_position, false));
 }
 
+bool ScrollableControl::place_scroll_in_arrange(Point position) {
+    require_mutable();
+    if (!std::isfinite(position.x) || !std::isfinite(position.y)) {
+        throw std::invalid_argument("scroll position must be finite");
+    }
+    const double x = std::clamp(position.x, horizontal_scroll_.minimum_,
+                                maximum_offset(ScrollOrientation::horizontal));
+    const double y = std::clamp(position.y, vertical_scroll_.minimum_,
+                                maximum_offset(ScrollOrientation::vertical));
+    const bool horizontal = std::abs(x - horizontal_scroll_.value_) > comparison_epsilon;
+    const bool vertical = std::abs(y - vertical_scroll_.value_) > comparison_epsilon;
+    if (!horizontal && !vertical) return false;
+    if (horizontal) {
+        stop_glide(ScrollOrientation::horizontal);
+        horizontal_scroll_.value_ = x;
+        scroll_position_.x = x;
+    }
+    if (vertical) {
+        stop_glide(ScrollOrientation::vertical);
+        vertical_scroll_.value_ = y;
+        scroll_position_.y = y;
+    }
+    // The content is painted by the control at the position it reads in
+    // paint, and the arrange calling this places it: no arrange is owed.
+    invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics | Dirty::accessibility);
+    on_scroll_position_changed();
+    return true;
+}
+
 Point ScrollableControl::scroll_target() const noexcept {
     const Point target{
         horizontal_glide_.settled() ? scroll_position_.x : horizontal_glide_.target(),
