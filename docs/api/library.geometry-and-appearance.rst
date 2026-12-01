@@ -948,7 +948,9 @@ Types
 
    .. cpp:member:: bool listed
 
-      N37: the table's recency list of part rasters it budgets (held, not shared), least recently painted first. Observing links, kept by the table; ``listed`` says whether this raster is on the list.
+      N37: the table's recency list of part rasters it budgets (held, not shared), least recently painted first. Observing links, kept by the table; ``listed`` says whether this raster is on the list, and ``listed_paint`` the paint that last moved it to the newest end.
+
+   .. cpp:member:: std::uint64_t listed_paint
 
    .. cpp:member:: CachedPartRaster* older_raster
 
@@ -2811,6 +2813,12 @@ Types
 
    .. cpp:function:: RasterCacheStatistics cache_statistics() const noexcept
 
+   .. cpp:function:: std::size_t raster_cache_budget() const noexcept
+
+   .. cpp:function:: void set_raster_cache_budget(std::size_t bytes) noexcept
+
+      The most bytes of part rasters the table holds; raster_cache_budget_bytes until set. set_raster_cache_budget raises it to at least raster_cache_budget_bytes and lowers it to at most maximum_raster_cache_budget_bytes; a lower budget than the bytes held evicts the least recently painted rasters until they fit (counted as evictions). The window sets it when its size or scale changes (raster_cache_budget_for), never during a paint.
+
 
    .. rubric:: Methods
 
@@ -2834,7 +2842,7 @@ Types
 
    .. cpp:function:: PartRasterResult raster_for(PartRecordHandle handle, const PartRasterRequest& request, std::uint64_t paint_sequence)
 
-      The part's raster for ``request``, painted on window paint ``paint_sequence`` (the record's new last_painted). - The cached raster is returned unchanged while its primitive, parameters, target, read states and extent are the request's and neither generation has advanced. - Otherwise the primitive draws the part. It draws into the cached raster's storage when the extent and scale are unchanged and no recorded command still holds that raster (a held raster is never rewritten, since a recording shows it), and into new storage otherwise. - New storage is made room for by evicting other parts' rasters, least recently painted first, until the cache fits its budget. A raster larger than the whole budget is drawn and returned but not kept. - The record's preparation is remade when the primitive refuses it as stale. If the primitive refuses, nothing is evicted and the record keeps its cached raster. Allocation failure propagates as std::bad_alloc, with the record unchanged.
+      The part's raster for ``request``, painted on window paint ``paint_sequence`` (the record's new last_painted). - The cached raster is returned unchanged while its primitive, parameters, target, read states and extent are the request's and neither generation has advanced. - Otherwise the primitive draws the part. It draws into the cached raster's storage when the extent and scale are unchanged and no recorded command still holds that raster (a held raster is never rewritten, since a recording shows it), and into new storage otherwise. - New storage is made room for by evicting other parts' rasters, least recently painted first, until the cache fits its budget. A raster painted on ``paint_sequence`` itself is never evicted: when only such rasters are left to evict, the new raster is drawn and returned but not kept (uncached), as is a raster larger than the whole budget. - The record's preparation is remade when the primitive refuses it as stale. If the primitive refuses, nothing is evicted and the record keeps its cached raster. Allocation failure propagates as std::bad_alloc, with the record unchanged.
 
    .. cpp:function:: void queue_idle_keyframe(const PartRasterRequest& request)
 
@@ -11362,6 +11370,10 @@ Functions, constants and aliases
 
 ``#include <gui_forms/engine/part_table/engine_part_table.hpp>`` (:src:`source <include/gui_forms/engine/part_table/engine_part_table.hpp>`)
 
+.. cpp:function:: std::size_t raster_cache_budget_for(Size client_size, double scale) noexcept
+
+   The raster budget for a window whose client area is ``client_size`` logical units at ``scale`` device pixels per unit: raster_cache_window_multiple times the client's device bytes, at least raster_cache_budget_bytes and at most maximum_raster_cache_budget_bytes. A size or scale that is not finite and positive gives raster_cache_budget_bytes. (A 1450 x 894 client: 15 MB at scale 1, 35 MB at 1.5, 62 MB at 2.)
+
 .. cpp:var:: constexpr std::size_t unkept_part_assembly_count
 
    How many assemblies a window keeps for such parts: a strip's tabs share a few identities (resting, selected, hot), so a few entries keep a repeated paint from assembling, or allocating, again. Value: ``8U``.
@@ -11372,7 +11384,15 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t raster_cache_budget_bytes
 
-   The most bytes of cached rasters one window keeps (GIVEN F2-1: 8 MB). Value: ``8U * 1024U * 1024U``.
+   The fewest bytes of cached rasters one window keeps (GIVEN F2-1: 8 MB), and the budget of a table no window has sized. Value: ``8U * 1024U * 1024U``.
+
+.. cpp:var:: constexpr std::size_t raster_cache_window_multiple
+
+   A window's raster budget follows its device area (raster_cache_budget_for): this many whole-client rasters, since one page's nested faces (a group's face under its children's) cover the client more than once, and the page shown before it should still be held when it is shown again. The most bytes any window keeps, whatever its area. Value: ``3U``.
+
+.. cpp:var:: constexpr std::size_t maximum_raster_cache_budget_bytes
+
+   Value: ``96U * 1024U * 1024U``.
 
 .. cpp:var:: constexpr std::size_t shared_bake_budget_bytes
 

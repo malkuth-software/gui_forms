@@ -6197,6 +6197,8 @@
     _ZN9gui_forms23paragraph_storage_boundE*;
     _ZN9gui_forms23perceptual_depth_reportB*;
     _ZN9gui_forms23perceptual_depth_reportE*;
+    _ZN9gui_forms23raster_cache_budget_forB*;
+    _ZN9gui_forms23raster_cache_budget_forE*;
     _ZN9gui_forms23raster_view_defect_nameB*;
     _ZN9gui_forms23raster_view_defect_nameE*;
     _ZN9gui_forms23rasterize_prepared_textB*;

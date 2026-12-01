@@ -1967,6 +1967,12 @@ gui_forms::SurfaceRoot
 
       The surface side of a scale change (Window::set_scale, SubSurface::apply_scale): validates it (std::invalid_argument unless finite and positive), then stores it, opens a new surface epoch and marks the whole tree. False, changing nothing, for the same scale.
 
+   .. cpp:function:: void refresh_raster_cache_budget() noexcept
+
+      *Protected.*
+
+      Sizes the part raster cache to the client's device area at the window's scale (raster_cache_budget_for); called when either changes.
+
    .. cpp:function:: void release_tree() noexcept
 
       *Protected.*

@@ -1754,6 +1754,9 @@ protected:
     // finite and positive), then stores it, opens a new surface epoch and
     // marks the whole tree. False, changing nothing, for the same scale.
     bool set_surface_scale(double scale);
+    // Sizes the part raster cache to the client's device area at the
+    // window's scale (raster_cache_budget_for); called when either changes.
+    void refresh_raster_cache_budget() noexcept;
     // The owner's teardown of the tree, on the root's thread: stops paint
     // and host wakes, tells the controls everything (popups, accelerators,
     // focus scopes, the motion clock and frame requests go; the tree is
