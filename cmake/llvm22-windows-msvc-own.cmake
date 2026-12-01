@@ -117,7 +117,9 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "" CACHE STRING "No Microsoft runtime library (ow
 # The empty directory both detected roots are pointed at (see above).
 set(_gf_no_microsoft_root "${CMAKE_BINARY_DIR}/gui_forms_no_microsoft_root")
 file(MAKE_DIRECTORY "${_gf_no_microsoft_root}")
-set(_gf_link "-fuse-ld=lld -nostdlib")
+# _gf_lld_driver_flags: -B naming lld-link's directory when it is not
+# clang's (cmake/llvm22-windows-msvc.cmake).
+set(_gf_link "-fuse-ld=lld -nostdlib${_gf_lld_driver_flags}")
 string(APPEND _gf_link " -Xmicrosoft-visualc-tools-root \"${_gf_no_microsoft_root}\"")
 string(APPEND _gf_link " -Xmicrosoft-windows-sdk-root \"${_gf_no_microsoft_root}\" -Xmicrosoft-windows-sdk-version 10.0.0.0")
 string(APPEND _gf_link " -Xlinker /NODEFAULTLIB")
