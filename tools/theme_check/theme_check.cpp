@@ -6,8 +6,10 @@
 //
 //   gui_forms_theme_check [--base gui-forms|windows-professional]
 //                         [--warnings-as-errors] [--stamp <file>]
+//                         [--library <package directory>]...
 //                         <package directory>...
-//   gui_forms_theme_check --depth [--base ...] [<package directory>...]
+//   gui_forms_theme_check --depth [--base ...] [--library <directory>]...
+//                         [<package directory>...]
 //   gui_forms_theme_check --depth --familiar <id>
 //
 // With --depth (perceptual depth, owner 2026-11-29) it compiles the
@@ -18,7 +20,19 @@
 // Each directory holds a package's theme.json and the files its manifest
 // names (every "path" field); the packages are one cascade in command-line
 // order, onto the base (gui-forms unless named), with the stock control
-// types and the built-in effects. Every finding goes to standard error, one
+// types and the built-in effects.
+//
+// An `@import` of another package resolves as it does at run time: against
+// the installed packages (ApplicationThemeConfig::library, a ThemeLibrary),
+// not against the cascade. Each --library directory is installed into the
+// check's library, in command-line order, and is compiled only where a
+// package imports it; a package both imported and in the cascade is named
+// twice. Checking demo/themes/industrial, which imports gost-paints:
+//
+//   gui_forms_theme_check --library demo/themes/gost_paints demo/themes/industrial
+//
+// An import nothing installs is refused (E603 import_not_installed), and
+// the check names the option that supplies it. Every finding goes to standard error, one
 // per line (format_theme_diagnostic). On success the stamp, when named, is
 // written, so a build reruns the check only when a package changes. Exit
 // status: 0 valid, 1 refused (or warned, with --warnings-as-errors), 2
@@ -59,6 +73,8 @@ constexpr int exit_usage = 2;
 
 struct Arguments final {
     std::vector<std::string> packages{};
+    // The packages an `@import` may name: installed, not compiled as roots.
+    std::vector<std::string> library{};
     ThemeBase base{gui_forms::default_theme_base};
     bool warnings_as_errors{};
     std::string stamp{};
@@ -68,8 +84,10 @@ struct Arguments final {
 
 void print_usage() {
     std::cerr << "usage: gui_forms_theme_check [--base gui-forms|windows-professional] [--warnings-as-errors]\n"
-                 "                             [--stamp <file>] <package directory>...\n"
-                 "       gui_forms_theme_check --depth [--base ...] [<package directory>...]\n"
+                 "                             [--stamp <file>] [--library <package directory>]...\n"
+                 "                             <package directory>...\n"
+                 "       gui_forms_theme_check --depth [--base ...] [--library <package directory>]...\n"
+                 "                             [<package directory>...]\n"
                  "       gui_forms_theme_check --depth --familiar <id>\n";
 }
 
@@ -99,6 +117,9 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
         } else if (word == "--stamp" && has_value) {
             ++index;
             arguments.stamp = words[index];
+        } else if (word == "--library" && has_value) {
+            ++index;
+            arguments.library.emplace_back(words[index]);
         } else if (!word.starts_with("--")) {
             arguments.packages.emplace_back(word);
         } else {
@@ -106,7 +127,9 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
         }
     }
     if (arguments.packages.empty() && !arguments.depth) return std::nullopt;
-    if (!arguments.familiar.empty() && (!arguments.depth || !arguments.packages.empty())) return std::nullopt;
+    if (!arguments.familiar.empty() && (!arguments.depth || !arguments.packages.empty() || !arguments.library.empty())) {
+        return std::nullopt;
+    }
     return arguments;
 }
 
@@ -169,6 +192,46 @@ std::optional<ThemePackage> read_package(const std::string& directory) {
     return package;
 }
 
+// Installs each --library package into `library`, in order; false after
+// printing a refused package's findings, or naming what could not be read
+// (`status` then says which).
+bool install_library(const Arguments& arguments, ThemeLibrary& library, int& status) {
+    for (const std::string& directory : arguments.library) {
+        std::optional<ThemePackage> package = read_package(directory);
+        if (!package) {
+            status = exit_usage;
+            return false;
+        }
+        const std::vector<ThemeCompileDiagnostic> refused = library.install(*package);
+        if (!refused.empty()) {
+            std::cerr << directory << ": cannot be installed as a library package\n";
+            for (const ThemeCompileDiagnostic& diagnostic : refused) {
+                std::cerr << gui_forms::format_theme_diagnostic(diagnostic) << '\n';
+            }
+            status = exit_refused;
+            return false;
+        }
+    }
+    return true;
+}
+
+// Prints `diagnostics`, one per line, then how to supply an import nothing
+// installs when one is among them; whether any is a warning.
+bool print_diagnostics(std::span<const ThemeCompileDiagnostic> diagnostics) {
+    bool warned = false;
+    bool import_missing = false;
+    for (const ThemeCompileDiagnostic& diagnostic : diagnostics) {
+        std::cerr << gui_forms::format_theme_diagnostic(diagnostic) << '\n';
+        if (diagnostic.severity == ThemeDiagnosticSeverity::warning) warned = true;
+        if (diagnostic.name == "import_not_installed") import_missing = true;
+    }
+    if (import_missing) {
+        std::cerr << "note: an @import names an installed package, not one of the cascade; pass the imported "
+                     "package's directory with --library <package directory> (gui_forms_add_theme_check LIBRARY)\n";
+    }
+    return warned;
+}
+
 int check(const Arguments& arguments) {
     std::vector<ThemePackage> packages{};
     packages.reserve(arguments.packages.size());
@@ -177,17 +240,15 @@ int check(const Arguments& arguments) {
         if (!package) return exit_usage;
         packages.push_back(std::move(*package));
     }
-    const ThemeLibrary library{};
+    ThemeLibrary library{};
+    int status = exit_valid;
+    if (!install_library(arguments, library, status)) return status;
     ThemeCompileOptions options{};
     options.controls = gui_forms::stock_control_anatomies();
     options.base = arguments.base;
     options.effects = &gui_forms::built_in_effect_registry();
     const ThemeValidation validation = gui_forms::validate_theme_packages(packages, library, options);
-    bool warned = false;
-    for (const ThemeCompileDiagnostic& diagnostic : validation.diagnostics) {
-        std::cerr << gui_forms::format_theme_diagnostic(diagnostic) << '\n';
-        if (diagnostic.severity == ThemeDiagnosticSeverity::warning) warned = true;
-    }
+    const bool warned = print_diagnostics(validation.diagnostics);
     const bool passed = validation.valid && !(arguments.warnings_as_errors && warned);
     if (!passed) return exit_refused;
     if (!arguments.stamp.empty()) {
@@ -221,15 +282,15 @@ int report_depth(const Arguments& arguments) {
             if (!package) return exit_usage;
             packages.push_back(std::move(*package));
         }
-        const ThemeLibrary library{};
+        ThemeLibrary library{};
+        int status = exit_valid;
+        if (!install_library(arguments, library, status)) return status;
         ThemeCompileOptions options{};
         options.controls = gui_forms::stock_control_anatomies();
         options.base = arguments.base;
         options.effects = &gui_forms::built_in_effect_registry();
         const gui_forms::ThemeCompileResult result = gui_forms::compile_theme_packages(packages, library, images, options);
-        for (const ThemeCompileDiagnostic& diagnostic : result.diagnostics()) {
-            std::cerr << gui_forms::format_theme_diagnostic(diagnostic) << '\n';
-        }
+        static_cast<void>(print_diagnostics(result.diagnostics()));
         if (!result.succeeded()) return exit_refused;
         theme = result.theme();
     }

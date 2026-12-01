@@ -64,8 +64,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <fstream>
-#include <iterator>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -367,16 +365,10 @@ void cut_jewel(Scene& scene) {
 // executor's rule); the masks it makes are read by any.
 class LegendWriter final {
 public:
-    explicit LegendWriter(const char* font_path) {
-        std::ifstream file(font_path, std::ios::binary);
-        if (!file) return;
-        const std::vector<char> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-        std::vector<std::byte> face(bytes.size());
-        for (std::size_t index = 0; index < bytes.size(); ++index) {
-            face[index] = static_cast<std::byte>(bytes[index]);
-        }
-        ready_ = !face.empty() && executor_.register_typeface(family, face);
-    }
+    // The face comes from the font pack compiled into the library (font
+    // pack stage 4), not from a file: the program runs wherever it is
+    // copied, with no checkout beside it.
+    LegendWriter() : ready_(executor_.register_bundled_typeface(family, face_file)) {}
 
     [[nodiscard]] bool ready() const noexcept { return ready_; }
 
@@ -441,6 +433,7 @@ public:
 
 private:
     static constexpr const char* family = "Portsmouth Mono";
+    static constexpr const char* face_file = "PortsmouthMono.ttf";
     gui_drawing::render::SkiaExecutor executor_;
     bool ready_{};
 };
@@ -1808,10 +1801,10 @@ namespace {
 
 // The program, run by main.
 int run_program(int argc, char** argv) {
-    lamps::LegendWriter writer(GUI_FORMS_LEGEND_FONT);
+    lamps::LegendWriter writer;
     if (!writer.ready()) {
         // Nowhere to report a failed write to standard error.
-        static_cast<void>(std::fprintf(stderr, "lamps: cannot load Portsmouth Mono from %s\n", GUI_FORMS_LEGEND_FONT));
+        static_cast<void>(std::fprintf(stderr, "lamps: the embedded font pack holds no Portsmouth Mono (PortsmouthMono.ttf)\n"));
         return 1;
     }
     if (argc == 2 && std::string(argv[1]) == "--legend-test") return lamps::legend_test(writer);

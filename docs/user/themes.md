@@ -195,6 +195,27 @@ application will. It prints each finding as
 when a package changes. Warnings are printed and pass unless you add
 `WARNINGS_AS_ERRORS`.
 
+A package that imports another (`@import "gost-paints";`) finds it among the
+installed packages, the `ThemeLibrary` your program fills
+(`ApplicationThemeConfig::library`), not among the packages of the cascade.
+Name those packages with `LIBRARY`; the check installs them and compiles
+each only where it is imported:
+
+```cmake
+gui_forms_add_theme(my_app themes/industrial CHECK LIBRARY themes/gost_paints
+                    FUNCTION industrial_theme NAMESPACE my_app)
+```
+
+On the command line the same is `--library <package directory>`, once per
+package:
+
+```sh
+gui_forms_theme_check --library themes/gost_paints themes/industrial
+```
+
+Without it the import is refused with `E603 import_not_installed`, and the
+check says which option supplies it.
+
 A test checks a package with the same compiler, without a window or an
 application:
 
