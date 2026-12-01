@@ -265,15 +265,21 @@ Types
    * - :cpp:class:`LcdGridShape <gui_forms::engine_lcd::LcdGridShape>`
      - The grid a pane of ``logical`` size shows under ``ink``: the dots that fit the active area (the pane less glass_margin on every side) at the pitch.
    * - :cpp:class:`LcdInkMaskContent <gui_forms::engine_lcd::LcdInkMaskContent>`
-     - A gauge's scale as smooth ink coverage (one float a device pixel over ``extent``, row by row) for lcd_ink: its shadow and the ink, no lattice.
+     - A gauge's scale as smooth ink coverage over ``extent`` (device pixels) for lcd_ink: its shadow and the ink, no lattice.
    * - :cpp:class:`LcdInkPlanes <gui_forms::engine_lcd::LcdInkPlanes>`
      - The ink: the ghost lattice's coverage (the pane only), the shadow's coverage before its strength, and the dots (or the gauge's ink) at the dark lamp's soft edge and at the ceiling's softer one.
    * - :cpp:class:`LcdInkSettings <gui_forms::engine_lcd::LcdInkSettings>`
      - The lattice, the shadow and the dots (primitive lcd_ink); the gauge's smooth ink reads the colour, the shadow and the lamp's terms.
+   * - :cpp:class:`LcdNeedlePlacement <gui_forms::engine_lcd::LcdNeedlePlacement>`
+     - Where lcd_needle's sprite lies on its gauge's face: the face's extent, the sprite's top-left corner on it (device pixels; the part's own extent is the sprite's size), and the glass over both, so the sprite carries the glass the face carries.
    * - :cpp:class:`LcdNeedlePlanes <gui_forms::engine_lcd::LcdNeedlePlanes>`
      - The needle, premultiplied (its blade, counterweight, boss and cap composited bottom to top), and its two shadows' coverage before their strengths.
    * - :cpp:class:`LcdNeedleSettings <gui_forms::engine_lcd::LcdNeedleSettings>`
      - The gauge's needle (primitive lcd_needle; gauge studies 1 and 2): a pressure gauge's pointer riding well above the face.
+   * - :cpp:class:`LcdPixelBox <gui_forms::engine_lcd::LcdPixelBox>`
+     - A box of device pixels: [left, left + width) x [top, top + height).
+   * - :cpp:class:`LcdStackContent <gui_forms::engine_lcd::LcdStackContent>`
+     - What a control's face draws over its film in lcd_film's one raster: the ink's and the glass's settings (read from the control's ink and glass parts) and the ink's content (an LcdDotContent, an LcdInkMaskContent, or null for the empty grid's lattice).
    * - :cpp:class:`LentImageVariants <gui_forms::LentImageVariants>`
      - The variants lent for one bake, by fill layer; null where none is lent.
    * - :cpp:class:`LightComposite <gui_forms::engine_light::LightComposite>`
@@ -4010,21 +4016,34 @@ Types
 
    ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
 
-   A gauge's scale as smooth ink coverage (one float a device pixel over :cpp:func:`extent <gui_forms::engine_lcd::LcdInkMaskContent::extent>`, row by row) for lcd_ink: its shadow and the ink, no lattice. A part of another extent reads the mask stretched over it.
+   A gauge's scale as smooth ink coverage over :cpp:func:`extent <gui_forms::engine_lcd::LcdInkMaskContent::extent>` (device pixels) for lcd_ink: its shadow and the ink, no lattice. Kept as a byte a pixel inside the box its marks cover (the coverage is drawn in bytes, so nothing is lost); a part of another extent reads the mask stretched over it.
 
 
    .. rubric:: Construction
 
-   .. cpp:function:: LcdInkMaskContent(DeviceExtent extent, std::vector<float> mask)
+   .. cpp:function:: LcdInkMaskContent(DeviceExtent extent, std::span<const float> mask)
 
-      Throws std::invalid_argument when :cpp:func:`mask <gui_forms::engine_lcd::LcdInkMaskContent::mask>` is not extent's size.
+      ``mask`` is one coverage a device pixel (0 to 1, row by row). Throws std::invalid_argument when it is not extent's size, std::bad_alloc when the box cannot be held.
 
 
    .. rubric:: Properties
 
    .. cpp:function:: DeviceExtent extent() const noexcept
 
-   .. cpp:function:: std::span<const float> mask() const& noexcept
+   .. cpp:function:: LcdPixelBox box() const noexcept
+
+      The box the marks cover; empty for a clear mask.
+
+   .. cpp:function:: std::size_t held_bytes() const noexcept
+
+      The bytes the content holds.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: void fill_mask(std::vector<float>& mask) const
+
+      The mask over the whole extent, one float a pixel, into ``mask`` (replaced). Throws std::bad_alloc, ``mask`` then unspecified.
 
 
    .. rubric:: Extension points
@@ -4143,6 +4162,37 @@ Types
 
 .. cpp:namespace:: gui_forms::engine_lcd
 
+.. cpp:class:: LcdNeedlePlacement final : public PartGeneratorContent
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   Where lcd_needle's sprite lies on its gauge's face: the face's extent, the sprite's top-left corner on it (device pixels; the part's own extent is the sprite's size), and the glass over both, so the sprite carries the glass the face carries.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: LcdNeedlePlacement(DeviceExtent face, std::uint32_t left, std::uint32_t top, const LcdGlassSettings& glass) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: DeviceExtent face() const noexcept
+
+   .. cpp:function:: std::uint32_t left() const noexcept
+
+   .. cpp:function:: std::uint32_t top() const noexcept
+
+   .. cpp:function:: const LcdGlassSettings& glass() const& noexcept
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: std::uint32_t kind() const noexcept override
+
+   .. cpp:function:: bool same_content(const PartGeneratorContent& other) const noexcept override
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
 .. cpp:struct:: LcdNeedlePlanes final
 
    ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
@@ -4256,6 +4306,51 @@ Types
    .. cpp:member:: double sweep
 
       The scale's sweep either side of twelve o'clock, in degrees. Default: ``{58.0}``.
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:struct:: LcdPixelBox final
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   A box of device pixels: [left, left + width) x [top, top + height).
+
+   .. cpp:member:: std::uint32_t left
+
+   .. cpp:member:: std::uint32_t top
+
+   .. cpp:member:: std::uint32_t width
+
+   .. cpp:member:: std::uint32_t height
+
+.. cpp:namespace:: gui_forms::engine_lcd
+
+.. cpp:class:: LcdStackContent final : public PartGeneratorContent
+
+   ``#include <gui_forms/engine/lcd_film/lcd_film.hpp>`` (:src:`source <include/gui_forms/engine/lcd_film/lcd_film.hpp>`)
+
+   What a control's face draws over its film in lcd_film's one raster: the ink's and the glass's settings (read from the control's ink and glass parts) and the ink's content (an LcdDotContent, an LcdInkMaskContent, or null for the empty grid's lattice).
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: LcdStackContent(const LcdInkSettings& ink, const LcdGlassSettings& glass, std::shared_ptr<const PartGeneratorContent> ink_content) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: const LcdInkSettings& ink() const& noexcept
+
+   .. cpp:function:: const LcdGlassSettings& glass() const& noexcept
+
+   .. cpp:function:: const std::shared_ptr<const PartGeneratorContent>& ink_content() const& noexcept
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: std::uint32_t kind() const noexcept override
+
+   .. cpp:function:: bool same_content(const PartGeneratorContent& other) const noexcept override
 
 .. cpp:namespace:: gui_forms
 
@@ -6035,7 +6130,7 @@ Types
 
    ``#include <gui_forms/engine/part_generator/part_generator.hpp>`` (:src:`source <include/gui_forms/engine/part_generator/part_generator.hpp>`)
 
-   A control's inputs to the generator a theme selects for one of its parts. Each generator documents what its numbers mean by position; a number past ``number_count`` reads as the generator's default. ``moving`` says the control is moving a number frame by frame; it changes nothing drawn and is not compared.
+   A control's inputs to the generator a theme selects for one of its parts. Each generator documents what its numbers mean by position; a number past ``number_count`` reads as the generator's default. ``moving`` says the control is moving a number frame by frame; it changes nothing drawn and is not compared. ``shareable`` says these inputs, with the part's parameters, size and scale, fix the raster, so a part at rest may share one with every identical request (the part table's shared bakes); it is compared.
 
 
    .. rubric:: Methods
@@ -6054,6 +6149,8 @@ Types
 
    .. cpp:member:: bool moving
 
+   .. cpp:member:: bool shareable
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:class:: PartGeneratorMemo
@@ -6066,6 +6163,10 @@ Types
    .. rubric:: Extension points
 
    .. cpp:function:: virtual std::uint32_t kind() const noexcept = 0
+
+   .. cpp:function:: virtual std::size_t held_bytes() const noexcept = 0
+
+      The bytes its planes hold now (their capacity), for instrumentation.
 
 .. cpp:namespace:: gui_forms
 
@@ -11670,7 +11771,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void bake_lcd_film(const LcdFilmSettings& film, DeviceExtent extent, double scale, std::uint32_t seed, LcdFilmPlanes& planes)
 
-   Each bake replaces its planes at ``extent`` (each side at most maximum_part_raster_side) for display ``scale``; ``seed`` places the film's grain and mottle, so two panes differ and one pane repeats. Throws std::bad_alloc when the planes cannot be held (they are then unspecified), std::invalid_argument for an extent past the bound or a scale outside [minimum_device_scale, maximum_device_scale].
+   Each bake replaces its planes at ``extent`` (each side at most maximum_part_raster_side) for display ``scale``; ``seed`` places the film's grain and mottle, so a seed repeats exactly. Throws std::bad_alloc when the planes cannot be held (they are then unspecified), std::invalid_argument for an extent past the bound or a scale outside [minimum_device_scale, maximum_device_scale].
 
 .. cpp:function:: void bake_lcd_glass(const LcdGlassSettings& glass, DeviceExtent extent, double scale, std::uint32_t seed, LcdGlassPlanes& planes)
 
@@ -11685,6 +11786,10 @@ Functions, constants and aliases
 .. cpp:function:: void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& geometry, double ratio, DeviceExtent extent, LcdNeedlePlanes& planes)
 
    The needle at ``ratio`` of the scale, with its shadows.
+
+.. cpp:function:: LcdPixelBox lcd_needle_box(const LcdNeedleSettings& needle, const LcdGaugeGeometry& geometry, double ratio, DeviceExtent extent) noexcept
+
+   The box of a gauge face of ``extent`` that the needle at ``ratio`` and its two shadows touch (bake_lcd_needle's drawing, its shadows moved and blurred), with a pixel to spare, inside the extent; empty for an empty extent or a geometry with no unit.
 
 .. cpp:var:: constexpr double maximum_lcd_lamp_ceiling
 
@@ -11704,7 +11809,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t lcd_backlight_input
 
-   The positions of the LCD generators' numbers (PartGeneratorInputs): the backlight now (lcd_backlight's value, the lamp's level under the film's ceiling), the film's lamp ceiling (the ink's softer edge is drawn for it, and the backlight's share of it softens the dots), and the needle's value (0 to 1 of the sweep; lcd_needle only), and the seed that places the film's grain and mottle and the glass's haze (a whole number below 2^32, so two panes differ and one pane repeats; 0 where none is given). The inputs' colour is the lamp's (the control's lamp_color, else the film's lamp_colour), read by lcd_film and lcd_ink. Value: ``0U``.
+   The positions of the LCD generators' numbers (PartGeneratorInputs): the backlight now (lcd_backlight's value, the lamp's level under the film's ceiling), the film's lamp ceiling (the ink's softer edge is drawn for it, and the backlight's share of it softens the dots), and the needle's value (0 to 1 of the sweep; lcd_needle only), and the seed that places the film's grain and mottle and the glass's haze (a whole number below 2^32; 0 where none is given; the controls give one seed for all, so identical controls draw identical faces and share them). The inputs' colour is the lamp's (the control's lamp_color, else the film's lamp_colour), read by lcd_film and lcd_ink. lcd_film reads an LcdStackContent, lcd_ink an LcdDotContent or an LcdInkMaskContent, lcd_needle an LcdNeedlePlacement. Value: ``0U``.
 
 .. cpp:var:: constexpr std::size_t lcd_ceiling_input
 
@@ -11725,6 +11830,14 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::uint32_t lcd_ink_mask_content_kind
 
    Value: ``0x4c43446dU``.
+
+.. cpp:var:: constexpr std::uint32_t lcd_stack_content_kind
+
+   Value: ``0x4c434473U``.
+
+.. cpp:var:: constexpr std::uint32_t lcd_needle_placement_kind
+
+   Value: ``0x4c434470U``.
 
 .. cpp:namespace:: gui_forms::engine_light
 
@@ -12028,7 +12141,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool same_generator_inputs(const PartGeneratorInputs& left, const PartGeneratorInputs& right) noexcept
 
-   Whether a raster drawn for ``left`` is a raster for ``right``: the same numbers, colour and content (the same object, or contents of one kind equal by value). ``moving`` is not compared.
+   Whether a raster drawn for ``left`` is a raster for ``right``: the same numbers, colour, sharing and content (the same object, or contents of one kind equal by value). ``moving`` is not compared.
 
 .. cpp:var:: constexpr std::size_t maximum_part_generator_numbers
 

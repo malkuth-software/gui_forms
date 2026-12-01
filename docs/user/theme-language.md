@@ -452,10 +452,17 @@ until a parameter, the size, the scale or those inputs change, never per
 frame. A generator's noise is a hash of the pixel's position, or of the
 cell of a lattice set in logical units that the pixel covers, never a
 repeating tile, so nothing repeats however large the part, and a grain set
-in logical units keeps its size on every display. The LCD controls are
-drawn this way, one generator a layer: `lcd-film` (the backing and its
+in logical units keeps its size on every display. A control whose inputs
+fix the raster marks them shareable, and at rest every part of an
+identical request then shares one raster. The LCD controls are drawn this
+way, their settings in four generators: `lcd-film` (the backing and its
 lamp; `grain-size` in logical units), `lcd-ink` (the lattice, the dots'
-shadow and the dots, or a gauge's scale), `lcd-needle` and `lcd-glass`:
+shadow and the dots, or a gauge's scale), `lcd-needle` and `lcd-glass`.
+Each part's rule sets its generator's numbers, but a pane is drawn in one
+raster (the film draws the ink and the glass over itself, by their parts'
+settings) and a gauge in two (that face, and the needle as a small sprite
+under the glass), so the controls hold a raster each and alike ones share
+it:
 
 ```css
 lcd-pane::part(backing), lcd-gauge::part(face) { primitive: lcd-film; grain: 0.05; grain-size: 0.5; lamp-colour: #6bdbd6; }

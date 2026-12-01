@@ -33,7 +33,16 @@
 // lamp fades), the generator may keep what it derived that does not depend
 // on the moving numbers in the part's memo (PartGeneratorMemo), so each
 // step only combines kept planes into the raster's own storage, allocating
-// nothing; at rest it keeps nothing but the raster.
+// nothing; at rest it keeps nothing but the raster. A memo keeps its planes
+// compact (bytes where a byte holds the value, the moving terms' small
+// factors computed per step), so a moving control holds about a raster's
+// bytes more, never a float plane per term.
+//
+// Shared (`shareable`): a control whose inputs, with the part's
+// parameters, size and scale, fix the raster says so, and at rest the part
+// table then keeps one raster for every part of an identical request (its
+// shared bakes), as identical LCD panes or gauges share their face. A
+// moving part draws into its own raster, so a step allocates nothing.
 //
 // No periodicity by construction: a generator's noise is a hash of the
 // device pixel's position, or of the cell of a lattice set in logical
@@ -79,6 +88,8 @@ public:
     PartGeneratorMemo& operator=(const PartGeneratorMemo&) = delete;
 
     [[nodiscard]] virtual std::uint32_t kind() const noexcept = 0;
+    // The bytes its planes hold now (their capacity), for instrumentation.
+    [[nodiscard]] virtual std::size_t held_bytes() const noexcept = 0;
 
 protected:
     PartGeneratorMemo() noexcept = default;
@@ -90,13 +101,17 @@ inline constexpr std::size_t maximum_part_generator_numbers = 4;
 // Each generator documents what its numbers mean by position; a number past
 // `number_count` reads as the generator's default. `moving` says the
 // control is moving a number frame by frame; it changes nothing drawn and
-// is not compared.
+// is not compared. `shareable` says these inputs, with the part's
+// parameters, size and scale, fix the raster, so a part at rest may share
+// one with every identical request (the part table's shared bakes); it is
+// compared.
 struct GUI_FORMS_API PartGeneratorInputs final {
     std::array<double, maximum_part_generator_numbers> numbers{};
     std::size_t number_count{};
     stxlib::Optional<Color> colour{};
     std::shared_ptr<const PartGeneratorContent> content{};
     bool moving{};
+    bool shareable{};
 
     // The number at `index`, or `fallback` past number_count or when it is
     // not finite.
@@ -104,8 +119,8 @@ struct GUI_FORMS_API PartGeneratorInputs final {
 };
 
 // Whether a raster drawn for `left` is a raster for `right`: the same
-// numbers, colour and content (the same object, or contents of one kind
-// equal by value). `moving` is not compared.
+// numbers, colour, sharing and content (the same object, or contents of
+// one kind equal by value). `moving` is not compared.
 [[nodiscard]] GUI_FORMS_API bool same_generator_inputs(const PartGeneratorInputs& left,
                                                        const PartGeneratorInputs& right) noexcept;
 

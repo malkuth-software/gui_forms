@@ -1,5 +1,6 @@
 #include "gui_forms/controls/lcd_pane.hpp"
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -133,13 +134,15 @@ void LcdPane::restart_lamp() {
     const LcdBacklight mode = backlight.read();
     const bool reduced = reduced_motion();
     const double was = level_;
+    const bool was_moving = lamp_moving_;
     level_ = lcd_lamp_level(mode, 0.0, reduced, timing_);
     const bool runs = attached_window() != nullptr && lcd_lamp_changes(mode, 0.0, reduced, timing_);
+    lamp_moving_ = runs && detail::lcd_lamp_moving(mode, 0.0, reduced, timing_);
     if (runs) {
         const std::shared_ptr<LcdPane> self = std::dynamic_pointer_cast<LcdPane>(shared_from_this());
         if (self) lamp_timer_.start(*this, lamp_interval, LampTick{self});
     }
-    if (level_ != was) invalidate(Dirty::paint);
+    if (level_ != was || lamp_moving_ != was_moving) invalidate(Dirty::paint);
 }
 
 AnimationTickResult LcdPane::advance(FrameTime now) {
@@ -151,8 +154,14 @@ AnimationTickResult LcdPane::advance(FrameTime now) {
     const double level = lcd_lamp_level(mode, seconds, reduced, timing_);
     // The frames stop once the level holds (a timed lamp gone dark, or
     // reduced motion turned on mid-blink).
-    if (!lcd_lamp_changes(mode, seconds, reduced, timing_)) lamp_timer_.stop();
-    if (level == level_) return AnimationTickResult::unchanged;
+    const bool runs = lcd_lamp_changes(mode, seconds, reduced, timing_);
+    if (!runs) lamp_timer_.stop();
+    // A lamp that stops stepping (a fade's end) is painted once more at
+    // rest, so its face is kept and shared and its memo let go.
+    const bool moving = runs && detail::lcd_lamp_moving(mode, seconds, reduced, timing_);
+    const bool settled = moving != lamp_moving_;
+    lamp_moving_ = moving;
+    if (level == level_ && !settled) return AnimationTickResult::unchanged;
     level_ = level;
     invalidate(Dirty::paint);
     return AnimationTickResult::damaged;
@@ -166,6 +175,7 @@ AnimationTickResult LcdPane::LampTick::operator()(FrameTime now) const {
 }
 
 void LcdPane::release_dots() noexcept {
+    stack_content_.reset();
     dots_content_.reset();
     dots_key_ = DotsKey{};
     lit_dots_ = engine_lcd::DotBuffer{};
@@ -187,7 +197,8 @@ bool LcdPane::refresh_dots(const engine_lcd::LcdInkSettings& ink, Rect client) {
         }
         dots.merge(icon_dots_);
         DotsKey key{shown, icon_dots_, ink, shape.columns, shape.rows};
-        std::shared_ptr<const engine_lcd::LcdDotContent> made = std::make_shared<const engine_lcd::LcdDotContent>(dots);
+        std::shared_ptr<const engine_lcd::LcdDotContent> made =
+            gui_forms::detail::make_library_shared<const engine_lcd::LcdDotContent>(dots);
         lit_dots_ = std::move(dots);
         dots_content_ = std::move(made);
         dots_key_ = std::move(key);
@@ -257,18 +268,19 @@ void LcdPane::on_paint(Painter& painter, Rect) {
         paint_plain(painter, client);
         return;
     }
-    // The stack, bottom to top, each layer a part its theme's generator
-    // draws: the backing lit by the lamp, the lattice, shadow and dots, then
-    // the glass.
-    const AnatomyStateSet states = anatomy_states();
-    const PartGeneratorInputs lamp_inputs =
-        detail::lcd_lamp_inputs(*this, level_, settings.film, lamp_color.read(), 0.0, animating());
-    PartGeneratorInputs dot_inputs = lamp_inputs;
-    dot_inputs.content = dots_content_;
-    const PartGeneratorInputs glass_inputs = detail::lcd_glass_inputs(*this);
-    detail::paint_lcd_layer(painter, *this, PartRole::plot, "backing", client, states, lamp_inputs);
-    detail::paint_lcd_layer(painter, *this, PartRole::trace, "dots", client, states, dot_inputs);
-    detail::paint_lcd_layer(painter, *this, PartRole::sheen, "glass", client, states, glass_inputs);
+    try {
+        detail::refresh_lcd_stack(stack_content_, settings.ink, settings.glass, dots_content_);
+    } catch (const std::bad_alloc&) {
+        paint_plain(painter, client);
+        return;
+    }
+    // One raster: the backing's generator draws the film lit by the lamp,
+    // the lattice, the dots' shadow and the dots, and the glass over them,
+    // each by its part's settings (lcd_film.hpp, "one raster a control").
+    PartGeneratorInputs face_inputs =
+        detail::lcd_lamp_inputs(level_, settings.film, lamp_color.read(), 0.0, lamp_moving_);
+    face_inputs.content = stack_content_;
+    detail::paint_lcd_layer(painter, *this, PartRole::plot, "backing", client, anatomy_states(), face_inputs);
 }
 
 // A pane takes no input: the pointer reaches whatever lies beneath it.

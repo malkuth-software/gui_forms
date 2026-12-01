@@ -1,5 +1,7 @@
 #include "lcd_primitives.hpp"
 
+#include "lcd_stack.hpp"
+
 #include "../kernel/pixel_kernel.hpp"
 
 #include "gui_forms/engine/lcd_film/lcd_film.hpp"
@@ -139,12 +141,9 @@ const PrimitiveDescriptor needle_descriptor{
     "lcd_needle", EngineVersion{0, 3}, needle_roles, {}, needle_parameters, PrimitiveCost{400U, 64U, 0U}, Insets{}, 0U};
 
 // The memos' kinds (PartGeneratorMemo::kind).
-constexpr std::uint32_t film_memo_kind = 0x4c434d66U;
+constexpr std::uint32_t face_memo_kind = 0x4c434d66U;
 constexpr std::uint32_t ink_memo_kind = 0x4c434d69U;
 constexpr std::uint32_t needle_memo_kind = 0x4c434d6eU;
-// The lamp's field under the dots, as its mean: the share of the lamp the
-// dots leak is drawn against it (the study read the film's field there).
-constexpr double leak_field = 0.5;
 
 double number_at(const PrimitiveParameterBlock& block, std::size_t index) noexcept {
     return block.values[index].number;
@@ -328,21 +327,32 @@ Color lamp_of(const PartGeneratorInputs* inputs, Color fallback) noexcept {
 }
 
 // What each layer keeps while its control moves a number: its planes and
-// the key they were baked for (`held` false until they are).
-struct FilmMemo final : PartGeneratorMemo {
-    static constexpr std::uint32_t memo_kind = film_memo_kind;
+// the key they were baked for (`held` false until they are). The face and
+// the needle keep lcd_stack's compact planes; the ink, drawn alone only
+// outside the LCD controls, its own.
+struct FaceMemo final : PartGeneratorMemo {
+    static constexpr std::uint32_t memo_kind = face_memo_kind;
     [[nodiscard]] std::uint32_t kind() const noexcept override { return memo_kind; }
+    [[nodiscard]] std::size_t held_bytes() const noexcept override { return planes.held_bytes(); }
     bool held{};
     engine_lcd::LcdFilmSettings settings{};
     DeviceExtent extent{};
+    Size logical_size{};
     double scale{};
+    double ceiling{};
     std::uint32_t seed{};
-    engine_lcd::LcdFilmPlanes planes{};
+    std::shared_ptr<const PartGeneratorContent> content{};
+    lcd_stack::FacePlanes planes{};
 };
 
 struct InkMemo final : PartGeneratorMemo {
     static constexpr std::uint32_t memo_kind = ink_memo_kind;
     [[nodiscard]] std::uint32_t kind() const noexcept override { return memo_kind; }
+    [[nodiscard]] std::size_t held_bytes() const noexcept override {
+        const std::size_t floats = planes.lattice.capacity() + planes.shadow.capacity() + planes.sharp.capacity() +
+                                   planes.soft.capacity();
+        return floats * sizeof(float);
+    }
     bool held{};
     engine_lcd::LcdInkSettings settings{};
     DeviceExtent extent{};
@@ -356,11 +366,15 @@ struct InkMemo final : PartGeneratorMemo {
 struct NeedleMemo final : PartGeneratorMemo {
     static constexpr std::uint32_t memo_kind = needle_memo_kind;
     [[nodiscard]] std::uint32_t kind() const noexcept override { return memo_kind; }
+    [[nodiscard]] std::size_t held_bytes() const noexcept override { return planes.held_bytes(); }
     bool held{};
     engine_lcd::LcdNeedleSettings settings{};
     DeviceExtent extent{};
     double value{};
-    engine_lcd::LcdNeedlePlanes planes{};
+    double scale{};
+    std::uint32_t seed{};
+    std::shared_ptr<const PartGeneratorContent> content{};
+    lcd_stack::SpritePlanes planes{};
 };
 
 // The part's memo for this layer while its control moves a number: the
@@ -394,59 +408,11 @@ bool same_content(const std::shared_ptr<const PartGeneratorContent>& left,
     return same;
 }
 
-// `mask` (of `from`) over `to`, into `stretched` (replaced): pixel for
-// pixel when the extents differ by a pixel at most each way (the control
-// rounds its extent, the engine rounds a part's up), what is past the mask
-// clear; otherwise stretched by its nearest pixel, as for a gauge whose
-// scale was drawn at another display scale, until its control draws it
-// again.
-void stretch_mask(std::span<const float> mask, DeviceExtent from, DeviceExtent to, std::vector<float>& stretched) {
-    const std::size_t width = to.width;
-    const std::size_t height = to.height;
-    stretched.assign(width * height, 0.0F);
-    if (from.width == 0U || from.height == 0U) return;
-    const bool aligned = std::max(from.width, to.width) - std::min(from.width, to.width) <= 1U &&
-                         std::max(from.height, to.height) - std::min(from.height, to.height) <= 1U;
-    if (aligned) {
-        const std::size_t columns = std::min<std::size_t>(width, from.width);
-        const std::size_t rows = std::min<std::size_t>(height, from.height);
-        for (std::size_t y = 0U; y < rows; ++y) {
-            for (std::size_t x = 0U; x < columns; ++x) stretched[y * width + x] = mask[y * from.width + x];
-        }
-        return;
-    }
-    for (std::size_t y = 0U; y < height; ++y) {
-        const std::size_t source_y = std::min<std::size_t>(from.height - 1U, y * from.height / height);
-        for (std::size_t x = 0U; x < width; ++x) {
-            const std::size_t source_x = std::min<std::size_t>(from.width - 1U, x * from.width / width);
-            stretched[y * width + x] = mask[source_y * from.width + source_x];
-        }
-    }
-}
-
-// The ink's planes for `content` over the part (its dots on the part's
-// grid, a gauge's scale, or the empty grid's lattice alone), into `planes`.
-void bake_ink_planes(const engine_lcd::LcdInkSettings& ink, const PartGeneratorContent* content, Size logical_size,
-                     DeviceExtent extent, double scale, double ceiling, engine_lcd::LcdInkPlanes& planes) {
-    if (content != nullptr && (*content).kind() == engine_lcd::lcd_ink_mask_content_kind) {
-        const engine_lcd::LcdInkMaskContent& scale_ink = static_cast<const engine_lcd::LcdInkMaskContent&>(*content);
-        if (scale_ink.extent() == extent) {
-            engine_lcd::bake_lcd_ink(ink, scale_ink.mask(), extent, scale, planes);
-            return;
-        }
-        std::vector<float> stretched{};
-        stretch_mask(scale_ink.mask(), scale_ink.extent(), extent, stretched);
-        engine_lcd::bake_lcd_ink(ink, stretched, extent, scale, planes);
-        return;
-    }
-    const engine_lcd::LcdGridShape shape = engine_lcd::lcd_grid_shape(logical_size.width, logical_size.height, ink);
-    if (content != nullptr && (*content).kind() == engine_lcd::lcd_dot_content_kind) {
-        const engine_lcd::LcdDotContent& lit = static_cast<const engine_lcd::LcdDotContent&>(*content);
-        engine_lcd::bake_lcd_dots(ink, lit.dots(), shape.left, shape.top, extent, scale, ceiling, planes);
-        return;
-    }
-    const engine_lcd::DotBuffer empty(shape.columns, shape.rows);
-    engine_lcd::bake_lcd_dots(ink, empty, shape.left, shape.top, extent, scale, ceiling, planes);
+// The content of `kind` among `inputs`, or null.
+const PartGeneratorContent* content_of(const PartGeneratorInputs* inputs, std::uint32_t kind) noexcept {
+    const PartGeneratorContent* const content = inputs != nullptr ? (*inputs).content.get() : nullptr;
+    const bool matches = content != nullptr && (*content).kind() == kind;
+    return matches ? content : nullptr;
 }
 
 } // namespace
@@ -464,46 +430,50 @@ void LcdFilmPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pri
     engine_lcd::LcdFilmSettings film{};
     film_from(parameters, film);
     const PartGeneratorInputs* const inputs = target.generator;
-    const double backlight = backlight_of(inputs, film.lamp_ceiling);
+    const double ceiling = ceiling_of(inputs);
+    const double film_backlight = backlight_of(inputs, film.lamp_ceiling);
+    const double ink_backlight = backlight_of(inputs, ceiling);
     const Color lamp = lamp_of(inputs, film.lamp_colour);
     const std::uint32_t seed = seed_of(inputs);
     const double scale = target.scale.value;
-    FilmMemo* const memo = lend_memo<FilmMemo>(target);
+    const std::shared_ptr<const PartGeneratorContent> none{};
+    const std::shared_ptr<const PartGeneratorContent>& content = inputs != nullptr ? (*inputs).content : none;
+    // The stack over the film (the ink and the glass), when the control
+    // gives one; otherwise the film alone.
+    const engine_lcd::LcdStackContent* const stack = static_cast<const engine_lcd::LcdStackContent*>(
+        content_of(inputs, engine_lcd::lcd_stack_content_kind));
+    const engine_lcd::LcdInkSettings unstacked{};
+    const engine_lcd::LcdInkSettings& ink = stack != nullptr ? (*stack).ink() : unstacked;
+    FaceMemo* const memo = lend_memo<FaceMemo>(target);
     try {
-        engine_lcd::LcdFilmPlanes local{};
-        const engine_lcd::LcdFilmPlanes* planes = &local;
+        lcd_stack::FacePlanes local{};
+        const lcd_stack::FacePlanes* planes = &local;
         if (memo != nullptr) {
             const bool current = (*memo).held && (*memo).settings == film && (*memo).extent == destination.extent &&
-                                 (*memo).scale == scale && (*memo).seed == seed;
+                                 (*memo).logical_size == target.logical_size && (*memo).scale == scale &&
+                                 (*memo).ceiling == ceiling && (*memo).seed == seed &&
+                                 same_content((*memo).content, content);
             if (!current) {
                 (*memo).held = false;
-                engine_lcd::bake_lcd_film(film, destination.extent, scale, seed, (*memo).planes);
+                lcd_stack::prepare_face(film, stack, target.logical_size, destination.extent, scale, seed, ceiling,
+                                        (*memo).planes);
                 (*memo).settings = film;
                 (*memo).extent = destination.extent;
+                (*memo).logical_size = target.logical_size;
                 (*memo).scale = scale;
+                (*memo).ceiling = ceiling;
                 (*memo).seed = seed;
+                (*memo).content = content;
                 (*memo).held = true;
             }
             planes = &(*memo).planes;
         } else {
-            engine_lcd::bake_lcd_film(film, destination.extent, scale, seed, local);
+            lcd_stack::prepare_face(film, stack, target.logical_size, destination.extent, scale, seed, ceiling,
+                                    local);
         }
-        // The room's light, outshone a little by the lamp's, which adds on
-        // the same film.
-        const double room = 1.0 - film.lamp_dim * backlight;
-        const double lamp_red = static_cast<double>(lamp.red) / 255.0 * backlight;
-        const double lamp_green = static_cast<double>(lamp.green) / 255.0 * backlight;
-        const double lamp_blue = static_cast<double>(lamp.blue) / 255.0 * backlight;
-        const std::size_t width = destination.extent.width;
-        for (std::size_t y = 0U; y < destination.extent.height; ++y) {
-            for (std::size_t x = 0U; x < width; ++x) {
-                const std::size_t at = y * width + x;
-                const double field = (*planes).lamp_field[at];
-                store_premultiplied(destination, x, y, (*planes).red[at] * room + field * lamp_red,
-                                    (*planes).green[at] * room + field * lamp_green,
-                                    (*planes).blue[at] * room + field * lamp_blue, 1.0);
-            }
-        }
+        const lcd_stack::FaceLevels levels =
+            lcd_stack::face_levels(film, ink, film_backlight, ink_backlight, ceiling, lamp);
+        lcd_stack::compose_face(*planes, levels, destination);
     } catch (...) {
         if (memo != nullptr) (*memo).held = false;
         clear_destination(destination);
@@ -539,8 +509,8 @@ void LcdInkPrimitive::fill(const PrimitiveParameterBlock& parameters, const Prim
                                  (*memo).ceiling == ceiling && same_content((*memo).content, content);
             if (!current) {
                 (*memo).held = false;
-                bake_ink_planes(ink, content.get(), target.logical_size, destination.extent, scale, ceiling,
-                                (*memo).planes);
+                lcd_stack::bake_ink_planes(ink, content.get(), target.logical_size, destination.extent, scale, ceiling,
+                                           (*memo).planes);
                 (*memo).settings = ink;
                 (*memo).extent = destination.extent;
                 (*memo).logical_size = target.logical_size;
@@ -551,21 +521,15 @@ void LcdInkPrimitive::fill(const PrimitiveParameterBlock& parameters, const Prim
             }
             planes = &(*memo).planes;
         } else {
-            bake_ink_planes(ink, content.get(), target.logical_size, destination.extent, scale, ceiling, local);
+            lcd_stack::bake_ink_planes(ink, content.get(), target.logical_size, destination.extent, scale, ceiling,
+                                       local);
         }
         // Over v beneath (the film), the study gives v x darken x (1 - dot)
         // + colour x dot: the lattice and the shadow darken the film, the
         // dots cover it and pass a little lamp. A premultiplied source of
         // colour `colour x dot` and alpha 1 - darken x (1 - dot).
-        const double soft_mix = ceiling > 0.0 ? std::clamp(backlight / ceiling, 0.0, 1.0) : 0.0;
-        const double ghost = ink.ghost + ink.ghost_lamp * backlight;
-        const double shadow = ink.shadow * (1.0 - ink.shadow_fade * backlight);
-        const double block = std::clamp(ink.ink_opacity - ink.ink_drop * backlight, 0.0, 1.0);
-        const double leak = ink.leak * leak_field * backlight;
-        const double red = static_cast<double>(ink.ink.red) / 255.0 + static_cast<double>(lamp.red) / 255.0 * leak;
-        const double green =
-            static_cast<double>(ink.ink.green) / 255.0 + static_cast<double>(lamp.green) / 255.0 * leak;
-        const double blue = static_cast<double>(ink.ink.blue) / 255.0 + static_cast<double>(lamp.blue) / 255.0 * leak;
+        const engine_lcd::LcdFilmSettings film{};
+        const lcd_stack::FaceLevels levels = lcd_stack::face_levels(film, ink, 0.0, backlight, ceiling, lamp);
         const std::size_t width = destination.extent.width;
         const std::size_t pixels = width * destination.extent.height;
         const bool lattice = (*planes).lattice.size() >= pixels;
@@ -573,11 +537,12 @@ void LcdInkPrimitive::fill(const PrimitiveParameterBlock& parameters, const Prim
             for (std::size_t x = 0U; x < width; ++x) {
                 const std::size_t at = y * width + x;
                 const double cells = lattice ? static_cast<double>((*planes).lattice[at]) : 0.0;
-                const double darken = (1.0 - ghost * cells) * (1.0 - shadow * (*planes).shadow[at]);
+                const double darken = (1.0 - levels.ghost * cells) * (1.0 - levels.shadow * (*planes).shadow[at]);
                 const double sharp = (*planes).sharp[at];
-                const double dot = (sharp + ((*planes).soft[at] - sharp) * soft_mix) * block;
+                const double dot = (sharp + ((*planes).soft[at] - sharp) * levels.soft_mix) * levels.block;
                 const double alpha = 1.0 - darken * (1.0 - dot);
-                store_premultiplied(destination, x, y, red * dot, green * dot, blue * dot, alpha);
+                store_premultiplied(destination, x, y, levels.ink_red * dot, levels.ink_green * dot,
+                                    levels.ink_blue * dot, alpha);
             }
         }
     } catch (...) {
@@ -633,42 +598,42 @@ void LcdNeedlePrimitive::fill(const PrimitiveParameterBlock& parameters, const P
     const PartGeneratorInputs* const inputs = target.generator;
     const double backlight = backlight_of(inputs, ceiling_of(inputs));
     const double value = std::clamp(number_of(inputs, engine_lcd::lcd_value_input, 0.5), 0.0, 1.0);
+    const std::uint32_t seed = seed_of(inputs);
+    const double scale = target.scale.value;
+    const std::shared_ptr<const PartGeneratorContent> none{};
+    const std::shared_ptr<const PartGeneratorContent>& content = inputs != nullptr ? (*inputs).content : none;
+    // Where the sprite lies on its face, under the glass, when the control
+    // places it; otherwise the part is the whole face and has no glass.
+    const engine_lcd::LcdNeedlePlacement* const placement = static_cast<const engine_lcd::LcdNeedlePlacement*>(
+        content_of(inputs, engine_lcd::lcd_needle_placement_kind));
     NeedleMemo* const memo = lend_memo<NeedleMemo>(target);
     try {
-        engine_lcd::LcdNeedlePlanes local{};
-        const engine_lcd::LcdNeedlePlanes* planes = &local;
-        const engine_lcd::LcdGaugeGeometry geometry = engine_lcd::lcd_gauge_geometry(destination.extent, needle.sweep);
+        lcd_stack::SpritePlanes local{};
+        const lcd_stack::SpritePlanes* planes = &local;
         if (memo != nullptr) {
             const bool current = (*memo).held && (*memo).settings == needle &&
-                                 (*memo).extent == destination.extent && (*memo).value == value;
+                                 (*memo).extent == destination.extent && (*memo).value == value &&
+                                 (*memo).scale == scale && (*memo).seed == seed &&
+                                 same_content((*memo).content, content);
             if (!current) {
                 (*memo).held = false;
-                engine_lcd::bake_lcd_needle(needle, geometry, value, destination.extent, (*memo).planes);
+                lcd_stack::prepare_sprite(needle, placement, value, destination.extent, scale, seed, (*memo).planes);
                 (*memo).settings = needle;
                 (*memo).extent = destination.extent;
                 (*memo).value = value;
+                (*memo).scale = scale;
+                (*memo).seed = seed;
+                (*memo).content = content;
                 (*memo).held = true;
             }
             planes = &(*memo).planes;
         } else {
-            engine_lcd::bake_lcd_needle(needle, geometry, value, destination.extent, local);
+            lcd_stack::prepare_sprite(needle, placement, value, destination.extent, scale, seed, local);
         }
-        // The needle's two shadows, lighter as the lamp rises, under the
-        // premultiplied needle: over v, needle + v (1 - alpha)(1 - shade).
+        // The needle's two shadows, lighter as the lamp rises.
         const double room_share = 1.0 - needle.shadow_fade * backlight;
-        const double long_shadow = needle.long_shadow * room_share;
-        const double tight_shadow = needle.tight_shadow * room_share;
-        const std::size_t width = destination.extent.width;
-        for (std::size_t y = 0U; y < destination.extent.height; ++y) {
-            for (std::size_t x = 0U; x < width; ++x) {
-                const std::size_t at = y * width + x;
-                const double shade = 1.0 - (1.0 - long_shadow * (*planes).long_shadow[at]) *
-                                               (1.0 - tight_shadow * (*planes).tight_shadow[at]);
-                const double alpha = (*planes).alpha[at] + shade * (1.0 - (*planes).alpha[at]);
-                store_premultiplied(destination, x, y, (*planes).red[at], (*planes).green[at], (*planes).blue[at],
-                                    alpha);
-            }
-        }
+        lcd_stack::compose_sprite(*planes, needle.long_shadow * room_share, needle.tight_shadow * room_share,
+                                  destination);
     } catch (...) {
         if (memo != nullptr) (*memo).held = false;
         clear_destination(destination);

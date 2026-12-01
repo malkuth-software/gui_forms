@@ -155,6 +155,7 @@ __ZGVZN9gui_forms10automation13ModelToolSpec*
 __ZGVZN9gui_forms10automation14ModelToolReply*
 __ZGVZN9gui_forms10automation16ModelInspectText*
 __ZGVZN9gui_forms10automation19ModelInspectRequest*
+__ZGVZN9gui_forms10engine_lcd11LcdPixelBox*
 __ZGVZN9gui_forms10engine_lcd12LcdGridShape*
 __ZGVZN9gui_forms10engine_lcd12LcdInkPlanes*
 __ZGVZN9gui_forms10engine_lcd13LcdDotContent*
@@ -163,10 +164,12 @@ __ZGVZN9gui_forms10engine_lcd14LcdGlassPlanes*
 __ZGVZN9gui_forms10engine_lcd14LcdInkSettings*
 __ZGVZN9gui_forms10engine_lcd15LcdFilmSettings*
 __ZGVZN9gui_forms10engine_lcd15LcdNeedlePlanes*
+__ZGVZN9gui_forms10engine_lcd15LcdStackContent*
 __ZGVZN9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZGVZN9gui_forms10engine_lcd16LcdGlassSettings*
 __ZGVZN9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZGVZN9gui_forms10engine_lcd17LcdNeedleSettings*
+__ZGVZN9gui_forms10engine_lcd18LcdNeedlePlacement*
 __ZGVZN9gui_forms10engine_lcd9DotBuffer*
 __ZGVZN9gui_forms11AboutDialog*
 __ZGVZN9gui_forms11AccentIndex*
@@ -1944,6 +1947,7 @@ __ZGVZNK9gui_forms10automation13ModelToolSpec*
 __ZGVZNK9gui_forms10automation14ModelToolReply*
 __ZGVZNK9gui_forms10automation16ModelInspectText*
 __ZGVZNK9gui_forms10automation19ModelInspectRequest*
+__ZGVZNK9gui_forms10engine_lcd11LcdPixelBox*
 __ZGVZNK9gui_forms10engine_lcd12LcdGridShape*
 __ZGVZNK9gui_forms10engine_lcd12LcdInkPlanes*
 __ZGVZNK9gui_forms10engine_lcd13LcdDotContent*
@@ -1952,10 +1956,12 @@ __ZGVZNK9gui_forms10engine_lcd14LcdGlassPlanes*
 __ZGVZNK9gui_forms10engine_lcd14LcdInkSettings*
 __ZGVZNK9gui_forms10engine_lcd15LcdFilmSettings*
 __ZGVZNK9gui_forms10engine_lcd15LcdNeedlePlanes*
+__ZGVZNK9gui_forms10engine_lcd15LcdStackContent*
 __ZGVZNK9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZGVZNK9gui_forms10engine_lcd16LcdGlassSettings*
 __ZGVZNK9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZGVZNK9gui_forms10engine_lcd17LcdNeedleSettings*
+__ZGVZNK9gui_forms10engine_lcd18LcdNeedlePlacement*
 __ZGVZNK9gui_forms10engine_lcd9DotBuffer*
 __ZGVZNK9gui_forms11AboutDialog*
 __ZGVZNK9gui_forms11AccentIndex*
@@ -3853,6 +3859,7 @@ __ZN9gui_forms10automation32unregister_model_inspect_sectionB*
 __ZN9gui_forms10automation32unregister_model_inspect_sectionE*
 __ZN9gui_forms10colour_hexB*
 __ZN9gui_forms10colour_hexE*
+__ZN9gui_forms10engine_lcd11LcdPixelBox*
 __ZN9gui_forms10engine_lcd11lcd_dot_litB*
 __ZN9gui_forms10engine_lcd11lcd_dot_litE*
 __ZN9gui_forms10engine_lcd12LcdGridShape*
@@ -3873,8 +3880,11 @@ __ZN9gui_forms10engine_lcd14bake_lcd_glassB*
 __ZN9gui_forms10engine_lcd14bake_lcd_glassE*
 __ZN9gui_forms10engine_lcd14lcd_grid_shapeB*
 __ZN9gui_forms10engine_lcd14lcd_grid_shapeE*
+__ZN9gui_forms10engine_lcd14lcd_needle_boxB*
+__ZN9gui_forms10engine_lcd14lcd_needle_boxE*
 __ZN9gui_forms10engine_lcd15LcdFilmSettings*
 __ZN9gui_forms10engine_lcd15LcdNeedlePlanes*
+__ZN9gui_forms10engine_lcd15LcdStackContent*
 __ZN9gui_forms10engine_lcd15bake_lcd_needleB*
 __ZN9gui_forms10engine_lcd15bake_lcd_needleE*
 __ZN9gui_forms10engine_lcd15lcd_gauge_angleB*
@@ -3883,6 +3893,7 @@ __ZN9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZN9gui_forms10engine_lcd16LcdGlassSettings*
 __ZN9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZN9gui_forms10engine_lcd17LcdNeedleSettings*
+__ZN9gui_forms10engine_lcd18LcdNeedlePlacement*
 __ZN9gui_forms10engine_lcd18lcd_gauge_geometryB*
 __ZN9gui_forms10engine_lcd18lcd_gauge_geometryE*
 __ZN9gui_forms10engine_lcd21read_lcd_ink_settingsB*
@@ -7446,6 +7457,7 @@ __ZNK[RO]9gui_forms10automation13ModelToolSpec*
 __ZNK[RO]9gui_forms10automation14ModelToolReply*
 __ZNK[RO]9gui_forms10automation16ModelInspectText*
 __ZNK[RO]9gui_forms10automation19ModelInspectRequest*
+__ZNK[RO]9gui_forms10engine_lcd11LcdPixelBox*
 __ZNK[RO]9gui_forms10engine_lcd12LcdGridShape*
 __ZNK[RO]9gui_forms10engine_lcd12LcdInkPlanes*
 __ZNK[RO]9gui_forms10engine_lcd13LcdDotContent*
@@ -7454,10 +7466,12 @@ __ZNK[RO]9gui_forms10engine_lcd14LcdGlassPlanes*
 __ZNK[RO]9gui_forms10engine_lcd14LcdInkSettings*
 __ZNK[RO]9gui_forms10engine_lcd15LcdFilmSettings*
 __ZNK[RO]9gui_forms10engine_lcd15LcdNeedlePlanes*
+__ZNK[RO]9gui_forms10engine_lcd15LcdStackContent*
 __ZNK[RO]9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZNK[RO]9gui_forms10engine_lcd16LcdGlassSettings*
 __ZNK[RO]9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZNK[RO]9gui_forms10engine_lcd17LcdNeedleSettings*
+__ZNK[RO]9gui_forms10engine_lcd18LcdNeedlePlacement*
 __ZNK[RO]9gui_forms10engine_lcd9DotBuffer*
 __ZNK[RO]9gui_forms11AboutDialog*
 __ZNK[RO]9gui_forms11AccentIndex*
@@ -9235,6 +9249,7 @@ __ZN[KRO]9gui_forms10automation13ModelToolSpec*
 __ZN[KRO]9gui_forms10automation14ModelToolReply*
 __ZN[KRO]9gui_forms10automation16ModelInspectText*
 __ZN[KRO]9gui_forms10automation19ModelInspectRequest*
+__ZN[KRO]9gui_forms10engine_lcd11LcdPixelBox*
 __ZN[KRO]9gui_forms10engine_lcd12LcdGridShape*
 __ZN[KRO]9gui_forms10engine_lcd12LcdInkPlanes*
 __ZN[KRO]9gui_forms10engine_lcd13LcdDotContent*
@@ -9243,10 +9258,12 @@ __ZN[KRO]9gui_forms10engine_lcd14LcdGlassPlanes*
 __ZN[KRO]9gui_forms10engine_lcd14LcdInkSettings*
 __ZN[KRO]9gui_forms10engine_lcd15LcdFilmSettings*
 __ZN[KRO]9gui_forms10engine_lcd15LcdNeedlePlanes*
+__ZN[KRO]9gui_forms10engine_lcd15LcdStackContent*
 __ZN[KRO]9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZN[KRO]9gui_forms10engine_lcd16LcdGlassSettings*
 __ZN[KRO]9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZN[KRO]9gui_forms10engine_lcd17LcdNeedleSettings*
+__ZN[KRO]9gui_forms10engine_lcd18LcdNeedlePlacement*
 __ZN[KRO]9gui_forms10engine_lcd9DotBuffer*
 __ZN[KRO]9gui_forms11AboutDialog*
 __ZN[KRO]9gui_forms11AccentIndex*
@@ -11024,6 +11041,7 @@ __ZT[VIST]N9gui_forms10automation13ModelToolSpec*E
 __ZT[VIST]N9gui_forms10automation14ModelToolReply*E
 __ZT[VIST]N9gui_forms10automation16ModelInspectText*E
 __ZT[VIST]N9gui_forms10automation19ModelInspectRequest*E
+__ZT[VIST]N9gui_forms10engine_lcd11LcdPixelBox*E
 __ZT[VIST]N9gui_forms10engine_lcd12LcdGridShape*E
 __ZT[VIST]N9gui_forms10engine_lcd12LcdInkPlanes*E
 __ZT[VIST]N9gui_forms10engine_lcd13LcdDotContent*E
@@ -11032,10 +11050,12 @@ __ZT[VIST]N9gui_forms10engine_lcd14LcdGlassPlanes*E
 __ZT[VIST]N9gui_forms10engine_lcd14LcdInkSettings*E
 __ZT[VIST]N9gui_forms10engine_lcd15LcdFilmSettings*E
 __ZT[VIST]N9gui_forms10engine_lcd15LcdNeedlePlanes*E
+__ZT[VIST]N9gui_forms10engine_lcd15LcdStackContent*E
 __ZT[VIST]N9gui_forms10engine_lcd16LcdGaugeGeometry*E
 __ZT[VIST]N9gui_forms10engine_lcd16LcdGlassSettings*E
 __ZT[VIST]N9gui_forms10engine_lcd17LcdInkMaskContent*E
 __ZT[VIST]N9gui_forms10engine_lcd17LcdNeedleSettings*E
+__ZT[VIST]N9gui_forms10engine_lcd18LcdNeedlePlacement*E
 __ZT[VIST]N9gui_forms10engine_lcd9DotBuffer*E
 __ZT[VIST]N9gui_forms11AboutDialog*E
 __ZT[VIST]N9gui_forms11AccentIndex*E
@@ -12813,6 +12833,7 @@ __ZT[hvc]*9gui_forms10automation13ModelToolSpec*
 __ZT[hvc]*9gui_forms10automation14ModelToolReply*
 __ZT[hvc]*9gui_forms10automation16ModelInspectText*
 __ZT[hvc]*9gui_forms10automation19ModelInspectRequest*
+__ZT[hvc]*9gui_forms10engine_lcd11LcdPixelBox*
 __ZT[hvc]*9gui_forms10engine_lcd12LcdGridShape*
 __ZT[hvc]*9gui_forms10engine_lcd12LcdInkPlanes*
 __ZT[hvc]*9gui_forms10engine_lcd13LcdDotContent*
@@ -12821,10 +12842,12 @@ __ZT[hvc]*9gui_forms10engine_lcd14LcdGlassPlanes*
 __ZT[hvc]*9gui_forms10engine_lcd14LcdInkSettings*
 __ZT[hvc]*9gui_forms10engine_lcd15LcdFilmSettings*
 __ZT[hvc]*9gui_forms10engine_lcd15LcdNeedlePlanes*
+__ZT[hvc]*9gui_forms10engine_lcd15LcdStackContent*
 __ZT[hvc]*9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZT[hvc]*9gui_forms10engine_lcd16LcdGlassSettings*
 __ZT[hvc]*9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZT[hvc]*9gui_forms10engine_lcd17LcdNeedleSettings*
+__ZT[hvc]*9gui_forms10engine_lcd18LcdNeedlePlacement*
 __ZT[hvc]*9gui_forms10engine_lcd9DotBuffer*
 __ZT[hvc]*9gui_forms11AboutDialog*
 __ZT[hvc]*9gui_forms11AccentIndex*
@@ -14602,6 +14625,7 @@ __ZZN9gui_forms10automation13ModelToolSpec*
 __ZZN9gui_forms10automation14ModelToolReply*
 __ZZN9gui_forms10automation16ModelInspectText*
 __ZZN9gui_forms10automation19ModelInspectRequest*
+__ZZN9gui_forms10engine_lcd11LcdPixelBox*
 __ZZN9gui_forms10engine_lcd12LcdGridShape*
 __ZZN9gui_forms10engine_lcd12LcdInkPlanes*
 __ZZN9gui_forms10engine_lcd13LcdDotContent*
@@ -14610,10 +14634,12 @@ __ZZN9gui_forms10engine_lcd14LcdGlassPlanes*
 __ZZN9gui_forms10engine_lcd14LcdInkSettings*
 __ZZN9gui_forms10engine_lcd15LcdFilmSettings*
 __ZZN9gui_forms10engine_lcd15LcdNeedlePlanes*
+__ZZN9gui_forms10engine_lcd15LcdStackContent*
 __ZZN9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZZN9gui_forms10engine_lcd16LcdGlassSettings*
 __ZZN9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZZN9gui_forms10engine_lcd17LcdNeedleSettings*
+__ZZN9gui_forms10engine_lcd18LcdNeedlePlacement*
 __ZZN9gui_forms10engine_lcd9DotBuffer*
 __ZZN9gui_forms11AboutDialog*
 __ZZN9gui_forms11AccentIndex*
@@ -16391,6 +16417,7 @@ __ZZNK9gui_forms10automation13ModelToolSpec*
 __ZZNK9gui_forms10automation14ModelToolReply*
 __ZZNK9gui_forms10automation16ModelInspectText*
 __ZZNK9gui_forms10automation19ModelInspectRequest*
+__ZZNK9gui_forms10engine_lcd11LcdPixelBox*
 __ZZNK9gui_forms10engine_lcd12LcdGridShape*
 __ZZNK9gui_forms10engine_lcd12LcdInkPlanes*
 __ZZNK9gui_forms10engine_lcd13LcdDotContent*
@@ -16399,10 +16426,12 @@ __ZZNK9gui_forms10engine_lcd14LcdGlassPlanes*
 __ZZNK9gui_forms10engine_lcd14LcdInkSettings*
 __ZZNK9gui_forms10engine_lcd15LcdFilmSettings*
 __ZZNK9gui_forms10engine_lcd15LcdNeedlePlanes*
+__ZZNK9gui_forms10engine_lcd15LcdStackContent*
 __ZZNK9gui_forms10engine_lcd16LcdGaugeGeometry*
 __ZZNK9gui_forms10engine_lcd16LcdGlassSettings*
 __ZZNK9gui_forms10engine_lcd17LcdInkMaskContent*
 __ZZNK9gui_forms10engine_lcd17LcdNeedleSettings*
+__ZZNK9gui_forms10engine_lcd18LcdNeedlePlacement*
 __ZZNK9gui_forms10engine_lcd9DotBuffer*
 __ZZNK9gui_forms11AboutDialog*
 __ZZNK9gui_forms11AccentIndex*

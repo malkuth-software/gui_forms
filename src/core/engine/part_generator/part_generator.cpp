@@ -21,6 +21,7 @@ bool same_generator_inputs(const PartGeneratorInputs& left, const PartGeneratorI
         if (left.numbers[index] != right.numbers[index]) return false;
     }
     if (!(left.colour == right.colour)) return false;
+    if (left.shareable != right.shareable) return false;
     const PartGeneratorContent* const mine = left.content.get();
     const PartGeneratorContent* const theirs = right.content.get();
     if (mine == theirs) return true;

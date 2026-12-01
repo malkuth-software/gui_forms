@@ -1238,7 +1238,11 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
     const bool refresh = cached.raster && cached.raster_generation != part.generation;
 
     if (request.shared) {
-        // A keyframe: the shared raster becomes the part's own, uncopied.
+        // A keyframe, or a shareable generator's raster at rest: the shared
+        // raster becomes the part's own, uncopied. A generator at rest keeps
+        // no memo.
+        const bool generator_at_rest = request.target.generator == nullptr || !(*request.target.generator).moving;
+        if (generator_at_rest) part.generator_memo.reset();
         std::optional<SurfaceMaterial> shared_material{};
         std::uint64_t shared_revision = 0U;
         if (request.target.material != nullptr) {

@@ -699,6 +699,7 @@ add_library(gui_forms_core STATIC
     src/core/engine/primitives/light/glass_primitive.cpp
     src/core/engine/primitives/light/light_map_primitive.cpp
     src/core/engine/primitives/lcd/lcd_primitives.cpp
+    src/core/engine/primitives/lcd/lcd_stack.cpp
     src/core/engine/lcd/lcd_film.cpp
     src/core/engine/lcd/lcd_ink_coverage.cpp
     src/core/engine/part_generator/part_generator.cpp

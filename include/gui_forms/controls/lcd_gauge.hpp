@@ -38,14 +38,17 @@ namespace gui_forms {
 // film, never above the theme's ceiling; the shadows fade as it rises. A
 // timed lamp lights again on each new value.
 //
-// Painted as four layered parts through paint_part, each drawn by the
-// texture generator its theme selects (engine/part_generator/
-// part_generator.hpp); the gauge gives them only its scale's ink, its
-// value, the lamp's level and colour, and its seed. Retained: the window's
-// part table keeps each layer until its theme, size, display scale or
-// those inputs change; the scale's ink is drawn once per size, scale,
+// Painted as two parts through paint_part, each drawn by the texture
+// generator its theme selects (engine/part_generator/part_generator.hpp;
+// lcd_film.hpp, "one raster a control"): the face (the film, the scale's
+// ink and the glass in one raster, each by its own part's settings) and
+// the needle as a sprite over the box it and its shadows touch, under the
+// glass. The gauge gives them only its scale's ink, its value and the
+// lamp's level and colour. Retained: the window's part table keeps each
+// until its theme, size, display scale or those inputs change, and gauges
+// alike share their face; the scale's ink is drawn once per size, scale,
 // range, marks and sweep; the needle again only for a new value; while the
-// lamp moves, each step only combines the layers' kept planes.
+// lamp fades or blinks, each step only combines the kept planes.
 //
 // To assistive technology it is a meter with the value as its range value
 // (GaugeBase). Theme: `lcd-film` on the `face` part, `lcd-ink` on `scale`,
@@ -134,9 +137,15 @@ private:
     stxlib::Optional<FrameTime> lamp_since_{};
     LcdLampTiming timing_{};
     AnimationTimer lamp_timer_;
-    // The scale layer's content and what it was drawn from.
+    // Whether the level steps from frame to frame (a blink, a fade).
+    bool lamp_moving_{};
+    // The scale's ink and what it was drawn from, the face's content (the
+    // ink under the ink's and the glass's settings) and the needle's
+    // placement on the face.
     std::shared_ptr<const engine_lcd::LcdInkMaskContent> scale_content_{};
     ScaleKey scale_key_{};
+    std::shared_ptr<const engine_lcd::LcdStackContent> stack_content_{};
+    std::shared_ptr<const engine_lcd::LcdNeedlePlacement> needle_placement_{};
     // property_codemod begin LcdGauge (tools/property_families/lcd_gauge.json; generated, do not edit)
 public:
     // LcdGauge's property table: GaugeBase's entries, then its own.

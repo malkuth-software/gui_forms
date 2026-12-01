@@ -35,15 +35,17 @@ namespace gui_forms {
 // soften. Flashing stays under three flashes a second; under reduced motion
 // a blink or flash is steadily lit and timed goes dark without a fade.
 //
-// Painted as three layered parts through paint_part, each drawn by the
-// texture generator its theme selects (engine/part_generator/
-// part_generator.hpp): the backing, the dots and the glass. The pane gives
-// the generators only what a theme cannot know: its lit dots, the lamp's
-// level and colour, and its seed. Retained: the window's part table keeps
-// each layer until its theme, size, display scale or those inputs change
-// (never per frame); the dots are set from the text once per change of
-// the text, icons, grid or theme; while the lamp moves, each step only
-// combines the layers' kept planes at the new level.
+// Painted as one part through paint_part, drawn by the texture generator
+// its theme selects for the backing (engine/part_generator/
+// part_generator.hpp): the film, the dots and the glass in one raster,
+// each by its own part's settings (lcd_film.hpp, "one raster a control").
+// The pane gives the generator only what a theme cannot know: its lit
+// dots, the lamp's level and colour. Retained: the window's part table
+// keeps the raster until its theme, size, display scale or those inputs
+// change (never per frame), and panes alike in all of them share one; the
+// dots are set from the text once per change of the text, icons, grid or
+// theme; while the lamp blinks or fades, each step only combines the
+// face's kept planes at the new level.
 //
 // It takes no input or focus. To assistive technology it is static text,
 // named by its accessible name (else its text), with the text as its value.
@@ -159,9 +161,14 @@ private:
     stxlib::Optional<FrameTime> lamp_since_{};
     LcdLampTiming timing_{};
     AnimationTimer lamp_timer_;
-    // The dots layer's content and what it was set from.
+    // Whether the level steps from frame to frame (a blink, a fade), so the
+    // face keeps its planes and draws into its own raster.
+    bool lamp_moving_{};
+    // The dots' content and what it was set from, and the face's content
+    // (the dots under the ink's and the glass's settings).
     std::shared_ptr<const engine_lcd::LcdDotContent> dots_content_{};
     DotsKey dots_key_{};
+    std::shared_ptr<const engine_lcd::LcdStackContent> stack_content_{};
     // property_codemod begin LcdPane (tools/property_families/lcd_pane.json; generated, do not edit)
 public:
     // LcdPane's property table: Control's entries, then its own.

@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <vector>
 
@@ -46,19 +47,33 @@
 //
 // Each layer is a texture generator (part_generator.hpp; owner,
 // 2026-11-30): the engine primitives lcd_film, lcd_ink, lcd_needle and
-// lcd_glass evaluate their layer straight into the part's raster, and the
-// controls paint the layers bottom to top with paint_part, so the
-// compositor stacks them as it stacks any part and its shadows. Each layer
+// lcd_glass evaluate their layer straight into a part's raster. Each layer
 // is written as premultiplied colour and alpha over what lies beneath, so
-// the stack composites to the studies' one-pass formula (the dots' lamp
-// leak aside: lcd_ink takes the lamp's field as its mean, 0.5).
+// layers stacked by the compositor give the studies' one-pass formula (the
+// dots' lamp leak aside: the ink takes the lamp's field as its mean, 0.5).
+//
+// One raster a control (owner, 2026-11-30: "should be a lot more efficient
+// than that"): the controls do not stack four full-size layers. lcd_film,
+// given an LcdStackContent, draws the whole face in one raster: the film,
+// the ink (a pane's lattice, shadow and dots, or a gauge's scale) and the
+// glass over them, each by its own settings, which the control reads from
+// its parts' rules and passes in the content. The gauge's needle is a
+// sprite: lcd_needle, given an LcdNeedlePlacement, draws only the box
+// lcd_needle_box gives (the needle and its shadows), with the glass over
+// it, as premultiplied colour over the face that already carries the glass
+// (where the needle keeps `keep` of the face, the sprite adds the glass's
+// light times 1 - keep and the needle under the glass). So a pane holds one
+// raster, a gauge one face and a small needle, and identical controls (one
+// seed for all) share their face through the part table's shared bakes.
 //
 // Retained (LCD-PANE.md; the retained-mode discipline): the part table
-// keeps each layer's raster until its theme, size, display scale or the
-// control's inputs (its dots or scale, its value, the lamp) change, never
-// per frame. While the lamp fades or blinks, a layer keeps its planes in
-// the part's memo and each step only combines them at the new level into
-// the raster's own storage.
+// keeps each raster until its theme, size, display scale or the control's
+// inputs (its dots or scale, its value, the lamp) change, never per frame.
+// While the lamp fades or blinks, the face keeps its planes in the part's
+// memo, compactly (the film's colour and the glass's light a byte each, the
+// lamp's field two, the ink a byte each inside the box its marks cover),
+// and each step only combines them at the new level into the raster's own
+// storage; at rest the memo is let go.
 //
 // No periodicity: the grain, the streak's source and the haze are hashes of
 // the cell of a lattice set in logical units (grain_size) that each device
@@ -453,7 +468,7 @@ struct GUI_FORMS_API LcdNeedlePlanes final {
 
 // Each bake replaces its planes at `extent` (each side at most
 // maximum_part_raster_side) for display `scale`; `seed` places the film's
-// grain and mottle, so two panes differ and one pane repeats. Throws
+// grain and mottle, so a seed repeats exactly. Throws
 // std::bad_alloc when the planes cannot be held (they are then
 // unspecified), std::invalid_argument for an extent past the bound or a
 // scale outside [minimum_device_scale, maximum_device_scale].
@@ -483,11 +498,12 @@ GUI_FORMS_API void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGau
 // ceiling), the film's lamp ceiling (the ink's softer edge is drawn for it,
 // and the backlight's share of it softens the dots), and the needle's value
 // (0 to 1 of the sweep; lcd_needle only), and the seed that places the
-// film's grain and mottle and the glass's haze (a whole number below 2^32,
-// so two panes differ and one pane repeats; 0 where none is given). The
-// inputs' colour is the lamp's
-// (the control's lamp_color, else the film's lamp_colour), read by lcd_film
-// and lcd_ink.
+// film's grain and mottle and the glass's haze (a whole number below 2^32;
+// 0 where none is given; the controls give one seed for all, so identical
+// controls draw identical faces and share them). The inputs' colour is the
+// lamp's (the control's lamp_color, else the film's lamp_colour), read by
+// lcd_film and lcd_ink. lcd_film reads an LcdStackContent, lcd_ink an
+// LcdDotContent or an LcdInkMaskContent, lcd_needle an LcdNeedlePlacement.
 inline constexpr std::size_t lcd_backlight_input = 0U;
 inline constexpr std::size_t lcd_ceiling_input = 1U;
 inline constexpr std::size_t lcd_value_input = 2U;
@@ -495,6 +511,29 @@ inline constexpr std::size_t lcd_seed_input = 3U;
 // The kinds of the LCD contents (PartGeneratorContent::kind).
 inline constexpr std::uint32_t lcd_dot_content_kind = 0x4c434464U;
 inline constexpr std::uint32_t lcd_ink_mask_content_kind = 0x4c43446dU;
+inline constexpr std::uint32_t lcd_stack_content_kind = 0x4c434473U;
+inline constexpr std::uint32_t lcd_needle_placement_kind = 0x4c434470U;
+
+// A box of device pixels: [left, left + width) x [top, top + height).
+struct GUI_FORMS_API LcdPixelBox final {
+    std::uint32_t left{};
+    std::uint32_t top{};
+    std::uint32_t width{};
+    std::uint32_t height{};
+
+    friend bool operator==(const LcdPixelBox& left_box, const LcdPixelBox& right_box) noexcept {
+        return left_box.left == right_box.left && left_box.top == right_box.top &&
+               left_box.width == right_box.width && left_box.height == right_box.height;
+    }
+};
+
+// The box of a gauge face of `extent` that the needle at `ratio` and its
+// two shadows touch (bake_lcd_needle's drawing, its shadows moved and
+// blurred), with a pixel to spare, inside the extent; empty for an empty
+// extent or a geometry with no unit.
+[[nodiscard]] GUI_FORMS_API LcdPixelBox lcd_needle_box(const LcdNeedleSettings& needle,
+                                                      const LcdGaugeGeometry& geometry, double ratio,
+                                                      DeviceExtent extent) noexcept;
 
 // A pane's lit dots (its text and icons) for lcd_ink, on the grid
 // lcd_grid_shape gives the part's size: lcd_ink draws the ghost lattice of
@@ -512,23 +551,83 @@ private:
     DotBuffer dots_;
 };
 
-// A gauge's scale as smooth ink coverage (one float a device pixel over
-// `extent`, row by row) for lcd_ink: its shadow and the ink, no lattice.
-// A part of another extent reads the mask stretched over it.
+// A gauge's scale as smooth ink coverage over `extent` (device pixels) for
+// lcd_ink: its shadow and the ink, no lattice. Kept as a byte a pixel
+// inside the box its marks cover (the coverage is drawn in bytes, so
+// nothing is lost); a part of another extent reads the mask stretched over
+// it.
 class GUI_FORMS_API LcdInkMaskContent final : public PartGeneratorContent {
 public:
-    // Throws std::invalid_argument when `mask` is not extent's size.
-    LcdInkMaskContent(DeviceExtent extent, std::vector<float> mask);
+    // `mask` is one coverage a device pixel (0 to 1, row by row). Throws
+    // std::invalid_argument when it is not extent's size, std::bad_alloc
+    // when the box cannot be held.
+    LcdInkMaskContent(DeviceExtent extent, std::span<const float> mask);
 
     [[nodiscard]] std::uint32_t kind() const noexcept override;
     [[nodiscard]] bool same_content(const PartGeneratorContent& other) const noexcept override;
     [[nodiscard]] DeviceExtent extent() const noexcept { return extent_; }
-    [[nodiscard]] std::span<const float> mask() const& noexcept { return mask_; }
-    std::span<const float> mask() const&& = delete;
+    // The box the marks cover; empty for a clear mask.
+    [[nodiscard]] LcdPixelBox box() const noexcept { return box_; }
+    // The bytes the content holds.
+    [[nodiscard]] std::size_t held_bytes() const noexcept { return coverage_.capacity(); }
+    // The mask over the whole extent, one float a pixel, into `mask`
+    // (replaced). Throws std::bad_alloc, `mask` then unspecified.
+    void fill_mask(std::vector<float>& mask) const;
 
 private:
     DeviceExtent extent_{};
-    std::vector<float> mask_{};
+    LcdPixelBox box_{};
+    std::vector<std::uint8_t> coverage_{};
+};
+
+// What a control's face draws over its film in lcd_film's one raster: the
+// ink's and the glass's settings (read from the control's ink and glass
+// parts) and the ink's content (an LcdDotContent, an LcdInkMaskContent, or
+// null for the empty grid's lattice).
+class GUI_FORMS_API LcdStackContent final : public PartGeneratorContent {
+public:
+    LcdStackContent(const LcdInkSettings& ink, const LcdGlassSettings& glass,
+                    std::shared_ptr<const PartGeneratorContent> ink_content) noexcept;
+
+    [[nodiscard]] std::uint32_t kind() const noexcept override;
+    [[nodiscard]] bool same_content(const PartGeneratorContent& other) const noexcept override;
+    [[nodiscard]] const LcdInkSettings& ink() const& noexcept { return ink_; }
+    const LcdInkSettings& ink() const&& = delete;
+    [[nodiscard]] const LcdGlassSettings& glass() const& noexcept { return glass_; }
+    const LcdGlassSettings& glass() const&& = delete;
+    [[nodiscard]] const std::shared_ptr<const PartGeneratorContent>& ink_content() const& noexcept {
+        return ink_content_;
+    }
+    const std::shared_ptr<const PartGeneratorContent>& ink_content() const&& = delete;
+
+private:
+    LcdInkSettings ink_{};
+    LcdGlassSettings glass_{};
+    std::shared_ptr<const PartGeneratorContent> ink_content_{};
+};
+
+// Where lcd_needle's sprite lies on its gauge's face: the face's extent,
+// the sprite's top-left corner on it (device pixels; the part's own extent
+// is the sprite's size), and the glass over both, so the sprite carries
+// the glass the face carries.
+class GUI_FORMS_API LcdNeedlePlacement final : public PartGeneratorContent {
+public:
+    LcdNeedlePlacement(DeviceExtent face, std::uint32_t left, std::uint32_t top,
+                       const LcdGlassSettings& glass) noexcept;
+
+    [[nodiscard]] std::uint32_t kind() const noexcept override;
+    [[nodiscard]] bool same_content(const PartGeneratorContent& other) const noexcept override;
+    [[nodiscard]] DeviceExtent face() const noexcept { return face_; }
+    [[nodiscard]] std::uint32_t left() const noexcept { return left_; }
+    [[nodiscard]] std::uint32_t top() const noexcept { return top_; }
+    [[nodiscard]] const LcdGlassSettings& glass() const& noexcept { return glass_; }
+    const LcdGlassSettings& glass() const&& = delete;
+
+private:
+    DeviceExtent face_{};
+    std::uint32_t left_{};
+    std::uint32_t top_{};
+    LcdGlassSettings glass_{};
 };
 
 } // namespace gui_forms::engine_lcd

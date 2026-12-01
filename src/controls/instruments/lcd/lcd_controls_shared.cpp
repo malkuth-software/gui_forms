@@ -1,5 +1,6 @@
 #include "lcd_controls_shared.hpp"
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
@@ -8,6 +9,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <memory>
+#include <utility>
 
 namespace gui_forms::detail {
 
@@ -29,18 +32,9 @@ DeviceExtent lcd_device_extent(Size size, double scale) noexcept {
                         size.width > 0.0 && size.height > 0.0 && scale > 0.0;
     if (!usable) return extent;
     const double limit = static_cast<double>(maximum_part_raster_side);
-    extent.width = static_cast<std::uint32_t>(std::clamp(std::round(size.width * scale), 0.0, limit));
-    extent.height = static_cast<std::uint32_t>(std::clamp(std::round(size.height * scale), 0.0, limit));
+    extent.width = static_cast<std::uint32_t>(std::clamp(std::ceil(size.width * scale), 0.0, limit));
+    extent.height = static_cast<std::uint32_t>(std::clamp(std::ceil(size.height * scale), 0.0, limit));
     return extent;
-}
-
-std::uint32_t lcd_seed(const Control& control) noexcept {
-    std::uint32_t hash = 2166136261U;
-    for (const char character : control.stable_id().value()) {
-        hash = hash ^ static_cast<std::uint8_t>(character);
-        hash = hash * 16777619U;
-    }
-    return hash;
 }
 
 LcdLampTiming lcd_lamp_timing(const engine_lcd::LcdFilmSettings& film) noexcept {
@@ -58,25 +52,56 @@ bool lcd_reduced_motion(const Control& control) noexcept {
     return reduced;
 }
 
-PartGeneratorInputs lcd_lamp_inputs(const Control& control, double level, const engine_lcd::LcdFilmSettings& film,
+bool lcd_lamp_moving(LcdBacklight mode, double seconds, bool reduced_motion, const LcdLampTiming& timing) noexcept {
+    if (reduced_motion) return false;
+    switch (mode) {
+    case LcdBacklight::slow_blink: return true;
+    case LcdBacklight::timed: {
+        const double hold = std::isfinite(timing.timed_hold) ? std::max(0.0, timing.timed_hold) : 0.0;
+        const double fade = std::isfinite(timing.timed_fade) ? std::max(0.0, timing.timed_fade) : 0.0;
+        const bool fading = seconds >= hold && seconds < hold + fade;
+        return fading;
+    }
+    default: break;
+    }
+    // Off, on and a flash hold their level between frames.
+    return false;
+}
+
+PartGeneratorInputs lcd_lamp_inputs(double level, const engine_lcd::LcdFilmSettings& film,
                                     const stxlib::Optional<Color>& lamp, double value, bool moving) {
     PartGeneratorInputs inputs{};
     inputs.numbers[engine_lcd::lcd_backlight_input] = engine_lcd::lcd_backlight(level, film.lamp_ceiling);
     inputs.numbers[engine_lcd::lcd_ceiling_input] = film.lamp_ceiling;
     inputs.numbers[engine_lcd::lcd_value_input] = std::isfinite(value) ? std::clamp(value, 0.0, 1.0) : 0.0;
-    inputs.numbers[engine_lcd::lcd_seed_input] = static_cast<double>(lcd_seed(control));
+    inputs.numbers[engine_lcd::lcd_seed_input] = static_cast<double>(lcd_film_seed);
     inputs.number_count = 4U;
     const Color* const chosen = lamp.value();
     inputs.colour.set(chosen != nullptr ? *chosen : film.lamp_colour);
     inputs.moving = moving;
+    inputs.shareable = true;
     return inputs;
 }
 
-PartGeneratorInputs lcd_glass_inputs(const Control& control) {
-    PartGeneratorInputs inputs{};
-    inputs.numbers[engine_lcd::lcd_seed_input] = static_cast<double>(lcd_seed(control));
-    inputs.number_count = 4U;
-    return inputs;
+void refresh_lcd_stack(std::shared_ptr<const engine_lcd::LcdStackContent>& held,
+                       const engine_lcd::LcdInkSettings& ink, const engine_lcd::LcdGlassSettings& glass,
+                       const std::shared_ptr<const PartGeneratorContent>& ink_content) {
+    const bool current = held && (*held).ink() == ink && (*held).glass() == glass &&
+                         (*held).ink_content() == ink_content;
+    if (current) return;
+    std::shared_ptr<const engine_lcd::LcdStackContent> made =
+        gui_forms::detail::make_library_shared<const engine_lcd::LcdStackContent>(ink, glass, ink_content);
+    held = std::move(made);
+}
+
+void refresh_lcd_placement(std::shared_ptr<const engine_lcd::LcdNeedlePlacement>& held, DeviceExtent face,
+                           const engine_lcd::LcdPixelBox& box, const engine_lcd::LcdGlassSettings& glass) {
+    const bool current = held && (*held).face() == face && (*held).left() == box.left && (*held).top() == box.top &&
+                         (*held).glass() == glass;
+    if (current) return;
+    std::shared_ptr<const engine_lcd::LcdNeedlePlacement> made =
+        gui_forms::detail::make_library_shared<const engine_lcd::LcdNeedlePlacement>(face, box.left, box.top, glass);
+    held = std::move(made);
 }
 
 void paint_lcd_layer(Painter& painter, const Control& control, PartRole role, std::string_view part, Rect bounds,

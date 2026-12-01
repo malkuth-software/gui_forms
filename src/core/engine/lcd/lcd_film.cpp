@@ -11,6 +11,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
+#include <memory>
 #include <new>
 #include <stdexcept>
 #include <utility>
@@ -593,6 +595,12 @@ void composite_needle_pixel(LcdNeedlePlanes& planes, std::size_t at, double cove
     planes.alpha[at] = static_cast<float>(coverage + planes.alpha[at] * keep);
 }
 
+// Whether a coverage rounds to a byte above 0 (the scale mask's box).
+bool covers_a_byte(float coverage) noexcept {
+    const bool covers = engine_primitives::to_byte(coverage) != 0U;
+    return covers;
+}
+
 } // namespace
 
 // -- read settings, ceilings and grids --------------------------------------------------------
@@ -720,6 +728,84 @@ double lcd_gauge_angle(const LcdGaugeGeometry& geometry, double ratio) noexcept 
     const double safe = std::isfinite(ratio) ? std::clamp(ratio, 0.0, 1.0) : 0.0;
     const double angle = -geometry.sweep + 2.0 * geometry.sweep * safe;
     return angle;
+}
+
+LcdPixelBox lcd_needle_box(const LcdNeedleSettings& needle, const LcdGaugeGeometry& geometry, double ratio,
+                           DeviceExtent extent) noexcept {
+    LcdPixelBox box{};
+    if (extent.width == 0U || extent.height == 0U || !(geometry.unit > 0.0)) return box;
+    const double u = geometry.unit;
+    const double angle = lcd_gauge_angle(geometry, ratio);
+    NeedleFrame frame{};
+    frame.pivot_x = geometry.pivot_x;
+    frame.pivot_y = geometry.pivot_y;
+    frame.ux = std::sin(angle);
+    frame.uy = -std::cos(angle);
+    frame.vx = -frame.uy;
+    frame.vy = frame.ux;
+    // The blade's and the tail's corners (bake_lcd_needle's shapes), then
+    // the counterweight's and the boss's circles.
+    const double radius = geometry.radius;
+    const std::array<NeedlePoint, 7> corners{{{radius - blade_tip_short * u, 0.0},
+                                              {radius - blade_neck_short * u, blade_neck_half * u},
+                                              {radius - blade_neck_short * u, -blade_neck_half * u},
+                                              {blade_root * u, blade_root_half * u},
+                                              {blade_root * u, -blade_root_half * u},
+                                              {tail_end * u, tail_half * u},
+                                              {tail_end * u, -tail_half * u}}};
+    double left = geometry.pivot_x - hub_radius * u;
+    double right = geometry.pivot_x + hub_radius * u;
+    double top = geometry.pivot_y - hub_radius * u;
+    double bottom = geometry.pivot_y + hub_radius * u;
+    for (const NeedlePoint& corner : corners) {
+        const double x = frame.pivot_x + corner.along * frame.ux + corner.across * frame.vx;
+        const double y = frame.pivot_y + corner.along * frame.uy + corner.across * frame.vy;
+        left = std::min(left, x);
+        right = std::max(right, x);
+        top = std::min(top, y);
+        bottom = std::max(bottom, y);
+    }
+    const double weight_x = frame.pivot_x + frame.ux * weight_along * u;
+    const double weight_y = frame.pivot_y + frame.uy * weight_along * u;
+    left = std::min(left, weight_x - weight_radius * u);
+    right = std::max(right, weight_x + weight_radius * u);
+    top = std::min(top, weight_y - weight_radius * u);
+    bottom = std::max(bottom, weight_y + weight_radius * u);
+    // The body's pixels (box_around's spare pixel), then each shadow: the
+    // body moved right and down by whole pixels (never left or up, as
+    // shift_and_blur moves it) and spread by its three box passes.
+    const double body_left = std::floor(left) - 1.0;
+    const double body_top = std::floor(top) - 1.0;
+    const double body_right = std::ceil(right) + 1.0;
+    const double body_bottom = std::ceil(bottom) + 1.0;
+    double box_left = body_left;
+    double box_top = body_top;
+    double box_right = body_right;
+    double box_bottom = body_bottom;
+    const std::array<double, 2> shifts_x{needle.long_x * u, needle.tight_x * u};
+    const std::array<double, 2> shifts_y{needle.long_y * u, needle.tight_y * u};
+    const std::array<double, 2> blurs{needle.long_blur * u, needle.tight_blur * u};
+    for (std::size_t index = 0U; index < shifts_x.size(); ++index) {
+        const double dx = static_cast<double>(std::max(0L, std::lround(shifts_x[index])));
+        const double dy = static_cast<double>(std::max(0L, std::lround(shifts_y[index])));
+        const std::uint32_t half = engine_primitives::box_blur_half(2.0 * std::max(0.0, blurs[index]), 1.0);
+        const double reach = static_cast<double>(half) * 3.0 + 1.0;
+        box_left = std::min(box_left, body_left + dx - reach);
+        box_top = std::min(box_top, body_top + dy - reach);
+        box_right = std::max(box_right, body_right + dx + reach);
+        box_bottom = std::max(box_bottom, body_bottom + dy + reach);
+    }
+    const double width = static_cast<double>(extent.width);
+    const double height = static_cast<double>(extent.height);
+    const double clipped_left = std::clamp(box_left, 0.0, width);
+    const double clipped_top = std::clamp(box_top, 0.0, height);
+    const double clipped_right = std::clamp(box_right, clipped_left, width);
+    const double clipped_bottom = std::clamp(box_bottom, clipped_top, height);
+    box.left = static_cast<std::uint32_t>(clipped_left);
+    box.top = static_cast<std::uint32_t>(clipped_top);
+    box.width = static_cast<std::uint32_t>(clipped_right - clipped_left);
+    box.height = static_cast<std::uint32_t>(clipped_bottom - clipped_top);
+    return box;
 }
 
 // -- bakes ------------------------------------------------------------------------------------
@@ -1015,10 +1101,39 @@ bool LcdDotContent::same_content(const PartGeneratorContent& other) const noexce
     return same;
 }
 
-LcdInkMaskContent::LcdInkMaskContent(DeviceExtent extent, std::vector<float> mask)
-    : extent_(extent), mask_(std::move(mask)) {
-    const std::size_t pixels = static_cast<std::size_t>(extent.width) * static_cast<std::size_t>(extent.height);
-    if (mask_.size() != pixels) throw std::invalid_argument("LcdInkMaskContent's mask is not its extent's size");
+LcdInkMaskContent::LcdInkMaskContent(DeviceExtent extent, std::span<const float> mask) : extent_(extent) {
+    const std::size_t width = extent.width;
+    const std::size_t height = extent.height;
+    if (mask.size() != width * height) throw std::invalid_argument("LcdInkMaskContent's mask is not its extent's size");
+    // The box: the first and last rows and columns with any coverage.
+    std::size_t first_row = height;
+    std::size_t last_row = 0U;
+    std::size_t first_column = width;
+    std::size_t last_column = 0U;
+    for (std::size_t y = 0U; y < height; ++y) {
+        const float* const row = mask.data() + y * width;
+        const float* const end = row + width;
+        const float* const first = std::find_if(row, end, covers_a_byte);
+        if (first == end) continue; // A clear row widens nothing.
+        const std::reverse_iterator<const float*> reversed_end(row);
+        const std::reverse_iterator<const float*> last = std::find_if(std::reverse_iterator<const float*>(end),
+                                                                      reversed_end, covers_a_byte);
+        first_row = std::min(first_row, y);
+        last_row = y;
+        first_column = std::min(first_column, static_cast<std::size_t>(first - row));
+        last_column = std::max(last_column, static_cast<std::size_t>(last.base() - row) - 1U);
+    }
+    if (first_row == height) return;
+    box_.left = static_cast<std::uint32_t>(first_column);
+    box_.top = static_cast<std::uint32_t>(first_row);
+    box_.width = static_cast<std::uint32_t>(last_column - first_column + 1U);
+    box_.height = static_cast<std::uint32_t>(last_row - first_row + 1U);
+    coverage_.resize(static_cast<std::size_t>(box_.width) * box_.height);
+    for (std::size_t y = 0U; y < box_.height; ++y) {
+        const float* const from = mask.data() + (y + box_.top) * width + box_.left;
+        std::uint8_t* const to = coverage_.data() + y * box_.width;
+        for (std::size_t x = 0U; x < box_.width; ++x) to[x] = engine_primitives::to_byte(from[x]);
+    }
 }
 
 std::uint32_t LcdInkMaskContent::kind() const noexcept {
@@ -1028,7 +1143,52 @@ std::uint32_t LcdInkMaskContent::kind() const noexcept {
 bool LcdInkMaskContent::same_content(const PartGeneratorContent& other) const noexcept {
     if (other.kind() != lcd_ink_mask_content_kind) return false;
     const LcdInkMaskContent& theirs = static_cast<const LcdInkMaskContent&>(other);
-    const bool same = theirs.extent_ == extent_ && theirs.mask_ == mask_;
+    const bool same = theirs.extent_ == extent_ && theirs.box_ == box_ && theirs.coverage_ == coverage_;
+    return same;
+}
+
+void LcdInkMaskContent::fill_mask(std::vector<float>& mask) const {
+    const std::size_t width = extent_.width;
+    mask.assign(width * extent_.height, 0.0F);
+    for (std::size_t y = 0U; y < box_.height; ++y) {
+        const std::uint8_t* const from = coverage_.data() + y * box_.width;
+        float* const to = mask.data() + (y + box_.top) * width + box_.left;
+        for (std::size_t x = 0U; x < box_.width; ++x) to[x] = static_cast<float>(from[x]) * (1.0F / 255.0F);
+    }
+}
+
+LcdStackContent::LcdStackContent(const LcdInkSettings& ink, const LcdGlassSettings& glass,
+                                 std::shared_ptr<const PartGeneratorContent> ink_content) noexcept
+    : ink_(ink), glass_(glass), ink_content_(std::move(ink_content)) {}
+
+std::uint32_t LcdStackContent::kind() const noexcept {
+    return lcd_stack_content_kind;
+}
+
+bool LcdStackContent::same_content(const PartGeneratorContent& other) const noexcept {
+    if (other.kind() != lcd_stack_content_kind) return false;
+    const LcdStackContent& theirs = static_cast<const LcdStackContent&>(other);
+    if (!(theirs.ink_ == ink_) || !(theirs.glass_ == glass_)) return false;
+    const PartGeneratorContent* const mine = ink_content_.get();
+    const PartGeneratorContent* const their_ink = theirs.ink_content_.get();
+    if (mine == their_ink) return true;
+    if (mine == nullptr || their_ink == nullptr || (*mine).kind() != (*their_ink).kind()) return false;
+    const bool same = (*mine).same_content(*their_ink);
+    return same;
+}
+
+LcdNeedlePlacement::LcdNeedlePlacement(DeviceExtent face, std::uint32_t left, std::uint32_t top,
+                                       const LcdGlassSettings& glass) noexcept
+    : face_(face), left_(left), top_(top), glass_(glass) {}
+
+std::uint32_t LcdNeedlePlacement::kind() const noexcept {
+    return lcd_needle_placement_kind;
+}
+
+bool LcdNeedlePlacement::same_content(const PartGeneratorContent& other) const noexcept {
+    if (other.kind() != lcd_needle_placement_kind) return false;
+    const LcdNeedlePlacement& theirs = static_cast<const LcdNeedlePlacement&>(other);
+    const bool same = theirs.face_ == face_ && theirs.left_ == left_ && theirs.top_ == top_ && theirs.glass_ == glass_;
     return same;
 }
 

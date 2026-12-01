@@ -1,5 +1,6 @@
 #include "gui_forms/controls/lcd_gauge.hpp"
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -184,13 +185,15 @@ void LcdGauge::restart_lamp() {
     const LcdBacklight mode = backlight.read();
     const bool reduced = detail::lcd_reduced_motion(*this);
     const double was = level_;
+    const bool was_moving = lamp_moving_;
     level_ = lcd_lamp_level(mode, 0.0, reduced, timing_);
     const bool runs = attached_window() != nullptr && lcd_lamp_changes(mode, 0.0, reduced, timing_);
+    lamp_moving_ = runs && detail::lcd_lamp_moving(mode, 0.0, reduced, timing_);
     if (runs) {
         const std::shared_ptr<LcdGauge> self = std::dynamic_pointer_cast<LcdGauge>(shared_from_this());
         if (self) lamp_timer_.start(*this, lamp_interval, LampTick{self});
     }
-    if (level_ != was) invalidate(Dirty::paint);
+    if (level_ != was || lamp_moving_ != was_moving) invalidate(Dirty::paint);
 }
 
 AnimationTickResult LcdGauge::advance(FrameTime now) {
@@ -200,8 +203,14 @@ AnimationTickResult LcdGauge::advance(FrameTime now) {
     const LcdBacklight mode = backlight.read();
     const bool reduced = detail::lcd_reduced_motion(*this);
     const double level = lcd_lamp_level(mode, seconds, reduced, timing_);
-    if (!lcd_lamp_changes(mode, seconds, reduced, timing_)) lamp_timer_.stop();
-    if (level == level_) return AnimationTickResult::unchanged;
+    const bool runs = lcd_lamp_changes(mode, seconds, reduced, timing_);
+    if (!runs) lamp_timer_.stop();
+    // A lamp that stops stepping (a fade's end) is painted once more at
+    // rest, so its face is kept and shared and its memo let go.
+    const bool moving = runs && detail::lcd_lamp_moving(mode, seconds, reduced, timing_);
+    const bool settled = moving != lamp_moving_;
+    lamp_moving_ = moving;
+    if (level == level_ && !settled) return AnimationTickResult::unchanged;
     level_ = level;
     invalidate(Dirty::paint);
     return AnimationTickResult::damaged;
@@ -215,6 +224,8 @@ AnimationTickResult LcdGauge::LampTick::operator()(FrameTime now) const {
 }
 
 void LcdGauge::release_scale() noexcept {
+    needle_placement_.reset();
+    stack_content_.reset();
     scale_content_.reset();
     scale_key_ = ScaleKey{};
 }
@@ -238,7 +249,7 @@ bool LcdGauge::refresh_scale(const ScaleKey& key) {
             return false;
         }
         std::shared_ptr<const engine_lcd::LcdInkMaskContent> made =
-            std::make_shared<const engine_lcd::LcdInkMaskContent>(key.extent, std::move(mask));
+            gui_forms::detail::make_library_shared<const engine_lcd::LcdInkMaskContent>(key.extent, mask);
         scale_content_ = std::move(made);
         scale_key_ = key;
     } catch (const std::bad_alloc&) {
@@ -297,24 +308,33 @@ void LcdGauge::on_paint(Painter& painter, Rect) {
         paint_plain(painter, client);
         return;
     }
-    // The stack, bottom to top, each layer a part its theme's generator
-    // draws: the face lit by the lamp, the scale's shadow and ink, the
-    // needle with its shadows, then the glass.
+    const engine_lcd::LcdGaugeGeometry geometry = engine_lcd::lcd_gauge_geometry(extent, settings.needle.sweep);
+    const double ratio = ratio_of(value.read());
+    const engine_lcd::LcdPixelBox box = engine_lcd::lcd_needle_box(settings.needle, geometry, ratio, extent);
+    try {
+        detail::refresh_lcd_stack(stack_content_, settings.ink, settings.glass, scale_content_);
+        detail::refresh_lcd_placement(needle_placement_, extent, box, settings.glass);
+    } catch (const std::bad_alloc&) {
+        paint_plain(painter, client);
+        return;
+    }
+    // Two parts (lcd_film.hpp, "one raster a control"): the face, the film
+    // lit by the lamp with the scale's shadow and ink and the glass over
+    // them in one raster; then the needle as a sprite over its box, its
+    // shadows and the glass over it. Only the needle reads the value, so a
+    // new value draws the needle's box alone.
     const AnatomyStateSet states = anatomy_states();
-    // Only the needle reads the value, so a new value redraws the needle
-    // alone.
-    const bool moving = animating();
-    const PartGeneratorInputs lamp_inputs =
-        detail::lcd_lamp_inputs(*this, level_, settings.film, lamp_color.read(), 0.0, moving);
-    const PartGeneratorInputs needle_inputs =
-        detail::lcd_lamp_inputs(*this, level_, settings.film, lamp_color.read(), ratio_of(value.read()), moving);
-    PartGeneratorInputs scale_inputs = lamp_inputs;
-    scale_inputs.content = scale_content_;
-    const PartGeneratorInputs glass_inputs = detail::lcd_glass_inputs(*this);
-    detail::paint_lcd_layer(painter, *this, PartRole::plot, "face", client, states, lamp_inputs);
-    detail::paint_lcd_layer(painter, *this, PartRole::trace, "scale", client, states, scale_inputs);
-    detail::paint_lcd_layer(painter, *this, PartRole::indicator, "needle", client, states, needle_inputs);
-    detail::paint_lcd_layer(painter, *this, PartRole::sheen, "glass", client, states, glass_inputs);
+    PartGeneratorInputs face_inputs =
+        detail::lcd_lamp_inputs(level_, settings.film, lamp_color.read(), 0.0, lamp_moving_);
+    face_inputs.content = stack_content_;
+    detail::paint_lcd_layer(painter, *this, PartRole::plot, "face", client, states, face_inputs);
+    if (box.width == 0U || box.height == 0U) return;
+    PartGeneratorInputs needle_inputs =
+        detail::lcd_lamp_inputs(level_, settings.film, lamp_color.read(), ratio, lamp_moving_);
+    needle_inputs.content = needle_placement_;
+    const Rect sprite{client.x + static_cast<double>(box.left) / scale, client.y + static_cast<double>(box.top) / scale,
+                      static_cast<double>(box.width) / scale, static_cast<double>(box.height) / scale};
+    detail::paint_lcd_layer(painter, *this, PartRole::indicator, "needle", sprite, states, needle_inputs);
 }
 
 // A gauge takes no input: the pointer reaches whatever lies beneath it.
