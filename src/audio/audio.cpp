@@ -109,12 +109,12 @@ bool charge_clip(std::uint64_t bytes) {
     return false;
 }
 std::uint32_t little32(const unsigned char* bytes) {
-    const std::uint32_t value = std::uint32_t(bytes[0]) | (std::uint32_t(bytes[1]) << 8) |
-           (std::uint32_t(bytes[2]) << 16) | (std::uint32_t(bytes[3]) << 24);
+    const std::uint32_t value = static_cast<std::uint32_t>(bytes[0]) | (static_cast<std::uint32_t>(bytes[1]) << 8) |
+           (static_cast<std::uint32_t>(bytes[2]) << 16) | (static_cast<std::uint32_t>(bytes[3]) << 24);
     return value;
 }
 std::uint16_t little16(const unsigned char* bytes) {
-    const std::uint16_t value = std::uint16_t(std::uint16_t(bytes[0]) | (std::uint16_t(bytes[1]) << 8));
+    const std::uint16_t value = static_cast<std::uint16_t>(static_cast<std::uint16_t>(bytes[0]) | (static_cast<std::uint16_t>(bytes[1]) << 8));
     return value;
 }
 bool tag(const unsigned char* bytes, const char* text) {
@@ -194,8 +194,8 @@ OggExtent inspect_ogg(std::span<const unsigned char> bytes, const Cancellation& 
         const std::uint32_t checksum = ogg_crc(page);
         if (checksum != little32(header + 22)) { return {}; }
         continued = header[26 + segments] == 255;
-        const std::uint64_t granule = std::uint64_t(little32(header + 6)) |
-                                      (std::uint64_t(little32(header + 10)) << 32);
+        const std::uint64_t granule = static_cast<std::uint64_t>(little32(header + 6)) |
+                                      (static_cast<std::uint64_t>(little32(header + 10)) << 32);
         if (granule != std::numeric_limits<std::uint64_t>::max()) {
             if (granule < previous_granule || granule > maximum_frames) { return {}; }
             previous_granule = granule;
@@ -276,7 +276,7 @@ AudioClipResult AudioClip::load_wav(const std::filesystem::path& path, std::uint
         std::array<unsigned char, 64> header{};
         const bool riff_read = gui_forms::platform::read_exactly_at(file, 0, header.data(), 12);
         if (!riff_read || !tag(header.data(), "RIFF") || !tag(header.data() + 8, "WAVE") ||
-            std::uint64_t(little32(header.data() + 4)) + 8 != file_bytes) {
+            static_cast<std::uint64_t>(little32(header.data() + 4)) + 8 != file_bytes) {
             return {{}, AudioStatus::invalid_format};
         }
         std::uint64_t position = 12;
