@@ -97,7 +97,7 @@ void TextBox::decorations_changed(const TextDecorationChange& change) {
 
 stxlib::Optional<Rect> TextBox::multiline_range_damage(Utf8Range range) const {
     // Rows measured for another text, font, width or decoration layout, or a
-    // scroll the next paint will make, would put the range elsewhere.
+    // scroll the next arrange will make, would put the range elsewhere.
     const bool rows_current = !visual_lines_.empty() && multiline_width_ >= 0.0 &&
                               multiline_revision_ == (*editing_).store().revision() &&
                               multiline_decoration_revision_ == decorations_.layout_revision() &&
