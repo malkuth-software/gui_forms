@@ -147,7 +147,7 @@ class ProvenanceTests(unittest.TestCase):
             'stx_zlib/src/deflate.cpp': 'original',
             'stx_raster3d/include/stx_raster3d/mesh.hpp': 'converted',
             'stx_raster3d/tests/raster3d.cpp': 'original',
-            'stx_vorbis/third_party/bfft/a.h': 'original',
+            'stx_vorbis/third_party/bfft/a.h': 'third_party',
             'stx_vorbis/third_party/other/a.h': 'third_party',
             'third_party/freetype/src/a.c': 'third_party',
             'third_party.cpp': 'original',
