@@ -1,12 +1,12 @@
 #pragma once
 
+#include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
 #include "gui_forms/export/application_export.hpp"
 
-#include <stxlib/error.hpp>
-#include <stxlib/gate.hpp>
-
+#include <cstddef>
 #include <exception>
 #include <optional>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -19,28 +19,52 @@
 // (owner: "I accept fail fast stop"). Nothing unwinds into the library's
 // frames, so a noexcept frame above never meets an exception it cannot pass.
 //
-// The gate is inline and allocates nothing: one call to install the reporter
-// (a function-local static after the first), one shadow frame on the
-// thread's fixed frame stack, and the call. Event dispatch pays that per
-// handler.
+// The gate is inline and allocates nothing: one shadow frame on the
+// thread's fixed frame stack (gui_forms::ShadowFrameCall, a gate frame named
+// by the site) and the call. Event dispatch pays that per handler. Only a
+// failing call goes out of line, to fail_fast_at_gate, which installs the
+// reporter and records the exception through STXlib.
+//
+// This header names no STXlib type or header (the membrane: event.hpp and
+// delegate.hpp reach consumers through it, and a consumer compiles them
+// with GUI.Forms' include directory alone). The site is GUI.Forms' own
+// GateSite; fail_fast.cpp turns it into STXlib's operation.
 //
 // Not public API (namespace detail). The library's own boundary header,
 // src/core/failure/fail_fast.hpp, includes this one and adds the gates for
-// native callback entries (call_failing_fast).
+// native callback entries (call_failing_fast) and the classifier.
 
 namespace gui_forms::detail {
 
+// A fail-fast gate's site, as the report prints it ("<area>.<entry>", for
+// example "delegate.callback"): a string literal, checked when it is
+// compiled, so the record that keeps it never outlives its text.
+class GUI_FORMS_API GateSite final {
+public:
+    template <std::size_t Count>
+    consteval GateSite(const char (&name)[Count]) noexcept : name_(name, Count - 1U) {}
+
+    // The literal's text, which lives as long as the process; read from a
+    // named site.
+    [[nodiscard]] constexpr std::string_view name() const& noexcept { return name_; }
+    std::string_view name() const&& = delete;
+
+private:
+    std::string_view name_;
+};
+
 // Installs GUI.Forms' reporter as the process's STXlib fail-fast reporter,
-// once; later calls do nothing. Every fail-fast gate calls it first, so the
-// reporter is in place before any of them can fail fast. When another
-// reporter was installed first, it stays and reports. Any thread.
+// once; later calls do nothing. Every fail-fast stop calls it before it
+// fails fast. When another reporter was installed first, it stays and
+// reports. Any thread.
 GUI_FORMS_API void ensure_fail_fast_reporter() noexcept;
 
-// The fail-fast gates' classifier: it keeps STXlib's standard classification
-// and copies the exception's whole what() (failure_snapshot_message_capacity
-// bytes) into the calling thread's fail-fast message, which the reporter
-// prints in place of the record's 200 bytes.
-extern GUI_FORMS_API const stxlib::ExceptionClassifier fail_fast_classifier;
+// The gates' failure: called from a catch (...) handler, it records the
+// exception being handled at `site` with GUI.Forms' classifier (STXlib's
+// standard classification, the whole what() kept for the report), reports
+// it and ends the process. A thread cancellation fails fast as STXlib's own
+// gates fail it. Never returns.
+[[noreturn]] GUI_FORMS_API void fail_fast_at_gate(GateSite site) noexcept;
 
 // Calls a callable object the caller holds (a std::function a component
 // keeps, a named function object) behind the fail-fast gate and returns its
@@ -50,11 +74,29 @@ extern GUI_FORMS_API const stxlib::ExceptionClassifier fail_fast_classifier;
 // std::function is set; an empty one reaching the gate is reported as
 // std::bad_function_call. The arguments reach the target as lvalues.
 template <typename Target, typename... Arguments>
-std::invoke_result_t<Target&, Arguments&...> call_object_failing_fast(const stxlib::Operation site, Target& target,
+std::invoke_result_t<Target&, Arguments&...> call_object_failing_fast(const GateSite site, Target& target,
                                                                       Arguments&... arguments) noexcept {
-    ensure_fail_fast_reporter();
-    const stxlib::GateFrame frame{.operation = site};
-    return stxlib::invoke_callback_classified(fail_fast_classifier, frame, target, arguments...);
+    using Result = std::invoke_result_t<Target&, Arguments&...>;
+#if defined(__cpp_exceptions)
+    try {
+#endif
+        // Closed when the target returns; an exception leaving the target
+        // finds it open and takes the throw-site capture there.
+        ShadowFrameCall frame(ShadowFrameKind::gate, std::string_view{}, site.name(), 0U);
+        if constexpr (std::is_void_v<Result>) {
+            target(arguments...);
+            frame.returned();
+        } else {
+            // Not const: a const local is copied, not moved, on return.
+            Result result = target(arguments...);
+            frame.returned();
+            return result;
+        }
+#if defined(__cpp_exceptions)
+    } catch (...) {
+        fail_fast_at_gate(site);
+    }
+#endif
 }
 
 // The delivering gate's target: calls `target` and keeps a standard
@@ -86,7 +128,7 @@ struct DeliveringCall final {
 // caller passes `delivered` empty. Inline; nothing is allocated unless an
 // exception is kept.
 template <typename Target, typename... Arguments>
-void call_object_delivering(const stxlib::Operation site, Target& target, std::exception_ptr& delivered,
+void call_object_delivering(const GateSite site, Target& target, std::exception_ptr& delivered,
                             Arguments&... arguments) noexcept {
     const DeliveringCall<Target> call{&target, &delivered};
     call_object_failing_fast(site, call, arguments...);
@@ -136,7 +178,7 @@ struct RelayingCall final {
 // an lvalue (a by-value parameter is copied from it).
 template <typename Target, typename... Arguments>
 std::invoke_result_t<Target&, std::remove_reference_t<Arguments>&...> call_object_relaying(
-    const stxlib::Operation site, Target& target, Arguments&&... arguments) {
+    const GateSite site, Target& target, Arguments&&... arguments) {
     using Result = std::invoke_result_t<Target&, std::remove_reference_t<Arguments>&...>;
     static_assert(!std::is_reference_v<Result>, "call_object_relaying: the target returns a value");
     std::exception_ptr delivered{};

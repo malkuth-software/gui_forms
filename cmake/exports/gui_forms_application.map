@@ -1689,6 +1689,7 @@
     _ZGVZN9gui_forms6detail18WindowHelpFallback*;
     _ZGVZN9gui_forms6detail19NestedEmissionScope*;
     _ZGVZN9gui_forms6detail20RichTextSourceChange*;
+    _ZGVZN9gui_forms6detail8GateSite*;
     _ZGVZN9gui_forms6detail9Revocable*;
     _ZGVZN9gui_forms7Binding*;
     _ZGVZN9gui_forms7Callout*;
@@ -3478,6 +3479,7 @@
     _ZGVZNK9gui_forms6detail18WindowHelpFallback*;
     _ZGVZNK9gui_forms6detail19NestedEmissionScope*;
     _ZGVZNK9gui_forms6detail20RichTextSourceChange*;
+    _ZGVZNK9gui_forms6detail8GateSite*;
     _ZGVZNK9gui_forms6detail9Revocable*;
     _ZGVZNK9gui_forms7Binding*;
     _ZGVZNK9gui_forms7Callout*;
@@ -6978,6 +6980,8 @@
     _ZN9gui_forms6detail16well_formed_textE*;
     _ZN9gui_forms6detail17ControlHelpFields*;
     _ZN9gui_forms6detail17FailureStatistics*;
+    _ZN9gui_forms6detail17fail_fast_at_gateB*;
+    _ZN9gui_forms6detail17fail_fast_at_gateE*;
     _ZN9gui_forms6detail17program_allocatorB*;
     _ZN9gui_forms6detail17program_allocatorE*;
     _ZN9gui_forms6detail17teardown_allocateB*;
@@ -7059,6 +7063,7 @@
     _ZN9gui_forms6detail35premultiplied_bgra_to_straight_bgraE*;
     _ZN9gui_forms6detail62stable_id_literal_is_not_dot_separated_lowercase_dash_segmentsB*;
     _ZN9gui_forms6detail62stable_id_literal_is_not_dot_separated_lowercase_dash_segmentsE*;
+    _ZN9gui_forms6detail8GateSite*;
     _ZN9gui_forms6detail9Revocable*;
     _ZN9gui_forms6sha256B*;
     _ZN9gui_forms6sha256E*;
@@ -8966,6 +8971,7 @@
     _ZNK[RO]9gui_forms6detail18WindowHelpFallback*;
     _ZNK[RO]9gui_forms6detail19NestedEmissionScope*;
     _ZNK[RO]9gui_forms6detail20RichTextSourceChange*;
+    _ZNK[RO]9gui_forms6detail8GateSite*;
     _ZNK[RO]9gui_forms6detail9Revocable*;
     _ZNK[RO]9gui_forms7Binding*;
     _ZNK[RO]9gui_forms7Callout*;
@@ -10755,6 +10761,7 @@
     _ZN[KRO]9gui_forms6detail18WindowHelpFallback*;
     _ZN[KRO]9gui_forms6detail19NestedEmissionScope*;
     _ZN[KRO]9gui_forms6detail20RichTextSourceChange*;
+    _ZN[KRO]9gui_forms6detail8GateSite*;
     _ZN[KRO]9gui_forms6detail9Revocable*;
     _ZN[KRO]9gui_forms7Binding*;
     _ZN[KRO]9gui_forms7Callout*;
@@ -12544,6 +12551,7 @@
     _ZT[VIST]N9gui_forms6detail18WindowHelpFallback*E;
     _ZT[VIST]N9gui_forms6detail19NestedEmissionScope*E;
     _ZT[VIST]N9gui_forms6detail20RichTextSourceChange*E;
+    _ZT[VIST]N9gui_forms6detail8GateSite*E;
     _ZT[VIST]N9gui_forms6detail9Revocable*E;
     _ZT[VIST]N9gui_forms7Binding*E;
     _ZT[VIST]N9gui_forms7Callout*E;
@@ -14333,6 +14341,7 @@
     _ZT[hvc]*9gui_forms6detail18WindowHelpFallback*;
     _ZT[hvc]*9gui_forms6detail19NestedEmissionScope*;
     _ZT[hvc]*9gui_forms6detail20RichTextSourceChange*;
+    _ZT[hvc]*9gui_forms6detail8GateSite*;
     _ZT[hvc]*9gui_forms6detail9Revocable*;
     _ZT[hvc]*9gui_forms7Binding*;
     _ZT[hvc]*9gui_forms7Callout*;
@@ -16122,6 +16131,7 @@
     _ZZN9gui_forms6detail18WindowHelpFallback*;
     _ZZN9gui_forms6detail19NestedEmissionScope*;
     _ZZN9gui_forms6detail20RichTextSourceChange*;
+    _ZZN9gui_forms6detail8GateSite*;
     _ZZN9gui_forms6detail9Revocable*;
     _ZZN9gui_forms7Binding*;
     _ZZN9gui_forms7Callout*;
@@ -17911,6 +17921,7 @@
     _ZZNK9gui_forms6detail18WindowHelpFallback*;
     _ZZNK9gui_forms6detail19NestedEmissionScope*;
     _ZZNK9gui_forms6detail20RichTextSourceChange*;
+    _ZZNK9gui_forms6detail8GateSite*;
     _ZZNK9gui_forms6detail9Revocable*;
     _ZZNK9gui_forms7Binding*;
     _ZZNK9gui_forms7Callout*;

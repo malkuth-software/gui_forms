@@ -36,6 +36,7 @@ patterns = [
     '\bfail_fast\s*\(',
     '\bcall_failing_fast\b',
     '\bcall_object_failing_fast\b',
+    '\bfail_fast_at_gate\s*\(',
     '\bstd::terminate\s*\(',
     '\babort\s*\(',
     '\breturn\b[^;]*\b(?:false|nullptr|std::nullopt|failed|failure|Failure|refused|refusal|error|Error|unexpected|EXIT_FAILURE)\b',
