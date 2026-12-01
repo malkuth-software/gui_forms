@@ -16,6 +16,14 @@
 #
 # [[exempt]] entries are read by every check and skipped: recorded
 # deviations, with their reason.
+#
+# [[boundary]] entries (`path`, `function`, `kind`) are the gates a C entry
+# hands its body to: a function passed by name to a direct call of one (a
+# G fact of tools/exception_graph) is called by the gate behind a handler
+# that catches everything, so the graph check does not follow the name as a
+# call from the function passing it. The gate's handlers are checked like
+# any edge's (handlers, G-EXC-2); the function passing the name is still an
+# edge, and anything it does outside the gate is followed as usual.
 
 [exclude]
 paths = ["third_party/**", "build/**", "build-*/**", ".build/**"]
@@ -101,11 +109,29 @@ path = "src/abi/stable/registry/abi_registry.*"
 function = "call_slot|classify_current_exception|fail_with_current_exception|fail_with_record"
 kind = "c_abi"
 
-# GUI.Drawing's C API: gd_get_api_v0 (exported) hands out a table of api_*
-# functions, each behind translate, its exception-to-result gate.
+# The stable ABI's boundary: every GF_CALL slot is one line,
+# `return call_slot(slot, <name>_body, arguments...)`, and call_slot runs the
+# body behind STXlib's call_gate_classified (catch (...), classified by
+# slot_classifier into the header's gf_status, the thread's failure message
+# and the failure snapshot).
+[[boundary]]
+path = "src/abi/stable/registry/abi_registry.hpp"
+function = "call_slot"
+kind = "c_abi"
+
+# GUI.Drawing's C API: gd_get_api_v0 (exported) hands out a table whose
+# every slot is ApiGate<..., &api_x>::call, which runs the whole of api_x
+# behind translate, its exception-to-result gate (std exceptions to their
+# gd_result and the thread's last error; anything else GD_ERROR_INTERNAL).
+# The api_* functions are ordinary code behind the gate.
 [[edge]]
 path = "src/abi/drawing_c_api.cpp"
-function = "gd_get_api_v0|api_\\w+|translate"
+function = "gd_get_api_v0|translate|(?:.*::)?ApiGate<.*>::call"
+kind = "c_abi"
+
+[[boundary]]
+path = "src/abi/drawing_c_api.cpp"
+function = "translate"
 kind = "c_abi"
 
 # The raster module's C entries: its initializer and the service functions

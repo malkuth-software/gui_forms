@@ -1,0 +1,66 @@
+// Round 6 findings (about 430 c_abi edges): a C ABI slot hands its body by
+// name to its gate (`return call_slot(slot, close_body, handle);`, GUI.Drawing's
+// translate(&operation, ...) and ApiGate<..., &api_x>::call). The name was
+// written as a name taken (A) by the slot, which the graph counts as a call
+// from it, so the body's throws reached the slot past the gate's catch (...).
+// Now a name passed as an argument of a direct call is G, with the callee,
+// and the check decides from tools/exception_edges.toml ([[boundary]]).
+// expect: G	*close_slot*	0	*close_body*	*call_slot*
+// expect: G	*open_slot*	0	*open_body*	*translate*
+// expect: G	*Gate*call*	0	*entry_body*	*translate*
+// expect: A	*remember*	0	*close_body*
+// expect-none: A	*close_slot*	*	*
+// expect-none: A	*open_slot*	*	*
+// expect-none: A	*Gate*call*	*	*
+struct Failure {};
+
+int close_body(int handle) {
+    if (handle < 0) throw Failure{};
+    return 0;
+}
+
+int open_body(int handle) {
+    if (handle < 0) throw Failure{};
+    return 1;
+}
+
+int entry_body(int handle) {
+    if (handle < 0) throw Failure{};
+    return 2;
+}
+
+template <typename Body, typename... Arguments>
+int call_slot(Body &body, Arguments &...arguments) noexcept {
+    try {
+        return body(arguments...);
+    } catch (...) {
+        return -1;
+    }
+}
+
+template <typename Operation, typename... Arguments>
+int translate(Operation operation, Arguments &&...arguments) noexcept {
+    try {
+        return operation(arguments...);
+    } catch (...) {
+        return -1;
+    }
+}
+
+int close_slot(int handle) noexcept { return call_slot(close_body, handle); }
+
+int open_slot(int handle) noexcept { return translate(&open_body, handle); }
+
+template <typename Function, Function Entry> struct Gate;
+
+template <typename... Parameters, int (*Entry)(Parameters...)> struct Gate<int (*)(Parameters...), Entry> {
+    static int call(Parameters... parameters) noexcept { return translate(Entry, parameters...); }
+};
+
+int (*const entry_slot)(int) = &Gate<decltype(&entry_body), &entry_body>::call;
+
+// A name kept at run time, not passed to a call, is still a name taken.
+int (*remember())(int) {
+    int (*kept)(int) = close_body;
+    return kept;
+}
