@@ -1,0 +1,8 @@
+# opt_lint baseline (tools/opt_lint/opt_lint.py check; README.md has the key and the rules).
+# Shrink-only: a finding without a line fails (NEW), a line whose finding no longer fires
+# fails (STALE), a line whose reason is TODO or empty fails (UNREVIEWED).
+# <pass> | <object> | <mangled symbol> | <site> | <reason>
+#
+# PLACEHOLDER: no lines yet. The integrator writes the first baseline on the M4 from the
+# rollup 2 build with the same scope CI reads (README.md, "Writing the baseline"); until
+# then the CI step fails on every finding, as a shrink-only gate with an empty baseline must.

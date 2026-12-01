@@ -54,9 +54,24 @@ overload set that mixes noexcept and throwing functions maps nothing (counted
 as ambiguous) instead of guessing.
 
 Usage:
-  python3 -B tools/opt_lint/opt_lint.py run --build DIR --facts DIR --out DIR
-      [--jobs N] [--objdump PATH] [--cxxfilt PATH] [--exclude REGEX]...
-Writes DIR/opt_lint.json (every finding) and DIR/opt_lint_summary.txt.
+  python3 -B tools/opt_lint/opt_lint.py run --build DIR [--facts DIR] --out DIR
+      [--scope all|library] [--jobs N] [--objdump PATH] [--cxxfilt PATH]
+      [--exclude REGEX]...
+Writes DIR/opt_lint.json (every finding, the objects read, and the unwind
+evidence of every function, so `check --facts` can run the unwind pass later
+without the objects) and DIR/opt_lint_summary.txt. `--scope library` skips
+the objects of programs, labs, the Gallery model and test kits
+(LIBRARY_EXCLUDES); CI and the baseline use it.
+  python3 -B tools/opt_lint/opt_lint.py check --json FILE
+      [--baseline FILE] [--passes spill,reload,unwind] [--facts DIR|FILE]
+      [--write-baseline [--reason TEXT]]
+The gate (README.md): compares the findings of the chosen passes with the
+reviewed baseline (tools/opt_lint/baseline.txt). A finding without a line
+fails (NEW), a line without a finding fails (STALE: the baseline only
+shrinks), a line whose reason is TODO or empty fails (UNREVIEWED). With
+--facts it first recomputes the unwind findings from the stored evidence.
+--write-baseline drops stale lines and adds new findings with --reason (TODO
+when none, which still fails). Exit status: 0 clean, 1 findings, 2 usage.
   python3 -B tools/opt_lint/opt_lint.py resummarise --json FILE --out DIR
       [--facts DIR|FILE --symbols FILE] [--cxxfilt PATH]
 Reclassifies an earlier result's unwind findings and, given the facts and a
@@ -584,6 +599,18 @@ BYTE_STORES = {'strb', 'sturb'}
 BYTE_LOADS = {'ldrb', 'ldrsb', 'ldurb', 'ldursb'}
 # Object files of build-time tools that are not shipped code.
 DEFAULT_EXCLUDES = [r'/localizable_plugin/']
+# `--scope library`: the shipped libraries only. Programs (the form compiler,
+# the icon generator, the probes and checkers), labs, the Gallery model (a
+# demonstration consumer), the demo controls and the ABI conformance kit (a
+# test kit) are skipped, and so are fetched or packaged dependencies. It keeps
+# the CI step inside its one-minute budget (README.md, "CI").
+LIBRARY_EXCLUDE_TARGETS = ['gui_forms_gallery_model', 'gui_forms_demo_controls', 'gui_forms_abi_conformance_kit',
+                           'gui_forms_lab', 'gui_forms_form_compiler', 'gui_forms_stock_icon_generator',
+                           'gui_forms_lamp_keys', 'gui_forms_theme_check', 'gui_forms_preview_capture',
+                           'gui_forms_attach']
+LIBRARY_EXCLUDES = [r'/_deps/', r'/stx-package-build/',
+                    r'/CMakeFiles/(%s)\.dir/' % '|'.join(LIBRARY_EXCLUDE_TARGETS),
+                    r'/CMakeFiles/\w+_lab(_model)?\.dir/', r'/CMakeFiles/\w+_probe\w*\.dir/']
 
 
 def without_byte_slots(hits: list[Insn]) -> list[Insn]:
@@ -1107,7 +1134,8 @@ def run(args: argparse.Namespace) -> int:
     objdump = args.objdump or os.path.join(LLVM_BIN, 'llvm-objdump')
     cxxfilt = args.cxxfilt or os.path.join(LLVM_BIN, 'llvm-cxxfilt')
     build = os.path.realpath(args.build)
-    objects = find_objects(build, DEFAULT_EXCLUDES + args.exclude)
+    scope_excludes = LIBRARY_EXCLUDES if args.scope == 'library' else []
+    objects = find_objects(build, DEFAULT_EXCLUDES + scope_excludes + args.exclude)
     jobs = [(path, os.path.relpath(path, build), objdump) for path in objects]
     stats = collections.Counter(objects=len(objects))
     findings, eh_by_object, errors, all_symbols = [], {}, [], set()
@@ -1136,11 +1164,16 @@ def run(args: argparse.Namespace) -> int:
         demangled.update(all_demangled)
         findings += unwind_findings(eh_by_object, demangled, noexcept, stats)
         coverage = noexcept.coverage(args.first_party_root)
+    # The unwind evidence and its demangled names are kept so that `check
+    # --facts` can run the unwind pass where the facts are, without objects.
+    evidence_names = {mangled: demangled.get(mangled, mangled)
+                      for functions in eh_by_object.values() for mangled in functions}
     result = {
         'meta': {'build': build, 'facts': args.facts, 'objdump': objdump, 'jobs': args.jobs,
-                 'excludes': args.exclude, 'seconds': round(time.time() - started, 1)},
+                 'scope': args.scope, 'excludes': args.exclude, 'seconds': round(time.time() - started, 1)},
         'stats': dict(stats), 'coverage': coverage, 'symbol_mapping': dict(symbol_mapping),
-        'object_errors': errors, 'findings': findings}
+        'object_errors': errors, 'objects': [relative for _path, relative, _objdump in jobs],
+        'unwind_evidence': eh_by_object, 'demangled': evidence_names, 'findings': findings}
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, 'opt_lint.json'), 'w', encoding='utf-8') as stream:
         json.dump(result, stream, indent=1)
@@ -1149,6 +1182,206 @@ def run(args: argparse.Namespace) -> int:
         stream.write(summary)
     sys.stdout.write(summary)
     return 0
+
+
+# ---------------------------------------------------------------------------
+# The gate: findings against a reviewed, shrink-only baseline
+
+PASSES = ('spill', 'reload', 'unwind')
+DEFAULT_BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'baseline.txt')
+BASELINE_HEADER = [
+    '# opt_lint baseline (tools/opt_lint/opt_lint.py check; README.md has the key and the rules).',
+    '# Shrink-only: a finding without a line fails (NEW), a line whose finding no longer fires',
+    '# fails (STALE), a line whose reason is TODO or empty fails (UNREVIEWED).',
+    '# <pass> | <object> | <mangled symbol> | <site> | <reason>',
+]
+UNREVIEWED = ('', 'TODO')
+
+
+class BaselineError(Exception):
+    pass
+
+
+def finding_site(finding: dict) -> str:
+    """The site of a finding inside its function, without addresses: `loop`
+    for a spill, the load's mnemonic and constant offset for a reload
+    (`ldr #0x18`; registers are left out, they follow register allocation),
+    the class for an unwind finding (`contained`; a contained finding that
+    turns into an escape is a new finding)."""
+    if finding['pass'] == 'spill':
+        return 'loop'
+    if finding['pass'] == 'reload':
+        load = insn_from_line(finding['load'])
+        mem = memory(load)
+        offset = mem.offset.replace(' ', '') if mem is not None and mem.offset else '#0'
+        return '%s %s' % (base_mnem(load.mnem), offset)
+    return finding['class']
+
+
+def finding_order(finding: dict) -> int:
+    """Address order inside a function, used only to number equal sites."""
+    if finding['pass'] == 'reload':
+        return int(finding['load'].split(':', 1)[0], 16)
+    if finding['pass'] == 'spill':
+        return int(finding['loop'].split('<-', 1)[0], 16)
+    return 0
+
+
+def finding_keys(findings: list[dict]) -> list[tuple[tuple[str, str, str, str], dict]]:
+    """(pass, object, mangled symbol, site) per finding. Equal sites in one
+    function are numbered in address order: `loop`, `loop #2`, ..."""
+    groups: dict[tuple[str, str, str, str], list[dict]] = collections.defaultdict(list)
+    for finding in findings:
+        groups[(finding['pass'], finding['file'], finding['mangled'], finding_site(finding))].append(finding)
+    keyed = []
+    for base in sorted(groups):
+        members = sorted(groups[base], key=finding_order)
+        for number, finding in enumerate(members, 1):
+            site = base[3] if number == 1 else '%s #%d' % (base[3], number)
+            keyed.append(((base[0], base[1], base[2], site), finding))
+    return keyed
+
+
+def gated(finding: dict, passes: set[str]) -> bool:
+    """A finding the gate compares: its pass is checked, and it is not the
+    implicit terminate pad of a noexcept function (expected compiler output,
+    counted only)."""
+    if finding['pass'] not in passes:
+        return False
+    return not (finding['pass'] == 'unwind' and finding.get('class') == 'terminate')
+
+
+def read_baseline(path: str) -> tuple[list[str], dict[tuple[str, str, str, str], str]]:
+    """Header comment lines and key -> reason. A malformed or repeated line is
+    a BaselineError: the gate never guesses what a line meant."""
+    header: list[str] = []
+    entries: dict[tuple[str, str, str, str], str] = {}
+    if not os.path.isfile(path):
+        return header, entries
+    with open(path, encoding='utf-8') as stream:
+        lines = stream.read().splitlines()
+    for number, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        if line.startswith('#'):
+            if not entries:
+                header.append(line)
+            continue
+        parts = [part.strip() for part in line.split(' | ', 4)]
+        if len(parts) != 5 or parts[0] not in PASSES:
+            raise BaselineError('%s:%d: expected `<pass> | <object> | <symbol> | <site> | <reason>`' % (path, number))
+        key = (parts[0], parts[1], parts[2], parts[3])
+        if key in entries:
+            raise BaselineError('%s:%d: repeated line for %s' % (path, number, ' | '.join(key)))
+        entries[key] = parts[4]
+    return header, entries
+
+
+def write_baseline(path: str, header: list[str], entries: dict[tuple[str, str, str, str], str]) -> None:
+    rows = ['%s | %s | %s | %s | %s' % (key + (reason,)) for key, reason in sorted(entries.items())]
+    with open(path, 'w', encoding='utf-8') as stream:
+        stream.write('\n'.join((header or BASELINE_HEADER) + rows) + '\n')
+
+
+def compare(result: dict, baseline: dict[tuple[str, str, str, str], str], passes: set[str]) -> dict:
+    """The gate's verdict, without side effects.
+
+    Only baseline lines of a checked pass and of an object this run read are
+    in scope: a run over fewer objects (another --scope) or without the unwind
+    pass neither matches nor stales the others (`out_of_scope`). A result
+    without its object list (older runs) puts every object in scope."""
+    objects = set(result['objects']) if 'objects' in result else None
+    keyed = finding_keys([f for f in result['findings'] if gated(f, passes)])
+    found = {key for key, _finding in keyed}
+    verdict = {'findings': len(keyed), 'new': [], 'unreviewed': [], 'stale': [], 'matched': 0,
+               'out_of_scope': 0, 'terminate': sum(1 for f in result['findings']
+                                                   if f['pass'] == 'unwind' and 'unwind' in passes
+                                                   and f.get('class') == 'terminate')}
+    for key, _finding in keyed:
+        reason = baseline.get(key)
+        if reason is None:
+            verdict['new'].append(key)
+        elif reason in UNREVIEWED:
+            verdict['unreviewed'].append(key)
+        else:
+            verdict['matched'] += 1
+    for key in sorted(baseline):
+        if key[0] not in passes or (objects is not None and key[1] not in objects):
+            verdict['out_of_scope'] += 1
+        elif key not in found:
+            verdict['stale'].append(key)
+    return verdict
+
+
+def rewrite_baseline(baseline: dict[tuple[str, str, str, str], str], verdict: dict,
+                     reason: str | None) -> dict[tuple[str, str, str, str], str]:
+    """--write-baseline: stale lines dropped, new findings added with the
+    given reason (TODO without one), every other line and reason kept."""
+    stale = set(verdict['stale'])
+    out = {key: value for key, value in baseline.items() if key not in stale}
+    for key in verdict['new']:
+        out[key] = reason.strip() if reason and reason.strip() else 'TODO'
+    return out
+
+
+def unwind_from_evidence(result: dict, facts: str) -> None:
+    """Replaces the result's unwind findings with those the facts give for
+    the evidence `run` stored (no objects or demangler needed)."""
+    if 'unwind_evidence' not in result:
+        raise BaselineError('the result holds no unwind evidence: write it again with this opt_lint run')
+    noexcept = NoexceptMap(load_facts(facts))
+    for key in [k for k in result['stats'] if k.startswith('unwind_')]:
+        del result['stats'][key]
+    kept = [f for f in result['findings'] if f['pass'] != 'unwind']
+    kept += unwind_findings(result['unwind_evidence'], result.get('demangled', {}), noexcept, result['stats'])
+    result['findings'] = kept
+    result['meta']['facts'] = facts
+
+
+def check_passes(text: str | None, result: dict) -> set[str]:
+    if text:
+        passes = {name.strip() for name in text.split(',') if name.strip()}
+        unknown = passes - set(PASSES)
+        if unknown:
+            raise BaselineError('unknown pass: %s' % ', '.join(sorted(unknown)))
+        return passes
+    passes = {'spill', 'reload'}
+    if result['meta'].get('facts'):
+        passes.add('unwind')
+    return passes
+
+
+def check_command(args: argparse.Namespace) -> int:
+    try:
+        with open(args.json, encoding='utf-8') as stream:
+            result = json.load(stream)
+        if args.facts:
+            unwind_from_evidence(result, args.facts)
+        passes = check_passes(args.passes, result)
+        if 'unwind' in passes and not result['meta'].get('facts'):
+            raise BaselineError('the unwind pass needs the exception facts (--facts, or a run with --facts)')
+        header, baseline = read_baseline(args.baseline)
+    except (OSError, ValueError, BaselineError) as error:
+        print('opt_lint check: %s' % error, file=sys.stderr)
+        return 2
+    verdict = compare(result, baseline, passes)
+    if args.write_baseline:
+        baseline = rewrite_baseline(baseline, verdict, args.reason)
+        write_baseline(args.baseline, header, baseline)
+        verdict = compare(result, baseline, passes)
+    for key in verdict['new']:
+        print('NEW %s' % ' | '.join(key))
+    for key in verdict['unreviewed']:
+        print('UNREVIEWED %s' % ' | '.join(key))
+    for key in verdict['stale']:
+        print('STALE %s' % ' | '.join(key))
+    print('opt_lint check (%s; %s objects, run took %ss): %d findings, %d baselined, %d new, %d unreviewed, '
+          '%d stale; %d baseline lines out of scope; %d terminate pads not gated' % (
+              ', '.join(sorted(passes)), len(result.get('objects', [])) or '?', result['meta'].get('seconds', '?'),
+              verdict['findings'], verdict['matched'], len(verdict['new']), len(verdict['unreviewed']),
+              len(verdict['stale']), verdict['out_of_scope'], verdict['terminate']))
+    failed = verdict['new'] or verdict['unreviewed'] or verdict['stale']
+    return 1 if failed else 0
 
 
 def main(argv: list[str]) -> int:
@@ -1163,6 +1396,8 @@ def main(argv: list[str]) -> int:
     go.add_argument('--cxxfilt')
     go.add_argument('--exclude', action='append', default=[], help='regex of object paths to skip')
     go.add_argument('--first-party-root', help='source root that marks a fact as first party')
+    go.add_argument('--scope', choices=('all', 'library'), default='all',
+                    help='library: skip programs, labs, the Gallery model and test kits (LIBRARY_EXCLUDES)')
     again = sub.add_parser('resummarise', help='reclassify an existing opt_lint.json and recompute coverage')
     again.add_argument('--json', required=True)
     again.add_argument('--out', required=True)
@@ -1170,11 +1405,22 @@ def main(argv: list[str]) -> int:
     again.add_argument('--symbols', help='file of mangled function symbols, one per line (gzip or plain)')
     again.add_argument('--cxxfilt', default=os.path.join(LLVM_BIN, 'llvm-cxxfilt'))
     again.add_argument('--first-party-root')
+    gate = sub.add_parser('check', help='compare an opt_lint.json with the reviewed baseline (shrink-only)')
+    gate.add_argument('--json', required=True, help='opt_lint.json written by run')
+    gate.add_argument('--baseline', default=DEFAULT_BASELINE)
+    gate.add_argument('--passes', help='comma-separated passes to gate (default: spill and reload, and unwind '
+                                       'when the result has unwind findings or --facts is given)')
+    gate.add_argument('--facts', help='facts directory or file of N records: recompute the unwind findings')
+    gate.add_argument('--write-baseline', action='store_true',
+                      help='drop stale lines and add new findings (with --reason, or TODO)')
+    gate.add_argument('--reason', help='the reason written for new lines by --write-baseline')
     args = parser.parse_args(argv)
     if args.command == 'run':
         return run(args)
     if args.command == 'resummarise':
         return resummarise(args)
+    if args.command == 'check':
+        return check_command(args)
     parser.print_help()
     return 2
 
