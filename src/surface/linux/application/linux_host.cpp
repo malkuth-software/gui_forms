@@ -1097,6 +1097,8 @@ Runtime::Runtime() {
     int major = 2;
 #if defined(XI_GesturePinchBegin)
     int minor = 4;
+#elif defined(XI_TouchBegin)
+    int minor = 2;
 #else
     int minor = 0;
 #endif
@@ -1104,6 +1106,9 @@ Runtime::Runtime() {
       xi_opcode = opcode;
 #if defined(XI_GesturePinchBegin)
       xi_gestures = major > 2 || minor >= 4;
+#endif
+#if defined(XI_TouchBegin)
+      xi_touch = major > 2 || minor >= 2;
 #endif
     }
   }
@@ -1288,18 +1293,36 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
                    PointerMotionMask | ButtonPressMask | ButtonReleaseMask |
                    KeyPressMask | KeyReleaseMask | EnterWindowMask |
                    LeaveWindowMask | PropertyChangeMask);
-#if defined(GUI_FORMS_HAVE_XI2) && defined(XI_GesturePinchBegin)
-  // The touchpad pinch, from every master pointer (XI 2.4).
-  if (runtime.xi_gestures) {
+#if defined(GUI_FORMS_HAVE_XI2)
+  // The touchpad pinch (XI 2.4) and touch screen contacts (XI 2.2), from
+  // every master pointer, in one mask: a second XISelectEvents for the
+  // same device would replace the first.
+  {
     std::array<unsigned char, XIMaskLen(XI_LASTEVENT)> bits{};
-    XISetMask(bits.data(), XI_GesturePinchBegin);
-    XISetMask(bits.data(), XI_GesturePinchUpdate);
-    XISetMask(bits.data(), XI_GesturePinchEnd);
-    XIEventMask gesture_mask{};
-    gesture_mask.deviceid = XIAllMasterDevices;
-    gesture_mask.mask_len = XIMaskLen(XI_LASTEVENT);
-    gesture_mask.mask = bits.data();
-    XISelectEvents(runtime.display, xid, &gesture_mask, 1);
+    bool selected = false;
+#if defined(XI_GesturePinchBegin)
+    if (runtime.xi_gestures) {
+      XISetMask(bits.data(), XI_GesturePinchBegin);
+      XISetMask(bits.data(), XI_GesturePinchUpdate);
+      XISetMask(bits.data(), XI_GesturePinchEnd);
+      selected = true;
+    }
+#endif
+#if defined(XI_TouchBegin)
+    if (runtime.xi_touch) {
+      XISetMask(bits.data(), XI_TouchBegin);
+      XISetMask(bits.data(), XI_TouchUpdate);
+      XISetMask(bits.data(), XI_TouchEnd);
+      selected = true;
+    }
+#endif
+    if (selected) {
+      XIEventMask input_mask{};
+      input_mask.deviceid = XIAllMasterDevices;
+      input_mask.mask_len = XIMaskLen(XI_LASTEVENT);
+      input_mask.mask = bits.data();
+      XISelectEvents(runtime.display, xid, &input_mask, 1);
+    }
   }
 #endif
   XStoreName(runtime.display, xid, entry.options.title.c_str());
@@ -1711,6 +1734,57 @@ void NativeWindow::pinch_event(LinuxPinchStage stage, bool cancelled, Point devi
   if (modal)
     return;
   static_cast<void>(dispatch(std::move(gesture)));
+}
+// The touch rules' measures from the desktop's settings: the drag
+// rectangle and double-click distance (twice the mouse's, for a finger's
+// jitter), the double-click time, and whether the window asks for
+// gestures (a pinch is then a magnify gesture).
+namespace {
+constexpr std::uint64_t linux_touch_hold_nanoseconds = 800'000'000U;
+constexpr double linux_touch_distance_factor = 2.0;
+} // namespace
+void NativeWindow::touch_event(touch_detail::TouchSampleAction action, std::uint32_t touch_id,
+                               Point device_position, unsigned modifier_state, Time time) {
+  touch_detail::TouchContactSample sample{};
+  sample.pointer_id = touch_id;
+  sample.kind = touch_detail::TouchContactKind::touch;
+  sample.in_contact = action != touch_detail::TouchSampleAction::up;
+  sample.position = Point{device_position.x / scale, device_position.y / scale};
+  sample.timestamp_nanoseconds = runtime.server_time_nanoseconds(time);
+  touch_detail::TouchSettings settings{};
+  settings.hold_nanoseconds = linux_touch_hold_nanoseconds;
+  const HostInputSettingsEvent input = input_settings_event();
+  const double drag = std::max(input.pointer.drag_width, input.pointer.drag_height);
+  settings.slop = (drag > 0.0 ? drag : 4.0) * linux_touch_distance_factor;
+  settings.double_tap_distance = runtime.double_click_distance() / scale * linux_touch_distance_factor;
+  settings.double_tap_nanoseconds = static_cast<std::uint64_t>(runtime.double_click_milliseconds()) * 1'000'000U;
+  settings.gestures_requested = (*entry.model).gesture_input_requested();
+  // The rules follow every contact even while a modal window disables
+  // this one; only their events are dropped, as pointer input's are.
+  const touch_detail::TouchReport report =
+      touch_detail::touch_sample(touch_tracker, settings, action, sample, modifiers(modifier_state));
+  if (modal)
+    return;
+  for (std::size_t index = 0; index < report.pointer_count; ++index)
+    static_cast<void>(dispatch(report.pointers[index]));
+  if (report.has_gesture)
+    static_cast<void>(dispatch(report.gesture));
+  if (report.has_context)
+    static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
+}
+int NativeWindow::touch_hold_service(std::uint64_t now_nanoseconds) {
+  if (!touch_tracker.hold_pending)
+    return -1;
+  if (now_nanoseconds < touch_tracker.hold_deadline_nanoseconds) {
+    const std::uint64_t left = touch_tracker.hold_deadline_nanoseconds - now_nanoseconds;
+    const std::uint64_t milliseconds = (left + 999'999U) / 1'000'000U;
+    return static_cast<int>(std::min<std::uint64_t>(milliseconds, static_cast<std::uint64_t>(
+                                                                      std::numeric_limits<int>::max())));
+  }
+  const touch_detail::TouchReport report = touch_detail::touch_hold_elapsed(touch_tracker, now_nanoseconds);
+  if (report.has_context && !modal)
+    static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
+  return -1;
 }
 void NativeWindow::event(XEvent &event) {
   if (closed)
@@ -2450,6 +2524,27 @@ void Runtime::dispatch(XEvent &event) {
           }
       }
 #endif
+#if defined(XI_TouchBegin)
+      // XI 2.2 touch screen contacts, to the window that selected them:
+      // detail is the touch's identity, event_x/y its position in the
+      // window (device pixels).
+      if (event.xcookie.evtype == XI_TouchBegin || event.xcookie.evtype == XI_TouchUpdate ||
+          event.xcookie.evtype == XI_TouchEnd) {
+        const XIDeviceEvent &touch = *static_cast<const XIDeviceEvent *>(event.xcookie.data);
+        const touch_detail::TouchSampleAction action =
+            event.xcookie.evtype == XI_TouchBegin ? touch_detail::TouchSampleAction::down
+            : event.xcookie.evtype == XI_TouchEnd ? touch_detail::TouchSampleAction::up
+                                                  : touch_detail::TouchSampleAction::update;
+        const std::vector<std::shared_ptr<NativeWindow>> receiving = windows;
+        for (std::size_t i = 0; i < receiving.size(); ++i)
+          if ((*receiving[i]).xid == touch.event) {
+            (*receiving[i]).touch_event(action, static_cast<std::uint32_t>(touch.detail),
+                                        Point{touch.event_x, touch.event_y},
+                                        static_cast<unsigned>(touch.mods.effective), touch.time);
+            break;
+          }
+      }
+#endif
       XFreeEventData(display, &event.xcookie);
     }
     return;
@@ -2544,6 +2639,11 @@ RunWait Runtime::service_windows(int maximum_wait) {
     window.advance_first_show(std::chrono::steady_clock::now());
     if (window.closed)
       continue;
+    // A touch contact's hold deadline is one more wake (and, once passed,
+    // its context request).
+    const int touch_hold_milliseconds = window.touch_hold_service(now_ns());
+    if (touch_hold_milliseconds >= 0)
+      wait = wait < 0 ? touch_hold_milliseconds : std::min(wait, touch_hold_milliseconds);
     // A waiting first show's deadline is one more wake.
     const stxlib::Optional<FrameTime> first_show_deadline = window.first_show.deadline();
     if (first_show_deadline.present()) {

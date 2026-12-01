@@ -177,6 +177,13 @@ Hosts: Windows reads `WM_POINTERDOWN`, `WM_POINTERUPDATE`, `WM_POINTERUP` and
 promotes them to mouse messages, and turns off its own press-and-hold and
 flicks for the window. A mouse message Windows still marks as promoted from
 touch is dropped. The mouse and a precision touchpad keep their own paths.
+The Linux X11 host selects XInput 2.2 touch events (`XI_TouchBegin`,
+`XI_TouchUpdate`, `XI_TouchEnd`) on each window where the server and the
+build have them, so the server no longer turns a touch into pointer events
+for the window; elsewhere a touch is the server's pointer emulation. There
+is no Wayland host yet. macOS has no touch screens: a trackpad's pinch,
+rotate, smart zoom and two-finger scroll (with phases and momentum) arrive
+as gestures and precise wheels, as before.
 
 ## What each host offers
 
