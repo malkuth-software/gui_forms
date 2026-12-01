@@ -1,0 +1,56 @@
+
+reload.o:	file format mach-o arm64
+
+Disassembly of section __TEXT,__text:
+
+0000000000000000 <__Z12reload_aliasPcPKim>:
+       0:      	cbz	x2,  <L1>
+<L0>:
+       4:      	ldr	w8, [x1, #0x8]
+       8:      	strb	w8, [x0], #0x1
+       c:      	subs	x2, x2, #0x1
+      10:      	b.ne	 <L0>
+<L1>:
+      14:      	ret
+
+0000000000000018 <__Z14reload_nostorePKim>:
+      18:      	mov	w0, #0x0                ; =0
+<L0>:
+      1c:      	ldr	w8, [x1, #0x8]
+      20:      	add	w0, w0, w8
+      24:      	subs	x2, x2, #0x1
+      28:      	b.ne	 <L0>
+      2c:      	ret
+
+0000000000000030 <__Z11reload_callPcPKim>:
+      30:      	stp	x29, x30, [sp, #-0x10]!
+      34:      	mov	x29, sp
+<L0>:
+      38:      	ldr	w8, [x19, #0x8]
+      3c:      	strb	w8, [x20]
+<L1>:
+      40:      	bl	 <L1>
+		0000000000000040:  ARM64_RELOC_BRANCH26	__Z4tickv
+      44:      	subs	x21, x21, #0x1
+      48:      	b.ne	 <L0>
+      4c:      	ldp	x29, x30, [sp], #0x10
+      50:      	ret
+
+0000000000000054 <__Z11chase_chainPPvS_>:
+<L0>:
+      54:      	ldr	x8, [x8]
+      58:      	str	x8, [x1]
+      5c:      	ldrb	w9, [x0, x2]
+      60:      	ldar	w10, [x3]
+      64:      	cbnz	x8,  <L0>
+      68:      	ret
+
+000000000000006c <__Z10sink_countP4Sinkd>:
+<L0>:
+      6c:      	ldr	x14, [x2, #0x4000]
+      70:      	str	d0, [x9, x14, lsl #3]
+      74:      	add	x14, x14, #0x1
+      78:      	str	x14, [x2, #0x4000]
+      7c:      	subs	w3, w3, #0x1
+      80:      	b.ne	 <L0>
+      84:      	ret

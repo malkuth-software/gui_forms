@@ -1,0 +1,110 @@
+
+spill.o:	file format mach-o arm64
+
+Disassembly of section __TEXT,__text:
+
+0000000000000000 <__Z10spill_loopPii>:
+       0:      	sub	sp, sp, #0x30
+       4:      	stp	x20, x19, [sp, #0x10]
+       8:      	stp	x29, x30, [sp, #0x20]
+       c:      	add	x29, sp, #0x20
+      10:      	mov	w8, #0x0                ; =0
+<L0>:
+      14:      	ldr	w9, [x0, w8, sxtw #2]
+      18:      	str	w9, [sp, #0xc]
+      1c:      	ldur	w10, [x29, #-0x14]
+      20:      	add	w8, w8, w10
+      24:      	cmp	w8, w1
+      28:      	b.lt	 <L0>
+      2c:      	ldp	x29, x30, [sp, #0x20]
+      30:      	ldp	x20, x19, [sp, #0x10]
+      34:      	add	sp, sp, #0x30
+      38:      	ret
+
+000000000000003c <__Z13no_loop_spillv>:
+      3c:      	stp	x29, x30, [sp, #-0x20]!
+      40:      	mov	x29, sp
+      44:      	mov	w8, #0x7                ; =7
+      48:      	str	w8, [sp, #0x18]
+      4c:      	add	x0, sp, #0x18
+<L0>:
+      50:      	bl	 <L0>
+		0000000000000050:  ARM64_RELOC_BRANCH26	__Z4sinkPi
+      54:      	ldr	w0, [sp, #0x18]
+      58:      	ldp	x29, x30, [sp], #0x20
+      5c:      	ret
+
+0000000000000060 <__Z15epilogue_insidePi>:
+      60:      	stp	x29, x30, [sp, #-0x10]!
+      64:      	mov	x29, sp
+<L0>:
+      68:      	ldr	w8, [x0]
+      6c:      	cbz	w8,  <L1>
+      70:      	ldp	x29, x30, [sp], #0x10
+      74:      	ret
+<L1>:
+      78:      	add	x0, x0, #0x4
+      7c:      	b	 <L0>
+
+0000000000000080 <__Z10outer_onlyPii>:
+      80:      	sub	sp, sp, #0x20
+      84:      	mov	w8, #0x0                ; =0
+<L0>:
+      88:      	str	w8, [sp, #0x8]
+      8c:      	mov	w9, #0x0                ; =0
+<L1>:
+      90:      	add	w9, w9, #0x1
+      94:      	cmp	w9, w1
+      98:      	b.lt	 <L1>
+      9c:      	ldr	w8, [sp, #0x8]
+      a0:      	add	w8, w8, #0x1
+      a4:      	cmp	w8, w1
+      a8:      	b.lt	 <L0>
+      ac:      	add	sp, sp, #0x20
+      b0:      	ret
+
+00000000000000b4 <__Z11irreduciblei>:
+      b4:      	cbz	w0,  <L1>
+<L0>:
+      b8:      	str	w0, [sp, #0x4]
+<L1>:
+      bc:      	sub	w0, w0, #0x1
+      c0:      	cbnz	w0,  <L0>
+      c4:      	ret
+
+00000000000000c8 <__Z9call_loopPi>:
+      c8:      	stp	x29, x30, [sp, #-0x20]!
+      cc:      	mov	x29, sp
+<L0>:
+      d0:      	add	x0, sp, #0x18
+      d4:      	str	w8, [sp, #0x18]
+<L1>:
+      d8:      	bl	 <L1>
+		00000000000000d8:  ARM64_RELOC_BRANCH26	__Z4sinkPi
+      dc:      	subs	w19, w19, #0x1
+      e0:      	b.ne	 <L0>
+      e4:      	ldp	x29, x30, [sp], #0x20
+      e8:      	ret
+
+00000000000000ec <__Z10byte_slotsPc>:
+      ec:      	sub	sp, sp, #0x20
+<L0>:
+      f0:      	strb	w10, [sp, #0x17]
+      f4:      	ldrsb	x8, [sp, #0x17]
+      f8:      	add	x0, x0, x8
+      fc:      	subs	w1, w1, #0x1
+     100:      	b.ne	 <L0>
+     104:      	add	sp, sp, #0x20
+     108:      	ret
+
+000000000000010c <__Z15byte_slot_spillPc>:
+     10c:      	sub	sp, sp, #0x20
+<L0>:
+     110:      	strb	w10, [sp, #0x17]
+     114:      	ldrsb	x8, [sp, #0x17]
+     118:      	ldr	x9, [sp, #0x8]
+     11c:      	add	x0, x9, x8
+     120:      	subs	w1, w1, #0x1
+     124:      	b.ne	 <L0>
+     128:      	add	sp, sp, #0x20
+     12c:      	ret
