@@ -3,6 +3,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <cmath>
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>

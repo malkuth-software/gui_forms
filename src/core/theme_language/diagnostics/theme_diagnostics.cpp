@@ -1,5 +1,7 @@
 #include "theme_diagnostics.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms::theme_language {

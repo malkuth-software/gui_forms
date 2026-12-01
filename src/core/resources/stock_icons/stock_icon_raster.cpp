@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace gui_forms {
@@ -30,13 +31,13 @@ struct FillEdge final {
     double y0;
     double x1;
     double y1;
-    int winding;
+    std::int32_t winding;
 };
 
 // Where a sub-row crosses an edge.
 struct Crossing final {
     double x;
-    int winding;
+    std::int32_t winding;
 };
 
 struct CrossingBefore final {
@@ -113,7 +114,7 @@ void fill_coverage(const FlattenedPath& flattened, PolygonFillRule rule, std::ui
                 storage.crossings.push_back(Crossing{x, edge.winding});
             }
             std::sort(storage.crossings.begin(), storage.crossings.end(), CrossingBefore{});
-            int winding = 0;
+            std::int32_t winding = 0;
             for (std::size_t index = 0U; index + 1U < storage.crossings.size(); ++index) {
                 winding += storage.crossings[index].winding;
                 const bool inside = rule == PolygonFillRule::even_odd ? (winding & 1) != 0 : winding != 0;
@@ -247,11 +248,11 @@ std::shared_ptr<const PartRaster> detail::coloured_stock_icon(std::span<const st
     for (std::size_t cell = 0U; cell < area; ++cell) {
         // Premultiplied BGRA: alpha is the colour's alpha times the coverage,
         // each channel the colour's times that alpha.
-        const unsigned alpha = (static_cast<unsigned>(colour.alpha) * coverage[cell] + 127U) / 255U;
+        const std::uint32_t alpha = (static_cast<std::uint32_t>(colour.alpha) * coverage[cell] + 127U) / 255U;
         std::uint8_t* const pixel = view.pixels.data() + cell * part_raster_bytes_per_pixel;
-        pixel[0] = static_cast<std::uint8_t>((static_cast<unsigned>(colour.blue) * alpha + 127U) / 255U);
-        pixel[1] = static_cast<std::uint8_t>((static_cast<unsigned>(colour.green) * alpha + 127U) / 255U);
-        pixel[2] = static_cast<std::uint8_t>((static_cast<unsigned>(colour.red) * alpha + 127U) / 255U);
+        pixel[0] = static_cast<std::uint8_t>((static_cast<std::uint32_t>(colour.blue) * alpha + 127U) / 255U);
+        pixel[1] = static_cast<std::uint8_t>((static_cast<std::uint32_t>(colour.green) * alpha + 127U) / 255U);
+        pixel[2] = static_cast<std::uint8_t>((static_cast<std::uint32_t>(colour.red) * alpha + 127U) / 255U);
         pixel[3] = static_cast<std::uint8_t>(alpha);
     }
     (*raster).record_opacity();

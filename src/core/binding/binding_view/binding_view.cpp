@@ -7,6 +7,8 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <bit>
+#include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <stdexcept>
 #include <utility>
@@ -74,7 +76,7 @@ BindingKeyView BindingView::key_view(const KeyCell& cell) const noexcept {
     return view;
 }
 
-int BindingView::compare_keys(std::uint32_t left, std::uint32_t right) const noexcept {
+std::int32_t BindingView::compare_keys(std::uint32_t left, std::uint32_t right) const noexcept {
     const std::size_t width = keys_.size();
     for (std::size_t key = 0U; key < width; ++key) {
         const KeyCell& left_cell = cells_[static_cast<std::size_t>(left) * width + key];
@@ -86,7 +88,7 @@ int BindingView::compare_keys(std::uint32_t left, std::uint32_t right) const noe
         if (left_cell.error) {
             continue;
         }
-        int order = compare_binding_key_views(key_view(left_cell), key_view(right_cell));
+        std::int32_t order = compare_binding_key_views(key_view(left_cell), key_view(right_cell));
         if (keys_[key].descending) {
             order = -order;
         }
@@ -98,7 +100,7 @@ int BindingView::compare_keys(std::uint32_t left, std::uint32_t right) const noe
 }
 
 bool BindingView::ViewOrder::before(std::uint32_t left, std::uint32_t right) const {
-    const int order = (*view).compare_keys(left, right);
+    const std::int32_t order = (*view).compare_keys(left, right);
     if (order != 0) {
         return order < 0;
     }
@@ -221,7 +223,7 @@ void BindingView::build(std::size_t row_count, BindingKeyReader& reader) {
     struct SlotBefore final {
         const BindingView* view{};
         bool operator()(std::uint32_t left, std::uint32_t right) const noexcept {
-            const int order = (*view).compare_keys(left, right);
+            const std::int32_t order = (*view).compare_keys(left, right);
             if (order != 0) {
                 return order < 0;
             }

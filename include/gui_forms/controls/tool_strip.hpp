@@ -340,7 +340,7 @@ private:
     [[nodiscard]] AnatomyStateSet item_states(std::size_t index) const;
     [[nodiscard]] stxlib::Optional<std::size_t> index_at(Point window_point, ItemZone& zone) const;
     [[nodiscard]] bool overflow_at(Point window_point) const;
-    [[nodiscard]] stxlib::Optional<std::size_t> next_interactive(std::size_t start, int direction) const;
+    [[nodiscard]] stxlib::Optional<std::size_t> next_interactive(std::size_t start, std::int32_t direction) const;
     // Whether `held` (hot_index_, pressed_index_ or open_index_) holds item
     // `index`.
     [[nodiscard]] static bool holds(const stxlib::Optional<std::size_t>& held, std::size_t index) noexcept;

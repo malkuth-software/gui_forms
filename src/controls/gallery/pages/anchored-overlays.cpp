@@ -8,6 +8,8 @@
 #include "anchored-overlays_form.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::gallery::pages {
 namespace {
@@ -65,7 +67,7 @@ private:
             const std::shared_ptr<Button>& anchor = anchors[index];
             (*anchor).expanded_state = stxlib::Optional<bool>::of(false);
             on((*anchor).clicked(), *this, &AnchoredOverlaysPage::on_anchor_clicked,
-               static_cast<int>(index));
+               static_cast<std::int32_t>(index));
             anchors_[index] = anchor;
         }
     }
@@ -96,7 +98,7 @@ private:
 
     [[nodiscard]] bool open() const noexcept { return token_.connected(); }
 
-    void on_anchor_clicked(const int index, ButtonBase& anchor) {
+    void on_anchor_clicked(const std::int32_t index, ButtonBase& anchor) {
         Window* window = anchor.attached_window();
         if (window == nullptr) return;
         close_overlay();
@@ -182,8 +184,8 @@ private:
         const AnchoredOverlayPlacementResult resolved = resolve_anchored_overlay(
             (*anchor).absolute_bounds(), (*window).client_size(), placement());
         std::string text = prefix + " · placed " + (resolved.placed_above ? "above" : "below") +
-                           " at " + std::to_string(static_cast<int>(resolved.bounds.x)) + "," +
-                           std::to_string(static_cast<int>(resolved.bounds.y));
+                           " at " + std::to_string(static_cast<std::int32_t>(resolved.bounds.x)) + "," +
+                           std::to_string(static_cast<std::int32_t>(resolved.bounds.y));
         if (resolved.width_clamped) text += " · width clamped";
         if (resolved.height_clamped) text += " · height clamped";
         (*document_.gallery_overlays_status).text = std::move(text);
@@ -193,7 +195,7 @@ private:
     std::shared_ptr<Panel> content_;
     std::shared_ptr<TextBox> field_;
     std::shared_ptr<AnchoredOverlayLayer> layer_;
-    Value<int> alignment_{0};
+    Value<std::int32_t> alignment_{0};
     Value<bool> above_{false};
     Value<bool> flip_{true};
     Value<bool> click_away_{true};
@@ -202,7 +204,7 @@ private:
     AnchoredOverlaysDocument<AnchoredOverlaysPage> document_{};
     OverlayToken token_;
     FocusScopeId scope_;
-    int open_anchor_{-1};
+    std::int32_t open_anchor_{-1};
 };
 
 } // namespace

@@ -7,6 +7,7 @@
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/controls/masked_text_box_capabilities.hpp"
 
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <span>

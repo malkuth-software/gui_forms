@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <stdexcept>
 #include <utility>
@@ -186,7 +188,7 @@ std::string EasingPreview::motion_readout(double presented_phase) const {
     char readout[96]{};
     // snprintf terminates the text even when it cuts it; a cut label is harmless here.
     static_cast<void>(std::snprintf(readout, sizeof(readout), "%s · %03d%%", name,
-                                    static_cast<int>(std::round(presented_phase * 100.0))));
+                                    static_cast<std::int32_t>(std::round(presented_phase * 100.0))));
     return readout;
 }
 

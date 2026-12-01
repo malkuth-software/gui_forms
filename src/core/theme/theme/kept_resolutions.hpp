@@ -111,7 +111,7 @@ struct KeptPlan final {
 inline constexpr std::size_t maximum_kept_recipes = 32U;
 inline constexpr std::size_t maximum_kept_plans = 32U;
 
-class KeptResolutions final {
+struct KeptResolutions final {
 public:
     // The epoch the entries were made under; 0 for none yet.
     std::uint64_t epoch{};

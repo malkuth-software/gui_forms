@@ -5,6 +5,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
@@ -350,7 +352,7 @@ MaterialColourFilter::MaterialColourFilter(const MaterialColourMatrix& matrix, c
     : stages_{new MaterialColourStages{matrix, stxlib::Optional<MaterialColourTable>::of(table)}} {}
 
 MaterialColourFilter::MaterialColourFilter(const MaterialColourFilter& other) : stages_{} {
-    if (other.stages_) stages_ = new MaterialColourStages(*other.stages_);
+    if (other.stages_ != nullptr) stages_ = new MaterialColourStages(*other.stages_);
 }
 
 MaterialColourFilter::MaterialColourFilter(MaterialColourFilter&& other) noexcept : stages_{other.stages_} {
@@ -361,7 +363,7 @@ MaterialColourFilter& MaterialColourFilter::operator=(const MaterialColourFilter
     if (this == &other) return *this;
     // The copy is made first: a failed allocation leaves this filter as it was.
     MaterialColourStages* copy = nullptr;
-    if (other.stages_) copy = new MaterialColourStages(*other.stages_);
+    if (other.stages_ != nullptr) copy = new MaterialColourStages(*other.stages_);
     delete stages_;
     stages_ = copy;
     return *this;

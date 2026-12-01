@@ -10,6 +10,8 @@
 
 #include "docking-workspace_form.hpp"
 #include <stxlib/optional.hpp>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 
 namespace gui_forms::gallery::pages {

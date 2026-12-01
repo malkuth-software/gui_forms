@@ -28,7 +28,7 @@
 
 namespace gui_forms::render::text {
 
-class TextAnalysis final {
+struct TextAnalysis final {
 public:
     TextAnalysis() noexcept = default;
     ~TextAnalysis() { release(); }

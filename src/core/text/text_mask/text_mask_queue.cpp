@@ -1,5 +1,6 @@
 #include "text_mask_state.hpp"
 #include "../../threading/start_thread.hpp"
+#include <cstddef>
 #include <cstring>
 #include <stxlib/threads.hpp>
 

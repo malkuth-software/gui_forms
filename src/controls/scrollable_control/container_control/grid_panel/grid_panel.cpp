@@ -20,6 +20,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -1271,7 +1273,7 @@ void GridPanel::arrange(Rect final_bounds) {
     // viewport; lay out against it until the two settle (at most three
     // passes, as FlowLayoutPanelCompat).
     if (auto_scroll.read()) {
-        for (int pass = 0; pass < 3; ++pass) {
+        for (std::int32_t pass = 0; pass < 3; ++pass) {
             SolveRequest request{};
             request.width = GridAvailableExtent{std::max(0.0, available.width - inset.left - inset.right),
                                                 GridSizingKind::definite};

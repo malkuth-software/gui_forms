@@ -49,6 +49,7 @@
 #include "../../src/core/theme_language/source_text/theme_source_text.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <fstream>
 #include <iostream>
@@ -74,9 +75,9 @@ using gui_forms::theme_language::ThemeDiagnostic;
 using gui_forms::theme_language::ThemeDiagnosticList;
 using gui_forms::theme_language::ThemeSource;
 
-constexpr int exit_done = 0;
-constexpr int exit_refused = 1;
-constexpr int exit_usage = 2;
+constexpr std::int32_t exit_done = 0;
+constexpr std::int32_t exit_refused = 1;
+constexpr std::int32_t exit_usage = 2;
 
 struct Arguments final {
     std::string input{};
@@ -262,7 +263,7 @@ bool generate_control(const Arguments& arguments, const ThemeSource& source, For
 }
 
 // Reads, checks and generates; returns the exit status.
-int compile(const Arguments& arguments) {
+std::int32_t compile(const Arguments& arguments) {
     FormSchema schema = gui_forms::form_compiler::registry_form_schema();
     for (const std::string& type : arguments.types) gui_forms::form_compiler::add_application_type(schema, type);
     for (const std::string& composite : arguments.composites) {
@@ -320,13 +321,13 @@ int compile(const Arguments& arguments) {
 struct ProgramRun final {
     std::span<char* const> words;
 
-    int operator()() const {
+    std::int32_t operator()() const {
         const std::optional<Arguments> arguments = read_arguments(words);
         if (!arguments) {
             print_usage();
             return exit_usage;
         }
-        const int status = compile(*arguments);
+        const std::int32_t status = compile(*arguments);
         return status;
     }
 };
@@ -339,7 +340,7 @@ int main(int argc, char** argv) {
     // (STXC A5).
     try {
         const ProgramRun run{words};
-        const int status = gui_forms::detail::call_object_relaying("form_compiler.main", run);
+        const std::int32_t status = gui_forms::detail::call_object_relaying("form_compiler.main", run);
         return status;
     } catch (const std::exception& failure) {
         // The program's boundary: a refused option, an application type

@@ -3,6 +3,7 @@
 #include "gui_forms/window.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <stdexcept>
 #include <utility>
 #include <vector>

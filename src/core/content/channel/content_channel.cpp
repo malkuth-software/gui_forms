@@ -2,6 +2,8 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <functional>
 #include <stxlib/stop_token.hpp>

@@ -13,6 +13,7 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 
+#include <cstdint>
 #include <string_view>
 
 namespace gui_forms::frame_chrome {

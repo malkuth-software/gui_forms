@@ -5,6 +5,8 @@
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <utility>
 #include <vector>

@@ -1,6 +1,7 @@
 #pragma once
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/host/types/host_types.hpp"
+#include <cstdint>
 #include <memory>
 
 namespace gui_forms {

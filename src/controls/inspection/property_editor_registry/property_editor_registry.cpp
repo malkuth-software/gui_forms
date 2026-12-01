@@ -11,6 +11,7 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <bit>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -71,7 +72,7 @@ struct FlagsEditorSynchronizer final {
     void operator()(const BindingValue& value) const {
         const std::shared_ptr<FlagsValueEditor> retained = editor.lock();
         const PropertyEnumValue* flags = std::get_if<PropertyEnumValue>(&value);
-        if (!retained || !flags) return;
+        if (!retained || (flags == nullptr)) return;
         *synchronizing = true;
         (*retained).value = *flags;
         *synchronizing = false;
@@ -114,7 +115,7 @@ struct ColorEditorSynchronizer final {
     void operator()(const BindingValue& value) const {
         const std::shared_ptr<ColorValueEditor> retained = editor.lock();
         const Color* color = std::get_if<Color>(&value);
-        if (!retained || !color) return;
+        if (!retained || (color == nullptr)) return;
         *synchronizing = true;
         (*retained).value = *color;
         *synchronizing = false;
@@ -192,7 +193,7 @@ std::optional<PropertyEditorBinding> create_flags_editor(
         !(*request.descriptor.enumeration).flags) return {};
     const PropertyEnumValue* value =
         std::get_if<PropertyEnumValue>(&request.value);
-    if (!value) return {};
+    if (value == nullptr) return {};
     bool has_bit = false;
     for (const PropertyEnumChoice& choice :
          (*request.descriptor.enumeration).choices) {
@@ -222,7 +223,7 @@ std::optional<PropertyEditorBinding> create_flags_editor(
 std::optional<PropertyEditorBinding> create_color_editor(
     const PropertyEditorRequest& request) {
     const Color* value = std::get_if<Color>(&request.value);
-    if (!value) return {};
+    if (value == nullptr) return {};
     const std::shared_ptr<ColorValueEditor> editor =
         make_control<ColorValueEditor>(StableId(request.stable_id), *value);
     (*editor).enabled = request.writable;
@@ -320,7 +321,7 @@ std::optional<PropertyEditorBinding> PropertyEditorRegistry::create(
         detail::call_object_relaying("property_editor.factory", (*found).second, request);
     if (!result) return {};
     if (!(*result).control || !(*(*result).control).is_alive() ||
-        (*(*result).control).parent() || (*(*result).control).attached_window() ||
+        (*(*result).control).parent() || ((*(*result).control).attached_window() != nullptr) ||
         !(*result).synchronize || !(*result).connect_committed) {
         throw std::invalid_argument(
             "Property editor factory returned an invalid retained binding");

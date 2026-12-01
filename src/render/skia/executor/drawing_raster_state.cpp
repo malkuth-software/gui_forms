@@ -26,6 +26,8 @@
 #include <stxlib/thread_records.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -145,7 +147,7 @@ bool load_bundled_face(std::string_view family, std::string_view file, FontFaceS
     std::unordered_map<std::string, bool>& loaded = raster_thread_record().loaded_faces;
     std::string key = ascii_folded(family);
     key += '\x1f';
-    key += static_cast<char>('0' + static_cast<int>(slot));
+    key += static_cast<char>('0' + static_cast<std::int32_t>(slot));
     const std::unordered_map<std::string, bool>::const_iterator found = loaded.find(key);
     if (found != loaded.end()) return (*found).second;
     // From the font pack compiled into the library (font pack stage 4), not from files.
@@ -245,14 +247,14 @@ void trace_font_request(std::string_view family, const FontRequest& request,
     static_cast<void>(std::fprintf(stderr,
                                    "gui-drawing-font=request:%.*s|style:%u|source:%s|mapping:%s|family:%.*s|face:%.*s|"
                                    "face-style:%u|host-selected:%.*s|loaded:%s\n",
-                                   static_cast<int>(family.size()), family.data(),
-                                   static_cast<unsigned>(resolution.requested_style),
+                                   static_cast<std::int32_t>(family.size()), family.data(),
+                                   static_cast<std::uint32_t>(resolution.requested_style),
                                    gui_drawing::font_resolution_source_name(resolution.source),
                                    gui_drawing::font_mapping_class_name(resolution.mapping),
-                                   static_cast<int>(resolution.family.size()), resolution.family.data(),
-                                   static_cast<int>(resolution.face_file.size()), resolution.face_file.data(),
-                                   static_cast<unsigned>(resolution.face_style),
-                                   static_cast<int>(selected.size()), selected.data(),
+                                   static_cast<std::int32_t>(resolution.family.size()), resolution.family.data(),
+                                   static_cast<std::int32_t>(resolution.face_file.size()), resolution.face_file.data(),
+                                   static_cast<std::uint32_t>(resolution.face_style),
+                                   static_cast<std::int32_t>(selected.size()), selected.data(),
                                    request.face_loaded ? "true" : "false"));
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fflush(stderr));
@@ -275,7 +277,7 @@ const FontRequest& ensure_font(std::string_view family, std::uint32_t style) {
     const FontFaceStyle face_style = gui_drawing::font_face_style(style);
     std::string key = ascii_folded(family);
     key += '\x1f';
-    key += static_cast<char>('0' + static_cast<int>(face_style));
+    key += static_cast<char>('0' + static_cast<std::int32_t>(face_style));
     const std::unordered_map<std::string, FontRequest>::const_iterator found = requests.find(key);
     if (found != requests.end()) return (*found).second;
 

@@ -35,7 +35,7 @@ constexpr std::array<std::uint32_t, 8> initial_state{0x6a09e667U, 0xbb67ae85U, 0
 
 using State = std::array<std::uint32_t, 8>;
 
-std::uint32_t rotate_right(std::uint32_t value, unsigned count) noexcept {
+std::uint32_t rotate_right(std::uint32_t value, std::uint32_t count) noexcept {
     const std::uint32_t rotated = (value >> count) | (value << (32U - count));
     return rotated;
 }
@@ -103,14 +103,14 @@ void compress(State& state, const std::uint8_t* block) noexcept {
 }
 
 // The value of one hexadecimal digit, or 16 for any other character.
-unsigned hex_value(char digit) noexcept {
-    unsigned value = 16U;
+std::uint32_t hex_value(char digit) noexcept {
+    std::uint32_t value = 16U;
     if (digit >= '0' && digit <= '9') {
-        value = static_cast<unsigned>(digit - '0');
+        value = static_cast<std::uint32_t>(digit - '0');
     } else if (digit >= 'a' && digit <= 'f') {
-        value = static_cast<unsigned>(digit - 'a') + 10U;
+        value = static_cast<std::uint32_t>(digit - 'a') + 10U;
     } else if (digit >= 'A' && digit <= 'F') {
-        value = static_cast<unsigned>(digit - 'A') + 10U;
+        value = static_cast<std::uint32_t>(digit - 'A') + 10U;
     }
     return value;
 }
@@ -191,7 +191,7 @@ Sha256Digest Sha256Hasher::finish() noexcept {
     const std::size_t tail_bytes = tail_blocks * sha256_block_bytes;
     const std::uint64_t bit_length = byte_count_ * 8U;
     for (std::size_t index = 0; index < 8U; ++index) {
-        const unsigned shift = static_cast<unsigned>((7U - index) * 8U);
+        const std::uint32_t shift = static_cast<std::uint32_t>((7U - index) * 8U);
         tail[tail_bytes - 8U + index] = static_cast<std::uint8_t>(bit_length >> shift);
     }
     for (std::size_t block = 0; block < tail_blocks; ++block) {
@@ -222,8 +222,8 @@ bool parse_sha256_hex(std::span<const char> text, Sha256Digest& digest) noexcept
     }
     Sha256Digest parsed{};
     for (std::size_t index = 0; index < sha256_digest_bytes; ++index) {
-        const unsigned high = hex_value(text[index * 2U]);
-        const unsigned low = hex_value(text[index * 2U + 1U]);
+        const std::uint32_t high = hex_value(text[index * 2U]);
+        const std::uint32_t low = hex_value(text[index * 2U + 1U]);
         if (high > 15U || low > 15U) {
             return false;
         }

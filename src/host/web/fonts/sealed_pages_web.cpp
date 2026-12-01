@@ -1,5 +1,6 @@
 #include "sealed_pages_web.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>

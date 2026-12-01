@@ -22,6 +22,7 @@
 #include "dialogs-and-host-services_form.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <exception>
@@ -111,13 +112,13 @@ private:
     void on_toast_dismissed();
     void on_toast_failed();
 
-    void on_message_dialog(int index, const CommandInvocation& invocation);
-    void on_path_dialog(int index, const CommandInvocation& invocation);
+    void on_message_dialog(std::int32_t index, const CommandInvocation& invocation);
+    void on_path_dialog(std::int32_t index, const CommandInvocation& invocation);
     void show_open_file_dialog(bool multiple);
     void show_save_file_dialog();
     void show_color_dialog();
     void show_folder_browser_dialog();
-    void on_service(int index);
+    void on_service(std::int32_t index);
 
     [[nodiscard]] HostServices* services() const;
     void show_dialog(const CommandInvocation& invocation,
@@ -320,7 +321,7 @@ void HostServicesPage::choose_font_tool(void* context, const automation::ModelTo
     }
     const gui_forms::detail::JsonValue* const weight = arguments.find("weight");
     if (weight != nullptr) {
-        unsigned int value = 0U;
+        std::uint32_t value = 0U;
         const bool number = (*weight).kind == gui_forms::detail::JsonKind::number &&
                             std::sscanf((*weight).text.c_str(), "%u", &value) == 1 && value >= 100U && value <= 900U;
         if (!number) {
@@ -632,7 +633,7 @@ void HostServicesPage::build_messages() {
         command.set_description("Show a modal message dialog through HostServices");
         (*buttons[index]).bind(command);
         on(command.invoked(), *this, &HostServicesPage::on_message_dialog,
-           static_cast<int>(index));
+           static_cast<std::int32_t>(index));
     }
 }
 
@@ -647,7 +648,7 @@ void HostServicesPage::build_paths() {
         command.set_description("Show a typed path or color dialog through HostServices");
         (*buttons[index]).bind(command);
         on(command.invoked(), *this, &HostServicesPage::on_path_dialog,
-           static_cast<int>(index));
+           static_cast<std::int32_t>(index));
     }
     open_file_dialog_ = gui_forms::detail::make_library_shared<OpenFileDialog>();
     (*open_file_dialog_).filter = "Text and logs|*.txt;*.log|PNG images|*.png";
@@ -674,7 +675,7 @@ void HostServicesPage::build_services() {
         command.set_description("Call one portable HostServices operation");
         (*buttons[index]).bind(command);
         on(command.invoked(), *this, &HostServicesPage::on_service,
-           static_cast<int>(index));
+           static_cast<std::int32_t>(index));
     }
     build_font_dialog();
 }
@@ -686,7 +687,7 @@ HostServices* HostServicesPage::services() const {
 
 // Each message case goes through show_message_box, the MessageBox.Show
 // facade over the host's message dialog.
-void HostServicesPage::on_message_dialog(const int index, const CommandInvocation&) {
+void HostServicesPage::on_message_dialog(const std::int32_t index, const CommandInvocation&) {
     const MessageCase& value = message_cases[static_cast<std::size_t>(index)];
     Window* const window = (*status_).attached_window();
     if (window == nullptr) {
@@ -707,7 +708,7 @@ void HostServicesPage::on_message_dialog(const int index, const CommandInvocatio
     publish_accepted(std::string("MessageBox ") + std::string(message_result_name(result.result())));
 }
 
-void HostServicesPage::on_path_dialog(const int index,
+void HostServicesPage::on_path_dialog(const std::int32_t index,
                                       const CommandInvocation&) {
     if (index <= 1) {
         show_open_file_dialog(index == 1);
@@ -809,7 +810,7 @@ void HostServicesPage::show_folder_browser_dialog() {
     publish_accepted("1 path · " + (*folder_browser_dialog_).selected_path.read());
 }
 
-void HostServicesPage::on_service(const int index) {
+void HostServicesPage::on_service(const std::int32_t index) {
     HostServices* const host = services();
     if (host == nullptr) {
         (*status_).text =

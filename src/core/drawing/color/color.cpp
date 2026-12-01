@@ -1,5 +1,7 @@
 #include "../support/drawing_support.hpp"
 #include "gui_forms/detail/process_static.hpp"
+#include <cstddef>
+#include <cstdint>
 
 Color Color::from_name(std::string_view name) {
     struct Entry { std::string_view name; std::uint32_t argb; };

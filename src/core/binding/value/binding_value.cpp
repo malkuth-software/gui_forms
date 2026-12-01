@@ -16,6 +16,8 @@
 #include <bit>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <iomanip>
 #include <limits>
 #include <locale>
@@ -52,7 +54,7 @@ struct PropertyValueFactoryAccess final {
 
 std::span<const BindingValue> property_collection_items(
     const PropertyCollectionValue& value) noexcept {
-    return value.data() ? std::span<const BindingValue>((*value.data()).items)
+    return (value.data() != nullptr) ? std::span<const BindingValue>((*value.data()).items)
                         : std::span<const BindingValue>{};
 }
 
@@ -243,7 +245,7 @@ std::optional<std::int64_t> enum_numeric_value(
         if (!descriptor.flags) {
             const PropertyEnumChoice* choice = enum_choice_by_name(
                 descriptor, *item);
-            return choice ? std::optional<std::int64_t>{(*choice).value}
+            return (choice != nullptr) ? std::optional<std::int64_t>{(*choice).value}
                           : std::nullopt;
         }
         std::uint64_t combined{};
@@ -257,7 +259,7 @@ std::optional<std::int64_t> enum_numeric_value(
             if (token.empty()) return std::nullopt;
             const PropertyEnumChoice* choice = enum_choice_by_name(
                 descriptor, token);
-            if (!choice || (*choice).value < 0) return std::nullopt;
+            if ((choice == nullptr) || (*choice).value < 0) return std::nullopt;
             combined |= static_cast<std::uint64_t>((*choice).value);
             saw_choice = true;
             if (separator == std::string::npos) break;
@@ -486,14 +488,14 @@ struct BindingValueTextVisitor final {
         } else if constexpr (std::is_same_v<Type, Color>) {
             std::ostringstream output;
             output << '#' << std::hex << std::uppercase << std::setfill('0')
-                   << std::setw(2) << static_cast<unsigned>(item.red)
-                   << std::setw(2) << static_cast<unsigned>(item.green)
-                   << std::setw(2) << static_cast<unsigned>(item.blue)
-                   << std::setw(2) << static_cast<unsigned>(item.alpha);
+                   << std::setw(2) << static_cast<std::uint32_t>(item.red)
+                   << std::setw(2) << static_cast<std::uint32_t>(item.green)
+                   << std::setw(2) << static_cast<std::uint32_t>(item.blue)
+                   << std::setw(2) << static_cast<std::uint32_t>(item.alpha);
             return output.str();
         } else if constexpr (std::is_same_v<Type, FontSpec>) {
             return "font(" +
-                std::to_string(static_cast<unsigned>(item.role)) + "," +
+                std::to_string(static_cast<std::uint32_t>(item.role)) + "," +
                 std::to_string(item.size) + "," +
                 std::to_string(item.weight) + "," +
                 (item.italic ? "italic" : "regular") + "," +

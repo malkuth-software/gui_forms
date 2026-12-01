@@ -10,6 +10,8 @@
 
 #include <stxlib/optional.hpp>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 
 namespace gui_forms {
@@ -262,7 +264,7 @@ protected:
     [[nodiscard]] virtual CursorStatus cursor_authority_impl(const Window& window, bool require_pointer) const noexcept;
     [[nodiscard]] virtual CursorStatus hide_cursor_impl() noexcept;
     [[nodiscard]] virtual CursorStatus restore_cursor_impl() noexcept;
-    [[nodiscard]] virtual CursorStatus warp_cursor_impl(int client_x, int client_y) noexcept;
+    [[nodiscard]] virtual CursorStatus warp_cursor_impl(std::int32_t client_x, std::int32_t client_y) noexcept;
     [[nodiscard]] virtual HostMonitorResult query_monitors_impl() = 0;
     [[nodiscard]] virtual HostServiceStatus set_cursor_impl(CursorKind cursor) = 0;
     [[nodiscard]] virtual HostServiceStatus set_custom_cursor_impl(

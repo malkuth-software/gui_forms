@@ -103,7 +103,7 @@ class Control;
 class SurfaceRoot;
 
 namespace detail {
-class DragTrackerSession;
+struct DragTrackerSession;
 } // namespace detail
 
 // -- limits -----------------------------------------------------------------------
@@ -430,7 +430,7 @@ struct GUI_FORMS_API DragTrackerStatistics final {
 
 // -- the tracker ------------------------------------------------------------------
 
-class GUI_FORMS_API DragTracker final {
+struct GUI_FORMS_API DragTracker final {
 public:
     // `owner` is borrowed (see Lifetime above). `interactions`, when not
     // null, receives the typed drag interactions the engine raises
@@ -492,7 +492,7 @@ public:
     [[nodiscard]] const DragTrackerStatistics& statistics() const noexcept;
 
 private:
-    friend class detail::DragTrackerSession;
+    friend struct detail::DragTrackerSession;
 
     std::unique_ptr<detail::DragTrackerSession> session_;
 };

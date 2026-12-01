@@ -3,6 +3,7 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/controls/panel.hpp"
 #include "gui_forms/controls/wizard_page_capabilities.hpp"
+#include <cstddef>
 
 namespace gui_forms {
 

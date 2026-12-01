@@ -292,8 +292,8 @@ private:
     [[nodiscard]] static constexpr std::uint16_t custom_bit(
         CustomStateIndex state) noexcept {
         if (state.value >= 16U) return 0U;
-        const unsigned int one = 1U;
-        const unsigned int shifted = one << static_cast<unsigned int>(state.value);
+        const std::uint32_t one = 1U;
+        const std::uint32_t shifted = one << static_cast<std::uint32_t>(state.value);
         return static_cast<std::uint16_t>(shifted);
     }
 

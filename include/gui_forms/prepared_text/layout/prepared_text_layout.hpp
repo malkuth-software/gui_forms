@@ -4,6 +4,8 @@
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include "gui_forms/prepared_text/types/prepared_text_types.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string_view>
 

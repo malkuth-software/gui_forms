@@ -19,6 +19,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <memory>
 #include <optional>
@@ -358,7 +360,7 @@ void ButtonBase::on_image_list_changed(const ImageListChange&) {
     }
 }
 
-void ButtonBase::set_image_index(int image_index) {
+void ButtonBase::set_image_index(std::int32_t image_index) {
     require_mutable();
     if (image_index < -1) {
         throw std::out_of_range("Button image index must be -1 or nonnegative");
@@ -482,7 +484,7 @@ ImageListResolution ButtonBase::resolved_button_image(bool selected) const noexc
         : selected ? ImageVisualState::selected
                    : ImageVisualState::normal;
     result.requested_state = state;
-    result.requested_scale = window() ? (*window()).scale() : 1.0;
+    result.requested_scale = (window() != nullptr) ? (*window()).scale() : 1.0;
     if (is_stock_icon_image(image_)) {
         // A stock icon (E10) is drawn by paint_part from its vectors, at
         // the window's scale: no registry entry, no image-list state.
@@ -975,7 +977,7 @@ void ButtonBase::paint_flat_button(Painter& painter, Rect bounds, double border_
         painter.fill_rect(bounds, Color::rgba(ink.red, ink.green, ink.blue, veil));
     }
     if (border_width > 0.0) {
-        const Color edge = own_ink || authored ? ink : colours.border;
+        const Color edge = (own_ink != nullptr) || authored ? ink : colours.border;
         const double inset = border_width / 2.0;
         const Rect stroke{bounds.x + inset, bounds.y + inset,
                           std::max(0.0, bounds.width - border_width),
@@ -1008,7 +1010,7 @@ void ButtonBase::paint_flat_button(Painter& painter, Rect bounds, double border_
     ButtonContentInk content_ink;
     content_ink.family = ink_family;
     content_ink.states = states;
-    if (own_ink || authored) content_ink.authored.set(ink);
+    if ((own_ink != nullptr) || authored) content_ink.authored.set(ink);
     // A flat button draws no face to light; its content and mark still
     // take the layer's state.
     const FaceLayer layer = face_layer();

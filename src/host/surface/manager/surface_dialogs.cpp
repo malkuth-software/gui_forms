@@ -5,6 +5,8 @@
 // until the host answers.
 #include "surface_manager_internal.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <stxlib/ascii.hpp>
@@ -118,7 +120,7 @@ std::optional<std::uint32_t> parse_color(std::string_view text) {
     std::uint32_t value = 0U;
     for (std::size_t index = 1U; index < text.size(); ++index) {
         const char digit = text[index];
-        int number = -1;
+        std::int32_t number = -1;
         if (digit >= '0' && digit <= '9') number = digit - '0';
         if (digit >= 'a' && digit <= 'f') number = digit - 'a' + 10;
         if (digit >= 'A' && digit <= 'F') number = digit - 'A' + 10;

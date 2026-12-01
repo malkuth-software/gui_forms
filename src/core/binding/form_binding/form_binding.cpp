@@ -13,6 +13,7 @@
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/event.hpp"
 
+#include <cstdint>
 #include <functional>
 #include <limits>
 #include <optional>
@@ -31,7 +32,7 @@ BindingValue scalar_value(const bool value) {
     return converted;
 }
 
-BindingValue scalar_value(const int value) {
+BindingValue scalar_value(const std::int32_t value) {
     const BindingValue converted{static_cast<std::int64_t>(value)};
     return converted;
 }
@@ -52,13 +53,13 @@ std::optional<bool> scalar_reading<bool>(const BindingValue& value) {
 }
 
 template <>
-std::optional<int> scalar_reading<int>(const BindingValue& value) {
+std::optional<std::int32_t> scalar_reading<std::int32_t>(const BindingValue& value) {
     const std::int64_t* integer = std::get_if<std::int64_t>(&value);
     if (integer == nullptr) return std::nullopt;
     const bool in_range =
-        *integer >= std::numeric_limits<int>::min() && *integer <= std::numeric_limits<int>::max();
+        *integer >= std::numeric_limits<std::int32_t>::min() && *integer <= std::numeric_limits<std::int32_t>::max();
     if (!in_range) return std::nullopt;
-    return static_cast<int>(*integer);
+    return static_cast<std::int32_t>(*integer);
 }
 
 template <>
@@ -171,7 +172,7 @@ void bind_form_value(Control& target, std::string_view property, Value<bool>& so
     bind_scalar(target, property, source, direction);
 }
 
-void bind_form_value(Control& target, std::string_view property, Value<int>& source,
+void bind_form_value(Control& target, std::string_view property, Value<std::int32_t>& source,
                      PropertyBindingDirection direction) {
     bind_scalar(target, property, source, direction);
 }

@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cmath>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <sstream>
 #include <unordered_set>
 

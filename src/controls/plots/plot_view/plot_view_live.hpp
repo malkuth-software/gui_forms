@@ -15,6 +15,8 @@
 #include "gui_forms/surface_root/sub_surface/sub_surface.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -117,7 +119,7 @@ struct PlotLiveState final {
     std::weak_ptr<PlotLiveInbox> inbox{};
 };
 
-class PlotLiveUpdate final : public SubSurfaceContentUpdate {
+struct PlotLiveUpdate final : public SubSurfaceContentUpdate {
 public:
     explicit PlotLiveUpdate(PlotLiveState state) : state(std::move(state)) {}
     PlotLiveState state;

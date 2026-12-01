@@ -20,6 +20,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <numeric>
 #include <optional>
@@ -1343,7 +1344,7 @@ ListView::Layout ListView::layout_for(Rect client) const {
     bool vertical = false;
     bool horizontal = false;
     Rect area{};
-    for (int pass = 0; pass < 3; ++pass) {
+    for (std::int32_t pass = 0; pass < 3; ++pass) {
         const double bar_width = vertical ? scroll_bar_extent : 0.0;
         const double bar_height = horizontal ? scroll_bar_extent : 0.0;
         area = {content.x, content.y + header_height, std::max(0.0, content.width - bar_width),

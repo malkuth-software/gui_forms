@@ -14,6 +14,8 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 
 namespace gui_forms {

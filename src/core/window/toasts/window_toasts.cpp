@@ -2,6 +2,7 @@
 
 #include "toast_presenter.hpp"
 
+#include <cstdint>
 #include <stdexcept>
 
 namespace gui_forms {

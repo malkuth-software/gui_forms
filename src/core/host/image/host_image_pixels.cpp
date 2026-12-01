@@ -1,15 +1,17 @@
 #include "host_image_pixels.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::detail {
 std::uint8_t premultiplied_channel(const std::uint8_t straight, const std::uint8_t alpha) noexcept {
-    return static_cast<std::uint8_t>((static_cast<unsigned>(straight) * alpha + 127U) / 255U);
+    return static_cast<std::uint8_t>((static_cast<std::uint32_t>(straight) * alpha + 127U) / 255U);
 }
 
 std::uint8_t straight_channel(const std::uint8_t premultiplied, const std::uint8_t alpha) noexcept {
     if (alpha == 0U) return 0U;
-    return static_cast<std::uint8_t>(std::min(255U, (static_cast<unsigned>(premultiplied) * 255U + alpha / 2U) / alpha));
+    return static_cast<std::uint8_t>(std::min(255U, (static_cast<std::uint32_t>(premultiplied) * 255U + alpha / 2U) / alpha));
 }
 
 void straight_rgba_to_premultiplied_bgra(const std::span<const std::byte> source, const std::span<std::byte> destination,

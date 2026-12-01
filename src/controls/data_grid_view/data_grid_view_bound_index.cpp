@@ -3,6 +3,8 @@
 
 #include "data_grid_view_bound_index.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <utility>
 

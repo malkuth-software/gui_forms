@@ -11,6 +11,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <span>
 #include <string>
@@ -457,7 +458,7 @@ void append_layer_rows(const SchemeFaces& faces, const Theme& theme, std::vector
     }
 }
 
-void append_number(std::string& text, double value, int precision) {
+void append_number(std::string& text, double value, std::int32_t precision) {
     std::array<char, 32> buffer{};
     // A report's number: a cut one is harmless, so the count is not read.
     static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "%.*f", precision, value));

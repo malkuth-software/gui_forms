@@ -10,6 +10,7 @@
 #include <array>
 #include <charconv>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <optional>
 #include <set>
@@ -653,7 +654,7 @@ void FormGenerator::write_export(std::string& out, const std::string& root, cons
     const std::string_view text = source_.text;
     for (std::size_t index = 0U; index < text.size(); ++index) {
         out += index % 20U == 0U ? "\n            " : " ";
-        const unsigned int byte = static_cast<unsigned char>(text[index]);
+        const std::uint32_t byte = static_cast<unsigned char>(text[index]);
         out += byte < 0x80U ? std::to_string(byte) : "static_cast<char>(" + std::to_string(byte) + ")";
         out += ',';
     }

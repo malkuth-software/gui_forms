@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 // The same inputs give the same distances and coverage on every host: no
 // fused multiply-add (T2 plan, "Numerics"); sqrt is exact in IEEE 754.

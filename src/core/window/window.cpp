@@ -31,6 +31,8 @@
 #include <atomic>
 #include <climits>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <exception>
 #include <functional>
@@ -267,7 +269,7 @@ using VirtualNodeFrames = std::array<VirtualNodeFrame, maximum_virtual_semantic_
 // publishing control, before assigning any runtime ID.
 void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& roots) {
     VirtualNodeFrames frames{};
-    for (int pass = 0; pass < 2; ++pass) {
+    for (std::int32_t pass = 0; pass < 2; ++pass) {
         const bool assigning = pass == 1;
         frames[0] = VirtualNodeFrame{&roots, 0U};
         std::size_t depth = 1U;
@@ -782,7 +784,7 @@ bool SurfaceRoot::dispatch_accelerator(const KeyEvent& event, bool preemptive) {
             (*accelerator).gesture().physical_key != event.physical_key ||
             (*accelerator).gesture().modifiers != event.modifiers) continue;
         Component* owner = (*accelerator).owner();
-        if (!owner || !(*owner).is_alive()) continue;
+        if ((owner == nullptr) || !(*owner).is_alive()) continue;
         if ((*accelerator).invoke()) return true;
     }
     return false;
@@ -2877,11 +2879,11 @@ DeferredInputSnapshot SurfaceRoot::deferred_input_snapshot() const noexcept {
 
 bool SurfaceRoot::defer_input(DeferredInput input) {
     if (gui_forms::PointerEvent* pointer = std::get_if<PointerEvent>(&input);
-        pointer && (*pointer).action == PointerAction::move &&
+        (pointer != nullptr) && (*pointer).action == PointerAction::move &&
         !deferred_inputs_.empty()) {
         if (gui_forms::PointerEvent* previous =
                 std::get_if<PointerEvent>(&deferred_inputs_.back());
-            previous && (*previous).action == PointerAction::move &&
+            (previous != nullptr) && (*previous).action == PointerAction::move &&
             (*previous).pointer_id == (*pointer).pointer_id) {
             *previous = std::move(*pointer);
             ++deferred_inputs_received_;
@@ -2890,11 +2892,11 @@ bool SurfaceRoot::defer_input(DeferredInput input) {
         }
     }
     if (gui_forms::DragEvent* drag = std::get_if<DragEvent>(&input);
-        drag && (*drag).action == DragAction::over &&
+        (drag != nullptr) && (*drag).action == DragAction::over &&
         !deferred_inputs_.empty()) {
         if (gui_forms::DragEvent* previous =
                 std::get_if<DragEvent>(&deferred_inputs_.back());
-            previous && (*previous).action == DragAction::over &&
+            (previous != nullptr) && (*previous).action == DragAction::over &&
             (*previous).session_id == (*drag).session_id) {
             *previous = std::move(*drag);
             ++deferred_inputs_received_;
@@ -3771,9 +3773,9 @@ void SurfaceRoot::mark_dirty(Control& control, Dirty requested_dirty) {
                 static_cast<void>(std::fprintf(stderr,
                                       "gui-forms-layout-dirty=%llu|control:%.*s|flags:%u\n",
                                       static_cast<unsigned long long>(sequence),
-                                      static_cast<int>(control.stable_id().value().size()),
+                                      static_cast<std::int32_t>(control.stable_id().value().size()),
                                       control.stable_id().value().data(),
-                                      static_cast<unsigned>(requested_dirty)));
+                                      static_cast<std::uint32_t>(requested_dirty)));
             }
         }
         layout_dirty_ = true;
@@ -4317,7 +4319,7 @@ namespace {
 // The card's font shows letters, digits and `. - : / ( ) # , ?` only.
 using CounterLine = std::array<char, maximum_overlay_counter_characters + 1U>;
 
-std::string_view counter_text(const CounterLine& line, int written) noexcept {
+std::string_view counter_text(const CounterLine& line, std::int32_t written) noexcept {
     if (written <= 0) return std::string_view{};
     const std::size_t length = std::min(static_cast<std::size_t>(written), maximum_overlay_counter_characters);
     return std::string_view(line.data(), length);
@@ -5379,7 +5381,7 @@ void SurfaceRoot::report_layout_liveness(const Control& control, LayoutDiagnosti
     if (name.size() > static_cast<std::size_t>(INT_MAX) || id.size() > static_cast<std::size_t>(INT_MAX)) return;
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fprintf(stderr, "gui-forms: layout diagnostic %.*s: control '%.*s' (docs/user/layout.md, Retained layout)\n",
-                                   static_cast<int>(name.size()), name.data(), static_cast<int>(id.size()), id.data()));
+                                   static_cast<std::int32_t>(name.size()), name.data(), static_cast<std::int32_t>(id.size()), id.data()));
 #endif
 }
 

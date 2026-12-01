@@ -4,6 +4,7 @@
 #include <exception>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 namespace gui_forms {
 namespace {

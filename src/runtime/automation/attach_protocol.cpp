@@ -275,7 +275,7 @@ ConsoleCommand parse_console_command(std::string_view line) {
     return command;
 }
 
-std::string json_rpc_error_line(std::string_view id_json, int code, std::string_view message) {
+std::string json_rpc_error_line(std::string_view id_json, std::int32_t code, std::string_view message) {
     stxlib::Utf8String written{};
     stxlib::JsonWriter writer(written);
     writer.begin_object();
@@ -396,7 +396,7 @@ std::vector<ChainPart> split_console_chain(std::string_view line) {
     std::vector<ChainPart> parts{};
     std::string current{};
     char quote = '\0';
-    int depth = 0;
+    std::int32_t depth = 0;
     for (std::size_t index = 0U; index < line.size(); ++index) {
         const char next = line[index];
         if (quote != '\0') {

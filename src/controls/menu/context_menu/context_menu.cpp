@@ -19,6 +19,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cmath>
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -122,7 +123,7 @@ struct ContextMenu::Impl final {
     }
 
     [[nodiscard]] double text_scale() const noexcept {
-        return window ? (*window).presentation_settings().text_scale : 1.0;
+        return (window != nullptr) ? (*window).presentation_settings().text_scale : 1.0;
     }
 
     class MenuLayer final : public Panel {
@@ -773,7 +774,7 @@ struct ContextMenu::Impl final {
             if (impl == nullptr) return false;
             (*impl).cancel_settle();
             if (action == SemanticAction::focus) {
-                if (window()) return (*window()).request_focus(shared_from_this());
+                if (window() != nullptr) return (*window()).request_focus(shared_from_this());
                 return false;
             }
             if (action == SemanticAction::press &&
@@ -847,14 +848,14 @@ struct ContextMenu::Impl final {
 
     void show(const Control::Ptr& invoker, Point position,
               const std::vector<MenuItemSpec>& specs, const MenuOpenMode mode) {
-        if (!invoker || !(*invoker).attached_window()) {
+        if (!invoker || ((*invoker).attached_window() == nullptr)) {
             throw std::logic_error("ContextMenu requires an attached owner control");
         }
         close();
         // Closing the open menu ran its handlers, which may have detached
         // the owner or destroyed its window: the menu then stays closed
         // (found by the IC fuzzer's hostile_context_menu).
-        if (!(*invoker).attached_window()) return;
+        if ((*invoker).attached_window() == nullptr) return;
         snapshot = snapshot_items(specs);
         // Every command hidden (or nothing but separators) is a state the
         // application reaches through command visibility, and show runs
@@ -943,7 +944,7 @@ struct ContextMenu::Impl final {
         if (closing) return;
         closing = true;
         ++close_count;
-        if (window && focus_scope) {
+        if ((window != nullptr) && focus_scope) {
             static_cast<void>(detail::end_focus_scope_failing_fast("context_menu.close", *window, focus_scope));
         }
         focus_scope = {};
@@ -960,7 +961,7 @@ struct ContextMenu::Impl final {
 
     void on_overlay_revoked() noexcept {
         if (closing) return;
-        if (window && focus_scope) {
+        if ((window != nullptr) && focus_scope) {
             static_cast<void>(detail::end_focus_scope_failing_fast("context_menu.overlay_revoked", *window, focus_scope,
                                                                    FocusScopeCloseReason::owner_unavailable));
         }
@@ -1005,7 +1006,7 @@ struct ContextMenu::Impl final {
         for (std::size_t depth = panels.size(); depth > 0U; --depth) {
             PanelState& state = panels[depth - 1U];
             if (!state.in_popup) continue;
-            if (window) (*window).hide_popup_window(depth - 1U);
+            if (window != nullptr) (*window).hide_popup_window(depth - 1U);
             if (state.frame) (*state.frame).release();
             state.in_popup = false;
         }
@@ -1017,7 +1018,7 @@ struct ContextMenu::Impl final {
     // The window that hosts the panel at `depth`: its Popup window's model
     // while it shows there, else the owner window.
     [[nodiscard]] Window* host_of(std::size_t depth) const noexcept {
-        if (depth < panels.size() && panels[depth].in_popup && window) {
+        if (depth < panels.size() && panels[depth].in_popup && (window != nullptr)) {
             Window* const model = (*window).popup_window_model(depth);
             if (model != nullptr) return model;
         }
@@ -1056,7 +1057,7 @@ struct ContextMenu::Impl final {
     // and starts its reveal. False when the window cannot show it.
     bool present_in_popup(std::size_t depth, PanelState& state, Rect face, bool upward) {
         // The picker slot above the menu depths is the drop-downs' (PopupLift).
-        if (!window || depth >= frames.size() || depth >= Window::picker_popup_window_slot) return false;
+        if ((window == nullptr) || depth >= frames.size() || depth >= Window::picker_popup_window_slot) return false;
         std::shared_ptr<PopupFrame>& frame = frames[depth];
         if (!frame) {
             frame = make_control<PopupFrame>(
@@ -1149,7 +1150,7 @@ struct ContextMenu::Impl final {
     void open_panel(std::size_t depth, const std::vector<MenuSnapshot>& items,
                     double requested_x, double requested_y,
                     std::optional<std::size_t> parent_index) {
-        if (!layer || !window || depth >= maximum_menu_depth) return;
+        if (!layer || (window == nullptr) || depth >= maximum_menu_depth) return;
         const std::uint64_t closes = close_count;
         remove_panels_from(depth);
         // `items` lies in the snapshot, which a close destroys.
@@ -1253,7 +1254,7 @@ struct ContextMenu::Impl final {
             PanelState removed = std::move(panels.back());
             panels.pop_back();
             if (removed.in_popup) {
-                if (window) (*window).hide_popup_window(slot);
+                if (window != nullptr) (*window).hide_popup_window(slot);
                 if (removed.frame) (*removed.frame).release();
             }
             const std::shared_ptr<MenuPanel>& panel = removed.panel;
@@ -1304,7 +1305,7 @@ struct ContextMenu::Impl final {
         layout_rows(depth);
     }
 
-    void scroll(std::size_t depth, int rows) {
+    void scroll(std::size_t depth, std::int32_t rows) {
         if (depth >= panels.size()) return;
         PanelState& state = panels[depth];
         const double maximum = std::max(0.0,
@@ -1327,7 +1328,7 @@ struct ContextMenu::Impl final {
             (*panels[depth].rows[current]).set_hot(current == index);
         }
         const std::uint64_t closes = close_count;
-        if (window && (*panels[depth].rows[index]).focusable.read()) {
+        if ((window != nullptr) && (*panels[depth].rows[index]).focusable.read()) {
             static_cast<void>(focus_row(depth, panels[depth].rows[index]));
         }
         const bool shown = row_still_shown(depth, index, closes);
@@ -1557,7 +1558,7 @@ struct ContextMenu::Impl final {
             panels[depth].child_source_index = index;
             (*panels[depth].rows[index]).submenu_changed();
         }
-        if (focus_first && window) {
+        if (focus_first && (window != nullptr)) {
             if (const Control::Ptr first = first_focusable(depth + 1U)) {
                 static_cast<void>(focus_row(depth + 1U, first));
             }
@@ -1572,13 +1573,13 @@ struct ContextMenu::Impl final {
         }
         const std::optional<std::size_t> parent = panels[depth].parent_index;
         remove_panels_from(depth);
-        if (window && parent && depth - 1U < panels.size() &&
+        if ((window != nullptr) && parent && depth - 1U < panels.size() &&
             *parent < panels[depth - 1U].rows.size()) {
             static_cast<void>(focus_row(depth - 1U, panels[depth - 1U].rows[*parent]));
         }
     }
 
-    void move_focus(std::size_t depth, std::size_t index, int direction) {
+    void move_focus(std::size_t depth, std::size_t index, std::int32_t direction) {
         if (depth >= panels.size() || panels[depth].rows.empty()) return;
         const std::size_t count = panels[depth].rows.size();
         for (std::size_t step = 1U; step <= count; ++step) {
@@ -1591,7 +1592,7 @@ struct ContextMenu::Impl final {
                 static_cast<std::ptrdiff_t>(count));
             if ((*panels[depth].rows[candidate]).focusable.read()) {
                 ensure_visible(depth, candidate);
-                if (window) static_cast<void>(focus_row(depth, panels[depth].rows[candidate]));
+                if (window != nullptr) static_cast<void>(focus_row(depth, panels[depth].rows[candidate]));
                 return;
             }
         }
@@ -1604,7 +1605,7 @@ struct ContextMenu::Impl final {
             for (std::size_t index = rows.size(); index > 0U; --index) {
                 if ((*rows[index - 1U]).focusable.read()) {
                     ensure_visible(depth, index - 1U);
-                    if (window) static_cast<void>(focus_row(depth, rows[index - 1U]));
+                    if (window != nullptr) static_cast<void>(focus_row(depth, rows[index - 1U]));
                     return;
                 }
             }
@@ -1612,7 +1613,7 @@ struct ContextMenu::Impl final {
             for (std::size_t index = 0U; index < rows.size(); ++index) {
                 if ((*rows[index]).focusable.read()) {
                     ensure_visible(depth, index);
-                    if (window) static_cast<void>(focus_row(depth, rows[index]));
+                    if (window != nullptr) static_cast<void>(focus_row(depth, rows[index]));
                     return;
                 }
             }
@@ -1644,7 +1645,7 @@ struct ContextMenu::Impl final {
         // runs. A command may deliberately focus its resulting surface; doing
         // this after execution would overwrite that destination with the menu
         // invoker during overlay teardown.
-        if (window && focus_scope) {
+        if ((window != nullptr) && focus_scope) {
             static_cast<void>((*window).end_focus_scope(focus_scope));
         }
         focus_scope = {};
@@ -1672,7 +1673,7 @@ struct ContextMenu::Impl final {
     // menus and ToolStripDropDown). Returns false when nothing matches.
     bool type_mnemonic(std::size_t depth, std::optional<std::size_t> focused,
                        char32_t character) {
-        if (depth >= panels.size() || !panels[depth].items) return false;
+        if (depth >= panels.size() || (panels[depth].items == nullptr)) return false;
         const PanelState& state = panels[depth];
         const std::size_t count = std::min((*state.items).size(), state.rows.size());
         std::vector<std::size_t> matches;
@@ -1707,7 +1708,7 @@ struct ContextMenu::Impl final {
             }
         }
         ensure_visible(depth, next);
-        if (window) static_cast<void>(focus_row(depth, panels[depth].rows[next]));
+        if (window != nullptr) static_cast<void>(focus_row(depth, panels[depth].rows[next]));
         return true;
     }
 
@@ -1718,7 +1719,7 @@ struct ContextMenu::Impl final {
                panels.size() > depth + 1U;
     }
 
-    [[nodiscard]] bool navigate_root(int direction) {
+    [[nodiscard]] bool navigate_root(std::int32_t direction) {
         return root_navigation_handler &&
                detail::call_object_relaying("context_menu.root_navigation", root_navigation_handler, direction);
     }
@@ -1778,7 +1779,7 @@ struct ContextMenu::Impl final {
     // owner (A-gf-controls-06-F1). Allocated with the menu: a menu that
     // cannot allocate it is not made.
     std::shared_ptr<bool> destroyed = gui_forms::detail::make_library_shared<bool>(false);
-    std::function<bool(int)> root_navigation_handler;
+    std::function<bool(std::int32_t)> root_navigation_handler;
     std::function<bool(const PointerEvent&)> outside_pointer_handler;
 };
 
@@ -1839,7 +1840,7 @@ bool ContextMenu::is_open() const noexcept {
 }
 
 void ContextMenu::set_root_navigation_handler(
-    std::function<bool(int)> handler) {
+    std::function<bool(std::int32_t)> handler) {
     (*impl_).root_navigation_handler = std::move(handler);
 }
 

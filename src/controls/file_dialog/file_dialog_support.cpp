@@ -3,6 +3,7 @@
 #include "gui_forms/components/file_dialog_types/file_dialog_types.hpp"
 
 #include <atomic>
+#include <cstddef>
 #include <string>
 #include <utility>
 

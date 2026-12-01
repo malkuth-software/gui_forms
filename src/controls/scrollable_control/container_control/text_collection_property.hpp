@@ -8,6 +8,7 @@
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/binding/value/property_collection_value/property_collection_value.hpp"
 
+#include <cstddef>
 #include <span>
 #include <stdexcept>
 #include <string>

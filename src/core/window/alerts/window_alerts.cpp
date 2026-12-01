@@ -6,6 +6,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <cstdint>
 #include <utility>
 #include <variant>
 

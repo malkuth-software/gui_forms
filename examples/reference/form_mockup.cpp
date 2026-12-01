@@ -11,6 +11,7 @@
 #include <gui_forms/forms.hpp>
 #include <gui_forms/window.hpp>
 
+#include <cstddef>
 #include <cstdio>
 #include <memory>
 #include <string_view>

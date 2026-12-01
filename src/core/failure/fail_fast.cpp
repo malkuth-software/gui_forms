@@ -138,7 +138,7 @@ public:
         unsigned long long left = value;
         do {
             first = first - 1U;
-            digits[first] = static_cast<char>('0' + static_cast<int>(left % 10U));
+            digits[first] = static_cast<char>('0' + static_cast<std::int32_t>(left % 10U));
             left = left / 10U;
         } while (left != 0U);
         append(std::string_view(digits.data() + first, digits.size() - first));

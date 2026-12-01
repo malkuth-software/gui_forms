@@ -15,6 +15,8 @@
 #include <array>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <numeric>
@@ -265,7 +267,7 @@ void ScrollableControl::arrange_scroll_viewport(Size client_size, Size measured_
     bool h = auto_scroll.read() ? false : horizontal_scroll_.visible_;
     bool v = auto_scroll.read() ? false : vertical_scroll_.visible_;
     if (auto_scroll.read()) {
-        for (int pass = 0; pass != 3; ++pass) {
+        for (std::int32_t pass = 0; pass != 3; ++pass) {
             const double available_width = std::max(
                 0.0, width - (v ? scrollbar_thickness_ : 0.0));
             const double available_height = std::max(

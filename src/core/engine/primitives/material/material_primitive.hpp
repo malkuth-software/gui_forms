@@ -5,6 +5,7 @@
 #include "material_bake_policy.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
 #include <span>
 
 namespace gui_forms::engine_primitives {

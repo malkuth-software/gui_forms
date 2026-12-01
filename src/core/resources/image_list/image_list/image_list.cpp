@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -419,15 +420,15 @@ ImageListResolution ImageList::resolve(std::size_t index,
                 (*owner).images().find(variant.image).absent()) continue;
             if (variant.density_scale == density_scale) exact = &variant;
             else if (variant.density_scale > density_scale &&
-                     (!larger || variant.density_scale < (*larger).density_scale)) {
+                     ((larger == nullptr) || variant.density_scale < (*larger).density_scale)) {
                 larger = &variant;
             } else if (variant.density_scale < density_scale &&
-                       (!smaller || variant.density_scale > (*smaller).density_scale)) {
+                       ((smaller == nullptr) || variant.density_scale > (*smaller).density_scale)) {
                 smaller = &variant;
             }
         }
-        const Variant* chosen = exact ? exact : (larger ? larger : smaller);
-        if (!chosen) continue;
+        const Variant* chosen = (exact != nullptr) ? exact : ((larger != nullptr) ? larger : smaller);
+        if (chosen == nullptr) continue;
         result.image = (*chosen).image;
         result.source_size = (*chosen).source_size;
         result.resolved_state = candidate_state;

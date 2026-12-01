@@ -6,6 +6,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
 #include <array>
+#include <cstddef>
 #include <stdexcept>
 #include <utility>
 #include <variant>

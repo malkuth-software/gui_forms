@@ -12,7 +12,7 @@ namespace gui_forms::detail {
 
 // Source-private retained module shell. InstrumentRack owns model authority;
 // this type owns one module's responsive child layout and reorder semantics.
-class RackModulePanel final : public Panel {
+struct RackModulePanel final : public Panel {
 public:
     explicit RackModulePanel(StableId stable_id);
 

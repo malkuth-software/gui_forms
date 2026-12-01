@@ -26,6 +26,8 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <optional>
 #include <stxlib/optional.hpp>

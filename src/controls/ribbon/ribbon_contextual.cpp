@@ -5,6 +5,8 @@
 #include "gui_forms/controls/ribbon.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 
 namespace gui_forms {

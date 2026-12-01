@@ -13,14 +13,14 @@
 namespace gui_forms::date_time_detail {
 
 [[nodiscard]] std::int64_t days_from_civil(
-    std::int64_t year, unsigned month, unsigned day) noexcept;
+    std::int64_t year, std::uint32_t month, std::uint32_t day) noexcept;
 [[nodiscard]] DateTimeValue civil_from_days(
     std::int64_t serial, DateTimeValue time) noexcept;
 [[nodiscard]] bool includes(Modifier value, Modifier requested) noexcept;
 [[nodiscard]] bool civil_in_range(DateTimeValue value,
                                   DateTimeValue minimum,
                                   DateTimeValue maximum) noexcept;
-[[nodiscard]] std::string padded(unsigned value, unsigned digits);
+[[nodiscard]] std::string padded(std::uint32_t value, std::uint32_t digits);
 [[nodiscard]] std::string format_date_time(
     DateTimeValue value, std::string_view pattern,
     const DateTimeFormatProvider& provider);

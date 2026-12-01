@@ -14,6 +14,8 @@
 
 #include <stxlib/optional.hpp>
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <stxlib/threads.hpp>
 

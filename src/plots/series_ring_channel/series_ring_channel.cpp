@@ -1,6 +1,8 @@
 #include "gui_forms/plots/series_ring_channel/series_ring_channel.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 
 namespace gui_forms::plots {

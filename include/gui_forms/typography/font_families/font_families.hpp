@@ -265,8 +265,8 @@ inline constexpr std::array<GenericFontFamily, 13> generic_font_families{{
     const bool left_slant = left_italic == italic;
     const bool right_slant = right_italic == italic;
     if (left_slant != right_slant) return left_slant;
-    const int left_distance = left_weight > weight ? left_weight - weight : weight - left_weight;
-    const int right_distance = right_weight > weight ? right_weight - weight : weight - right_weight;
+    const std::int32_t left_distance = left_weight > weight ? left_weight - weight : weight - left_weight;
+    const std::int32_t right_distance = right_weight > weight ? right_weight - weight : weight - right_weight;
     if (left_distance != right_distance) return left_distance < right_distance;
     if (left_weight == right_weight) return false;
     const bool lighter = left_weight < right_weight;

@@ -240,7 +240,7 @@ public:
 };
 
 // One snapshot on its way to the sub-surface (SubSurfaceHost::redraw_all).
-class GUI_FORMS_API DataGridViewCellsUpdate final : public SubSurfaceContentUpdate {
+struct GUI_FORMS_API DataGridViewCellsUpdate final : public SubSurfaceContentUpdate {
 public:
     explicit DataGridViewCellsUpdate(DataGridViewCellsSnapshot snapshot) : snapshot(std::move(snapshot)) {}
     DataGridViewCellsSnapshot snapshot;

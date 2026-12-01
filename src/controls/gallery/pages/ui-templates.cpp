@@ -16,6 +16,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -117,7 +118,7 @@ public:
     }
 
 private:
-    void show_template(int index) {
+    void show_template(std::int32_t index) {
         if (index < 0 || static_cast<std::size_t>(index) >= roots_.size()) return;
         for (std::size_t root = 0; root < roots_.size(); ++root) {
             (*roots_[root]).visible = root == static_cast<std::size_t>(index);
@@ -190,7 +191,7 @@ private:
     void show_quota(double percent) {
         (*dashboard_.gallery_templates_dashboard_quota_bar).value = percent;
         (*dashboard_.gallery_templates_dashboard_quota_value).text =
-            std::to_string(static_cast<int>(percent)) + "% of target";
+            std::to_string(static_cast<std::int32_t>(percent)) + "% of target";
     }
 
     void on_refresh() {

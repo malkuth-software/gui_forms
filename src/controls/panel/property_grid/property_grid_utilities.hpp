@@ -3,6 +3,7 @@
 #include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/inspection/inspection_types.hpp"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>

@@ -5,6 +5,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "images-and-drawing_form.hpp"
+#include <cstdint>
 
 namespace gui_forms::gallery::pages {
 

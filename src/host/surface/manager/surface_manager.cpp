@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <iostream>
 #include <limits>
@@ -2207,7 +2209,7 @@ CompositorState surface_compositor_state() {
     return state;
 }
 
-int run_surface_application(SurfaceHost& host, std::vector<SurfaceApplicationWindow> windows,
+std::int32_t run_surface_application(SurfaceHost& host, std::vector<SurfaceApplicationWindow> windows,
                             SurfaceApplicationOptions application) {
     const std::shared_ptr<RunOpenState> open_state = gui_forms::detail::make_library_shared<RunOpenState>();
     try {

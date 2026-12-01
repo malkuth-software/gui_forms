@@ -4,6 +4,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include <atomic>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <stxlib/threads.hpp>
 
@@ -85,7 +86,7 @@ CursorCapabilities HostServices::cursor_capabilities_impl() const noexcept { ret
 CursorStatus HostServices::cursor_authority_impl(const Window&, bool) const noexcept { return {CursorError::unsupported}; }
 CursorStatus HostServices::hide_cursor_impl() noexcept { return {CursorError::unsupported}; }
 CursorStatus HostServices::restore_cursor_impl() noexcept { return {CursorError::unsupported}; }
-CursorStatus HostServices::warp_cursor_impl(int, int) noexcept { return {CursorError::unsupported}; }
+CursorStatus HostServices::warp_cursor_impl(std::int32_t, std::int32_t) noexcept { return {CursorError::unsupported}; }
 CursorCapabilities HostServices::cursor_capabilities() const noexcept {
     if (stxlib::current_thread() != ui_thread_ || snapshot_.shutdown) { return {}; }
     const CursorCapabilities result = cursor_capabilities_impl();
@@ -178,12 +179,12 @@ CursorStatus HostServices::warp_cursor(Window& window, CursorMetrics metrics, Po
     }
     const double x = std::floor(target.x * current.scale);
     const double y = std::floor(target.y * current.scale);
-    if (!std::isfinite(x) || !std::isfinite(y) || x > std::numeric_limits<int>::max() || y > std::numeric_limits<int>::max()) {
+    if (!std::isfinite(x) || !std::isfinite(y) || x > std::numeric_limits<std::int32_t>::max() || y > std::numeric_limits<std::int32_t>::max()) {
         return {CursorError::invalid_coordinate};
     }
     const CursorStatus authority = cursor_authority_impl(window, false);
     if (!authority.accepted()) { return authority; }
-    const CursorStatus result = warp_cursor_impl(static_cast<int>(x), static_cast<int>(y));
+    const CursorStatus result = warp_cursor_impl(static_cast<std::int32_t>(x), static_cast<std::int32_t>(y));
     return result;
 }
 void Window::initialize_cursor_identity() noexcept {

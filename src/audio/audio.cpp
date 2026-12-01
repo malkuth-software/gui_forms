@@ -21,6 +21,8 @@
 #include <atomic>
 #include <bit>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <optional>
 #include <stxlib/casts.hpp>
@@ -109,12 +111,12 @@ bool charge_clip(std::uint64_t bytes) {
     return false;
 }
 std::uint32_t little32(const unsigned char* bytes) {
-    const std::uint32_t value = std::uint32_t(bytes[0]) | (std::uint32_t(bytes[1]) << 8) |
-           (std::uint32_t(bytes[2]) << 16) | (std::uint32_t(bytes[3]) << 24);
+    const std::uint32_t value = static_cast<std::uint32_t>(bytes[0]) | (static_cast<std::uint32_t>(bytes[1]) << 8) |
+           (static_cast<std::uint32_t>(bytes[2]) << 16) | (static_cast<std::uint32_t>(bytes[3]) << 24);
     return value;
 }
 std::uint16_t little16(const unsigned char* bytes) {
-    const std::uint16_t value = std::uint16_t(std::uint16_t(bytes[0]) | (std::uint16_t(bytes[1]) << 8));
+    const std::uint16_t value = static_cast<std::uint16_t>(static_cast<std::uint16_t>(bytes[0]) | (static_cast<std::uint16_t>(bytes[1]) << 8));
     return value;
 }
 bool tag(const unsigned char* bytes, const char* text) {
@@ -142,7 +144,7 @@ constexpr std::array<std::uint32_t, 256> make_ogg_crc_table() {
     std::array<std::uint32_t, 256> table{};
     for (std::size_t i = 0; i < table.size(); ++i) {
         std::uint32_t value = static_cast<std::uint32_t>(i) << 24;
-        for (unsigned bit = 0; bit < 8; ++bit) {
+        for (std::uint32_t bit = 0; bit < 8; ++bit) {
             value = (value & 0x80000000U) != 0 ? (value << 1) ^ 0x04c11db7U : value << 1;
         }
         table[i] = value;
@@ -168,14 +170,15 @@ struct OggExtent final {
 template<class Cancellation>
 OggExtent inspect_ogg(std::span<const unsigned char> bytes, const Cancellation& cancellation) {
     std::size_t offset = 0;
-    std::uint32_t serial = 0, sequence = 0;
+    std::uint32_t serial = 0;
+    std::uint32_t sequence = 0;
     std::uint64_t previous_granule = 0;
     bool continued = false;
     while (offset < bytes.size()) {
         if (cancellation.requested()) { return {0, AudioStatus::cancelled}; }
         if (bytes.size() - offset < 27) { return {}; }
         const unsigned char* header = bytes.data() + offset;
-        const unsigned flags = header[5];
+        const std::uint32_t flags = header[5];
         const std::size_t segments = header[26];
         if (!tag(header, "OggS") || header[4] != 0 || flags > 7 ||
             segments == 0 || bytes.size() - offset < 27 + segments) { return {}; }
@@ -193,8 +196,8 @@ OggExtent inspect_ogg(std::span<const unsigned char> bytes, const Cancellation& 
         const std::uint32_t checksum = ogg_crc(page);
         if (checksum != little32(header + 22)) { return {}; }
         continued = header[26 + segments] == 255;
-        const std::uint64_t granule = std::uint64_t(little32(header + 6)) |
-                                      (std::uint64_t(little32(header + 10)) << 32);
+        const std::uint64_t granule = static_cast<std::uint64_t>(little32(header + 6)) |
+                                      (static_cast<std::uint64_t>(little32(header + 10)) << 32);
         if (granule != std::numeric_limits<std::uint64_t>::max()) {
             if (granule < previous_granule || granule > maximum_frames) { return {}; }
             previous_granule = granule;
@@ -275,11 +278,13 @@ AudioClipResult AudioClip::load_wav(const std::filesystem::path& path, std::uint
         std::array<unsigned char, 64> header{};
         const bool riff_read = gui_forms::platform::read_exactly_at(file, 0, header.data(), 12);
         if (!riff_read || !tag(header.data(), "RIFF") || !tag(header.data() + 8, "WAVE") ||
-            std::uint64_t(little32(header.data() + 4)) + 8 != file_bytes) {
+            static_cast<std::uint64_t>(little32(header.data() + 4)) + 8 != file_bytes) {
             return {{}, AudioStatus::invalid_format};
         }
-        std::uint64_t position = 12, data_offset = 0, data_bytes = 0;
-        unsigned sample_bytes = 0;
+        std::uint64_t position = 12;
+        std::uint64_t data_offset = 0;
+        std::uint64_t data_bytes = 0;
+        std::uint32_t sample_bytes = 0;
         bool format_seen = false;
         while (position + 8 <= file_bytes) {
             const bool chunk_read = gui_forms::platform::read_exactly_at(file, position, header.data(), 8);
@@ -293,8 +298,8 @@ AudioClipResult AudioClip::load_wav(const std::filesystem::path& path, std::uint
                 }
                 const bool format_read = gui_forms::platform::read_exactly_at(
                     file, position + 8, header.data(), static_cast<std::size_t>(chunk_bytes));
-                unsigned encoding = little16(header.data());
-                unsigned bits = little16(header.data() + 14);
+                std::uint32_t encoding = little16(header.data());
+                std::uint32_t bits = little16(header.data() + 14);
                 sample_bytes = bits / 8;
                 if (!format_read || little16(header.data() + 2) != 2 || little32(header.data() + 4) != 48000 ||
                     !((encoding == 1 && bits == 16) || (encoding == 3 && bits == 32)) ||
@@ -378,12 +383,12 @@ AudioClipResult AudioClip::load_ogg_impl(const std::filesystem::path& path, cons
         arena_bytes = test_arena_bytes;
 #endif
         owner.arena = std::make_unique<std::max_align_t[]>(arena_bytes / sizeof(std::max_align_t));
-        const stb_vorbis_alloc allocation{stxlib::byte_view<char>(owner.arena.get()), static_cast<int>(arena_bytes)};
-        int decoder_error = 0;
+        const stb_vorbis_alloc allocation{stxlib::byte_view<char>(owner.arena.get()), static_cast<std::int32_t>(arena_bytes)};
+        std::int32_t decoder_error = 0;
         {
             const stxlib::ScopedLock lock(vorbis_open_mutex());
             if (cancellation.requested()) { return {{}, AudioStatus::cancelled}; }
-            owner.decoder = stb_vorbis_open_memory(owner.input.get(), static_cast<int>(file_bytes), &decoder_error, &allocation);
+            owner.decoder = stb_vorbis_open_memory(owner.input.get(), static_cast<std::int32_t>(file_bytes), &decoder_error, &allocation);
         }
         if (owner.decoder == nullptr) {
             const AudioStatus status = decoder_error == VORBIS_outofmem ? AudioStatus::allocation_failed : AudioStatus::invalid_format;
@@ -405,7 +410,7 @@ AudioClipResult AudioClip::load_ogg_impl(const std::filesystem::path& path, cons
         std::uint64_t decoded_frames = 0;
         for (;;) {
             if (cancellation.requested()) { return {{}, AudioStatus::cancelled}; }
-            const int frames = stb_vorbis_get_samples_float_interleaved(owner.decoder, 2, block.data(), static_cast<int>(block.size()));
+            const std::int32_t frames = stb_vorbis_get_samples_float_interleaved(owner.decoder, 2, block.data(), static_cast<std::int32_t>(block.size()));
             decoder_error = stb_vorbis_get_error(owner.decoder);
             if (decoder_error != VORBIS__no_error || frames < 0 || frames > 4096) { return {{}, AudioStatus::invalid_format}; }
             if (frames == 0) { break; }
@@ -664,7 +669,7 @@ AudioStatus AudioVoice::set_rate(double rate) {
 bool AudioVoice::playing() const {
     if (!state_) { return false; }
     const AudioVoiceState& state = *state_;
-    const bool active = state.usable() && ma_sound_is_playing(&state.sound);
+    const bool active = state.usable() && (ma_sound_is_playing(&state.sound) != 0u);
     return active;
 }
 AudioEngine::AudioEngine() = default;

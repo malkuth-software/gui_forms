@@ -3,6 +3,7 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/dispatcher/types/dispatcher_types.hpp"
 
+#include <cstdint>
 #include <exception>
 #include <memory>
 #include <stdexcept>

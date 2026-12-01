@@ -2,6 +2,7 @@
 #include "gui_forms/detail/process_static.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <stxlib/threads.hpp>
 
 namespace gui_forms::detail {

@@ -13,6 +13,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <iomanip>
 #include <locale>
@@ -68,7 +69,7 @@ constexpr ControlAnatomy lcd_gauge_anatomy{
 std::string numeral(double value, std::uint32_t places) {
     std::ostringstream text;
     text.imbue(std::locale::classic());
-    text << std::fixed << std::setprecision(static_cast<int>(places)) << value;
+    text << std::fixed << std::setprecision(static_cast<std::int32_t>(places)) << value;
     return text.str();
 }
 

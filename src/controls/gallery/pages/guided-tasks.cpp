@@ -12,6 +12,7 @@
 #include "guided-tasks_form.hpp"
 
 #include <array>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <utility>

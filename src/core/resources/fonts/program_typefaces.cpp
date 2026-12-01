@@ -20,6 +20,8 @@
 #include "gui_forms/detail/storage_growth.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <stxlib/error.hpp>
 #include <stxlib/result.hpp>

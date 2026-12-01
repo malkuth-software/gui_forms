@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <stdexcept>
 #include <unordered_set>
@@ -96,7 +97,7 @@ void BreadcrumbTrail::editor_committed(std::string text) {
 
 void BreadcrumbTrail::editor_cancelled() {
     editing = false;
-    if (window()) {
+    if (window() != nullptr) {
         static_cast<void>((*window()).request_focus(shared_from_this()));
     }
     publish_change(edit_cancelled_);
@@ -149,7 +150,7 @@ void BreadcrumbTrail::begin_edit(std::string text, bool select_all) {
     (*editor_).text = std::move(text);
     editing = true;
     if (select_all) (*editor_).select_all();
-    if (window()) static_cast<void>((*window()).request_focus(editor_));
+    if (window() != nullptr) static_cast<void>((*window()).request_focus(editor_));
     publish_change(edit_started_, std::string((*editor_).text.read()));
 }
 
@@ -589,7 +590,7 @@ void BreadcrumbTrail::on_mouse_leave() {
 
 void BreadcrumbTrail::on_mouse_down(MouseEventArgs& arguments) {
     if (eligible_for_input() && !editing.read() && arguments.button == PointerButton::primary) {
-        if (window()) static_cast<void>((*window()).request_focus(shared_from_this()));
+        if (window() != nullptr) static_cast<void>((*window()).request_focus(shared_from_this()));
         pressed_visible_ = visible_index_at(arguments.window_position);
         arguments.handled = pressed_visible_.present();
     }
@@ -719,7 +720,7 @@ bool BreadcrumbTrail::on_semantic_child_action(
     if (index == visible_items_.size()) return false;
     if (action != SemanticAction::focus && action != SemanticAction::press &&
         action != SemanticAction::show_menu) return false;
-    if (window()) static_cast<void>((*window()).request_focus(shared_from_this()));
+    if (window() != nullptr) static_cast<void>((*window()).request_focus(shared_from_this()));
     active_id_ = std::string(stable_id);
     if (action == SemanticAction::press || action == SemanticAction::show_menu) {
         activate_visible(index);

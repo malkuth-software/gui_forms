@@ -4,6 +4,7 @@
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/text.hpp"
 
+#include <cstdint>
 #include <stdexcept>
 #include <string_view>
 #include <utility>

@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <cmath>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <sstream>
 #include <stxlib/casts.hpp>
 #include <stxlib/threads.hpp>

@@ -15,6 +15,7 @@
 #include "gui_forms/controls/sweep_scope_capabilities.hpp"
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string>
@@ -68,7 +69,7 @@ public:
     [[nodiscard]] Rect plot_bounds() const noexcept;
 
     // The number of graticule lines across the plot.
-    static constexpr int graticule_lines = 4;
+    static constexpr std::int32_t graticule_lines = 4;
 
 protected:
     void on_attached_to_window() override;
@@ -91,7 +92,7 @@ private:
     [[nodiscard]] std::string caption_text() const;
     // The y of graticule line `line` (1 to graticule_lines) in local
     // coordinates.
-    [[nodiscard]] double graticule_y(int line) const noexcept;
+    [[nodiscard]] double graticule_y(std::int32_t line) const noexcept;
 
     SubscriptionToken presentation_subscription_;
     // The sweep; owns its state and is released with the scope.

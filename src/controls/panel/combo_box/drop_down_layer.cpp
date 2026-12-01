@@ -7,6 +7,7 @@
 #include <utility>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 namespace gui_forms {
 

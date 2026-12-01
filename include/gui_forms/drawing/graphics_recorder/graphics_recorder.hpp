@@ -11,6 +11,8 @@
 #include "gui_forms/drawing/string_format/string_format.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <string>

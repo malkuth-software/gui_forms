@@ -3,6 +3,7 @@
 #include "gui_forms/controls/plot_view.hpp"
 #include "gui_forms/event.hpp"
 
+#include <cstddef>
 #include <stdexcept>
 
 namespace gui_forms {

@@ -8,6 +8,8 @@
 #include "gui_forms/binding/form_binding/form_binding.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <functional>
 #include <span>
@@ -245,7 +247,7 @@ void FormLoader::bind_property(const FormProperty& property, const PropertyDescr
             matched = scalar != nullptr;
             if (matched) bind_form_value(control, descriptor.name, **scalar, binding.direction);
         } else if (descriptor.kind == BindingValueKind::signed_integer) {
-            Value<int>* const* scalar = std::get_if<Value<int>*>(found);
+            Value<std::int32_t>* const* scalar = std::get_if<Value<std::int32_t>*>(found);
             matched = scalar != nullptr;
             if (matched) bind_form_value(control, descriptor.name, **scalar, binding.direction);
         } else {
@@ -298,7 +300,7 @@ void FormSources::add(std::string name, Value<bool>& source) {
     add_entry(std::move(name), FormSourceReference{&source});
 }
 
-void FormSources::add(std::string name, Value<int>& source) {
+void FormSources::add(std::string name, Value<std::int32_t>& source) {
     add_entry(std::move(name), FormSourceReference{&source});
 }
 

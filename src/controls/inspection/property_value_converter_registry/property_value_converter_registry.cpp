@@ -26,7 +26,7 @@ namespace {
 std::string format_invariant_value(const BindingValue& value,
                                    const PropertyDescriptor&) {
     const bool* boolean = std::get_if<bool>(&value);
-    return boolean ? std::string(*boolean ? "True" : "False")
+    return (boolean != nullptr) ? std::string(*boolean ? "True" : "False")
                    : binding_value_to_string(value);
 }
 
@@ -40,7 +40,7 @@ std::string format_invariant_value_with_context(
     const BindingValue& value, const PropertyDescriptor& descriptor,
     const PropertyConversionContext& context) {
     const bool* boolean = std::get_if<bool>(&value);
-    if (boolean) return std::string(*boolean ? "True" : "False");
+    if (boolean != nullptr) return std::string(*boolean ? "True" : "False");
     std::string formatted = binding_value_to_string(value);
     return descriptor.kind == BindingValueKind::signed_integer ||
             descriptor.kind == BindingValueKind::unsigned_integer ||
@@ -68,7 +68,7 @@ std::optional<BindingValue> parse_invariant_value_with_context(
 std::string format_color_hex(const BindingValue& value,
                              const PropertyDescriptor&) {
     const Color* color = std::get_if<Color>(&value);
-    return color ? ColorValueEditor::format_value(*color) : std::string{};
+    return (color != nullptr) ? ColorValueEditor::format_value(*color) : std::string{};
 }
 
 std::optional<BindingValue> parse_color_hex(
@@ -155,7 +155,7 @@ std::string PropertyValueConverterRegistry::format(
     }
     const PropertyValueConverter* converter = find(service);
     // A converter is application code, called behind the fail-fast gate.
-    std::string result = converter
+    std::string result = (converter != nullptr)
         ? ((*converter).format_with_context
                ? detail::call_object_failing_fast("property_converter.format", (*converter).format_with_context,
                                                   value, descriptor, context_)
@@ -187,7 +187,7 @@ std::optional<BindingValue> PropertyValueConverterRegistry::parse(
         if (mapped.present()) service = (*mapped.value());
     }
     const PropertyValueConverter* converter = find(service);
-    if (!converter) return {};
+    if (converter == nullptr) return {};
     // A converter is application code, called behind the fail-fast gate.
     const std::optional<BindingValue> result = (*converter).parse_with_context
         ? detail::call_object_failing_fast("property_converter.parse", (*converter).parse_with_context, text, current,

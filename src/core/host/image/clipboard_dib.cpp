@@ -1,6 +1,8 @@
 #include "clipboard_dib.hpp"
 #include "host_image_pixels.hpp"
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 
@@ -8,21 +10,21 @@ namespace gui_forms::detail {
 namespace {
 std::uint32_t u32(std::span<const std::byte> bytes, std::size_t offset) noexcept {
     std::uint32_t value = 0;
-    for (unsigned index = 0; index < 4; ++index) value |= std::to_integer<std::uint32_t>(bytes[offset + index]) << (8U * index);
+    for (std::uint32_t index = 0; index < 4; ++index) value |= std::to_integer<std::uint32_t>(bytes[offset + index]) << (8U * index);
     return value;
 }
 std::uint16_t u16(std::span<const std::byte> bytes, std::size_t offset) noexcept {
-    return static_cast<std::uint16_t>(std::to_integer<unsigned>(bytes[offset]) |
-        (std::to_integer<unsigned>(bytes[offset + 1]) << 8U));
+    return static_cast<std::uint16_t>(std::to_integer<std::uint32_t>(bytes[offset]) |
+        (std::to_integer<std::uint32_t>(bytes[offset + 1]) << 8U));
 }
 void put32(std::span<std::byte> bytes, std::size_t offset, std::uint32_t value) noexcept {
-    for (unsigned index = 0; index < 4; ++index) bytes[offset + index] = static_cast<std::byte>(value >> (8U * index));
+    for (std::uint32_t index = 0; index < 4; ++index) bytes[offset + index] = static_cast<std::byte>(value >> (8U * index));
 }
 bool byte_mask(std::uint32_t mask) noexcept {
     return mask == 0x000000ffU || mask == 0x0000ff00U || mask == 0x00ff0000U || mask == 0xff000000U;
 }
-unsigned shift_for(std::uint32_t mask) noexcept {
-    unsigned shift = 0;
+std::uint32_t shift_for(std::uint32_t mask) noexcept {
+    std::uint32_t shift = 0;
     while ((mask & 255U) == 0U && shift < 24U) { mask >>= 8U; shift += 8U; }
     return shift;
 }
@@ -134,7 +136,7 @@ HostClipboardImageResult decode_clipboard_dib(std::span<const std::byte> bytes, 
     // at its shift. Without an alpha mask the alpha reads as zero and the
     // fill makes it opaque. The DIB's straight red, green and blue are
     // premultiplied into the host image's blue, green, red order.
-    unsigned shifts[4]{};
+    std::uint32_t shifts[4]{};
     for (std::size_t channel = 0; channel < 4U; ++channel) shifts[channel] = shift_for(masks[channel]);
     const std::byte alpha_fill = masks[3] == 0U ? std::byte{255} : std::byte{0};
     for (std::uint32_t y = 0; y < height; ++y) {

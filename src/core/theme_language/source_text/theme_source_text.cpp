@@ -3,6 +3,8 @@
 #include "gui_forms/detail/algorithm/binary_search.hpp"
 #include "gui_forms/schema/types/schema_types.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <span>
 
 namespace gui_forms::theme_language {

@@ -17,6 +17,8 @@
 #include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <utility>

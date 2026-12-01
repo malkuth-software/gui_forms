@@ -9,6 +9,7 @@
 #include "gui_forms/theme.hpp"
 #include "gui_forms/controls/button_base_capabilities.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -72,8 +73,8 @@ public:
         return image_list_;
     }
     void set_image_list(std::shared_ptr<ImageList> image_list);
-    [[nodiscard]] int image_index() const noexcept { return image_index_; }
-    void set_image_index(int image_index);
+    [[nodiscard]] std::int32_t image_index() const noexcept { return image_index_; }
+    void set_image_index(std::int32_t image_index);
     [[nodiscard]] const std::string& image_key() const& noexcept {
         return image_key_;
     }
@@ -266,7 +267,7 @@ private:
     std::shared_ptr<ImageList> image_list_;
     SubscriptionToken image_list_changed_;
     std::string image_key_;
-    int image_index_{-1};
+    std::int32_t image_index_{-1};
     Event<ButtonBase&> clicked_;
     Event<const std::string&> text_changed_;
     std::uint32_t keyboard_key_{};

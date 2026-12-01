@@ -4,6 +4,7 @@
 #include "gui_forms/live_surface/types/live_surface_types.hpp"
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>

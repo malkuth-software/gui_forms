@@ -3,6 +3,7 @@
 #include "gui_forms/text.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <stdexcept>
 #include <unordered_set>
 

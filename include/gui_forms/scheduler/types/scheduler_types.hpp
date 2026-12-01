@@ -13,7 +13,7 @@ namespace gui_forms {
 class Window;
 
 namespace detail {
-class ScheduledFrameRequest;
+struct ScheduledFrameRequest;
 struct GUI_FORMS_API WindowLifetime final {
     Window* window{};
 };

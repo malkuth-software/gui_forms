@@ -5,6 +5,7 @@
 #include "gui_forms/text.hpp"
 #include "../../types/restrict/restrict.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <utility>

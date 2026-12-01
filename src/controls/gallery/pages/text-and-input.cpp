@@ -31,13 +31,13 @@ namespace {
 
 // CommandBar item ids. The bar names its retained buttons
 // "gallery.text.command.item.<id>"; the numbering is the retired page's.
-constexpr int command_select_all = 0;
-constexpr int command_replace = 1;
-constexpr int command_undo = 2;
-constexpr int command_redo = 3;
-constexpr int command_copy = 4;
-constexpr int command_cut = 5;
-constexpr int command_paste = 6;
+constexpr std::int32_t command_select_all = 0;
+constexpr std::int32_t command_replace = 1;
+constexpr std::int32_t command_undo = 2;
+constexpr std::int32_t command_redo = 3;
+constexpr std::int32_t command_copy = 4;
+constexpr std::int32_t command_cut = 5;
+constexpr std::int32_t command_paste = 6;
 
 // ---------------------------------------------------------------------------
 // The content editor's toy engine: what a consumer with its own text stack

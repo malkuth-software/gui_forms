@@ -1,4 +1,6 @@
 #include "presentation_trace.hpp"
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::host::presentation {
 

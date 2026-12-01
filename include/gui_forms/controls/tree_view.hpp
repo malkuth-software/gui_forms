@@ -9,6 +9,7 @@
 #include "gui_forms/types/platform_types/platform_types.hpp"
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>

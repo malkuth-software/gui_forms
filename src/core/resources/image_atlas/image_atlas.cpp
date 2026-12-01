@@ -10,6 +10,8 @@
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <string>

@@ -10,6 +10,7 @@
 #include <stxlib/optional.hpp>
 #include <array>
 #include <algorithm>
+#include <cstddef>
 #include <limits>
 #include <span>
 #include <utility>

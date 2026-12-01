@@ -4,6 +4,8 @@
 #include "miniaudio.h"
 #include <array>
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <stxlib/threads.hpp>
 
 namespace gui_forms {

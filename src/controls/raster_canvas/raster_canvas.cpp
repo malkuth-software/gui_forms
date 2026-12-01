@@ -9,6 +9,7 @@
 #include <array>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <span>
@@ -49,7 +50,7 @@ void RasterCanvas::write_view(const decltype(bitmap)&,
     tiles_.clear();
     presented_generation_ = 0U;
     last_resource_error_ = ImageResourceError::none;
-    if (bitmap_ && window()) static_cast<void>(publish_full_bitmap());
+    if (bitmap_ && (window() != nullptr)) static_cast<void>(publish_full_bitmap());
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
@@ -130,14 +131,14 @@ BitmapExtent bitmap_extent(const gui_drawing::Bitmap& bitmap) {
 
 } // namespace
 
-int RasterCanvas::offset_reach_bits() const noexcept {
+std::int32_t RasterCanvas::offset_reach_bits() const noexcept {
     // Twice the bitmap's extent in device pixels, at least 2^10.
-    constexpr int least = 10;
-    constexpr int most = 23;
+    constexpr std::int32_t least = 10;
+    constexpr std::int32_t most = 23;
     if (!bitmap_) return least;
     const BitmapExtent size = detail::call_failing_fast("raster_canvas.bitmap_size", &bitmap_extent, *bitmap_);
     const double extent = static_cast<double>(std::max(size.width, size.height)) * zoom_ * device_scale();
-    const int bits = static_cast<int>(std::ceil(std::log2(std::max(1.0, extent * 2.0))));
+    const std::int32_t bits = static_cast<std::int32_t>(std::ceil(std::log2(std::max(1.0, extent * 2.0))));
     return std::clamp(bits, least, most);
 }
 
@@ -148,7 +149,7 @@ Point RasterCanvas::content_offset() const noexcept {
     }
     // Device 2^-(23 - reach)ths: within the reach, single precision holds
     // every coordinate the canvas paints exactly.
-    constexpr int mantissa_bits = 23;
+    constexpr std::int32_t mantissa_bits = 23;
     const double steps = std::exp2(static_cast<double>(mantissa_bits - offset_reach_bits()));
     const double scale = device_scale();
     const double x = std::round(-view_origin_.x * zoom_ * scale * steps);
@@ -247,7 +248,7 @@ bool RasterCanvas::synchronize_bitmap() {
     require_mutable();
     if (!bitmap_) return true;
     Window* owner = window();
-    if (!owner) return false;
+    if (owner == nullptr) return false;
     for (std::size_t index = 0; index < tiles_.size(); ++index) {
         if ((*owner).image_resources().find(tiles_[index].image).absent()) {
             release_tiles(*owner);

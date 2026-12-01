@@ -3,6 +3,7 @@
 #include "prepared_window_shape.hpp"
 
 #include <stxlib/threads.hpp>
+#include <cstdint>
 
 namespace gui_forms::render::text {
 

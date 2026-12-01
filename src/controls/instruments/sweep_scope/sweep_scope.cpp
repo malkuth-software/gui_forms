@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <stdexcept>
 #include <utility>
@@ -143,7 +144,7 @@ Rect SweepScope::plot_bounds() const noexcept {
     return plot;
 }
 
-double SweepScope::graticule_y(int line) const noexcept {
+double SweepScope::graticule_y(std::int32_t line) const noexcept {
     const Rect plot = plot_bounds();
     const double y = plot.y + plot.height * static_cast<double>(line) / static_cast<double>(graticule_lines + 1);
     return y;
@@ -282,7 +283,7 @@ void SweepScope::on_paint(Painter& painter, Rect) {
     part.bounds = plot;
     paint_part(painter, *this, part);
     part.role = PartRole::divider;
-    for (int line = 1; line <= graticule_lines; ++line) {
+    for (std::int32_t line = 1; line <= graticule_lines; ++line) {
         part.bounds = Rect{plot.x, graticule_y(line), plot.width, graticule_thickness};
         paint_part(painter, *this, part);
     }

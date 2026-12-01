@@ -194,8 +194,8 @@ private:
     // Whether `held` (active_index_ or hot_index_) holds item `index`.
     [[nodiscard]] static bool holds(const stxlib::Optional<std::size_t>& held, std::size_t index) noexcept;
     [[nodiscard]] stxlib::Optional<std::size_t> next_enabled(
-        std::size_t start, int direction) const;
-    bool navigate_root(int direction);
+        std::size_t start, std::int32_t direction) const;
+    bool navigate_root(std::int32_t direction);
     bool handle_overlay_pointer(const PointerEvent& event);
     void on_overlay_item_invoked(const MenuItemInvocation& invocation);
     void on_overlay_open_changed(bool open_state);

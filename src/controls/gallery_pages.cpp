@@ -37,6 +37,8 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <memory>
 #include <optional>
@@ -270,7 +272,7 @@ private:
             const std::string_view path = (*files_[file]).path;
             const std::size_t slash = path.rfind('/');
             ChoiceItem item{};
-            item.id = static_cast<int>(file);
+            item.id = static_cast<std::int32_t>(file);
             item.label = std::string(slash == std::string_view::npos ? path : path.substr(slash + 1U));
             item.accessible_name = std::string(path);
             items.push_back(std::move(item));
@@ -295,7 +297,7 @@ private:
         show_file(0);
     }
 
-    void show_file(int index) {
+    void show_file(std::int32_t index) {
         if (index < 0 || static_cast<std::size_t>(index) >= files_.size()) return;
         const page_sources::EmbeddedSource& file = *files_[static_cast<std::size_t>(index)];
         (*path_).text = std::string(file.path) + " · " + std::to_string(file.size) + " bytes";
@@ -649,7 +651,7 @@ public:
     }
 
     // Bound value: -1 moves to the previous record, +1 to the next.
-    void navigate_binding(const int direction) {
+    void navigate_binding(const std::int32_t direction) {
         const std::shared_ptr<PageContext> context = context_.lock();
         if (!context || !(*context).binding_source) return;
         if (direction < 0) static_cast<void>((*(*context).binding_source).move_previous());
@@ -694,7 +696,7 @@ public:
         (*(*context).timer_motion).set_design_bounds(
             *(*context).timer_motion_target, {14.0 + travel * eased, 39.0, 168.0, 34.0});
         (*(*context).timer_status).text = "Running · tick " + std::to_string((*context).timer_ticks) + " · " +
-            std::to_string(static_cast<int>((*(*context).ui_timer).interval().count())) +
+            std::to_string(static_cast<std::int32_t>((*(*context).ui_timer).interval().count())) +
             " ms · UI thread";
     }
 

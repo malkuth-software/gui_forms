@@ -18,6 +18,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <optional>
 #include <stxlib/optional.hpp>
@@ -2945,7 +2947,7 @@ bool CompilePass::lower_band(const SyntaxNode& node) {
         const double width = first.number;
         if (!(width >= 0.0 && width <= maximum_theme_band_width)) {
             report(DiagnosticCode::value_out_of_range, first.token,
-                   "a band-width from 0 to " + std::to_string(static_cast<int>(maximum_theme_band_width)) + "px");
+                   "a band-width from 0 to " + std::to_string(static_cast<std::int32_t>(maximum_theme_band_width)) + "px");
             return false;
         }
         band.width.set(width);
@@ -3009,7 +3011,7 @@ bool CompilePass::read_backdrop_step(std::size_t function, BackdropStepKind kind
         }
         const double radius = (*length).number;
         if (!(radius >= 0.0 && radius <= maximum_backdrop_blur)) {
-            report(DiagnosticCode::value_out_of_range, (*length).token, "a blur() radius from 0 to " + std::to_string(static_cast<int>(maximum_backdrop_blur)) + "px");
+            report(DiagnosticCode::value_out_of_range, (*length).token, "a blur() radius from 0 to " + std::to_string(static_cast<std::int32_t>(maximum_backdrop_blur)) + "px");
             return false;
         }
         step.amount = radius;
@@ -3027,7 +3029,7 @@ bool CompilePass::read_backdrop_step(std::size_t function, BackdropStepKind kind
         }
         const double amount = percent ? (*factor).number / 100.0 : (*factor).number;
         if (!(amount >= 0.0 && amount <= maximum_backdrop_saturation)) {
-            report(DiagnosticCode::value_out_of_range, (*factor).token, "a saturate() factor from 0 to " + std::to_string(static_cast<int>(maximum_backdrop_saturation)));
+            report(DiagnosticCode::value_out_of_range, (*factor).token, "a saturate() factor from 0 to " + std::to_string(static_cast<std::int32_t>(maximum_backdrop_saturation)));
             return false;
         }
         step.amount = amount;

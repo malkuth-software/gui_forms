@@ -4,6 +4,8 @@
 #include "../../engine/primitives/material/material_raster.hpp"
 #include "../../theme/theme/material_layers.hpp"
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <new>
 

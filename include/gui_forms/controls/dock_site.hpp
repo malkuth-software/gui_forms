@@ -489,7 +489,7 @@ public:
     // after the active one current (`direction` +1) or the last (-1);
     // releasing `release` (control or alt; none for Enter only) chooses.
     // False when both lists are empty or the site is detached.
-    bool open_navigator(DockNavigatorList list, int direction, Modifier release);
+    bool open_navigator(DockNavigatorList list, std::int32_t direction, Modifier release);
     void close_navigator() noexcept;
     [[nodiscard]] bool navigator_open() const noexcept { return navigator_presentation_.is_open(); }
     // Whether the site's navigator, flyout and position-menu state agree
@@ -503,7 +503,7 @@ public:
     // longest ago (documents never active come last, in tab order),
     // wrapping. False when there is no document. Ctrl+F6 and Ctrl+Shift+F6
     // step on along one order while their modifier is held.
-    bool activate_relative_document(int direction);
+    bool activate_relative_document(std::int32_t direction);
 
     // -- dragging (phase D3) --
     [[nodiscard]] DockDragPhase drag_phase() const noexcept { return drag_.phase; }
@@ -927,7 +927,7 @@ private:
     bool handle_docking_key(KeyEvent& event);
     void pass_key_to_main_window(KeyEvent& event);
     void collect_document_steps(std::vector<DockPanelId>& out) const;
-    bool step_document(int direction, Modifier release);
+    bool step_document(std::int32_t direction, Modifier release);
     void end_document_steps(const KeyEvent& event) noexcept;
     bool handle_seam_key(KeyEvent& event);
     [[nodiscard]] stxlib::Optional<DockPanelId> focused_panel() const;
@@ -1289,7 +1289,7 @@ private:
     [[nodiscard]] std::string describe_target(const DockDropTarget& target) const;
     void announce_drag();
     bool handle_drag_key(KeyEvent& event);
-    void step_keyboard_target(int direction);
+    void step_keyboard_target(std::int32_t direction);
     void step_keyboard_zone(std::uint32_t key);
     void paint_drag_layer(Painter& painter);
     void on_capture_changed(const PointerCaptureChange& change);

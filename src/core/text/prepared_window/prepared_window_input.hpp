@@ -1,5 +1,7 @@
 #pragma once
 #include "../prepared/prepared_storage.hpp"
+#include <cstddef>
+#include <cstdint>
 #include <string_view>
 
 namespace gui_forms::detail {

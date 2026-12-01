@@ -13,6 +13,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
@@ -262,7 +264,7 @@ bool QuickAccessToolbar::show_customize_menu(MenuOpenMode mode) {
         throw std::invalid_argument("QuickAccessToolbar opening mode is invalid");
     }
     const Rect button = customize_geometry().button;
-    if (button.empty() || !attached_window()) return false;
+    if (button.empty() || (attached_window() == nullptr)) return false;
     if ((*menu_).is_open()) return true;
     close_drop_down();
     rebuild_menu();

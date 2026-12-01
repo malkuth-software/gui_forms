@@ -43,15 +43,15 @@ struct MemberArgumentPrefix final {
         }
     }
 
-    static constexpr int select() {
+    static constexpr std::int32_t select() {
         constexpr bool accepted = accepts(
             std::make_index_sequence<std::tuple_size_v<BoundTuple>>{},
             std::make_index_sequence<Count>{});
         if constexpr (accepted) {
-            constexpr int count = static_cast<int>(Count);
+            constexpr std::int32_t count = static_cast<std::int32_t>(Count);
             return count;
         } else if constexpr (Count > 0U) {
-            constexpr int smaller = MemberArgumentPrefix<Owner, Method,
+            constexpr std::int32_t smaller = MemberArgumentPrefix<Owner, Method,
                 BoundTuple, ArgumentTuple, Count - 1U>::select();
             return smaller;
         } else {
@@ -300,7 +300,7 @@ private:
         // by later listeners. Explicit reference events retain that authority.
         using ContractTuple = std::tuple<std::conditional_t<
             std::is_reference_v<Arguments>, Arguments, const Arguments&>...>;
-        static constexpr int argument_count = detail::MemberArgumentPrefix<
+        static constexpr std::int32_t argument_count = detail::MemberArgumentPrefix<
             Owner, Method, BoundTuple, ContractTuple,
             sizeof...(Arguments)>::select();
         static_assert(argument_count >= 0,

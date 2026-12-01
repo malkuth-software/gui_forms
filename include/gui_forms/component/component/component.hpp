@@ -7,6 +7,8 @@
 #include "gui_forms/event/subscription_token/subscription_token.hpp"
 #include "gui_forms/schema/types/schema_types.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <span>
 #include <vector>

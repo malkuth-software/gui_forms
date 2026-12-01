@@ -6,6 +6,7 @@
 #include "../../surface_root/access/surface_application_access.hpp"
 #include "../tool_tips/tool_tip_route.hpp"
 
+#include <cstddef>
 #include <optional>
 #include <stdexcept>
 #include <utility>

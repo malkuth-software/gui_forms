@@ -1,4 +1,5 @@
 #include "../support/drawing_support.hpp"
+#include <cstddef>
 
 GraphicsPath::GraphicsPath(FillMode fill_mode) : fill_mode_(fill_mode) {
     require_enum(fill_mode, 1U, "path fill mode");

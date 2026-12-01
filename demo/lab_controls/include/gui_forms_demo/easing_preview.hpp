@@ -5,6 +5,7 @@
 #include "gui_forms/basic_controls.hpp"
 #include "gui_forms_demo/easing_preview_capabilities.hpp"
 
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <span>

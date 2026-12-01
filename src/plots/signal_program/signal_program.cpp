@@ -23,6 +23,8 @@
 #include <charconv>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <string_view>
 #include <system_error>
 

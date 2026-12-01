@@ -7,6 +7,8 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <string>
 #include <system_error>
@@ -28,7 +30,7 @@ constexpr double exact_integer_limit = 9007199254740992.0;
 // The label thinning multipliers' mantissas: 1, 2, 5, 10, 20, 50, ...
 constexpr std::array<std::size_t, 3> thinning_mantissas{1U, 2U, 5U};
 
-double power_of_ten(int exponent) noexcept {
+double power_of_ten(std::int32_t exponent) noexcept {
     std::array<char, 16> text{};
     text[0] = '1';
     text[1] = 'e';
@@ -40,8 +42,8 @@ double power_of_ten(int exponent) noexcept {
 }
 
 // The exponent of `step` (= mantissa × 10^exponent, mantissa 1, 2 or 5).
-int step_exponent(double step) noexcept {
-    int exponent = static_cast<int>(std::floor(engine_log10(step)));
+std::int32_t step_exponent(double step) noexcept {
+    std::int32_t exponent = static_cast<std::int32_t>(std::floor(engine_log10(step)));
     if (power_of_ten(exponent) > step) exponent = exponent - 1;
     if (power_of_ten(exponent + 1) <= step) exponent = exponent + 1;
     return exponent;
@@ -61,7 +63,7 @@ void set_label(TickLabel& label, std::string_view text) noexcept {
     label.length = static_cast<std::uint8_t>(length);
 }
 
-void label_number(TickLabel& label, double value, int decimals, std::string& scratch) {
+void label_number(TickLabel& label, double value, std::int32_t decimals, std::string& scratch) {
     scratch.clear();
     NumberFormat format{};
     if (decimals >= 0 && decimals <= 9) {
@@ -82,7 +84,7 @@ void label_number(TickLabel& label, double value, int decimals, std::string& scr
 struct DurationLabel final {
     double factor{1.0};
     std::string_view suffix{};
-    int decimals{};
+    std::int32_t decimals{};
 };
 
 // The unit for `step` axis units of `unit_seconds` each (both finite and
@@ -104,7 +106,7 @@ DurationLabel duration_label(double step, double unit_seconds) noexcept {
         label.factor = unit_seconds * 1e9;
         label.suffix = " ns";
     }
-    const int exponent = step_exponent(step * label.factor);
+    const std::int32_t exponent = step_exponent(step * label.factor);
     label.decimals = std::max(0, -exponent);
     return label;
 }
@@ -235,7 +237,7 @@ TickOutcome linear_ticks(const ScaleMapping& mapping, double low, double high, d
     const double raw = (high - low) * request.minimum_spacing / extent;
     if (!(raw > 0.0) || !std::isfinite(raw)) return TickOutcome::too_small;
     const double step = nice_step(raw);
-    const int exponent = step_exponent(step);
+    const std::int32_t exponent = step_exponent(step);
     out.step = step;
     const double first = std::ceil(low / step);
     const double last = std::floor(high / step);
@@ -273,7 +275,7 @@ TickOutcome linear_ticks(const ScaleMapping& mapping, double low, double high, d
         if (durations) {
             label_duration(out.major[index].label, value, duration, scratch);
         } else {
-            const int decimals = exponent >= 7 || exponent <= -7 ? -1 : std::max(0, -exponent);
+            const std::int32_t decimals = exponent >= 7 || exponent <= -7 ? -1 : std::max(0, -exponent);
             label_number(out.major[index].label, value, decimals, scratch);
         }
     }
@@ -314,7 +316,7 @@ TickOutcome log_ticks(const ScaleMapping& mapping, double extent, const TickRequ
         const double raw = domain.extent() * request.minimum_spacing / extent;
         if (!(raw > 0.0)) return TickOutcome::too_small;
         const double step = nice_step(raw);
-        const int exponent = step_exponent(step);
+        const std::int32_t exponent = step_exponent(step);
         out.step = step;
         std::array<std::int64_t, maximum_major_ticks> ordinals{};
         // An integer counter (CERT FLP30-C); add_major's capacity ends the
@@ -352,7 +354,7 @@ TickOutcome log_ticks(const ScaleMapping& mapping, double extent, const TickRequ
         }
         ordinals[index] = decade / stride;
         if (decade >= -4 && decade <= 4) {
-            label_number(out.major[index].label, value, decade < 0 ? static_cast<int>(-decade) : 0, scratch);
+            label_number(out.major[index].label, value, decade < 0 ? static_cast<std::int32_t>(-decade) : 0, scratch);
         } else {
             scratch.assign("1E");
             append_integer(scratch, decade);
@@ -363,7 +365,7 @@ TickOutcome log_ticks(const ScaleMapping& mapping, double extent, const TickRequ
     if (stride != 1 || decade_device < minimum_decade_for_minors) return outcome;
     for (std::int64_t decade = first - 1; decade <= last; ++decade) {
         const double base = engine_exp10(static_cast<double>(decade));
-        for (int multiple = 2; multiple <= 9; ++multiple) {
+        for (std::int32_t multiple = 2; multiple <= 9; ++multiple) {
             const double value = base * static_cast<double>(multiple);
             if (value < domain.minimum || value > domain.maximum) continue;
             add_minor(out, mapping.forward(value));
@@ -376,7 +378,7 @@ TickOutcome symlog_ticks(const ScaleMapping& mapping, const TickRequest& request
                          const TickLabelMetrics* metrics, TickSet& out, std::string& scratch) {
     const PlotRange domain = mapping.scale().domain;
     const double width = mapping.scale().symlog_width;
-    const int first = static_cast<int>(std::ceil(engine_log10(width)));
+    const std::int32_t first = static_cast<std::int32_t>(std::ceil(engine_log10(width)));
     // Candidates in device order: negative decades outwards-in, zero,
     // positive decades inwards-out; each kept only when far enough from the
     // last kept.
@@ -392,7 +394,7 @@ TickOutcome symlog_ticks(const ScaleMapping& mapping, const TickRequest& request
         candidates[count] = 0.0;
         count = count + 1U;
     }
-    for (int exponent = first; exponent <= first + 39; ++exponent) {
+    for (std::int32_t exponent = first; exponent <= first + 39; ++exponent) {
         const double value = engine_exp10(static_cast<double>(exponent));
         if (value < domain.minimum || value > domain.maximum) continue;
         candidates[count] = value;
@@ -550,7 +552,7 @@ double EstimatedLabelMetrics::label_extent(std::string_view label) const {
 }
 
 double nice_step(double raw) noexcept {
-    int exponent = static_cast<int>(std::floor(engine_log10(raw)));
+    std::int32_t exponent = static_cast<std::int32_t>(std::floor(engine_log10(raw)));
     double power = power_of_ten(exponent);
     if (power > raw) {
         exponent = exponent - 1;

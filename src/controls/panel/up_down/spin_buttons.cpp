@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms {
@@ -122,7 +123,7 @@ void SpinButtons::handle_pointer(PointerEvent& event) {
     if (event.button != PointerButton::primary) return;
     if (event.action == PointerAction::down && half != SpinHalf::none) {
         show(half, half);
-        const int step = half == SpinHalf::upper ? 1 : -1;
+        const std::int32_t step = half == SpinHalf::upper ? 1 : -1;
         stepped_.emit(step);
         event.handled = true;
     } else if (event.action == PointerAction::up) {

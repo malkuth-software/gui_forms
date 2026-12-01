@@ -1,6 +1,7 @@
 #include "sample_document.hpp"
 
 #include <array>
+#include <cstddef>
 #include <string>
 #include <string_view>
 

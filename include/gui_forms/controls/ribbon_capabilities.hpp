@@ -5,6 +5,7 @@
 #include "gui_forms/controls/backstage_view.hpp"
 #include "gui_forms/types.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>

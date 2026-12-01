@@ -218,9 +218,9 @@ struct PartRasterSource final {
 // blends' rounding of a product of two bytes (and of a sum of two such
 // products that stays within 65535). Exact over that whole range, which a
 // test checks value by value.
-[[nodiscard]] constexpr unsigned rounded_quotient_by_255(const unsigned value) noexcept {
-    const unsigned biased = value + 128U;
-    const unsigned quotient = (biased + (biased >> 8U)) >> 8U;
+[[nodiscard]] constexpr std::uint32_t rounded_quotient_by_255(const std::uint32_t value) noexcept {
+    const std::uint32_t biased = value + 128U;
+    const std::uint32_t quotient = (biased + (biased >> 8U)) >> 8U;
     return quotient;
 }
 

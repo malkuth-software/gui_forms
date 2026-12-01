@@ -5,6 +5,7 @@
 #include "../../form_language/form_generator/form_generator.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <string_view>
 #include <vector>
 

@@ -9,6 +9,7 @@
 
 #include "gui_forms/window/window.hpp"
 
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>

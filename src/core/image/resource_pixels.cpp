@@ -1,4 +1,6 @@
 #include "resource_pixels.hpp"
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::image {
 namespace {
@@ -28,9 +30,9 @@ bool alpha_all_opaque(const std::span<const std::byte> pixels, const std::size_t
     if (pixels.size() < needed) return false;
     for (std::uint32_t y = 0U; y < height; ++y) {
         const std::byte* const row = pixels.data() + static_cast<std::size_t>(y) * row_bytes;
-        unsigned all = 255U;
+        std::uint32_t all = 255U;
         for (std::size_t offset = 3U; offset < row_length; offset += 4U) {
-            all &= std::to_integer<unsigned>(row[offset]);
+            all &= std::to_integer<std::uint32_t>(row[offset]);
         }
         if (all != 255U) return false;
     }

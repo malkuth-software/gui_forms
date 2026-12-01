@@ -15,7 +15,7 @@ public:
           callback_(std::move(callback)), options_(options) {}
 
     void disconnect() noexcept override {
-        if (connected_ && window_) SurfaceHandleAccess::close_accelerator(*window_, *this);
+        if (connected_ && (window_ != nullptr)) SurfaceHandleAccess::close_accelerator(*window_, *this);
     }
     [[nodiscard]] bool connected() const noexcept override { return connected_; }
     [[nodiscard]] Component* owner() const noexcept { return owner_; }

@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 
 namespace gui_forms::detail {
@@ -240,10 +242,10 @@ std::int64_t ceil_pixel(const std::int64_t fixed) noexcept {
 }
 
 struct ChannelShifts final {
-    unsigned red{};
-    unsigned green{};
-    unsigned blue{};
-    unsigned alpha{};
+    std::uint32_t red{};
+    std::uint32_t green{};
+    std::uint32_t blue{};
+    std::uint32_t alpha{};
 };
 
 // Targets are premultiplied BGRA8: as a little-endian word, blue is the low
@@ -251,8 +253,8 @@ struct ChannelShifts final {
 constexpr ChannelShifts bgra_shifts{16U, 8U, 0U, 24U};
 
 // The sum of the two products is at most 255 * 255.
-unsigned blend_channel(const unsigned source, const unsigned destination, const unsigned alpha) noexcept {
-    const unsigned blended = rounded_quotient_by_255(source * alpha + destination * (255U - alpha));
+std::uint32_t blend_channel(const std::uint32_t source, const std::uint32_t destination, const std::uint32_t alpha) noexcept {
+    const std::uint32_t blended = rounded_quotient_by_255(source * alpha + destination * (255U - alpha));
     return blended;
 }
 
@@ -521,20 +523,20 @@ void text_row(const std::uint8_t* coverage, std::uint8_t* target, std::size_t pi
 
 // Text: the per-pixel state of one call, and one pixel blended at `alpha`.
 struct TextBlend final {
-    unsigned red{};
-    unsigned green{};
-    unsigned blue{};
-    unsigned alpha{};
+    std::uint32_t red{};
+    std::uint32_t green{};
+    std::uint32_t blue{};
+    std::uint32_t alpha{};
     bool opaque{};
 };
 
-void blend_text_pixel(std::uint32_t& pixel, const TextBlend& blend, const unsigned alpha) noexcept {
+void blend_text_pixel(std::uint32_t& pixel, const TextBlend& blend, const std::uint32_t alpha) noexcept {
     constexpr ChannelShifts shifts = bgra_shifts;
     const std::uint32_t previous = pixel;
-    const unsigned red = blend_channel(blend.red, (previous >> shifts.red) & 255U, alpha);
-    const unsigned green = blend_channel(blend.green, (previous >> shifts.green) & 255U, alpha);
-    const unsigned blue = blend_channel(blend.blue, (previous >> shifts.blue) & 255U, alpha);
-    unsigned result_alpha = 255U;
+    const std::uint32_t red = blend_channel(blend.red, (previous >> shifts.red) & 255U, alpha);
+    const std::uint32_t green = blend_channel(blend.green, (previous >> shifts.green) & 255U, alpha);
+    const std::uint32_t blue = blend_channel(blend.blue, (previous >> shifts.blue) & 255U, alpha);
+    std::uint32_t result_alpha = 255U;
     if (!blend.opaque) result_alpha = blend_channel(blend.alpha, (previous >> shifts.alpha) & 255U, alpha);
     pixel = (red << shifts.red) | (green << shifts.green) | (blue << shifts.blue) | (result_alpha << shifts.alpha);
 }
@@ -551,7 +553,7 @@ void composite_text_edge_span(const TextCoverage& coverage, const TextCompositeT
         const std::uint64_t clipped = static_cast<std::uint64_t>(prepared_clip_coverage(prepared, x, y));
         if (clipped == 0) continue;
         // One rounding for coverage x colour alpha x clip (unit = 256).
-        const unsigned alpha = static_cast<unsigned>((text * colour_alpha * clipped + 32640U) / 65280U);
+        const std::uint32_t alpha = static_cast<std::uint32_t>((text * colour_alpha * clipped + 32640U) / 65280U);
         if (alpha == 0) continue;
         blend_text_pixel(target.pixels[target_row + static_cast<std::size_t>(x)], blend, alpha);
     }
@@ -631,14 +633,14 @@ TextCompositeStatus composite_text_coverage(const TextCoverage coverage, const T
     // source_over weights coverage by the colour's alpha; source carries the
     // alpha in the premultiplied colour instead.
     const std::uint64_t colour_alpha = source ? 255U : color.alpha;
-    unsigned source_red = color.red;
-    unsigned source_green = color.green;
-    unsigned source_blue = color.blue;
-    unsigned source_alpha = 255U;
+    std::uint32_t source_red = color.red;
+    std::uint32_t source_green = color.green;
+    std::uint32_t source_blue = color.blue;
+    std::uint32_t source_alpha = 255U;
     if (source) {
-        source_red = rounded_quotient_by_255(color.red * static_cast<unsigned>(color.alpha));
-        source_green = rounded_quotient_by_255(color.green * static_cast<unsigned>(color.alpha));
-        source_blue = rounded_quotient_by_255(color.blue * static_cast<unsigned>(color.alpha));
+        source_red = rounded_quotient_by_255(color.red * static_cast<std::uint32_t>(color.alpha));
+        source_green = rounded_quotient_by_255(color.green * static_cast<std::uint32_t>(color.alpha));
+        source_blue = rounded_quotient_by_255(color.blue * static_cast<std::uint32_t>(color.alpha));
         source_alpha = color.alpha;
     }
     const TextBlend blend{source_red, source_green, source_blue, source_alpha, target.opaque};
@@ -715,20 +717,20 @@ std::uint8_t part_composite_opacity(const double opacity) noexcept {
 namespace {
 
 // d * (255 - a) / 255, rounded: the destination's share under coverage a.
-unsigned destination_share(const unsigned destination, const unsigned remaining) noexcept {
-    const unsigned share = rounded_quotient_by_255(destination * remaining);
+std::uint32_t destination_share(const std::uint32_t destination, const std::uint32_t remaining) noexcept {
+    const std::uint32_t share = rounded_quotient_by_255(destination * remaining);
     return share;
 }
 
 // s * w / 65280, rounded: one premultiplied channel at weight w.
-unsigned weighted_channel(const std::uint64_t channel, const std::uint64_t weight) noexcept {
-    const unsigned weighted = static_cast<unsigned>((channel * weight + 32640U) / 65280U);
+std::uint32_t weighted_channel(const std::uint64_t channel, const std::uint64_t weight) noexcept {
+    const std::uint32_t weighted = static_cast<std::uint32_t>((channel * weight + 32640U) / 65280U);
     return weighted;
 }
 
 // A straight colour in 1/65536 from premultiplied `channel` under `alpha`
 // (alpha not 0), rounded and held at most 65536.
-std::uint32_t straight_fraction(const unsigned channel, const unsigned alpha) noexcept {
+std::uint32_t straight_fraction(const std::uint32_t channel, const std::uint32_t alpha) noexcept {
     const std::uint64_t scaled = (static_cast<std::uint64_t>(channel) * 65536U + alpha / 2U) / alpha;
     const std::uint32_t fraction = static_cast<std::uint32_t>(std::min<std::uint64_t>(scaled, 65536U));
     return fraction;
@@ -775,9 +777,9 @@ std::int64_t separable_term(const std::int64_t source, const std::int64_t source
     case PartCompositeBlend::soft_light: {
         if (source_alpha == 0 || destination_alpha == 0) return 0;
         const std::uint32_t backdrop =
-            straight_fraction(static_cast<unsigned>(destination), static_cast<unsigned>(destination_alpha));
+            straight_fraction(static_cast<std::uint32_t>(destination), static_cast<std::uint32_t>(destination_alpha));
         const std::uint32_t straight =
-            straight_fraction(static_cast<unsigned>(source), static_cast<unsigned>(source_alpha));
+            straight_fraction(static_cast<std::uint32_t>(source), static_cast<std::uint32_t>(source_alpha));
         const std::int64_t blended = static_cast<std::int64_t>(soft_light_term(backdrop, straight));
         const std::int64_t term = (both * blended + 32768) >> 16;
         return term;
@@ -798,11 +800,11 @@ std::int64_t separable_term(const std::int64_t source, const std::int64_t source
 // One channel by a separable mode (PartCompositeBlend), in bytes:
 // `source` and `destination` premultiplied, with their pixels' alphas.
 // Multiply and screen keep their own forms.
-unsigned separable_channel(const unsigned source, const unsigned source_alpha, const unsigned destination,
-                           const unsigned destination_alpha, const PartCompositeBlend blend) noexcept {
-    const unsigned product = source * destination;
+std::uint32_t separable_channel(const std::uint32_t source, const std::uint32_t source_alpha, const std::uint32_t destination,
+                           const std::uint32_t destination_alpha, const PartCompositeBlend blend) noexcept {
+    const std::uint32_t product = source * destination;
     if (blend == PartCompositeBlend::screen) {
-        const unsigned screened = source + destination - (product + 127U) / 255U;
+        const std::uint32_t screened = source + destination - (product + 127U) / 255U;
         return std::min(255U, screened);
     }
     std::int64_t term = product;
@@ -812,7 +814,7 @@ unsigned separable_channel(const unsigned source, const unsigned source_alpha, c
     const std::int64_t kept = static_cast<std::int64_t>(source * (255U - destination_alpha)) +
                               static_cast<std::int64_t>(destination * (255U - source_alpha)) + term;
     const std::int64_t joined = (std::max<std::int64_t>(kept, 0) + 127) / 255;
-    const unsigned clamped = static_cast<unsigned>(std::min<std::int64_t>(joined, 255));
+    const std::uint32_t clamped = static_cast<std::uint32_t>(std::min<std::int64_t>(joined, 255));
     return clamped;
 }
 
@@ -825,18 +827,18 @@ bool separable_blend(const PartCompositeBlend blend) noexcept {
 
 // A target pixel joined by a separable mode to the weighted premultiplied
 // `source` (red, green, blue, alpha).
-std::uint32_t separable_pixel(const std::uint32_t previous, const std::array<unsigned, 4>& source,
+std::uint32_t separable_pixel(const std::uint32_t previous, const std::array<std::uint32_t, 4>& source,
                               const ChannelShifts shifts, const bool opaque, const PartCompositeBlend blend) noexcept {
-    const unsigned destination_alpha = (previous >> shifts.alpha) & 255U;
-    const unsigned out_red =
+    const std::uint32_t destination_alpha = (previous >> shifts.alpha) & 255U;
+    const std::uint32_t out_red =
         separable_channel(source[0], source[3], (previous >> shifts.red) & 255U, destination_alpha, blend);
-    const unsigned out_green =
+    const std::uint32_t out_green =
         separable_channel(source[1], source[3], (previous >> shifts.green) & 255U, destination_alpha, blend);
-    const unsigned out_blue =
+    const std::uint32_t out_blue =
         separable_channel(source[2], source[3], (previous >> shifts.blue) & 255U, destination_alpha, blend);
-    unsigned out_alpha = 255U;
+    std::uint32_t out_alpha = 255U;
     if (!opaque) {
-        const unsigned joined = source[3] + destination_alpha - (source[3] * destination_alpha + 127U) / 255U;
+        const std::uint32_t joined = source[3] + destination_alpha - (source[3] * destination_alpha + 127U) / 255U;
         out_alpha = std::min(255U, joined);
     }
     const std::uint32_t joined_pixel = (out_red << shifts.red) | (out_green << shifts.green) |
@@ -851,13 +853,13 @@ std::uint32_t separable_pixel(const std::uint32_t previous, const std::array<uns
 std::uint32_t copied_pixel(const std::uint32_t previous, const std::array<std::uint64_t, 4>& colour,
                            const std::uint64_t weight, const ChannelShifts shifts, const bool opaque) noexcept {
     const std::uint64_t kept = 65280U - weight;
-    const unsigned out_red =
+    const std::uint32_t out_red =
         std::min(255U, weighted_channel(colour[0], weight) + weighted_channel((previous >> shifts.red) & 255U, kept));
-    const unsigned out_green = std::min(
+    const std::uint32_t out_green = std::min(
         255U, weighted_channel(colour[1], weight) + weighted_channel((previous >> shifts.green) & 255U, kept));
-    const unsigned out_blue =
+    const std::uint32_t out_blue =
         std::min(255U, weighted_channel(colour[2], weight) + weighted_channel((previous >> shifts.blue) & 255U, kept));
-    unsigned out_alpha = 255U;
+    std::uint32_t out_alpha = 255U;
     if (!opaque) {
         out_alpha = std::min(
             255U, weighted_channel(colour[3], weight) + weighted_channel((previous >> shifts.alpha) & 255U, kept));
@@ -875,32 +877,32 @@ void blend_part_pixel(std::uint32_t& pixel, const std::array<std::uint64_t, 4>& 
         pixel = copied_pixel(pixel, colour, weight, shifts, opaque);
         return;
     }
-    const unsigned alpha = weighted_channel(colour[3], weight);
+    const std::uint32_t alpha = weighted_channel(colour[3], weight);
     if (alpha == 0) return;
-    const unsigned red = weighted_channel(colour[0], weight);
-    const unsigned green = weighted_channel(colour[1], weight);
-    const unsigned blue = weighted_channel(colour[2], weight);
+    const std::uint32_t red = weighted_channel(colour[0], weight);
+    const std::uint32_t green = weighted_channel(colour[1], weight);
+    const std::uint32_t blue = weighted_channel(colour[2], weight);
     const std::uint32_t previous = pixel;
     if (separable_blend(blend)) {
-        const std::array<unsigned, 4> source{red, green, blue, alpha};
+        const std::array<std::uint32_t, 4> source{red, green, blue, alpha};
         pixel = separable_pixel(previous, source, shifts, opaque, blend);
         return;
     }
     if (blend == PartCompositeBlend::plus) {
-        const unsigned sum_red = std::min(255U, red + ((previous >> shifts.red) & 255U));
-        const unsigned sum_green = std::min(255U, green + ((previous >> shifts.green) & 255U));
-        const unsigned sum_blue = std::min(255U, blue + ((previous >> shifts.blue) & 255U));
-        unsigned sum_alpha = 255U;
+        const std::uint32_t sum_red = std::min(255U, red + ((previous >> shifts.red) & 255U));
+        const std::uint32_t sum_green = std::min(255U, green + ((previous >> shifts.green) & 255U));
+        const std::uint32_t sum_blue = std::min(255U, blue + ((previous >> shifts.blue) & 255U));
+        std::uint32_t sum_alpha = 255U;
         if (!opaque) sum_alpha = std::min(255U, alpha + ((previous >> shifts.alpha) & 255U));
         pixel = (sum_red << shifts.red) | (sum_green << shifts.green) | (sum_blue << shifts.blue) |
                 (sum_alpha << shifts.alpha);
         return;
     }
-    const unsigned remaining = 255U - alpha;
-    const unsigned out_red = std::min(255U, red + destination_share((previous >> shifts.red) & 255U, remaining));
-    const unsigned out_green = std::min(255U, green + destination_share((previous >> shifts.green) & 255U, remaining));
-    const unsigned out_blue = std::min(255U, blue + destination_share((previous >> shifts.blue) & 255U, remaining));
-    unsigned out_alpha = 255U;
+    const std::uint32_t remaining = 255U - alpha;
+    const std::uint32_t out_red = std::min(255U, red + destination_share((previous >> shifts.red) & 255U, remaining));
+    const std::uint32_t out_green = std::min(255U, green + destination_share((previous >> shifts.green) & 255U, remaining));
+    const std::uint32_t out_blue = std::min(255U, blue + destination_share((previous >> shifts.blue) & 255U, remaining));
+    std::uint32_t out_alpha = 255U;
     if (!opaque) out_alpha = std::min(255U, alpha + destination_share((previous >> shifts.alpha) & 255U, remaining));
     pixel = (out_red << shifts.red) | (out_green << shifts.green) | (out_blue << shifts.blue) |
             (out_alpha << shifts.alpha);

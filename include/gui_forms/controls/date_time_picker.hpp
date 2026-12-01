@@ -106,7 +106,7 @@ private:
     enum class HitPart : std::uint8_t { none, check, body, arrow_up, arrow_down };
 
     [[nodiscard]] HitPart part_at(Point absolute) const noexcept;
-    void step_days(int days);
+    void step_days(std::int32_t days);
     void open_drop_down();
     void close_drop_down();
     void commit_overlay_value(DateTimeValue chosen);

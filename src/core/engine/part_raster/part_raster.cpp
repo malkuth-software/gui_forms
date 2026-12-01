@@ -1,6 +1,8 @@
 #include "gui_forms/engine/part_raster/part_raster.hpp"
 
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms {
 

@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::detail::mask_native {
 namespace {
@@ -90,9 +92,9 @@ void blend_gray_run(const stxlib::glyphs::RunCoverage& coverage, const std::size
         const std::size_t source_row = row * coverage.width;
         const std::size_t target_row = (top + row) * stride + left;
         for (std::size_t column = 0; column < coverage.width; ++column) {
-            const unsigned value = pixels[source_row + column];
-            const unsigned previous = target.pixels[target_row + column];
-            const unsigned combined = value + previous * (255U - value) / 255U;
+            const std::uint32_t value = pixels[source_row + column];
+            const std::uint32_t previous = target.pixels[target_row + column];
+            const std::uint32_t combined = value + previous * (255U - value) / 255U;
             target.pixels[target_row + column] = static_cast<std::uint8_t>(combined);
         }
     }

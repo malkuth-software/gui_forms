@@ -11,6 +11,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 
 // The same sampling times give the same values on every host: the closed
 // forms use only + − × ÷, sqrt and the engine's own exponential, logarithm,
@@ -88,7 +90,7 @@ double bezier_derivative(double first, double second, double t) noexcept {
 double bezier_parameter(const std::array<double, 4>& points, double progress) noexcept {
     double low = 0.0;
     double high = 1.0;
-    for (int step = 0; step < 40; ++step) {
+    for (std::int32_t step = 0; step < 40; ++step) {
         const double middle = (low + high) * 0.5;
         if (bezier_coordinate(points[0], points[2], middle) < progress) {
             low = middle;

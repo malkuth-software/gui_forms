@@ -14,6 +14,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <limits>
@@ -1327,7 +1329,7 @@ Plot3DHit Plot3DScene::hit(Point point) const {
 std::string Plot3DScene::readout(const Plot3DHit& hit) const {
     if (hit.kind == Plot3DHitKind::none) return std::string{};
     std::array<char, 128> text{};
-    const int written = std::snprintf(text.data(), text.size(), "x=%.6g, y=%.6g, z=%.6g", hit.data_point[0],
+    const std::int32_t written = std::snprintf(text.data(), text.size(), "x=%.6g, y=%.6g, z=%.6g", hit.data_point[0],
                                       hit.data_point[1], hit.data_point[2]);
     const std::size_t length = written > 0 ? std::min(static_cast<std::size_t>(written), text.size() - 1U) : 0U;
     const std::string_view coordinates(text.data(), length);

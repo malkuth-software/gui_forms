@@ -260,15 +260,15 @@ std::string folder_path(std::string_view id) {
 }
 
 // -- rating -----------------------------------------------------------------
-constexpr int star_count = 5;
+constexpr std::int32_t star_count = 5;
 constexpr double star_pitch = 40.0;
 constexpr double star_radius = 16.0;
 
 // What the rating surface draws: the set value and the value under the
 // pointer (zero for none). The page writes it; the paint functor reads it.
 struct RatingState final {
-    int value{3};
-    int hover{};
+    std::int32_t value{3};
+    std::int32_t hover{};
 };
 
 class RatingPaint final {
@@ -277,10 +277,10 @@ public:
 
     void operator()(Painter& painter, Rect bounds, Rect damage) const {
         static_cast<void>(damage);
-        const int shown = (*state_).hover > 0 ? (*state_).hover : (*state_).value;
+        const std::int32_t shown = (*state_).hover > 0 ? (*state_).hover : (*state_).value;
         const Color lit = (*state_).hover > 0 ? Color::rgba(240, 170, 60) : Color::rgba(232, 150, 20);
         const Color unlit = Color::rgba(200, 205, 212);
-        for (int star = 0; star < star_count; ++star) {
+        for (std::int32_t star = 0; star < star_count; ++star) {
             const Point centre{bounds.x + star_pitch * (static_cast<double>(star) + 0.5),
                                bounds.y + bounds.height * 0.5};
             std::array<Point, 10> outline{};
@@ -320,7 +320,7 @@ public:
         painter.fill_rect(sheet, Color::rgba(255, 255, 255));
         painter.stroke_rect(sheet, Color::rgba(120, 132, 145), 1.0);
         const double rule_width = width * 0.7;
-        for (int line = 1; line <= 5; ++line) {
+        for (std::int32_t line = 1; line <= 5; ++line) {
             const double y = sheet.y + height * 0.15 * static_cast<double>(line);
             painter.draw_line({sheet.x + width * 0.15, y}, {sheet.x + width * 0.15 + rule_width, y},
                               Color::rgba(170, 180, 190), std::max(1.0, scale));
@@ -380,7 +380,7 @@ private:
 
     // The nearest stop past `percent` in `direction` (+1 up, -1 down), or
     // the end stop.
-    [[nodiscard]] static double next_zoom_stop(double percent, int direction) {
+    [[nodiscard]] static double next_zoom_stop(double percent, std::int32_t direction) {
         if (direction > 0) {
             for (const double stop : zoom_stops) {
                 if (stop > percent + 0.5) return stop;
@@ -398,7 +398,7 @@ private:
 
     void on_zoom_changed(double value) {
         const double percent = std::round(value);
-        (*zoom_label_).text = std::to_string(static_cast<int>(percent)) + "%";
+        (*zoom_label_).text = std::to_string(static_cast<std::int32_t>(percent)) + "%";
         (*zoom_state_).percent = percent;
         (*zoom_preview_).invalidate(Dirty::paint);
     }
@@ -486,13 +486,13 @@ private:
         show_rating();
     }
 
-    [[nodiscard]] static int star_at(const MouseEventArgs& arguments) {
-        const int star = static_cast<int>(std::floor(arguments.location.x / star_pitch)) + 1;
+    [[nodiscard]] static std::int32_t star_at(const MouseEventArgs& arguments) {
+        const std::int32_t star = static_cast<std::int32_t>(std::floor(arguments.location.x / star_pitch)) + 1;
         return std::clamp(star, 1, star_count);
     }
 
     void on_rating_move(const MouseEventArgs& arguments) {
-        const int star = star_at(arguments);
+        const std::int32_t star = star_at(arguments);
         if (star == (*rating_state_).hover) return;
         (*rating_state_).hover = star;
         (*rating_).invalidate(Dirty::paint);

@@ -20,6 +20,7 @@
 #include "gui_forms/window/window.hpp"
 #include "gui_forms_demo/visual_inspector_view.hpp"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <stxlib/optional.hpp>
@@ -164,7 +165,7 @@ struct ApplyActivationMaterial final {
 
 struct CountInteractiveClicks final {
     std::weak_ptr<Label> readout;
-    std::shared_ptr<unsigned int> count;
+    std::shared_ptr<std::uint32_t> count;
 
     void operator()(ButtonBase&) const {
         ++*count;
@@ -274,8 +275,8 @@ std::unique_ptr<Window> make_custom_chrome_lab() {
            AnchorStyles::top | AnchorStyles::bottom | AnchorStyles::left |
                AnchorStyles::right);
 
-    const std::shared_ptr<unsigned int> click_count =
-        std::make_shared<unsigned int>();
+    const std::shared_ptr<std::uint32_t> click_count =
+        std::make_shared<std::uint32_t>();
     (*root).retain((*interactive).clicked().subscribe(
         *root, CountInteractiveClicks{click_readout, click_count}));
 

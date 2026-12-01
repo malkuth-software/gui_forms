@@ -159,11 +159,11 @@ struct Lamp final {
     double loop_radius{};
 };
 
-constexpr int max_lamps = 2;
+constexpr std::int32_t max_lamps = 2;
 // The bounces a camera ray follows: every cycle of the light functions
 // (outside_radiance and the responses it calls) passes a depth - 1 call and
 // stops at depth 0, so the recursion is at most this deep (STXC E1).
-constexpr int maximum_light_bounces = 3;
+constexpr std::int32_t maximum_light_bounces = 3;
 
 struct Plane final {
     Vec3 normal{};
@@ -205,7 +205,7 @@ struct Scene final {
     double press{0.0};
     // lamps
     std::array<Lamp, max_lamps> lamps{};
-    int lamp_count{1};
+    std::int32_t lamp_count{1};
     double filament_radiance{24.0};
     // annunciator: an opaque divider between its halves, the legend, and
     // whether the sidewalls are painted to block light
@@ -330,7 +330,7 @@ void cut_jewel(Scene& scene) {
     scene.facets.push_back(Plane{Vec3{0.0, 0.0, 1.0}, table_z});
     scene.facets.push_back(Plane{Vec3{0.0, 0.0, -1.0}, 0.08});  // the back, at z = −0.08
     struct Ring final {
-        int count;
+        std::int32_t count;
         double tilt_degrees;
         double inner_radius;
         double outer_radius;
@@ -344,7 +344,7 @@ void cut_jewel(Scene& scene) {
     double z = table_z;
     for (const Ring& ring : rings) {
         const double tilt = ring.tilt_degrees * pi / 180.0;
-        for (int i = 0; i < ring.count; ++i) {
+        for (std::int32_t i = 0; i < ring.count; ++i) {
             const double azimuth = 2.0 * pi * (i + ring.phase) / ring.count;
             const Vec3 n{std::sin(tilt) * std::cos(azimuth), std::sin(tilt) * std::sin(azimuth), std::cos(tilt)};
             const Vec3 through{ring.inner_radius * std::cos(azimuth), ring.inner_radius * std::sin(azimuth), z};
@@ -352,7 +352,7 @@ void cut_jewel(Scene& scene) {
         }
         z -= (ring.outer_radius - ring.inner_radius) * std::tan(tilt);
     }
-    for (int i = 0; i < 16; ++i) {
+    for (std::int32_t i = 0; i < 16; ++i) {
         const double azimuth = 2.0 * pi * (i + 0.5) / 16.0;
         scene.facets.push_back(Plane{Vec3{std::cos(azimuth), std::sin(azimuth), 0.0}, 0.30});
     }
@@ -498,7 +498,7 @@ struct Hit final {
 Hit march_outside(const Scene& scene, Vec3 origin, Vec3 direction) {
     Hit hit{};
     double t = 0.0;
-    for (int step = 0; step < 200; ++step) {
+    for (std::int32_t step = 0; step < 200; ++step) {
         const Vec3 p = add(origin, scale(direction, t));
         if ((p.z > 0.8 && direction.z > 0.0) || t > 8.0) {
             return hit;
@@ -518,7 +518,7 @@ Hit march_outside(const Scene& scene, Vec3 origin, Vec3 direction) {
 
 double march_inside(const Scene& scene, Vec3 origin, Vec3 direction) {
     double t = 0.0;
-    for (int step = 0; step < 240; ++step) {
+    for (std::int32_t step = 0; step < 240; ++step) {
         const double d = -lens_distance(scene, add(origin, scale(direction, t)));
         if (d < 2e-4) {
             return t;
@@ -561,13 +561,13 @@ ReliefWaves make_relief_waves() {
         x ^= x >> 16U;
         x *= 0x7FEB352DU;
         x ^= x >> 15U;
-        const int kx = static_cast<int>(x % 15U) - 7;
+        const std::int32_t kx = static_cast<std::int32_t>(x % 15U) - 7;
         state = state * 1664525U + 1013904223U;
         x = state;
         x ^= x >> 16U;
         x *= 0x7FEB352DU;
         x ^= x >> 15U;
-        const int ky = static_cast<int>(x % 15U) - 7;
+        const std::int32_t ky = static_cast<std::int32_t>(x % 15U) - 7;
         const double radius = std::sqrt(static_cast<double>(kx * kx + ky * ky));
         if (radius < 1.4 || radius > 7.2) {
             continue;
@@ -595,7 +595,7 @@ ReliefWaves make_relief_waves() {
 constexpr double relief_tile = 0.36;   // lens units per wave tile
 constexpr double grain_cell = 0.0045;  // lens units per grain cell
 
-double grain_hash(int x, int y) {
+double grain_hash(std::int32_t x, std::int32_t y) {
     std::uint32_t h = static_cast<std::uint32_t>(x) * 0x8DA6B343U ^ static_cast<std::uint32_t>(y) * 0xD8163841U;
     h ^= h >> 13U;
     h *= 0x85EBCA6BU;
@@ -622,8 +622,8 @@ void relief_slope(const Scene& scene, double x, double y, double& gx, double& gy
     if (scene.grain > 0.0) {
         const double u = x / grain_cell;
         const double v = y / grain_cell;
-        const int i = static_cast<int>(std::floor(u));
-        const int j = static_cast<int>(std::floor(v));
+        const std::int32_t i = static_cast<std::int32_t>(std::floor(u));
+        const std::int32_t j = static_cast<std::int32_t>(std::floor(v));
         const double fu = u - i;
         const double fv = v - j;
         const double su = fu * fu * fu * (fu * (fu * 6.0 - 15.0) + 10.0);
@@ -707,7 +707,7 @@ void basis(Vec3 n, Vec3& u, Vec3& v) {
 
 // A fixed, well-spread set of cosine-weighted directions about n, rotated by
 // `rotation`: a spiral on the disc lifted to the hemisphere.
-Vec3 spiral_direction(int i, int count, double rotation, Vec3 n) {
+Vec3 spiral_direction(std::int32_t i, std::int32_t count, double rotation, Vec3 n) {
     const double golden = 2.399963229728653;
     const double r1 = (i + 0.5) / count;
     const double r = std::sqrt(r1);
@@ -733,8 +733,8 @@ double hashed_rotation(Vec3 p) {
 // (cosine-weighted mean of the environment), computed once.
 double room_on_upward_surface() {
     double sum = 0.0;
-    const int count = 4096;
-    for (int i = 0; i < count; ++i) {
+    const std::int32_t count = 4096;
+    for (std::int32_t i = 0; i < count; ++i) {
         sum += environment(spiral_direction(i, count, 0.0, Vec3{0.0, 0.0, 1.0}));
     }
     return sum / count;
@@ -770,7 +770,7 @@ double filament_distance(const Scene& scene, const Lamp& lamp, Vec3 p) {
     const double theta = std::atan2(q.z, q.y);
     const double k0 = std::round(q.x / lamp.pitch - theta / (2.0 * pi));
     double best = 1e9;
-    for (int k = -1; k <= 1; ++k) {
+    for (std::int32_t k = -1; k <= 1; ++k) {
         const double x = std::clamp(lamp.pitch * (theta / (2.0 * pi) + k0 + k), -half, half);
         const double angle = 2.0 * pi * x / lamp.pitch;
         const Vec3 h{x, lamp.coil_radius * std::cos(angle), lamp.coil_radius * std::sin(angle)};
@@ -782,7 +782,7 @@ double filament_distance(const Scene& scene, const Lamp& lamp, Vec3 p) {
 double lead_distance(const Scene& scene, const Lamp& lamp, Vec3 p) {
     const double foot = scene.family == Family::jewel ? -0.075 - scene.press : scene.bottom - scene.press + 0.01;
     double best = 1e9;
-    for (int side = 0; side < 2; ++side) {
+    for (std::int32_t side = 0; side < 2; ++side) {
         const Vec3 top = sub(side == 0 ? lamp.a : lamp.b, Vec3{0.0, 0.0, scene.press});
         const double z = std::clamp(p.z, foot, top.z);
         best = std::min(best, length(sub(p, Vec3{top.x, top.y, z})));
@@ -804,7 +804,7 @@ MediumPoint medium_at(const Scene& scene, Vec3 p) {
     MediumPoint m{};
     double solid = 0.0;
     std::array<double, max_lamps> hot{};
-    for (int i = 0; i < scene.lamp_count; ++i) {
+    for (std::int32_t i = 0; i < scene.lamp_count; ++i) {
         const Lamp& lamp = scene.lamps[static_cast<std::size_t>(i)];
         const double wire = scene.hidden_coil ? 0.0 : 1.0 - smoothstep(-soft, soft, filament_distance(scene, lamp, p));
         const double lead = scene.hidden_coil ? 0.0 : 1.0 - smoothstep(-soft, soft, lead_distance(scene, lamp, p));
@@ -817,7 +817,7 @@ MediumPoint medium_at(const Scene& scene, Vec3 p) {
     }
     const double dense = wire_density * solid;
     m.extinction = add(add(g.density, g.pigment), Vec3{dense, dense, dense});
-    for (int i = 0; i < scene.lamp_count; ++i) {
+    for (std::int32_t i = 0; i < scene.lamp_count; ++i) {
         const Lamp& lamp = scene.lamps[static_cast<std::size_t>(i)];
         const double beyond = std::max(0.0, axis_distance(scene, lamp, p) - lamp.coil_radius);
         const double reach = g.glow_reach;
@@ -842,7 +842,7 @@ double wire_clearance(const Scene& scene, Vec3 p) {
         return 1.0;  // no wire to step round
     }
     double d = 1e9;
-    for (int i = 0; i < scene.lamp_count; ++i) {
+    for (std::int32_t i = 0; i < scene.lamp_count; ++i) {
         const Lamp& lamp = scene.lamps[static_cast<std::size_t>(i)];
         d = std::min(d, std::min(filament_distance(scene, lamp, p), lead_distance(scene, lamp, p)));
     }
@@ -857,7 +857,7 @@ struct Radiance final {
 Radiance radiance_add(const Radiance& a, const Radiance& b) {
     Radiance r{};
     r.base = add(a.base, b.base);
-    for (int i = 0; i < max_lamps; ++i) {
+    for (std::int32_t i = 0; i < max_lamps; ++i) {
         r.glow[static_cast<std::size_t>(i)] = add(a.glow[static_cast<std::size_t>(i)], b.glow[static_cast<std::size_t>(i)]);
     }
     return r;
@@ -866,15 +866,15 @@ Radiance radiance_add(const Radiance& a, const Radiance& b) {
 Radiance radiance_scale(const Radiance& a, Vec3 w) {
     Radiance r{};
     r.base = mul(a.base, w);
-    for (int i = 0; i < max_lamps; ++i) {
+    for (std::int32_t i = 0; i < max_lamps; ++i) {
         r.glow[static_cast<std::size_t>(i)] = mul(a.glow[static_cast<std::size_t>(i)], w);
     }
     return r;
 }
 
-double channel(Vec3 v, int c) { return c == 0 ? v.x : (c == 1 ? v.y : v.z); }
+double channel(Vec3 v, std::int32_t c) { return c == 0 ? v.x : (c == 1 ? v.y : v.z); }
 
-void add_channel(Vec3& v, int c, double amount) {
+void add_channel(Vec3& v, std::int32_t c, double amount) {
     if (c == 0) {
         v.x += amount;
     } else if (c == 1) {
@@ -892,18 +892,18 @@ constexpr double lens_index = 1.49;
 Vec3 integrate_chord(const Scene& scene, Vec3 origin, Vec3 direction, double chord, Radiance& out) {
     Vec3 transmittance{1.0, 1.0, 1.0};
     double t = 0.0;
-    for (int step = 0; step < 800 && t < chord; ++step) {
+    for (std::int32_t step = 0; step < 800 && t < chord; ++step) {
         const double clearance = wire_clearance(scene, add(origin, scale(direction, t)));
         const double dt = std::min(chord - t, std::clamp(clearance * 0.5, 0.0006, 0.008));
         const MediumPoint m = medium_at(scene, add(origin, scale(direction, t + 0.5 * dt)));
         t += dt;
         const Vec3 step_t = exp_neg(m.extinction, dt);
-        for (int c = 0; c < 3; ++c) {
+        for (std::int32_t c = 0; c < 3; ++c) {
             const double sigma = channel(m.extinction, c);
             const double factor = sigma > 1e-9 ? (1.0 - channel(step_t, c)) / sigma : dt;
             const double w = channel(transmittance, c) * factor;
             add_channel(out.base, c, w * channel(m.room, c));
-            for (int i = 0; i < scene.lamp_count; ++i) {
+            for (std::int32_t i = 0; i < scene.lamp_count; ++i) {
                 add_channel(out.glow[static_cast<std::size_t>(i)], c, w * channel(m.glow[static_cast<std::size_t>(i)], c));
             }
         }
@@ -915,7 +915,7 @@ Vec3 integrate_chord(const Scene& scene, Vec3 origin, Vec3 direction, double cho
     return transmittance;
 }
 
-Radiance outside_radiance(const Scene& scene, Vec3 origin, Vec3 direction, int depth, bool gather);
+Radiance outside_radiance(const Scene& scene, Vec3 origin, Vec3 direction, std::int32_t depth, bool gather);
 
 // What covers the lens's outer face at a point with outward normal n.
 struct Coat final {
@@ -976,10 +976,10 @@ double lamp_irradiance(const Scene& scene, const Lamp& lamp, Vec3 p, Vec3 outwar
     const Vec3 a = sub(lamp.a, Vec3{0.0, 0.0, scene.press});
     const Vec3 b = sub(lamp.b, Vec3{0.0, 0.0, scene.press});
     // A loop is summed the same way, round its whole length in 64 lengths.
-    const int pieces = lamp.loop ? 64 : 8;
+    const std::int32_t pieces = lamp.loop ? 64 : 8;
     const double piece = (lamp.loop ? loop_length(lamp) : length(sub(b, a))) / pieces;
     double e = 0.0;
-    for (int j = 0; j < pieces; ++j) {
+    for (std::int32_t j = 0; j < pieces; ++j) {
         const Vec3 q = lamp.loop ? loop_point(scene, lamp, (j + 0.5) / pieces) : add(a, scale(sub(b, a), (j + 0.5) / pieces));
         const Vec3 to = sub(q, p);
         const double d2 = dot(to, to);
@@ -1066,9 +1066,9 @@ double room_light = 0.0;  // set once in main: room_on_upward_surface()
 // source and retains T; each exit returns a port to the outside and the
 // reflected remainder continues (the participating child law).
 // recursion-bound: maximum_light_bounces; stack 560 bytes per level
-Radiance internal_response(const Scene& scene, Vec3 p, Vec3 d, Vec3 weight, int depth, bool gather) {
+Radiance internal_response(const Scene& scene, Vec3 p, Vec3 d, Vec3 weight, std::int32_t depth, bool gather) {
     Radiance out{};
-    for (int leg = 0; leg < 10 && max_component(weight) > 2e-3; ++leg) {
+    for (std::int32_t leg = 0; leg < 10 && max_component(weight) > 2e-3; ++leg) {
         const double t_exit = march_inside(scene, p, d);
         Radiance chord{};
         const Vec3 retained = integrate_chord(scene, p, d, t_exit, chord);
@@ -1081,7 +1081,7 @@ Radiance internal_response(const Scene& scene, Vec3 p, Vec3 d, Vec3 weight, int 
         if (scene.grade.rear_diffuser > 0.0 && outward.z < -0.7) {
             // a frosted back: it re-emits the lamps' light diffusely and
             // takes the leg no further
-            for (int i = 0; i < scene.lamp_count; ++i) {
+            for (std::int32_t i = 0; i < scene.lamp_count; ++i) {
                 const double l = scene.grade.rear_diffuser * lamp_irradiance(scene, scene.lamps[static_cast<std::size_t>(i)], p, outward) / pi;
                 out.glow[static_cast<std::size_t>(i)] = add(out.glow[static_cast<std::size_t>(i)], scale(weight, l));
             }
@@ -1111,17 +1111,17 @@ Radiance internal_response(const Scene& scene, Vec3 p, Vec3 d, Vec3 weight, int 
     return out;
 }
 
-constexpr int diffuser_gather_count = 12;
+constexpr std::int32_t diffuser_gather_count = 12;
 
 // The legend's white ink is a thin diffuser: it passes on the light arriving
 // from inside the lens, averaged over the hemisphere below it.
 // recursion-bound: maximum_light_bounces; stack 416 bytes per level
-Radiance through_ink(const Scene& scene, Vec3 p, Vec3 n, int depth) {
+Radiance through_ink(const Scene& scene, Vec3 p, Vec3 n, std::int32_t depth) {
     Radiance sum{};
     const Vec3 inward = scale(n, -1.0);
     const double rotation = hashed_rotation(p);
     const Vec3 start = sub(p, scale(n, 4e-4));
-    for (int i = 0; i < diffuser_gather_count; ++i) {
+    for (std::int32_t i = 0; i < diffuser_gather_count; ++i) {
         const Vec3 d = spiral_direction(i, diffuser_gather_count, rotation, inward);
         sum = radiance_add(sum, internal_response(scene, start, d, Vec3{1.0, 1.0, 1.0}, depth, false));
     }
@@ -1131,7 +1131,7 @@ Radiance through_ink(const Scene& scene, Vec3 p, Vec3 n, int depth) {
 
 
 // recursion-bound: maximum_light_bounces; stack 512 bytes per level
-Radiance lens_response(const Scene& scene, Vec3 position, Vec3 direction, int depth, bool gather) {
+Radiance lens_response(const Scene& scene, Vec3 position, Vec3 direction, std::int32_t depth, bool gather) {
     Radiance out{};
     const Vec3 n = lens_normal(scene, position);
     const double cos_i = std::max(0.0, -dot(direction, n));
@@ -1174,7 +1174,7 @@ Radiance lens_response(const Scene& scene, Vec3 position, Vec3 direction, int de
         }
         // and the lamps' own light falling on the ink from below, passed on
         // diffusely (as a frosted back passes it): the letters glow
-        for (int i = 0; i < scene.lamp_count; ++i) {
+        for (std::int32_t i = 0; i < scene.lamp_count; ++i) {
             const double l = 0.6 * coat.ink * under * lamp_irradiance(scene, scene.lamps[static_cast<std::size_t>(i)], position, n) / pi;
             out.glow[static_cast<std::size_t>(i)] = add(out.glow[static_cast<std::size_t>(i)], Vec3{l, l, l});
         }
@@ -1196,11 +1196,11 @@ Radiance lens_response(const Scene& scene, Vec3 position, Vec3 direction, int de
 
 // The panel face gathers 16 directions; the well's interior, which a clear
 // lens magnifies, gathers 48.
-constexpr int plate_gather_count = 16;
-constexpr int well_gather_count = 48;
+constexpr std::int32_t plate_gather_count = 16;
+constexpr std::int32_t well_gather_count = 48;
 
 // recursion-bound: maximum_light_bounces; stack 400 bytes per level
-Radiance plate_response(const Scene& scene, Vec3 position, Vec3 direction, int depth, bool gather) {
+Radiance plate_response(const Scene& scene, Vec3 position, Vec3 direction, std::int32_t depth, bool gather) {
     Radiance out{};
     const Vec3 n = plate_normal(scene, position);
     const bool top_face = position.z > -1e-3 && n.z > 0.9;
@@ -1219,9 +1219,9 @@ Radiance plate_response(const Scene& scene, Vec3 position, Vec3 direction, int d
     }
     const double rotation = hashed_rotation(position);
     const Vec3 lifted = add(position, scale(n, 4e-4));
-    const int count = top_face ? plate_gather_count : well_gather_count;
+    const std::int32_t count = top_face ? plate_gather_count : well_gather_count;
     Radiance sum{};
-    for (int i = 0; i < count; ++i) {
+    for (std::int32_t i = 0; i < count; ++i) {
         sum = radiance_add(sum, outside_radiance(scene, lifted, spiral_direction(i, count, rotation, n), depth - 1, false));
     }
     const double k = albedo / count;
@@ -1229,7 +1229,7 @@ Radiance plate_response(const Scene& scene, Vec3 position, Vec3 direction, int d
 }
 
 // recursion-bound: maximum_light_bounces; stack 128 bytes per level
-Radiance outside_radiance(const Scene& scene, Vec3 origin, Vec3 direction, int depth, bool gather) {
+Radiance outside_radiance(const Scene& scene, Vec3 origin, Vec3 direction, std::int32_t depth, bool gather) {
     const Hit hit = march_outside(scene, origin, direction);
     if (hit.surface == Surface::none) {
         const double e = environment(direction);
@@ -1247,9 +1247,9 @@ Radiance outside_radiance(const Scene& scene, Vec3 origin, Vec3 direction, int d
 // ---- camera and images ----------------------------------------------------------------------
 
 struct Image final {
-    int width{};
-    int height{};
-    int lamps{};
+    std::int32_t width{};
+    std::int32_t height{};
+    std::int32_t lamps{};
     std::vector<float> base;                         // width × height × 3, linear
     std::array<std::vector<float>, max_lamps> glow;  // per lamp, at unit white power
     std::vector<float> alpha;                        // width × height: the control's coverage
@@ -1264,9 +1264,9 @@ struct Camera final {
 
 struct RowJob final {
     const Scene* scene{};
-    int grid{};
-    int first_row{};
-    int row_step{};
+    std::int32_t grid{};
+    std::int32_t first_row{};
+    std::int32_t row_step{};
     Image* image{};
 };
 
@@ -1279,15 +1279,15 @@ void render_rows(RowJob job) {
     const Vec3 right = normalized(cross(forward, Vec3{0.0, 1.0, 0.0}));
     const Vec3 up = cross(right, forward);
     const double half = std::tan(camera.field_of_view * pi / 360.0);
-    const int w = image.width;
-    const int h = image.height;
-    const int g = job.grid;
+    const std::int32_t w = image.width;
+    const std::int32_t h = image.height;
+    const std::int32_t g = job.grid;
     const Vec3 above = scene.control_eye;
-    for (int y = job.first_row; y < h; y += job.row_step) {
-        for (int x = 0; x < w; ++x) {
+    for (std::int32_t y = job.first_row; y < h; y += job.row_step) {
+        for (std::int32_t x = 0; x < w; ++x) {
             Radiance sum{};
-            int covered = 0;
-            for (int s = 0; s < g * g; ++s) {
+            std::int32_t covered = 0;
+            for (std::int32_t s = 0; s < g * g; ++s) {
                 const double sx = (x + ((s % g) + 0.5) / g) / w * 2.0 - 1.0;
                 const double sy = 1.0 - (y + ((s / g) + 0.5) / g) / h * 2.0;
                 if (scene.control_only) {
@@ -1324,7 +1324,7 @@ void render_rows(RowJob job) {
             image.base[at] = static_cast<float>(sum.base.x * inv);
             image.base[at + 1U] = static_cast<float>(sum.base.y * inv);
             image.base[at + 2U] = static_cast<float>(sum.base.z * inv);
-            for (int i = 0; i < image.lamps; ++i) {
+            for (std::int32_t i = 0; i < image.lamps; ++i) {
                 const Vec3 v = sum.glow[static_cast<std::size_t>(i)];
                 std::vector<float>& out = image.glow[static_cast<std::size_t>(i)];
                 out[at] = static_cast<float>(v.x * inv);
@@ -1335,7 +1335,7 @@ void render_rows(RowJob job) {
     }
 }
 
-Image render(const Scene& scene, int width, int height, int grid) {
+Image render(const Scene& scene, std::int32_t width, std::int32_t height, std::int32_t grid) {
     Image image{};
     image.width = width;
     image.height = height;
@@ -1344,14 +1344,14 @@ Image render(const Scene& scene, int width, int height, int grid) {
     const std::size_t count = pixels * 3U;
     image.base.assign(count, 0.0F);
     image.alpha.assign(pixels, 0.0F);
-    for (int i = 0; i < image.lamps; ++i) {
+    for (std::int32_t i = 0; i < image.lamps; ++i) {
         image.glow[static_cast<std::size_t>(i)].assign(count, 0.0F);
     }
-    const unsigned threads = std::max(1U, std::thread::hardware_concurrency());
+    const std::uint32_t threads = std::max(1U, std::thread::hardware_concurrency());
     std::vector<std::thread> workers;
     workers.reserve(threads);
-    for (unsigned i = 0; i < threads; ++i) {
-        workers.emplace_back(render_rows, RowJob{&scene, grid, static_cast<int>(i), static_cast<int>(threads), &image});
+    for (std::uint32_t i = 0; i < threads; ++i) {
+        workers.emplace_back(render_rows, RowJob{&scene, grid, static_cast<std::int32_t>(i), static_cast<std::int32_t>(threads), &image});
     }
     for (std::thread& worker : workers) {
         worker.join();
@@ -1369,7 +1369,7 @@ bool write_buffers(const std::string& path, const Image& image) {
     const std::int32_t header[3] = {image.width, image.height, image.lamps};
     bool ok = std::fwrite(header, sizeof(header), 1U, file) == 1U;
     ok = ok && std::fwrite(image.base.data(), sizeof(float), image.base.size(), file) == image.base.size();
-    for (int i = 0; i < image.lamps; ++i) {
+    for (std::int32_t i = 0; i < image.lamps; ++i) {
         const std::vector<float>& glow = image.glow[static_cast<std::size_t>(i)];
         ok = ok && std::fwrite(glow.data(), sizeof(float), glow.size(), file) == glow.size();
     }
@@ -1387,15 +1387,15 @@ double tone(double v) { return 1.0 - std::exp(-v * 1.3); }
 
 // A 24-bit bottom-up BMP of tone(base + Σ power × colour_i × glow_i).
 bool write_preview(const std::string& path, const Image& image, const std::array<Vec3, max_lamps>& colours, double power) {
-    const int w = image.width;
-    const int h = image.height;
-    const int row = (w * 3 + 3) & ~3;
+    const std::int32_t w = image.width;
+    const std::int32_t h = image.height;
+    const std::int32_t row = (w * 3 + 3) & ~3;
     const std::uint32_t data_size = static_cast<std::uint32_t>(row * h);
     std::array<std::uint8_t, 54> head{};
     head[0] = 'B';
     head[1] = 'M';
     const std::uint32_t file_size = 54U + data_size;
-    for (int i = 0; i < 4; ++i) {
+    for (std::int32_t i = 0; i < 4; ++i) {
         head[static_cast<std::size_t>(2 + i)] = static_cast<std::uint8_t>(file_size >> (8 * i));
         head[static_cast<std::size_t>(18 + i)] = static_cast<std::uint8_t>(static_cast<std::uint32_t>(w) >> (8 * i));
         head[static_cast<std::size_t>(22 + i)] = static_cast<std::uint8_t>(static_cast<std::uint32_t>(h) >> (8 * i));
@@ -1406,11 +1406,11 @@ bool write_preview(const std::string& path, const Image& image, const std::array
     head[26] = 1;
     head[28] = 24;
     std::vector<std::uint8_t> pixels(data_size, 0U);
-    for (int y = 0; y < h; ++y) {
-        for (int x = 0; x < w; ++x) {
+    for (std::int32_t y = 0; y < h; ++y) {
+        for (std::int32_t x = 0; x < w; ++x) {
             const std::size_t at = (static_cast<std::size_t>(y) * static_cast<std::size_t>(w) + static_cast<std::size_t>(x)) * 3U;
             std::array<double, 3> v = {image.base[at], image.base[at + 1U], image.base[at + 2U]};
-            for (int i = 0; i < image.lamps; ++i) {
+            for (std::int32_t i = 0; i < image.lamps; ++i) {
                 const std::vector<float>& glow = image.glow[static_cast<std::size_t>(i)];
                 const Vec3 c = colours[static_cast<std::size_t>(i)];
                 v[0] += power * c.x * glow[at];
@@ -1562,7 +1562,7 @@ void tilt_control_camera(Scene& scene, double degrees) {
     const std::array<double, 2> levels = {scene.bottom, scene.top};
     const std::array<double, 2> halves = {scene.half_base, std::max(scene.half_base, scene.half_top)};
     for (std::size_t level = 0; level < levels.size(); ++level) {
-        for (int corner = 0; corner < 4; ++corner) {
+        for (std::int32_t corner = 0; corner < 4; ++corner) {
             const double x = (corner & 1) != 0 ? halves[level] : -halves[level];
             const double y = (corner & 2) != 0 ? halves[level] * scene.aspect : -halves[level] * scene.aspect;
             const double k = eye.z / (eye.z - levels[level]);  // along the ray from the eye, down to z = 0
@@ -1750,8 +1750,8 @@ void set_one_coil(Scene& scene) {
 // The legend masks' check (--legend-test): a line drawn in Portsmouth
 // Mono is inked, exactly as tall as asked, centred on x = 0, sits on its
 // baseline, and covers nothing beside it; an empty line draws nothing.
-int legend_test(LegendWriter& writer) {
-    int failures = 0;
+std::int32_t legend_test(LegendWriter& writer) {
+    std::int32_t failures = 0;
     LegendMask mask{};
     const bool drawn = writer.draw("CANCEL", -0.04, 0.08, mask);
     if (!drawn || mask.rows < 3U || mask.columns < 3U) {
@@ -1800,7 +1800,7 @@ int legend_test(LegendWriter& writer) {
 namespace {
 
 // The program, run by main.
-int run_program(int argc, char** argv) {
+std::int32_t run_program(std::int32_t argc, char** argv) {
     lamps::LegendWriter writer;
     if (!writer.ready()) {
         // Nowhere to report a failed write to standard error.
@@ -1814,7 +1814,7 @@ int run_program(int argc, char** argv) {
         return 2;
     }
     const std::string directory = argv[1];
-    const int size = std::clamp(std::atoi(argv[2]), 16, 2048);
+    const std::int32_t size = std::clamp(std::atoi(argv[2]), 16, 2048);
     const std::string family = argv[3];
     lamps::room_light = lamps::room_on_upward_surface();
     // name, σ per channel, albedo, glow reach, room source, silvered back, glow gain
@@ -1962,7 +1962,7 @@ int run_program(int argc, char** argv) {
         if (family == "lit" && !style.bezel && !style.slot) {
             // The key's and candy's tops, up and pressed, against what the
             // light_map primitive lays its cap into.
-            for (int pressed = 0; pressed < 2; ++pressed) {
+            for (std::int32_t pressed = 0; pressed < 2; ++pressed) {
                 lamps::Scene sunk = shape;
                 sunk.press = pressed != 0 ? 0.04 : 0.0;
                 const std::array<double, 5> top = lamps::key_top_shares(sunk);
@@ -1986,17 +1986,17 @@ int run_program(int argc, char** argv) {
                 }
             }
         }
-        for (int pressed = 0; pressed < 2; ++pressed) {
+        for (std::int32_t pressed = 0; pressed < 2; ++pressed) {
             if (pressed != 0 && (style.bezel || style.slot)) {
                 break;  // the bezel does not press: its up bake alone
             }
             lamps::Scene scene = shape;
             scene.press = pressed != 0 ? (family == "indicator" ? 0.0 : 0.04) : 0.0;
             const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
-            int width = size;
-            int height = size;
+            std::int32_t width = size;
+            std::int32_t height = size;
             if (scene.control_only || scene.framed) {
-                height = std::max(1, static_cast<int>(std::lround(size * scene.frame_half_y / scene.frame_half_x)));
+                height = std::max(1, static_cast<std::int32_t>(std::lround(size * scene.frame_half_y / scene.frame_half_x)));
             }
             const lamps::Image image = lamps::render(scene, width, height, 2);
             const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();

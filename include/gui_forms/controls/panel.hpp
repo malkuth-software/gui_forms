@@ -6,6 +6,7 @@
 #include "gui_forms/controls/scrollable_control.hpp"
 #include "gui_forms/theme.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <stxlib/optional.hpp>

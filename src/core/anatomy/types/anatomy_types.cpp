@@ -1,6 +1,8 @@
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms {
 namespace {

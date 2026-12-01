@@ -9,6 +9,8 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <new>
 #include <utility>

@@ -208,8 +208,8 @@ private:
         double coordinate{};
         double low{};
         double high{};
-        int side_low{};
-        int side_high{};
+        std::int32_t side_low{};
+        std::int32_t side_high{};
         double leg_low{};
         double leg_high{};
         double key{};

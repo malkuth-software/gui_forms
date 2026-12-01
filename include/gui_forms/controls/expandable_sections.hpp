@@ -10,6 +10,7 @@
 #include "gui_forms/animation/animation_timer/animation_timer.hpp"
 
 #include <chrono>
+#include <cstdint>
 #include <memory>
 #include <span>
 #include <vector>
@@ -17,7 +18,7 @@
 namespace gui_forms {
 
 struct GUI_FORMS_API SectionItem final {
-    int id{};
+    std::int32_t id{};
     GUI_FORMS_LOCALIZABLE(text) std::string label{};
     Control::Ptr content{};
     Value<bool>* expanded{}; // Borrowed; a missing model uses retained local state.
@@ -44,14 +45,14 @@ public:
     // Borrowed: the next set_items ends the views lent so far (the sanitizer
     // tree reports a later use).
     [[nodiscard]] BorrowedSpan<SectionItem> items() const noexcept;
-    [[nodiscard]] bool expanded(int index) const;
-    void set_expanded(int index, bool expanded);
-    [[nodiscard]] Event<int, bool>& toggled() noexcept { return toggled_; }
-    [[nodiscard]] Control* part(std::string_view name, int index) const;
+    [[nodiscard]] bool expanded(std::int32_t index) const;
+    void set_expanded(std::int32_t index, bool expanded);
+    [[nodiscard]] Event<std::int32_t, bool>& toggled() noexcept { return toggled_; }
+    [[nodiscard]] Control* part(std::string_view name, std::int32_t index) const;
     void arrange(Rect bounds) override;
     // How far section `index`'s host is open, 0 to 1 (std::out_of_range
     // for a bad index), and whether a reveal is moving.
-    [[nodiscard]] double section_reveal(int index) const;
+    [[nodiscard]] double section_reveal(std::int32_t index) const;
     [[nodiscard]] bool revealing() const noexcept { return reveal_frames_.started(); }
     void on_detached_from_window() noexcept override;
     // The panel's paint; the reveal timer waits for it after each tick.
@@ -66,8 +67,8 @@ private:
     struct Entry;
     struct Revision;
     struct HeadingChange;
-    [[nodiscard]] Entry& entry(int index) const;
-    void on_toggled(int id, bool expanded);
+    [[nodiscard]] Entry& entry(std::int32_t index) const;
+    void on_toggled(std::int32_t id, bool expanded);
     // The reveal timer's target. Observes the control.
     struct RevealTick final {
         std::weak_ptr<ExpandableSections> target;
@@ -81,7 +82,7 @@ private:
     // Ends every reveal at its target and stops the timer.
     void complete_reveals();
     std::shared_ptr<Revision> revision_{};
-    Event<int, bool> toggled_{};
+    Event<std::int32_t, bool> toggled_{};
     bool replacing_{};
     AnimationTimer reveal_frames_{};
     // property_codemod begin ExpandableSections (tools/property_families/expandable_sections.json; generated, do not edit)

@@ -1,6 +1,7 @@
 // Grid spans' checks (study 10.9), shared by GridPanel and the form model.
 
 #include "gui_forms/layout/grid_span/grid_span.hpp"
+#include <cstdint>
 
 namespace gui_forms {
 

@@ -15,6 +15,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <vector>
@@ -248,8 +250,8 @@ void paint_focus_ring(Painter& painter, Rect bounds, const ControlVisualRecipe& 
 // arrow pointing up or down); otherwise along y. Every value is a whole
 // number, so the strips land on whole units on every host.
 void fill_arrow_strips(Painter& painter, bool horizontal_strips, double centre, double first,
-                       double step, int rows, Color color) {
-    for (int row = 0; row < rows; ++row) {
+                       double step, std::int32_t rows, Color color) {
+    for (std::int32_t row = 0; row < rows; ++row) {
         const double extent = static_cast<double>(row);
         const double position = first + step * static_cast<double>(row);
         const double length = extent * 2.0 + 1.0;
@@ -278,7 +280,7 @@ void fill_arrow(Painter& painter, Rect bounds, PartMark direction, Color color) 
     const double half = std::min(std::floor(side * 0.5), maximum_arrow_strips);
     const double centre_x = std::floor(bounds.x + bounds.width * 0.5);
     const double centre_y = std::floor(bounds.y + bounds.height * 0.5);
-    const int rows = static_cast<int>(half);
+    const std::int32_t rows = static_cast<std::int32_t>(half);
     const double middle_row = std::floor(half * 0.5);
     switch (direction) {
     case PartMark::arrow_down:
@@ -347,7 +349,7 @@ void paint_overflow(Painter& painter, Rect box, Color ink) {
     const double middle = square.y + side * 0.5;
     const double gap = side / 3.0;
     const double first_tip = square.x + side * 0.5 - gap * 0.5 + half * 0.5;
-    for (int chevron = 0; chevron < 2; ++chevron) {
+    for (std::int32_t chevron = 0; chevron < 2; ++chevron) {
         const double tip = first_tip + gap * static_cast<double>(chevron);
         painter.draw_line({tip - half, middle - half}, {tip, middle}, ink, 1.5);
         painter.draw_line({tip, middle}, {tip - half, middle + half}, ink, 1.5);
@@ -592,11 +594,11 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
         const double across_dots = std::floor((box.width + 1.0) / 4.0);
         const double down_dots = std::floor((box.height + 1.0) / 4.0);
         if (!(across_dots >= 1.0) || !(down_dots >= 1.0)) return;
-        const int across = static_cast<int>(std::min(across_dots, maximum_grip_dots_per_side));
-        const int down = static_cast<int>(std::min(down_dots, maximum_grip_dots_per_side));
-        for (int row = 0; row < down; ++row) {
+        const std::int32_t across = static_cast<std::int32_t>(std::min(across_dots, maximum_grip_dots_per_side));
+        const std::int32_t down = static_cast<std::int32_t>(std::min(down_dots, maximum_grip_dots_per_side));
+        for (std::int32_t row = 0; row < down; ++row) {
             const double y = box.y + 1.0 + 4.0 * static_cast<double>(row);
-            for (int column = 0; column < across; ++column) {
+            for (std::int32_t column = 0; column < across; ++column) {
                 const double x = box.x + 1.0 + 4.0 * static_cast<double>(column);
                 painter.fill_rect({x, y, 2.0, 2.0}, recipe.muted_text);
             }

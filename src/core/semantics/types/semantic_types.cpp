@@ -1,4 +1,5 @@
 #include "gui_forms/semantics/types/semantic_types.hpp"
+#include <cstdint>
 
 namespace gui_forms {
 

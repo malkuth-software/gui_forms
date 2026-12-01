@@ -61,7 +61,7 @@ private:
     // Closing (the destructor) disconnects the closed-event subscription,
     // then the overlay, then takes the content out of the layer, so that
     // the caller's control is detached and may be shown again.
-    class Overlay final {
+    struct Overlay final {
     public:
         Overlay(std::shared_ptr<ToastLayer> layer_control, Control::Ptr content_control,
                 OverlayToken overlay_token) noexcept;

@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::automation::detail {
 namespace {
@@ -549,7 +550,7 @@ namespace {
 
 constexpr std::size_t maximum_sampled_points = 1024U;
 
-void append_hex_byte(unsigned value, std::string& text) {
+void append_hex_byte(std::uint32_t value, std::string& text) {
     static const char digits[] = "0123456789ABCDEF";
     text += digits[(value >> 4U) & 0x0fU];
     text += digits[value & 0x0fU];
@@ -585,16 +586,16 @@ ToolReply sample_capture(const WindowCapture& capture, const JsonValue& points, 
             text += "outside\n";
             continue;
         }
-        const unsigned alpha = std::to_integer<unsigned>(capture.bgra[offset + 3U]);
-        unsigned channels[3] = {std::to_integer<unsigned>(capture.bgra[offset + 2U]),
-                                std::to_integer<unsigned>(capture.bgra[offset + 1U]),
-                                std::to_integer<unsigned>(capture.bgra[offset])};
+        const std::uint32_t alpha = std::to_integer<std::uint32_t>(capture.bgra[offset + 3U]);
+        std::uint32_t channels[3] = {std::to_integer<std::uint32_t>(capture.bgra[offset + 2U]),
+                                std::to_integer<std::uint32_t>(capture.bgra[offset + 1U]),
+                                std::to_integer<std::uint32_t>(capture.bgra[offset])};
         // The capture is premultiplied; the colour named is straight.
         if (alpha != 0U && alpha != 255U) {
-            for (unsigned& channel : channels) channel = std::min(255U, (channel * 255U + alpha / 2U) / alpha);
+            for (std::uint32_t& channel : channels) channel = std::min(255U, (channel * 255U + alpha / 2U) / alpha);
         }
         text += '#';
-        for (const unsigned channel : channels) append_hex_byte(channel, text);
+        for (const std::uint32_t channel : channels) append_hex_byte(channel, text);
         if (alpha != 255U) text += " alpha " + std::to_string(alpha);
         text += '\n';
     }

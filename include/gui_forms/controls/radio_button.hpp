@@ -5,6 +5,7 @@
 #include "gui_forms/controls/radio_button_capabilities.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 
+#include <cstddef>
 #include <memory>
 #include <string>
 

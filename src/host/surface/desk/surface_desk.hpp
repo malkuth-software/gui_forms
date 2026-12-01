@@ -368,7 +368,7 @@ private:
     // of a layer without one.
     [[nodiscard]] double top_of(const Layer& entry) const noexcept;
     [[nodiscard]] Rect outer_of(const Layer& entry) const noexcept;
-    [[nodiscard]] static int band(const Layer& entry) noexcept;
+    [[nodiscard]] static std::int32_t band(const Layer& entry) noexcept;
     [[nodiscard]] static bool shows_minimize(const Layer& entry) noexcept;
     [[nodiscard]] static bool shows_maximize(const Layer& entry) noexcept;
     [[nodiscard]] bool is_shown(const Layer& entry) const noexcept;
@@ -390,7 +390,7 @@ private:
     [[nodiscard]] SurfaceDeskHit tab_hit(Point point) const noexcept;
     // The index in order_ where a layer of `band_index` goes to be the front
     // of its band.
-    [[nodiscard]] std::size_t band_end(int band_index) const noexcept;
+    [[nodiscard]] std::size_t band_end(std::int32_t band_index) const noexcept;
     [[nodiscard]] bool takes_keyboard(const Layer& entry) const noexcept;
     void keyboard_left(HostWindowId window);
 

@@ -8,6 +8,7 @@
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
+#include <cstddef>
 #include <optional>
 #include <utility>
 

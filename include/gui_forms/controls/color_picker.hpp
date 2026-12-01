@@ -4,6 +4,7 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/controls/color_picker_capabilities.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <vector>

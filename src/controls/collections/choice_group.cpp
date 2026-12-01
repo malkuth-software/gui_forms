@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <stdexcept>
@@ -81,7 +82,7 @@ private:
 } // namespace
 
 struct ChoiceGroup::Entry final {
-    int id{};
+    std::int32_t id{};
     std::shared_ptr<ChoiceButton> button{};
     SubscriptionToken click{};
     SubscriptionToken enabled{};
@@ -96,7 +97,7 @@ struct ChoiceGroup::Revision final {
 };
 struct ChoiceGroup::ItemClick final {
     ChoiceGroup& group;
-    int id;
+    std::int32_t id;
     void operator()(ButtonBase&) const { group.activate_item(id); }
 };
 
@@ -110,15 +111,15 @@ void ChoiceGroup::refresh_tab_stop() {
     const Control::Ptr retained = shared_from_this();
     const std::shared_ptr<Revision> revision = revision_;
     const Control::Ptr focused = window() == nullptr ? Control::Ptr{} : (*window()).focused_control();
-    int selected = -1;
+    std::int32_t selected = -1;
     for (std::size_t index = 0U; index < (*revision).entries.size(); ++index) {
         const std::shared_ptr<Button> button = (*(*revision).entries[index]).button;
         if (!(*button).enabled.read() || !(*button).visible.read()) continue;
-        if (selected < 0 || (*button).tab_stop.read()) selected = static_cast<int>(index);
-        if (button == focused) { selected = static_cast<int>(index); break; }
+        if (selected < 0 || (*button).tab_stop.read()) selected = static_cast<std::int32_t>(index);
+        if (button == focused) { selected = static_cast<std::int32_t>(index); break; }
     }
     for (std::size_t index = 0U; index < (*revision).entries.size(); ++index) {
-        (*(*(*revision).entries[index]).button).tab_stop = static_cast<int>(index) == selected;
+        (*(*(*revision).entries[index]).button).tab_stop = static_cast<std::int32_t>(index) == selected;
     }
 }
 
@@ -134,45 +135,45 @@ BorrowedSpan<ChoiceItem> ChoiceGroup::items() const noexcept {
     BorrowedSpan<ChoiceItem> view = detail::lend_view(current.data(), current.size(), (*revision_).lender);
     return view;
 }
-Button& ChoiceGroup::item(const int index) const {
+Button& ChoiceGroup::item(const std::int32_t index) const {
     if (!revision_ || index < 0 || static_cast<std::size_t>(index) >= (*revision_).entries.size()) {
         throw std::out_of_range("ChoiceGroup item index");
     }
     const Entry& entry = *(*revision_).entries[static_cast<std::size_t>(index)];
     return *entry.button;
 }
-Control* ChoiceGroup::part(const std::string_view name, const int index) const {
+Control* ChoiceGroup::part(const std::string_view name, const std::int32_t index) const {
     if (name != "item") return nullptr;
     Control* const result = &item(index);
     return result;
 }
 // The selection's write: the range check and a bound Value's refusal come
 // first; a change checks the selected button, then raises changed.
-void ChoiceGroup::prepare_write(const decltype(selected_index)&, int& incoming) {
+void ChoiceGroup::prepare_write(const decltype(selected_index)&, std::int32_t& incoming) {
     require_mutable();
     validate_local_selection(incoming);
 }
 
 void ChoiceGroup::written(const decltype(selected_index)&) {
-    const int selected = selected_index.read();
+    const std::int32_t selected = selected_index.read();
     apply_selection(selected);
     if (is_alive()) publish_change(selected_index_changed_, selected);
 }
 
-void ChoiceGroup::write_bound_selected_index(const int index) {
+void ChoiceGroup::write_bound_selected_index(const std::int32_t index) {
     selected_index = index;
 }
-void ChoiceGroup::validate_selection(const int index) const {
+void ChoiceGroup::validate_selection(const std::int32_t index) const {
     const std::size_t count = revision_ ? (*revision_).items.size() : 0U;
     if (index < -1 || (index >= 0 && static_cast<std::size_t>(index) >= count)) {
         throw std::out_of_range("ChoiceGroup selection is outside its items");
     }
 }
-void ChoiceGroup::validate_local_selection(const int index) const {
+void ChoiceGroup::validate_local_selection(const std::int32_t index) const {
     validate_selection(index);
     if (binding_) (*binding_).validate_update(index);
 }
-bool ChoiceGroup::local_selection_accepted(const int index) const {
+bool ChoiceGroup::local_selection_accepted(const std::int32_t index) const {
     try {
         validate_local_selection(index);
     } catch (const std::exception&) {
@@ -180,11 +181,11 @@ bool ChoiceGroup::local_selection_accepted(const int index) const {
     }
     return true;
 }
-void ChoiceGroup::bind(Value<int>& selection) {
+void ChoiceGroup::bind(Value<std::int32_t>& selection) {
     require_mutable();
     const Control::Ptr retained = shared_from_this();
-    std::unique_ptr<detail::ScalarBinding<ChoiceGroup, int>> binding =
-        std::make_unique<detail::ScalarBinding<ChoiceGroup, int>>(
+    std::unique_ptr<detail::ScalarBinding<ChoiceGroup, std::int32_t>> binding =
+        std::make_unique<detail::ScalarBinding<ChoiceGroup, std::int32_t>>(
             *this, selection, changed(), &ChoiceGroup::bound_selected_index,
             &ChoiceGroup::write_bound_selected_index, &ChoiceGroup::validate_selection);
     binding_ = std::move(binding);
@@ -192,7 +193,7 @@ void ChoiceGroup::bind(Value<int>& selection) {
 }
 void ChoiceGroup::unbind() noexcept { binding_.reset(); }
 
-void ChoiceGroup::apply_selection(const int selected) {
+void ChoiceGroup::apply_selection(const std::int32_t selected) {
     const Control::Ptr retained = shared_from_this();
     const std::shared_ptr<Revision> revision = revision_;
     if (!revision) return;
@@ -200,11 +201,11 @@ void ChoiceGroup::apply_selection(const int selected) {
         throw std::out_of_range("ChoiceGroup selection is outside its items");
     }
     // With nothing selected the first item is the tab stop.
-    const int tab_stop = selected < 0 ? 0 : selected;
+    const std::int32_t tab_stop = selected < 0 ? 0 : selected;
     for (std::size_t index = 0U; index < (*revision).entries.size(); ++index) {
         Button& button = *(*(*revision).entries[index]).button;
-        button.selected = static_cast<int>(index) == selected;
-        button.tab_stop = static_cast<int>(index) == tab_stop;
+        button.selected = static_cast<std::int32_t>(index) == selected;
+        button.tab_stop = static_cast<std::int32_t>(index) == tab_stop;
         if (!is_alive() || revision_ != revision) return;
     }
     refresh_tab_stop();
@@ -214,7 +215,7 @@ void ChoiceGroup::apply_selection(const int selected) {
 void ChoiceGroup::set_items(std::vector<ChoiceItem> items) {
     require_mutable();
     if (replacing_) throw std::logic_error("ChoiceGroup cannot replace items recursively");
-    if (items.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+    if (items.size() > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
         throw std::length_error("too many ChoiceGroup items");
     }
     for (std::size_t index = 0U; index < items.size(); ++index) {
@@ -281,8 +282,8 @@ void ChoiceGroup::set_items(std::vector<ChoiceItem> items) {
             const Button& button = *(*(*next).entries[index]).button;
             static_cast<void>(set_child_index_from_top(button.runtime_id(), (*next).entries.size() - index - 1U));
         }
-        const int current = selected_index.read();
-        if (current >= static_cast<int>((*next).items.size())) selected_index = -1;
+        const std::int32_t current = selected_index.read();
+        if (current >= static_cast<std::int32_t>((*next).items.size())) selected_index = -1;
         else apply_selection(current);
         invalidate(Dirty::layout | Dirty::paint | Dirty::semantics);
         for (const std::shared_ptr<Entry>& entry : (*next).entries) {
@@ -299,13 +300,13 @@ void ChoiceGroup::set_items(std::vector<ChoiceItem> items) {
     }
 }
 
-void ChoiceGroup::activate_item(const int id) {
+void ChoiceGroup::activate_item(const std::int32_t id) {
     const Control::Ptr retained = shared_from_this();
     const std::shared_ptr<Revision> revision = revision_;
     if (!revision || replacing_) return;
     for (std::size_t index = 0U; index < (*revision).items.size(); ++index) {
         if ((*revision).items[index].id != id) continue;
-        const int selected = static_cast<int>(index);
+        const std::int32_t selected = static_cast<std::int32_t>(index);
         // Activation comes from a click or an arrow key: a bound Value's
         // refusal means "no change" here rather than an exception out of
         // input handling (A-gf-controls-11-F8). The write validates again.
@@ -335,7 +336,7 @@ Rect ChoiceGroup::segment_bounds(std::size_t index, std::size_t count, Size size
 
 // Nothing while the group is not segmented or nothing is selected.
 Rect ChoiceGroup::selection_bounds() const {
-    const int selected = selected_index.read();
+    const std::int32_t selected = selected_index.read();
     if (presentation.read() != ChoiceGroupPresentation::segmented || !revision_ || selected < 0) return Rect{};
     const std::size_t count = (*revision_).entries.size();
     if (static_cast<std::size_t>(selected) >= count) return Rect{};
@@ -387,16 +388,16 @@ void ChoiceGroup::handle_key(KeyEvent& event) {
     const bool backward = event.physical_key == PhysicalKey::left || event.physical_key == PhysicalKey::up;
     const bool forward = event.physical_key == PhysicalKey::right || event.physical_key == PhysicalKey::down;
     if (!backward && !forward) return;
-    const int count = static_cast<int>((*revision_).items.size());
+    const std::int32_t count = static_cast<std::int32_t>((*revision_).items.size());
     if (count == 0) return;
-    int next = std::max(0, selected_index.read());
+    std::int32_t next = std::max(0, selected_index.read());
     const std::shared_ptr<Revision> revision = revision_;
-    for (int attempt = 0; attempt < count; ++attempt) {
+    for (std::int32_t attempt = 0; attempt < count; ++attempt) {
         if (backward) next = next == 0 ? count - 1 : next - 1;
         else next = next + 1 == count ? 0 : next + 1;
         const std::shared_ptr<Button> button = (*(*revision).entries[static_cast<std::size_t>(next)]).button;
         if (!(*button).enabled.read() || !(*button).visible.read()) continue;
-        const int id = (*revision).items[static_cast<std::size_t>(next)].id;
+        const std::int32_t id = (*revision).items[static_cast<std::size_t>(next)].id;
         event.handled = true;
         const Control::Ptr retained = shared_from_this();
         activate_item(id);

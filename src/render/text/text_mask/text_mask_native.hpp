@@ -9,6 +9,8 @@
 #include <stxlib/glyph_face.hpp>
 #include <stxlib/glyph_shape.hpp>
 #include <stxlib/textlayout.hpp>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::detail::mask_native {
 

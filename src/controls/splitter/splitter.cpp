@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <stdexcept>
 #include <string>
@@ -102,7 +104,7 @@ void Splitter::announce_drag(DragAnnouncementRequest& request) {
     const char* suffix = "";
     if (committed) suffix = ", done";
     if (!committed && !running) suffix = ", restored";
-    const int written = std::snprintf(announcement_text_.data(), announcement_text_.size(), "Split position %.0f%s",
+    const std::int32_t written = std::snprintf(announcement_text_.data(), announcement_text_.size(), "Split position %.0f%s",
                                       shown, suffix);
     if (written <= 0) return;
     const std::size_t length = std::min(static_cast<std::size_t>(written), announcement_text_.size() - 1U);

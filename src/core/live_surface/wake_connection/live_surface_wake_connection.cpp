@@ -3,6 +3,7 @@
 #include "../state/live_surface_state.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <stxlib/threads.hpp>
 #include <utility>
 

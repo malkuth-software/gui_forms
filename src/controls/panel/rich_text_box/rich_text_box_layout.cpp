@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <string>
 #include <utility>
@@ -23,17 +25,17 @@ namespace {
 constexpr std::array<double, 7> size_step_scales{
     16.0 / 24.0, 20.0 / 24.0, 1.0, 28.0 / 24.0, 36.0 / 24.0, 48.0 / 24.0, 64.0 / 24.0};
 
-[[nodiscard]] double size_step_scale(int step) noexcept {
-    const int clamped = std::clamp(step, static_cast<int>(minimum_markdown_size_step),
-                                   static_cast<int>(maximum_markdown_size_step));
+[[nodiscard]] double size_step_scale(std::int32_t step) noexcept {
+    const std::int32_t clamped = std::clamp(step, static_cast<std::int32_t>(minimum_markdown_size_step),
+                                   static_cast<std::int32_t>(maximum_markdown_size_step));
     const std::size_t index = static_cast<std::size_t>(clamped - minimum_markdown_size_step);
     return size_step_scales[index];
 }
 
 // The size step a heading level is set at: level 1 at +3 down to level 6
 // at -1.
-[[nodiscard]] int heading_size_step(std::size_t level) noexcept {
-    constexpr std::array<int, 6> steps{3, 2, 1, 0, 0, -1};
+[[nodiscard]] std::int32_t heading_size_step(std::size_t level) noexcept {
+    constexpr std::array<std::int32_t, 6> steps{3, 2, 1, 0, 0, -1};
     const std::size_t index = std::clamp<std::size_t>(level, 1U, steps.size()) - 1U;
     return steps[index];
 }

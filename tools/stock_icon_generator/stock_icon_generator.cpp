@@ -59,11 +59,11 @@ constexpr std::uint8_t verb_quad = 2U;
 constexpr std::uint8_t verb_cubic = 3U;
 constexpr std::uint8_t verb_close = 5U;
 
-constexpr int paint_nonzero = 0;
-constexpr int paint_even_odd = 1;
-constexpr int paint_stroke = 2;
-constexpr int style_outline = 0;
-constexpr int style_solid = 1;
+constexpr std::int32_t paint_nonzero = 0;
+constexpr std::int32_t paint_even_odd = 1;
+constexpr std::int32_t paint_stroke = 2;
+constexpr std::int32_t style_outline = 0;
+constexpr std::int32_t style_solid = 1;
 constexpr double scale = 1000.0;
 constexpr long long coordinate_limit = 32767;
 // Python's math.radians multiplies by this constant (Py_MATH_PI / 180.0).
@@ -88,23 +88,23 @@ struct GridPoint final {
 struct Layer final {
     std::vector<std::uint8_t> verbs{};
     std::vector<GridPoint> points{};
-    int paint{paint_nonzero};
+    std::int32_t paint{paint_nonzero};
     double stroke_width{};
-    int cap{};
+    std::int32_t cap{};
 };
 
 struct Variant final {
     std::string name{};
-    int style{};
-    int grid{};
+    std::int32_t style{};
+    std::int32_t grid{};
     std::vector<Layer> layers{};
 };
 
 // The directories read, each with its style and grid, in the codec's order.
 struct VariantDirectory final {
     std::string_view path{};
-    int style{};
-    int grid{};
+    std::int32_t style{};
+    std::int32_t grid{};
 };
 constexpr VariantDirectory variant_directories[] = {
     {"24/outline", style_outline, 24},
@@ -237,7 +237,7 @@ double vector_angle(double ux, double uy, double vx, double vy) noexcept {
 
 // Appends verbs and points to a layer, keeping SVG's current point,
 // subpath start and reflected control points (the codec's PathBuilder).
-class PathBuilder final {
+struct PathBuilder final {
 public:
     explicit PathBuilder(Layer& layer) noexcept : layer_(layer) {}
 
@@ -739,7 +739,7 @@ std::vector<double> split_numbers(std::string_view text, std::string_view where)
 }
 
 // The layers of one Heroicons file whose grid must be `grid` (parse_svg).
-std::vector<Layer> parse_svg(std::string_view text, int grid, const std::string& where) {
+std::vector<Layer> parse_svg(std::string_view text, std::int32_t grid, const std::string& where) {
     XmlElement root{};
     std::vector<XmlElement> elements{};
     XmlReader reader(text, where);
@@ -833,7 +833,7 @@ std::vector<Layer> parse_svg(std::string_view text, int grid, const std::string&
             layer.paint = rule == "evenodd" ? paint_even_odd : paint_nonzero;
         } else {
             if (*stroke != "currentColor") throw CodecError(where + ": stroke " + *stroke + " is not currentColor");
-            int cap_code = 0;
+            std::int32_t cap_code = 0;
             if (cap == "butt") {
                 cap_code = 0;
             } else if (cap == "round") {
@@ -930,8 +930,8 @@ std::vector<Variant> read_variants(const std::filesystem::path& source) {
 
 struct VariantRecord final {
     std::size_t name{};
-    int style{};
-    int grid{};
+    std::int32_t style{};
+    std::int32_t grid{};
     std::size_t first_layer{};
     std::size_t layer_count{};
 };
@@ -940,16 +940,16 @@ struct LayerRecord final {
     std::size_t first_verb{};
     std::size_t verb_count{};
     std::size_t first_coordinate{};
-    int paint{};
+    std::int32_t paint{};
     long long width{};
-    int cap{};
+    std::int32_t cap{};
 };
 
 struct Records final {
     std::vector<std::string> names{};
     std::vector<VariantRecord> variants{};
     std::vector<LayerRecord> layers{};
-    std::vector<int> verbs{};
+    std::vector<std::int32_t> verbs{};
     std::vector<long long> coordinates{};
 };
 
@@ -1081,10 +1081,10 @@ void write_whole(const std::filesystem::path& output, const std::string& text) {
 namespace {
 
 // The program, run by main.
-int run_program(int argument_count, char** arguments) {
+std::int32_t run_program(std::int32_t argument_count, char** arguments) {
     std::optional<std::filesystem::path> source{};
     std::optional<std::filesystem::path> output{};
-    for (int index = 1; index < argument_count; ++index) {
+    for (std::int32_t index = 1; index < argument_count; ++index) {
         const std::string_view argument = arguments[index];
         const bool has_value = index + 1 < argument_count;
         if (argument == "--source" && has_value) {

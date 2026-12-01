@@ -3,6 +3,8 @@
 #include <stxlib/memory.hpp>
 #include <stxlib/threads.hpp>
 
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 
 namespace gui_forms::runtime {

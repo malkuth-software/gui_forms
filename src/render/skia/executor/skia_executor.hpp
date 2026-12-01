@@ -104,7 +104,7 @@ public:
 private:
     [[nodiscard]] bool owner_thread() const noexcept;
 
-    class Impl;
+    struct Impl;
     std::unique_ptr<Impl> impl_;
     stxlib::ThreadIdentity owner_thread_;
 };

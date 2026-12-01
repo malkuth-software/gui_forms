@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <unordered_set>
@@ -114,7 +115,7 @@ void ErrorProvider::require_access(std::string_view operation) const {
         throw std::logic_error("GUI.Forms cannot use a disposed ErrorProvider");
     }
     Window* owner = bound_window();
-    if (!owner) {
+    if (owner == nullptr) {
         throw std::logic_error("GUI.Forms cannot use an ErrorProvider after Window shutdown");
     }
     (*owner).verify_access(operation);
@@ -122,7 +123,7 @@ void ErrorProvider::require_access(std::string_view operation) const {
 
 bool ErrorProvider::can_extend(const std::shared_ptr<Control>& target) const {
     Window* owner = bound_window();
-    if (!owner || !target || !(*target).is_alive()) return false;
+    if ((owner == nullptr) || !target || !(*target).is_alive()) return false;
     (*owner).verify_access("ErrorProvider target query");
     return (*target).attached_window() == owner &&
            (*owner).find((*target).stable_id().value()).get() == target.get();
@@ -180,7 +181,7 @@ void ErrorProvider::set_error(const std::shared_ptr<Control>& target,
 std::string ErrorProvider::error(const Control& target) const {
     if (Window* owner = bound_window()) (*owner).verify_access("ErrorProvider error query");
     const Entry* entry = find_entry(target);
-    return entry ? (*entry).error : std::string{};
+    return (entry != nullptr) ? (*entry).error : std::string{};
 }
 
 void ErrorProvider::clear() {
@@ -227,7 +228,7 @@ ErrorIconAlignment ErrorProvider::icon_alignment(const Control& target) const {
         (*owner).verify_access("ErrorProvider icon-alignment query");
     }
     const Entry* entry = find_entry(target);
-    return entry ? (*entry).alignment : ErrorIconAlignment::middle_right;
+    return (entry != nullptr) ? (*entry).alignment : ErrorIconAlignment::middle_right;
 }
 
 void ErrorProvider::set_icon_padding(const std::shared_ptr<Control>& target,
@@ -248,7 +249,7 @@ double ErrorProvider::icon_padding(const Control& target) const {
         (*owner).verify_access("ErrorProvider icon-padding query");
     }
     const Entry* entry = find_entry(target);
-    return entry ? (*entry).padding : 0.0;
+    return (entry != nullptr) ? (*entry).padding : 0.0;
 }
 
 void ErrorProvider::prepare_write(const decltype(icon_size)&, double& incoming) {
@@ -302,7 +303,7 @@ void ErrorProvider::prepare_write(const decltype(icon)&, stxlib::Optional<ImageI
     const ImageId* image = incoming.value();
     // A stock icon (E10) names no registry entry and is valid anywhere.
     const bool stock = image != nullptr && is_stock_icon_image(*image);
-    if (image != nullptr && !stock && ((*image).value == 0U || !owner ||
+    if (image != nullptr && !stock && ((*image).value == 0U || (owner == nullptr) ||
                                        (*owner).image_resources().find(*image).absent())) {
         throw std::invalid_argument(
             "GUI.Forms ErrorProvider icon must identify a live Window image or a stock icon");
@@ -315,7 +316,7 @@ void ErrorProvider::written(const decltype(icon)&) {
 
 std::shared_ptr<Control> ErrorProvider::container_control() const noexcept {
     Window* owner = bound_window();
-    return owner ? (*owner).root() : std::shared_ptr<Control>{};
+    return (owner != nullptr) ? (*owner).root() : std::shared_ptr<Control>{};
 }
 
 // data_source is a view onto the weak data_source_: an unchanged write
@@ -426,9 +427,9 @@ void ErrorProvider::clear_bound_errors() noexcept {
 }
 
 void ErrorProvider::binding_completed(BindingCompleteEvent& event) {
-    if (!event.binding || (*event.binding).source() != data_source_.lock()) return;
+    if ((event.binding == nullptr) || (*event.binding).source() != data_source_.lock()) return;
     Control* raw = (*event.binding).target();
-    if (!raw) return;
+    if (raw == nullptr) return;
     const std::shared_ptr<gui_forms::Control> target = (*raw).weak_from_this().lock();
     if (event.state == BindingCompleteState::success && !event.cancel) {
         binding_errors_.erase(event.binding);
@@ -459,7 +460,7 @@ void ErrorProvider::update_binding() {
     for (const std::shared_ptr<gui_forms::Binding>& binding : bindings) {
         if (binding) active_bindings.insert(binding.get());
         Control* raw = binding ? (*binding).target() : nullptr;
-        const std::shared_ptr<gui_forms::Control> target = raw ? (*raw).weak_from_this().lock() : nullptr;
+        const std::shared_ptr<gui_forms::Control> target = (raw != nullptr) ? (*raw).weak_from_this().lock() : nullptr;
         if (!target || !can_extend(target)) continue;
         Aggregate& aggregate = aggregates[(*target).runtime_id().value];
         aggregate.target = target;
@@ -544,7 +545,7 @@ ErrorIconAlignment mirrored_alignment(ErrorIconAlignment alignment) noexcept {
 Rect ErrorProvider::icon_bounds(const Entry& entry) const noexcept {
     const std::shared_ptr<gui_forms::Control> target = entry.target.lock();
     Window* owner = bound_window();
-    if (!target || !owner) return {};
+    if (!target || (owner == nullptr)) return {};
     const stxlib::Optional<Rect> anchor_bounds = (*target).hit_absolute_bounds();
     if (anchor_bounds.absent()) return {};
     const Rect anchor = (*anchor_bounds.value());
@@ -587,7 +588,7 @@ void ErrorProvider::close_visual(Entry& entry) noexcept {
 void ErrorProvider::refresh_visual(Entry& entry, bool error_changed) {
     Window* owner = bound_window();
     const std::shared_ptr<gui_forms::Control> target = entry.target.lock();
-    const bool available = owner && target && (*target).is_alive() &&
+    const bool available = (owner != nullptr) && target && (*target).is_alive() &&
         (*target).attached_window() == owner && (*target).effectively_visible();
     if (entry.error.empty() || !available) {
         close_visual(entry);

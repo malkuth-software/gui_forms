@@ -7,6 +7,7 @@
 #include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <exception>
 #include <string>
 #include <vector>

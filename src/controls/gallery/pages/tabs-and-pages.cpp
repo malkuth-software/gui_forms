@@ -13,6 +13,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "tabs-and-pages_form.hpp"
+#include <cstddef>
 
 namespace gui_forms::gallery::pages {
 

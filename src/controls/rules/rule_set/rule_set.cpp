@@ -22,6 +22,8 @@
 
 #include <stxlib/optional.hpp>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms {
@@ -71,7 +73,7 @@ private:
 // firing's payload and offers it to the rule set. A member does not touch
 // the tap after offering, since the tap may be dropped once the evaluation
 // ends.
-class RuleTap final {
+struct RuleTap final {
 public:
     RuleTap(RuleSet& rules, const RuleTrigger& trigger) noexcept
         : rules_(&rules), kind_(trigger.kind), control_(trigger.control), command_(trigger.command),

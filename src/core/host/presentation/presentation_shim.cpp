@@ -2,6 +2,8 @@
 #include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <string_view>
 

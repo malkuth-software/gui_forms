@@ -3,6 +3,8 @@
 #include <stxlib/casts.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <limits>
 

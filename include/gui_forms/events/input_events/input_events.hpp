@@ -3,6 +3,7 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <variant>

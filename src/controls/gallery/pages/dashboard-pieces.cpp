@@ -14,6 +14,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -134,7 +135,7 @@ struct FolderTotalLarger final {
 struct TreemapLayout final {
     std::array<Rect, usage.size()> blocks{};
     std::array<Rect, usage_folders.size()> folders{};
-    int hot{-1};
+    std::int32_t hot{-1};
 };
 
 [[nodiscard]] TreemapLayout layout_treemap(double aspect) {
@@ -196,7 +197,7 @@ public:
                 if (usage_folders[at] == usage[entry].folder) folder = at;
             }
             const Rect block = scaled((*layout_).blocks[entry], bounds, treemap_aspect);
-            const bool hot = static_cast<int>(entry) == (*layout_).hot;
+            const bool hot = static_cast<std::int32_t>(entry) == (*layout_).hot;
             const Color base = folder_colours[folder];
             const Color fill = hot ? Color::rgba(250, 196, 80)
                                    : Color::rgba(static_cast<std::uint8_t>(base.red + (255 - base.red) * (entry % 3U) / 6U),
@@ -419,11 +420,11 @@ private:
     // area while it is maximized.
     void place_widgets() {
         const Rect area{12.0, 62.0, 296.0, 186.0};
-        const int layout = (*widget_layout_).selected_index.read();
+        const std::int32_t layout = (*widget_layout_).selected_index.read();
         for (std::size_t widget = 0; widget < widgets_.size(); ++widget) {
             Card& card = *widgets_[widget];
             if (maximized_ >= 0) {
-                const bool shown = static_cast<int>(widget) == maximized_;
+                const bool shown = static_cast<std::int32_t>(widget) == maximized_;
                 card.visible = shown;
                 if (shown) (*widget_group_).set_design_bounds(card, area);
                 continue;
@@ -445,14 +446,14 @@ private:
         }
     }
 
-    void on_widget_layout(int index) {
+    void on_widget_layout(std::int32_t index) {
         static_cast<void>(index);
         maximized_ = -1;
         place_widgets();
     }
 
     void on_widget_activated(std::size_t widget) {
-        maximized_ = maximized_ == static_cast<int>(widget) ? -1 : static_cast<int>(widget);
+        maximized_ = maximized_ == static_cast<std::int32_t>(widget) ? -1 : static_cast<std::int32_t>(widget);
         place_widgets();
         report(maximized_ >= 0 ? (*widgets_[widget]).accessible_name.read() + " maximized; activate again to restore"
                                : std::string("Widgets restored"));
@@ -475,12 +476,12 @@ private:
     void on_treemap_move(const MouseEventArgs& arguments) {
         const Rect client = (*treemap_).client_rectangle();
         const Rect bounds{0.0, 0.0, client.width, client.height};
-        int hot = -1;
+        std::int32_t hot = -1;
         for (std::size_t entry = 0; entry < usage.size(); ++entry) {
             const Rect block = scaled((*treemap_layout_).blocks[entry], bounds, treemap_aspect);
             const bool inside = arguments.location.x >= block.x && arguments.location.x < block.x + block.width &&
                                 arguments.location.y >= block.y && arguments.location.y < block.y + block.height;
-            if (inside) hot = static_cast<int>(entry);
+            if (inside) hot = static_cast<std::int32_t>(entry);
         }
         if (hot == (*treemap_layout_).hot) return;
         (*treemap_layout_).hot = hot;
@@ -530,7 +531,7 @@ private:
     void show_gauge() {
         std::string name = "Bar gauge:";
         for (std::size_t ring = 0; ring < gauge_names.size(); ++ring) {
-            const std::string percent = std::to_string(static_cast<int>(std::lround((*gauge_state_).values[ring])));
+            const std::string percent = std::to_string(static_cast<std::int32_t>(std::lround((*gauge_state_).values[ring])));
             (*gauge_labels_[ring]).text = std::string(gauge_names[ring]) + "  " + percent + "%";
             name += " " + std::string(gauge_names[ring]) + " " + percent + "%";
         }
@@ -556,7 +557,7 @@ private:
         for (std::size_t person = 0; person < people.size(); ++person) card_order_.push_back(person);
     }
 
-    void on_card_sort(int index) {
+    void on_card_sort(std::int32_t index) {
         const PersonOrder order{index == 1};
         std::stable_sort(card_order_.begin(), card_order_.end(), order);
         card_page_ = 0U;
@@ -707,7 +708,7 @@ private:
     std::shared_ptr<LayoutGroup> widget_group_;
     std::shared_ptr<ChoiceGroup> widget_layout_;
     std::array<std::shared_ptr<Card>, 4> widgets_{};
-    int maximized_{-1};
+    std::int32_t maximized_{-1};
 
     std::shared_ptr<TreemapLayout> treemap_layout_;
     std::shared_ptr<DrawingSurface> treemap_;

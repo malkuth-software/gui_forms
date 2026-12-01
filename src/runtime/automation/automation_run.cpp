@@ -24,6 +24,8 @@
 #include <atomic>
 #include <chrono>
 #include <climits>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -289,8 +291,8 @@ namespace {
 
 // Counts a call being driven for as long as it lives.
 struct DrivingCall final {
-    explicit DrivingCall(std::atomic<int>* counted) noexcept : count(counted) { ++(*count); }
-    std::atomic<int>* count{};
+    explicit DrivingCall(std::atomic<std::int32_t>* counted) noexcept : count(counted) { ++(*count); }
+    std::atomic<std::int32_t>* count{};
     DrivingCall(const DrivingCall&) = delete;
     DrivingCall& operator=(const DrivingCall&) = delete;
     ~DrivingCall() { --(*count); }
@@ -427,7 +429,7 @@ void AutomationRun::window_ready(void* context, SurfaceRoot& window, std::string
         const std::size_t shown = std::min(stable_id.size(), static_cast<std::size_t>(INT_MAX));
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "GUI.Forms: the automation could not join window %.*s: %s\n",
-                                       static_cast<int>(shown), stable_id.data(), failure.what()));
+                                       static_cast<std::int32_t>(shown), stable_id.data(), failure.what()));
     }
 }
 
@@ -1138,7 +1140,7 @@ bool attach_wanted(const AutomationLaunch& launch) {
 namespace {
 
 // The AutomationRunScope objects open now (AutomationRunScope).
-constinit std::atomic<int> open_scopes{0};
+constinit std::atomic<std::int32_t> open_scopes{0};
 
 // The CI smokes' startup check (tools/check_mcp_launch.py
 // --require-library-allocator): with GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR=1,

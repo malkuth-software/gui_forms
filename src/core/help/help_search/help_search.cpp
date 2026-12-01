@@ -1,6 +1,8 @@
 #include "gui_forms/help/help_search/help_search.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms {

@@ -16,6 +16,8 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <limits>
 
@@ -581,7 +583,7 @@ bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& c
 struct CloseBarrier final {
     WindowRef window{};
     std::shared_ptr<ActOutcome> outcome{};
-    int hops{};
+    std::int32_t hops{};
 
     void operator()() const {
         Window* const target = window.get();

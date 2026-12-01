@@ -104,6 +104,7 @@
 #include "llvm/Support/Path.h"
 #include "llvm/Support/raw_ostream.h"
 
+#include <cstddef>
 #include <string>
 #include <vector>
 

@@ -8,6 +8,7 @@
 #include "gui_forms/window/document_area/window_document_area.hpp"
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 

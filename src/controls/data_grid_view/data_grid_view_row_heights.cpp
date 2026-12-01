@@ -3,6 +3,7 @@
 #include "../collections/row_height_index.hpp"
 
 #include <cmath>
+#include <cstddef>
 #include <memory>
 
 namespace gui_forms {

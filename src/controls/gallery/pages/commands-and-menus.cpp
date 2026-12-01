@@ -19,6 +19,8 @@
 
 #include "commands-and-menus_form.hpp"
 #include <stxlib/optional.hpp>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::gallery::pages {
 namespace {
@@ -45,10 +47,10 @@ std::string style_id(std::string_view name) {
 }
 
 // CommandBar item ids; the bar names its buttons "gallery.commands.bar.item.<id>".
-constexpr int bar_new = 1;
-constexpr int bar_save = 2;
-constexpr int bar_delete = 3;
-constexpr int bar_wrap = 4;
+constexpr std::int32_t bar_new = 1;
+constexpr std::int32_t bar_save = 2;
+constexpr std::int32_t bar_delete = 3;
+constexpr std::int32_t bar_wrap = 4;
 
 // The page demo/pages/commands-and-menus.form describes: one fixture
 // document with a modified flag and a word-wrap flag. Every
@@ -140,7 +142,7 @@ private:
                 std::string("Export ") + export_labels_[index],
                 std::string("Export the document as ") + export_labels_[index]);
             on((*export_formats_[index]).invoked(), *this,
-               &CommandsAndMenusPage::on_export, static_cast<int>(index));
+               &CommandsAndMenusPage::on_export, static_cast<std::int32_t>(index));
         }
         run_options_[0] = make_command("gallery.commands.run.verbose", "Run verbose", "Run with a trace");
         run_options_[1] = make_command("gallery.commands.run.watch", "Run and watch", "Run and re-run on change");
@@ -186,7 +188,7 @@ private:
             {.id = bar_wrap, .label = "Word wrap", .accessible_name = "Word wrap",
              .command = wrap_command_.get()},
         });
-        for (int index = 0; index < static_cast<int>((*bar).items().size()); ++index) {
+        for (std::int32_t index = 0; index < static_cast<std::int32_t>((*bar).items().size()); ++index) {
             Button& button = (*bar).item(index);
             button.visual_style = ButtonVisualStyle::command;
         }
@@ -604,7 +606,7 @@ private:
                             " · toggled from " + invocation.source_id;
     }
 
-    void on_view_mode(const int mode, const CommandInvocation& invocation) {
+    void on_view_mode(const std::int32_t mode, const CommandInvocation& invocation) {
         (*icons_).set_checked(mode == 0);
         (*details_).set_checked(mode == 1);
         (*status_).text = std::string("View ") + (mode == 0 ? "icons" : "details") +
@@ -615,12 +617,12 @@ private:
         (*status_).text = "Run · split button primary region · " + invocation.source_id;
     }
 
-    void on_run_option(const int option, const CommandInvocation& invocation) {
+    void on_run_option(const std::int32_t option, const CommandInvocation& invocation) {
         (*status_).text = std::string(option == 0 ? "Run verbose" : "Run and watch") +
                             " · split button menu · " + invocation.source_id;
     }
 
-    void on_export(const int format, const CommandInvocation& invocation) {
+    void on_export(const std::int32_t format, const CommandInvocation& invocation) {
         (*status_).text = std::string("Export ") + export_labels_[static_cast<std::size_t>(format)] +
                             " · invoked from " + invocation.source_id;
     }
@@ -716,7 +718,7 @@ private:
     std::shared_ptr<Label> quick_access_note_;
     Value<bool> dirty_{false};
     Value<bool> wrap_{false};
-    unsigned saves_{};
+    std::uint32_t saves_{};
     // Declared after the Commands and Values its surfaces bind, so it is
     // released first.
     CommandsDocument<CommandsAndMenusPage> document_{};

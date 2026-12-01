@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 
 // Identical bytes on every host: no fused multiply-add.
 // Only in the reference arithmetic (GUI_FORMS_REFERENCE_ARITHMETIC, owner
@@ -27,7 +29,7 @@ struct BoxAverage final {
     std::uint32_t half{};
 };
 
-constexpr unsigned average_shift = 40U;
+constexpr std::uint32_t average_shift = 40U;
 
 BoxAverage box_average(std::uint32_t half) noexcept {
     const std::uint64_t width = static_cast<std::uint64_t>(half) * 2U + 1U;

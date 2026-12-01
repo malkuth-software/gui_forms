@@ -172,7 +172,7 @@ struct GUI_FORMS_API BindingFilter final {
 // ruling, 2026-11-10); false before true; values of different families
 // order by kind; other kinds (geometry, colours, fonts, images, objects,
 // collections) are equal to every value of their kind.
-[[nodiscard]] GUI_FORMS_API int compare_binding_keys(const BindingValue& left, const BindingValue& right) noexcept;
+[[nodiscard]] GUI_FORMS_API std::int32_t compare_binding_keys(const BindingValue& left, const BindingValue& right) noexcept;
 
 // Whether value satisfies predicate.
 [[nodiscard]] GUI_FORMS_API bool binding_predicate_holds(const BindingPredicate& predicate, const BindingValue& value) noexcept;

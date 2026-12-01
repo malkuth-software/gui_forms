@@ -4,6 +4,8 @@
 #include "gui_forms/controls/group_box.hpp"
 #include "gui_forms/controls/scaled_group_box_capabilities.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <unordered_map>
 

@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <new>
 #include <stdexcept>
@@ -78,7 +79,7 @@ void read_alpha(PaintFramebuffer& frame, std::size_t columns, std::size_t rows, 
         for (std::size_t x = 0U; x < width; ++x) {
             const std::size_t at = y * row_bytes + x * 4U + 3U;
             if (at >= pixels.size()) break;
-            coverage[y * columns + x] = static_cast<float>(std::to_integer<unsigned>(pixels[at])) / 255.0F;
+            coverage[y * columns + x] = static_cast<float>(std::to_integer<std::uint32_t>(pixels[at])) / 255.0F;
         }
     }
 }

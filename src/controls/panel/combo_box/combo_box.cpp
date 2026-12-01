@@ -20,6 +20,8 @@
 #include <algorithm>
 #include <optional>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <utility>
 

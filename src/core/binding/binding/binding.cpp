@@ -85,7 +85,7 @@ void Binding::TargetValidatingCallback::operator()(
 void Binding::start() {
     if (active_) return;
     const std::shared_ptr<gui_forms::BindingSource> source = source_.lock();
-    if (!target_ || !(*target_).is_alive() || !source || !(*source).is_alive()) {
+    if ((target_ == nullptr) || !(*target_).is_alive() || !source || !(*source).is_alive()) {
         throw std::logic_error("GUI.Forms cannot start a binding with a retired endpoint");
     }
     // The target's property, from its registry or its type's table.
@@ -112,7 +112,7 @@ void Binding::start() {
 
 void Binding::set_options(BindingOptions options) {
     detail::validate_binding_options(options);
-    if (target_ && (*target_).attached_window()) {
+    if ((target_ != nullptr) && ((*target_).attached_window() != nullptr)) {
         (*(*target_).attached_window()).verify_access("Binding options mutation");
     }
     options_ = std::move(options);
@@ -159,8 +159,8 @@ bool Binding::update_control(bool automatic) {
     const std::shared_ptr<gui_forms::Binding> self = shared_from_this();
     const std::shared_ptr<gui_forms::BindingSource> source = source_.lock();
     std::optional<PropertyDescriptor> property{};
-    if (target_ && (*target_).is_alive()) property = (*target_).property_descriptor(property_name_);
-    if (!source || !(*source).is_alive() || !target_ || !(*target_).is_alive() ||
+    if ((target_ != nullptr) && (*target_).is_alive()) property = (*target_).property_descriptor(property_name_);
+    if (!source || !(*source).is_alive() || (target_ == nullptr) || !(*target_).is_alive() ||
         !property || !(*property).bindable || !(*property).writable) {
         ++failed_updates_;
         return complete(BindingCompleteContext::control_update,
@@ -243,8 +243,8 @@ bool Binding::update_source(bool automatic) {
     const std::shared_ptr<gui_forms::Binding> self = shared_from_this();
     const std::shared_ptr<gui_forms::BindingSource> source = source_.lock();
     std::optional<PropertyDescriptor> property{};
-    if (target_ && (*target_).is_alive()) property = (*target_).property_descriptor(property_name_);
-    if (!source || !(*source).is_alive() || !target_ || !(*target_).is_alive() ||
+    if ((target_ != nullptr) && (*target_).is_alive()) property = (*target_).property_descriptor(property_name_);
+    if (!source || !(*source).is_alive() || (target_ == nullptr) || !(*target_).is_alive() ||
         !property || !(*property).bindable || !(*property).readable) {
         ++failed_updates_;
         return complete(BindingCompleteContext::data_source_update,
@@ -333,7 +333,7 @@ BindingSnapshot Binding::snapshot() const {
 }
 
 void Binding::verify_dispose_thread() {
-    if (target_ && (*target_).attached_window()) {
+    if ((target_ != nullptr) && ((*target_).attached_window() != nullptr)) {
         (*(*target_).attached_window()).verify_access("Binding disposal");
     } else if (const std::shared_ptr<gui_forms::BindingSource> source = source_.lock()) {
         if (Window* owner = (*source).bound_window()) {

@@ -19,6 +19,8 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <exception>
@@ -140,7 +142,7 @@ void note_registration(std::string_view name, bool verified) noexcept {
                                    "GUI.Forms: effect program %.*s is registered unverified: no record of the gui_forms Clang "
                                    "plugin's effect pass is in its binary, so its bounds were not checked (further unverified "
                                    "effects are counted, not reported)\n",
-                                   static_cast<int>(reported_bytes), name.data()));
+                                   static_cast<std::int32_t>(reported_bytes), name.data()));
 }
 
 } // namespace
@@ -234,8 +236,8 @@ void note_effect_refused(const EffectSelection& selection) noexcept {
     static_cast<void>(std::fprintf(stderr,
                                    "GUI.Forms: effect program %.*s, selected by the %.*s, is refused (%.*s): the part draws its "
                                    "primitive alone (further refusals are counted, not reported)\n",
-                                   static_cast<int>(reported_bytes), selection.name.data(), static_cast<int>(source_bytes),
-                                   source.data(), static_cast<int>(outcome_bytes), outcome.data()));
+                                   static_cast<std::int32_t>(reported_bytes), selection.name.data(), static_cast<std::int32_t>(source_bytes),
+                                   source.data(), static_cast<std::int32_t>(outcome_bytes), outcome.data()));
 }
 
 bool effect_verification_recorded(std::string_view name, std::size_t state_size,

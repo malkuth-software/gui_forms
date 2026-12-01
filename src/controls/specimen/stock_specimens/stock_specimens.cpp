@@ -93,7 +93,7 @@ StockSpecimenInstance held(Control::Ptr root, Control::Ptr subject, Control::Ptr
 // borrows (the base's children would otherwise end after the members).
 // The workspace, whose factory is this holder, ends while the holder is
 // still whole.
-class StockSpecimenHolder final : public Panel {
+struct StockSpecimenHolder final : public Panel {
 public:
     explicit StockSpecimenHolder(StableId stable_id) : Panel(std::move(stable_id)) {}
     // Clearing its own children cannot fail on the holder's thread: a
@@ -348,7 +348,7 @@ StockSpecimenInstance make_command_bar(const StockSpecimen&, StableId id) {
         const std::shared_ptr<Command> command =
             make_command(child_name(id, "." + std::string(labels[index])), labels[index], shortcuts[index]);
         (*holder).commands.push_back(command);
-        items[index].id = static_cast<int>(index) + 1;
+        items[index].id = static_cast<std::int32_t>(index) + 1;
         items[index].label = std::string(labels[index]);
         items[index].command = command.get();
     }

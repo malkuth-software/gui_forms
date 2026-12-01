@@ -22,6 +22,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <span>
 #include <vector>
 
@@ -230,16 +232,16 @@ namespace {
 
 // The X cursor: the arrow with a red cross at its foot, drawn at 1x and 2x
 // (straight-alpha RGBA, top-down).
-CursorImage x_cursor_image(int scale) {
-    const int size = 24 * scale;
+CursorImage x_cursor_image(std::int32_t scale) {
+    const std::int32_t size = 24 * scale;
     CursorImage image{};
     image.width = size;
     image.height = size;
     image.scale = static_cast<double>(scale);
     image.rgba.assign(static_cast<std::size_t>(size) * static_cast<std::size_t>(size), Color{0U, 0U, 0U, 0U});
     const double unit = static_cast<double>(scale);
-    for (int row = 0; row < size; ++row) {
-        for (int column = 0; column < size; ++column) {
+    for (std::int32_t row = 0; row < size; ++row) {
+        for (std::int32_t column = 0; column < size; ++column) {
             const double x = (static_cast<double>(column) + 0.5) / unit;
             const double y = (static_cast<double>(row) + 0.5) / unit;
             Color& pixel = image.rgba[static_cast<std::size_t>(row) * static_cast<std::size_t>(size) +

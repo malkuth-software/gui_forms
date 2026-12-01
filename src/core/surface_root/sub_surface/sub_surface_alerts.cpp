@@ -5,6 +5,7 @@
 #include "sub_surface_request_posts.hpp"
 
 #include <stxlib/threads.hpp>
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms::detail {

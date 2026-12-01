@@ -106,7 +106,7 @@
 namespace gui_forms {
 
 // The compiled, immutable definition of one composite type (internal).
-class CompositeDefinition;
+struct CompositeDefinition;
 
 // One control type a composite's children may name, besides the base
 // (user_control): its registered name and how to make one. A definition

@@ -4,6 +4,7 @@
 #include "gui_forms/drawing/object/drawing_object.hpp"
 #include "gui_forms/drawing/types/drawing_types.hpp"
 
+#include <cstdint>
 #include <string>
 
 namespace gui_drawing {

@@ -9,6 +9,7 @@
 #include "gui_forms/threading.hpp"
 
 #include <atomic>
+#include <cstdint>
 #include <exception>
 #include <memory>
 #include <string>
@@ -47,7 +48,7 @@ public:
     // raises it. Throws std::logic_error when the worker does not report
     // progress and std::out_of_range for a percentage outside 0 to 100. A
     // report the dispatcher no longer accepts (its window closed) is dropped.
-    void report_progress(int percent, BindingValue user_state = {});
+    void report_progress(std::int32_t percent, BindingValue user_state = {});
 
 private:
     friend class BackgroundWorker;
@@ -60,7 +61,7 @@ private:
 
 // One progress report, delivered on the UI thread.
 struct GUI_FORMS_API BackgroundWorkerProgress final {
-    int percent{};
+    std::int32_t percent{};
     BindingValue user_state{};
 };
 

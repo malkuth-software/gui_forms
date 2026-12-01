@@ -5,6 +5,7 @@
 #include "gui_forms/controls/list_box_values.hpp"
 #include "gui_forms/types.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>

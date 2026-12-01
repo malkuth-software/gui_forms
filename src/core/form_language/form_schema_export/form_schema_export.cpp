@@ -6,6 +6,7 @@
 #include "../../control_language/control_model/control_model.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <span>
 #include <string>
@@ -25,7 +26,7 @@ void append_string(std::string& out, const std::string_view text) {
             out += character;
         } else if (byte < 0x20U) {
             char escaped[8] = {};
-            static_cast<void>(std::snprintf(escaped, sizeof(escaped), "\\u%04x", static_cast<unsigned int>(byte)));
+            static_cast<void>(std::snprintf(escaped, sizeof(escaped), "\\u%04x", static_cast<std::uint32_t>(byte)));
             out += escaped;
         } else {
             out += character;

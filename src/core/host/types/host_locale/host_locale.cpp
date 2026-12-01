@@ -4,6 +4,8 @@
 
 #include "gui_forms/text/types/text_types.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <sstream>
 #include <string_view>
 
@@ -104,7 +106,7 @@ std::string host_locale_json(const HostLocale& locale) {
     append_json_text(output, locale.decimal_separator);
     output << ",\"group_separator\":";
     append_json_text(output, locale.group_separator);
-    output << ",\"first_day_of_week\":" << static_cast<unsigned>(locale.first_day_of_week) << '}';
+    output << ",\"first_day_of_week\":" << static_cast<std::uint32_t>(locale.first_day_of_week) << '}';
     return output.str();
 }
 

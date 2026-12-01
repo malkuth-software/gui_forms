@@ -1,5 +1,7 @@
 #include "gui_forms/capture/specimen_states/specimen_states.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <optional>
 #include <string_view>

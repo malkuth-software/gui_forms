@@ -3,6 +3,8 @@
 
 #include "binding_order_tree.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <vector>
 

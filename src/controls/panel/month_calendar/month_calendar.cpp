@@ -13,6 +13,8 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <utility>
 
@@ -71,7 +73,7 @@ std::int64_t serial_day(DateTimeValue date) noexcept {
 }
 
 std::string iso_date(DateTimeValue date) {
-    const std::string result = date_time_detail::padded(static_cast<unsigned>(date.year), 4U) + "-" +
+    const std::string result = date_time_detail::padded(static_cast<std::uint32_t>(date.year), 4U) + "-" +
                                date_time_detail::padded(date.month, 2U) + "-" +
                                date_time_detail::padded(date.day, 2U);
     return result;
@@ -567,8 +569,8 @@ std::string MonthCalendar::week_text(std::size_t month, std::size_t row) const {
         month_page_dates(start, static_cast<std::uint8_t>(effective_first_day_of_week()));
     const DateTimeValue last = dates[row * grid_columns + grid_columns - 1U];
     const DateTimeValue january{last.year, 1U, 1U};
-    const int offset = (static_cast<int>(day_of_week(january)) -
-                        static_cast<int>(effective_first_day_of_week()) + 7) % 7;
+    const std::int32_t offset = (static_cast<std::int32_t>(day_of_week(january)) -
+                        static_cast<std::int32_t>(effective_first_day_of_week()) + 7) % 7;
     const std::int64_t day_of_year = serial_day(last) - serial_day(january);
     const std::int64_t week = (day_of_year + offset) / 7 + 1;
     return std::to_string(week);
@@ -595,7 +597,7 @@ std::string MonthCalendar::day_stable_id(DateTimeValue date) const {
 std::string MonthCalendar::month_stable_id(std::size_t month) const {
     const DateTimeValue start = month_start(month);
     const std::string id = std::string(stable_id().value()) + ".month." +
-                           date_time_detail::padded(static_cast<unsigned>(start.year), 4U) + "-" +
+                           date_time_detail::padded(static_cast<std::uint32_t>(start.year), 4U) + "-" +
                            date_time_detail::padded(start.month, 2U);
     return id;
 }
@@ -923,8 +925,8 @@ std::vector<SemanticNode> MonthCalendar::semantic_virtual_children() const {
     const ScaleFrame local_frame = window_frame();
     const Parts control = control_parts();
     const std::string prefix(stable_id().value());
-    const std::array<int, 2> directions{-1, 1};
-    for (const int direction : directions) {
+    const std::array<std::int32_t, 2> directions{-1, 1};
+    for (const std::int32_t direction : directions) {
         SemanticNode node{};
         node.stable_id = prefix + (direction < 0 ? ".previous-month" : ".next-month");
         node.runtime_id = virtual_semantic_runtime_id(node.stable_id);

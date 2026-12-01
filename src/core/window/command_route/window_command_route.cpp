@@ -3,6 +3,7 @@
 #include "gui_forms/commands/command_route/command_route.hpp"
 
 #include <array>
+#include <cstddef>
 #include <stdexcept>
 
 namespace gui_forms {

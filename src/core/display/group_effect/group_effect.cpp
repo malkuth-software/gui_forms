@@ -106,7 +106,7 @@ void apply_mask(const PartRaster& mask, const GroupEffectImage& image, const Gro
             std::uint8_t* const pixel = row + static_cast<std::size_t>(x) * 4U;
             const std::int64_t mask_x = static_cast<std::int64_t>(x) - placement.bounds_left;
             const bool inside = row_inside && mask_x >= 0 && mask_x < static_cast<std::int64_t>(extent.width);
-            unsigned weight = 0U;
+            std::uint32_t weight = 0U;
             if (inside) {
                 const std::size_t offset =
                     static_cast<std::size_t>(mask_y) * mask_row_bytes + static_cast<std::size_t>(mask_x) * 4U + 3U;
