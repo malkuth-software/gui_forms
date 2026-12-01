@@ -58,10 +58,20 @@ function = "main|wmain|WinMain|wWinMain"
 kind = "program_entry"
 
 # -- the fail-fast gates (over STXlib's invoke_callback_classified) ----------
+#
+# Every function in these files is a gate edge except the gates' targets:
+# the call operators of FailingFastFunction, FailingFastMember,
+# FailingFastEmission and DeliveringCall, which only forward the call. A
+# gate calls its target inside invoke_callback_classified, so what the
+# target throws flows to that catch and stays modelled: the target is not an
+# edge, and its exceptions are not "leaving" anything. DeliveringCall keeps a
+# std::exception for the caller's channel; detail::rethrow_delivered models
+# it reaching that channel (owner ruling 2026-11-30: deliver where there is
+# a channel, fail fast where there is none).
 
 [[edge]]
 path = "src/core/failure/fail_fast.*"
-function = ".*"
+function = "(?!.*operator\\(\\)$).*"
 kind = "gate"
 
 [[edge]]
@@ -74,7 +84,7 @@ kind = "gate"
 # template can call application code behind it.
 [[edge]]
 path = "include/gui_forms/detail/fail_fast_gate.*"
-function = ".*"
+function = "(?!.*operator\\(\\)$)(?!(gui_forms::detail::)?rethrow_delivered$).*"
 kind = "gate"
 
 # -- the C ABI: every entry translates an exception into a status ---------

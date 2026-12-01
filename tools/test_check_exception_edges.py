@@ -267,6 +267,34 @@ class GraphTests(unittest.TestCase):
                      '(std::function dispatch is an edge)'),
         })
 
+    def test_a_rethrow_in_catch_all_passes_on_what_reached_it(self) -> None:
+        # cleanup's catch (...) handler rethrows (^1): what reached region 1,
+        # ParseError, not any type. nested's inner region catches
+        # std::exception first, so only the bare int-like Stop reaches the
+        # outer catch (...) and is rethrown.
+        facts(self.facts, '1', [
+            'N\tc:@F@paint\t0\tsrc/b.cpp\t1\tpaint',
+            'T\tc:@F@paint\t0\tParseError',
+            'B\tParseError\tstd::runtime_error',
+            'N\tc:@F@cleanup\t1\tsrc/b.cpp\t20\tcleanup',
+            'K\tc:@F@cleanup\t1\t0\t...',
+            'C\tc:@F@cleanup\t1\tc:@F@paint',
+            'T\tc:@F@cleanup\t0\t^1',
+            'N\tc:@F@stop\t0\tsrc/b.cpp\t30\tstop',
+            'T\tc:@F@stop\t0\tStop',
+            'N\tc:@F@nested\t1\tsrc/b.cpp\t40\tnested',
+            'K\tc:@F@nested\t1\t0\t...',
+            'K\tc:@F@nested\t2\t1\tstd::exception',
+            'C\tc:@F@nested\t2\tc:@F@paint',
+            'C\tc:@F@nested\t2\tc:@F@stop',
+            'T\tc:@F@nested\t0\t^1',
+        ])
+        found = {(name, detail.split(': ', 1)[1]) for _, name, detail in self.findings()}
+        self.assertEqual(found, {
+            ('cleanup', 'ParseError may leave this noexcept function'),
+            ('nested', 'Stop may leave this noexcept function'),
+        })
+
     def test_a_table_entry_is_called_where_the_pointer_is_called(self) -> None:
         # The table holder (a *_property_entries getter) names the setter in a
         # constant initializer (P): no call from it. A noexcept function that

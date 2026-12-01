@@ -90,4 +90,18 @@ void call_object_delivering(const stxlib::Operation site, Target& target, std::e
     call_object_failing_fast(site, call, arguments...);
 }
 
+// Rethrows what a delivering call kept, for its channel (Event's
+// emit_delivering: a Value's validating, a binding's format and parse). Only
+// a std::exception is ever kept, and the handler says so: the exception
+// graph (tools/check_exception_edges.py) reads the rethrow as a
+// std::exception reaching the caller, so the channel stays modelled. Not a
+// gate edge (tools/exception_edges.toml).
+[[noreturn]] inline void rethrow_delivered(const std::exception_ptr& delivered) {
+    try {
+        std::rethrow_exception(delivered);
+    } catch (const std::exception&) {
+        throw;
+    }
+}
+
 } // namespace gui_forms::detail
