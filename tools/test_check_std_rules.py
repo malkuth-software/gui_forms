@@ -231,28 +231,61 @@ def built_in_hits(identifier: str, text: str) -> list[int]:
     return sorted(set(hits))
 
 
+def typed_hits(text: str) -> list[tuple[int, str]]:
+    """The to_string calls in `text` that numeric-text finds, with the argument's reading."""
+    return rules.typed_to_string_lines({"a.cpp": text}, {"a.cpp"}).get("a.cpp", [])
+
+
 class WeakSpotRuleTests(unittest.TestCase):
     """The std:: weak-spots plan's S1 rules (2026-12-01)."""
 
-    def test_sto_and_floating_to_string_are_found(self) -> None:
+    def test_sto_is_found(self) -> None:
         text: str = ("int a = std::stoi(text);\n"
                      "double b = stod(text);\n"
-                     "label = std::to_string(3.5);\n"
-                     "label = std::to_string(static_cast<double>(ratio));\n"
-                     "label = std::to_string(width * 0.5F);\n"
-                     "label = std::to_string(std::round(value * 1e3));\n"
-                     "label = std::to_wstring(.25);\n")
-        self.assertEqual(built_in_hits("numeric-text", text), [1, 2, 3, 4, 5, 6, 7])
-
-    def test_integer_to_string_and_members_pass(self) -> None:
-        text: str = ("label = std::to_string(count);\n"
-                     "label = std::to_string(items.size());\n"
-                     "label = std::to_string(index) + format(ratio, 0.5);\n"
                      "value = parser.stoi(text);\n"
-                     "// std::to_string(1.5)\n"
-                     "const char* text = \"std::stod(x)\";\n"
-                     "label = std::to_string(version.major);\n")
-        self.assertEqual(built_in_hits("numeric-text", text), [])
+                     "const char* text = \"std::stod(x)\";\n")
+        self.assertEqual(built_in_hits("numeric-text", text), [1, 2])
+
+    def test_to_string_of_a_float_variable_is_found(self) -> None:
+        text: str = ("void show() {\n"
+                     "    float ratio = 0.5F;\n"
+                     "    label = std::to_string(ratio);\n"
+                     "}\n")
+        self.assertEqual(typed_hits(text), [(3, "floating")])
+
+    def test_to_string_of_an_int_variable_is_allowed(self) -> None:
+        text: str = ("void show(int count) {\n"
+                     "    long total = count * 2;\n"
+                     "    label = std::to_string(count) + std::to_string(total) + std::to_string(7);\n"
+                     "    label = std::to_string(static_cast<std::uint32_t>(ratio * 2.0));\n"
+                     "    // std::to_string(1.5)\n"
+                     "}\n")
+        self.assertEqual(typed_hits(text), [])
+
+    def test_to_string_of_an_unknown_type_is_found(self) -> None:
+        text: str = ("void show() {\n"
+                     "    label = std::to_string(mystery());\n"
+                     "}\n")
+        self.assertEqual(typed_hits(text), [(2, "unknown")])
+
+    def test_to_string_reads_members_auto_and_literals(self) -> None:
+        text: str = ("struct Box { double width; int count; };\n"
+                     "void show(const Box& box) {\n"
+                     "    auto wide = box.width;\n"
+                     "    label = std::to_string(wide);\n"
+                     "    label = std::to_string(box.count);\n"
+                     "    label = std::to_wstring(3.5);\n"
+                     "}\n")
+        self.assertEqual(typed_hits(text), [(4, "floating"), (6, "floating")])
+
+    def test_a_project_to_string_is_not_std(self) -> None:
+        text: str = ("enum class Mode { wide, narrow };\n"
+                     "std::string to_string(Mode mode);\n"
+                     "void show(Mode mode, double ratio) {\n"
+                     "    label = to_string(mode);\n"
+                     "    label = std::to_string(ratio);\n"
+                     "}\n")
+        self.assertEqual(typed_hits(text), [(5, "floating")])
 
     def test_random_engines_are_found(self) -> None:
         text: str = ("#include <random>\n"

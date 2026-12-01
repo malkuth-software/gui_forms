@@ -114,8 +114,10 @@ reason = "the automation runner's exit status: the help, listing and socket quer
 # STXlib's existing replacements. The allowance records today's counts and
 # shrinks as each component's restructure step burns them down (S4); tests
 # are gui_forms_tests', outside these paths.
-# - numeric-text (built in): std::sto* and to_string of a floating value, in
-#   src and include. Integer to_string stays allowed.
+# - numeric-text (built in): std::sto*, and to_string of any value the type
+#   reader (TypeIndex in tools/check_stxc_smells.py) does not read as an
+#   integer or an enum: a floating value, or one whose type it cannot tell.
+#   Everywhere in the paths above.
 # - random-engines (built in): <random>; GUI.Forms has none, so it only
 #   keeps it that way.
 # - iostreams: streams in src. The command-line tools (tools/form_compiler,
@@ -129,5 +131,4 @@ qualified = ["cout", "cerr", "clog", "cin", "wcout", "wcerr", "(?:basic_)?(?:i|o
 headers = ["iostream", "sstream", "iomanip", "istream", "ostream"]
 
 [rule_paths]
-"numeric-text" = ["src/*", "include/*"]
 "iostreams" = ["src/*"]
