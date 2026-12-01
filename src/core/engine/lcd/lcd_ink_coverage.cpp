@@ -3,11 +3,14 @@
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
+#include "stxlib/math.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <memory>
+#include <new>
+#include <stdexcept>
 #include <string_view>
 #include <vector>
 
@@ -43,12 +46,18 @@ FontSpec lcd_font(double size) noexcept {
 }
 
 // A cleared offscreen frame of `size` logical units at `density`, or null
-// where the window cannot make one.
+// where the window cannot make one: it has no renderer, refuses the size,
+// or the frame's storage cannot be had (std::bad_alloc, or std::length_error
+// for a size past what can be allocated), which the callers report as
+// their documented false. Anything else the window throws (a call off the
+// root thread) is the caller's defect and passes on to it.
 std::unique_ptr<PaintFramebuffer> clear_frame(SurfaceRoot& root, Size size, double density) {
     std::unique_ptr<PaintFramebuffer> frame{};
     try {
         frame = root.create_framebuffer(size, density);
-    } catch (...) {
+    } catch (const std::bad_alloc&) {
+        frame.reset();
+    } catch (const std::length_error&) {
         frame.reset();
     }
     if (!frame) return frame;
@@ -150,7 +159,10 @@ bool lcd_scale_coverage(const Control& control, DeviceExtent extent, double scal
         for (std::size_t index = 0U; index < arc_points; ++index) {
             const double share = static_cast<double>(index) / static_cast<double>(arc_points - 1U);
             const double angle = -geometry.sweep + 2.0 * geometry.sweep * share;
-            arc[index] = Point{pivot_x + radius * std::sin(angle), pivot_y - radius * std::cos(angle)};
+            double sine = 0.0;
+            double cosine = 1.0;
+            stxlib::math::sincos(angle, sine, cosine);
+            arc[index] = Point{pivot_x + radius * sine, pivot_y - radius * cosine};
         }
         StrokeStyle stroke{};
         stroke.color = white;
@@ -167,8 +179,9 @@ bool lcd_scale_coverage(const Control& control, DeviceExtent extent, double scal
             const double width = mark.weight == LcdMarkWeight::major    ? major_width
                                  : mark.weight == LcdMarkWeight::middle ? middle_width
                                                                         : minor_width;
-            const double sine = std::sin(angle);
-            const double cosine = std::cos(angle);
+            double sine = 0.0;
+            double cosine = 1.0;
+            stxlib::math::sincos(angle, sine, cosine);
             const Point outer{pivot_x + radius * sine, pivot_y - radius * cosine};
             const Point inner{pivot_x + (radius - length * u) * sine, pivot_y - (radius - length * u) * cosine};
             painter.draw_line(outer, inner, white, width * u);

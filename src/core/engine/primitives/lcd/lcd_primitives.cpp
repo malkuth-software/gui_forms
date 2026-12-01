@@ -2,6 +2,8 @@
 
 #include "lcd_stack.hpp"
 
+#include "../../../failure/fail_fast.hpp"
+
 #include "../kernel/pixel_kernel.hpp"
 
 #include "gui_forms/engine/lcd_film/lcd_film.hpp"
@@ -13,6 +15,7 @@
 #include <memory>
 #include <new>
 #include <span>
+#include <stdexcept>
 #include <string_view>
 #include <vector>
 
@@ -398,6 +401,21 @@ Memo* lend_memo(const PrimitiveTarget& target) noexcept {
     return held;
 }
 
+// A layer whose planes cannot be held: its memo keeps none and every pixel
+// is transparent. Each fill comes here when its planes' storage cannot be
+// had (std::bad_alloc, or std::length_error for a size past what can be
+// allocated): the part's extent is the control's content, so the bake's
+// storage failure is the fill's named failure, a clear layer, as the other
+// primitives' bakes leave theirs (light_map_primitive, glass_primitive).
+// Any other refusal is a bake's std::invalid_argument, an extent or scale
+// outside what rasterize validated before calling fill: a defect, which
+// fails fast with its message (as material_primitive's finish).
+template <typename Memo>
+void abandon_planes(Memo* memo, const PartRasterView& destination) noexcept {
+    if (memo != nullptr) (*memo).held = false;
+    clear_destination(destination);
+}
+
 // Whether two contents are one for a bake: the same object, or of one kind
 // and equal.
 bool same_content(const std::shared_ptr<const PartGeneratorContent>& left,
@@ -474,9 +492,12 @@ void LcdFilmPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pri
         const lcd_stack::FaceLevels levels =
             lcd_stack::face_levels(film, ink, film_backlight, ink_backlight, ceiling, lamp);
         lcd_stack::compose_face(*planes, levels, destination);
-    } catch (...) {
-        if (memo != nullptr) (*memo).held = false;
-        clear_destination(destination);
+    } catch (const std::bad_alloc&) {
+        abandon_planes(memo, destination);
+    } catch (const std::length_error&) {
+        abandon_planes(memo, destination);
+    } catch (const std::logic_error& error) {
+        detail::fail_fast("lcd_film.fill", error.what());
     }
 }
 
@@ -545,9 +566,12 @@ void LcdInkPrimitive::fill(const PrimitiveParameterBlock& parameters, const Prim
                                     levels.ink_blue * dot, alpha);
             }
         }
-    } catch (...) {
-        if (memo != nullptr) (*memo).held = false;
-        clear_destination(destination);
+    } catch (const std::bad_alloc&) {
+        abandon_planes(memo, destination);
+    } catch (const std::length_error&) {
+        abandon_planes(memo, destination);
+    } catch (const std::logic_error& error) {
+        detail::fail_fast("lcd_ink.fill", error.what());
     }
 }
 
@@ -578,8 +602,13 @@ void LcdGlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
                 store_premultiplied(destination, x, y, light, light, light, alpha);
             }
         }
-    } catch (...) {
+    } catch (const std::bad_alloc&) {
+        // As abandon_planes: the glass keeps no memo.
         clear_destination(destination);
+    } catch (const std::length_error&) {
+        clear_destination(destination);
+    } catch (const std::logic_error& error) {
+        detail::fail_fast("lcd_glass.fill", error.what());
     }
 }
 
@@ -634,9 +663,12 @@ void LcdNeedlePrimitive::fill(const PrimitiveParameterBlock& parameters, const P
         const double room_share = 1.0 - needle.shadow_fade * backlight;
         lcd_stack::compose_sprite(*planes, needle.long_shadow * room_share, needle.tight_shadow * room_share,
                                   destination);
-    } catch (...) {
-        if (memo != nullptr) (*memo).held = false;
-        clear_destination(destination);
+    } catch (const std::bad_alloc&) {
+        abandon_planes(memo, destination);
+    } catch (const std::length_error&) {
+        abandon_planes(memo, destination);
+    } catch (const std::logic_error& error) {
+        detail::fail_fast("lcd_needle.fill", error.what());
     }
 }
 
