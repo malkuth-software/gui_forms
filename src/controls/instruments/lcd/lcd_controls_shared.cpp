@@ -62,9 +62,12 @@ bool lcd_lamp_moving(LcdBacklight mode, double seconds, bool reduced_motion, con
         const bool fading = seconds >= hold && seconds < hold + fade;
         return fading;
     }
-    default: break;
+    case LcdBacklight::off:
+    case LcdBacklight::on:
+    case LcdBacklight::flash:
+        // Off, on and a flash hold their level between frames.
+        return false;
     }
-    // Off, on and a flash hold their level between frames.
     return false;
 }
 

@@ -26,12 +26,12 @@ namespace {
 // Each parameter is its settings record's field of the same name, with the
 // record's default (lcd_film.hpp); the positions are the read functions'.
 
-const PartRole film_roles[] = {PartRole::plot, PartRole::well, PartRole::face};
-const PartRole ink_roles[] = {PartRole::trace, PartRole::graticule};
-const PartRole glass_roles[] = {PartRole::sheen};
-const PartRole needle_roles[] = {PartRole::indicator};
+constexpr PartRole film_roles[] = {PartRole::plot, PartRole::well, PartRole::face};
+constexpr PartRole ink_roles[] = {PartRole::trace, PartRole::graticule};
+constexpr PartRole glass_roles[] = {PartRole::sheen};
+constexpr PartRole needle_roles[] = {PartRole::indicator};
 
-const PrimitiveParameterDeclaration film_parameters[] = {
+constexpr PrimitiveParameterDeclaration film_parameters[] = {
     {"base", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {184, 196, 175, 255}},
     {"sheen", PrimitiveParameterKind::number, 0.0, 1.0, 0.10, {}},
     {"sheen_across", PrimitiveParameterKind::number, 0.0, 2.0, 0.55, {}},
@@ -59,7 +59,7 @@ const PrimitiveParameterDeclaration film_parameters[] = {
     {"timed_fade", PrimitiveParameterKind::number, 0.0, 60.0, 1.5, {}},
 };
 
-const PrimitiveParameterDeclaration ink_parameters[] = {
+constexpr PrimitiveParameterDeclaration ink_parameters[] = {
     {"ink", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {19, 24, 22, 255}},
     {"ink_opacity", PrimitiveParameterKind::number, 0.0, 1.0, 0.90, {}},
     {"pitch", PrimitiveParameterKind::number, 1.0, 16.0, 2.0, {}},
@@ -83,9 +83,9 @@ const PrimitiveParameterDeclaration ink_parameters[] = {
     {"glass_margin", PrimitiveParameterKind::number, 0.0, 64.0, 7.0, {}},
 };
 
-const std::string_view glass_style_choices[] = {"none", "band", "window", "scatter"};
+constexpr std::string_view glass_style_choices[] = {"none", "band", "window", "scatter"};
 
-const PrimitiveParameterDeclaration glass_parameters[] = {
+constexpr PrimitiveParameterDeclaration glass_parameters[] = {
     {"bezel", PrimitiveParameterKind::number, 0.0, 32.0, 4.5, {}},
     {"bezel_shade", PrimitiveParameterKind::number, 0.0, 1.0, 0.34, {}},
     {"style", PrimitiveParameterKind::choice, 0.0, 0.0, 2.0, {}, false, glass_style_choices},
@@ -105,7 +105,7 @@ const PrimitiveParameterDeclaration glass_parameters[] = {
     {"haze", PrimitiveParameterKind::number, 0.0, 0.2, 0.012, {}},
 };
 
-const PrimitiveParameterDeclaration needle_parameters[] = {
+constexpr PrimitiveParameterDeclaration needle_parameters[] = {
     {"blade", PrimitiveParameterKind::colour, 0.0, 0.0, 0.0, {204, 33, 23, 255}},
     {"blade_shade", PrimitiveParameterKind::number, 0.0, 2.0, 0.78, {}},
     {"blade_flank", PrimitiveParameterKind::number, 0.0, 2.0, 0.34, {}},
@@ -134,13 +134,13 @@ const PrimitiveParameterDeclaration needle_parameters[] = {
 // glass's box passes, the needle's sixteen samples in its boxes. A bake
 // runs once per geometry, parameter set and control input (no parameter
 // is animated; the lamp and the value are the control's inputs).
-const PrimitiveDescriptor film_descriptor{
+constexpr PrimitiveDescriptor film_descriptor{
     "lcd_film", EngineVersion{0, 3}, film_roles, {}, film_parameters, PrimitiveCost{160U, 64U, 0U}, Insets{}, 0U};
-const PrimitiveDescriptor ink_descriptor{
+constexpr PrimitiveDescriptor ink_descriptor{
     "lcd_ink", EngineVersion{0, 3}, ink_roles, {}, ink_parameters, PrimitiveCost{96U, 64U, 0U}, Insets{}, 0U};
-const PrimitiveDescriptor glass_descriptor{
+constexpr PrimitiveDescriptor glass_descriptor{
     "lcd_glass", EngineVersion{0, 3}, glass_roles, {}, glass_parameters, PrimitiveCost{160U, 64U, 0U}, Insets{}, 0U};
-const PrimitiveDescriptor needle_descriptor{
+constexpr PrimitiveDescriptor needle_descriptor{
     "lcd_needle", EngineVersion{0, 3}, needle_roles, {}, needle_parameters, PrimitiveCost{400U, 64U, 0U}, Insets{}, 0U};
 
 // The memos' kinds (PartGeneratorMemo::kind).

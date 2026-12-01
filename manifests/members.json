@@ -4342,29 +4342,29 @@
       {"kind": "method", "winforms": "Form.Close", "scope": "admitted", "gui_forms": "close", "status": "supported", "basis": "test", "evidence": "tests/doc_examples_tests.cpp"},
       {"kind": "method", "winforms": "Form.Show", "scope": "admitted", "gui_forms": "show", "status": "supported", "basis": "test", "evidence": "tests/doc_examples_tests.cpp"}
     ]},
-    {"type": "LcdGauge", "winforms": null, "gui_forms_base": "GaugeBase", "status": "supported", "basis": "test", "evidence": "tests/property_family_generated_tests.cpp", "members": [
-      {"kind": "property", "winforms": null, "gui_forms": "animating", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
+    {"type": "LcdGauge", "winforms": null, "gui_forms_base": "GaugeBase", "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/lcd-panes_tests.cpp", "members": [
+      {"kind": "property", "winforms": null, "gui_forms": "animating", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/lcd_pane_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "backlight", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "property", "winforms": null, "gui_forms": "lamp_color", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "property", "winforms": null, "gui_forms": "lamp_level", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "property", "winforms": null, "gui_forms": "needle_angle", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "property", "winforms": null, "gui_forms": "shown_backlight", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
+      {"kind": "property", "winforms": null, "gui_forms": "lamp_level", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/lcd-panes_tests.cpp"},
+      {"kind": "property", "winforms": null, "gui_forms": "needle_angle", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/lcd_pane_tests.cpp"},
+      {"kind": "property", "winforms": null, "gui_forms": "shown_backlight", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/lcd_pane_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "lcd_gauge_property_entries", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "method", "winforms": null, "gui_forms": "note_activity", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"}
+      {"kind": "method", "winforms": null, "gui_forms": "note_activity", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/lcd_pane_raster_tests.cpp"}
     ]},
-    {"type": "LcdPane", "winforms": null, "gui_forms_base": "Control", "status": "supported", "basis": "test", "evidence": "tests/property_family_generated_tests.cpp", "members": [
-      {"kind": "property", "winforms": null, "gui_forms": "animating", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
+    {"type": "LcdPane", "winforms": null, "gui_forms_base": "Control", "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/lcd-panes_tests.cpp", "members": [
+      {"kind": "property", "winforms": null, "gui_forms": "animating", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/lcd_pane_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "backlight", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "property", "winforms": null, "gui_forms": "grid", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "property", "winforms": null, "gui_forms": "icon_dots", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
+      {"kind": "property", "winforms": null, "gui_forms": "grid", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/lcd-panes_tests.cpp"},
+      {"kind": "property", "winforms": null, "gui_forms": "icon_dots", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/lcd-panes_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "lamp_color", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "property", "winforms": null, "gui_forms": "lamp_level", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "property", "winforms": null, "gui_forms": "lit_dots", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "property", "winforms": null, "gui_forms": "shown_backlight", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
+      {"kind": "property", "winforms": null, "gui_forms": "lamp_level", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/lcd-panes_tests.cpp"},
+      {"kind": "property", "winforms": null, "gui_forms": "lit_dots", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/lcd_pane_raster_tests.cpp"},
+      {"kind": "property", "winforms": null, "gui_forms": "shown_backlight", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/lcd_pane_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "text", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "event", "winforms": null, "gui_forms": "text_changed", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/property_family_generated_tests.cpp"},
+      {"kind": "event", "winforms": null, "gui_forms": "text_changed", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/lcd_pane_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "lcd_pane_property_entries", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "method", "winforms": null, "gui_forms": "note_activity", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"}
+      {"kind": "method", "winforms": null, "gui_forms": "note_activity", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/lcd_pane_raster_tests.cpp"}
     ]},
     {"type": "SevenSegmentDisplay", "winforms": null, "gui_forms_base": "Control", "status": "supported", "basis": "test", "evidence": "tests/final_controls_tests.cpp", "members": [
       {"kind": "property", "winforms": null, "gui_forms": "cells", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/final_controls_tests.cpp"},
@@ -5728,7 +5728,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "dismiss_toast", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/display_controls_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "dispatch_context_request", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/collection_controls_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "dispatch_drag", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/control_raiser_tests.cpp"},
-      {"kind": "method", "winforms": null, "gui_forms": "dispatch_gesture", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/gesture_event_tests.cpp"},
+      {"kind": "method", "winforms": null, "gui_forms": "dispatch_gesture", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/input-and-rules_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "dispatch_host_hover", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/mouse_events_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "dispatch_key", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/abi/events/gf_abi_event_fields.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "dispatch_pointer", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/anatomy_tests.cpp"},
