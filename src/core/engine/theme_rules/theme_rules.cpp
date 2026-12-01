@@ -835,6 +835,8 @@ std::optional<MaterialOverlay> placed_overlay(const MaterialDeclaration& declara
         overlay.image_anchor = Point{position.across.fraction, position.down.fraction};
         overlay.image_offset = Point{position.across.units, position.down.units};
     }
+    if (!declaration.blend_modes.empty()) overlay.blend = declaration.blend_modes.front();
+    return overlay;
 }
 
 // The overlay as declared, else the floor's, already in `material`.

@@ -119,14 +119,12 @@ DesktopDevicePoint desktop_device_point(std::span<const HostMonitor> device_moni
             best = index;
             break;
         }
-        const HostMonitor& monitor = device_monitors[best];
-        scale = usable_scale(monitor.scale);
-        const DesktopDevicePoint result{monitor.frame.x + (logical_point.x - monitor.frame.x) * scale,
-                                        monitor.frame.y + (logical_point.y - monitor.frame.y) * scale};
-        return result;
-    } catch (const std::exception& error) {
-        detail::fail_fast("desktop.device_point", error.what());
     }
+    const HostMonitor& monitor = device_monitors[best];
+    scale = usable_scale(monitor.scale);
+    const DesktopDevicePoint result{monitor.frame.x + (logical_point.x - monitor.frame.x) * scale,
+                                    monitor.frame.y + (logical_point.y - monitor.frame.y) * scale};
+    return result;
 }
 
 } // namespace gui_forms
