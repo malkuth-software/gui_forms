@@ -5174,8 +5174,8 @@
         {"name": "relative_pointer_ended", "payload": "RelativePointerEnded", "mutable_payload": false},
         {"name": "gesture", "payload": "GestureEventArgs", "mutable_payload": false},
         {"name": "scroll", "payload": "ScrollEvent", "mutable_payload": true},
-        {"name": "changed", "payload": "int", "mutable_payload": false},
-        {"name": "activated", "payload": "int", "mutable_payload": false}
+        {"name": "changed", "payload": "std::int32_t", "mutable_payload": false},
+        {"name": "activated", "payload": "std::int32_t", "mutable_payload": false}
       ]
     },
     {
@@ -7761,7 +7761,7 @@
         {"name": "relative_pointer_ended", "payload": "RelativePointerEnded", "mutable_payload": false},
         {"name": "gesture", "payload": "GestureEventArgs", "mutable_payload": false},
         {"name": "scroll", "payload": "ScrollEvent", "mutable_payload": true},
-        {"name": "toggled", "payload": "int, bool", "mutable_payload": false}
+        {"name": "toggled", "payload": "std::int32_t, bool", "mutable_payload": false}
       ]
     },
     {

@@ -1316,8 +1316,8 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 | Interaction | Payload |
 |---|---|
 | `scroll` | `ScrollEvent`, by reference |
-| `changed` | `int` |
-| `activated` | `int` |
+| `changed` | `std::int32_t` |
+| `activated` | `std::int32_t` |
 
 ## `breadcrumb_trail` (BreadcrumbTrail, control)
 
@@ -1988,7 +1988,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 | Interaction | Payload |
 |---|---|
 | `scroll` | `ScrollEvent`, by reference |
-| `toggled` | `int, bool` |
+| `toggled` | `std::int32_t, bool` |
 
 ## `container_control` (ContainerControl, control)
 
