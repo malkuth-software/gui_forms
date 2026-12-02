@@ -1,0 +1,464 @@
+{
+  "schema": 1,
+  "component": "gui_forms::detail::LiveSurfaceSlot",
+  "declaration": "src/core/live_surface/slots/live_surface_slots.ic.toml",
+  "generated_by": "tools/ic_declarations.py",
+  "status": "stub: the block bodies are phase IC2 (the engine); each block says what its body must do",
+  "states": [
+    "free",
+    "writing",
+    "granted",
+    "presenting"
+  ],
+  "initial": "free",
+  "state_query": "state",
+  "blocks": [
+    {
+      "name": "gui_forms.detail.livesurfaceslot.state.free",
+      "mode": "legal",
+      "call": "state",
+      "kind": "member",
+      "thread": "any",
+      "state": "free",
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::LiveSurfaceSlot",
+          "state": "free"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.state.writing",
+      "mode": "legal",
+      "call": "state",
+      "kind": "member",
+      "thread": "any",
+      "state": "writing",
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::LiveSurfaceSlot",
+          "state": "writing"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.state.granted",
+      "mode": "legal",
+      "call": "state",
+      "kind": "member",
+      "thread": "any",
+      "state": "granted",
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::LiveSurfaceSlot",
+          "state": "granted"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.state.presenting",
+      "mode": "legal",
+      "call": "state",
+      "kind": "member",
+      "thread": "any",
+      "state": "presenting",
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::LiveSurfaceSlot",
+          "state": "presenting"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.generation.free",
+      "mode": "legal",
+      "call": "generation",
+      "kind": "member",
+      "thread": "any",
+      "state": "free",
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::LiveSurfaceSlot",
+          "state": "free"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.generation.writing",
+      "mode": "legal",
+      "call": "generation",
+      "kind": "member",
+      "thread": "any",
+      "state": "writing",
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::LiveSurfaceSlot",
+          "state": "writing"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.generation.granted",
+      "mode": "legal",
+      "call": "generation",
+      "kind": "member",
+      "thread": "any",
+      "state": "granted",
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::LiveSurfaceSlot",
+          "state": "granted"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.generation.presenting",
+      "mode": "legal",
+      "call": "generation",
+      "kind": "member",
+      "thread": "any",
+      "state": "presenting",
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::LiveSurfaceSlot",
+          "state": "presenting"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.reserve.free",
+      "mode": "legal",
+      "call": "reserve",
+      "kind": "member",
+      "thread": "any",
+      "state": "free",
+      "moves": "writing",
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::LiveSurfaceSlot",
+          "state": "free"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {
+        "type": "LiveSlotStep"
+      }
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.reserve.outside.writing",
+      "mode": "misuse",
+      "call": "reserve",
+      "state": "writing",
+      "expect": {
+        "kind": "value",
+        "value": "LiveSlotStep::violation"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.reserve.outside.granted",
+      "mode": "misuse",
+      "call": "reserve",
+      "state": "granted",
+      "expect": {
+        "kind": "value",
+        "value": "LiveSlotStep::violation"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.reserve.outside.presenting",
+      "mode": "misuse",
+      "call": "reserve",
+      "state": "presenting",
+      "expect": {
+        "kind": "value",
+        "value": "LiveSlotStep::violation"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.abandon.writing",
+      "mode": "legal",
+      "call": "abandon",
+      "kind": "member",
+      "thread": "any",
+      "state": "writing",
+      "moves": "free",
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::LiveSurfaceSlot",
+          "state": "writing"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {
+        "type": "LiveSlotStep"
+      }
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.abandon.outside.free",
+      "mode": "misuse",
+      "call": "abandon",
+      "state": "free",
+      "expect": {
+        "kind": "value",
+        "value": "LiveSlotStep::violation"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.abandon.outside.granted",
+      "mode": "misuse",
+      "call": "abandon",
+      "state": "granted",
+      "expect": {
+        "kind": "value",
+        "value": "LiveSlotStep::violation"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.abandon.outside.presenting",
+      "mode": "misuse",
+      "call": "abandon",
+      "state": "presenting",
+      "expect": {
+        "kind": "value",
+        "value": "LiveSlotStep::violation"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.grant.writing",
+      "mode": "legal",
+      "call": "grant",
+      "kind": "member",
+      "thread": "any",
+      "state": "writing",
+      "moves": "granted",
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::LiveSurfaceSlot",
+          "state": "writing"
+        },
+        {
+          "name": "generation",
+          "type": "std::uint64_t",
+          "bounded_by": []
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {
+        "type": "LiveSlotStep"
+      }
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.grant.outside.free",
+      "mode": "misuse",
+      "call": "grant",
+      "state": "free",
+      "expect": {
+        "kind": "value",
+        "value": "LiveSlotStep::violation"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.grant.outside.granted",
+      "mode": "misuse",
+      "call": "grant",
+      "state": "granted",
+      "expect": {
+        "kind": "value",
+        "value": "LiveSlotStep::violation"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.grant.outside.presenting",
+      "mode": "misuse",
+      "call": "grant",
+      "state": "presenting",
+      "expect": {
+        "kind": "value",
+        "value": "LiveSlotStep::violation"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.take.granted",
+      "mode": "legal",
+      "call": "take",
+      "kind": "member",
+      "thread": "any",
+      "state": "granted",
+      "moves": "presenting",
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::LiveSurfaceSlot",
+          "state": "granted"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {
+        "type": "LiveSlotStep"
+      }
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.take.outside.free",
+      "mode": "misuse",
+      "call": "take",
+      "state": "free",
+      "expect": {
+        "kind": "value",
+        "value": "LiveSlotStep::violation"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.take.outside.writing",
+      "mode": "misuse",
+      "call": "take",
+      "state": "writing",
+      "expect": {
+        "kind": "value",
+        "value": "LiveSlotStep::violation"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.take.outside.presenting",
+      "mode": "misuse",
+      "call": "take",
+      "state": "presenting",
+      "expect": {
+        "kind": "value",
+        "value": "LiveSlotStep::violation"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.retire.granted",
+      "mode": "legal",
+      "call": "retire",
+      "kind": "member",
+      "thread": "any",
+      "state": "granted",
+      "moves": "free",
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::LiveSurfaceSlot",
+          "state": "granted"
+        },
+        {
+          "name": "generation",
+          "type": "std::uint64_t",
+          "bounded_by": []
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {
+        "type": "LiveSlotStep"
+      }
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.retire.presenting",
+      "mode": "legal",
+      "call": "retire",
+      "kind": "member",
+      "thread": "any",
+      "state": "presenting",
+      "moves": "free",
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::LiveSurfaceSlot",
+          "state": "presenting"
+        },
+        {
+          "name": "generation",
+          "type": "std::uint64_t",
+          "bounded_by": []
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {
+        "type": "LiveSlotStep"
+      }
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.retire.outside.free",
+      "mode": "misuse",
+      "call": "retire",
+      "state": "free",
+      "expect": {
+        "kind": "value",
+        "value": "LiveSlotStep::ignored"
+      },
+      "leaves": "unchanged"
+    },
+    {
+      "name": "gui_forms.detail.livesurfaceslot.retire.outside.writing",
+      "mode": "misuse",
+      "call": "retire",
+      "state": "writing",
+      "expect": {
+        "kind": "value",
+        "value": "LiveSlotStep::ignored"
+      },
+      "leaves": "unchanged"
+    }
+  ]
+}

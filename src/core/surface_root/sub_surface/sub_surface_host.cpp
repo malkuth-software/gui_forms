@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
 #include <string>
 #include <utility>
 
@@ -457,6 +458,20 @@ void SubSurfaceHost::set_publishes_semantics(bool publishes) {
     // The newest snapshot the running sub-surface published, if any.
     if (publishes) take_sub_surface_semantics();
     invalidate(Dirty::semantics);
+}
+
+void SubSurfaceHost::set_pacing(const LivePacingPolicy pacing) {
+    require_mutable();
+    if (!valid_live_pacing_policy(pacing)) {
+        throw std::invalid_argument("a sub-surface's pacing needs a defined pacing and 1 or 2 frames in flight");
+    }
+    if (pacing.pacing == pacing_.pacing && pacing.frames_in_flight == pacing_.frames_in_flight) return;
+    pacing_ = pacing;
+    // Sent as an environment change: a running sub-surface reconfigures its
+    // LiveSurface under a new content epoch; one not yet started takes it
+    // with its first configuration.
+    environment_changed_ = true;
+    configure_region();
 }
 
 SemanticDescriptor SubSurfaceHost::semantic_descriptor() const {
@@ -965,6 +980,8 @@ void SubSurfaceHost::configure_region() {
         description.width = pixel_width;
         description.height = pixel_height;
         description.opaque = opaque_;
+        description.pacing = pacing_.pacing;
+        description.buffer_count = live_surface_buffers_for(pacing_);
         std::shared_ptr<LiveSurface> surface = LiveSurface::create(description);
         if (!surface) return;
         std::unique_ptr<PaintFramebuffer> text_measure = (*window).create_framebuffer(Size{1.0, 1.0}, scale);
@@ -1025,6 +1042,7 @@ void SubSurfaceHost::configure_region() {
     configuration.pixel_width = pixel_width;
     configuration.pixel_height = pixel_height;
     configuration.opaque = opaque_;
+    configuration.pacing = pacing_;
     // A framebuffer only for a new device size, or when the last one asked
     // for could not be made (the window had no painter yet): an environment
     // change repaints into the one the sub-surface has.

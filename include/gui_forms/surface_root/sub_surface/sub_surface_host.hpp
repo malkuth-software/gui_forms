@@ -131,6 +131,19 @@ public:
     // ABI) can give it back. After the take the host holds it.
     void adopt_content(std::unique_ptr<SubSurfaceContent>& content, bool opaque);
     [[nodiscard]] bool opaque() const noexcept { return opaque_; }
+    // How the sub-surface's frames are paced (LivePacingPolicy;
+    // docs/user/animation-and-live-content.md, "Choose a pacing"). Inventory
+    // pacing, the default, suits animation, video and anything that should
+    // render as soon as it can: the sub-surface paints whenever its tree is
+    // dirty and a buffer is free, up to frames_in_flight frames ahead of the
+    // screen, so a frame that costs more than a refresh lowers the rate to
+    // that cost rather than halving it. Display pacing keeps one frame in
+    // flight and paints only once the window showed the last, for a
+    // latency-critical, input-heavy region. Throws std::invalid_argument for
+    // an undefined pacing or frames_in_flight outside 1 to 2. A change
+    // reaches a running sub-surface as a configuration (a new content epoch).
+    void set_pacing(LivePacingPolicy pacing);
+    [[nodiscard]] LivePacingPolicy pacing() const noexcept { return pacing_; }
     // The parent's redraw-all (design note section 2): sends a configuration
     // under a new content epoch carrying `update` (null for none), so that
     // the sub-surface's first frame at that epoch shows it and the window
@@ -367,6 +380,7 @@ private:
     ContentPlacement placement_{};
     Size configured_logical_{};
     bool opaque_{};
+    LivePacingPolicy pacing_{};
     // An environment change not yet sent.
     bool environment_changed_{};
     // A redraw-all not yet sent, and its update (redraw_all).

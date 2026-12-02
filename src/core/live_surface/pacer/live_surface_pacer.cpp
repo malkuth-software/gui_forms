@@ -30,6 +30,23 @@ constexpr FrameInterval fallback_refresh_period =
     return next;
 }
 
+// How far past the next vertical blank a frame produced now is shown, under
+// the surface's mutex: one refresh under inventory pacing, none under display
+// pacing. An inventory producer renders while the frame before it still waits
+// for its tick, so the frame it starts now is published after the next
+// vertical blank and shown at the one after (design note, work item 4); a
+// display-paced producer starts only once its last frame was shown, and
+// publishes inside the refresh. Without a presenter's report there is no
+// blank to count from, and no lead.
+[[nodiscard]] FrameInterval frame_lead(const detail::LiveSurfaceState& state) noexcept {
+    const LiveDisplayTiming& timing = state.presentation_record.timing;
+    if (state.description.pacing != LivePacing::inventory) return FrameInterval::zero();
+    if (timing.source == LiveTimingSource::none || timing.refresh_period <= FrameInterval::zero()) {
+        return FrameInterval::zero();
+    }
+    return timing.refresh_period;
+}
+
 // Wakes a pacer's wait when its stop token fires. Runs on the thread that
 // requests the stop (or in the callback's constructor, before the waiter
 // takes the lock); it takes the surface's lock so the wake cannot fall
@@ -80,7 +97,7 @@ FrameTime LiveSurfacePacer::display_time(FrameTime now) const {
     const LiveDisplayTiming timing = state.presentation_record.timing;
     const FrameInterval period =
         timing.refresh_period > FrameInterval::zero() ? timing.refresh_period : fallback_refresh_period;
-    const FrameTime shown = next_vblank(now, timing, period);
+    const FrameTime shown = next_vblank(now, timing, period) + frame_lead(state);
     return shown;
 }
 
@@ -93,7 +110,8 @@ LivePacingResult LiveSurfacePacer::plan(FrameTime now) {
     }
     detail::LiveSurfaceState& state = *(*surface_).state_;
     const stxlib::ScopedLock lock(state.mutex);
-    const LivePacingResult result = plan_locked(now, state.generation, state.presentation_record);
+    LivePacingResult result = plan_locked(now, state.generation, state.presentation_record);
+    result.frame_time += frame_lead(state);
     return result;
 }
 
@@ -161,8 +179,11 @@ LivePacingResult LiveSurfacePacer::wait_for_frame(const stxlib::StopToken& stop)
             stopped.presented_generation = state.presentation_record.presented_generation;
             return stopped;
         }
-        const LivePacingResult result = plan_locked(FrameClock::now(), state.generation, state.presentation_record);
-        if (result.outcome != LivePacingOutcome::pending) return result;
+        LivePacingResult result = plan_locked(FrameClock::now(), state.generation, state.presentation_record);
+        if (result.outcome != LivePacingOutcome::pending) {
+            result.frame_time += frame_lead(state);
+            return result;
+        }
         // One wait per frame: woken by a report, arm() or the stop token,
         // or at the deadline. On Windows the deadline's timeout is bound to
         // the system timer grain; frames normally come from the reports.

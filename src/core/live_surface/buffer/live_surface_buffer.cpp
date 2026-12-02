@@ -22,7 +22,8 @@ bool valid_live_surface_description(
         description.pixel_format !=
             LiveSurfacePixelFormat::bgra32_premultiplied_srgb ||
         description.buffer_count < minimum_live_surface_buffer_count ||
-        description.buffer_count > maximum_live_surface_buffer_count) {
+        description.buffer_count > maximum_live_surface_buffer_count ||
+        (description.pacing != LivePacing::inventory && description.pacing != LivePacing::display)) {
         return false;
     }
     return static_cast<std::uint64_t>(description.width) *

@@ -1,0 +1,104 @@
+# The ownership of one LiveSurface buffer (inventory pacing; the coordinator's
+# design note LIVE_INVENTORY_PACING_2026-12-01, "The design"), the IC
+# declaration of gui_forms::detail::LiveSurfaceSlot
+# (src/core/live_surface/slots/live_surface_slots.hpp; the format is
+# template_harness docs/ic_declarations.md). Edit this file, then run
+#   python3 -B tools/ic_declarations.py generate --config tools/ic/project.toml
+#
+# Every event is total: in its admitting states it moves; in every other
+# state it returns LiveSlotStep::ignored (a late retirement: the buffer no
+# longer holds that frame) or LiveSlotStep::violation (the pair cannot happen
+# in a correct surface; LiveSurfaceSlots fails fast on it, the one fallback).
+# The surface's mutex orders every event (LiveSurfaceState::mutex), so the
+# machine itself runs on one thread at a time; the cross-thread hand-off
+# around it is the obligation below. tests/live_surface_slots_tests.cpp in
+# gui_forms_tests drives every pair against this table.
+
+schema = 1
+component = "LiveSurfaceSlot"
+namespace = "gui_forms::detail"
+header = "src/core/live_surface/slots/live_surface_slots.hpp"
+anchor = "class LiveSurfaceSlot final {"
+thread = "any"
+states = ["free", "writing", "granted", "presenting"]
+initial = "free"
+state_query = { call = "state", observes = { free = "LiveSlotState::free", writing = "LiveSlotState::writing", granted = "LiveSlotState::granted", presenting = "LiveSlotState::presenting" } }
+
+[[call]]
+name = "state"
+declarations = ["[[nodiscard]] LiveSlotState state() const noexcept { return state_; }"]
+kind = "member"
+
+[[call]]
+name = "generation"
+declarations = ["[[nodiscard]] std::uint64_t generation() const noexcept { return generation_; }"]
+kind = "member"
+
+# the producer takes a free buffer (LiveSurface::try_acquire_write)
+[[call]]
+name = "reserve"
+declarations = ["[[nodiscard]] LiveSlotStep reserve() noexcept {"]
+kind = "member"
+in = ["free"]
+moves = "writing"
+outside = { writing = "value:LiveSlotStep::violation", granted = "value:LiveSlotStep::violation", presenting = "value:LiveSlotStep::violation" }
+returns = { type = "LiveSlotStep" }
+
+# the producer gives it back unpublished (LiveSurfaceWriteLease::abandon); it holds no frame then
+[[call]]
+name = "abandon"
+declarations = ["[[nodiscard]] LiveSlotStep abandon() noexcept {"]
+kind = "member"
+in = ["writing"]
+moves = "free"
+outside = { free = "value:LiveSlotStep::violation", granted = "value:LiveSlotStep::violation", presenting = "value:LiveSlotStep::violation" }
+returns = { type = "LiveSlotStep" }
+
+# the producer publishes it as a frame (LiveSurfaceWriteLease::publish)
+[[call]]
+name = "grant"
+declarations = ["[[nodiscard]] LiveSlotStep grant(const std::uint64_t generation) noexcept {"]
+kind = "member"
+in = ["writing"]
+moves = "granted"
+parameters = { generation = "std::uint64_t" }
+outside = { free = "value:LiveSlotStep::violation", granted = "value:LiveSlotStep::violation", presenting = "value:LiveSlotStep::violation" }
+returns = { type = "LiveSlotStep" }
+
+# the presenter's tick takes the newest grant (LiveSurface::acquire_for_presentation)
+[[call]]
+name = "take"
+declarations = ["[[nodiscard]] LiveSlotStep take() noexcept {"]
+kind = "member"
+in = ["granted"]
+moves = "presenting"
+outside = { free = "value:LiveSlotStep::violation", writing = "value:LiveSlotStep::violation", presenting = "value:LiveSlotStep::violation" }
+returns = { type = "LiveSlotStep" }
+
+# a skipped grant, a frame the presenter moved past, or a latest-wins grant
+# frees it; only while it still holds `generation` (a granted or presenting
+# slot holding another frame also answers ignored)
+[[call]]
+name = "retire"
+declarations = ["[[nodiscard]] LiveSlotStep retire(const std::uint64_t generation) noexcept {"]
+kind = "member"
+in = ["granted", "presenting"]
+moves = "free"
+parameters = { generation = "std::uint64_t" }
+outside = { free = "value:LiveSlotStep::ignored", writing = "value:LiveSlotStep::ignored" }
+returns = { type = "LiveSlotStep" }
+
+# The hand-off between the producer's thread and the presenter's (a write
+# lease's pixels written on one, read through a frame lease on the other)
+# is a property of every weak-memory execution: GenMC's to decide. The run
+# is listed in tools/ic/model_checks.toml (STXlib's format, recorded by its
+# tools/ic_record_run.py); the integrator runs it.
+[[obligation]]
+id = "handoff_weak_memory"
+statement = "Under every execution the C11 memory model allows, with the surface's mutex as the one synchronisation, a producer never writes a buffer the presenter is reading (granted or presenting, or leased by a frame), the presenter reads only pixels its producer finished before the grant, a late retirement of an older frame never frees a newer one, and the latest frame is never retired while it is the newest."
+method = "GenMC (RC11) over proofs/genmc/gui_forms_live_surface_slots.c, a step-for-step model of LiveSurfaceSlots' reserve, grant, take_latest and retire_presented under the surface's mutex, with the producer writing and the presenter reading the buffer outside it and the frame lease as an atomic count, in three scenarios (three buffers, a producer trying four frames against a presenter of three ticks: inventory pacing; inventory pacing with every report one frame late; display pacing), and three deliberately broken variants that must fail (a report that retires the latest frame whatever its generation; a reservation that ignores frame leases; no acquire fence after the reservation)."
+premises = [
+  "the model's steps are the code's (each names the member of live_surface_slots.hpp or live_surface.cpp it copies)",
+  "three buffers, four frames and three ticks show every ordering of the producer's and the presenter's operations on one surface (each operation touches only that surface's state, under its mutex)",
+  "GenMC explores every execution RC11 allows for the model's bounded loops",
+]

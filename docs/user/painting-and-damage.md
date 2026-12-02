@@ -232,7 +232,12 @@ the backdrop samples the sub-surface's own backplane, never the window's.
 
 ### Pacing producers
 
-A producer paces itself with a `LiveSurfacePacer`, never with a sleep loop.
+A producer is paced by its surface's buffers (inventory pacing, the
+default) or by the display (display pacing); [Choose a pacing](animation-and-live-content.md#choose-a-pacing)
+says which to use. Under inventory pacing it renders whenever a buffer is
+free, and the window's refresh takes the newest frame and gives the older
+buffers back. Under display pacing it paces itself with a
+`LiveSurfacePacer`, never with a sleep loop.
 After each present tick the window's host reports, per surface, the
 generation it showed and the display timing of the tick
 (`LiveSurface::notify_presented`, a `LiveDisplayTiming`). The pacer lets a
@@ -241,8 +246,11 @@ published nothing, once a tick passed), and names the display time that
 frame will be shown for. If the window shows nothing for one and a half
 refreshes (a busy UI thread) the pacer releases the frame anyway and counts
 the refreshes missed, so a stalled window never stops a producer. A
-sub-surface paces every frame this way; the Windows host reports the
-compositor's vertical blank, or its 60 Hz cadence without one.
+sub-surface under display pacing paces every frame this way; the Windows
+host reports the compositor's vertical blank, or its 60 Hz cadence without
+one. Under either pacing the pacer's display time is the time a producer's
+motion ticks on; under inventory pacing it is one refresh later, since a
+frame started now is shown at the refresh after next.
 
 ### Sub-surface input
 

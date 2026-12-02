@@ -2708,6 +2708,48 @@
       "member": "current_page",
       "constraints": "Requires incoming == 0 or incoming < page_count, else failure invalid_argument, unchanged.",
       "declaration": "include/gui_forms/controls/wizard.ic.toml"
+    },
+    {
+      "type": "gui_forms::detail::LiveSurfaceSlot",
+      "member": "abandon",
+      "constraints": "Admitted in writing; then free. In free, granted, presenting: returns LiveSlotStep::violation, unchanged. Returns LiveSlotStep.",
+      "declaration": "src/core/live_surface/slots/live_surface_slots.ic.toml"
+    },
+    {
+      "type": "gui_forms::detail::LiveSurfaceSlot",
+      "member": "generation",
+      "constraints": "No declared constraint.",
+      "declaration": "src/core/live_surface/slots/live_surface_slots.ic.toml"
+    },
+    {
+      "type": "gui_forms::detail::LiveSurfaceSlot",
+      "member": "grant",
+      "constraints": "Admitted in writing; then granted. In free, granted, presenting: returns LiveSlotStep::violation, unchanged. Returns LiveSlotStep.",
+      "declaration": "src/core/live_surface/slots/live_surface_slots.ic.toml"
+    },
+    {
+      "type": "gui_forms::detail::LiveSurfaceSlot",
+      "member": "reserve",
+      "constraints": "Admitted in free; then writing. In writing, granted, presenting: returns LiveSlotStep::violation, unchanged. Returns LiveSlotStep.",
+      "declaration": "src/core/live_surface/slots/live_surface_slots.ic.toml"
+    },
+    {
+      "type": "gui_forms::detail::LiveSurfaceSlot",
+      "member": "retire",
+      "constraints": "Admitted in granted, presenting; then free. In free, writing: returns LiveSlotStep::ignored, unchanged. Returns LiveSlotStep.",
+      "declaration": "src/core/live_surface/slots/live_surface_slots.ic.toml"
+    },
+    {
+      "type": "gui_forms::detail::LiveSurfaceSlot",
+      "member": "state",
+      "constraints": "No declared constraint.",
+      "declaration": "src/core/live_surface/slots/live_surface_slots.ic.toml"
+    },
+    {
+      "type": "gui_forms::detail::LiveSurfaceSlot",
+      "member": "take",
+      "constraints": "Admitted in granted; then presenting. In free, writing, presenting: returns LiveSlotStep::violation, unchanged. Returns LiveSlotStep.",
+      "declaration": "src/core/live_surface/slots/live_surface_slots.ic.toml"
     }
   ]
 }

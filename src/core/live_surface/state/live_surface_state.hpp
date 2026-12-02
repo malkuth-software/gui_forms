@@ -3,6 +3,8 @@
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include "gui_forms/live_surface/types/live_surface_types.hpp"
 
+#include "../slots/live_surface_slots.hpp"
+
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -34,13 +36,18 @@ struct LiveSurfaceState final {
     mutable stxlib::Mutex mutex;
     LiveSurfaceDescription description{};
     std::vector<std::shared_ptr<LiveSurfaceBuffer>> buffers;
-    std::size_t published_slot{};
-    std::size_t writing_slot{};
+    // Who holds each buffer (free, writing, granted, presenting), the
+    // generation each holds, and the latest frame; slots.count() equals
+    // buffers.size().
+    LiveSurfaceSlots slots;
     std::uint64_t epoch{1};
     std::uint64_t generation{};
     // The content tag of the published frame (LiveSurfaceWriteLease::publish).
     std::uint64_t content_tag{};
     std::uint64_t publishes{};
+    // Frames retired without the presenter taking them (snapshot's
+    // skipped_frames).
+    std::uint64_t skipped_frames{};
     std::uint64_t dropped_acquires{};
     std::uint64_t read_acquires{};
     std::uint64_t last_read_generation{};
