@@ -262,6 +262,55 @@ class InstallOnlyTests(unittest.TestCase):
         self.assertEqual(self.packs(self.commands_of(True, Path('cache'))), [])
         self.assertEqual(self.packs(self.commands_of(False, None)), [])
 
+    def test_a_compile_shard_configures_the_same_tree_and_only_compiles_its_share(self) -> None:
+        commands: list[list[str]] = []
+        configures: list[list[str]] = []
+
+        def record(*arguments: object, **keywords: object) -> None:
+            commands.append([str(argument) for argument in arguments])
+
+        def configure(toolkit: Path, command: list[str]) -> None:
+            configures.append(command)
+
+        shards: list[tuple[Path, int, int, int]] = []
+
+        def compile_shard(toolkit: Path, index: int, count: int, jobs: int) -> int:
+            shards.append((toolkit, index, count, jobs))
+            return 0
+
+        with tempfile.TemporaryDirectory() as scratch:
+            build: Path = Path(scratch)
+            with mock.patch.object(ci_build, 'run', side_effect=record), \
+                    mock.patch.object(ci_build, 'build_logged', side_effect=recorder_of_builds(commands)), \
+                    mock.patch.object(ci_build, 'configure_tree', side_effect=configure), \
+                    mock.patch.object(ci_build, 'prepare_host'), \
+                    mock.patch.object(ci_build, 'check_installed_notices'), \
+                    mock.patch.object(ci_build, 'check_windows_sdk_imports'), \
+                    mock.patch.object(ci_build, 'compile_shard_objects', side_effect=compile_shard):
+                ci_build.build_toolkit('linux', build, build / 'sdk', 3, platform_label='linux-x64',
+                                       defer_gates=True)
+                whole: list[str] = configures[-1]
+                ci_build.build_toolkit('linux', build, build / 'sdk', 3, platform_label='linux-x64',
+                                       compile_shard=(2, 2))
+                self.assertEqual(configures[-1], whole)
+                self.assertEqual(shards, [(build / 'gui-forms', 2, 2, 3)])
+                commands.clear()
+                with self.assertRaises(SystemExit):
+                    with mock.patch.object(ci_build, 'compile_shard_objects', return_value=1):
+                        ci_build.build_toolkit('linux', build, build / 'sdk', 3, platform_label='linux-x64',
+                                               compile_shard=(1, 2))
+        self.assertEqual([command for command in commands if command[:2] == ['cmake', '--install']], [])
+        self.assertEqual(self.packs(commands), [])
+
+    def test_a_compile_shard_takes_only_jobs(self) -> None:
+        options: list[str]
+        for options in (['--compile-shard', '1/2', '--test-cache', 'x'], ['--compile-shard', '1/2', '--sanitize'],
+                        ['--compile-shard', '1/2', '--defer-gates'], ['--compile-shard', '3/2'],
+                        ['--compile-shard', '1/2', '--gates-only']):
+            with mock.patch.object(sys, 'argv', ['ci_build.py', *options]), mock.patch('sys.stderr'):
+                with self.assertRaises(SystemExit):
+                    ci_build.main()
+
     def test_install_only_packs_nothing(self) -> None:
         option: list[str]
         for option in (['--sanitize'], ['--test-cache', 'x']):

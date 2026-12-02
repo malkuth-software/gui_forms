@@ -39,12 +39,22 @@ name: Exception escape graph
 #   the join equals an unsharded run byte for byte, test_merge_facts.py),
 #   then the graph check and the optimisation lint's unwind pass.
 #
-# Expected cold (no compiler cache, an STXlib header change): prepare 18 to
-# 25 minutes (setup about 4, the tools at -O0 an estimated 12 to 18 of the
-# 27 the -O3 build took, the checked tree 2, packing 1); facts about 9 a
-# shard (23 / 4 plus setup); the join and check 2 to 3. Warm (a pull
-# request's next push, or main's objects after a change that leaves the
-# STXlib headers alone): prepare about 8.
+# Measured cold on gui_forms #501 (run of 0fd837965, job 143446687416):
+# prepare 34m41s, of which the tools at -O0 took 16 minutes (686 edges, 600
+# of them the core and control libraries) and the generated headers 16 more.
+# The headers' long pole is the font pack: the stx_fontpack tool packs and
+# verifies every bundled face (76 s at -O3 in the native build), and the
+# tools tree's own stx package is unoptimised like the rest of that tree,
+# which made the packing about 13 times slower and spent more than -O0
+# saved on the compiles. The checked tree therefore runs the stx package's
+# tools from its own optimised package (.ci/stx-package, listed first in
+# GUI_FORMS_HOST_TOOLS_DIR) and only the form compilers, the stock icon
+# generator and the theme check from the -O0 tree, whose work per header is
+# small (a form header takes 0.05 s at -O3). Expected cold: prepare about 24
+# (setup 4, the tools 16, the checked tree 1, the headers 2, packing 1);
+# facts about 9 a shard; the join and check 2 to 3. Warm (a pull request's
+# next push, or main's objects after a change that leaves the STXlib headers
+# alone): prepare about 8.
 on:
   pull_request:
   merge_group:
@@ -222,7 +232,12 @@ jobs:
             gui_forms_form_compiler_lab gui_forms_theme_check
           ccache --show-stats
       # Configure only: the extractor reads the tree's compile commands, and
-      # only the generated headers are built, by the tools above. The
+      # only the generated headers are built, by the tools above, except the
+      # stx package's (stx_fontpack, the font pack and its embedding), which
+      # come from this tree's optimised package: cmake/HostTools.cmake takes
+      # each tool from the first folder of GUI_FORMS_HOST_TOOLS_DIR that has
+      # it, and the tools tree's package is -O0 (about 13 times slower at
+      # packing the bundled faces). The
       # form-compiler test is off: its header is generated at build time. The
       # tests' shared precompiled headers are off too: the gate builds no
       # .pch, and a unit whose command reads a missing one fails in the
@@ -233,7 +248,7 @@ jobs:
           cmake -S gui_forms -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$PWD/gui_forms/cmake/llvm22.cmake" \
             -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package" \
-            -DGUI_FORMS_HOST_TOOLS_DIR="$PWD/tools-build" \
+            -DGUI_FORMS_HOST_TOOLS_DIR="$PWD/.ci/stx-package/stx;$PWD/tools-build" \
             -DGUI_FORMS_BUILD_GALLERY_MODEL=ON -DGUI_FORMS_BUILD_AUDIO=ON \
             -DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx \
             -DGUI_FORMS_ENABLE_WINDOWS_HOST=OFF -DGUI_FORMS_ENABLE_MACOS_HOST=OFF \

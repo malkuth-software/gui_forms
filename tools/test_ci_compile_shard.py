@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Tests for tools/ci_compile_shard.py: the shards of the build-time tools' objects."""
+from __future__ import annotations
+from pathlib import Path
+import re
+import sys
+import unittest
+from unittest import mock
+
+import ci_compile_shard
+
+WORKFLOWS: Path = Path(__file__).resolve().parents[1] / '.github' / 'workflows'
+COMMANDS: str = (
+    "/usr/bin/ccache /usr/bin/clang++ -DX=1 -I../src -O3 -MD -MT CMakeFiles/gui_forms_core.dir/src/a.cpp.o "
+    "-MF CMakeFiles/gui_forms_core.dir/src/a.cpp.o.d -o CMakeFiles/gui_forms_core.dir/src/a.cpp.o -c ../src/a.cpp\n"
+    "/usr/bin/ccache /usr/bin/clang++ -O3 -o CMakeFiles/gui_forms_controls.dir/src/b.cpp.o -c ../src/b.cpp\n"
+    "/usr/bin/ccache /usr/bin/clang++ -O3 -o 'CMakeFiles/gui_forms_controls.dir/src/c d.cpp.o' -c '../src/c d.cpp'\n"
+    "cd /tree && /usr/bin/cmake -E make_directory generated/bundled_fonts\n"
+    "/usr/bin/llvm-ar qc libgui_forms_core.a CMakeFiles/gui_forms_core.dir/src/a.cpp.o\n"
+    "/usr/bin/clang++ -O3 CMakeFiles/gui_forms_form_compiler.dir/tools/main.cpp.o -o gui_forms_form_compiler "
+    "libgui_forms_controls.a libgui_forms_core.a\n"
+    "/usr/bin/ccache /usr/bin/clang++ -O3 -o CMakeFiles/gui_forms_form_compiler.dir/tools/main.cpp.o -c main.cpp\n"
+    "clang-cl /nologo -o CMakeFiles/win.dir/w.cpp.obj -c w.cpp\n"
+    "echo 'unbalanced\n")
+
+
+class ShardTests(unittest.TestCase):
+    def test_a_shard_is_k_of_n(self) -> None:
+        self.assertEqual(ci_compile_shard.parse_shard('1/2'), (1, 2))
+        self.assertEqual(ci_compile_shard.parse_shard('3/3'), (3, 3))
+        text: str
+        for text in ('0/2', '3/2', '1/0', '1', '1/2/3', 'a/b', '-1/2', ''):
+            with self.assertRaises(ValueError, msg=text):
+                ci_compile_shard.parse_shard(text)
+
+    def test_the_objects_are_the_compile_outputs_only(self) -> None:
+        self.assertEqual(ci_compile_shard.command_objects(COMMANDS), [
+            'CMakeFiles/gui_forms_controls.dir/src/b.cpp.o',
+            'CMakeFiles/gui_forms_controls.dir/src/c d.cpp.o',
+            'CMakeFiles/gui_forms_core.dir/src/a.cpp.o',
+            'CMakeFiles/gui_forms_form_compiler.dir/tools/main.cpp.o',
+            'CMakeFiles/win.dir/w.cpp.obj'])
+
+    def test_the_shards_cover_every_object_once_and_evenly(self) -> None:
+        objects: list[str] = ['o' + str(number).zfill(3) + '.o' for number in range(101)]
+        count: int
+        for count in (1, 2, 3, 7):
+            seen: list[str] = []
+            sizes: list[int] = []
+            index: int
+            for index in range(1, count + 1):
+                shard: list[str] = ci_compile_shard.shard_objects(list(reversed(objects)), index, count)
+                seen.extend(shard)
+                sizes.append(len(shard))
+            self.assertEqual(sorted(seen), objects, count)
+            self.assertLessEqual(max(sizes) - min(sizes), 1, count)
+        self.assertEqual(ci_compile_shard.shard_objects([], 1, 2), [])
+
+    def test_only_the_targets_the_tree_defines_are_asked_for(self) -> None:
+        listing: str = ('gui_forms_form_compiler: phony\nCMakeFiles/x.dir/a.cpp.o: CXX_COMPILER__x_Release\n'
+                        'all: phony\n')
+        self.assertEqual(ci_compile_shard.defined_targets(listing),
+                         {'gui_forms_form_compiler', 'CMakeFiles/x.dir/a.cpp.o', 'all'})
+        calls: list[list[str]] = []
+
+        def ninja(command: list[str], **keywords: object) -> str:
+            calls.append(command)
+            if command[3:5] == ['-t', 'targets']:
+                return listing
+            return COMMANDS
+
+        built: list[list[str]] = []
+
+        def run(command: list[str], **keywords: object) -> mock.Mock:
+            built.append(command)
+            return mock.Mock(returncode=0)
+
+        with mock.patch.object(ci_compile_shard.subprocess, 'check_output', side_effect=ninja), \
+                mock.patch.object(ci_compile_shard.subprocess, 'run', side_effect=run), \
+                mock.patch('sys.stdout'):
+            status: int = ci_compile_shard.compile_shard(Path('tree'), 2, 2, 3)
+        self.assertEqual(status, 0)
+        self.assertEqual(calls[1], ['ninja', '-C', 'tree', '-t', 'commands', 'gui_forms_form_compiler'])
+        self.assertEqual(built, [['ninja', '-C', 'tree', '-k', '0', '-j', '3',
+                                  'CMakeFiles/gui_forms_controls.dir/src/c d.cpp.o',
+                                  'CMakeFiles/gui_forms_form_compiler.dir/tools/main.cpp.o']])
+
+    def test_a_tree_without_the_tools_compiles_nothing_and_passes(self) -> None:
+        with mock.patch.object(ci_compile_shard.subprocess, 'check_output', return_value='all: phony\n'), \
+                mock.patch.object(ci_compile_shard.subprocess, 'run') as run, mock.patch('sys.stdout'):
+            self.assertEqual(ci_compile_shard.compile_shard(Path('tree'), 1, 2, 4), 0)
+        run.assert_not_called()
+
+    def test_the_command_line_refuses_a_bad_shard(self) -> None:
+        arguments: list[str]
+        for arguments in (['--build-dir', 'x', '--shard', '3/2'], ['--build-dir', 'x', '--shard', '1/2', '--jobs', '0']):
+            with mock.patch('sys.stderr'), self.assertRaises(SystemExit):
+                ci_compile_shard.main(arguments)
+
+
+def job_text(workflow: str, name: str) -> str:
+    """The text of the job `name` under `jobs:` (two-space indented ids)."""
+    start: int = workflow.index('\n  ' + name + ':\n')
+    following: re.Match[str] | None = re.compile(r'^  [A-Za-z0-9_-]+:\s*$', re.MULTILINE).search(workflow, start + 2)
+    end: int = following.start() if following is not None else len(workflow)
+    return workflow[start:end]
+
+
+class ShardWiringTests(unittest.TestCase):
+    """The shards compile what the build job would: the same compiler setup and cache keys.
+
+    A shard whose compile commands differ from the build job's in one flag
+    leaves only misses, silently; these pin the copies to their originals."""
+
+    def setUp(self) -> None:
+        self.shards: str = job_text((WORKFLOWS / 'native.yml').read_text(encoding='utf-8'), 'compile-shards-linux-x64')
+        self.build: str = job_text((WORKFLOWS / 'native-platform.yml').read_text(encoding='utf-8'), 'build')
+
+    def test_the_compiler_environment_is_the_build_jobs(self) -> None:
+        name: str
+        for name in ('OBJCXX', 'CC', 'CXX', 'CMAKE_C_COMPILER_LAUNCHER', 'CMAKE_CXX_COMPILER_LAUNCHER',
+                     'CMAKE_OBJCXX_COMPILER_LAUNCHER'):
+            line: re.Pattern[str] = re.compile(r'^\s+' + name + r':\s*(\S+)\s*$', re.MULTILINE)
+            shard_value: re.Match[str] | None = line.search(self.shards)
+            build_value: re.Match[str] | None = line.search(self.build)
+            self.assertIsNotNone(shard_value, name)
+            self.assertIsNotNone(build_value, name)
+            self.assertEqual(shard_value.group(1), build_value.group(1), name)
+
+    def test_the_compiler_cache_settings_are_the_build_jobs(self) -> None:
+        setting: str
+        for setting in ('CCACHE_COMPILERCHECK=content', 'CCACHE_SLOPPINESS=pch_defines,time_macros,locale'):
+            self.assertIn(setting, self.shards)
+            self.assertIn(setting, self.build)
+
+    def test_the_stx_package_key_is_the_build_jobs_outside_windows(self) -> None:
+        inputs: re.Pattern[str] = re.compile(r"\|\| hashFiles\(([^)]*)\) }}")
+        build_inputs: re.Match[str] | None = inputs.search(self.build)
+        self.assertIsNotNone(build_inputs)
+        self.assertIn('key: gui-stx-package-v1-linux-x64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('
+                      + build_inputs.group(1) + ') }}', self.shards)
+
+    def test_the_shards_build_with_the_build_jobs_driver_and_hand_over_their_caches(self) -> None:
+        self.assertIn('python gui_forms/tools/ci_build.py --jobs 4 --compile-shard', self.shards)
+        self.assertIn('xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python gui_forms/tools/ci_build.py --jobs 4 ',
+                      self.build)
+        self.assertIn('name: gui-forms-shard-objects-linux-x64-${{ matrix.shard }}', self.shards)
+        self.assertIn('pattern: gui-forms-shard-objects-${{ inputs.platform }}-*', self.build)
+        self.assertIn('continue-on-error: true', self.shards)
+
+
+if __name__ == '__main__':
+    sys.exit(unittest.main())

@@ -32,6 +32,10 @@ on:
         description: A documentation-only pull request (tools/ci_docs_only.py) builds nothing
         type: boolean
         default: false
+      shard_caches:
+        description: Add the compiler caches native.yml's compile-shards job left (tools/ci_compile_shard.py)
+        type: boolean
+        default: false
     outputs:
       # 'true' when the build left its source gates to
       # native.yml's source-gates job (the tree is the gui-forms-gates-tree-
@@ -414,6 +418,29 @@ jobs:
           mkdir -p .ccache
           tar -xzf .ci/pr-objects/gui-forms-cache-${{ inputs.platform }}.tar.gz .ccache
           rm -rf .ci/pr-objects
+      # The compile shards of this run (native.yml compile-shards-linux-x64):
+      # each compiled a share of the build-time tools' objects of this same
+      # tree, with this job's options and paths, into its compiler cache. Their
+      # entries are added as the merged pull request's are above; the build
+      # then hits for them and compiles the rest. A shard that failed or did
+      # not run leaves no artifact, which only costs hits.
+      - uses: actions/download-artifact@v4
+        if: inputs.shard_caches && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && inputs.cold_build != true
+        continue-on-error: true
+        with:
+          pattern: gui-forms-shard-objects-${{ inputs.platform }}-*
+          path: .ci/shard-objects
+          merge-multiple: true
+      - name: Add the compile shards' objects to the compiler cache
+        if: inputs.shard_caches && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && inputs.cold_build != true
+        run: |
+          mkdir -p .ccache
+          for archive in .ci/shard-objects/shard-objects-*.tar; do
+            [ -f "$archive" ] || continue
+            tar -xf "$archive" .ccache
+            echo "added $archive"
+          done
+          rm -rf .ci/shard-objects
       # Windows builds x86_64-pc-windows-msvc on STXlib's own runtime
       # (owner, 2026-11-24: no MinGW, Visual C++ tools or Windows SDK; cmake/
       # llvm22-windows-msvc-own.cmake). The MSYS2 CLANG64 package above gives

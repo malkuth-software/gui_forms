@@ -12,8 +12,10 @@ name: GUI.Forms release
 # Pushes to main and pull requests run this workflow from native.yml, once per
 # platform (platform), after that platform's native job (from_native): the
 # deployment job then adds the objects the native job just compiled for the
-# same tree (the native cache archive), so the toolkit is compiled once per
-# platform rather than twice. A push to main also adds the objects the
+# same tree (the native cache archive). Only the stx package's compiles can
+# hit there: the reference arithmetic gives every first-party compile of the
+# native tree other flags, so the deployment tree compiles the toolkit
+# again (867 compiles on macOS, about 31 minutes cold on gui_forms #501). A push to main also adds the objects the
 # deployment job of the run that tested its tree created, so main links and
 # packages that tree without compiling it again. native.yml then publishes,
 # once all four have built (publish-release.yml). native.yml's daily scheduled
@@ -406,8 +408,15 @@ jobs:
           # Before the cache is restored: tools/ci_cache.py evict keeps the
           # entries used after this moment.
           echo "GUI_FORMS_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
-      # Objects: this workflow's own key first, then whatever native.yml saved for
-      # the same compiler. Dependencies: native.yml's exact key (same fetch scripts).
+      # Objects: this workflow's own key first (a pull request's own entry,
+      # saved below when its build mostly missed, before main's), then whatever
+      # native.yml saved for the same compiler. The native families and the
+      # native archive below differ from this tree in every first-party
+      # compile (GUI_FORMS_REFERENCE_ARITHMETIC adds -ffp-contract=off and a
+      # definition to every target there: 1 hit in 867 on gui_forms #501's
+      # deployment-macos-arm64); they serve the stx package's compiles when a
+      # configure here builds it. Dependencies: native.yml's exact key (same
+      # fetch scripts).
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         if: steps.decide.outputs.skip != 'true'
         id: objects
@@ -415,6 +424,7 @@ jobs:
           path: .ccache
           key: gui-deployment-objects-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/CMakeLists.txt', 'gui_forms/cmake/**', 'gui_forms/include/**', 'gui_forms/src/**', 'gui_forms/demo/**', 'gui_forms/lab/**') }}
           restore-keys: |
+            gui-deployment-objects-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-${{ github.event_name == 'pull_request' && format('pr{0}-', github.event.pull_request.number) || '' }}
             gui-deployment-objects-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-
             gui-objects-v2-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-
             gui-objects-v2-${{ matrix.platform }}-
@@ -503,6 +513,18 @@ jobs:
       - name: Report cache statistics
         if: always() && steps.decide.outputs.skip != 'true'
         run: ccache --show-stats --verbose
+      # Whether the build compiled more than it found (misses over hits): no
+      # entry of main's family fitted this tree (a compiler or STXlib change),
+      # so a pull request keeps its own objects below.
+      - name: Measure the compiler cache's hits
+        id: hits
+        if: always() && steps.decide.outputs.skip != 'true'
+        run: |
+          stats="$(ccache --print-stats 2>/dev/null || true)"
+          hits=$(printf '%s\n' "$stats" | awk -F'\t' '$1 == "direct_cache_hit" || $1 == "preprocessed_cache_hit" { total += $2 } END { print total + 0 }')
+          misses=$(printf '%s\n' "$stats" | awk -F'\t' '$1 == "cache_miss" { total += $2 } END { print total + 0 }')
+          echo "compiler cache: $hits hits, $misses misses"
+          if [ "$misses" -gt "$hits" ]; then echo "mostly-missed=true" >> "$GITHUB_OUTPUT"; else echo "mostly-missed=false" >> "$GITHUB_OUTPUT"; fi
       # Where the build's time went (tools/ninja_phases.py): evidence, never a gate.
       - name: Report the build's phases
         if: always() && steps.decide.outputs.skip != 'true'
@@ -572,7 +594,8 @@ jobs:
       # were carried from the run that passed them (owner, 2026-11-01): a failed
       # build's cache must never become the newest entry the next run restores.
       # Only main saves (pull requests restore main's): per-PR entries evicted
-      # the dependency caches from the repository's 10 GB. The dependencies
+      # the dependency caches from the repository's 10 GB. The one exception is
+      # a pull request's own objects after a build that mostly missed (below). The dependencies
       # are saved after the build, which fetched miniaudio's sources.
       # The sources are platform-neutral, so the entry is keyed by the runner's
       # OS only (Linux x64 and arm64 share one; Windows stays apart, as the
@@ -604,6 +627,22 @@ jobs:
         with:
           path: .ccache
           key: ${{ steps.objects.outputs.cache-primary-key }}
+      # A pull request whose build mostly missed keeps its own objects (family
+      # ...-pr<number>-, which only that pull request's ref restores, first),
+      # so its next push is warm instead of compiling the whole deployment tree
+      # again: every push of gui_forms #501 after its compiler change took
+      # about 35 minutes on macOS. Only then: one entry per platform and pull
+      # request costs about 1 GB of the repository's 10, which once evicted the
+      # dependency caches; a pull request main's entries serve saves none.
+      # native.yml's cache-prune-pull-request deletes superseded generations.
+      - name: Keep only the compiler cache entries this pull request's build used
+        if: steps.decide.outputs.skip != 'true' && success() && github.event_name == 'pull_request' && steps.hits.outputs.mostly-missed == 'true'
+        run: python gui_forms/tools/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: steps.decide.outputs.skip != 'true' && success() && github.event_name == 'pull_request' && steps.hits.outputs.mostly-missed == 'true'
+        with:
+          path: .ccache
+          key: gui-deployment-objects-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-${{ github.sha }}
       # A package this job built (no native job's entry matched), after the
       # tests passed; merge groups save nothing.
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
