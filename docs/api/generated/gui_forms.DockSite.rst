@@ -773,7 +773,7 @@ gui_forms::DockSite
       Runs a position command as the menu does; false when it is not
       available.
 
-   .. cpp:function:: bool open_navigator(DockNavigatorList list, int direction, Modifier release)
+   .. cpp:function:: bool open_navigator(DockNavigatorList list, std::int32_t direction, Modifier release)
 
       Opens the navigator over the site on the tool panels or the documents,
       with the row after the active one current (or the last), choosing when
@@ -784,7 +784,7 @@ gui_forms::DockSite
 
       Closes the navigator without choosing.
 
-   .. cpp:function:: bool activate_relative_document(int direction)
+   .. cpp:function:: bool activate_relative_document(std::int32_t direction)
 
       Activates a document by most-recently-used order (decision DK-46): the
       one used before the active document, or with -1 the one used longest

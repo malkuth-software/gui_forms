@@ -173,7 +173,7 @@ gui_forms::LcdPane
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 1 supported, 0 deferred, 0 excluded, 11 unclassified; 12 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 8 supported, 0 deferred, 0 excluded, 4 unclassified; 12 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -187,7 +187,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 1 su
    * - property
      - GUI.Forms-only
      - ``animating``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``backlight``
@@ -195,11 +195,11 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 1 su
    * - property
      - GUI.Forms-only
      - ``grid``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``icon_dots``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``lamp_color``
@@ -207,15 +207,15 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 1 su
    * - property
      - GUI.Forms-only
      - ``lamp_level``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``lit_dots``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``shown_backlight``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``text``
@@ -231,4 +231,4 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 1 su
    * - method
      - GUI.Forms-only
      - ``note_activity``
-     - unclassified (untested)
+     - supported

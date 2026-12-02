@@ -1111,7 +1111,7 @@ Related types
 
    ``#include <gui_forms/controls/choice_group.hpp>`` (:src:`source <include/gui_forms/controls/choice_group.hpp>`)
 
-   .. cpp:member:: int id
+   .. cpp:member:: std::int32_t id
 
    .. cpp:member:: std::string label
 
@@ -2534,7 +2534,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: DataGridViewCellsUpdate final : public SubSurfaceContentUpdate
+.. cpp:struct:: DataGridViewCellsUpdate final : public SubSurfaceContentUpdate
 
    ``#include <gui_forms/controls/data_grid_view_cells.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_cells.hpp>`)
 
@@ -3091,7 +3091,7 @@ Related types
 
    .. rubric:: Extension points
 
-   .. cpp:function:: virtual int compare(const DataGridViewRow& left, const DataGridViewRow& right) const = 0
+   .. cpp:function:: virtual std::int32_t compare(const DataGridViewRow& left, const DataGridViewRow& right) const = 0
 
 .. cpp:namespace:: gui_forms
 
@@ -3831,7 +3831,7 @@ Related types
 
    .. cpp:member:: DataGridViewRowPosition row2
 
-   .. cpp:member:: int sort_result
+   .. cpp:member:: std::int32_t sort_result
 
    .. cpp:member:: bool handled
 

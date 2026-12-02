@@ -2305,7 +2305,7 @@ Functions, constants and aliases
 
 ``#include <gui_forms/binding/binding_schema/binding_schema.hpp>`` (:src:`source <include/gui_forms/binding/binding_schema/binding_schema.hpp>`)
 
-.. cpp:function:: int compare_binding_keys(const BindingValue& left, const BindingValue& right) noexcept
+.. cpp:function:: std::int32_t compare_binding_keys(const BindingValue& left, const BindingValue& right) noexcept
 
    The order of two values as sort keys: negative, zero or positive. Null comes first; numbers (signed, unsigned and floating) compare by value across their kinds; text compares by code point ignoring case (the owner's ruling, 2026-11-10); false before true; values of different families order by kind; other kinds (geometry, colours, fonts, images, objects, collections) are equal to every value of their kind.
 
@@ -2341,7 +2341,7 @@ Functions, constants and aliases
 
    Binds ``property`` of ``target`` to ``source``. See the header comment.
 
-.. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<int>& source, PropertyBindingDirection direction)
+.. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<std::int32_t>& source, PropertyBindingDirection direction)
 
 .. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<double>& source, PropertyBindingDirection direction)
 
@@ -2359,7 +2359,7 @@ Functions, constants and aliases
 
 .. cpp:function:: FormDocumentSource form_document_source(const char* name, std::size_t name_bytes, Value<bool>& source) noexcept
 
-.. cpp:function:: FormDocumentSource form_document_source(const char* name, std::size_t name_bytes, Value<int>& source) noexcept
+.. cpp:function:: FormDocumentSource form_document_source(const char* name, std::size_t name_bytes, Value<std::int32_t>& source) noexcept
 
 .. cpp:function:: FormDocumentSource form_document_source(const char* name, std::size_t name_bytes, Value<double>& source) noexcept
 

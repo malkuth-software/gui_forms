@@ -1608,7 +1608,7 @@ Related types
 
    ``#include <gui_forms/controls/expandable_sections.hpp>`` (:src:`source <include/gui_forms/controls/expandable_sections.hpp>`)
 
-   .. cpp:member:: int id
+   .. cpp:member:: std::int32_t id
 
    .. cpp:member:: std::string label
 

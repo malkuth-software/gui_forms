@@ -2022,9 +2022,9 @@ Types
 
    Top-down, straight-alpha sRGB. No native handles or platform byte ordering.
 
-   .. cpp:member:: int width
+   .. cpp:member:: std::int32_t width
 
-   .. cpp:member:: int height
+   .. cpp:member:: std::int32_t height
 
    .. cpp:member:: double scale
 
@@ -2058,9 +2058,9 @@ Types
 
    .. cpp:function:: CursorImage rasterize(double device_scale) const
 
-   .. cpp:function:: int hotspot_x(const CursorImage& image) const noexcept
+   .. cpp:function:: std::int32_t hotspot_x(const CursorImage& image) const noexcept
 
-   .. cpp:function:: int hotspot_y(const CursorImage& image) const noexcept
+   .. cpp:function:: std::int32_t hotspot_y(const CursorImage& image) const noexcept
 
 .. cpp:namespace:: gui_forms
 
@@ -6261,7 +6261,7 @@ Types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: PartMotion final
+.. cpp:struct:: PartMotion final
 
    ``#include <gui_forms/engine/part_table/engine_part_table.hpp>`` (:src:`source <include/gui_forms/engine/part_table/engine_part_table.hpp>`)
 

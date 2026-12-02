@@ -4117,7 +4117,7 @@ Functions, constants and aliases
 
    Value: ``0.35``.
 
-.. cpp:var:: constexpr unsigned maximum_band_flash_transitions
+.. cpp:var:: constexpr std::uint32_t maximum_band_flash_transitions
 
    The flash limiter (study section 5, WCAG 2.3.1): at most this many luminance transitions a second, whatever the theme or the application asks: a flashing band changes colour once every half second. Value: ``2U``.
 

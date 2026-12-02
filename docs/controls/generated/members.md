@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 2540 | 3 | 370 | 4156 | 2675 |
+| 2552 | 3 | 370 | 4144 | 2675 |
 
 ## GUI.Forms types
 
@@ -128,8 +128,8 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `FontDialog` | `FontDialog` | 16 | 0 | 0 | 19 | 15 |
 | `TaskDialog` | `TaskDialog` | 22 | 0 | 0 | 4 | 22 |
 | `ThreadExceptionDialog` | `ThreadExceptionDialog` | 7 | 0 | 0 | 2 | 3 |
-| `LcdGauge` | GUI.Forms-only | 0 | 0 | 0 | 8 | 8 |
-| `LcdPane` | GUI.Forms-only | 1 | 0 | 0 | 11 | 12 |
+| `LcdGauge` | GUI.Forms-only | 5 | 0 | 0 | 3 | 8 |
+| `LcdPane` | GUI.Forms-only | 8 | 0 | 0 | 4 | 12 |
 | `SevenSegmentDisplay` | GUI.Forms-only | 3 | 0 | 0 | 4 | 7 |
 | `GaugeBase` | GUI.Forms-only | 4 | 0 | 0 | 5 | 9 |
 | `LinearGauge` | GUI.Forms-only | 0 | 0 | 0 | 0 | 0 |
@@ -320,5 +320,5 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `no-entry` | 497 |
 | `review` | 13 |
 | `unmatched` | 1587 |
-| `untested` | 984 |
+| `untested` | 972 |
 | `w-open` | 5 |
