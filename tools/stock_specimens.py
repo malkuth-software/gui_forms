@@ -137,6 +137,7 @@ MAKERS: Mapping[str, str] = {
     "value_bar": "make_ranged<ValueBar>",
     "linear_gauge": "make_ranged<LinearGauge>",
     "radial_gauge": "make_ranged<RadialGauge>",
+    "lcd_gauge": "make_ranged<LcdGauge>",
     "dial": "make_ranged<Dial>",
     "wizard": "make_wizard",
     "wizard_page": "make_wizard_page",
@@ -168,6 +169,7 @@ BLANK_REASONS: Mapping[str, str] = {
     "sub_surface_host": "hosts a program's own surface and is empty until one is attached",
     "content_surface": "shows the frames a consumer renders and is empty until content publishes one",
     "content_text_editor": "shows the text a consumer renders and is empty until content publishes a frame",
+    "lcd_gauge": "under a theme that dresses no LCD (the catalogue's own) it is drawn plainly: its face and its value",
 }
 
 # Sample text by control id, where the id as words would not suit.
