@@ -222,6 +222,7 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_ninja_phases.py
           python3 -B -m unittest discover -s tools -p test_ci_compile_shard.py
           python3 -B -m unittest discover -s tools -p test_gate_shards.py
+          python3 -B -m unittest discover -s tools -p test_install_macos_runtime.py
           python3 -B -m unittest discover -s tools -p test_profile_cache.py
           # The shim: the harness's lifetime rules, then GUI.Forms' member-view
           # rule, the termination rule for statics in src/ (exit-releases-nothing) and the
@@ -1141,12 +1142,12 @@ jobs:
         with:
           path: .build/toolchain/llvm-22.1.8-macos14
           key: gui-runtimes-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_macos_runtimes.py', 'template_harness/harness/macos_runtime_manifest.py') }}
+      # The pinned release when template_harness pins one, else a build
+      # (tools/install_macos_runtime.sh).
       - name: Build minimum-compatible macOS runtimes
         if: steps.cold.outputs.cold == 'true'
         run: |
-          if [ ! -f "$GUI_FORMS_LLVM_RUNTIME/runtime-manifest.json" ]; then
-            python gui_forms/tools/build_macos_runtimes.py --work "$RUNNER_TEMP/llvm-runtimes" --prefix "$GUI_FORMS_LLVM_RUNTIME" --jobs 4
-          fi
+          sh gui_forms/tools/install_macos_runtime.sh "$GUI_FORMS_LLVM_RUNTIME" "$RUNNER_TEMP/llvm-runtimes"
           python gui_forms/tools/macos_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
       - name: Configure compiler cache
         if: steps.cold.outputs.cold == 'true'
