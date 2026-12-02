@@ -574,11 +574,15 @@ std::shared_ptr<const PartRaster> EffectInstance::sample_backdrop(Painter& paint
     const std::size_t shown = static_cast<std::size_t>(extent.width) * lanes;
     // Unblurred, the image keeps its grown edge: margin is 0 then, so the
     // rows line up either way.
+    // The blurred image's storage, read once: the byte stores below may
+    // alias anything, so read through the work's vector every element would
+    // load its storage pointer again.
+    const std::uint32_t* const blurred = work.first.data();
     for (std::size_t row = 0U; row < extent.height; ++row) {
         const std::size_t read = row * stride;
         const std::size_t write = row * destination.row_bytes;
         for (std::size_t element = 0U; element < shown; ++element) {
-            destination.pixels[write + element] = static_cast<std::uint8_t>(work.first[read + element]);
+            destination.pixels[write + element] = static_cast<std::uint8_t>(blurred[read + element]);
         }
     }
     backdrop_key_.set(key);
