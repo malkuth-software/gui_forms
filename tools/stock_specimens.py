@@ -173,6 +173,7 @@ BLANK_REASONS: Mapping[str, str] = {
 # Sample text by control id, where the id as words would not suit.
 TEXTS: Mapping[str, str] = {
     "seven_segment_display": "12:45",
+    "lcd_pane": "CH 14  -62 dBm",
     "group_box": "Shipping address",
     "scaled_group_box": "Connection",
     "link_label": "Open the guide",
@@ -287,6 +288,7 @@ SIZES: Mapping[str, tuple[float, float]] = {
     "radial_gauge": (128.0, 128.0),
     "dial": (96.0, 96.0),
     "seven_segment_display": (160.0, 48.0),
+    "lcd_gauge": (140.0, 83.0),
     "step_indicator": (320.0, 48.0),
     "toast": (320.0, 56.0),
 }

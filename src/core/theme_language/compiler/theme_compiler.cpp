@@ -2305,8 +2305,15 @@ bool CompilePass::lower_declarations(std::size_t rule_index, bool important, con
             if (!lower_family_layer(node)) return false;
             continue;
         }
-        const PropertyClass kind = classify(folded_);
+        PropertyClass kind = classify(folded_);
         if (kind == PropertyClass::custom || kind == PropertyClass::primitive) continue;
+        // A parameter the selected primitive declares is its own, even when
+        // its name falls in a CSS family the language refuses (lcd-ink's
+        // font-dots and margin-x are not CSS font or margin properties).
+        if (kind == PropertyClass::not_admitted && selection.primitive != nullptr &&
+            names_parameter((*selection.primitive).descriptor(), folded_)) {
+            kind = PropertyClass::other;
+        }
         // A window or popup rule holds its backdrop and a window's band
         // alone (owner decisions 2026-11-04 and 2026-11-08): its surface
         // has no part a control property styles.

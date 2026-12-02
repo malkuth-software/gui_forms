@@ -594,6 +594,11 @@ bool EnginePartTable::raster_current(const EnginePartRecord& record, const PartR
     if (cached.raster_generation != record.generation) return false;
     if (cached.raster_table_generation != raster_table_generation_) return false;
     if (awaits_pattern(cached)) return false;
+    // A request for the shared raster is not answered by the part's own:
+    // a shareable generator that comes to rest with the inputs it moved
+    // with would otherwise keep its private raster, and two identical parts
+    // at rest would hold two.
+    if (request.shared && !cached.shared) return false;
     const bool current = answers(cached, request);
     return current;
 }

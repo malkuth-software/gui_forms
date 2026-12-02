@@ -105,6 +105,8 @@
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/controls/font_dialog.hpp"
 #include "gui_forms/controls/task_dialog.hpp"
+#include "gui_forms/controls/lcd_gauge.hpp"
+#include "gui_forms/controls/lcd_pane.hpp"
 #include "gui_forms/controls/seven_segment_display.hpp"
 #include "gui_forms/controls/gauge_base.hpp"
 #include "gui_forms/controls/linear_gauge.hpp"
