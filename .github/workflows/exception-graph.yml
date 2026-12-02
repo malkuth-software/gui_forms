@@ -328,14 +328,15 @@ jobs:
           # prepare checked the extractor against its fixtures.
           EXCEPTION_FACTS_FIXTURES: '0'
           SHARD: ${{ strategy.job-index }}/${{ strategy.job-total }}
-        run: sh gui_forms/tools/exception_graph/run.sh "$PWD/build" "$RUNNER_TEMP/exception-facts" 4 "$SHARD"
+        run: sh gui_forms/tools/exception_graph/run.sh "$PWD/build" "$PWD/exception-facts" 4 "$SHARD"
       # A shard whose units did not all yield facts still goes up: the join
       # keeps them failed, and the graph check shows every other finding.
+      # The facts live in the workspace: hashFiles sees nothing outside it.
       - uses: actions/upload-artifact@v4
-        if: always() && hashFiles(format('{0}/exception-facts/shard', runner.temp)) != ''
+        if: always() && hashFiles('exception-facts/shard') != ''
         with:
           name: exception-facts-${{ strategy.job-index }}
-          path: ${{ runner.temp }}/exception-facts
+          path: exception-facts
           overwrite: true
           retention-days: 1
 
