@@ -128,7 +128,7 @@ class InstallOnlyTests(unittest.TestCase):
     """The tree is built, installed and smoke-checked; the test cache is packed
     unless --install-only. No test of the toolkit runs here (gui_forms_tests)."""
 
-    def commands_of(self, install_only: bool, test_cache: Path | None) -> list[list[str]]:
+    def commands_of(self, install_only: bool, test_cache: Path | None, defer_gates: bool = False) -> list[list[str]]:
         commands: list[list[str]] = []
 
         def record(*arguments: object, **keywords: object) -> None:
@@ -143,7 +143,7 @@ class InstallOnlyTests(unittest.TestCase):
                     mock.patch.object(ci_build, 'check_installed_notices'), \
                     mock.patch.object(ci_build, 'check_windows_sdk_imports'):
                 ci_build.build_toolkit('linux', build, build / 'sdk', 1, install_only=install_only,
-                                       test_cache=test_cache, platform_label='linux-x64')
+                                       test_cache=test_cache, platform_label='linux-x64', defer_gates=defer_gates)
             toolkit: str = str(build / 'gui-forms')
             self.assertIn(['cmake', '--install', toolkit], commands)
         return commands
@@ -216,6 +216,44 @@ class InstallOnlyTests(unittest.TestCase):
             self.assertEqual(ci_build.analyzer_base(), '')
         with mock.patch.dict(ci_build.os.environ, {'GITHUB_EVENT_NAME': 'merge_group'}):
             self.assertEqual(ci_build.analyzer_base(), 'HEAD^1')
+
+    def test_deferred_gates_leave_the_build_and_run_over_the_unpacked_tree(self) -> None:
+        gate_names: tuple[str, ...] = ('check_cert_tidy.py', 'check_analyzer.py', 'stxc_passes.py')
+        with mock.patch.dict(ci_build.os.environ, {'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'pull_request'}):
+            commands: list[list[str]] = self.commands_of(False, Path('cache'), defer_gates=True)
+            self.assertEqual([command for command in commands
+                              if len(command) > 2 and command[2].endswith(gate_names)], [])
+            self.assertEqual(len(self.packs(commands)), 1)
+            gates: list[list[str]] = []
+
+            def record(*arguments: object, **keywords: object) -> None:
+                gates.append([str(argument) for argument in arguments])
+
+            with tempfile.TemporaryDirectory() as scratch:
+                build: Path = Path(scratch)
+                with self.assertRaises(SystemExit):
+                    ci_build.gates_only('linux', build, 2, 'linux-x64')
+                toolkit: Path = build / 'gui-forms'
+                toolkit.mkdir()
+                (toolkit / 'compile_commands.json').write_text('[]', encoding='utf-8')
+                (toolkit / '.ninja_deps').write_bytes(b'')
+                with self.assertRaises(SystemExit):
+                    ci_build.gates_only('macos', build, 2, 'macos-arm64')
+                with mock.patch.object(ci_build, 'run', side_effect=record):
+                    ci_build.gates_only('linux', build, 2, 'linux-x64')
+        names: list[str] = [Path(command[2]).name for command in gates
+                            if len(command) > 2 and command[2].endswith(gate_names)]
+        self.assertEqual(names, ['check_cert_tidy.py', 'check_analyzer.py', 'stxc_passes.py', 'stxc_passes.py'])
+        tidy: list[str] = next(command for command in gates if command[2].endswith('check_cert_tidy.py'))
+        self.assertEqual(tidy[tidy.index('--changed-from') + 1], 'HEAD^1')
+
+    def test_the_gate_options_refuse_the_other_trees(self) -> None:
+        options: list[str]
+        for options in (['--gates-only', '--sanitize'], ['--gates-only', '--test-cache', 'x'],
+                        ['--gates-only', '--defer-gates'], ['--defer-gates', '--high-integrity']):
+            with mock.patch.object(sys, 'argv', ['ci_build.py', *options]), mock.patch('sys.stderr'):
+                with self.assertRaises(SystemExit):
+                    ci_build.main()
 
     def test_the_test_cache_is_packed_unless_install_only(self) -> None:
         packed: list[list[str]] = self.packs(self.commands_of(False, Path('cache')))
