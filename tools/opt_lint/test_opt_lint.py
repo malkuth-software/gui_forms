@@ -199,6 +199,36 @@ class UnwindPass(unittest.TestCase):
         self.assertEqual(self.noexcept.lookup('ns::over(int)'), 'ambiguous')
         self.assertEqual(self.noexcept.lookup('nowhere::f()'), 'unmapped')
 
+    def test_a_copy_member_takes_only_its_own_overloads_fact(self) -> None:
+        # gui_forms #501: the implicit move members are noexcept, the copies
+        # (string members) are not; by name the copies read as escapes.
+        facts = {
+            'c:@N@g@S@Node@F@operator=#&&$@N@g@S@Node#': ('1', 'node.hpp', 'g::Node::operator='),
+            'c:@N@g@S@Request@F@Request#': ('1', 'request.hpp', 'g::Request::Request'),
+            'c:@N@g@S@Request@F@Request#&&$@N@g@S@Request#': ('1', 'request.hpp', 'g::Request::Request'),
+            'c:@N@g@S@Pair@F@Pair#&1$@N@g@S@Pair#': ('0', 'pair.hpp', 'g::Pair::Pair'),
+            'c:@N@g@S@Pair@F@Pair#&&$@N@g@S@Pair#': ('1', 'pair.hpp', 'g::Pair::Pair'),
+        }
+        noexcept = opt_lint.NoexceptMap(facts)
+        self.assertEqual(noexcept.lookup('g::Node::operator=(g::Node const&)'), 'unmapped')
+        self.assertEqual(noexcept.lookup('g::Node::operator=(g::Node&&)'), 'noexcept')
+        self.assertEqual(noexcept.lookup('g::Request::Request(g::Request const&)'), 'unmapped')
+        self.assertEqual(noexcept.lookup('g::Request::Request(g::Request&&)'), 'noexcept')
+        self.assertEqual(noexcept.lookup('g::Request::Request()'), 'noexcept')
+        self.assertEqual(noexcept.lookup('g::Pair::Pair(g::Pair const&)'), 'throwing')
+        self.assertEqual(noexcept.lookup('g::Pair::Pair(g::Pair&&)'), 'noexcept')
+
+    def test_special_members_are_told_from_their_usrs_and_names(self) -> None:
+        self.assertEqual(opt_lint.usr_special_member('c:@N@g@S@T@F@operator=#&1$@N@g@S@T#'), 'copy')
+        self.assertEqual(opt_lint.usr_special_member('c:@N@g@S@T@F@T#&&$@N@g@S@T#'), 'move')
+        self.assertIsNone(opt_lint.usr_special_member('c:@N@g@S@T@F@T#&1$@N@g@S@T#I#'))
+        self.assertIsNone(opt_lint.usr_special_member('c:@N@g@S@T@F@T#'))
+        self.assertIsNone(opt_lint.usr_special_member('c:@N@g@S@T@F@T#&1$@N@g@S@U#'))
+        self.assertEqual(opt_lint.special_member('g::T::operator=(g::T const&)', 'g::T::operator='), 'copy')
+        self.assertEqual(opt_lint.special_member('g::T::T(g::T&&)', 'g::T::T'), 'move')
+        self.assertIsNone(opt_lint.special_member('g::T::T(g::T const&, int)', 'g::T::T'))
+        self.assertIsNone(opt_lint.special_member('g::T::assign(g::T const&)', 'g::T::assign'))
+
     def test_coverage_counts_mapped_noexcept_facts(self) -> None:
         cov = self.noexcept.coverage('/src/')
         self.assertEqual(cov['noexcept_facts'], 4)

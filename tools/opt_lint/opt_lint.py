@@ -948,12 +948,15 @@ class NoexceptMap:
         self.facts = facts
         exact = collections.defaultdict(set)
         loose = collections.defaultdict(set)
+        overloads = collections.defaultdict(list)
         for usr, (spec, _file, name) in facts.items():
             name = strip_abi(name)
             exact[name].add(spec in ('1', 'd'))
             loose[drop_templates(name)].add(spec in ('1', 'd'))
+            overloads[name].append((usr, spec in ('1', 'd')))
         self.exact = exact
         self.loose = loose
+        self.overloads = overloads
         self.matched_names: set[str] = set()
         self.matched_loose: set[str] = set()
 
@@ -962,6 +965,22 @@ class NoexceptMap:
         name = qualified_name(demangled)
         if name is None:
             return 'unmapped'
+        # A copy or move constructor or assignment shares its name with the
+        # class's other constructors or assignments, and the implicit move
+        # and default members are noexcept where the copy is not (a string
+        # member): by name alone a copy took the move's fact and its unwind
+        # code read as an escape (gui_forms #501: SemanticNode::operator=,
+        # HostMessageDialogRequest's copy constructor). Such a member is
+        # mapped only by the facts of its own overload (the USR's parameter).
+        special = special_member(demangled, name)
+        if special is not None:
+            flags = {flag for usr, flag in self.overloads.get(name, []) if usr_special_member(usr) == special}
+            if not flags:
+                return 'unmapped'
+            self.matched_names.add(name)
+            if len(flags) > 1:
+                return 'ambiguous'
+            return 'noexcept' if True in flags else 'throwing'
         for key, table, seen in ((name, self.exact, self.matched_names),
                                  (drop_templates(name), self.loose, self.matched_loose)):
             flags = table.get(key)
@@ -987,6 +1006,60 @@ class NoexceptMap:
                 fp_mapped += hit
         return {'noexcept_facts': total, 'noexcept_mapped': mapped,
                 'first_party_noexcept_facts': fp_total, 'first_party_noexcept_mapped': fp_mapped}
+
+
+def parameter_list(demangled: str) -> str | None:
+    """The text inside a demangled function's outermost parameter parentheses."""
+    text = re.sub(r'(\s+(const|volatile|&&|&|noexcept))+$', '', strip_abi(demangled))
+    if not text.endswith(')'):
+        return None
+    depth = 0
+    for i in range(len(text) - 1, -1, -1):
+        if text[i] == ')':
+            depth += 1
+        elif text[i] == '(':
+            depth -= 1
+            if depth == 0:
+                return text[i + 1:-1]
+    return None
+
+
+def special_member(demangled: str, name: str) -> str | None:
+    """'copy' or 'move' for a copy or move constructor or assignment operator, else None."""
+    parts = name.rsplit('::', 1)
+    if len(parts) != 2:
+        return None
+    owner, member = parts
+    owner_last = drop_templates(owner).rsplit('::', 1)[-1]
+    if member != 'operator=' and member != owner_last:
+        return None
+    parameters = parameter_list(demangled)
+    if parameters is None:
+        return None
+    parameters = parameters.strip()
+    if parameters in (owner + ' const&', 'const ' + owner + '&'):
+        return 'copy'
+    if parameters == owner + '&&':
+        return 'move'
+    return None
+
+
+def usr_special_member(usr: str) -> str | None:
+    """'copy' or 'move' when a function USR's only parameter is a const
+    lvalue or an rvalue reference to its own class, else None. Clang writes a
+    method `c:@N@ns@S@T@F@name#<parameter>#...#<qualifiers>`, each parameter
+    after a `#`: `&1$@N@ns@S@T` for `const T&`, `&&$@N@ns@S@T` for `T&&`."""
+    match = re.match(r'^(?P<owner>.*)@F@[^#]+#(?P<parameters>[^#]*)#[^#]*$', usr)
+    if match is None:
+        return None
+    owner = match.group('owner')
+    owner = owner[2:] if owner.startswith('c:') else owner
+    parameters = match.group('parameters')
+    if parameters == '&1$' + owner:
+        return 'copy'
+    if parameters == '&&$' + owner:
+        return 'move'
+    return None
 
 
 def unwind_findings(eh_by_object: dict, demangled: dict, noexcept: NoexceptMap, stats: dict) -> list[dict]:
