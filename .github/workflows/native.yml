@@ -221,6 +221,7 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_ci_main_coverage.py
           python3 -B -m unittest discover -s tools -p test_ninja_phases.py
           python3 -B -m unittest discover -s tools -p test_ci_compile_shard.py
+          python3 -B -m unittest discover -s tools -p test_gate_shards.py
           python3 -B -m unittest discover -s tools -p test_profile_cache.py
           # The shim: the harness's lifetime rules, then GUI.Forms' member-view
           # rule, the termination rule for statics in src/ (exit-releases-nothing) and the
@@ -778,27 +779,46 @@ jobs:
       contents: write
       actions: read
 
-  # A pull request's source gates over the Linux x64 tree native-linux-x64's
-  # build job built (tools/ci_build.py --gates-only): the CERT clang-tidy gate, the
-  # analyser and the STXC passes, which read the compilation database,
-  # the generated headers and ninja's dependency records (the change
-  # selection), never an object. Their own job, so neither job nears the
-  # 30-minute budget on a cold pull request (gui_forms #501: 49 minutes in
-  # one step). Not named native (...): see native-platform.yml's outputs.
-  # On every event; a push's and a merge group's receipt and publication
-  # follow in publish-linux-x64, after these gates passed. Its condition
-  # names native-linux-x64's result instead of relying on the implicit
-  # success(), which also reads native-linux-x64's own needs: a compile shard
-  # that timed out (cancelled, gui_forms #501 run of 2c8e82a9e) skipped this
-  # required check although the build passed and packed its tree.
-  source-gates-linux-x64:
-    name: source-gates (linux-x64)
+  # The source gates over the Linux x64 tree native-linux-x64's build job
+  # built (tools/ci_build.py --gates-only): the CERT clang-tidy gate, the
+  # analyser and the STXC passes, which read the compilation database, the
+  # generated headers and ninja's dependency records (the change selection),
+  # never an object. A checkpoint pull request changes every unit, and one
+  # job running the three over the 861 units went past 30 minutes (gui_forms
+  # #501 run of 2fc2eccf9: CERT tidy 15m09s, then the analyser still running
+  # at 12m49s). So each gate runs in shards: every shard computes the gate's
+  # selection, takes its share by a deterministic partition balanced by the
+  # units' dependency counts (tools/gate_shards.py) and uploads a report;
+  # source-gates (linux-x64) below joins and judges them. Expected cold, all
+  # 861 units: setup about 3 minutes (packages from the cache, the tree),
+  # then tidy 2 shards of about 8 minutes, the analyser 4 shards (its whole
+  # pass is not yet measured: over 13 minutes alone; at 40 minutes, about 10
+  # a shard) and the STXC passes 3 shards of about 4 minutes building
+  # stxc_rewrite and 8 checking. A gate step stops at 25 minutes, so a slow
+  # shard fails visibly instead of being cancelled. Not named native (...):
+  # see native-platform.yml's outputs. On every event.
+  source-gate-shards-linux-x64:
+    name: source-gate (linux-x64, ${{ matrix.gate }} ${{ matrix.shard }}/${{ matrix.count }})
     needs: native-linux-x64
     if: ${{ !cancelled() && needs.native-linux-x64.result == 'success' && needs.native-linux-x64.outputs.gates-tree == 'true' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # The counts are those source-gates (linux-x64) expects (--expect).
+      matrix:
+        include:
+          - {gate: tidy, shard: 1, count: 2}
+          - {gate: tidy, shard: 2, count: 2}
+          - {gate: analyzer, shard: 1, count: 4}
+          - {gate: analyzer, shard: 2, count: 4}
+          - {gate: analyzer, shard: 3, count: 4}
+          - {gate: analyzer, shard: 4, count: 4}
+          - {gate: stxc, shard: 1, count: 3}
+          - {gate: stxc, shard: 2, count: 3}
+          - {gate: stxc, shard: 3, count: 3}
     env:
       CC: clang
       CXX: clang++
@@ -838,8 +858,62 @@ jobs:
           path: ${{ runner.temp }}/gates-tree
       - name: Unpack the build job's tree
         run: tar --zstd -xf "$RUNNER_TEMP/gates-tree/gates-tree.tar.zst"
-      - name: Run the source gates
-        run: python gui_forms/tools/ci_build.py --gates-only --jobs 4
+      - name: Run this shard of the gate
+        timeout-minutes: 25
+        run: >-
+          python gui_forms/tools/ci_build.py --gates-only --jobs 4 --gate "${{ matrix.gate }}"
+          --gate-shard "${{ matrix.shard }}/${{ matrix.count }}"
+          --gate-report ".ci/source-gates/${{ matrix.gate }}-${{ matrix.shard }}.json"
+      # A shard whose units did not parse still reports them.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles(format('.ci/source-gates/{0}-{1}.json', matrix.gate, matrix.shard)) != '' }}
+        with:
+          name: gui-forms-source-gate-${{ matrix.gate }}-${{ matrix.shard }}
+          path: .ci/source-gates/${{ matrix.gate }}-${{ matrix.shard }}.json
+          retention-days: 3
+          overwrite: true
+
+  # The required check: joins the shards' reports and fails on any CERT
+  # finding, a new analyser or STXC finding, a stale STXC baseline entry, a
+  # unit that did not parse or that no shard checked, and a missing shard
+  # report (a shard that failed or timed out leaves none)
+  # (tools/collect_source_gates.py). About a minute. Its condition names
+  # native-linux-x64's result instead of relying on the implicit success(),
+  # which also reads native-linux-x64's own needs: a compile shard that timed
+  # out (cancelled, gui_forms #501 run of 2c8e82a9e) skipped this required
+  # check although the build passed and packed its tree. It runs whatever
+  # the shards' results, so their failures are judged here.
+  source-gates-linux-x64:
+    name: source-gates (linux-x64)
+    needs: [native-linux-x64, source-gate-shards-linux-x64]
+    if: ${{ !cancelled() && needs.native-linux-x64.result == 'success' && needs.native-linux-x64.outputs.gates-tree == 'true' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The tree the shards checked: the analyser keys its findings by their
+      # source lines, and the baselines are read from it.
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: gui-forms-source-gate-*
+          path: .ci/source-gates
+          merge-multiple: true
+      - name: Judge the source gates' shard reports
+        run: >-
+          python gui_forms/tools/collect_source_gates.py --reports .ci/source-gates --root gui_forms
+          --expect tidy=2 --expect analyzer=4 --expect stxc=3
 
   # What native-linux-x64's build job leaves when its gates run later
   # (every event but a pull request): the receipt a merge group or main may

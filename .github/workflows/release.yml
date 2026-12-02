@@ -477,16 +477,23 @@ jobs:
           pattern: gui-forms-deployment-shard-objects-${{ matrix.platform }}-*
           path: .ci/shard-objects
           merge-multiple: true
+      # A shard compiles only when the deployment cache is cold, so an archive
+      # here means the restored cache missed: the pull request's own save
+      # below goes by that, since the build then hits on the shards' entries.
       - name: Add the deployment compile shards' objects to the compiler cache
+        id: shard-objects
         if: steps.decide.outputs.skip != 'true' && inputs.shard_caches
         run: |
           mkdir -p .ccache
+          added=0
           for archive in .ci/shard-objects/deployment-shard-objects-*.tar; do
             [ -f "$archive" ] || continue
             tar -xf "$archive" .ccache
             echo "added $archive"
+            added=$((added + 1))
           done
           rm -rf .ci/shard-objects
+          echo "added=$added" >> "$GITHUB_OUTPUT"
       # --- build, as tools/ci_build.py configures it, with the shipped arithmetic ---
       # The CPU renderer (stx_skia) and the text stack come from the stx package
       # (cmake/Stx.cmake), restored from the cache the platform's native job
@@ -644,7 +651,10 @@ jobs:
         with:
           path: .ccache
           key: ${{ steps.objects.outputs.cache-primary-key }}
-      # A pull request whose build mostly missed keeps its own objects (family
+      # A pull request whose build mostly missed, or whose deployment shards
+      # compiled (they hand in their objects, so that build hits; gui_forms
+      # #501's macOS shards compiled on every push because no entry was ever
+      # saved), keeps its own objects (family
       # ...-pr<number>-, which only that pull request's ref restores, first),
       # so its next push is warm instead of compiling the whole deployment tree
       # again: every push of gui_forms #501 after its compiler change took
@@ -653,10 +663,10 @@ jobs:
       # dependency caches; a pull request main's entries serve saves none.
       # native.yml's cache-prune-pull-request deletes superseded generations.
       - name: Keep only the compiler cache entries this pull request's build used
-        if: steps.decide.outputs.skip != 'true' && success() && github.event_name == 'pull_request' && steps.hits.outputs.mostly-missed == 'true'
+        if: steps.decide.outputs.skip != 'true' && success() && github.event_name == 'pull_request' && (steps.hits.outputs.mostly-missed == 'true' || (steps.shard-objects.outputs.added != '' && steps.shard-objects.outputs.added != '0'))
         run: python gui_forms/tools/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        if: steps.decide.outputs.skip != 'true' && success() && github.event_name == 'pull_request' && steps.hits.outputs.mostly-missed == 'true'
+        if: steps.decide.outputs.skip != 'true' && success() && github.event_name == 'pull_request' && (steps.hits.outputs.mostly-missed == 'true' || (steps.shard-objects.outputs.added != '' && steps.shard-objects.outputs.added != '0'))
         with:
           path: .ccache
           key: gui-deployment-objects-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-${{ github.sha }}
