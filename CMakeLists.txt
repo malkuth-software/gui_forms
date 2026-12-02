@@ -988,16 +988,6 @@ target_link_libraries(gui_forms_core PRIVATE stx_rtf2md::stx_rtf2md)
 # processes, shared memory and a socket pair on macOS and Linux; on Windows
 # CreateProcessW in a job object, a pagefile-backed section and an
 # overlapped named pipe.
-# A sub-surface thread's scheduling class (src/core/threading/thread_qos.hpp):
-# the macOS QoS class, the Windows priority and power throttling, nothing
-# elsewhere.
-if(APPLE)
-    target_sources(gui_forms_core PRIVATE src/surface/macos/services/thread_qos_macos.cpp)
-elseif(WIN32)
-    target_sources(gui_forms_core PRIVATE src/surface/windows/services/thread_qos_windows.cpp)
-else()
-    target_sources(gui_forms_core PRIVATE src/core/threading/thread_qos.cpp)
-endif()
 if(WIN32)
     target_sources(gui_forms_core PRIVATE src/surface/windows/hosted/hosted_content_windows.cpp)
 else()

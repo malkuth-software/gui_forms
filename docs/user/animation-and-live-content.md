@@ -20,19 +20,28 @@ and a window with nothing moving holds no wake.
 
 ## Choose a pacing
 
-A sub-surface or a live surface produces frames on its own thread, and the
-window shows the newest at each refresh. The pacing decides when the
-producer may start its next frame. Choose it per surface: on a
-`SubSurfaceHost` with `set_pacing(LivePacingPolicy)`, on a `LiveSurface`
-with `LiveSurfaceDescription::pacing`.
+A sub-surface or a live surface presents updates, not content. The content
+sets its own pace: a video chooses its feed rate, an animation its step.
+Each time the content changes, the surface renders that change into a
+buffer and hands it to the window, which shows the newest one. Nothing ties
+presents to the display's refresh, and nothing on the present side holds
+them back. The aim is motion that is sustained and smooth, without tearing
+or stutter.
+
+A surface has one of two pacings, which decide when the producer may render
+its next update. Choose one per surface: on a `SubSurfaceHost` with
+`set_pacing(LivePacingPolicy)`, on a `LiveSurface` with
+`LiveSurfaceDescription::pacing`.
 
 | Pacing | The producer starts a frame | Use it for |
 |---|---|---|
 | `LivePacing::inventory` (the default) | Whenever a buffer is free | Animation, video, live boards, anything that should render as soon as it can |
 | `LivePacing::display` | Once the window has shown its last frame | Latency-critical, input-heavy regions: a text editor, a canvas under the pen |
 
-**Inventory pacing** bounds the work by the surface's buffers, not by the
-display. The producer paints whenever it has something to paint and a buffer
+**Inventory pacing** spends more buffers and memory to keep a high rate when
+the machine is busy. It renders each update as soon as a buffer is free,
+and bounds the work by the surface's buffers, not by the display. The
+producer paints whenever it has something to paint and a buffer
 is free. When none is free, it is refused (an empty write lease) and waits;
 the window's next refresh takes the newest frame and gives the older buffers
 back. With `frames_in_flight` 2 (three buffers, the default) the producer
@@ -41,7 +50,9 @@ A frame that takes longer than a refresh to paint lowers the rate to what
 painting costs: a 25 ms frame on a 60 Hz display shows about 40 frames a
 second.
 
-**Display pacing** keeps one frame in flight. The producer starts its next
+**Display pacing** keeps overhead to a minimum and makes the time from an
+invalidation to its update on screen as short as it can. It keeps one frame
+in flight. The producer starts its next
 frame only once the window has shown the last one (or after one and a half
 refreshes, if the window stalls), and a newer frame replaces one the window
 has not taken. Input reaches the screen in the fewest refreshes. The cost
@@ -55,10 +66,9 @@ one it shows. `LiveSurfaceSnapshot::skipped_frames` counts frames that were
 published but never shown, and `SubSurfaceStatistics::inventory_waits`
 counts the times a sub-surface waited for a buffer.
 
-Sub-surface threads ask the system to schedule them as interactive work
-(user-interactive QoS on macOS, above-normal priority outside power
-throttling on Windows), as the window's own thread is, so a busy machine
-does not move them to slower cores.
+Sub-surface threads inherit the program's scheduling priority. They are
+neither raised nor lowered, so when the system demotes the program, they
+follow it.
 
 ## Damage only what changed
 
@@ -217,7 +227,7 @@ pacer's reports.
   stage that steps on `SurfaceRoot::schedule_ui_timer`, and toolbar
   commands posted through the host's dispatcher. `tile_sweep.cpp` damages
   one span per row and reports its counts back through atomics.
-- The vsync lab, in the devkit's `programs/labs/vsync_lab.cpp`: a raw
+- The devkit's `programs/labs/vsync_lab.cpp`: a raw
   `LiveSurface` with a producer thread paced by `LiveSurfacePacer`.
 - The Gallery's live surfaces page, {src}`src/controls/gallery/pages/live-surfaces.cpp`:
   a write lease, damage and a sub-surface side by side.

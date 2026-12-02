@@ -1,13 +1,13 @@
 #include "gui_forms/surface_root/sub_surface/sub_surface.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/scheduler/display_timing/display_timing.hpp"
 
 #include "published_changes.hpp"
 #include "sub_surface_alerts.hpp"
 #include "sub_surface_channel.hpp"
 #include "sub_surface_tool_tips.hpp"
 #include "../../threading/start_thread.hpp"
-#include "../../threading/thread_qos.hpp"
 #include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
@@ -24,6 +24,33 @@
 #include <utility>
 
 namespace gui_forms {
+
+namespace {
+
+// The earliest time at which the loop's display time (LiveSurfacePacer::
+// display_time: the vertical blank after now, plus one refresh under
+// inventory pacing) reaches `display`, a deadline of the frame schedule,
+// which the loop polls at display time. Sleeping until `display` itself
+// overslept by that lead: up to two refreshes under inventory pacing, which
+// the system timer's grain (15.6 ms on Windows) rounded up further, so a
+// timer stepping every display frame was polled about every other one and
+// its late polls coalesced steps (COLDSTONE pace run, 2026-12-02: the tile
+// sweep at 28.5 live frames a second, the market board at 55 of 60). The
+// wake is the vertical blank before the one the deadline's frame is shown
+// at: any time from it on, the next blank is that one. Without a
+// presenter's timing the display time is now, and the wake is `display`.
+[[nodiscard]] FrameTime wake_for_display_time(FrameTime display, const LiveDisplayTiming& timing,
+                                              LivePacing pacing) noexcept {
+    if (timing.source == LiveTimingSource::none || timing.refresh_period <= FrameInterval::zero()) return display;
+    const FrameInterval period = timing.refresh_period;
+    const FrameInterval lead = pacing == LivePacing::inventory ? period : FrameInterval::zero();
+    // The first vertical blank at or after the one the deadline asks for.
+    const FrameTime shown = next_on_grid(timing.last_vblank, period, display - lead - FrameInterval(1));
+    const FrameTime wake = shown - period;
+    return wake;
+}
+
+} // namespace
 
 void SubSurfaceContent::root_started(const WindowDispatcher&) {}
 
@@ -331,10 +358,9 @@ void SubSurfaceLoop::thread_main(const stxlib::StopSignal& stop, void* const con
     // The channel's stop_requested ends the loop; STXlib ends the thread's
     // records after this returns.
     static_cast<void>(stop);
-    // The thread renders user interface: at the default QoS a phone's
-    // scheduler ran it on efficiency cores (about 25 ms a market board frame
-    // on an A18 Pro, design note), so it asks for the interactive class.
-    detail::raise_thread_to_user_interactive();
+    // The thread keeps the scheduling class it inherits from the program,
+    // neither raised nor lowered: when the system demotes the program, its
+    // sub-surfaces follow.
     run(std::unique_ptr<SubSurfaceLoop>(static_cast<SubSurfaceLoop*>(context)));
 }
 
@@ -447,7 +473,12 @@ void SubSurfaceLoop::run_tree() {
 }
 
 bool SubSurfaceLoop::wait(const SubSurface& root, std::optional<SubSurfaceConfiguration>& configuration) {
+    // The schedule is polled at display time (run_tree), so its next wake is
+    // a display time; the retry and the pacing wake are clock times.
     stxlib::Optional<FrameTime> deadline = root.next_wake();
+    if (deadline.present()) {
+        deadline.set(wake_for_display_time(*deadline.value(), (*surface_).presentation_record().timing, pacing_.pacing));
+    }
     if (retry_at_.present() && (deadline.absent() || *retry_at_.value() < *deadline.value())) deadline = retry_at_;
     if (pacing_wake_.present() && (deadline.absent() || *pacing_wake_.value() < *deadline.value())) deadline = pacing_wake_;
     stxlib::ScopedLock lock((*channel_).mutex);
