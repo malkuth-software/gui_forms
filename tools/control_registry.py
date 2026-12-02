@@ -1,19 +1,19 @@
 """Load, validate, and render the GUI.Forms control registry (manifests/controls.json).
 
 The registry is the single list of public control and component types that the
-Gallery navigation, the docs by-function/alphabetical indexes, and the README
-controls table consume. This module has three jobs:
+Gallery navigation and the docs by-function/alphabetical indexes consume (the
+README links to the by-function index rather than carrying a table). This
+module has these jobs:
 
 - ``check``: validate every record and prove coverage both ways against the
   public headers (see ``scan_public_control_types`` for the exact rule);
 - ``render``: write ``docs/controls/generated/by-function.md``,
   ``docs/controls/generated/alphabetical.md`` and
-  ``docs/controls/generated/members.md`` (the member manifest's summary);
+  ``docs/controls/generated/members.md`` (the member manifest's summary), or
+  prove the committed files are current with ``--check``;
 - ``members``: write the member manifest, ``manifests/members.json``
   (tools/member_manifest.py), or with ``--check`` fail when it and the
   registry, schema or headers disagree;
-- ``readme-table``: print a compact table for the README, or splice it between
-  ``<!-- controls:start -->`` and ``<!-- controls:end -->`` with ``--write``;
 - ``emit-cpp``: write ``demo/gallery_catalog.inc``, the constexpr C++ array the
   GUI.Forms Gallery builds its navigation and page headers from, or prove the
   committed file is current with ``--check``;
@@ -47,10 +47,6 @@ ALPHABETICAL_NAME: str = "alphabetical.md"
 MEMBERS_NAME: str = "members.md"
 GUI_FORMS_ONLY_LABEL: str = "GUI.Forms-only"
 MEMBER_MANIFEST_PATH: Path = ROOT / "manifests" / "members.json"
-# The published documentation site; the README links each control to its page there.
-SITE_URL: str = "https://gui-forms.readthedocs.io/"
-README_START: str = "<!-- controls:start -->"
-README_END: str = "<!-- controls:end -->"
 GALLERY_CATALOG_PATH: Path = ROOT / "demo" / "gallery_catalog.inc"
 ABI_CATALOG_PATH: Path = ROOT / "src" / "abi" / "stable" / "schema" / "abi_schema_catalog.hpp"
 FORMS_CATALOG_PATH: Path = ROOT / "src" / "controls" / "form_catalog" / "form_registry_catalog.hpp"
@@ -463,12 +459,6 @@ def _page_link(record: ControlRecord) -> str:
     return f"[`{record.type}`](../../{record.doc})"
 
 
-def _site_link(record: ControlRecord) -> str:
-    """The control's name linked to its reference page on the published site."""
-    page: str = PurePosixPath(record.doc).with_suffix(".html").as_posix()
-    return f"[`{record.type}`]({SITE_URL}{page})"
-
-
 def _table(headers: Sequence[str], rows: Iterable[Sequence[str]]) -> list[str]:
     lines: list[str] = ["| " + " | ".join(headers) + " |", "|" + "|".join("---" for _ in headers) + "|"]
     for row in rows:
@@ -506,14 +496,6 @@ def render_alphabetical(registry: Registry) -> str:
         "",
     ]
     return "\n".join(lines)
-
-
-def render_readme_table(registry: Registry) -> str:
-    rows: list[Sequence[str]] = []
-    for category, members in registry.by_category().items():
-        for position, record in enumerate(members):
-            rows.append((_site_link(record), category if position == 0 else "", record.purpose))
-    return "\n".join(_table(("Control", "Function", "Description"), rows)) + "\n"
 
 
 def _cpp_string(text: str) -> str:
@@ -733,19 +715,6 @@ def write_rendered(registry: Registry, directory: Path = GENERATED_DIR) -> list[
     return written
 
 
-def splice_readme(readme_text: str, table: str) -> str:
-    """Replace the block between the README markers; raise if either marker is absent."""
-    start: int = readme_text.find(README_START)
-    end: int = readme_text.find(README_END)
-    if start < 0 or end < 0:
-        raise RegistryError(f"README markers {README_START} and {README_END} must both be present")
-    if end < start:
-        raise RegistryError(f"{README_END} appears before {README_START}")
-    head: str = readme_text[: start + len(README_START)]
-    tail: str = readme_text[end:]
-    return head + "\n" + table + tail
-
-
 # ---------------------------------------------------------------------------- cli
 
 
@@ -763,28 +732,13 @@ def _command_check(args: argparse.Namespace) -> int:
 
 def _command_render(args: argparse.Namespace) -> int:
     registry: Registry = load_registry(args.registry)
+    if args.check:
+        stale: int = 0
+        for name, content in render_all(registry).items():
+            stale += _emit("render", content, args.out / name, True)
+        return 1 if stale else 0
     for path in write_rendered(registry, args.out):
         print(path.relative_to(ROOT) if path.is_relative_to(ROOT) else path)
-    return 0
-
-
-def _command_readme_table(args: argparse.Namespace) -> int:
-    registry: Registry = load_registry(args.registry)
-    table: str = render_readme_table(registry)
-    if args.write is None:
-        sys.stdout.write(table)
-        return 0
-    target: Path = args.write
-    if not target.is_file():
-        print(f"readme-table: {target} does not exist", file=sys.stderr)
-        return 1
-    try:
-        updated: str = splice_readme(target.read_text(encoding="utf-8"), table)
-    except RegistryError as error:
-        print(f"readme-table: {error}", file=sys.stderr)
-        return 1
-    target.write_text(updated, encoding="utf-8")
-    print(f"readme-table: updated {target}")
     return 0
 
 
@@ -840,10 +794,8 @@ def build_parser() -> argparse.ArgumentParser:
     check.set_defaults(run=_command_check)
     render: argparse.ArgumentParser = subparsers.add_parser("render", help="write the generated docs indexes")
     render.add_argument("--out", type=Path, default=GENERATED_DIR, help="output directory")
+    render.add_argument("--check", action="store_true", help="fail when a committed index is stale")
     render.set_defaults(run=_command_render)
-    readme: argparse.ArgumentParser = subparsers.add_parser("readme-table", help="print or splice the README table")
-    readme.add_argument("--write", type=Path, default=None, metavar="README.md", help="splice into this file")
-    readme.set_defaults(run=_command_readme_table)
     emit: argparse.ArgumentParser = subparsers.add_parser("emit-cpp", help="write or check demo/gallery_catalog.inc")
     emit.add_argument("--out", type=Path, default=GALLERY_CATALOG_PATH, help="output .inc path")
     emit.add_argument("--check", action="store_true", help="fail when the committed .inc is stale")

@@ -16,8 +16,8 @@ template_harness, checked out beside this repository at the commit
 `tools/control_registry.py`
 : Loads and validates `manifests/controls.json`. `check` validates the records
   and their header coverage, `render` writes the control indexes under
-  `docs/controls/generated/`, `readme-table` prints or splices
-  (`--write README.md`) the README control table, and `emit-cpp` writes or,
+  `docs/controls/generated/` (or, with `--check`, verifies them; the README
+  links to the by-function index), and `emit-cpp` writes or,
   with `--check`, verifies `demo/gallery_catalog.inc`. `members` writes the
   member manifest `manifests/members.json` (`tools/member_manifest.py`): every
   control's properties, events and methods against Windows Forms, supported,

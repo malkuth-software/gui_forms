@@ -435,7 +435,7 @@ namespace {
 
 // The events ExpandableSections adds to those of Panel, in declaration order.
 constexpr std::array<InteractionDeclaration, 1> expandable_sections_interactions{{
-    {.name = "toggled", .payload = "int, bool", .mutable_payload = false},
+    {.name = "toggled", .payload = "std::int32_t, bool", .mutable_payload = false},
 }};
 
 } // namespace

@@ -122,6 +122,18 @@ Three consumer shapes follow from the table:
 (`TextMasks`, `AudioLoopTransport`, `GalleryModel`)
 and the build options that provide them.
 
+## Other languages
+
+| Language | How | Where |
+|---|---|---|
+| C | The C ABI library, `GUIForms::CAbi`, self-contained, with the drawing ABI | {src}`include/gui_forms/c/` |
+| C# | `GuiForms.Interop` over the C ABI, and `GuiForms.Forms`, whose classes expose Windows Forms' protected `On*` hooks as virtuals; .NET 10 | {src}`bindings/csharp/` |
+| Python | [PyGUIForms](https://github.com/malkuth-software/pyguiforms): pure Python over the C ABI with `ctypes`, CPython 3.10 or later, one wheel per platform built from this repository's CI artifacts (not yet on PyPI) | [malkuth-software/pyguiforms](https://github.com/malkuth-software/pyguiforms) |
+
+A process uses either the C ABI library or the statically linked C++
+engine, never both (below). The library's file names are in
+[Runtime files to ship](#runtime-files-to-ship).
+
 ## The one linking rule
 
 Never link `GUIForms::Core`, `Controls` or `Drawing` into a program that also

@@ -505,8 +505,8 @@ namespace {
 
 // The events ChoiceGroup adds to those of Panel, in declaration order.
 constexpr std::array<InteractionDeclaration, 2> choice_group_interactions{{
-    {.name = "changed", .payload = "int", .mutable_payload = false},
-    {.name = "activated", .payload = "int", .mutable_payload = false},
+    {.name = "changed", .payload = "std::int32_t", .mutable_payload = false},
+    {.name = "activated", .payload = "std::int32_t", .mutable_payload = false},
 }};
 
 } // namespace

@@ -8,6 +8,7 @@ found in the [API reference](../api/index).
 :caption: Getting started
 :maxdepth: 1
 
+why-gui-forms
 get-started
 first-window
 download
