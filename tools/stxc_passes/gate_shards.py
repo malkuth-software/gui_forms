@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Shards of the source gates' units, and the reports the shards leave.
 
-The source gates (tools/check_cert_tidy.py, tools/check_analyzer.py,
-tools/stxc_passes/stxc_passes.py check) each run one clang front end per
-translation unit. A checkpoint pull request changes every unit, and one job
-running all three gates over the 861 units went past the 30-minute budget
-(gui_forms #501: CERT tidy 15 minutes, the analyser still running at 13).
-So native.yml runs each gate in shards, `--shard K/N --report FILE`, and a
-last job (tools/collect_source_gates.py) joins the reports and judges them.
+Kept beside stxc_passes.py, and byte-identical with it in STXlib, stx and
+GUI.Forms: `stxc_passes.py check --shard K/N --report FILE` and
+`check-shards` use it, and so do GUI.Forms' CERT tidy and analyser gates
+(tools/check_cert_tidy.py, tools/check_analyzer.py). Each gate runs one
+clang front end per translation unit; a GUI.Forms checkpoint pull request
+changes every unit, and one job running its three gates over the 861 units
+went past the 30-minute budget (gui_forms #501: CERT tidy 15 minutes, the
+analyser still running at 13). So its native.yml runs each gate in shards,
+and a last job (tools/collect_source_gates.py) joins the reports and judges
+them.
 
 The partition is deterministic: every shard of one gate computes the same
 units (the gate's own selection, before sharding) and takes its share.

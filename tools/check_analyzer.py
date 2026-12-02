@@ -28,7 +28,7 @@ Left out of CHECKS, with the reason:
   a literal format in src/abi/conformance.
 
 With --shard K/N --report FILE it analyses only shard K of N of the
-selected units (tools/gate_shards.py) and writes the shard's raw findings
+selected units (tools/stxc_passes/gate_shards.py) and writes the shard's raw findings
 instead of judging: the keys number repeated lines across a whole file, so
 tools/collect_source_gates.py keys and judges the joined findings.
 
@@ -50,6 +50,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'stxc_passes'))
 import check_cert_tidy as tidy_gate  # noqa: E402
 import gate_shards  # noqa: E402
 
@@ -160,7 +161,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--list', action='store_true', help='print every finding with its verdict')
     parser.add_argument('--shard', default='', help='K/N: analyse only shard K of N of the selected units')
     parser.add_argument('--report', type=Path, default=None,
-                        help='with --shard: write the shard\'s findings here (tools/gate_shards.py) instead of judging')
+                        help='with --shard: write the shard\'s findings here (tools/stxc_passes/gate_shards.py) '
+                             'instead of judging')
     arguments: argparse.Namespace = parser.parse_args(argv)
     shard: tuple[int, int] | None = None
     if arguments.shard or arguments.report:

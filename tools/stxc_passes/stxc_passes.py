@@ -49,7 +49,7 @@ directories and every file whose first lines say it is generated: their
 generators change them), and any further paths.
 
 `check --shard K/N --report FILE` runs the clang passes over shard K of N
-of the selected units (tools/gate_shards.py: the same partition in every
+of the selected units (gate_shards.py beside this script: the same partition in every
 shard, balanced by each unit's dependency count; the text passes run in
 shard 1) and writes the findings and the files read instead of comparing;
 `check-shards` joins the N reports and compares them with the baselines as
@@ -81,7 +81,7 @@ import tempfile
 import tomllib
 
 HERE: Path = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE))
 import gate_shards  # noqa: E402
 DEFAULT_CONFIG: Path = HERE / 'passes.toml'
 SOURCE_SUFFIXES: frozenset[str] = frozenset(('.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.inc', '.ipp',
@@ -1674,7 +1674,7 @@ def gather(config: Config, chosen_passes: list[Pass], build: Path | None, jobs: 
 def gather_shard(config: Config, chosen_passes: list[Pass], build: Path, jobs: int, reference: str,
                  shard: tuple[int, int], report: Path) -> None:
     """One shard of `check`: the clang passes over shard K of N of the selected
-    units, the text passes in shard 1, written to `report` (tools/gate_shards.py)."""
+    units, the text passes in shard 1, written to `report` (gate_shards.py)."""
     scope: Scope = Scope(config)
     findings: list[Finding] = []
     chosen: Pass

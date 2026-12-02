@@ -316,7 +316,7 @@ def gates_only(host: str, build: Path, jobs: int, platform_label: str, gate: str
     database, the generated headers and ninja's dependency records (a pull
     request's change selection), never an object. With gate (GATES), only
     that gate runs; with shard and report, over shard K of N of its units,
-    writing the shard's report (tools/gate_shards.py) for
+    writing the shard's report (tools/stxc_passes/gate_shards.py) for
     tools/collect_source_gates.py to judge."""
     toolkit: Path = build / 'gui-forms'
     if not (toolkit / 'compile_commands.json').is_file() or not (toolkit / '.ninja_deps').is_file():
