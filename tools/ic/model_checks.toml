@@ -6,18 +6,24 @@
 # fail (a deliberately broken variant, showing the checker sees), the text a
 # passing run prints, and the text a failing one prints (a run's own
 # failing_text replaces the check's). GenMC 0.20 takes the compiler's
-# arguments after "--". GUI.Forms' pinned template_harness does not yet
-# merge recorded runs into obligations, so the integrator runs these by hand
-# (or with STXlib's tools/ic_record_run.py --spec tools/ic/model_checks.toml)
-# and the obligation stays open until it does.
+# arguments after "--", and its own options before it; these runs need
+# --disable-estimation (GenMC's state-space estimate is skipped; the
+# integrator's runs of 2026-12-01 pass and fail as listed with it). Record
+# them with
+#   python3 -B tools/ic_record_run.py --config tools/ic/project.toml record
+# (template_harness harness/ic_record_run.py, as STXlib's), which writes
+# proofs/ic/model_checks.json; tools/ic_declarations.py generate then
+# discharges the obligation while its hashes are current.
 #
 # Inline tables stay on one line: the GenMC VM's Python 3.12 refuses a split
 # one (TOML 1.0).
 
 schema = 1
 
+# A check's id is its obligation's, spelled as manifests/ic/obligations
+# spells it (the component in lower case): the merge matches it exactly.
 [[check]]
-id = "gui_forms.detail.LiveSurfaceSlot.handoff_weak_memory"
+id = "gui_forms.detail.livesurfaceslot.handoff_weak_memory"
 declaration = "src/core/live_surface/slots/live_surface_slots.ic.toml"
 tool = "GenMC"
 level = "model-checked"
@@ -40,10 +46,10 @@ passing_text = "No errors were detected"
 # not keyed on: a race and an assertion end differently.
 failing_text = ["Assertion violation", "Non-atomic race", "Non-Atomic race"]
 runs = [
-  { command = ["genmc", "--", "-DSCENARIO=1", "proofs/genmc/gui_forms_live_surface_slots.c"], expect = "pass" },
-  { command = ["genmc", "--", "-DSCENARIO=2", "proofs/genmc/gui_forms_live_surface_slots.c"], expect = "pass" },
-  { command = ["genmc", "--", "-DSCENARIO=3", "proofs/genmc/gui_forms_live_surface_slots.c"], expect = "pass" },
-  { command = ["genmc", "--", "-DSCENARIO=2", "-DBROKEN_RETIRE_LATEST", "proofs/genmc/gui_forms_live_surface_slots.c"], expect = "fail" },
-  { command = ["genmc", "--", "-DSCENARIO=3", "-DBROKEN_IGNORE_LEASE", "proofs/genmc/gui_forms_live_surface_slots.c"], expect = "fail" },
-  { command = ["genmc", "--", "-DSCENARIO=3", "-DBROKEN_NO_FENCE", "proofs/genmc/gui_forms_live_surface_slots.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "proofs/genmc/gui_forms_live_surface_slots.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "proofs/genmc/gui_forms_live_surface_slots.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=3", "proofs/genmc/gui_forms_live_surface_slots.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "-DBROKEN_RETIRE_LATEST", "proofs/genmc/gui_forms_live_surface_slots.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=3", "-DBROKEN_IGNORE_LEASE", "proofs/genmc/gui_forms_live_surface_slots.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=3", "-DBROKEN_NO_FENCE", "proofs/genmc/gui_forms_live_surface_slots.c"], expect = "fail" },
 ]

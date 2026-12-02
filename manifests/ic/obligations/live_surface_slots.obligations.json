@@ -4,7 +4,7 @@
   "generated_by": "tools/ic_declarations.py",
   "declaration": {
     "path": "src/core/live_surface/slots/live_surface_slots.ic.toml",
-    "sha256": "c0135f1e01404cee701b243db64bd84d7f7e756bcffa02cb9fc836adc6206208"
+    "sha256": "779c16e34f96599a250012427d2e0ef8db509433081fda957eb845f9936b15aa"
   },
   "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
   "obligations": [
