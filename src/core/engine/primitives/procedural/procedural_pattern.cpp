@@ -187,7 +187,10 @@ std::uint32_t next_cell(std::uint32_t cell, std::uint32_t count) noexcept {
 // per pixel.
 void prepare_row(OctaveSet& set, const OctaveTables tables, std::uint32_t height, std::uint32_t y) noexcept {
     for (std::size_t index = 0U; index < set.count; ++index) {
-        const Octave& octave = set.octaves[index];
+        // A copy: the lattice stores are std::uint32_t, as the octave's
+        // fields are, so read through the set every cell would load its
+        // width and key again.
+        const Octave octave = set.octaves[index];
         const std::uint32_t top = tables.down_cells[index * height + y];
         if (set.rows_for[index] && *set.rows_for[index] == top) continue;
         const std::uint32_t bottom = next_cell(top, octave.down);
@@ -343,10 +346,14 @@ void generate_centred_noise(OctaveSet& set, const PatternInputs& inputs, const P
     prepare_axes(set, inputs.width, inputs.height, scratch);
     const OctaveTables tables = octave_tables(scratch);
     const PixelRows raster = pixel_rows(destination);
+    // The octaves as prepare_axes left them, a copy the pixel loop reads: the
+    // set itself is lent to prepare_axes and prepare_row, so the byte stores
+    // may alias it and every lookup would load its fields again.
+    const OctaveSet lookup = set;
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
         prepare_row(set, tables, inputs.height, y);
         for (std::uint32_t x = 0U; x < inputs.width; ++x) {
-            const std::uint32_t sum = noise_sum(set, tables, inputs.width, inputs.height, x, y);
+            const std::uint32_t sum = noise_sum(lookup, tables, inputs.width, inputs.height, x, y);
             const std::int32_t weight = scaled_weight(centred(sum), inputs.strength);
             store_channels(pixel_at(raster, x, y), mix_channels(inputs.ground, inputs.figure, weight));
         }
@@ -389,16 +396,20 @@ void generate_wood_grain(const ProceduralFill& fill, const PatternInputs& inputs
     prepare_axes(set, inputs.width, inputs.height, scratch);
     const OctaveTables tables = octave_tables(scratch);
     const PixelRows raster = pixel_rows(destination);
+    // The octaves as prepare_axes left them, a copy the pixel loop reads: the
+    // set itself is lent to prepare_axes and prepare_row, so the byte stores
+    // may alias it and every lookup would load its fields again.
+    const OctaveSet lookup = set;
     const std::uint64_t rings = cells_across(fill.tile, 4.0);
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
         const std::uint64_t along = centre_position(y, inputs.height, 1U);
         prepare_row(set, tables, inputs.height, y);
         for (std::uint32_t x = 0U; x < inputs.width; ++x) {
-            const std::uint64_t displaced = octave_value(set, 0U, tables, inputs.width, inputs.height, x, y);
+            const std::uint64_t displaced = octave_value(lookup, 0U, tables, inputs.width, inputs.height, x, y);
             const std::uint64_t phase = (along * rings + displaced * 3U / 2U) & fraction_mask;
             const std::uint64_t squared = (phase * phase) >> 16U;
             const std::uint64_t ring = (squared * squared) >> 16U;
-            const std::uint64_t streak = octave_value(set, 1U, tables, inputs.width, inputs.height, x, y);
+            const std::uint64_t streak = octave_value(lookup, 1U, tables, inputs.width, inputs.height, x, y);
             const std::int64_t grain = static_cast<std::int64_t>((ring * 3U + streak) / 4U);
             const std::int32_t weight = scaled_weight(grain, inputs.strength);
             store_channels(pixel_at(raster, x, y), mix_channels(inputs.ground, inputs.figure, weight));
@@ -464,6 +475,10 @@ void generate_paper_fibre(const ProceduralFill& fill, const PatternInputs& input
     const std::uint32_t* const fibres = scratch.fibres.data();
     const OctaveTables tables = octave_tables(scratch);
     const PixelRows raster = pixel_rows(destination);
+    // The octaves as prepare_axes left them, a copy the pixel loop reads: the
+    // set itself is lent to prepare_axes and prepare_row, so the byte stores
+    // may alias it and every lookup would load its fields again.
+    const OctaveSet lookup = set;
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
         const std::uint32_t py = static_cast<std::uint32_t>(centre_position(y, inputs.height, 1U));
         const std::uint32_t cell_y = static_cast<std::uint32_t>((std::uint64_t{py} * grid) >> 16U);
@@ -490,7 +505,7 @@ void generate_paper_fibre(const ProceduralFill& fill, const PatternInputs& input
                     fibre = std::max(fibre, weight);
                 }
             }
-            const std::uint32_t sum = noise_sum(set, tables, inputs.width, inputs.height, x, y);
+            const std::uint32_t sum = noise_sum(lookup, tables, inputs.width, inputs.height, x, y);
             const std::int64_t formation = centred(sum) / 2;
             const std::int64_t combined = std::clamp<std::int64_t>(formation + fibre, -65536, 65536);
             const std::int32_t weight = scaled_weight(combined, inputs.strength);
