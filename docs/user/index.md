@@ -26,6 +26,7 @@ retained-tree
 update-scopes-and-dirtiness
 layout
 painting-and-damage
+animation-and-live-content
 debugging
 text-engine
 properties

@@ -52,7 +52,9 @@ struct GUI_FORMS_API SubSurfaceStopped final {
 // attached to a Window with a non-empty size (nothing is produced before
 // the first agreed size, resize rule 5), and stops when the host leaves
 // the window: the thread releases the content and is joined. A host that
-// is attached again shows nothing until it is given content again.
+// is attached again shows nothing until it is given content again. The
+// sub-surface's controls have no Window, so an AnimationTimer there never
+// ticks; they animate on SurfaceRoot::schedule_ui_timer of their own root.
 //
 // Input (design note section 4): the host is a tab stop. Pointer events that
 // reach it (the window's capture holds a pressed pointer on it), and key and
