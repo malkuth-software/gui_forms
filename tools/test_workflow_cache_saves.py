@@ -262,5 +262,79 @@ class PublishedCacheTests(unittest.TestCase):
             self.assertIn("steps.stx-package.outputs.cache-primary-key != ''", condition.group(1))
 
 
+class LinuxPackageInstallTests(unittest.TestCase):
+    """The Linux package installs are bounded and start from main's archive (gui_forms #501).
+
+    A compile shard hung in apt-get update until its job timed out, another
+    and an exception-graph facts shard spent 18 to 21 minutes fetching 303 MB
+    from a slow mirror: the pull request had changed the package set's hash,
+    so the restore keys found none of main's archives."""
+
+    def install_steps(self) -> list[tuple[str, str]]:
+        found: list[tuple[str, str]] = []
+        path: Path
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            workflow: str = path.read_text(encoding="utf-8")
+            job: str
+            for job in jobs(workflow):
+                step: str
+                for step in steps(job):
+                    if "install_linux_ci_packages.sh" in step and "run: sh" in step:
+                        found.append((path.name, step))
+        return found
+
+    def test_every_install_step_has_a_time_limit(self) -> None:
+        installs: list[tuple[str, str]] = self.install_steps()
+        self.assertGreaterEqual(len(installs), 8)
+        name: str
+        step: str
+        for name, step in installs:
+            self.assertRegex(step, r"\n\s+timeout-minutes: (1\d|20)\n", name)
+
+    def test_every_package_restore_falls_back_to_any_archive_of_its_profile(self) -> None:
+        restores: int = 0
+        path: Path
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            workflow: str = path.read_text(encoding="utf-8")
+            key: re.Match[str]
+            for key in re.finditer(r"key: (linux-debs-v1-(?:toolkit|programs)-\$\{\{ runner\.arch \}\}-)\$", workflow):
+                restores += 1
+                following: str = workflow[key.end():key.end() + 600]
+                self.assertIn("restore-keys: |", following, path.name)
+                self.assertRegex(following, r"\n\s+" + re.escape(key.group(1)) + r"\n", path.name)
+        self.assertGreaterEqual(restores, 8)
+
+    def test_the_installer_retries_a_stalled_attempt_on_a_runner_only(self) -> None:
+        script: str = (WORKFLOWS.parents[1] / "tools" / "install_linux_ci_packages.sh").read_text(encoding="utf-8")
+        self.assertIn('if [ "${GITHUB_ACTIONS:-}" = true ]; then', script)
+        self.assertIn('Acquire::Retries "5";', script)
+        self.assertIn('limit="timeout --kill-after=30 ${ATTEMPT_SECONDS:-540}"', script)
+        self.assertIn("attempts=2", script)
+        self.assertIn("sudo dpkg --configure -a", script)
+
+
+class SourceGateConditionTests(unittest.TestCase):
+    """The source gates run whenever the Linux build job passed, whatever its compile shards did.
+
+    A job condition without a status function means success(), which reads
+    every ancestor: on gui_forms #501 a compile shard cancelled at its time
+    limit skipped the required source gates although native-linux-x64 passed."""
+
+    def test_the_gates_and_their_publication_name_their_results(self) -> None:
+        workflow: str = (WORKFLOWS / "native.yml").read_text(encoding="utf-8")
+        checked: list[str] = []
+        job: str
+        for job in jobs(workflow):
+            name: str = job.strip().split(":", 1)[0]
+            if name not in ("source-gates-linux-x64", "publish-linux-x64", "native-linux-x64"):
+                continue
+            checked.append(name)
+            condition: re.Match[str] | None = re.search(r"^    if: (?:>-\n)?([\s\S]*?)\n    [a-z-]+:", job,
+                                                        re.MULTILINE)
+            self.assertIsNotNone(condition, name)
+            self.assertIn("!cancelled()", condition.group(1), name)
+            self.assertIn(".result == 'success'", condition.group(1), name)
+        self.assertEqual(sorted(checked), ["native-linux-x64", "publish-linux-x64", "source-gates-linux-x64"])
+
 if __name__ == "__main__":
     unittest.main()
