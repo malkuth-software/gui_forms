@@ -159,10 +159,6 @@ void RecordingPainter::clip_rounded_rect(Rect rect, double radius) {
     command.rect = rect;
     command.scalar = radius;
     commands_.push_back(std::move(command));
-    // Its straight parts: the cross the corners leave whole.
-    const double corner = std::isfinite(radius) ? std::max(radius, 0.0) : rect.width + rect.height;
-    note_opaque_fill(Rect{rect.x + corner, rect.y, rect.width - 2.0 * corner, rect.height}, color);
-    note_opaque_fill(Rect{rect.x, rect.y + corner, rect.width, rect.height - 2.0 * corner}, color);
 }
 
 void RecordingPainter::clip_rounded_rect_corners(Rect rect, PaintCornerRadii radii) {
@@ -191,6 +187,10 @@ void RecordingPainter::fill_rounded_rect(Rect rect, double radius, Color color) 
     command.color = color;
     command.scalar = radius;
     commands_.push_back(std::move(command));
+    // Its straight parts: the cross the corners leave whole.
+    const double corner = std::isfinite(radius) ? std::max(radius, 0.0) : rect.width + rect.height;
+    note_opaque_fill(Rect{rect.x + corner, rect.y, rect.width - 2.0 * corner, rect.height}, color);
+    note_opaque_fill(Rect{rect.x, rect.y + corner, rect.width, rect.height - 2.0 * corner}, color);
 }
 
 void RecordingPainter::stroke_rect(Rect rect, Color color, double width) {
