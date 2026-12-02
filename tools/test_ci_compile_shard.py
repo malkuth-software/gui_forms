@@ -202,6 +202,87 @@ class DeploymentShardWiringTests(unittest.TestCase):
         self.assertIn("if: steps.cold.outputs.cold == 'true'", self.shards)
 
 
+class WindowsDeploymentShardWiringTests(unittest.TestCase):
+    """The Windows deployment shards compile what release.yml's deployment job would."""
+
+    def setUp(self) -> None:
+        native: str = (WORKFLOWS / 'native.yml').read_text(encoding='utf-8')
+        self.shards: str = job_text(native, 'deployment-shards-windows-x64')
+        self.caller: str = job_text(native, 'deployment-windows-x64')
+        deployment: str = job_text((WORKFLOWS / 'release.yml').read_text(encoding='utf-8'), 'deployment')
+        self.deployment: str = deployment.replace('${{ matrix.platform }}', 'windows-x64')
+
+    def test_the_compiler_environment_is_the_deployment_jobs(self) -> None:
+        name: str
+        for name in ('BUILD_DIR', 'OBJCXX', 'CC', 'CXX', 'CMAKE_C_COMPILER_LAUNCHER', 'CMAKE_CXX_COMPILER_LAUNCHER',
+                     'CMAKE_OBJCXX_COMPILER_LAUNCHER'):
+            line: re.Pattern[str] = re.compile(r'^\s+' + name + r':\s*(\S+)\s*$', re.MULTILINE)
+            shard_value: re.Match[str] | None = line.search(self.shards)
+            deployment_value: re.Match[str] | None = line.search(self.deployment)
+            self.assertIsNotNone(shard_value, name)
+            self.assertIsNotNone(deployment_value, name)
+            self.assertEqual(shard_value.group(1), deployment_value.group(1), name)
+        self.assertIn("{\"runner\": \"windows-2022\", \"platform\": \"windows-x64\", \"host\": \"WINDOWS\", "
+                      "\"shell\": \"msys2 {0}\"}", (WORKFLOWS / 'release.yml').read_text(encoding='utf-8'))
+        self.assertIn('runs-on: windows-2022', self.shards)
+        self.assertIn('shell: msys2 {0}', self.shards)
+
+    def test_the_toolchain_and_compiler_cache_settings_are_the_deployment_jobs(self) -> None:
+        setting: str
+        for setting in ('CCACHE_COMPILERCHECK=content', 'CCACHE_SLOPPINESS=pch_defines,time_macros,locale',
+                        'CCACHE_MAXSIZE=500M', 'cache_dir="$(cygpath -m "$cache_dir")"',
+                        'cache_base="$(cygpath -m "$cache_base")"',
+                        'run: python gui_forms/tools/compiler_identity.py',
+                        'run: \'"$TOOLCHAIN_PYTHON" gui_forms/tools/windows_toolchain.py restore\'',
+                        "python-version: '3.14'", 'msystem: CLANG64',
+                        'install: ${{ steps.toolchain.outputs.packages }}',
+                        'run: python gui_forms/tools/own_runtime.py build --out .ci/own-runtime --jobs 4 --github-env'):
+            self.assertIn(setting, self.shards)
+            self.assertIn(setting, self.deployment)
+
+    def test_the_keys_are_the_deployment_jobs(self) -> None:
+        key: str
+        prefix: str
+        for prefix in ('gui-stx-package-v1-windows-x64-', 'gui-own-runtime-v1-'):
+            found: re.Match[str] | None = re.search(r'key: (' + re.escape(prefix) + r'.* }})\s*$',
+                                                    self.deployment, re.MULTILINE)
+            self.assertIsNotNone(found, prefix)
+            key = 'key: ' + found.group(1)
+            self.assertGreaterEqual(self.shards.count(key), 1, prefix)
+        family: str = 'gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-'
+        self.assertIn('\n            ' + family + '\n', self.deployment)
+        self.assertEqual(self.shards.count('\n            ' + family + '\n'), 2)
+        self.assertIn('lookup-only: true', self.shards)
+
+    def test_both_configure_with_the_shared_script_and_hand_over_the_caches(self) -> None:
+        self.assertIn('run: bash gui_forms/tools/configure_deployment.sh WINDOWS', self.shards)
+        self.assertIn('name: gui-forms-deployment-shard-objects-windows-x64-${{ matrix.shard }}', self.shards)
+        self.assertIn('pattern: gui-forms-deployment-shard-objects-windows-x64-*', self.deployment)
+        self.assertIn('continue-on-error: true', self.shards)
+        self.assertIn("if: steps.cold.outputs.cold == 'true'", self.shards)
+        self.assertIn('deployment-shards-windows-x64]', self.caller)
+        self.assertIn("shard_caches: ${{ github.event_name == 'pull_request' }}", self.caller)
+        self.assertIn('!cancelled()', self.caller)
+
+
+class ShardTimeoutTests(unittest.TestCase):
+    """A slow shard's compile step ends before its job does, so the packing still runs."""
+
+    def test_every_shard_compile_step_stops_before_its_job(self) -> None:
+        native: str = (WORKFLOWS / 'native.yml').read_text(encoding='utf-8')
+        name: str
+        for name in ('compile-shards-linux-x64', 'deployment-shards-macos-arm64', 'deployment-shards-windows-x64'):
+            job: str = job_text(native, name)
+            job_limit: re.Match[str] | None = re.search(r'^    timeout-minutes: (\d+)$', job, re.MULTILINE)
+            step: re.Match[str] | None = re.search(
+                r"- name: Compile this shard of the build-time tools' objects\n(?:        .*\n)*?"
+                r'        timeout-minutes: (\d+)\n', job)
+            self.assertIsNotNone(job_limit, name)
+            self.assertIsNotNone(step, name)
+            self.assertLessEqual(int(step.group(1)) + 10, int(job_limit.group(1)), name)
+            self.assertIn("if: ${{ !cancelled()", job.split("Pack the shard's compiler cache", 1)[1][:200], name)
+
+
 class ConfigureDeploymentTests(unittest.TestCase):
     """tools/configure_deployment.sh passes the deployment options, with the host's switches."""
 

@@ -305,9 +305,14 @@ jobs:
         with:
           path: ${{ runner.temp }}/apt-archives
           key: linux-debs-v1-programs-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
-          restore-keys: linux-debs-v1-programs-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+          # The broader key: a branch that changes the package set still
+          # starts from main's archive and fetches only the difference.
+          restore-keys: |
+            linux-debs-v1-programs-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+            linux-debs-v1-programs-${{ runner.arch }}-
       - name: Install Linux dependencies
         if: steps.decide.outputs.skip != 'true' && runner.os == 'Linux'
+        timeout-minutes: 20
         run: sh gui_forms/tools/install_linux_ci_packages.sh programs "$RUNNER_TEMP/apt-archives"
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         if: steps.decide.outputs.skip != 'true' && runner.os == 'Linux' && github.event_name != 'pull_request' && github.event_name != 'merge_group' && steps.linux-packages.outputs.cache-hit != 'true'

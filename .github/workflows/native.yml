@@ -418,8 +418,13 @@ jobs:
         with:
           path: ${{ runner.temp }}/apt-archives
           key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
-          restore-keys: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+          # The broader key: a branch that changes the package set still
+          # starts from main's archive and fetches only the difference.
+          restore-keys: |
+            linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+            linux-debs-v1-toolkit-${{ runner.arch }}-
       - name: Install Linux dependencies
+        timeout-minutes: 20
         run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
       - uses: actions/cache/save@v4
         if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && steps.linux-packages.outputs.cache-hit != 'true'
@@ -667,8 +672,13 @@ jobs:
         with:
           path: ${{ runner.temp }}/apt-archives
           key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
-          restore-keys: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+          # The broader key: a branch that changes the package set still
+          # starts from main's archive and fetches only the difference.
+          restore-keys: |
+            linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+            linux-debs-v1-toolkit-${{ runner.arch }}-
       - name: Install Linux dependencies
+        timeout-minutes: 20
         run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
       - name: Identify and verify LLVM release compiler
         id: compiler
@@ -715,6 +725,9 @@ jobs:
           path: .ci/stx-package
           key: gui-stx-package-v1-linux-x64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/tools/toolkit_configure.py') }}
       - name: Compile this shard of the build-time tools' objects
+        # A slow shard stops here and still packs what it compiled; a job
+        # timeout would cancel the packing too.
+        timeout-minutes: 18
         env:
           GUI_FORMS_STX_PACKAGE_DIR: ${{ github.workspace }}/.ci/stx-package
           GUI_FORMS_STX_PACKAGE_RESTORED: ${{ steps.stx-package.outputs.cache-hit }}
@@ -773,11 +786,15 @@ jobs:
   # 30-minute budget on a cold pull request (gui_forms #501: 49 minutes in
   # one step). Not named native (...): see native-platform.yml's outputs.
   # On every event; a push's and a merge group's receipt and publication
-  # follow in publish-linux-x64, after these gates passed.
+  # follow in publish-linux-x64, after these gates passed. Its condition
+  # names native-linux-x64's result instead of relying on the implicit
+  # success(), which also reads native-linux-x64's own needs: a compile shard
+  # that timed out (cancelled, gui_forms #501 run of 2c8e82a9e) skipped this
+  # required check although the build passed and packed its tree.
   source-gates-linux-x64:
     name: source-gates (linux-x64)
     needs: native-linux-x64
-    if: needs.native-linux-x64.outputs.gates-tree == 'true'
+    if: ${{ !cancelled() && needs.native-linux-x64.result == 'success' && needs.native-linux-x64.outputs.gates-tree == 'true' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -807,8 +824,13 @@ jobs:
         with:
           path: ${{ runner.temp }}/apt-archives
           key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
-          restore-keys: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+          # The broader key: a branch that changes the package set still
+          # starts from main's archive and fetches only the difference.
+          restore-keys: |
+            linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+            linux-debs-v1-toolkit-${{ runner.arch }}-
       - name: Install Linux dependencies
+        timeout-minutes: 20
         run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
       - uses: actions/download-artifact@v4
         with:
@@ -831,7 +853,10 @@ jobs:
   publish-linux-x64:
     name: publish (linux-x64)
     needs: [native-linux-x64, source-gates-linux-x64]
-    if: needs.native-linux-x64.outputs.gates-tree == 'true' && github.event_name != 'pull_request'
+    # Explicit results, as source-gates' condition and for the same reason.
+    if: >-
+      !cancelled() && needs.native-linux-x64.result == 'success' && needs.source-gates-linux-x64.result == 'success'
+      && needs.native-linux-x64.outputs.gates-tree == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -1078,6 +1103,9 @@ jobs:
         if: steps.cold.outputs.cold == 'true'
         run: bash gui_forms/tools/configure_deployment.sh MACOS
       - name: Compile this shard of the build-time tools' objects
+        # A slow shard stops here and still packs what it compiled; a job
+        # timeout would cancel the packing too.
+        timeout-minutes: 18
         if: steps.cold.outputs.cold == 'true'
         run: |
           ccache --zero-stats
@@ -1096,6 +1124,189 @@ jobs:
         if: ${{ !cancelled() && steps.cold.outputs.cold == 'true' }}
         with:
           name: gui-forms-deployment-shard-objects-macos-arm64-${{ matrix.shard }}
+          path: .ci/deployment-shard-objects-${{ matrix.shard }}.tar
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+      # Shard 1 keeps an stx package it built, so the deployment job restores
+      # it instead of building it a third time.
+      - uses: actions/cache/save@v4
+        if: steps.cold.outputs.cold == 'true' && matrix.shard == 1 && steps.stx-package.outputs.cache-primary-key != '' && steps.stx-package.outputs.cache-hit != 'true' && hashFiles('.ci/stx-package/gui-forms-stx-package.stamp') != ''
+        with:
+          path: .ci/stx-package
+          key: ${{ steps.stx-package.outputs.cache-primary-key }}
+
+  # The Windows deployment build compiles all 864 objects cold, 108 minutes
+  # of work on four cores: 28 minutes of compiling in a 33-minute job (gui_forms
+  # #501). The same split as macOS (deployment-shards-macos-arm64): two jobs
+  # configure the deployment tree (tools/configure_deployment.sh) with
+  # release.yml's Windows toolchain steps and each compiles half of the
+  # build-time tools' objects into a compiler cache the deployment job adds
+  # (release.yml shard_caches), only when the deployment cache is cold.
+  # Expected cold: a shard about 19 minutes (setup 4, compiles 14, packing 1),
+  # then the deployment job about 10 (setup 4, the remaining compiles and
+  # links 3, packing and packages 3). Warm, a shard stops after the lookups
+  # (about 2 minutes). A shard is only a head start (continue-on-error).
+  deployment-shards-windows-x64:
+    name: deployment-compile-shard (windows-x64, ${{ matrix.shard }}/2)
+    needs: [house-style, changes]
+    if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true
+    runs-on: windows-2022
+    timeout-minutes: 30
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    permissions:
+      contents: read
+      actions: read
+    # As release.yml's deployment job, so the compile commands and with them
+    # the cache keys are the same.
+    env:
+      GUI_FORMS_RUNNER: windows-2022
+      BUILD_DIR: .build/native-windows-x64/gui-forms
+      OBJCXX: clang++
+      CC: clang
+      CXX: clang++
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CMAKE_OBJCXX_COMPILER_LAUNCHER: ccache
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # The toolchain steps of release.yml's deployment job, Windows only.
+      # They come before the cold-or-warm lookups because both keys name the
+      # compiler's identity; restoring the toolchain takes about a minute.
+      - uses: actions/setup-python@v5
+        id: toolchain-python
+        with:
+          python-version: '3.14'
+          update-environment: false
+      - name: Restore the published Windows toolchain without MSYS2 mirrors
+        id: toolchain
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOOLCHAIN_PYTHON: ${{ steps.toolchain-python.outputs.python-path }}
+        run: '"$TOOLCHAIN_PYTHON" gui_forms/tools/windows_toolchain.py restore'
+      - uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        if: steps.toolchain.outputs.restored != 'true'
+        with:
+          msystem: CLANG64
+          update: true
+          path-type: inherit
+          install: ${{ steps.toolchain.outputs.packages }}
+      - name: Identify and verify LLVM release compiler
+        id: compiler
+        run: python gui_forms/tools/compiler_identity.py
+      # Cold or warm, by lookups only (nothing is downloaded): the deployment
+      # job's objects families (this pull request's, then main's) and its stx
+      # package key.
+      - uses: actions/cache/restore@v4
+        id: deployment-objects
+        with:
+          path: .ccache
+          key: gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
+          restore-keys: |
+            gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
+            gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-
+          lookup-only: true
+      - uses: actions/cache/restore@v4
+        id: deployment-stx-package
+        with:
+          path: .ci/stx-package
+          key: gui-stx-package-v1-windows-x64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+          lookup-only: true
+      - name: Decide whether the deployment cache is cold
+        id: cold
+        shell: bash
+        env:
+          OBJECTS_MATCHED: ${{ steps.deployment-objects.outputs.cache-matched-key }}
+          STX_PACKAGE_HIT: ${{ steps.deployment-stx-package.outputs.cache-hit }}
+        run: |
+          if [ -z "$OBJECTS_MATCHED" ] || [ "$STX_PACKAGE_HIT" != true ]; then
+            echo "cold=true" >> "$GITHUB_OUTPUT"
+            echo "Deployment cache cold (objects: '${OBJECTS_MATCHED:-none}', stx package hit: '${STX_PACKAGE_HIT:-false}'): compiling this shard"
+          else
+            echo "cold=false" >> "$GITHUB_OUTPUT"
+            echo "Deployment cache warm ($OBJECTS_MATCHED): nothing to compile"
+          fi
+      - name: Configure compiler cache
+        if: steps.cold.outputs.cold == 'true'
+        run: |
+          cache_dir="$PWD/.ccache"
+          cache_base="$PWD"
+          if command -v cygpath >/dev/null; then
+            cache_dir="$(cygpath -m "$cache_dir")"
+            cache_base="$(cygpath -m "$cache_base")"
+          fi
+          echo "CCACHE_DIR=$cache_dir" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$cache_base" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+          echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=500M" >> "$GITHUB_ENV"
+          echo "GUI_FORMS_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      # Whatever older deployment objects there are (an STXlib pin's change
+      # leaves some units hitting).
+      - uses: actions/cache/restore@v4
+        if: steps.cold.outputs.cold == 'true'
+        with:
+          path: .ccache
+          key: gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
+          restore-keys: |
+            gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
+            gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-
+      # STXlib's own runtime and libc++ for x86_64-pc-windows-msvc, as the
+      # deployment job restores or builds it.
+      - uses: actions/cache/restore@v4
+        id: own-runtime
+        if: steps.cold.outputs.cold == 'true'
+        with:
+          path: .ci/own-runtime
+          key: gui-own-runtime-v1-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/tools/own_runtime.py', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake') }}
+      - name: Build STXlib's own runtime and libc++ for the Windows target
+        if: steps.cold.outputs.cold == 'true'
+        run: python gui_forms/tools/own_runtime.py build --out .ci/own-runtime --jobs 4 --github-env
+      - uses: actions/cache/restore@v4
+        id: stx-package
+        if: steps.cold.outputs.cold == 'true'
+        with:
+          path: .ci/stx-package
+          key: gui-stx-package-v1-windows-x64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+      - name: Configure the deployment tree
+        if: steps.cold.outputs.cold == 'true'
+        run: bash gui_forms/tools/configure_deployment.sh WINDOWS
+      - name: Compile this shard of the build-time tools' objects
+        if: steps.cold.outputs.cold == 'true'
+        # A slow shard stops here and still packs what it compiled; a job
+        # timeout would cancel the packing too.
+        timeout-minutes: 18
+        run: |
+          ccache --zero-stats
+          python gui_forms/tools/ci_compile_shard.py --build-dir "$BUILD_DIR" --shard "${{ matrix.shard }}/2" --jobs 4
+          ccache --show-stats
+      # This shard's working set only, after a failed compile too: ccache
+      # stores no failed compile.
+      - name: Pack the shard's compiler cache
+        if: ${{ !cancelled() && steps.cold.outputs.cold == 'true' }}
+        run: |
+          python gui_forms/tools/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
+          mkdir -p .ci
+          tar -cf ".ci/deployment-shard-objects-${{ matrix.shard }}.tar" .ccache
+          ls -l ".ci/deployment-shard-objects-${{ matrix.shard }}.tar"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.cold.outputs.cold == 'true' }}
+        with:
+          name: gui-forms-deployment-shard-objects-windows-x64-${{ matrix.shard }}
           path: .ci/deployment-shard-objects-${{ matrix.shard }}.tar
           compression-level: 0
           retention-days: 1
@@ -1156,13 +1367,15 @@ jobs:
 
   # This job and publish name the results they need instead of relying on an
   # implicit success(), which any skipped job before them turns false.
+  # After the deployment shards whatever their result (they only save work).
   deployment-windows-x64:
-    needs: [changes, native-windows-x64]
-    if: ${{ !cancelled() && needs.native-windows-x64.result == 'success' && inputs.cold_build != true && needs.changes.outputs.docs_only != 'true' }}
+    needs: [changes, native-windows-x64, deployment-shards-windows-x64]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.native-windows-x64.result == 'success' && inputs.cold_build != true && needs.changes.outputs.docs_only != 'true' }}
     uses: ./.github/workflows/release.yml
     with:
       from_native: true
       platform: windows-x64
+      shard_caches: ${{ github.event_name == 'pull_request' }}
     permissions:
       contents: write
       actions: read
