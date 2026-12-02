@@ -631,7 +631,8 @@ jobs:
   # selection), never an object. Their own job, so neither job nears the
   # 30-minute budget on a cold pull request (gui_forms #501: 49 minutes in
   # one step). Not named native (...): see native-platform.yml's outputs.
-  # A push and a merge group run the gates in the build job.
+  # On every event; a push's and a merge group's receipt and publication
+  # follow in publish-linux-x64, after these gates passed.
   source-gates-linux-x64:
     name: source-gates (linux-x64)
     needs: native-linux-x64
@@ -676,6 +677,71 @@ jobs:
         run: tar --zstd -xf "$RUNNER_TEMP/gates-tree/gates-tree.tar.zst"
       - name: Run the source gates
         run: python gui_forms/tools/ci_build.py --gates-only --jobs 4
+
+  # What native-linux-x64's build job leaves when its gates run later
+  # (every event but a pull request): the receipt a merge group or main may
+  # reuse as a validation of this tree, the test cache's and the platform's
+  # publication. Only after source-gates (linux-x64) passed, so neither
+  # vouches for a tree whose gates failed. The same steps as the build job's
+  # (native-platform.yml), over its publication bundle (.ci/inputs.json,
+  # the runtime and SDK archives) and its cache and test-cache artifacts.
+  # Not named native (...): template_harness's ci_reuse.py takes one such
+  # job per platform; it finds the receipt by its artifact name.
+  publish-linux-x64:
+    name: publish (linux-x64)
+    needs: [native-linux-x64, source-gates-linux-x64]
+    if: needs.native-linux-x64.outputs.gates-tree == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: gui-forms-publication-linux-x64
+          path: .
+      - uses: actions/download-artifact@v4
+        with:
+          name: gui-forms-cache-linux-x64
+          path: .
+      - uses: actions/download-artifact@v4
+        with:
+          name: gui-forms-test-cache-linux-x64
+          path: .ci/test-cache
+      - name: Record successful native validation and cache provenance
+        id: receipt
+        run: python template_harness/harness/ci_reuse.py record --artifact-id "${{ needs.native-linux-x64.outputs.cache-artifact-id }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.receipt.outputs.receipt-name }}
+          path: .ci/receipt.json
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 30
+      - name: Publish the test cache for this commit
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/checkpoint/'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for archive in .ci/test-cache/gui_forms_test_cache-*.tar.gz; do
+            python gui_forms/tools/test_cache.py publish --archive "$archive" --commit "$GITHUB_SHA" --repository "$GITHUB_REPOSITORY"
+          done
+      - name: Publish this passing platform immediately
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python template_harness/harness/publish_cache.py --platform linux-x64
 
   native-linux-arm64:
     name: native (ubuntu-24.04-arm, linux-arm64, bash)
@@ -733,8 +799,13 @@ jobs:
       actions: read
 
   deployment-linux-x64:
-    needs: [changes, native-linux-x64]
-    if: inputs.cold_build != true && needs.changes.outputs.docs_only != 'true'
+    # After the publication too, which a push leaves to publish-linux-x64
+    # (skipped when the build job published itself).
+    needs: [changes, native-linux-x64, source-gates-linux-x64, publish-linux-x64]
+    if: >-
+      !cancelled() && needs.native-linux-x64.result == 'success' && needs.source-gates-linux-x64.result != 'failure'
+      && needs.publish-linux-x64.result != 'failure'
+      && inputs.cold_build != true && needs.changes.outputs.docs_only != 'true'
     uses: ./.github/workflows/release.yml
     with:
       from_native: true
@@ -794,11 +865,12 @@ jobs:
   # DEVKIT_DISPATCH_APP_KEY); without them the job says so and passes, since
   # gui_forms never waits on the devkit.
   devkit-dispatch:
-    needs: [changes, native-macos-arm64, native-linux-x64, native-linux-arm64, native-windows-x64]
+    needs: [changes, native-macos-arm64, native-linux-x64, source-gates-linux-x64, publish-linux-x64, native-linux-arm64, native-windows-x64]
     if: >-
       !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'
       && needs.changes.outputs.docs_only != 'true'
       && needs.native-macos-arm64.result == 'success' && needs.native-linux-x64.result == 'success'
+      && needs.source-gates-linux-x64.result != 'failure' && needs.publish-linux-x64.result != 'failure'
       && needs.native-linux-arm64.result == 'success' && needs.native-windows-x64.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -878,7 +950,7 @@ jobs:
   # entry; skipping the prune as well keeps every family's previous entries
   # until a green push, so no failure can end with fewer good caches.
   cache-prune:
-    needs: [native-macos-arm64, native-linux-x64, native-linux-arm64, native-windows-x64, deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64]
+    needs: [native-macos-arm64, native-linux-x64, source-gates-linux-x64, publish-linux-x64, native-linux-arm64, native-windows-x64, deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
