@@ -1,10 +1,13 @@
 #include "gui_forms/feedback/semantic_feedback/semantic_feedback.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "gui_forms/window.hpp"
 
 #include <array>
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
@@ -52,7 +55,9 @@ SemanticFeedbackRecord SemanticFeedback::emit(SemanticFeedbackKind kind) {
         throw std::logic_error("semantic feedback cannot emit after its window ended");
     }
     (*window).verify_access("semantic feedback emission");
-    std::uint64_t timestamp = clock_();
+    // The clock may be the application's: its std::exception reaches the
+    // caller (relayed through the gate).
+    std::uint64_t timestamp = detail::call_object_relaying("semantic_feedback.clock", clock_);
     if (timestamp <= last_timestamp_) timestamp = last_timestamp_ + 1U;
     last_timestamp_ = timestamp;
 

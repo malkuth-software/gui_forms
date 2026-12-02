@@ -2,6 +2,7 @@
 
 #include "../../surface_root/requests/alert_route.hpp"
 
+#include <cstdint>
 #include <deque>
 #include <memory>
 

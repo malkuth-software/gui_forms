@@ -212,12 +212,14 @@ stxlib::Optional<DockPanelId> DockWorkspace::area_active_document() const {
     const detail::LendingVector<DockPanelId>& documents = area_link_.documents_;
     if (documents.empty()) return stxlib::Optional<DockPanelId>::none();
     if (layout_.state().document_presentation == DockDocumentPresentation::frames) {
-        const DockPanelId* front = nullptr;
-        std::uint32_t front_order = 0U;
+        // The first document of the highest order (documents is not empty).
+        const DockPanelId* front = &documents[0];
+        const DockFrameMemory* const first = frame_of(layout_, *front);
+        std::uint32_t front_order = first != nullptr ? (*first).order : 0U;
         for (const DockPanelId& document : documents) {
             const DockFrameMemory* const frame = frame_of(layout_, document);
             const std::uint32_t order = frame != nullptr ? (*frame).order : 0U;
-            if (front == nullptr || order > front_order) {
+            if (order > front_order) {
                 front = &document;
                 front_order = order;
             }

@@ -41,8 +41,8 @@
 
 namespace gui_forms::host::surface_detail {
 
-class Runtime;
-class NativeWindow;
+struct Runtime;
+struct NativeWindow;
 
 // The host's surface as the presentation shim's direct path: the manager's
 // reference implementation of the contract (docs/user/presentation.md).
@@ -236,7 +236,7 @@ private:
     bool raster_resized_{true};
 };
 
-class NativeWindow final : public std::enable_shared_from_this<NativeWindow> {
+struct NativeWindow final : public std::enable_shared_from_this<NativeWindow> {
 public:
     NativeWindow(Runtime& runtime, SurfaceApplicationWindow entry, HostWindowId window_id, Rect content,
                  bool initial);
@@ -368,7 +368,7 @@ struct PressedPart final {
     SurfaceDeskPart part{SurfaceDeskPart::none};
 };
 
-class Runtime final {
+struct Runtime final {
 public:
     Runtime(SurfaceHost& host, std::shared_ptr<gui_forms::detail::BundledFontSet> fonts);
     // Closes the windows behind the fail-fast gate (close_windows).

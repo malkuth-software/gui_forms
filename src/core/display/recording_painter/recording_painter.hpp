@@ -3,6 +3,8 @@
 #include "../chunk/display_chunk.hpp"
 #include "gui_forms/resources/image_registry/image_registry.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <vector>

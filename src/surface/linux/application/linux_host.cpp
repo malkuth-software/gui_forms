@@ -430,18 +430,11 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
   if (box.right <= box.left || box.bottom <= box.top) return nullptr;
   const std::size_t frame_bytes = row_bytes * static_cast<std::size_t>(height);
   if (window.overlay_scratch.size() != frame_bytes) window.overlay_scratch.assign(frame_bytes, std::byte{0});
-  if (window.presenter && (*window.presenter).direct_available()) {
-    // The direct path writes from the frame outside the overlay's box too
-    // (an older buffer's missing damage): the scratch frame is the whole
-    // raster while the overlay is on.
-    std::memcpy(window.overlay_scratch.data(), source, frame_bytes);
-  } else {
-    const std::size_t row_offset = static_cast<std::size_t>(box.left) * 4U;
-    const std::size_t row_length = static_cast<std::size_t>(box.right - box.left) * 4U;
-    for (std::int32_t y = box.top; y < box.bottom; ++y) {
-      const std::size_t offset = static_cast<std::size_t>(y) * row_bytes + row_offset;
-      std::memcpy(window.overlay_scratch.data() + offset, source + offset, row_length);
-    }
+  const std::size_t row_offset = static_cast<std::size_t>(box.left) * 4U;
+  const std::size_t row_length = static_cast<std::size_t>(box.right - box.left) * 4U;
+  for (std::int32_t y = box.top; y < box.bottom; ++y) {
+    const std::size_t offset = static_cast<std::size_t>(y) * row_bytes + row_offset;
+    std::memcpy(window.overlay_scratch.data() + offset, source + offset, row_length);
   }
   if (overlay != nullptr) {
     InvalidationOverlayTarget target{};
@@ -455,23 +448,15 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
   return composed;
 }
 
-// The window's presentation shim, made at its first present: the copy path
-// always, with host scroll and the X11 Present direct path as the
-// process's policy (GUI_FORMS_PRESENT) turns them on.
+// The window's presentation shim, made at its first present: the copy path,
+// with host scroll as the process's policy (GUI_FORMS_PRESENT=scroll) turns
+// it on. The X11 Present direct path was retired (docs/user/presentation.md).
 presentation::PresentationShim& window_presenter(NativeWindow& window) {
   if (window.presenter) return *window.presenter;
   const presentation::PresentPolicy policy = presentation::present_policy_from_environment();
   window.copy_path.scroll_enabled = policy.host_scroll;
   window.host_scroll_policy = policy.host_scroll;
-  std::unique_ptr<presentation::PresentationDirectPath> direct{};
-  window.direct_path = nullptr;
-  if (policy.direct) {
-    std::unique_ptr<X11PresentPath> pixmaps =
-        std::make_unique<X11PresentPath>(window.runtime.display, window.xid, window.visual, window.depth);
-    window.direct_path = pixmaps.get();
-    direct = std::move(pixmaps);
-  }
-  window.presenter = std::make_unique<presentation::PresentationShim>(&window.copy_path, std::move(direct), nullptr);
+  window.presenter = std::make_unique<presentation::PresentationShim>(&window.copy_path, nullptr, nullptr);
   return *window.presenter;
 }
 
@@ -653,7 +638,6 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
   window.copy_path.alpha_mask = window.alpha_mask;
   window.copy_path.present_alpha = window.present_alpha;
   window.copy_path.copied = &copied;
-  if (window.direct_path != nullptr) (*window.direct_path).present_alpha = window.present_alpha;
   // The extended sync counter odd while the frame is sent and even after,
   // so the compositor times it (NativeWindow::begin_frame_sync).
   window.begin_frame_sync();
@@ -1006,7 +990,9 @@ Runtime::Runtime() {
     display = nullptr;
     throw;
   }
-  if (pipe((*wake_channel).descriptors) != 0) {
+  // Close-on-exec from creation: a process started meanwhile (the address
+  // opener, a hosted program) never inherits the wake pipe.
+  if (pipe2((*wake_channel).descriptors, O_CLOEXEC) != 0) {
     XCloseDisplay(display);
     display = nullptr;
     throw std::runtime_error("Cannot create host wake pipe");
@@ -1071,8 +1057,6 @@ Runtime::Runtime() {
     XRRSelectInput(display, DefaultRootWindow(display), RRScreenChangeNotifyMask);
   }
 #endif
-  // The Present extension, for the X11 direct path's idle notices.
-  present_opcode = x11_present_opcode(display);
 #if defined(GUI_FORMS_HAVE_XSYNC)
   // XSync counters, for the compositor's frame timings
   // (NativeWindow::create_frame_sync).
@@ -1095,6 +1079,8 @@ Runtime::Runtime() {
     int major = 2;
 #if defined(XI_GesturePinchBegin)
     int minor = 4;
+#elif defined(XI_TouchBegin)
+    int minor = 2;
 #else
     int minor = 0;
 #endif
@@ -1102,6 +1088,9 @@ Runtime::Runtime() {
       xi_opcode = opcode;
 #if defined(XI_GesturePinchBegin)
       xi_gestures = major > 2 || minor >= 4;
+#endif
+#if defined(XI_TouchBegin)
+      xi_touch = major > 2 || minor >= 2;
 #endif
     }
   }
@@ -1111,7 +1100,13 @@ Runtime::Runtime() {
   query_x11_monitors(*this, monitors);
   device_monitors = std::move(monitors.monitors);
 }
+// The teardown can fail (closing a window runs its close path): behind the
+// fail-fast gate, so nothing escapes the destructor; a failure there is a
+// defect, reported and stopped (there is no caller to deliver it to).
 Runtime::~Runtime() {
+  gui_forms::detail::call_failing_fast("linux.runtime.destroy", &Runtime::close_down, *this);
+}
+void Runtime::close_down() {
   // Restored before the wake pipe closes, so the handler never writes to a
   // closed (or reused) descriptor.
   if (terminate_installed)
@@ -1286,18 +1281,36 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
                    PointerMotionMask | ButtonPressMask | ButtonReleaseMask |
                    KeyPressMask | KeyReleaseMask | EnterWindowMask |
                    LeaveWindowMask | PropertyChangeMask);
-#if defined(GUI_FORMS_HAVE_XI2) && defined(XI_GesturePinchBegin)
-  // The touchpad pinch, from every master pointer (XI 2.4).
-  if (runtime.xi_gestures) {
+#if defined(GUI_FORMS_HAVE_XI2)
+  // The touchpad pinch (XI 2.4) and touch screen contacts (XI 2.2), from
+  // every master pointer, in one mask: a second XISelectEvents for the
+  // same device would replace the first.
+  {
     std::array<unsigned char, XIMaskLen(XI_LASTEVENT)> bits{};
-    XISetMask(bits.data(), XI_GesturePinchBegin);
-    XISetMask(bits.data(), XI_GesturePinchUpdate);
-    XISetMask(bits.data(), XI_GesturePinchEnd);
-    XIEventMask gesture_mask{};
-    gesture_mask.deviceid = XIAllMasterDevices;
-    gesture_mask.mask_len = XIMaskLen(XI_LASTEVENT);
-    gesture_mask.mask = bits.data();
-    XISelectEvents(runtime.display, xid, &gesture_mask, 1);
+    bool selected = false;
+#if defined(XI_GesturePinchBegin)
+    if (runtime.xi_gestures) {
+      XISetMask(bits.data(), XI_GesturePinchBegin);
+      XISetMask(bits.data(), XI_GesturePinchUpdate);
+      XISetMask(bits.data(), XI_GesturePinchEnd);
+      selected = true;
+    }
+#endif
+#if defined(XI_TouchBegin)
+    if (runtime.xi_touch) {
+      XISetMask(bits.data(), XI_TouchBegin);
+      XISetMask(bits.data(), XI_TouchUpdate);
+      XISetMask(bits.data(), XI_TouchEnd);
+      selected = true;
+    }
+#endif
+    if (selected) {
+      XIEventMask input_mask{};
+      input_mask.deviceid = XIAllMasterDevices;
+      input_mask.mask_len = XIMaskLen(XI_LASTEVENT);
+      input_mask.mask = bits.data();
+      XISelectEvents(runtime.display, xid, &input_mask, 1);
+    }
   }
 #endif
   XStoreName(runtime.display, xid, entry.options.title.c_str());
@@ -1409,9 +1422,8 @@ void NativeWindow::mark_transient(const HostPopupPlacement &popup) {
 }
 
 NativeWindow::~NativeWindow() {
-  // The shim first: its direct path's server resources go before the
-  // display closes.
-  direct_path = nullptr;
+  // The shim first: it borrows the copy path, whose server resources go
+  // before the display closes.
   presenter.reset();
   shared_image.release();
   (*entry.model).set_dispatch_wake_handler({});
@@ -1709,6 +1721,57 @@ void NativeWindow::pinch_event(LinuxPinchStage stage, bool cancelled, Point devi
   if (modal)
     return;
   static_cast<void>(dispatch(std::move(gesture)));
+}
+// The touch rules' measures from the desktop's settings: the drag
+// rectangle and double-click distance (twice the mouse's, for a finger's
+// jitter), the double-click time, and whether the window asks for
+// gestures (a pinch is then a magnify gesture).
+namespace {
+constexpr std::uint64_t linux_touch_hold_nanoseconds = 800'000'000U;
+constexpr double linux_touch_distance_factor = 2.0;
+} // namespace
+void NativeWindow::touch_event(touch_detail::TouchSampleAction action, std::uint32_t touch_id,
+                               Point device_position, unsigned modifier_state, Time time) {
+  touch_detail::TouchContactSample sample{};
+  sample.pointer_id = touch_id;
+  sample.kind = touch_detail::TouchContactKind::touch;
+  sample.in_contact = action != touch_detail::TouchSampleAction::up;
+  sample.position = Point{device_position.x / scale, device_position.y / scale};
+  sample.timestamp_nanoseconds = runtime.server_time_nanoseconds(time);
+  touch_detail::TouchSettings settings{};
+  settings.hold_nanoseconds = linux_touch_hold_nanoseconds;
+  const HostInputSettingsEvent input = input_settings_event();
+  const double drag = std::max(input.pointer.drag_width, input.pointer.drag_height);
+  settings.slop = (drag > 0.0 ? drag : 4.0) * linux_touch_distance_factor;
+  settings.double_tap_distance = runtime.double_click_distance() / scale * linux_touch_distance_factor;
+  settings.double_tap_nanoseconds = static_cast<std::uint64_t>(runtime.double_click_milliseconds()) * 1'000'000U;
+  settings.gestures_requested = (*entry.model).gesture_input_requested();
+  // The rules follow every contact even while a modal window disables
+  // this one; only their events are dropped, as pointer input's are.
+  const touch_detail::TouchReport report =
+      touch_detail::touch_sample(touch_tracker, settings, action, sample, modifiers(modifier_state));
+  if (modal)
+    return;
+  for (std::size_t index = 0; index < report.pointer_count; ++index)
+    static_cast<void>(dispatch(report.pointers[index]));
+  if (report.has_gesture)
+    static_cast<void>(dispatch(report.gesture));
+  if (report.has_context)
+    static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
+}
+int NativeWindow::touch_hold_service(std::uint64_t now_nanoseconds) {
+  if (!touch_tracker.hold_pending)
+    return -1;
+  if (now_nanoseconds < touch_tracker.hold_deadline_nanoseconds) {
+    const std::uint64_t left = touch_tracker.hold_deadline_nanoseconds - now_nanoseconds;
+    const std::uint64_t milliseconds = (left + 999'999U) / 1'000'000U;
+    return static_cast<int>(std::min<std::uint64_t>(milliseconds, static_cast<std::uint64_t>(
+                                                                      std::numeric_limits<int>::max())));
+  }
+  const touch_detail::TouchReport report = touch_detail::touch_hold_elapsed(touch_tracker, now_nanoseconds);
+  if (report.has_context && !modal)
+    static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
+  return -1;
 }
 void NativeWindow::event(XEvent &event) {
   if (closed)
@@ -2323,7 +2386,7 @@ void NativeWindow::frame_capture_if_due(bool covers_window) {
   // through the private adapter seam and report through the shared contract.
   const std::vector<std::byte> encoded = raster.encode_png();
   frame_capture_saved = gui_forms::host::detail::complete_frame_capture(
-      entry.options.capture_path, encoded);
+      entry.options.capture_path, encoded, scale);
   close(HostCloseReason::application);
 #endif
 }
@@ -2448,27 +2511,32 @@ void Runtime::dispatch(XEvent &event) {
           }
       }
 #endif
+#if defined(XI_TouchBegin)
+      // XI 2.2 touch screen contacts, to the window that selected them:
+      // detail is the touch's identity, event_x/y its position in the
+      // window (device pixels).
+      if (event.xcookie.evtype == XI_TouchBegin || event.xcookie.evtype == XI_TouchUpdate ||
+          event.xcookie.evtype == XI_TouchEnd) {
+        const XIDeviceEvent &touch = *static_cast<const XIDeviceEvent *>(event.xcookie.data);
+        const touch_detail::TouchSampleAction action =
+            event.xcookie.evtype == XI_TouchBegin ? touch_detail::TouchSampleAction::down
+            : event.xcookie.evtype == XI_TouchEnd ? touch_detail::TouchSampleAction::up
+                                                  : touch_detail::TouchSampleAction::update;
+        const std::vector<std::shared_ptr<NativeWindow>> receiving = windows;
+        for (std::size_t i = 0; i < receiving.size(); ++i)
+          if ((*receiving[i]).xid == touch.event) {
+            (*receiving[i]).touch_event(action, static_cast<std::uint32_t>(touch.detail),
+                                        Point{touch.event_x, touch.event_y},
+                                        static_cast<unsigned>(touch.mods.effective), touch.time);
+            break;
+          }
+      }
+#endif
       XFreeEventData(display, &event.xcookie);
     }
     return;
   }
 #endif
-  // A Present idle notice frees one of a window's direct pixmaps for
-  // writing (x11_present_direct.hpp); a completion stamps the display's
-  // timing (NativeWindow::present_completed).
-  X11PresentEvent present_event{};
-  if (read_x11_present_event(display, present_opcode, event, present_event)) {
-    for (std::size_t i = 0; i < windows.size(); ++i) {
-      NativeWindow &receiving = *windows[i];
-      if (receiving.xid != present_event.window)
-        continue;
-      if (present_event.idle && receiving.direct_path != nullptr)
-        (*receiving.direct_path).idle(present_event.pixmap, present_event.serial);
-      if (present_event.complete)
-        receiving.present_completed(present_event.ust, present_event.msc);
-    }
-    return;
-  }
   // Tray icon windows belong to a window's services, not to the window.
   for (std::size_t i = 0; i < windows.size(); ++i)
     if ((*windows[i]).services && (*(*windows[i]).services).tray_event(event))
@@ -2542,6 +2610,11 @@ RunWait Runtime::service_windows(int maximum_wait) {
     window.advance_first_show(std::chrono::steady_clock::now());
     if (window.closed)
       continue;
+    // A touch contact's hold deadline is one more wake (and, once passed,
+    // its context request).
+    const int touch_hold_milliseconds = window.touch_hold_service(now_ns());
+    if (touch_hold_milliseconds >= 0)
+      wait = wait < 0 ? touch_hold_milliseconds : std::min(wait, touch_hold_milliseconds);
     // A waiting first show's deadline is one more wake.
     const stxlib::Optional<FrameTime> first_show_deadline = window.first_show.deadline();
     if (first_show_deadline.present()) {
@@ -2726,24 +2799,6 @@ HostServiceStatus NativeWindow::request_frame(Rect content) {
   XFlush(runtime.display);
   return {};
 }
-void NativeWindow::present_completed(std::uint64_t ust, std::uint64_t msc) {
-  if (closed)
-    return;
-  // ust is CLOCK_MONOTONIC time: its age now carries it to the steady clock.
-  timespec monotonic{};
-  if (clock_gettime(CLOCK_MONOTONIC, &monotonic) != 0)
-    return;
-  const FrameTime steady_now = FrameClock::now();
-  const std::int64_t now_microseconds =
-      static_cast<std::int64_t>(monotonic.tv_sec) * 1'000'000 + static_cast<std::int64_t>(monotonic.tv_nsec) / 1'000;
-  const std::int64_t age_microseconds = now_microseconds - static_cast<std::int64_t>(ust);
-  const FrameTime shown =
-      steady_now - std::chrono::duration_cast<FrameInterval>(std::chrono::microseconds(age_microseconds));
-  const stxlib::Optional<DisplayTiming> timing = refresh_timing.take(shown, msc);
-  const DisplayTiming *const reported = timing.value();
-  if (reported != nullptr)
-    static_cast<void>((*entry.model).set_display_timing(*reported));
-}
 void NativeWindow::report_nominal_rate() {
   nominal_rate_read = true;
   int x{}, y{};
@@ -2754,15 +2809,14 @@ void NativeWindow::report_nominal_rate() {
   if (period <= FrameInterval::zero())
     return;
   const DisplayTiming held = (*entry.model).display_timing();
-  // Present's stamps time the display itself: a nominal rate within a
-  // hundredth of theirs leaves them; another rate means another display,
-  // whose stamps start again.
+  // The compositor's display timing (frame timings) times the display
+  // itself: a nominal rate within a hundredth of it leaves it; another rate
+  // means another display.
   const FrameInterval difference =
       period > held.refresh_period ? period - held.refresh_period : held.refresh_period - period;
   const bool same_rate = difference * 100 <= held.refresh_period;
   if (held.source == DisplayTimingSource::display && same_rate)
     return;
-  refresh_timing.reset();
   const FrameTime phase = held.paced() ? held.presentation_phase : FrameClock::now();
   const DisplayTiming nominal = DisplayTiming::reported(DisplayTimingSource::nominal, period, phase);
   static_cast<void>((*entry.model).set_display_timing(nominal));
@@ -2892,8 +2946,7 @@ bool NativeWindow::frame_sync_message(const XClientMessageEvent &message) {
       if (timing.absent())
         break;
       frame_timings_seen = true;
-      // Present's own stamps time the display already: the compositor's
-      // timing fills in where they are absent (the copy path).
+      // A display-sourced timing is replaced only by another one.
       if ((*entry.model).display_timing().source != DisplayTimingSource::display ||
           (*timing.value()).source == DisplayTimingSource::display)
         static_cast<void>((*entry.model).set_display_timing(*timing.value()));
@@ -3039,13 +3092,9 @@ HostCapabilities linux_capabilities() {
     capabilities.locale = *locale;
     capabilities.available = capabilities.available | HostCapability::locale;
   }
-  // Presentation (docs/user/presentation.md): what the policy turns on. The
-  // direct path is reported only in a build that has it; a window whose
-  // server refuses it presents on the copy path.
+  // Presentation (docs/user/presentation.md): host scroll where the policy
+  // turns it on. No direct buffers: the X11 Present path was retired.
   const presentation::PresentPolicy policy = presentation::present_policy_from_environment();
-#if defined(GUI_FORMS_HAVE_XPRESENT) && defined(GUI_FORMS_HAVE_XSHM)
-  if (policy.direct) capabilities.available = capabilities.available | HostCapability::direct_buffers;
-#endif
   if (policy.host_scroll) capabilities.available = capabilities.available | HostCapability::host_scroll;
 #endif
 #if defined(GUI_FORMS_HIGH_INTEGRITY)

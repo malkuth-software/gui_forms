@@ -51,8 +51,8 @@ LOCK_COMMIT: re.Pattern[str] = re.compile(r'^commit\s*=\s*"([0-9a-f]{40})"', re.
 SHIMS: tuple[str, ...] = (
     'audit_macos_minimum', 'build_macos_runtimes', 'cache_manifest', 'change_selection', 'check_house_style',
     'check_lifetime_rules', 'check_state_machines', 'ci_cache', 'ci_promote', 'ci_reuse', 'ci_sanitizer_seed',
-    'ci_tree_receipt', 'compiler_identity', 'macos_runtime_manifest', 'native_tests', 'prune_cache_releases',
-    'publish_cache', 'windows_toolchain')
+    'ci_tree_receipt', 'compiler_identity', 'ic_record_run', 'macos_runtime_manifest', 'native_tests',
+    'prune_cache_releases', 'publish_cache', 'windows_toolchain')
 
 
 class HarnessMissing(SystemExit):

@@ -6,6 +6,7 @@
 #include "gui_forms/controls/dialog_presentation.hpp"
 #include "gui_forms/controls/callout_capabilities.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>

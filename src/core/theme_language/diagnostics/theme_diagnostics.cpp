@@ -1,5 +1,7 @@
 #include "theme_diagnostics.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms::theme_language {
@@ -60,6 +62,8 @@ DiagnosticSeverity diagnostic_severity(DiagnosticCode code) noexcept {
     case DiagnosticCode::colour_role_undefined:
     case DiagnosticCode::variable_cannot_vary:
     case DiagnosticCode::effect_unknown:
+    case DiagnosticCode::relation_contrast_broken:
+    case DiagnosticCode::floor_invalid:
     case DiagnosticCode::resource_unknown:
     case DiagnosticCode::sheet_too_large:
     case DiagnosticCode::too_many_rules:
@@ -153,6 +157,7 @@ DiagnosticSeverity diagnostic_severity(DiagnosticCode code) noexcept {
     case DiagnosticCode::theme_variant_missing:
     case DiagnosticCode::inline_colour:
     case DiagnosticCode::clear_control_paints_face:
+    case DiagnosticCode::relation_broken:
     case DiagnosticCode::control_state_without_cue:
     case DiagnosticCode::icon_unknown:
     case DiagnosticCode::icon_not_overridable:
@@ -199,6 +204,8 @@ std::string_view diagnostic_code_name(DiagnosticCode code) noexcept {
     case DiagnosticCode::colour_role_undefined: return "colour_role_undefined";
     case DiagnosticCode::variable_cannot_vary: return "variable_cannot_vary";
     case DiagnosticCode::effect_unknown: return "effect_unknown";
+    case DiagnosticCode::relation_contrast_broken: return "relation_contrast_broken";
+    case DiagnosticCode::floor_invalid: return "floor_invalid";
     case DiagnosticCode::resource_unknown: return "resource_unknown";
     case DiagnosticCode::sheet_too_large: return "sheet_too_large";
     case DiagnosticCode::too_many_rules: return "too_many_rules";
@@ -291,6 +298,7 @@ std::string_view diagnostic_code_name(DiagnosticCode code) noexcept {
     case DiagnosticCode::theme_variant_missing: return "theme_variant_missing";
     case DiagnosticCode::inline_colour: return "inline_colour";
     case DiagnosticCode::clear_control_paints_face: return "clear_control_paints_face";
+    case DiagnosticCode::relation_broken: return "relation_broken";
     case DiagnosticCode::control_state_without_cue: return "control_state_without_cue";
     case DiagnosticCode::icon_unknown: return "icon_unknown";
     case DiagnosticCode::icon_not_overridable: return "icon_not_overridable";

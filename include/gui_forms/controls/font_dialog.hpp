@@ -7,6 +7,7 @@
 #include "gui_forms/window/native_popup/native_popup.hpp"
 #include "gui_forms/controls/font_dialog_capabilities.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>

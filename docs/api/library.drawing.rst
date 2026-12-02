@@ -146,6 +146,8 @@ Types
      - LinearSrgb carries normalized straight-alpha linear-light sRGB channels.
    * - :cpp:class:`LiveDisplayTiming <gui_forms::LiveDisplayTiming>`
      - The display timing a presenter publishes after each present tick: data only, read by producers without the presenter's thread.
+   * - :cpp:class:`LivePacingPolicy <gui_forms::LivePacingPolicy>`
+     - A producer's pacing and, under inventory pacing, how many frames it may have in flight beyond the one on the screen: 1 (two buffers) or 2 (three buffers, the default).
    * - :cpp:class:`LivePacingResult <gui_forms::LivePacingResult>`
      -  
    * - :cpp:class:`LivePresentationRecord <gui_forms::LivePresentationRecord>`
@@ -1899,13 +1901,13 @@ Types
 
    .. cpp:function:: bool connected() const noexcept
 
-   .. cpp:function:: int channel_descriptor() const noexcept
+   .. cpp:function:: std::int32_t channel_descriptor() const noexcept
 
-      The channel's descriptor, for a program that waits on it with its own loop (and for tests that write malformed bytes); -1 once closed, and always on Windows, which has channel_handle() instead.
+      The channel's descriptor, for tests that write bytes outside the protocol; -1 once closed, and always on Windows, which has channel_handle() instead. The client's io loop reads and writes it, so a program neither reads it nor waits on it; write() on it goes between the client's own sends.
 
    .. cpp:function:: std::uintptr_t channel_handle() const noexcept
 
-      Windows: the channel's HANDLE value, for the same uses; 0 once closed, and always elsewhere. It is the child end of a named pipe opened with FILE_FLAG_OVERLAPPED, so every ReadFile and WriteFile on it passes an OVERLAPPED; the client may have a read of its own pending on it.
+      Windows: the channel's HANDLE value, for the same use; 0 once closed, and always elsewhere. It is the child end of a named pipe opened with FILE_FLAG_OVERLAPPED and served by the client's io loop through its completion port, so a WriteFile of one's own passes an OVERLAPPED whose hEvent has its low bit set (no completion packet reaches the loop).
 
 
    .. rubric:: Methods
@@ -2388,6 +2390,22 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: LivePacingPolicy final
+
+   ``#include <gui_forms/live_surface/types/live_surface_types.hpp>`` (:src:`source <include/gui_forms/live_surface/types/live_surface_types.hpp>`)
+
+   A producer's pacing and, under inventory pacing, how many frames it may have in flight beyond the one on the screen: 1 (two buffers) or 2 (three buffers, the default). Display pacing always keeps one in flight.
+
+   .. cpp:member:: LivePacing pacing
+
+      Default: ``{LivePacing::inventory}``.
+
+   .. cpp:member:: std::uint32_t frames_in_flight
+
+      Default: ``{default_live_frames_in_flight}``.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: LivePacingResult final
 
    ``#include <gui_forms/live_surface/pacer/live_surface_pacer.hpp>`` (:src:`source <include/gui_forms/live_surface/pacer/live_surface_pacer.hpp>`)
@@ -2398,7 +2416,7 @@ Types
 
    .. cpp:member:: FrameTime frame_time
 
-      The display time the next frame will be shown for: the vertical blank after now in the presenter's phase, or now without display timing. A producer's motion uses it as its now.
+      The display time the next frame will be shown for: the vertical blank after now in the presenter's phase, or now without display timing; one refresh later for a surface under inventory pacing (LivePacing::inventory), whose frame is published after that blank while the one before it waits. A producer's motion uses it as its now.
 
    .. cpp:member:: FrameTime wake_at
 
@@ -2455,6 +2473,10 @@ Types
    .. cpp:member:: LiveSurfaceOrigin origin
 
       Default: ``{LiveSurfaceOrigin::producer}``.
+
+   .. cpp:member:: LivePacing pacing
+
+      What happens to a frame the presenter has not taken when a newer one is published (LivePacing): inventory keeps it granted until the presenter's next tick, display retires it at once. A surface no presenter has taken a frame from (acquire_for_presentation) retires it at once under either: nothing would ever take it. Default: ``{LivePacing::inventory}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2547,7 +2569,7 @@ Types
 
    .. cpp:function:: FrameTime display_time(FrameTime now) const
 
-      The display time a frame produced now would be shown for (the frame_time plan would answer), without deciding anything: a producer's motion ticks on it before it knows whether it will paint. ``now`` without display timing or for an empty pacer.
+      The display time a frame produced now would be shown for (the frame_time plan would answer, inventory lead included), without deciding anything: a producer's motion ticks on it before it knows whether it will paint. ``now`` without display timing or for an empty pacer.
 
    .. cpp:function:: LivePacingResult wait_for_frame(const stxlib::StopToken& stop)
 
@@ -2594,6 +2616,18 @@ Types
    .. cpp:member:: std::uint64_t content_tag
 
       The content tag of the frame acquire_latest() returns (the carried frame's while carries_previous_frame); zero when there is none.
+
+   .. cpp:member:: std::uint64_t skipped_frames
+
+      Frames published but never taken by the presenter: retired at a newer publication (display pacing, or no presenter) or at the presenter's tick that took a newer one (inventory pacing). Their damage is folded into the presenter's region, so nothing is lost.
+
+   .. cpp:member:: std::uint32_t granted_frames
+
+      Frames granted and not yet taken by the presenter, now.
+
+   .. cpp:member:: std::uint32_t free_buffers
+
+      Buffers a producer could take now: free, and leased to no reader.
 
 .. cpp:namespace:: gui_forms
 
@@ -2661,6 +2695,12 @@ Types
    .. cpp:function:: std::uint64_t row_bytes() const noexcept
 
       Returns candidate stride or zero for an empty lease.
+
+   .. cpp:function:: std::uint64_t held_generation() const noexcept
+
+      Buffer age: the generation of the frame the candidate buffer holds (0 when it holds none of this configuration) and the newest generation published when the lease was taken. Pixels outside the damage published after held_generation(), up to latest_generation(), already equal the newest frame, so a producer that keeps what each publication changed copies only that instead of the whole frame. With preserve_published_contents, held_generation() equals latest_generation().
+
+   .. cpp:function:: std::uint64_t latest_generation() const noexcept
 
 
    .. rubric:: Methods
@@ -4095,6 +4135,16 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: LivePacing
+
+   ``#include <gui_forms/live_surface/types/live_surface_types.hpp>`` (:src:`source <include/gui_forms/live_surface/types/live_surface_types.hpp>`)
+
+   .. cpp:enumerator:: inventory
+
+   .. cpp:enumerator:: display
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: LivePacingOutcome
 
    ``#include <gui_forms/live_surface/pacer/live_surface_pacer.hpp>`` (:src:`source <include/gui_forms/live_surface/pacer/live_surface_pacer.hpp>`)
@@ -4464,11 +4514,11 @@ Functions, constants and aliases
 
    Value: ``maximum_content_frame_bytes``.
 
-.. cpp:var:: constexpr int hosted_channel_descriptor
+.. cpp:var:: constexpr std::int32_t hosted_channel_descriptor
 
    The descriptors and environment the parent gives the child. The channel and the frame region are inherited at these descriptor numbers on POSIX; the environment names them as well, with the slot shape. On Windows the two are inherited handles, and the channel and frames variables hold their values in decimal. Value: ``3``.
 
-.. cpp:var:: constexpr int hosted_frames_descriptor
+.. cpp:var:: constexpr std::int32_t hosted_frames_descriptor
 
    Value: ``4``.
 
@@ -4678,6 +4728,14 @@ Functions, constants and aliases
 
    Valid before attachment: bgra32_premultiplied_srgb on every host. Opaque pixels allow a straight copy for pixel-aligned, unscaled presentation at full opacity.
 
+.. cpp:function:: bool valid_live_pacing_policy(LivePacingPolicy policy) noexcept
+
+   True for a defined pacing with frames_in_flight 1 or 2.
+
+.. cpp:function:: std::size_t live_surface_buffers_for(LivePacingPolicy policy) noexcept
+
+   The LiveSurface buffer count for ``policy``: frames_in_flight + 1 under inventory pacing, default_live_surface_buffer_count under display pacing. Precondition: valid_live_pacing_policy(policy).
+
 .. cpp:var:: constexpr std::size_t default_live_surface_buffer_count
 
    Value: ``3U``.
@@ -4689,3 +4747,11 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t maximum_live_surface_buffer_count
 
    Value: ``8U``.
+
+.. cpp:var:: constexpr std::uint32_t default_live_frames_in_flight
+
+   Value: ``2U``.
+
+.. cpp:var:: constexpr std::uint32_t maximum_live_frames_in_flight
+
+   Value: ``2U``.

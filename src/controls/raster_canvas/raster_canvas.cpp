@@ -1,4 +1,5 @@
 #include "gui_forms/controls/raster_canvas.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -8,6 +9,7 @@
 #include <array>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <span>
@@ -48,7 +50,7 @@ void RasterCanvas::write_view(const decltype(bitmap)&,
     tiles_.clear();
     presented_generation_ = 0U;
     last_resource_error_ = ImageResourceError::none;
-    if (bitmap_ && window()) static_cast<void>(publish_full_bitmap());
+    if (bitmap_ && (window() != nullptr)) static_cast<void>(publish_full_bitmap());
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
@@ -113,14 +115,30 @@ bool RasterCanvas::binary_view() const noexcept {
     return scale_power == scale && zoom_power == zoom_;
 }
 
-int RasterCanvas::offset_reach_bits() const noexcept {
+namespace {
+
+struct BitmapExtent final {
+    std::uint32_t width{};
+    std::uint32_t height{};
+};
+
+// The bitmap's size behind the fail-fast gate: the canvas holds a live
+// bitmap, so a refusal is a defect.
+BitmapExtent bitmap_extent(const gui_drawing::Bitmap& bitmap) {
+    const BitmapExtent extent{bitmap.width(), bitmap.height()};
+    return extent;
+}
+
+} // namespace
+
+std::int32_t RasterCanvas::offset_reach_bits() const noexcept {
     // Twice the bitmap's extent in device pixels, at least 2^10.
-    constexpr int least = 10;
-    constexpr int most = 23;
+    constexpr std::int32_t least = 10;
+    constexpr std::int32_t most = 23;
     if (!bitmap_) return least;
-    const double extent = static_cast<double>(std::max((*bitmap_).width(), (*bitmap_).height())) * zoom_ *
-                          device_scale();
-    const int bits = static_cast<int>(std::ceil(std::log2(std::max(1.0, extent * 2.0))));
+    const BitmapExtent size = detail::call_failing_fast("raster_canvas.bitmap_size", &bitmap_extent, *bitmap_);
+    const double extent = static_cast<double>(std::max(size.width, size.height)) * zoom_ * device_scale();
+    const std::int32_t bits = static_cast<std::int32_t>(std::ceil(std::log2(std::max(1.0, extent * 2.0))));
     return std::clamp(bits, least, most);
 }
 
@@ -131,7 +149,7 @@ Point RasterCanvas::content_offset() const noexcept {
     }
     // Device 2^-(23 - reach)ths: within the reach, single precision holds
     // every coordinate the canvas paints exactly.
-    constexpr int mantissa_bits = 23;
+    constexpr std::int32_t mantissa_bits = 23;
     const double steps = std::exp2(static_cast<double>(mantissa_bits - offset_reach_bits()));
     const double scale = device_scale();
     const double x = std::round(-view_origin_.x * zoom_ * scale * steps);
@@ -146,7 +164,8 @@ bool RasterCanvas::pan_copies_exactly() const noexcept {
     if (!binary_view()) return false;
     if (!bitmap_) return true;
     const Point offset = content_offset();
-    const double extent = static_cast<double>(std::max((*bitmap_).width(), (*bitmap_).height())) * zoom_;
+    const BitmapExtent size = detail::call_failing_fast("raster_canvas.bitmap_size", &bitmap_extent, *bitmap_);
+    const double extent = static_cast<double>(std::max(size.width, size.height)) * zoom_;
     const double furthest = (std::max(std::abs(offset.x), std::abs(offset.y)) + extent) * device_scale();
     return furthest <= std::exp2(static_cast<double>(offset_reach_bits()));
 }
@@ -187,7 +206,6 @@ bool RasterCanvas::publish_full_bitmap() {
                 const std::size_t bytes = static_cast<std::size_t>(storage.height - 1) * snapshot.row_bytes() +
                     static_cast<std::size_t>(storage.width) * 4U;
                 std::span<const std::byte> pixels(snapshot.pixels().data() + offset, bytes);
-                std::uint64_t stride = snapshot.row_bytes();
                 // A load owns complete, tightly packed rows. The source is a
                 // subrectangle of the document with its larger stride.
                 const std::size_t tight_row = static_cast<std::size_t>(storage.width) * 4U;
@@ -197,7 +215,7 @@ bool RasterCanvas::publish_full_bitmap() {
                                 tight_row, packed.data() + static_cast<std::size_t>(row) * tight_row);
                 }
                 pixels = packed;
-                stride = static_cast<std::uint64_t>(storage.width) * 4U;
+                const std::uint64_t stride = static_cast<std::uint64_t>(storage.width) * 4U;
                 const ImageLoadResult loaded = (*owner).load_bgra32_premultiplied(
                     static_cast<std::uint32_t>(storage.width), static_cast<std::uint32_t>(storage.height),
                     stride, pixels);
@@ -230,7 +248,7 @@ bool RasterCanvas::synchronize_bitmap() {
     require_mutable();
     if (!bitmap_) return true;
     Window* owner = window();
-    if (!owner) return false;
+    if (owner == nullptr) return false;
     for (std::size_t index = 0; index < tiles_.size(); ++index) {
         if ((*owner).image_resources().find(tiles_[index].image).absent()) {
             release_tiles(*owner);
@@ -319,8 +337,8 @@ gui_drawing::PointF RasterCanvas::client_to_bitmap(Point client) const noexcept 
 
 Rect RasterCanvas::visible_destination() const noexcept {
     if (!bitmap_) return Rect{};
-    const gui_drawing::RectI whole{0, 0, static_cast<std::int32_t>((*bitmap_).width()),
-                                   static_cast<std::int32_t>((*bitmap_).height())};
+    const BitmapExtent size = detail::call_failing_fast("raster_canvas.bitmap_size", &bitmap_extent, *bitmap_);
+    const gui_drawing::RectI whole{0, 0, static_cast<std::int32_t>(size.width), static_cast<std::int32_t>(size.height)};
     return Rect::intersection(bitmap_to_client(whole), client_rectangle());
 }
 

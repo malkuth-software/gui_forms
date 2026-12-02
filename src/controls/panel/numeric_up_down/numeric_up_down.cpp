@@ -18,6 +18,8 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <utility>
@@ -83,7 +85,7 @@ std::string delocalized_decimal(std::string_view text, const HostLocale& locale)
 // The scrub mode's drag client and target for one NumericUpDown, which
 // owns it (and so outlives the gesture inside it). Every call is on the
 // control's root's thread, from the engine's dispatch.
-class NumericUpDownScrub final : public ScrubTarget {
+struct NumericUpDownScrub final : public ScrubTarget {
 public:
     explicit NumericUpDownScrub(NumericUpDown& numeric) noexcept : numeric_(&numeric), gesture(numeric, *this) {}
 
@@ -169,7 +171,7 @@ void NumericUpDown::EditorChangeCallback::operator()(
     }
 }
 
-void NumericUpDown::SpinnerStepCallback::operator()(int direction) const {
+void NumericUpDown::SpinnerStepCallback::operator()(std::int32_t direction) const {
     const std::shared_ptr<NumericUpDown> numeric = target.lock();
     if (numeric) (*numeric).step(direction);
 }
@@ -336,7 +338,7 @@ void NumericUpDown::down_button() {
     if (next != value.read()) value = next;
 }
 
-void NumericUpDown::step(int direction) {
+void NumericUpDown::step(std::int32_t direction) {
     const double next = std::clamp(value.read() + static_cast<double>(direction) * increment.read(),
                                    minimum.read(), maximum.read());
     if (next != value.read()) value = next;

@@ -21,7 +21,15 @@ are listed in tools/exception_edges.toml. Three checks:
              throw is caught or reaches a declared edge: no exception type
              leaves a noexcept function, a destructor or a declared edge.
              Indirect calls are followed from where a function's name is
-             taken; a call through std::function is an edge of its own (its
+             taken at run time; a name in a constant initializer (a static
+             or constexpr table) is not a call from the function holding
+             the table: a call through a pointer reaches every table entry
+             of the pointer's signature instead (P and X facts); a name
+             passed to a declared boundary ([[boundary]]: a gate that calls
+             what it is handed behind a handler that catches everything,
+             such as the C ABI's call_slot) is called there, not by the
+             function passing it (G facts); a call
+             through std::function is an edge of its own (its
              site must be in a handler that catches everything, or in a
              declared edge).
 
@@ -46,7 +54,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import fnmatch
 import gzip
 from pathlib import Path
@@ -97,6 +105,10 @@ class Config:
     endings: list[re.Pattern[str]]
     exclude: list[str]
     exempt: list[Edge]
+    # The boundaries: gates that call the functions or callable objects
+    # passed to them behind a handler that catches everything (graph check,
+    # G and H facts).
+    boundaries: list[Edge] = field(default_factory=list)
 
 
 def load_config(path: Path) -> Config:
@@ -108,7 +120,9 @@ def load_config(path: Path) -> Config:
               for entry in data.get('exempt', [])]
     endings = [re.compile(pattern) for pattern in data.get('endings', {}).get('patterns', [])]
     exclude = list(data.get('exclude', {}).get('paths', []))
-    return Config(edges, endings, exclude, exempt)
+    boundaries = [Edge(entry['path'], re.compile(entry['function']), entry.get('kind', 'boundary'))
+                  for entry in data.get('boundary', [])]
+    return Config(edges, endings, exclude, exempt, boundaries)
 
 
 def path_matches(path: str, pattern: str) -> bool:
@@ -291,15 +305,30 @@ def normal_type(name: str) -> str:
     return ' '.join(name.split())
 
 
+# The callable each I fact's kind names, as findings print it. The message
+# for std_function is the one the baseline already holds.
+INDIRECT_DISPATCH: dict[str, str] = {
+    'std_function': 'std::function',
+    'unique_callback': 'UniqueCallback',
+}
+
+
 @dataclass
 class Graph:
     names: dict[str, tuple[str, str, int]]
     noexcept: dict[str, str]
     sites: dict[str, list[tuple[int, str, str]]]
     regions: dict[str, dict[int, tuple[int, list[str]]]]
-    indirect: dict[str, list[int]]
+    # Indirect calls (I): function -> (region, kind), kind std_function or
+    # unique_callback.
+    indirect: dict[str, list[tuple[int, str]]]
     overrides: dict[str, set[str]]
     bases: dict[str, set[str]]
+    # Names passed to a direct call (G): function -> (region, target, callee).
+    passed: dict[str, list[tuple[int, str, str]]] = field(default_factory=lambda: defaultdict(list))
+    # Callable objects passed to a direct call (H): the call operators
+    # handed to each callee, as (target, callee).
+    handed: list[tuple[str, str]] = field(default_factory=list)
 
 
 def read_facts(directory: Path) -> Graph:
@@ -308,6 +337,10 @@ def read_facts(directory: Path) -> Graph:
     for name, base in STANDARD_BASES.items():
         graph.bases[name].add(base)
     defined: set[str] = set()
+    # Calls through pointers (X) reach every table entry (P) of the same
+    # signature, wherever the table is: linked once every unit is read.
+    table_entries: dict[str, set[str]] = defaultdict(set)
+    pointer_calls: list[tuple[str, int, str]] = []
     for path in sorted(directory.glob('*.facts*')):
         opener = gzip.open if path.suffix == '.gz' else open
         with opener(path, 'rt', errors='replace') as stream:
@@ -328,13 +361,24 @@ def read_facts(directory: Path) -> Graph:
                 elif tag == 'K' and len(fields) >= 5 and fields[1] in unit_defined:
                     types = [normal_type(kind) for kind in fields[4].split('|') if kind]
                     graph.regions[fields[1]][int(fields[2])] = (int(fields[3]), types)
+                elif tag == 'G' and len(fields) >= 5 and fields[1] in unit_defined:
+                    graph.passed[fields[1]].append((int(fields[2]), fields[3], fields[4]))
+                elif tag == 'H' and len(fields) >= 5 and fields[1] in unit_defined:
+                    graph.handed.append((fields[3], fields[4]))
                 elif tag == 'I' and len(fields) >= 4 and fields[1] in unit_defined:
-                    graph.indirect[fields[1]].append(int(fields[2]))
+                    graph.indirect[fields[1]].append((int(fields[2]), fields[3]))
+                elif tag == 'P' and len(fields) >= 3:
+                    table_entries[fields[2]].add(fields[1])
+                elif tag == 'X' and len(fields) >= 4 and fields[1] in unit_defined:
+                    pointer_calls.append((fields[1], int(fields[2]), fields[3]))
                 elif tag == 'O' and len(fields) >= 3:
                     graph.overrides[fields[1]].add(fields[2])
                 elif tag == 'B' and len(fields) >= 3:
                     graph.bases[normal_type(fields[1])].add(normal_type(fields[2]))
             defined |= unit_defined
+    for function, region, signature in pointer_calls:
+        for target in sorted(table_entries.get(signature, ())):
+            graph.sites[function].append((region, 'C', target))
     return graph
 
 
@@ -365,6 +409,53 @@ def surviving(graph: Graph, function: str, region: int, types: set[str]) -> set[
         left = {kind for kind in left if not any(catches(graph, handler, kind) for handler in handlers)}
         region = parent
     return left
+
+
+def inside(graph: Graph, function: str, region: int, outer: int) -> bool:
+    """Whether try region `region` is `outer` or nested in it."""
+    regions = graph.regions.get(function, {})
+    while region:
+        if region == outer:
+            return True
+        region = regions.get(region, (0, []))[0]
+    return False
+
+
+def reaching(graph: Graph, function: str, outer: int, leaving: dict[str, set[str]]) -> set[str]:
+    """The types that reach the handlers of try region `outer`: what its
+    sites throw, less what the regions nested in it catch first. A bare
+    `throw;` in a catch (...) rethrows exactly these (the facts' ^R)."""
+    regions = graph.regions.get(function, {})
+    found: set[str] = set()
+    for region, tag, target in graph.sites.get(function, ()):
+        if not inside(graph, function, region, outer):
+            continue
+        if tag == 'T' and target.startswith('^'):
+            inner = int(target[1:]) if target[1:].isdigit() else 0
+            # A rethrow of a region nested in this one (its handler sits in
+            # the region around it); never of `outer` itself, which encloses it.
+            thrown = reaching(graph, function, inner, leaving) if inner and inner != outer else {ANY}
+        else:
+            thrown = site_types(graph, tag, target, leaving)
+        current = region
+        while current and current != outer and thrown:
+            parent, handlers = regions.get(current, (0, []))
+            thrown = {kind for kind in thrown if not any(catches(graph, handler, kind) for handler in handlers)}
+            current = parent
+        found |= thrown
+    return found
+
+
+def site_types(graph: Graph, tag: str, target: str, leaving: dict[str, set[str]]) -> set[str]:
+    """What one site may throw: a throw's type, or what its callees pass on
+    (nothing from a noexcept callee). A rethrow (^R) is resolved by the caller."""
+    if tag == 'T':
+        return set() if target.startswith('^') else {target}
+    thrown: set[str] = set()
+    for callee in [target, *graph.overrides.get(target, ())]:
+        if not is_noexcept(graph, callee):
+            thrown |= leaving.get(callee, set())
+    return thrown
 
 
 def covered_by_catch_all(graph: Graph, function: str, region: int) -> bool:
@@ -401,13 +492,11 @@ def escapes(graph: Graph) -> dict[str, set[str]]:
         queued.discard(function)
         found: set[str] = set()
         for region, tag, target in graph.sites.get(function, ()):
-            if tag == 'T':
-                thrown = {target}
+            if tag == 'T' and target.startswith('^'):
+                outer = int(target[1:]) if target[1:].isdigit() else 0
+                thrown = reaching(graph, function, outer, leaving) if outer else {ANY}
             else:
-                thrown = set()
-                for callee in [target, *graph.overrides.get(target, ())]:
-                    if not is_noexcept(graph, callee):
-                        thrown |= leaving.get(callee, set())
+                thrown = site_types(graph, tag, target, leaving)
             if thrown:
                 found |= surviving(graph, function, region, thrown)
         if len(found) > TYPE_CAP:
@@ -421,7 +510,36 @@ def escapes(graph: Graph) -> dict[str, set[str]]:
     return leaving
 
 
+def resolve_passed(graph: Graph, config: Config) -> None:
+    """Each name passed to a direct call (G) becomes a name taken (A) by the
+    function passing it, unless the callee is a declared boundary: that gate
+    calls it behind a handler that catches everything, so nothing it throws
+    reaches the function passing it (or the gate's own callers)."""
+    for function, entries in graph.passed.items():
+        for region, target, callee in entries:
+            name, path, _ = graph.names.get(callee, ('', '', 0))
+            if name and function_matches(config.boundaries, path, name) is not None:
+                continue
+            graph.sites[function].append((region, 'A', target))
+    graph.passed = defaultdict(list)
+
+
+def behind_boundaries(graph: Graph, config: Config) -> set[str]:
+    """The call operators handed (H) to a declared boundary: the boundary
+    calls them inside its own handler that catches everything, so their
+    std::function calls are made behind it. What they throw is followed
+    through the boundary's body as usual."""
+    covered: set[str] = set()
+    for target, callee in graph.handed:
+        name, path, _ = graph.names.get(callee, ('', '', 0))
+        if name and function_matches(config.boundaries, path, name) is not None:
+            covered.add(target)
+    return covered
+
+
 def graph_findings(graph: Graph, config: Config, root: Path | None = None) -> list[tuple[str, str, str]]:
+    resolve_passed(graph, config)
+    gated = behind_boundaries(graph, config)
     leaving = escapes(graph)
     index = HeadIndex(root if root is not None else Path('.'))
     findings: list[tuple[str, str, str]] = []
@@ -435,11 +553,12 @@ def graph_findings(graph: Graph, config: Config, root: Path | None = None) -> li
         if types and (is_noexcept(graph, function) or edge is not None):
             where = f'{edge.kind} edge' if edge is not None else 'noexcept function'
             findings.append((path, name, f'line {line}: {", ".join(types)} may leave this {where}'))
-        if edge is None:
-            for region in graph.indirect.get(function, ()):
+        if edge is None and function not in gated:
+            for region, kind in graph.indirect.get(function, ()):
                 if not covered_by_catch_all(graph, function, region):
-                    findings.append((path, name, f'line {line}: a std::function call outside a handler that '
-                                                 'catches everything (std::function dispatch is an edge)'))
+                    dispatch: str = INDIRECT_DISPATCH.get(kind, 'std::function')
+                    findings.append((path, name, f'line {line}: a {dispatch} call outside a handler that '
+                                                 f'catches everything ({dispatch} dispatch is an edge)'))
     return findings
 
 

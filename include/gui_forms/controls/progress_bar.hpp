@@ -8,6 +8,7 @@
 #include "gui_forms/controls/progress_bar_capabilities.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>

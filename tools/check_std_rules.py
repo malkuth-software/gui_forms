@@ -3,9 +3,16 @@
 # (60dea8f0175319987ac067080a37be278846f795, branch claude/std-rules-adoptable;
 # D15, decision 6a), with STXlib branch claude/std-rules-speed's whole-text
 # reading applied (one-pass strip_comments_and_literals, matching_lines; the
-# same change to STXlib's own copy). Update it by copying a newer STXlib
-# commit over this file and changing this line; GUI.Forms' configuration is
-# tools/std_rules.toml, and tools/test_check_std_rules.py checks the reading.
+# same change to STXlib's own copy), and the std:: weak-spots plan's S1
+# (2026-12-01): the numeric-text and random-engines rules and the
+# [rule_paths] table. numeric-text reads to_string's argument type with the
+# lexical type reader in tools/check_stxc_smells.py (TypeIndex), imported,
+# not copied: every repository that carries this file carries that one and
+# tools/check_globals.py beside it. GUI.Forms holds the consumer copy; stx,
+# plan-paint, games, swiftedit and books carry this file byte for byte. Update it by
+# copying a newer commit over this file and changing this line; GUI.Forms'
+# configuration is tools/std_rules.toml, and tools/test_check_std_rules.py
+# checks the reading.
 r"""check_std_rules: rules for the C and C++ standard library, as a CI gate.
 
 Audit B (STXlib's notes, audits/B-std-capabilities.md, section 3.16) sorts
@@ -64,6 +71,8 @@ Configuration (TOML, every key optional; an unknown key is an error):
   exclude = ["third_party/*"]
   allowance = "tools/std_rules_allowance.txt"
   disable = ["wide-text"]          # built-in rules turned off
+  [rule_paths]                     # where a rule applies (globs); a rule
+  "regex" = ["src/*"]              # not named here applies everywhere
   atomic_lock_free = true          # the lock-free check (default: strict)
   atomic_assert_file = "src/core/atomic_rules.cpp"  # named in its message
   [atomic_aliases]                 # the project's integer names
@@ -164,6 +173,20 @@ class Rule:
     host_only: bool = False  # allowed in host code
 
 
+# to_string and to_wstring, whose argument's type decides the numeric-text
+# rule (typed_to_string_lines): only an integer or an enum is allowed.
+TO_STRING: re.Pattern[str] = re.compile(rf'(?:{CALL_PREFIX}|\bstd\s*::\s*)to_w?string\s*\(')
+TYPED_RULE: str = 'numeric-text'
+# A cast to an integer type, which names its result's type in the text.
+INTEGER_CAST: re.Pattern[str] = re.compile(
+    r'(?:static_cast|narrow_cast)\s*<\s*(?:const\s+)?(?:std\s*::\s*)?'
+    r'(?:(?:(?:unsigned|signed)\s+)?(?:char|short|int|long\s+long|long)(?:\s+int)?|unsigned|signed|bool'
+    r'|size_t|ptrdiff_t|u?int(?:8|16|32|64|ptr|max)_t|u?int_(?:fast|least)(?:8|16|32|64)_t)\s*>\s*\(')
+# A type before the name: the line declares a to_string of its own (a word
+# that is not a statement keyword, or a template's closing bracket).
+DECLARED_BEFORE: re.Pattern[str] = re.compile(
+    r'(?:\b(?!(?:return|co_return|co_yield|throw|else|case|do)\b)[A-Za-z_]\w*|>)\s*[&*]*\s*$')
+
 RULES: tuple[Rule, ...] = (
     Rule('regex', 'consumer',
          'std::regex: matching time and stack depth are the library\'s and can be exponential; the classes follow '
@@ -204,6 +227,21 @@ RULES: tuple[Rule, ...] = (
          'atoi, atol, atoll and atof: undefined behaviour on overflow and no failure report',
          'parse_* in stxlib/numeric_text.hpp',
          names=(calls('atoi', 'atol', 'atoll', 'atof', '_wtoi', '_wtol', '_wtof'),)),
+    Rule('numeric-text', 'consumer',
+         'std::sto* throw on bad text and follow the C locale; to_string of a floating value prints six decimals '
+         '(printf %f, the C locale until C++26), not a format a person chose',
+         'parse_* and format_* in stxlib/numeric_text.hpp (a floating value with a named format)',
+         names=(calls('stoi', 'stol', 'stoll', 'stoul', 'stoull', 'stof', 'stod', 'stold'),)),
+    Rule('random-engines', 'consumer',
+         '<random>: the distributions give different numbers on each standard library (P2059), so a seeded '
+         'sequence differs by host; random_device can be deterministic',
+         'stxlib/random.hpp (and stxlib/entropy.hpp for a seed)',
+         names=(qualified('mt19937', 'mt19937_64', 'minstd_rand0', 'minstd_rand', 'ranlux24', 'ranlux48',
+                          'ranlux24_base', 'ranlux48_base', 'knuth_b', 'default_random_engine', 'random_device',
+                          'seed_seq', 'generate_canonical', 'linear_congruential_engine', 'mersenne_twister_engine',
+                          'subtract_with_carry_engine', 'discard_block_engine', 'independent_bits_engine',
+                          'shuffle_order_engine', r'\w+_distribution', 'random_shuffle'),),
+         headers=(includes('random'),)),
     Rule('tmpnam', 'consumer',
          'tmpnam, tempnam and mktemp name a file that another process can create first',
          'a file created with exclusive creation in a directory the program owns (R10)',
@@ -506,7 +544,7 @@ PROFILES: dict[str, str] = {'consumer': 'consumer', 'strict': 'strict', 'stxlib'
 RULE_IDENTIFIER: re.Pattern[str] = re.compile(r'^[a-z0-9][a-z0-9-]*$')
 CONFIG_KEYS: frozenset[str] = frozenset(
     ('format', 'root', 'profile', 'paths', 'host_paths', 'exclude', 'allowance', 'disable', 'atomic_lock_free',
-     'atomic_assert_file', 'atomic_aliases', 'rules', 'allow'))
+     'atomic_assert_file', 'atomic_aliases', 'rules', 'allow', 'rule_paths'))
 CUSTOM_RULE_KEYS: frozenset[str] = frozenset(
     ('id', 'what', 'instead', 'calls', 'qualified', 'patterns', 'headers', 'host_only'))
 ALLOW_KEYS: frozenset[str] = frozenset(('paths', 'rules', 'reason'))
@@ -537,6 +575,8 @@ class Settings:
     atomic_aliases: dict[str, str] = dataclasses.field(default_factory=dict)
     custom_rules: list[Rule] = dataclasses.field(default_factory=list)
     path_allowances: list[PathAllowance] = dataclasses.field(default_factory=list)
+    # A rule named here applies only to the files these globs match.
+    rule_paths: dict[str, tuple[str, ...]] = dataclasses.field(default_factory=dict)
 
     def lock_free_check(self) -> bool:
         if self.atomic_lock_free is None:
@@ -665,6 +705,14 @@ def read_config(path: pathlib.Path) -> Settings:
     if not isinstance(allows, list):
         raise ConfigError(f'{where}: allow must be an array of tables ([[allow]])')
     settings.path_allowances = [path_allowance(table, index) for index, table in enumerate(allows)]
+    scopes: Any = document.get('rule_paths', {})
+    if not isinstance(scopes, dict):
+        raise ConfigError(f'{where}: rule_paths must be a table of rule = [globs]')
+    for identifier in scopes:
+        globs: list[str] = string_list(scopes, identifier, f'{where}: rule_paths')
+        if not globs:
+            raise ConfigError(f'{where}: rule_paths.{identifier} names no path')
+        settings.rule_paths[identifier] = tuple(globs)
     return settings
 
 
@@ -687,7 +735,9 @@ def rules_in_force(settings: Settings) -> list[Rule]:
 
 
 def known_identifiers(settings: Settings, rules: list[Rule]) -> frozenset[str]:
-    names: set[str] = {rule.identifier for rule in rules}
+    # A disabled built-in rule is still a rule: a suppression naming it in
+    # the source is not malformed, it just has nothing to allow here.
+    names: set[str] = {rule.identifier for rule in rules} | set(settings.disable)
     if settings.lock_free_check():
         names.add(LOCK_FREE_RULE)
     return frozenset(names)
@@ -870,6 +920,81 @@ def check_file(path: pathlib.Path, path_text: str, rules: list[CompiledRule], ho
     return FileResult(findings, uses, asserted, suppressions.by_line)
 
 
+# ---- to_string's argument type ----------------------------------------------------
+
+def type_reader() -> Any:
+    """tools/check_stxc_smells.py, the lexical type reader this file shares (TypeIndex:
+    a name resolves through the function, its class and the file, an auto local through
+    its initialiser, an alias through what it names). Imported on first use, so a
+    configuration with numeric-text disabled needs no copy of it."""
+    tools: str = str(pathlib.Path(__file__).resolve().parent)
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    import check_stxc_smells
+    return check_stxc_smells
+
+
+def argument_kind(argument: str, context: Any, index: Any, reader: Any) -> str:
+    """'integral' when every term of the argument reads as an integer or an enum,
+    'floating' when one reads as floating, 'unknown' otherwise."""
+    if reader.is_enumerator(argument):
+        return 'integral'
+    found: list[str] = []
+    term: str
+    for term in reader.terms(argument):
+        cast: re.Match[str] | None = INTEGER_CAST.match(term)
+        if cast and reader.balanced(term, cast.end() - 1) == len(term):
+            found.append(reader.OTHER)  # static_cast<int>(...): the cast names the type
+        else:
+            found.append(reader.term_category(term, context, index))
+    if reader.FLOATING in found:
+        return 'floating'
+    if found and all(category in (reader.OTHER, reader.ENUM) for category in found):
+        return 'integral'
+    return 'unknown'
+
+
+def typed_to_string_lines(sources: dict[str, str], scope: set[str]) -> dict[str, list[tuple[int, str]]]:
+    """Every to_string or to_wstring call in the files of scope whose argument is not
+    read as an integer or an enum, as (line, 'floating' or 'unknown') per file. The
+    type index is built over all of sources, so a header's members resolve. A
+    declaration of a to_string is not a call, and where scope declares one, only a
+    std::-qualified call is read (a bare one may be the project's overload)."""
+    if not any(TO_STRING.search(sources[relative]) for relative in scope):
+        return {}
+    reader: Any = type_reader()
+    loaded: dict[str, Any] = {}
+    relative: str
+    for relative, text in sources.items():
+        shown: str = reader.strip(text)
+        starts: list[int] = [0] + [position + 1 for position, char in enumerate(shown) if char == '\n']
+        loaded[relative] = reader.Source(relative, text, shown, starts)
+    index: Any = reader.TypeIndex(list(loaded.values()))
+    reads: list[tuple[str, re.Match[str], bool]] = []
+    own: bool = False  # the project declares a to_string, so a bare call may be its own
+    for relative in sorted(loaded):
+        text_shown: str = loaded[relative].shown
+        match: re.Match[str]
+        for match in TO_STRING.finditer(text_shown):
+            qualified: bool = match.group(0).startswith('std')
+            if not qualified and DECLARED_BEFORE.search(text_shown[max(0, match.start() - 200):match.start()]):
+                own = True
+            elif relative in scope:
+                reads.append((relative, match, qualified))
+    out: dict[str, list[tuple[int, str]]] = {}
+    for relative, match, qualified in reads:
+        if own and not qualified:
+            continue  # a bare to_string where the project has its own: not read as std's
+        source: Any = loaded[relative]
+        close: int = reader.balanced(source.shown, match.end() - 1)
+        argument: str = source.shown[match.end():close - 1].strip()
+        context, _ = reader.context_at(source, index, match.start())
+        kind: str = argument_kind(argument, context, index, reader)
+        if kind != 'integral':
+            out.setdefault(relative, []).append((source.line_of(match.start()), kind))
+    return out
+
+
 def gather(paths: list[pathlib.Path]) -> list[pathlib.Path]:
     files: list[pathlib.Path] = []
     path: pathlib.Path
@@ -1006,6 +1131,9 @@ def run(arguments: argparse.Namespace) -> int:
         unknown: frozenset[str] = allow.rules - known
         if unknown:
             raise ConfigError(f'[[allow]] {", ".join(allow.paths)}: no rule in force named {", ".join(sorted(unknown))}')
+    unscoped: set[str] = set(settings.rule_paths) - known
+    if unscoped:
+        raise ConfigError(f'rule_paths: no rule in force named {", ".join(sorted(unscoped))}')
     compiled: list[CompiledRule] = compile_rules(rules)
     targets: list[pathlib.Path]
     if arguments.paths:
@@ -1020,6 +1148,9 @@ def run(arguments: argparse.Namespace) -> int:
     all_asserted: set[tuple[str, str]] = set()
     allowed_lines: dict[str, dict[int, frozenset[str]]] = {}
     checked: int = 0
+    typed: Rule | None = next((rule for rule in rules if rule.identifier == TYPED_RULE), None)
+    texts: dict[str, str] = {}
+    typed_scope: set[str] = set()
     path: pathlib.Path
     for path in files:
         relative: str = relative_text(path, settings.root)
@@ -1028,14 +1159,31 @@ def run(arguments: argparse.Namespace) -> int:
         checked += 1
         host_code: bool = matches_any(relative, settings.host_paths)
         standing: frozenset[str] = frozenset().union(
-            *(allow.rules for allow in settings.path_allowances if matches_any(relative, allow.paths)))
+            *(allow.rules for allow in settings.path_allowances if matches_any(relative, allow.paths)),
+            (identifier for identifier, globs in settings.rule_paths.items() if not matches_any(relative, globs)))
         result: FileResult = check_file(path, relative, compiled, host_code, standing, known, settings)
+        if typed is not None:
+            texts[relative] = path.read_text(encoding='utf-8', errors='replace')
+            if TYPED_RULE not in standing:
+                typed_scope.add(relative)
         findings.extend(result.findings)
         all_uses.extend(result.uses)
         all_asserted |= result.asserted
         allowed_lines[relative] = result.by_line
     if checked == 0:
         raise ConfigError('no C or C++ sources under the paths given')
+    if typed is not None:
+        flagged: set[tuple[str, int]] = {(item.path, item.line) for item in findings if item.rule == TYPED_RULE}
+        kind: str
+        for relative, hits in typed_to_string_lines(texts, typed_scope).items():
+            for line_number, kind in hits:
+                if (relative, line_number) in flagged or \
+                        TYPED_RULE in allowed_lines.get(relative, {}).get(line_number, frozenset()):
+                    continue
+                flagged.add((relative, line_number))
+                read: str = 'a floating value' if kind == 'floating' else 'a value whose type the reader cannot tell'
+                findings.append(Finding(relative, line_number, TYPED_RULE,
+                                        f'to_string of {read}: {typed.what}; instead: {typed.instead}'))
     hint: str = (f'assert it beside the others in {settings.atomic_assert_file}' if settings.atomic_assert_file
                  else 'assert std::<kind><T>::is_always_lock_free once in the checked tree')
     reported: set[tuple[str, str]] = set()

@@ -1244,6 +1244,28 @@
       "doc": "api/generated/gui_forms.ThreadExceptionDialog.rst"
     },
     {
+      "id": "lcd_gauge",
+      "type": "LcdGauge",
+      "header": "gui_forms/controls/lcd_gauge.hpp",
+      "category": "Information display",
+      "purpose": "Needle gauge on an LCD's pearly film: a smooth liquid-crystal scale with its close shadow and a full pressure-gauge needle casting tight and long shadows, under scattered window glass; its lamp adds light on the film (off, on, timed, slow blink, flash; reduced motion steadies it), all numbers the theme's.",
+      "winforms": "GUI.Forms-only",
+      "status": "provisional",
+      "gallery_page": "lcd-panes",
+      "doc": "api/generated/gui_forms.LcdGauge.rst"
+    },
+    {
+      "id": "lcd_pane",
+      "type": "LcdPane",
+      "header": "gui_forms/controls/lcd_pane.hpp",
+      "category": "Information display",
+      "purpose": "Reflective dot-matrix LCD pane, as on a pager: text set onto a dot grid in Portsmouth Mono by the over-half rule, icon and bar dots under it, dots shadowing a pearly film behind glass; its lamp adds light on the film (off, on, timed, slow blink, flash; reduced motion steadies it), all numbers the theme's.",
+      "winforms": "GUI.Forms-only",
+      "status": "provisional",
+      "gallery_page": "lcd-panes",
+      "doc": "api/generated/gui_forms.LcdPane.rst"
+    },
+    {
       "id": "seven_segment_display",
       "type": "SevenSegmentDisplay",
       "header": "gui_forms/controls/seven_segment_display.hpp",

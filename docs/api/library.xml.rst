@@ -190,7 +190,7 @@ Functions, constants and aliases
 
 .. cpp:function:: XmlReadResult read_xml(std::string_view utf8, const XmlLimits& limits = {})
 
-   Reads one document of the subset described in xml_types.hpp. The whole input is checked before a result is returned; on any error the result holds the error, where it was found and an empty root, and nothing else is produced. Expected faults in the input never throw. Allocation failure propagates as std::bad_alloc; the limits bound the storage a read can retain to a small multiple of maximum_input_bytes.
+   Reads one document of the subset described in xml_types.hpp. The whole input is checked before a result is returned; on any error the result holds the error, where it was found and an empty root, and nothing else is produced. Expected faults in the input never throw. Allocation failure propagates as std::bad_alloc; the limits bound the storage a read can retain to a small multiple of maximum_input_bytes. Not declared in a high-integrity build (GUI_FORMS_HIGH_INTEGRITY), where XML is read only into fixed storage set up once and nothing is allocated for it afterwards (the owner, 2026-11-29; STXlib's STXLIB_XML_BOUNDED_ONLY): a call is a compile error, not a refusal at run time. GUI.Forms' own readers (forms, controls, locales, dock layouts) read there as everywhere else.
 
 .. cpp:namespace:: gui_forms
 
@@ -198,4 +198,4 @@ Functions, constants and aliases
 
 .. cpp:function:: XmlWriteResult write_xml(const XmlElement& root, const XmlWriteOptions& options = {}, const XmlLimits& limits = {})
 
-   Writes root as a document that read_xml accepts under the same limits. The output is deterministic: attributes in the order given, LF line ends, options.indent_spaces per level, ``<name/>`` for an element with neither children nor text, character data on the element's own line, and the same escaping every time, so writing what read_xml returned for a written document reproduces it byte for byte. Names, values, counts and depth are validated against limits; an element with both children and text is refused with XmlError::mixed_content. On failure the text is empty.
+   Writes root as a document that read_xml accepts under the same limits. The output is deterministic: attributes in the order given, LF line ends, options.indent_spaces per level, ``<name/>`` for an element with neither children nor text, character data on the element's own line, and the same escaping every time, so writing what read_xml returned for a written document reproduces it byte for byte. Names, values, counts and depth are validated against limits; an element with both children and text is refused with XmlError::mixed_content. On failure the text is empty. Not declared in a high-integrity build (GUI_FORMS_HIGH_INTEGRITY), whose writers write into fixed blocks (as read_xml, xml_reader.hpp): a call is a compile error there.

@@ -3,11 +3,14 @@
 #include "node_graph_room.hpp"
 #include "../../../core/failure/proven_calls.hpp"
 #include "node_graph_text.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <algorithm>
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <string>
 #include <system_error>
@@ -46,29 +49,6 @@ bool valid_port(const PortRecord& port) noexcept {
     const bool direction_valid = port.direction == PortDirection::input || port.direction == PortDirection::output;
     const bool name_valid = port.name.size() <= maximum_graph_text_bytes;
     return offset_valid && side_valid && direction_valid && name_valid;
-}
-
-// Makes room for `needed` entries in a slot-indexed list, growing
-// geometrically, so a later push within the slot count never allocates.
-void reserve_slot_list(std::vector<std::uint32_t>& list, std::size_t needed) {
-    if (list.capacity() >= needed) return;
-    const std::size_t grown = std::max(needed, list.capacity() * 2U);
-    list.reserve(grown);
-}
-
-// Makes room for `extra` more entries in a log array, growing geometrically.
-// A count past max_size reaches vector::reserve, which reports it as
-// std::length_error.
-template <typename Entry> void reserve_more(std::vector<Entry>& list, std::size_t extra) {
-    const std::size_t size = list.size();
-    if (extra > list.max_size() - size) {
-        list.reserve(list.max_size());
-        return;
-    }
-    const std::size_t needed = size + extra;
-    if (list.capacity() >= needed) return;
-    const std::size_t grown = std::max(needed, list.capacity() * 2U);
-    list.reserve(grown);
 }
 
 // The generation after `generation`; zero is skipped so that a
@@ -249,12 +229,12 @@ LinkId NodeGraph::find_link(std::string_view key) const noexcept {
 void NodeGraph::prepare_record(std::size_t nodes, std::size_t links, std::size_t moves, std::size_t texts) {
     const bool opens_step = !group_step_open();
     if (opens_step) discard_redo_steps();
-    reserve_more(records_, 1U);
-    reserve_more(node_payload_, nodes);
-    reserve_more(link_payload_, links);
-    reserve_more(move_payload_, moves);
-    reserve_more(text_payload_, texts);
-    if (opens_step) reserve_more(steps_, 1U);
+    detail::reserve_one_more(records_);
+    detail::reserve_more(node_payload_, nodes);
+    detail::reserve_more(link_payload_, links);
+    detail::reserve_more(move_payload_, moves);
+    detail::reserve_more(text_payload_, texts);
+    if (opens_step) detail::reserve_one_more(steps_);
 }
 
 // The arrays were reserved by prepare_record, so the pushes never allocate.
@@ -704,10 +684,10 @@ GraphResult NodeGraph::add_node(const NodeSpec& spec) {
         // key order each to one more than the slot count (the lists by
         // geometric growth), so removing, moving, undoing and redoing never
         // allocate.
-        reserve_slot_list(free_nodes_, nodes_.size() + 1U);
-        reserve_slot_list(key_order_, nodes_.size() + 1U);
-        move_marks_.reserve(nodes_.size() + 1U);
-        nodes_.reserve(nodes_.size() + 1U);
+        detail::reserve_at_least(free_nodes_, nodes_.size() + 1U);
+        detail::reserve_at_least(key_order_, nodes_.size() + 1U);
+        detail::reserve_one_more(move_marks_);
+        detail::reserve_one_more(nodes_);
     }
     std::uint32_t index = 0U;
     std::uint32_t generation_before = 0U;
@@ -952,7 +932,7 @@ GraphResult NodeGraph::set_property(NodeId node, std::string_view name, std::str
     kept.value.assign(value);
     std::size_t bytes = sizeof(NodeProperty) + name.size() + value.size();
     if (replaces) bytes = sizeof(NodeProperty) + std::max(value.size(), properties[position].value.size());
-    if (!replaces) properties.reserve(properties.size() + 1U);
+    if (!replaces) detail::reserve_one_more(properties);
     const bool records = recording();
     if (records) prepare_record(0U, 0U, 0U, 1U);
     UndoRecord undo{};
@@ -1109,9 +1089,9 @@ GraphResult NodeGraph::install_link(PortRef from, PortRef to, std::string& key) 
         // Reserve sizes: the link slots, their free list and their ID order
         // each to one more than the slot count, so disconnecting, removing,
         // undoing and redoing never allocate.
-        reserve_slot_list(free_links_, links_.size() + 1U);
-        reserve_slot_list(link_key_order_, links_.size() + 1U);
-        links_.reserve(links_.size() + 1U);
+        detail::reserve_at_least(free_links_, links_.size() + 1U);
+        detail::reserve_at_least(link_key_order_, links_.size() + 1U);
+        detail::reserve_one_more(links_);
     }
     LinkRecord record{};
     record.key = std::move(key);

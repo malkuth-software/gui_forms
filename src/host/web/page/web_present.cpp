@@ -2,6 +2,8 @@
 #include "web_present.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <type_traits>
 
 namespace gui_forms::host::web_detail {

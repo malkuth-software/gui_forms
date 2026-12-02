@@ -37,7 +37,10 @@ enum class ValueComponentKind : std::uint8_t {
     keyword,
     // A quoted string; `text` is its content, without quotes.
     string,
-    // `url("resource:<name>")`; `text` is the name.
+    // `url("resource:<name>")`; `text` is the name. Or `url("bundle:<name>")`,
+    // an image that ships with GUI.Forms (bundled_images.hpp); `text` is
+    // then the whole `bundle:<name>`, scheme included, which no manifest's
+    // resource name can be.
     resource,
     // An expression that reads an engine input, a published value, a state
     // or a parameter: `program` is its position in ThemeValue::programs.

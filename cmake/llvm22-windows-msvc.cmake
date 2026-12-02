@@ -46,7 +46,49 @@ set(GUI_FORMS_WINDOWS_TARGET "x86_64-pc-windows-msvc")
 find_program(_gf_clang NAMES clang REQUIRED)
 find_program(_gf_clangxx NAMES clang++ REQUIRED)
 get_filename_component(_gf_llvm_bin "${_gf_clang}" DIRECTORY)
-find_program(_gf_lld_link NAMES lld-link HINTS "${_gf_llvm_bin}" NO_DEFAULT_PATH REQUIRED)
+# lld-link, in this order: a preset cache value (-D_gf_lld_link=<path>, or a
+# wrapper toolchain file's cache entry, as tools/own_runtime.py writes on a
+# cross build); the GUI_FORMS_LLD_LINK environment variable; clang's own bin
+# directory (MSYS2 CLANG64 on Windows CI, LLVM's own packages); Homebrew's
+# lld@22 keg beside llvm@22, where Homebrew keeps lld since it split it out of
+# llvm (LLVM 22); then PATH.
+if(NOT _gf_lld_link AND DEFINED ENV{GUI_FORMS_LLD_LINK})
+    file(TO_CMAKE_PATH "$ENV{GUI_FORMS_LLD_LINK}" _gf_lld_link_given)
+    if(NOT EXISTS "${_gf_lld_link_given}")
+        message(FATAL_ERROR "GUI_FORMS_LLD_LINK is ${_gf_lld_link_given}, which does not exist")
+    endif()
+    set(_gf_lld_link "${_gf_lld_link_given}" CACHE FILEPATH "LLVM COFF linker" FORCE)
+endif()
+file(REAL_PATH "${_gf_clang}" _gf_clang_real)
+get_filename_component(_gf_llvm_bin_real "${_gf_clang_real}" DIRECTORY)
+# <prefix>/opt/llvm@22/bin -> <prefix>/opt/lld@22/bin, and
+# <prefix>/Cellar/llvm@22/<version>/bin -> <prefix>/opt/lld@22/bin. Taken
+# apart by name (cmake_path), not through "..", which the file system would
+# resolve after following opt/llvm@22's symbolic link (cmake/llvm22.cmake).
+cmake_path(GET _gf_llvm_bin PARENT_PATH _gf_lld_keg)
+cmake_path(GET _gf_lld_keg PARENT_PATH _gf_lld_keg)
+set(_gf_lld_hints "${_gf_llvm_bin}" "${_gf_llvm_bin_real}" "${_gf_lld_keg}/lld@22/bin")
+set(_gf_lld_keg "${_gf_llvm_bin_real}")
+foreach(_gf_level RANGE 1 4)
+    cmake_path(GET _gf_lld_keg PARENT_PATH _gf_lld_keg)
+endforeach()
+list(APPEND _gf_lld_hints "${_gf_lld_keg}/opt/lld@22/bin")
+find_program(_gf_lld_link NAMES lld-link HINTS ${_gf_lld_hints} NO_DEFAULT_PATH)
+find_program(_gf_lld_link NAMES lld-link)
+if(NOT _gf_lld_link)
+    message(FATAL_ERROR "No lld-link from LLVM 22 beside ${_gf_clang}, in Homebrew's lld@22 or on PATH. "
+                        "Install lld 22 (Homebrew: lld@22; MSYS2: the CLANG64 lld package), or name it with "
+                        "-D_gf_lld_link=<path> or the GUI_FORMS_LLD_LINK environment variable.")
+endif()
+# The driver finds lld-link beside itself, then on PATH; when it lives
+# elsewhere (Homebrew's lld@22), -B names its directory to every link.
+get_filename_component(_gf_lld_link_bin "${_gf_lld_link}" DIRECTORY)
+file(REAL_PATH "${_gf_lld_link_bin}" _gf_lld_link_bin_real)
+if(_gf_lld_link_bin_real STREQUAL _gf_llvm_bin_real OR _gf_lld_link_bin STREQUAL _gf_llvm_bin)
+    set(_gf_lld_driver_flags "")
+else()
+    set(_gf_lld_driver_flags " \"-B${_gf_lld_link_bin}\"")
+endif()
 find_program(_gf_llvm_ar NAMES llvm-ar HINTS "${_gf_llvm_bin}" NO_DEFAULT_PATH REQUIRED)
 find_program(_gf_llvm_ranlib NAMES llvm-ranlib HINTS "${_gf_llvm_bin}" NO_DEFAULT_PATH REQUIRED)
 find_program(_gf_llvm_lib NAMES llvm-lib HINTS "${_gf_llvm_bin}" NO_DEFAULT_PATH REQUIRED)
@@ -159,7 +201,7 @@ set(CMAKE_RC_FLAGS_INIT "-I \"${_gf_sdk_include}/um\" -I \"${_gf_sdk_include}/sh
 # -rtlib=platform: the toolchain's compiler-rt builtins are MinGW's (built
 # with the stack protector against MinGW's CRT), so none is named here.
 set(GUI_FORMS_MSVC_VCRUNTIME "DLL" CACHE STRING "vcruntime form: DLL or STATIC (cmake/llvm22-windows-msvc.cmake)")
-set(_gf_link "-rtlib=platform ${_gf_roots}")
+set(_gf_link "-rtlib=platform ${_gf_roots}${_gf_lld_driver_flags}")
 if(GUI_FORMS_MSVC_VCRUNTIME STREQUAL "STATIC")
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded" CACHE STRING "The static Microsoft runtime objects" FORCE)
     string(APPEND _gf_link " -Xlinker /NODEFAULTLIB:libucrt.lib -Xlinker /DEFAULTLIB:ucrt.lib")

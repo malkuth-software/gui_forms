@@ -1,0 +1,5 @@
+# STXC D1 public-data-struct: a class with public data is a struct (JSF AV 67)
+# Shrink-only verdicts (tools/stxc_passes/README.md): path<TAB>rule<TAB>source line<TAB>verdict.
+# state: recorded
+src/core/text/text_mask/text_mask_budget.hpp	stxc-public-data	template<class T> class MaskAllocator {	unreviewed: class gui_forms::detail::MaskAllocator has public data: make it a struct
+src/core/text/text_mask/text_mask_budget.hpp	stxc-public-data	template<class T> class MaskBootstrapAllocator {	unreviewed: class gui_forms::detail::MaskBootstrapAllocator has public data: make it a struct

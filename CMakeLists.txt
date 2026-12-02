@@ -91,6 +91,9 @@ include(cmake/HighIntegrity.cmake)
 # The tests live in malkuth-software/gui_forms_tests and build against the
 # test cache this tree describes (cmake/TestCache.cmake, tools/test_cache.py).
 include(cmake/TestCache.cmake)
+# The build-time tools (generators and checks): a native build runs its own,
+# a cross build those of a native build named by GUI_FORMS_HOST_TOOLS_DIR.
+include(cmake/HostTools.cmake)
 # The Gallery model (the control specimen catalogue: gui_forms_gallery_model).
 # The tests read it (the schema export, anatomy coverage, the Gallery page,
 # interaction and accessibility tests), so the test cache builds it, and the
@@ -98,8 +101,9 @@ include(cmake/TestCache.cmake)
 # the Gallery program and the other demonstrators live in
 # malkuth-software/gui_forms_devkit and build against the installed SDK. A
 # tree added with add_subdirectory builds it only when asked, and a cross
-# build, which has no form compiler to generate its window, never by default.
-if((PROJECT_IS_TOP_LEVEL OR GUI_FORMS_TEST_CACHE) AND NOT CMAKE_CROSSCOMPILING)
+# build only with a host form compiler to generate its window
+# (GUI_FORMS_HOST_TOOLS_DIR, cmake/HostTools.cmake).
+if((PROJECT_IS_TOP_LEVEL OR GUI_FORMS_TEST_CACHE) AND (NOT CMAKE_CROSSCOMPILING OR GUI_FORMS_HOST_TOOLS_DIR))
     set(GUI_FORMS_GALLERY_MODEL_DEFAULT ON)
 else()
     set(GUI_FORMS_GALLERY_MODEL_DEFAULT OFF)
@@ -162,7 +166,6 @@ option(GUI_FORMS_MCP_TEST_CONTROLS "Build the automation's test controls (suspen
 # macOS 26's public layout regions, or as unknown (drawn square).
 option(GUI_FORMS_MACOS_PRIVATE_CORNER_RADIUS "Read a macOS window's corner radius through AppKit's private getter where no public source reports it" ON)
 option(GUI_FORMS_ENABLE_LINUX_HOST "Build the native X11 host with the private CPU renderer" OFF)
-option(GUI_FORMS_ENABLE_WAYLAND_PRESENT "Build the Wayland wl_shm presentation path (no Wayland host yet)" OFF)
 # The browser host (owner decisions, 2026-11-15): Emscripten only, through
 # cmake/emscripten.cmake; WebGL2 is its present backend and nothing else.
 option(GUI_FORMS_ENABLE_WEB_HOST "Build the browser host (Emscripten) with the private CPU renderer" ${EMSCRIPTEN})
@@ -171,7 +174,8 @@ option(GUI_FORMS_ENABLE_WEB_HOST "Build the browser host (Emscripten) with the p
 # fonts, shapes, measures and draws with STXlib and is always built.
 option(GUI_FORMS_WARNINGS_AS_ERRORS "Fail the build on any compiler warning in the library and its programs (tools/ci_build.py turns it on)" OFF)
 # Stage FD5: the program that generates a form document's C++ header; the SDK
-# installs it. A cross build has no host to run it on.
+# installs it. A cross build generates with the host's form compiler
+# (cmake/HostTools.cmake) and builds the target's only when asked.
 if(CMAKE_CROSSCOMPILING)
     set(GUI_FORMS_FORM_COMPILER_DEFAULT OFF)
 else()
@@ -511,7 +515,8 @@ include(cmake/FontPack.cmake)
 # finds its bake without a directory or an environment variable. The
 # target gui_forms_light_planes (below, beside the baker) makes them again.
 set(GUI_FORMS_SHIPPED_LIGHT_PLANES
-    dialog_ok_up dialog_ok_down dialog_cancel_up dialog_cancel_down indicator_backed_up indicator_clear_up)
+    dialog_ok_up dialog_ok_down dialog_cancel_up dialog_cancel_down indicator_backed_up indicator_clear_up
+    key_up key_down bezel_up candy_up candy_down slot_up)
 set(GUI_FORMS_LIGHT_PLANE_STORES)
 foreach(_gf_store IN LISTS GUI_FORMS_SHIPPED_LIGHT_PLANES)
     list(APPEND GUI_FORMS_LIGHT_PLANE_STORES ${CMAKE_CURRENT_SOURCE_DIR}/assets/light_planes/${_gf_store}.gflp)
@@ -532,6 +537,64 @@ add_custom_command(
     COMMENT "Embedding the shipped light-plane bakes"
     VERBATIM)
 
+# The bundled theme images (src/core/resources/bundled_images/): images that
+# ship with GUI.Forms for any theme, built-in or packaged, to name as
+# url("bundle:<name>"), compiled into Core as the light-plane bakes are. A
+# file's @<n>x suffix is its density (window-light@2x: 2 pixels a logical
+# pixel). window-light is the photonic engine's reflected window light
+# (theme-perception study, 2026-11-29), in six variants (window-light-0 to
+# -5: the same window and walls, their ripples' seeds shifted), so that each
+# well draws its own (bundled_image_variants; tools/extract_window_light.py
+# from the reflection probe's light maps, 1040 x 654 at 2 pixels a unit).
+# colour-splash is candidate 1's sprayed flow, baked stronger in six variants
+# (tools/bake_colour_splash.py), gui.material's shelves' splash.
+set(GUI_FORMS_THEME_BUNDLE_FILES window-light-0@2x window-light-1@2x window-light-2@2x window-light-3@2x
+    window-light-4@2x window-light-5@2x colour-splash-0@2x colour-splash-1@2x colour-splash-2@2x
+    colour-splash-3@2x colour-splash-4@2x colour-splash-5@2x)
+set(GUI_FORMS_THEME_BUNDLE_IMAGES)
+foreach(_gf_bundle IN LISTS GUI_FORMS_THEME_BUNDLE_FILES)
+    list(APPEND GUI_FORMS_THEME_BUNDLE_IMAGES ${CMAKE_CURRENT_SOURCE_DIR}/assets/theme_bundles/${_gf_bundle}.png)
+endforeach()
+set(GUI_FORMS_THEME_BUNDLE_RECORDS ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_bundles/bundled_images.inc)
+string(REPLACE ";" "|" _gf_bundle_files "${GUI_FORMS_THEME_BUNDLE_FILES}")
+add_custom_command(
+    OUTPUT ${GUI_FORMS_THEME_BUNDLE_RECORDS}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_bundles
+    COMMAND ${CMAKE_COMMAND}
+        -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/assets/theme_bundles
+        "-DFILES=${_gf_bundle_files}"
+        -DOUTPUT=${GUI_FORMS_THEME_BUNDLE_RECORDS}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_bundles.cmake
+    DEPENDS ${GUI_FORMS_THEME_BUNDLE_IMAGES} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_bundles.cmake
+    COMMENT "Embedding the bundled theme images"
+    VERBATIM)
+
+# The theme packages that ship with GUI.Forms (runtime themes, owner
+# 2026-11-29): each built-in theme is a package directory in assets/themes
+# (theme.json, floor.css, floor-dark.css where it has one, parts.css),
+# compiled into Core as bytes and built through compile_theme_package, the
+# path a program loading a theme from disk takes too
+# (src/core/theme/familiar_themes/theme_packages.hpp).
+set(GUI_FORMS_THEME_PACKAGES candy gui-material)
+set(GUI_FORMS_THEME_PACKAGE_FILES)
+foreach(_gf_theme IN LISTS GUI_FORMS_THEME_PACKAGES)
+    file(GLOB _gf_theme_files ${CMAKE_CURRENT_SOURCE_DIR}/assets/themes/${_gf_theme}/*)
+    list(APPEND GUI_FORMS_THEME_PACKAGE_FILES ${_gf_theme_files})
+endforeach()
+set(GUI_FORMS_THEME_PACKAGE_RECORDS ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_packages/theme_packages.inc)
+string(REPLACE ";" "|" _gf_theme_names "${GUI_FORMS_THEME_PACKAGES}")
+add_custom_command(
+    OUTPUT ${GUI_FORMS_THEME_PACKAGE_RECORDS}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_packages
+    COMMAND ${CMAKE_COMMAND}
+        -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/assets/themes
+        "-DTHEMES=${_gf_theme_names}"
+        -DOUTPUT=${GUI_FORMS_THEME_PACKAGE_RECORDS}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_packages.cmake
+    DEPENDS ${GUI_FORMS_THEME_PACKAGE_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_packages.cmake
+    COMMENT "Embedding the built-in theme packages"
+    VERBATIM)
+
 # The stock icon records (src/core/resources/stock_icons/stock_icon_records.hpp):
 # gui_forms_stock_icon_generator (tools/stock_icon_generator/, C++20, standard
 # library only) converts the committed Heroicons SVG files,
@@ -539,12 +602,9 @@ add_custom_command(
 # stock_icon_data.inc in the build tree, regenerated when an SVG file or the
 # generator changes. The build needs no Python: tools/stock_icon_codec.py is
 # the generator's test oracle and runs only with the tests. A cross build
-# has no host to run the generator it builds, so it names a host-built one in
-# GUI_FORMS_STOCK_ICON_GENERATOR.
-set(GUI_FORMS_STOCK_ICON_GENERATOR "" CACHE FILEPATH
-    "A host-built gui_forms_stock_icon_generator to run in place of the one this build compiles (cross builds)")
-if(GUI_FORMS_STOCK_ICON_GENERATOR)
-    set(_gf_stock_icon_generator ${GUI_FORMS_STOCK_ICON_GENERATOR})
+# runs the host's generator (cmake/HostTools.cmake) and compiles none.
+if(GUI_FORMS_USE_HOST_TOOLS)
+    gui_forms_host_tool_for(_gf_stock_icon_generator gui_forms_stock_icon_generator)
 else()
     add_executable(gui_forms_stock_icon_generator tools/stock_icon_generator/stock_icon_generator.cpp)
     target_compile_features(gui_forms_stock_icon_generator PRIVATE cxx_std_20)
@@ -625,6 +685,10 @@ add_library(gui_forms_core STATIC
     src/core/theme/contrast/theme_contrast.cpp
     src/core/theme/dark_variant/dark_variant.cpp
     src/core/theme/familiar_themes/familiar_themes.cpp
+    src/core/theme/familiar_themes/theme_packages.cpp
+    src/core/theme/familiar_themes/perceptual_sheets.cpp
+    src/core/theme/perception/perception.cpp
+    src/core/theme/perception/theme_depth.cpp
     src/core/theme/gui_forms_theme/gui_forms_theme.cpp
     src/core/theme/stock_anatomies/stock_anatomies.cpp
     src/core/theme/theme_overrides/theme_overrides.cpp
@@ -647,11 +711,19 @@ add_library(gui_forms_core STATIC
     src/core/engine/primitives/finish/finish_kernel.cpp
     src/core/engine/primitives/finish/finish_world.cpp
     src/core/engine/light_planes/light_planes.cpp
+    src/core/resources/bundled_images/bundled_images.cpp
+    ${GUI_FORMS_THEME_BUNDLE_RECORDS}
+    ${GUI_FORMS_THEME_PACKAGE_RECORDS}
     ${GUI_FORMS_LIGHT_PLANE_RECORDS}
     src/core/engine/primitives/procedural/procedural_pattern.cpp
     src/core/engine/primitives/light/sheen_primitive.cpp
     src/core/engine/primitives/light/glass_primitive.cpp
     src/core/engine/primitives/light/light_map_primitive.cpp
+    src/core/engine/primitives/lcd/lcd_primitives.cpp
+    src/core/engine/primitives/lcd/lcd_stack.cpp
+    src/core/engine/lcd/lcd_film.cpp
+    src/core/engine/lcd/lcd_ink_coverage.cpp
+    src/core/engine/part_generator/part_generator.cpp
     src/core/window/backplane/backplane_composite.cpp
     src/core/window/backdrop/window_backdrop_grant.cpp
     src/core/window/backdrop/backdrop_chain.cpp
@@ -756,6 +828,7 @@ add_library(gui_forms_core STATIC
     src/core/content/channel/content_channel.cpp
     src/core/content/frame_sink/content_frame_sink.cpp
     src/core/content/editing/content_text_layout.cpp
+    src/core/content/hosted/hosted_channel.cpp
     src/core/content/hosted/hosted_protocol.cpp
     src/core/content/operation/content_worker.cpp
     src/core/content/types/content_types.cpp
@@ -766,6 +839,7 @@ add_library(gui_forms_core STATIC
     src/core/schema/types/schema_types.cpp
     src/core/xml/types/xml_types.cpp
     src/core/xml/xml_characters/xml_characters.cpp
+    src/core/xml/xml_document/xml_document.cpp
     src/core/xml/xml_reader/xml_reader.cpp
     src/core/xml/xml_writer/xml_writer.cpp
     src/core/theme_language/source_text/theme_source_text.cpp
@@ -817,6 +891,7 @@ add_library(gui_forms_core STATIC
     src/core/image/png_pixels.cpp
     src/core/image/resource_pixels.cpp
     src/core/image/png_color.cpp
+    src/core/image/png_scale.cpp
     src/core/image/color_conversion.cpp
     src/core/interpolation/interpolation.cpp
     # Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
@@ -906,13 +981,23 @@ endif()
 # The interpolation seam's private engine is stxlib::conv (in
 # stxlib::algorithms, linked below; gui_forms_skia's draw_image resampler
 # reaches it through gui_forms_text_engine); no stxlib::conv type is public.
-# stx_conv stays for the 3D scene's surfaces (gui_forms_plot_primitives).
+# The 3D scene's surfaces are stxlib::conv too (gui_forms_plot_primitives).
 # rtf_conversion's reader and writer; no stx_rtf2md type is public.
 target_link_libraries(gui_forms_core PRIVATE stx_rtf2md::stx_rtf2md)
 # Hosted content's parent end (include/gui_forms/content/hosted): POSIX
 # processes, shared memory and a socket pair on macOS and Linux; on Windows
 # CreateProcessW in a job object, a pagefile-backed section and an
 # overlapped named pipe.
+# A sub-surface thread's scheduling class (src/core/threading/thread_qos.hpp):
+# the macOS QoS class, the Windows priority and power throttling, nothing
+# elsewhere.
+if(APPLE)
+    target_sources(gui_forms_core PRIVATE src/surface/macos/services/thread_qos_macos.cpp)
+elseif(WIN32)
+    target_sources(gui_forms_core PRIVATE src/surface/windows/services/thread_qos_windows.cpp)
+else()
+    target_sources(gui_forms_core PRIVATE src/core/threading/thread_qos.cpp)
+endif()
 if(WIN32)
     target_sources(gui_forms_core PRIVATE src/surface/windows/hosted/hosted_content_windows.cpp)
 else()
@@ -938,7 +1023,30 @@ endif()
 # headers (entries are compiled out), so a consumer compiles them the same way
 # (cmake/HighIntegrity.cmake).
 if(GUI_FORMS_HIGH_INTEGRITY)
+    # The XML storage (src/core/xml/xml_document/xml_document.hpp) is
+    # STXlib's bounded-only xml.hpp, whose STXLIB_XML_BOUNDED_ONLY is a
+    # PUBLIC definition of stxlib::algorithms (STXlib's CMakeLists.txt, set
+    # by cmake/HighIntegrity.cmake's package arguments). A package without
+    # it is refused here, at configure, not at the first XML consumer.
+    get_target_property(_gf_stxlib_algorithms_definitions stxlib::algorithms INTERFACE_COMPILE_DEFINITIONS)
+    if(NOT _gf_stxlib_algorithms_definitions MATCHES "(^|;)STXLIB_XML_BOUNDED_ONLY(=1)?(;|$)")
+        message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY=ON: the stx package's stxlib::algorithms was built "
+                            "without STXLIB_XML_BOUNDED_ONLY (cmake/HighIntegrity.cmake passes it to "
+                            "cmake/Stx.cmake's package build); rebuild the package, or give a "
+                            "GUI_FORMS_STX_PREFIX built with it")
+    endif()
+    # Core links stxlib::algorithms privately, so its interface definitions
+    # stop at Core; but the in-tree targets that include Core's XML headers
+    # (the form compiler, the controls, the tests, the lab) compile
+    # xml.hpp too. Core passes them on to its in-tree consumers, whatever
+    # they link themselves; no installed header reads them.
+    target_compile_definitions(gui_forms_core PUBLIC
+        $<BUILD_INTERFACE:$<TARGET_PROPERTY:stxlib::algorithms,INTERFACE_COMPILE_DEFINITIONS>>)
     target_compile_definitions(gui_forms_core PUBLIC GUI_FORMS_HIGH_INTEGRITY=1)
+    # The XML storage sizes' generated header (cmake/HighIntegrity.cmake),
+    # which xml_document.hpp includes; the build tree's only.
+    target_include_directories(gui_forms_core PUBLIC
+                               $<BUILD_INTERFACE:${GUI_FORMS_HIGH_INTEGRITY_XML_CONFIGURATION_DIR}>)
     if(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT)
         target_compile_definitions(gui_forms_core PUBLIC GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT=1)
     endif()
@@ -969,6 +1077,8 @@ target_include_directories(gui_forms_core PUBLIC
 target_include_directories(gui_forms_core PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}/generated/bundled_fonts
     ${CMAKE_CURRENT_BINARY_DIR}/generated/light_planes
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_bundles
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_packages
     ${CMAKE_CURRENT_BINARY_DIR}/generated/stock_icons)
 target_compile_features(gui_forms_core PUBLIC cxx_std_20)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
@@ -1001,9 +1111,11 @@ set_target_properties(gui_forms_sealed_pages_objects PROPERTIES POSITION_INDEPEN
 # what a program started by make_hosted_content links. macOS, Linux and
 # Windows.
 if(WIN32)
-    add_library(gui_forms_hosted_client STATIC src/surface/windows/hosted/hosted_client_windows.cpp)
+    add_library(gui_forms_hosted_client STATIC src/surface/windows/hosted/hosted_client_windows.cpp
+                src/core/content/hosted/hosted_client_common.cpp)
 else()
-    add_library(gui_forms_hosted_client STATIC src/surface/posix/hosted/hosted_client_posix.cpp)
+    add_library(gui_forms_hosted_client STATIC src/surface/posix/hosted/hosted_client_posix.cpp
+                src/core/content/hosted/hosted_client_common.cpp)
 endif()
 target_link_libraries(gui_forms_hosted_client PUBLIC gui_forms_core)
 set_target_properties(gui_forms_hosted_client PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -1254,9 +1366,9 @@ target_link_libraries(gui_forms_plot_primitives PUBLIC gui_forms_core)
 # The scales' log10 and powers and the colormaps' sRGB curve are STXlib's
 # (stxlib/math.hpp).
 target_link_libraries(gui_forms_plot_primitives PRIVATE stxlib::algorithms)
-# The 3D scene's private renderer and its CONV surfaces (D5); no stx type is
-# public.
-target_link_libraries(gui_forms_plot_primitives PRIVATE stx_raster3d::stx_raster3d stx_conv::stx_conv)
+# The 3D scene's private renderer (D5), which draws stxlib::conv::Surface (its
+# CONV surfaces, linked above through stxlib::algorithms); no stx type is public.
+target_link_libraries(gui_forms_plot_primitives PRIVATE stx_raster3d::stx_raster3d)
 set_target_properties(gui_forms_plot_primitives PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # The signal programs, verified by the plugin's effect pass like the effect
 # programs (make_signal_entry; cmake/LocalizablePlugin.cmake).
@@ -1378,6 +1490,10 @@ add_library(gui_forms_controls STATIC
     src/controls/instruments/gauge_base/linear_gauge/linear_gauge.cpp
     src/controls/instruments/gauge_base/radial_gauge/radial_gauge.cpp
     src/controls/instruments/seven_segment_display/seven_segment_display.cpp
+    src/controls/instruments/lcd/lcd_backlight.cpp
+    src/controls/instruments/lcd/lcd_controls_shared.cpp
+    src/controls/instruments/lcd/lcd_pane.cpp
+    src/controls/instruments/lcd/lcd_gauge.cpp
     src/controls/lookup_combo_box/lookup_combo_box.cpp
     src/controls/dialog_presentation/dialog_presentation.cpp
     src/controls/modal_layer/modal_layer.cpp
@@ -1643,6 +1759,9 @@ endif()
 # SDK consumers.
 include(cmake/GUIFormsForms.cmake)
 install(FILES cmake/GUIFormsForms.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
+# The host-tool mechanism, for consumers (GUIFormsConfig.cmake includes it):
+# a cross-compiled SDK's form compiler and theme check are target programs.
+install(FILES cmake/HostTools.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms RENAME GUIFormsHostTools.cmake)
 include(cmake/GUIFormsThemes.cmake)
 install(FILES cmake/GUIFormsThemes.cmake cmake/GUIFormsThemeEmbed.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
@@ -1850,9 +1969,9 @@ if(GUI_FORMS_ENABLE_SKIA)
     # which the Windows Application library links whole beside the host's copy.
     add_executable(gui_forms_lamp_keys tools/industrial_surfaces/lamp_keys.cpp
         $<TARGET_OBJECTS:gui_forms_sealed_pages_objects>)
+    # The legend face comes from the embedded font pack, so the baker runs
+    # on any machine (a path into this checkout ran only where it was built).
     target_link_libraries(gui_forms_lamp_keys PRIVATE gui_drawing_skia gui_forms_core)
-    target_compile_definitions(gui_forms_lamp_keys PRIVATE
-        GUI_FORMS_LEGEND_FONT="${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/PortsmouthMono.ttf")
 
     # Re-runs the baker and stores its bakes as the library ships them
     # (owner, 2026-11-22: the baker must be re-runnable): the dialog keys
@@ -1862,18 +1981,25 @@ if(GUI_FORMS_ENABLE_SKIA)
     # (GUI_FORMS_LIGHT_PLANE_RECORDS) and the checkout commits. Not part of
     # ALL: a bake takes about a CPU second a key. `check` prints the
     # CIEDE2000 between each store and its float bake.
+    # A cross build bakes with the host's baker (cmake/HostTools.cmake);
+    # without one it has no gui_forms_light_planes target, and says so.
     find_package(Python3 COMPONENTS Interpreter QUIET)
-    if(Python3_Interpreter_FOUND)
+    gui_forms_host_tool_for(_gf_lamp_keys gui_forms_lamp_keys OPTIONAL)
+    if(NOT _gf_lamp_keys)
+        message(STATUS "GUI.Forms: no gui_forms_light_planes target (no gui_forms_lamp_keys in "
+                       "GUI_FORMS_HOST_TOOLS_DIR); the shipped bakes in assets/light_planes are embedded as always")
+    elseif(Python3_Interpreter_FOUND)
         set(_gf_bakes ${CMAKE_CURRENT_BINARY_DIR}/light_plane_bakes)
         add_custom_target(gui_forms_light_planes
             COMMAND ${CMAKE_COMMAND} -E make_directory ${_gf_bakes}
-            COMMAND gui_forms_lamp_keys ${_gf_bakes} 240 dialog
-            COMMAND gui_forms_lamp_keys ${_gf_bakes} 112 indicator
+            COMMAND ${_gf_lamp_keys} ${_gf_bakes} 240 dialog
+            COMMAND ${_gf_lamp_keys} ${_gf_bakes} 112 indicator
+            COMMAND ${_gf_lamp_keys} ${_gf_bakes} 240 lit
             COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tools/industrial_surfaces/pack_light_planes.py
                 pack ${_gf_bakes} ${CMAKE_CURRENT_SOURCE_DIR}/assets/light_planes
             COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tools/industrial_surfaces/pack_light_planes.py
                 check ${_gf_bakes} ${CMAKE_CURRENT_SOURCE_DIR}/assets/light_planes
-            DEPENDS gui_forms_lamp_keys
+            DEPENDS ${_gf_lamp_keys}
             COMMENT "Baking the lamps and lit keys and packing them into assets/light_planes"
             VERBATIM)
     endif()
@@ -1927,7 +2053,6 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
     enable_language(OBJCXX)
     find_library(GUI_FORMS_APPKIT AppKit REQUIRED)
     find_library(GUI_FORMS_QUARTZCORE QuartzCore REQUIRED)
-    find_library(GUI_FORMS_IOSURFACE IOSurface REQUIRED)
     find_library(GUI_FORMS_COREGRAPHICS CoreGraphics REQUIRED)
     find_library(GUI_FORMS_UNIFORMTYPEIDENTIFIERS UniformTypeIdentifiers REQUIRED)
     find_library(GUI_FORMS_COREFOUNDATION CoreFoundation REQUIRED)
@@ -1951,7 +2076,6 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
         src/surface/macos/view/macos_view.mm
         src/surface/macos/view/macos_view_scheduling.mm
         src/surface/macos/view/macos_view_drawing.mm
-        src/surface/macos/view/macos_iosurface_present.mm
         src/surface/macos/view/macos_view_input.mm
         src/surface/macos/view/macos_view_accessibility.mm
         src/surface/macos/view/macos_view_diagnostics.mm
@@ -1980,7 +2104,7 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
     endif()
     target_link_libraries(gui_forms_host_macos
         PUBLIC gui_forms_core gui_forms_skia
-        PRIVATE ${GUI_FORMS_APPKIT} ${GUI_FORMS_QUARTZCORE} ${GUI_FORMS_IOSURFACE}
+        PRIVATE ${GUI_FORMS_APPKIT} ${GUI_FORMS_QUARTZCORE}
                 ${GUI_FORMS_COREGRAPHICS}
                 ${GUI_FORMS_UNIFORMTYPEIDENTIFIERS}
                 ${GUI_FORMS_COREFOUNDATION}
@@ -2014,7 +2138,7 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
     if(TARGET gui_forms_text_engine)
         list(APPEND _gf_application_archives gui_forms_text_engine)
     endif()
-    set(GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES ${GUI_FORMS_APPKIT} ${GUI_FORMS_QUARTZCORE} ${GUI_FORMS_IOSURFACE}
+    set(GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES ${GUI_FORMS_APPKIT} ${GUI_FORMS_QUARTZCORE}
         ${GUI_FORMS_COREGRAPHICS} ${GUI_FORMS_UNIFORMTYPEIDENTIFIERS} ${GUI_FORMS_COREFOUNDATION}
         ${_gf_user_notifications})
     gui_forms_application_library(gui_forms_application
@@ -2043,11 +2167,11 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         $<TARGET_OBJECTS:gui_forms_sealed_pages_objects>
         src/surface/linux/application/x11_windowing.cpp
         src/surface/linux/application/x11_shm_present.cpp
-        src/surface/linux/application/x11_present_direct.cpp
         src/host/linux/settings/xsettings_parse.cpp
         src/host/linux/frame_sync/x11_frame_sync.cpp
         src/host/linux/locale/strftime_date_pattern.cpp
         src/host/linux/application/linux_input_rules.cpp
+        src/host/touch/touch_contact_rules.cpp
         src/surface/linux/settings/xsettings_watch.cpp
         src/surface/linux/accessibility/linux_accessibility.cpp
         src/surface/linux/services/linux_services.cpp
@@ -2088,18 +2212,6 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         target_link_libraries(gui_forms_host_linux PUBLIC X11::Xext)
         target_compile_definitions(gui_forms_host_linux PRIVATE GUI_FORMS_HAVE_XSHM=1 GUI_FORMS_HAVE_XSYNC=1)
     endif()
-    # The X11 direct presentation path (docs/user/presentation.md): MIT-SHM
-    # pixmaps presented with the Present extension, where libXpresent and
-    # libXext are present; without them the path refuses as unsupported and
-    # the window keeps the copy path.
-    find_path(GUI_FORMS_XPRESENT_INCLUDE_DIR X11/extensions/Xpresent.h)
-    find_library(GUI_FORMS_XPRESENT_LIBRARY Xpresent)
-    if(GUI_FORMS_XPRESENT_INCLUDE_DIR AND GUI_FORMS_XPRESENT_LIBRARY AND TARGET X11::Xext)
-        target_include_directories(gui_forms_host_linux PRIVATE ${GUI_FORMS_XPRESENT_INCLUDE_DIR})
-        target_link_libraries(gui_forms_host_linux PUBLIC ${GUI_FORMS_XPRESENT_LIBRARY})
-        target_compile_definitions(gui_forms_host_linux PRIVATE GUI_FORMS_HAVE_XPRESENT=1)
-        set(GUI_FORMS_XPRESENT_AVAILABLE ON)
-    endif()
     # Relative pointer mode (cp34): XI 2 raw motion where libXi is present;
     # without it the host reports no relative_pointer or raw_pointer_motion.
     if(TARGET X11::Xi)
@@ -2129,26 +2241,10 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
             list(APPEND GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES X11::${_gf_x11})
         endif()
     endforeach()
-    if(GUI_FORMS_XPRESENT_AVAILABLE)
-        list(APPEND GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES ${GUI_FORMS_XPRESENT_LIBRARY})
-    endif()
     gui_forms_application_library(gui_forms_application
         ARCHIVES ${_gf_application_archives}
         LIBRARIES ${_gf_application_libraries} ${GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES})
     gui_forms_install_bundled_fonts()
-endif()
-
-# The Wayland direct presentation path (docs/user/presentation.md), written
-# ahead of a Wayland host: wl_shm buffers with buffer damage. Off by default;
-# on, it builds as its own archive over the core's presentation shim.
-if(GUI_FORMS_ENABLE_WAYLAND_PRESENT)
-    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        message(FATAL_ERROR "GUI_FORMS_ENABLE_WAYLAND_PRESENT requires Linux")
-    endif()
-    find_package(PkgConfig REQUIRED)
-    pkg_check_modules(GUI_FORMS_WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
-    add_library(gui_forms_wayland_present STATIC src/surface/linux/wayland/wayland_shm_present.cpp)
-    target_link_libraries(gui_forms_wayland_present PUBLIC gui_forms_core PRIVATE PkgConfig::GUI_FORMS_WAYLAND_CLIENT)
 endif()
 
 if(GUI_FORMS_ENABLE_SKIA)
@@ -2235,6 +2331,7 @@ if(GUI_FORMS_ENABLE_WINDOWS_HOST)
         src/surface/windows/display/windows_vblank_clock.cpp
         src/surface/windows/input/windows_direct_manipulation.cpp
         src/host/windows/input/windows_manipulation_rules.cpp
+        src/host/touch/touch_contact_rules.cpp
     )
     target_include_directories(gui_forms_windows_host_objects PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/host/windows)
     target_compile_definitions(gui_forms_windows_host_objects PRIVATE ${GUI_FORMS_WINDOWS_DEFINITIONS})
@@ -2352,8 +2449,10 @@ if(GUI_FORMS_MCP)
         target_compile_definitions(gui_forms_controls PRIVATE GUI_FORMS_MCP_TEST_CONTROLS=1)
     endif()
     if(TARGET gui_forms_application AND NOT GUI_FORMS_HIGH_INTEGRITY)
-        # The attach endpoint (MCP 1.0.5, attach_endpoint.hpp): an AF_UNIX
-        # socket only the user can reach, from the platform's own file.
+        # The attach endpoint (MCP 1.0.5, attach_endpoint.hpp): a local
+        # endpoint only the user can reach (an AF_UNIX socket on POSIX, a
+        # named pipe on Windows), served by STXlib's io loop (in
+        # stxlib::boundary), from the platform's own file.
         if(WIN32)
             set(_gf_attach_endpoint src/surface/windows/attach/attach_endpoint_windows.cpp)
         else()
@@ -2367,7 +2466,7 @@ if(GUI_FORMS_MCP)
             ${_gf_attach_endpoint}
             src/runtime/automation/mcp_transport.cpp)
         if(WIN32)
-            target_link_libraries(gui_forms_automation PRIVATE advapi32 ws2_32)
+            target_link_libraries(gui_forms_automation PRIVATE advapi32)
         endif()
         target_compile_features(gui_forms_automation PUBLIC cxx_std_20)
         target_link_libraries(gui_forms_automation PUBLIC gui_forms_core gui_forms_controls)
@@ -2386,13 +2485,15 @@ if(GUI_FORMS_MCP)
             # gui-forms-attach (tools/attach): a stdio bridge to a running
             # program's socket, for clients that insist on standard input and
             # output (the socket speaks MCP itself). It holds the attach
-            # protocol and endpoint and nothing else of the library.
+            # protocol and endpoint and nothing else of the library: those
+            # files include only STXlib and the attach header (its io loop
+            # comes with stxlib::mcp's stxlib::boundary).
             add_executable(gui_forms_attach tools/attach/gui_forms_attach.cpp
                 src/runtime/automation/attach_protocol.cpp ${_gf_attach_endpoint})
             target_compile_features(gui_forms_attach PRIVATE cxx_std_20)
             target_link_libraries(gui_forms_attach PRIVATE stxlib::mcp stxlib::state)
             if(WIN32)
-                target_link_libraries(gui_forms_attach PRIVATE advapi32 ws2_32)
+                target_link_libraries(gui_forms_attach PRIVATE advapi32)
             endif()
             set_target_properties(gui_forms_attach PROPERTIES OUTPUT_NAME gui-forms-attach)
             install(TARGETS gui_forms_attach RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
@@ -2447,6 +2548,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/dialogs-and-host-services.cpp
         src/controls/gallery/pages/retained-layout-panels.cpp
         src/controls/gallery/pages/css-layout-panels.cpp
+        src/controls/gallery/pages/perceptual-depth.cpp
         src/controls/gallery/pages/dock-and-anchor.cpp
         src/controls/gallery/pages/docking-workspace.cpp
         src/controls/gallery/pages/docking-panels.cpp
@@ -2473,6 +2575,8 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/media-and-motion.cpp
         src/controls/gallery/pages/navigation-patterns.cpp
         src/controls/gallery/pages/dashboard-pieces.cpp
+        src/controls/gallery/pages/lcd-panes.cpp
+        src/controls/gallery/pages/authoring-pieces.cpp
         src/controls/gallery/pages/workspaces-and-themes.cpp
         src/controls/gallery/pages/ui-templates.cpp
     )
@@ -2527,9 +2631,10 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     # gallery_window.hpp, the GalleryWindow class bound to its GalleryModel
     # (demo/gallery_model.hpp); gallery_context.hpp includes it, so its
     # directory is public.
-    if(NOT GUI_FORMS_BUILD_FORM_COMPILER)
+    if(NOT GUI_FORMS_BUILD_FORM_COMPILER AND NOT GUI_FORMS_USE_HOST_TOOLS)
         message(FATAL_ERROR "The Gallery needs the form compiler: its window is "
-                            "demo/gallery.form (set GUI_FORMS_BUILD_FORM_COMPILER=ON)")
+                            "demo/gallery.form (set GUI_FORMS_BUILD_FORM_COMPILER=ON, or "
+                            "GUI_FORMS_HOST_TOOLS_DIR for a host one)")
     endif()
     gui_forms_add_form(gui_forms_gallery_model demo/gallery.form
         CLASS GalleryWindow NAMESPACE gui_forms::gallery
@@ -2631,6 +2736,9 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     gui_forms_add_form(gui_forms_gallery_model demo/pages/css-layout-panels.form
         CLASS CssLayoutDocument NAMESPACE gui_forms::gallery::pages
         USED_BY src/controls/gallery/pages/css-layout-panels.cpp)
+    gui_forms_add_form(gui_forms_gallery_model demo/pages/perceptual-depth.form
+        CLASS PerceptualDepthDocument NAMESPACE gui_forms::gallery::pages
+        USED_BY src/controls/gallery/pages/perceptual-depth.cpp)
     gui_forms_add_form(gui_forms_gallery_model demo/pages/dock-and-anchor.form
         CLASS DockAnchorDocument NAMESPACE gui_forms::gallery::pages
         USED_BY src/controls/gallery/pages/dock-and-anchor.cpp)
@@ -2701,7 +2809,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
             demo/pages/spinners-and-rings.form
             demo/pages/instruments.form demo/pages/guided-tasks.form demo/pages/help-book.form
             demo/pages/retained-layout-panels.form demo/pages/responsive-layouts.form
-            demo/pages/css-layout-panels.form
+            demo/pages/css-layout-panels.form demo/pages/perceptual-depth.form
             demo/pages/checked-collections.form demo/pages/choices-and-sections.form
             demo/pages/tree-and-object-views.form demo/pages/text-and-input.form
             demo/pages/states-and-diagnostics.form demo/pages/timing-and-tooltips.form
@@ -2713,12 +2821,14 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
             demo/pages/live-surfaces.form demo/pages/industrial-surfaces.form
             demo/pages/node-graphs.form)
     # The industrial-surfaces page's theme and the GOST palette it imports
-    # (skeudoindustrial surfaces, phases 4 and 5). Unchecked here: the
-    # industrial package needs the palette in its library, which
-    # gui_forms_theme_gost_palette_tests supplies and checks.
+    # (skeudoindustrial surfaces, phases 4 and 5). The industrial package is
+    # checked with the palette installed in the check's library, as the
+    # page installs it (theme_check --library); the palette is checked
+    # through that import.
     gui_forms_add_theme(gui_forms_gallery_model demo/themes/gost_paints
         FUNCTION gost_paints_theme_package NAMESPACE gui_forms::gallery)
-    gui_forms_add_theme(gui_forms_gallery_model demo/themes/industrial
+    gui_forms_add_theme(gui_forms_gallery_model demo/themes/industrial CHECK
+        LIBRARY demo/themes/gost_paints
         FUNCTION industrial_theme_package NAMESPACE gui_forms::gallery)
     target_include_directories(gui_forms_gallery_model PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/gui_forms_forms>)
@@ -2750,10 +2860,14 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         # knows the lab and demonstration controls the pages name: an SDK
         # consumer that generates the page documents passes it as
         # gui_forms_add_form's COMPILER (examples/reference).
-        set_target_properties(gui_forms_form_compiler_lab PROPERTIES EXPORT_NAME form_compiler_lab)
-        install(TARGETS gui_forms_form_compiler_lab
-                EXPORT GUIFormsGalleryModelTargets
-                RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT demo_controls)
+        # A cross build without GUI_FORMS_BUILD_FORM_COMPILER generates
+        # with the host's and has none of its own to install.
+        if(TARGET gui_forms_form_compiler_lab)
+            set_target_properties(gui_forms_form_compiler_lab PROPERTIES EXPORT_NAME form_compiler_lab)
+            install(TARGETS gui_forms_form_compiler_lab
+                    EXPORT GUIFormsGalleryModelTargets
+                    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT demo_controls)
+        endif()
         install(EXPORT GUIFormsGalleryModelTargets
                 FILE GUIFormsGalleryModelTargets.cmake
                 NAMESPACE GUIForms::
@@ -2864,6 +2978,13 @@ function(gui_forms_use_library_allocator target)
     target_link_libraries(${target} PRIVATE GUIForms::Memory stxlib::boundary stxlib::state)
 endfunction()
 install(FILES "${GUI_FORMS_PROGRAM_ALLOCATOR_SOURCE}" DESTINATION ${CMAKE_INSTALL_DATADIR}/GUIForms/program_allocator)
+# The reference custom control (examples/link_page, docs/user/custom-controls.md), as source: the
+# devkit's example app and app template build their interaction tests from these files
+# (GUIForms_REFERENCE_DIR) instead of keeping copies of them (STXC J6).
+install(FILES examples/link_page/link_page.hpp examples/link_page/link_page.cpp
+              examples/link_page/sample_document.hpp examples/link_page/sample_document.cpp
+              examples/link_page/README.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/GUIForms/reference/link_page)
 # The proof that the opt-in binds (tools/allocator_probe/allocator_probe.cpp):
 # one program that opts in and one that does not, which tools/ci_build.py
 # runs on every desktop host.
@@ -2892,6 +3013,20 @@ include(cmake/ApplicationPackage.cmake)
 include(cmake/CAbi.cmake)
 
 install(FILES cmake/llvm22.cmake cmake/llvm22-check-linker.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
+# The installed toolchain file links macOS consumers with the patched
+# ld64.lld template_harness pins (cmake/llvm22.cmake): the SDK carries the
+# harness's pinned_lld.py and toolchain.lock beside it, since a consumer has
+# no harness checkout. Taken from the harness this build used.
+if(APPLE)
+    cmake_path(GET CMAKE_CURRENT_SOURCE_DIR PARENT_PATH _gf_install_workspace)
+    set(_gf_install_harness "${_gf_install_workspace}/template_harness/harness")
+    if(NOT EXISTS "${_gf_install_harness}/pinned_lld.py" OR NOT EXISTS "${_gf_install_harness}/toolchain.lock")
+        message(FATAL_ERROR "The macOS SDK carries template_harness's pinned_lld.py and toolchain.lock, and "
+                            "${_gf_install_harness} lacks them (template_harness 649870b9 or later)")
+    endif()
+    install(FILES "${_gf_install_harness}/pinned_lld.py" "${_gf_install_harness}/toolchain.lock"
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms/pinned_lld)
+endif()
 # The SDK carries the stx prefix it was built with whole (libraries, headers,
 # package configs, and the licences and provenance under share/licenses/<package>),
 # so GUIFormsConfig's find_dependency calls find the packages beside GUI.Forms.
@@ -3156,3 +3291,7 @@ if(GUI_FORMS_MCP AND NOT GUI_FORMS_HIGH_INTEGRITY AND TARGET gui_forms_automatio
     endforeach()
     file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/demonstrators.txt" CONTENT "${_gf_demonstrators}")
 endif()
+
+# Where this native build's build-time tools are, for a cross build's
+# GUI_FORMS_HOST_TOOLS_DIR (cmake/HostTools.cmake): <build>/gui_forms_host_tools.cmake.
+gui_forms_write_host_tools()

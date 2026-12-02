@@ -1,5 +1,7 @@
 #include "gui_forms/host/image/host_image.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 
 namespace gui_forms {

@@ -8,6 +8,7 @@
 #include "gui_forms/controls/label_capabilities.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>

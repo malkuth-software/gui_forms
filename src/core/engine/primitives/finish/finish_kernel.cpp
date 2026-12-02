@@ -91,8 +91,8 @@ CellDistances cells(double x, double y, double cell, double s) noexcept {
     double id = 0.0;
     // The 3 × 3 cells around the point, rows outer, as the reference walks
     // them: the order decides which of two equal distances is nearest.
-    for (int j = -1; j <= 1; ++j) {
-        for (int i = -1; i <= 1; ++i) {
+    for (std::int32_t j = -1; j <= 1; ++j) {
+        for (std::int32_t i = -1; i <= 1; ++i) {
             const double cx = ix + i;
             const double cy = iy + j;
             const double dx = gx - (cx + 0.15 + 0.7 * hash_at(cx, cy, s));
@@ -275,9 +275,12 @@ template <FinishKind Kind>
 void fill_row(std::vector<FinishSample>& row, std::int64_t y, std::int64_t x0, std::int64_t count, FinishRect surface,
               double k, double s) noexcept {
     const double down = static_cast<double>(y - surface.y);
+    // The row's storage, read once: through the vector each sample's store
+    // would load its storage pointer again.
+    FinishSample* const samples = row.data();
     for (std::int64_t i = 0; i <= count; ++i) {
         const double across = static_cast<double>(x0 + i - surface.x);
-        row[static_cast<std::size_t>(i)] = evaluate<Kind>(across, down, k, s);
+        samples[static_cast<std::size_t>(i)] = evaluate<Kind>(across, down, k, s);
     }
 }
 
@@ -342,8 +345,11 @@ std::size_t paint_rows(const FinishFill& fill, double scale, FinishRect surface,
     fill_row<Kind>(*top, area.y, area.x, count, surface, k, s);
     for (std::int64_t y = area.y; y < area.y + area.height; ++y) {
         fill_row<Kind>(*bottom, y + 1, area.x, count, surface, k, s);
-        const std::vector<FinishSample>& upper = *top;
-        const std::vector<FinishSample>& lower = *bottom;
+        // The rows' storage, read once: the pixel stores below are bytes,
+        // which may alias anything, so through the vectors each sample read
+        // would load their storage pointers again.
+        const FinishSample* const upper = (*top).data();
+        const FinishSample* const lower = (*bottom).data();
         const std::size_t row_start = static_cast<std::size_t>(y) * destination.row_bytes;
         std::uint8_t* pixel =
             destination.pixels.data() + row_start + static_cast<std::size_t>(area.x) * part_raster_bytes_per_pixel;
@@ -548,8 +554,8 @@ GlintDensity sub_pixel_density(const GlintState& state, double x, double y, doub
     double sum = 0.0;
     double hue_sum = 0.0;
     double weight_sum = 0.0;
-    for (int j = 0; j < 2; ++j) {
-        for (int i = 0; i < 2; ++i) {
+    for (std::int32_t j = 0; j < 2; ++j) {
+        for (std::int32_t i = 0; i < 2; ++i) {
             const double cx = ix + i;
             const double cy = iy + j;
             const double sx = (cx + 0.5) * w;
@@ -592,11 +598,11 @@ GlintDensity speck_density(const GlintState& state, double x, double y, double s
     double nearest = 9.0;
     double nearest_x = 0.0;
     double nearest_y = 0.0;
-    for (int j = -1; j <= 1; ++j) {
-        for (int i = -1; i <= 1; ++i) {
+    for (std::int32_t j = -1; j <= 1; ++j) {
+        for (std::int32_t i = -1; i <= 1; ++i) {
             const double cx = ix + i;
             const double cy = iy + j;
-            for (int d = 0; d < 2; ++d) {
+            for (std::int32_t d = 0; d < 2; ++d) {
                 const double px = cx + hash_at(cx, cy, s + 30.0 + d * 2);
                 const double py = cy + hash_at(cx, cy, s + 31.0 + d * 2);
                 const double dx = gx - px;
@@ -637,8 +643,8 @@ GlintDensity cell_density(const GlintState& state, double x, double y, double si
     double bx = 0.0;
     double by = 0.0;
     const double s = static_cast<double>(static_cast<std::int32_t>(state.seed));
-    for (int j = -1; j <= 1; ++j) {
-        for (int i = -1; i <= 1; ++i) {
+    for (std::int32_t j = -1; j <= 1; ++j) {
+        for (std::int32_t i = -1; i <= 1; ++i) {
             const double cx = ix + i;
             const double cy = iy + j;
             const double dx = gx - (cx + 0.1 + 0.8 * hash_at(cx, cy, s + 10.0));

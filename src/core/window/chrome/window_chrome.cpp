@@ -11,6 +11,8 @@
 
 #include <stxlib/optional.hpp>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <new>
 #include <stdexcept>

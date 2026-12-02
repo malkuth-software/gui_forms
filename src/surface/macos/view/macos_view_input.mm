@@ -263,7 +263,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 // Drag and drop with other programs: not compiled in a high-integrity build
 // (cmake/HighIntegrity.cmake).
-- (DragEvent)dragEventFor:(id<NSDraggingInfo>)sender action:(DragAction)action {
+- (DragEvent)dragEventFor:(nullable id<NSDraggingInfo>)sender action:(DragAction)action {
     DragEvent event;
     event.action = action;
     event.session_id = std::max<std::uint64_t>(

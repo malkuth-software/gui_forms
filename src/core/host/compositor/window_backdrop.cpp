@@ -2,6 +2,7 @@
 
 #include "../../json/json_text/json_text.hpp"
 
+#include <cstddef>
 #include <sstream>
 
 namespace gui_forms {

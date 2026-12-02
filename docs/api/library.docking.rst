@@ -947,7 +947,7 @@ Related types
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
 
-   One unknown child element, whole, and how many of its parent's known children came before it in the file; it is written back after that many known children (or last, when there are fewer now).
+   One unknown child element, whole, and how many of its parent's known children came before it in the file; it is written back after that many known children (or last, when there are fewer now). Comparing unknown children compares whole XML elements, which walks the trees with a heap-held stack (operator== for XmlElement), so the comparisons that reach it may throw std::bad_alloc and are not noexcept.
 
    .. cpp:member:: std::size_t after_known
 
@@ -1479,7 +1479,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::uint32_t dock_layout_maximum_xml_depth
 
-   The deepest layout document read or written: <dock_layout>, a site, a node tree of at most dock_maximum_depth levels, a <panel>, and 13 levels for an application's unknown fields below it. The restore walks the document recursively (a node per level), so restore_xml reads with at most this depth whatever DockRestoreOptions::limits allows. Value: ``48``.
+   The deepest layout document read or written: <dock_layout>, a site, a node tree of at most dock_maximum_depth levels, a <panel>, and 13 levels for an application's unknown fields below it. restore_xml reads with at most this depth whatever DockRestoreOptions::limits allows (its walk does not recurse; the depth sizes the dock layout reader's storage and writer's block in a high-integrity build). Value: ``48``.
 
 .. cpp:namespace:: gui_forms
 

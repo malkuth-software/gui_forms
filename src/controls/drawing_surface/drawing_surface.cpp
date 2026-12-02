@@ -1,5 +1,6 @@
 #include "gui_forms/controls/drawing_surface.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <array>
 #include <utility>
@@ -19,7 +20,9 @@ void DrawingSurface::on_paint(Painter& painter, Rect local_damage) {
     const Rect bounds{0.0, 0.0, committed_arranged_bounds().width,
                       committed_arranged_bounds().height};
     painter.fill_rect(bounds, background.read());
-    if (paint_callback_) paint_callback_(painter, bounds, local_damage);
+    // The paint callback is application code, called behind the fail-fast
+    // gate.
+    if (paint_callback_) detail::call_object_failing_fast("drawing_surface.paint", paint_callback_, painter, bounds, local_damage);
 }
 
 bool DrawingSurface::hit_test_local(Point local_point) const {

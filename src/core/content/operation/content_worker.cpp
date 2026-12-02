@@ -3,6 +3,7 @@
 
 #include "../channel/content_channel.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/clocks.hpp>
 #include <stxlib/error.hpp>
@@ -12,10 +13,12 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdint>
 #include <exception>
 #include <new>
 #include <stdexcept>
 #include <system_error>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -101,8 +104,21 @@ struct AbandonedWorkerRoot final {
     std::vector<std::unique_ptr<ContentWorkerStart>> starts{};
 };
 
-AbandonedWorkerRoot& abandoned_worker_root() {
-    static AbandonedWorkerRoot* const root = new AbandonedWorkerRoot();
+// Built once behind the fail-fast gate: running out of memory for it is a
+// defect, and the accessor is noexcept.
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldAbandonedWorkerRoot = gui_forms::detail::ProcessStatic<AbandonedWorkerRoot>;
+static_assert(std::is_trivially_destructible_v<HeldAbandonedWorkerRoot>);
+
+AbandonedWorkerRoot* make_abandoned_worker_root() {
+    static const HeldAbandonedWorkerRoot held{};
+    return &held.get();
+}
+
+AbandonedWorkerRoot& abandoned_worker_root() noexcept {
+    static AbandonedWorkerRoot* const root =
+        detail::call_failing_fast("content_worker.abandoned_root", &make_abandoned_worker_root);
     return *root;
 }
 

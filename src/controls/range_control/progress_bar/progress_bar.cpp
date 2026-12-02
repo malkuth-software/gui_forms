@@ -12,11 +12,14 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../basic/number_text.hpp"
 #include "progress_bar_ic_checks.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
+#include <exception>
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <utility>
 
@@ -385,7 +388,10 @@ namespace {
 // The registered progress-bar effect named `name`, or null (the overlay's
 // stripes, which only the overlay style asks for).
 const EffectEntry* progress_bar_effect(std::string_view name) noexcept {
-    const EffectEntry* const entry = built_in_effect_registry().find(name);
+    // The registry is made on first use; failing to allocate it is
+    // exhaustion, reported and stopped at the gate (STXC A5).
+    const EffectRegistry& registry = detail::call_failing_fast("progress_bar.effect", &built_in_effect_registry);
+    const EffectEntry* const entry = registry.find(name);
     if (entry == nullptr || (*entry).parent != EffectView<ProgressBar>::parent_name) {
         return nullptr;
     }
@@ -514,50 +520,56 @@ void ProgressBar::update_animation_registration() {
 }
 
 FrameInterval ProgressBar::animation_interval() const noexcept {
-    // Logical pixels the fastest moving part travels in one period: a band
-    // crosses the track and its own extent; stripes advance one pitch. The
-    // laser's flames flicker about 24 pixels a period whatever its pitch.
-    const Rect interior = indicator_bounds();
-    const bool horizontal = orientation.read() == Orientation::horizontal;
-    const double track = horizontal ? local_bounds().width : local_bounds().height;
-    double travel = 0.0;
-    if (visual_style.read() == ProgressBarVisualStyle::marquee) {
-        travel = track + std::max(18.0, track * 0.28);
-    } else if (visual_style.read() == ProgressBarVisualStyle::pulse) {
-        travel = interior.width + std::max(8.0, interior.width * animation_appearance.read().pulse_extent);
-    } else if (visual_style.read() == ProgressBarVisualStyle::laser_etch) {
-        travel = std::max(animation_appearance.read().laser_phase_pitch, 24.0);
-    } else {
-        // The other styles move only by their stripes (below), or by an
-        // effect whose interval is clamped after.
-        travel = 0.0;
+    // Reading the appearance and the motion policy copies what they hold;
+    // failing to allocate there is exhaustion, reported and stopped (STXC A5).
+    try {
+        // Logical pixels the fastest moving part travels in one period: a band
+        // crosses the track and its own extent; stripes advance one pitch. The
+        // laser's flames flicker about 24 pixels a period whatever its pitch.
+        const Rect interior = indicator_bounds();
+        const bool horizontal = orientation.read() == Orientation::horizontal;
+        const double track = horizontal ? local_bounds().width : local_bounds().height;
+        double travel = 0.0;
+        if (visual_style.read() == ProgressBarVisualStyle::marquee) {
+            travel = track + std::max(18.0, track * 0.28);
+        } else if (visual_style.read() == ProgressBarVisualStyle::pulse) {
+            travel = interior.width + std::max(8.0, interior.width * animation_appearance.read().pulse_extent);
+        } else if (visual_style.read() == ProgressBarVisualStyle::laser_etch) {
+            travel = std::max(animation_appearance.read().laser_phase_pitch, 24.0);
+        } else {
+            // The other styles move only by their stripes (below), or by an
+            // effect whose interval is clamped after.
+            travel = 0.0;
+        }
+        const MotionPolicy policy = effective_motion_policy();
+        // Reduced motion halves the travel (MotionPolicy::presentation_phase)
+        // and scales the speed.
+        const double presented_travel = policy.reduced ? travel * 0.5 : travel;
+        const double period = std::chrono::duration<double>(animation_period.read()).count();
+        const double scale = window() != nullptr ? (*window()).scale() : 1.0;
+        double device_speed = period > 0.0
+            ? presented_travel * scale * policy.speed_scale() / period : 0.0;
+        // The stripes travel their own pace: their speed in pitches a second,
+        // on the motion clock.
+        if (visual_style.read() == ProgressBarVisualStyle::marching_stripes ||
+            overlay_style.read() == ProgressBarOverlayStyle::moving_stripes) {
+            const FillStripes stripes = fill_stripes();
+            const bool vertical = !horizontal;
+            const Rect bounds = local_bounds();
+            const Rect track_interior{2.0, 2.0, std::max(0.0, bounds.width - 4.0), std::max(0.0, bounds.height - 4.0)};
+            const StripeSpan span = stripe_span(track_interior, vertical);
+            const double slant = stripe_slant(stripes.pattern, span.thickness);
+            const double pitch = stripe_pitch(stripes.pattern, span, slant);
+            const double pitches = stripes.pattern.speed.value_or(default_stripe_speed);
+            const double stripe_speed = pitch * pitches * scale * policy.speed_scale();
+            device_speed = std::max(device_speed, stripe_speed);
+        }
+        const FrameInterval interval =
+            policy.frame_interval(animation_interval_for_travel(device_speed));
+        return interval;
+    } catch (const std::exception& error) {
+        detail::fail_fast("progress_bar.animation_interval", error.what());
     }
-    const MotionPolicy policy = effective_motion_policy();
-    // Reduced motion halves the travel (MotionPolicy::presentation_phase)
-    // and scales the speed.
-    const double presented_travel = policy.reduced ? travel * 0.5 : travel;
-    const double period = std::chrono::duration<double>(animation_period.read()).count();
-    const double scale = window() != nullptr ? (*window()).scale() : 1.0;
-    double device_speed = period > 0.0
-        ? presented_travel * scale * policy.speed_scale() / period : 0.0;
-    // The stripes travel their own pace: their speed in pitches a second,
-    // on the motion clock.
-    if (visual_style.read() == ProgressBarVisualStyle::marching_stripes ||
-        overlay_style.read() == ProgressBarOverlayStyle::moving_stripes) {
-        const FillStripes stripes = fill_stripes();
-        const bool vertical = !horizontal;
-        const Rect bounds = local_bounds();
-        const Rect track_interior{2.0, 2.0, std::max(0.0, bounds.width - 4.0), std::max(0.0, bounds.height - 4.0)};
-        const StripeSpan span = stripe_span(track_interior, vertical);
-        const double slant = stripe_slant(stripes.pattern, span.thickness);
-        const double pitch = stripe_pitch(stripes.pattern, span, slant);
-        const double pitches = stripes.pattern.speed.value_or(default_stripe_speed);
-        const double stripe_speed = pitch * pitches * scale * policy.speed_scale();
-        device_speed = std::max(device_speed, stripe_speed);
-    }
-    const FrameInterval interval =
-        policy.frame_interval(animation_interval_for_travel(device_speed));
-    return interval;
 }
 
 AnimationTickResult ProgressBar::AnimationTick::operator()(FrameTime now) const {

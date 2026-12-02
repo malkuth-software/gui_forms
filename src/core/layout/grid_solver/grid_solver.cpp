@@ -7,6 +7,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <span>
 
 namespace gui_forms {
 
@@ -372,13 +375,18 @@ bool beyond_limit_candidate(const SpanningStep& step, const GridTrack& track, co
 
 // Shares `space` among the unfrozen affected tracks of `range` equally, each
 // up to its limit (or without limits when `limited` is false); returns what
-// is left.
+// is left. The vectors and the step's target are read once into locals: the
+// byte stores to `frozen` may alias anything, so through the vectors every
+// iteration would reload their data pointers.
 double share_equally(const SpanningStep& step, const std::vector<GridTrack>& tracks,
                      const std::vector<TrackFunction>& functions, TrackRange range, double space, bool limited,
                      DistributionScratch& scratch) {
-    std::vector<double>& incurred = *scratch.incurred;
-    std::vector<std::uint8_t>& frozen = *scratch.frozen;
-    const std::vector<std::uint8_t>& growable = *scratch.growable;
+    const std::span<double> incurred(*scratch.incurred);
+    const std::span<std::uint8_t> frozen(*scratch.frozen);
+    const std::span<const std::uint8_t> growable(*scratch.growable);
+    const std::span<const GridTrack> track_list(tracks);
+    const std::span<const TrackFunction> function_list(functions);
+    const SizeTarget target = step.target;
     double remaining = space;
     while (remaining > distribution_tolerance) {
         std::uint32_t open = 0U;
@@ -391,10 +399,10 @@ double share_equally(const SpanningStep& step, const std::vector<GridTrack>& tra
         if (limited) {
             for (std::uint32_t index = range.start; index < range.end; ++index) {
                 if (frozen[index] != 0U) continue;
-                const double limit = distribution_limit(tracks[index], functions[index], step.target,
-                                                        growable[index] != 0U);
+                const double limit =
+                    distribution_limit(track_list[index], function_list[index], target, growable[index] != 0U);
                 const double room =
-                    std::max(0.0, limit - affected_size(tracks[index], step.target) - incurred[index]);
+                    std::max(0.0, limit - affected_size(track_list[index], target) - incurred[index]);
                 if (room < share) {
                     incurred[index] += room;
                     remaining -= room;
@@ -416,8 +424,8 @@ double share_equally(const SpanningStep& step, const std::vector<GridTrack>& tra
 // rest equally when they sum to less than one).
 void share_by_fraction(const std::vector<TrackFunction>& functions, TrackRange range, double space,
                        DistributionScratch& scratch) {
-    std::vector<double>& incurred = *scratch.incurred;
-    const std::vector<std::uint8_t>& frozen = *scratch.frozen;
+    const std::span<double> incurred(*scratch.incurred);
+    const std::span<const std::uint8_t> frozen(*scratch.frozen);
     double fractions = 0.0;
     std::uint32_t count = 0U;
     for (std::uint32_t index = range.start; index < range.end; ++index) {
@@ -464,22 +472,32 @@ double step_contribution(const SpanningStep& step, const ItemContributionView& v
 }
 
 // One spanning step over the items order[first, last) (12.5 steps 3 and 4,
-// with 12.5.1's distribution).
+// with 12.5.1's distribution). The loops read the vectors through local
+// spans and the step's fields through locals, read once: the byte stores to
+// `frozen` and `growable` may alias anything, so through the references every
+// iteration would reload them. The helpers still take the vectors.
 void run_spanning_step(const SpanningStep& step, const ItemContributionView& view,
                        std::span<const std::uint32_t> group, std::vector<GridTrack>& tracks,
                        const std::vector<TrackFunction>& functions, double gap, DistributionScratch& scratch) {
-    std::vector<double>& planned = *scratch.planned;
-    std::vector<double>& incurred = *scratch.incurred;
-    std::vector<std::uint8_t>& frozen = *scratch.frozen;
+    const std::span<double> planned(*scratch.planned);
+    const std::span<double> incurred(*scratch.incurred);
+    const std::span<std::uint8_t> frozen(*scratch.frozen);
+    const std::span<std::uint8_t> growable(*scratch.growable);
+    const std::span<GridTrack> track_list(tracks);
+    const std::span<const TrackFunction> function_list(functions);
+    const SizeTarget target = step.target;
+    const AffectedTracks which = step.tracks;
+    const bool flexible_only = step.flexible_only;
+    const bool marks_growable = step.marks_growable;
     std::fill(planned.begin(), planned.end(), 0.0);
     for (const std::uint32_t item : group) {
         const TrackRange range = item_range((*view.results)[item].area, view.axis);
         std::uint32_t affected_count = 0U;
         double spanned = 0.0;
         for (std::uint32_t index = range.start; index < range.end; ++index) {
-            spanned += affected_size(tracks[index], step.target);
+            spanned += affected_size(track_list[index], target);
             incurred[index] = 0.0;
-            const bool takes_space = affected(step.tracks, functions[index], step.flexible_only);
+            const bool takes_space = affected(which, function_list[index], flexible_only);
             frozen[index] = takes_space ? 0U : 1U;
             if (takes_space) ++affected_count;
         }
@@ -487,7 +505,7 @@ void run_spanning_step(const SpanningStep& step, const ItemContributionView& vie
         const double contribution = step_contribution(step, view, item, tracks, functions, gap);
         const double space = contribution - spanned - inner_gaps(tracks, range, gap);
         if (space <= distribution_tolerance) continue;
-        if (step.flexible_only) {
+        if (flexible_only) {
             share_by_fraction(functions, range, space, scratch);
         } else {
             const double remaining = share_equally(step, tracks, functions, range, space, true, scratch);
@@ -496,37 +514,37 @@ void run_spanning_step(const SpanningStep& step, const ItemContributionView& vie
                 // every affected track.
                 std::uint32_t candidates = 0U;
                 for (std::uint32_t index = range.start; index < range.end; ++index) {
-                    if (!affected(step.tracks, functions[index], false)) continue;
-                    if (beyond_limit_candidate(step, tracks[index], functions[index], incurred[index])) {
+                    if (!affected(which, function_list[index], false)) continue;
+                    if (beyond_limit_candidate(step, track_list[index], function_list[index], incurred[index])) {
                         ++candidates;
                     }
                 }
                 for (std::uint32_t index = range.start; index < range.end; ++index) {
-                    const bool is_affected = affected(step.tracks, functions[index], false);
+                    const bool is_affected = affected(which, function_list[index], false);
                     const bool candidate =
                         is_affected &&
                         (candidates == 0U
-                             ? step.target == SizeTarget::base ||
-                                   functions[index].maximum != Breadth::fit_content
-                             : beyond_limit_candidate(step, tracks[index], functions[index], incurred[index]));
+                             ? target == SizeTarget::base || function_list[index].maximum != Breadth::fit_content
+                             : beyond_limit_candidate(step, track_list[index], function_list[index],
+                                                      incurred[index]));
                     frozen[index] = candidate ? 0U : 1U;
                 }
                 static_cast<void>(share_equally(step, tracks, functions, range, remaining, false, scratch));
             }
         }
         for (std::uint32_t index = range.start; index < range.end; ++index) {
-            if (!affected(step.tracks, functions[index], step.flexible_only)) continue;
+            if (!affected(which, function_list[index], flexible_only)) continue;
             planned[index] = std::max(planned[index], incurred[index]);
         }
     }
-    for (std::size_t index = 0U; index < tracks.size(); ++index) {
+    for (std::size_t index = 0U; index < track_list.size(); ++index) {
         if (planned[index] <= 0.0) continue;
-        GridTrack& track = tracks[index];
-        if (step.target == SizeTarget::base) {
+        GridTrack& track = track_list[index];
+        if (target == SizeTarget::base) {
             track.base += planned[index];
         } else if (std::isinf(track.growth_limit)) {
             track.growth_limit = track.base + planned[index];
-            if (step.marks_growable) (*scratch.growable)[index] = 1U;
+            if (marks_growable) growable[index] = 1U;
         } else {
             track.growth_limit += planned[index];
         }

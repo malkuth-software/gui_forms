@@ -9,12 +9,17 @@
 #include "theme_compiler.hpp"
 
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
+#include "gui_forms/theme/types/theme_types.hpp"
+#include "../source_text/theme_source_text.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <optional>
 #include <stxlib/optional.hpp>
@@ -387,6 +392,14 @@ struct EmittedRule final {
 }
 
 // One compilation.
+// A `reserved:` declaration of a palette block (perceptual depth), kept
+// until the palette is complete: its node and the media it was written
+// under.
+struct PendingReserved final {
+    std::size_t node{};
+    MediaCondition media{};
+};
+
 class CompilePass final {
 public:
     CompilePass(const ThemeCompileInput& input, ThemeRuleSheet& sheet, ThemeDiagnosticList& diagnostics,
@@ -582,6 +595,22 @@ private:
     // One `@filter` rule at node `index` into filters_ (lower_theme_filter_
     // declaration); false, reporting, when it refuses the sheet.
     [[nodiscard]] bool collect_filter(std::size_t index);
+    // Perceptual depth (SheetDepth): a `:family()` rule's `layer:`, a
+    // palette role's trailing `layer(<layer>)`, `reserved:` on `:root`,
+    // `@relations` and `@seed`, into sheet_.depth; each false, reporting,
+    // when it refuses the sheet.
+    [[nodiscard]] bool lower_family_layer(const SyntaxNode& node);
+    [[nodiscard]] bool read_depth_layer(std::uint32_t token, SheetDepthLayer& layer);
+    // A palette declaration's trailing `layer(<layer>)`: recorded for the
+    // role and cut from `trimmed`'s content; true when there is none.
+    [[nodiscard]] bool cut_role_layer(const SyntaxNode& node, std::string_view role, bool record, SyntaxNode& trimmed);
+    [[nodiscard]] bool collect_reserved();
+    [[nodiscard]] bool read_reserved(const PendingReserved& pending, SheetReservedColour& reserved);
+    [[nodiscard]] bool collect_relations(std::size_t index);
+    [[nodiscard]] bool read_relation(const SyntaxNode& node, RelationDeclaration& relation);
+    [[nodiscard]] bool read_relation_term(std::uint32_t token, RelationTerm& term);
+    [[nodiscard]] bool collect_seed(std::size_t index);
+    [[nodiscard]] bool collect_structure(std::size_t index);
     // The offsets a keyframe block's selectors name, into `offsets`.
     [[nodiscard]] bool keyframe_offsets(const SyntaxNode& block, std::vector<double>& offsets);
     // One keyframe declaration's values into `definition` at `offsets`;
@@ -603,6 +632,9 @@ private:
     // Whether a selector of the rule names a family, its own or a `:not()`
     // argument's (a control's fonts are resolved for no family).
     [[nodiscard]] bool rule_has_family() const noexcept;
+    // Whether every selector of the rule names a family and nothing else
+    // (no control type, ID, class, part, state, item or ancestor).
+    [[nodiscard]] bool rule_selects_only_families() const noexcept;
     // Whether any of the rule's selectors names a window or popup, and
     // whether all of them do; and whether all of them name a window.
     [[nodiscard]] bool rule_selects_surface() const noexcept;
@@ -681,6 +713,9 @@ private:
     // The sheet's `@filter` rules, in order, collected before its style
     // rules so that a filter may be named before it is declared.
     std::vector<NamedThemeFilter> filters_{};
+    // The `reserved:` declarations of the palette's blocks, read once the
+    // palette is complete (collect_reserved), when role() can resolve.
+    std::vector<PendingReserved> pending_reserved_{};
     // The band the rule being lowered declares, or none.
     stxlib::Optional<BandDeclaration> band_{};
     // The palette slots the rule being lowered read, one bit a slot.
@@ -821,7 +856,18 @@ CompileOutcome CompilePass::run() {
         if (variations_.names[name_index].inline_defined) variations_.choices[name_index] = variable_unassigned;
     }
     if (!palette) return CompileOutcome::refused;
+    if (!collect_reserved()) return CompileOutcome::refused;
     const std::vector<SyntaxNode>& nodes = tree_.nodes;
+    // Perceptual depth's blocks (SheetDepth), before the style rules.
+    for (std::size_t index = 1U; index < nodes.size(); index = nodes[index].subtree_end.value) {
+        if (nodes[index].kind == SyntaxNodeKind::relations_rule && !collect_relations(index)) {
+            return CompileOutcome::refused;
+        }
+        if (nodes[index].kind == SyntaxNodeKind::seed_rule && !collect_seed(index)) return CompileOutcome::refused;
+        if (nodes[index].kind == SyntaxNodeKind::structure_rule && !collect_structure(index)) {
+            return CompileOutcome::refused;
+        }
+    }
     // The filters first, as the keyframes: `filter: url(#id)` may name a
     // filter declared after its rule.
     filters_.clear();
@@ -1864,6 +1910,8 @@ bool CompilePass::selects_root(std::size_t rule_index) const noexcept {
 bool CompilePass::collect_palette() {
     for (std::vector<PaletteVariant>& variants : palette_.variants) variants.clear();
     palette_.base = RolePalette{};
+    sheet_.depth = SheetDepth{};
+    pending_reserved_.clear();
     if (!collect_application_roles()) return false;
     const std::vector<SyntaxNode>& nodes = tree_.nodes;
     for (std::size_t index = 1U; index < nodes.size(); index = nodes[index].subtree_end.value) {
@@ -2077,6 +2125,11 @@ bool CompilePass::collect_palette_block(std::size_t rule_index, bool record) {
             if (!lower_colour_scheme(node)) return false;
             continue;
         }
+        if (folded_ == "reserved") {
+            // Read once the palette is complete (collect_reserved).
+            if (record) pending_reserved_.push_back(PendingReserved{.node = child, .media = media_});
+            continue;
+        }
         if (folded_ == "color-roles") {
             // Read before the palette (collect_application_roles), from
             // the unconditional blocks alone.
@@ -2093,9 +2146,11 @@ bool CompilePass::collect_palette_block(std::size_t rule_index, bool record) {
             report(DiagnosticCode::property_not_admitted, property, property_ + " in the palette");
             continue;
         }
+        SyntaxNode trimmed = node;
+        if (!cut_role_layer(node, folded_, record, trimmed)) return false;
         parameter_names_.clear();
         reading_palette_ = true;
-        const bool read = read_value(node);
+        const bool read = read_value(trimmed);
         reading_palette_ = false;
         if (!read) return false;
         const std::vector<ValueComponent>& components = value_.components;
@@ -2244,8 +2299,21 @@ bool CompilePass::lower_declarations(std::size_t rule_index, bool important, con
         const std::uint32_t property = node.tokens.first.value;
         property_ = clipped_theme_detail(token_text(property));
         fold_ascii(token_text(property), folded_);
-        const PropertyClass kind = classify(folded_);
+        if (folded_ == "layer") {
+            // A family's layer of depth: recorded for the sheet, no field
+            // of any part (SheetDepth).
+            if (!lower_family_layer(node)) return false;
+            continue;
+        }
+        PropertyClass kind = classify(folded_);
         if (kind == PropertyClass::custom || kind == PropertyClass::primitive) continue;
+        // A parameter the selected primitive declares is its own, even when
+        // its name falls in a CSS family the language refuses (lcd-ink's
+        // font-dots and margin-x are not CSS font or margin properties).
+        if (kind == PropertyClass::not_admitted && selection.primitive != nullptr &&
+            names_parameter((*selection.primitive).descriptor(), folded_)) {
+            kind = PropertyClass::other;
+        }
         // A window or popup rule holds its backdrop and a window's band
         // alone (owner decisions 2026-11-04 and 2026-11-08): its surface
         // has no part a control property styles.
@@ -2886,7 +2954,7 @@ bool CompilePass::lower_band(const SyntaxNode& node) {
         const double width = first.number;
         if (!(width >= 0.0 && width <= maximum_theme_band_width)) {
             report(DiagnosticCode::value_out_of_range, first.token,
-                   "a band-width from 0 to " + std::to_string(static_cast<int>(maximum_theme_band_width)) + "px");
+                   "a band-width from 0 to " + std::to_string(static_cast<std::int32_t>(maximum_theme_band_width)) + "px");
             return false;
         }
         band.width.set(width);
@@ -2950,7 +3018,7 @@ bool CompilePass::read_backdrop_step(std::size_t function, BackdropStepKind kind
         }
         const double radius = (*length).number;
         if (!(radius >= 0.0 && radius <= maximum_backdrop_blur)) {
-            report(DiagnosticCode::value_out_of_range, (*length).token, "a blur() radius from 0 to " + std::to_string(static_cast<int>(maximum_backdrop_blur)) + "px");
+            report(DiagnosticCode::value_out_of_range, (*length).token, "a blur() radius from 0 to " + std::to_string(static_cast<std::int32_t>(maximum_backdrop_blur)) + "px");
             return false;
         }
         step.amount = radius;
@@ -2968,7 +3036,7 @@ bool CompilePass::read_backdrop_step(std::size_t function, BackdropStepKind kind
         }
         const double amount = percent ? (*factor).number / 100.0 : (*factor).number;
         if (!(amount >= 0.0 && amount <= maximum_backdrop_saturation)) {
-            report(DiagnosticCode::value_out_of_range, (*factor).token, "a saturate() factor from 0 to " + std::to_string(static_cast<int>(maximum_backdrop_saturation)));
+            report(DiagnosticCode::value_out_of_range, (*factor).token, "a saturate() factor from 0 to " + std::to_string(static_cast<std::int32_t>(maximum_backdrop_saturation)));
             return false;
         }
         step.amount = amount;
@@ -3587,7 +3655,7 @@ bool CompilePass::collect_filter(std::size_t index) {
     property_.clear();
     NamedThemeFilter filter{};
     filter.name = token_text(rule.content.first.value);
-    filters_.reserve(filters_.size() + 1U);
+    gui_forms::detail::reserve_one_more(filters_);
     const std::size_t end = rule.subtree_end.value;
     std::string property_name{};
     for (std::size_t child = index + 1U; child < end; child = tree_.nodes[child].subtree_end.value) {
@@ -3610,6 +3678,616 @@ bool CompilePass::collect_filter(std::size_t index) {
     }
     property_.clear();
     filters_.push_back(std::move(filter));
+    return true;
+}
+
+// -- perceptual depth (SheetDepth; owner, 2026-11-29) ----------------------------
+
+namespace {
+
+// The words a layer of depth is written as.
+struct NamedDepthLayer final {
+    std::string_view name;
+    SheetDepthLayer layer;
+};
+
+constexpr std::array<NamedDepthLayer, 6> depth_layer_names{
+    NamedDepthLayer{"back", SheetDepthLayer::back},       NamedDepthLayer{"surface", SheetDepthLayer::surface},
+    NamedDepthLayer{"raised", SheetDepthLayer::raised},   NamedDepthLayer{"overlay", SheetDepthLayer::overlay},
+    NamedDepthLayer{"ink", SheetDepthLayer::ink},         NamedDepthLayer{"accent", SheetDepthLayer::accent},
+};
+
+struct NamedRelationState final {
+    std::string_view name;
+    RelationState state;
+};
+
+constexpr std::array<NamedRelationState, 5> relation_state_names{
+    NamedRelationState{"rest", RelationState::rest},         NamedRelationState{"hover", RelationState::hover},
+    NamedRelationState{"pressed", RelationState::pressed},   NamedRelationState{"selected", RelationState::selected},
+    NamedRelationState{"disabled", RelationState::disabled},
+};
+
+struct NamedRelationForm final {
+    std::string_view name;
+    RelationForm form;
+};
+
+constexpr std::array<NamedRelationForm, 6> relation_form_names{
+    NamedRelationForm{"order", RelationForm::order},       NamedRelationForm{"step", RelationForm::step},
+    NamedRelationForm{"near", RelationForm::near},         NamedRelationForm{"distinct", RelationForm::distinct},
+    NamedRelationForm{"contrast", RelationForm::contrast}, NamedRelationForm{"recede", RelationForm::recede},
+};
+
+bool skipped_token(TokenKind kind) noexcept {
+    const bool skipped = kind == TokenKind::whitespace || kind == TokenKind::comment;
+    return skipped;
+}
+
+// The family registered as `written` (kebab case), or empty.
+std::string_view family_named(std::string_view written) {
+    const std::string registered = registered_name_from_kebab(written);
+    std::string_view family{};
+    for (std::size_t index = 0U; index < control_visual_role_count; ++index) {
+        const std::string_view name = control_visual_role_name(static_cast<ControlVisualRole>(index));
+        if (!registered.empty() && name == registered) family = name;
+    }
+    return family;
+}
+
+void record_layer_tag(std::vector<SheetLayerTag>& tags, std::string_view name, SheetDepthLayer layer) {
+    for (SheetLayerTag& tag : tags) {
+        if (tag.name != name) continue;
+        tag.layer = layer;
+        return;
+    }
+    tags.push_back(SheetLayerTag{.name = std::string(name), .layer = layer});
+}
+
+// The relation's terms and numbers checked against its form: false, with
+// the form's shape in `expected`, when they do not fit.
+bool relation_shaped(const RelationDeclaration& relation, std::string& expected) {
+    std::size_t layers = 0U;
+    std::size_t states = 0U;
+    for (const RelationTerm& term : relation.terms) {
+        if (term.kind == RelationTermKind::layer) layers = layers + 1U;
+        if (term.kind == RelationTermKind::state) states = states + 1U;
+    }
+    const std::size_t terms = relation.terms.size();
+    const std::size_t numbers = relation.numbers.size();
+    bool shaped = false;
+    switch (relation.form) {
+    case RelationForm::order:
+        expected = "order(<layer>, <layer>, ...) or order(<state>, <state>, ...) [within(<family>)]";
+        shaped = terms >= 2U && numbers == 0U && (layers == terms || states == terms);
+        break;
+    case RelationForm::step:
+        expected = "step(<layer>, <layer>, <least>, <greatest>)";
+        shaped = terms == 2U && layers == 2U && numbers == 2U;
+        break;
+    case RelationForm::near:
+        expected = "near(<state>, <state>, <least>, <greatest>) [within(<family>)]";
+        shaped = terms == 2U && states == 2U && numbers == 2U;
+        break;
+    case RelationForm::distinct:
+        expected = "distinct(<layer or family>, reserved(<name>), <margin>)";
+        shaped = terms == 2U && numbers == 1U && relation.terms[1].kind == RelationTermKind::reserved;
+        break;
+    case RelationForm::contrast:
+        expected = "contrast(ink, <layer, family or every-layer>, <ratio>)";
+        shaped = terms == 2U && numbers == 1U && relation.terms[0].kind == RelationTermKind::layer &&
+                 relation.terms[0].layer == SheetDepthLayer::ink && relation.terms[1].kind != RelationTermKind::state &&
+                 relation.terms[1].kind != RelationTermKind::reserved;
+        break;
+    case RelationForm::recede:
+        expected = "recede(<layer>, <layer>, ..., <chroma step>), back to front";
+        shaped = terms >= 2U && layers == terms && numbers == 1U;
+        break;
+    default:
+        // Not a RelationForm (the parser makes only the forms above): not
+        // shaped, so the relation is refused with no expected form named.
+        break;
+    }
+    if (shaped && numbers >= 2U) shaped = relation.numbers[0] <= relation.numbers[1];
+    for (const double number : relation.numbers) shaped = shaped && std::isfinite(number) && number >= 0.0;
+    return shaped;
+}
+
+} // namespace
+
+bool CompilePass::read_depth_layer(std::uint32_t token, SheetDepthLayer& layer) {
+    const std::string_view word = token_text(token);
+    for (const NamedDepthLayer& named : depth_layer_names) {
+        if (!equals_ascii_folded(word, named.name)) continue;
+        layer = named.layer;
+        return true;
+    }
+    report(DiagnosticCode::keyword_unknown, token, clipped_theme_detail(word));
+    return false;
+}
+
+bool CompilePass::lower_family_layer(const SyntaxNode& node) {
+    const std::uint32_t property = node.tokens.first.value;
+    if (!rule_selects_only_families()) {
+        // A layer is a family's: a rule naming anything else is dropped.
+        report(DiagnosticCode::property_not_admitted, property, "layer outside a rule of :family() alone");
+        return true;
+    }
+    std::uint32_t word = 0U;
+    std::size_t words = 0U;
+    for (std::uint32_t index = node.content.first.value; index < node.content.end.value; ++index) {
+        if (skipped_token(tokens_.tokens[index].kind)) continue;
+        word = index;
+        words = words + 1U;
+    }
+    if (words != 1U || tokens_.tokens[word].kind != TokenKind::ident) {
+        report(DiagnosticCode::value_wrong_kind, words == 0U ? property : word,
+               "layer: back | surface | raised | overlay | ink | accent");
+        return false;
+    }
+    SheetDepthLayer layer{SheetDepthLayer::surface};
+    if (!read_depth_layer(word, layer)) return false;
+    for (const LoweredSelector& lowered : lowered_selectors_) {
+        record_layer_tag(sheet_.depth.family_layers, lowered.selector.family, layer);
+    }
+    return true;
+}
+
+bool CompilePass::cut_role_layer(const SyntaxNode& node, std::string_view role, bool record, SyntaxNode& trimmed) {
+    // The last written token: a `)` closing `layer(` when one is there.
+    std::uint32_t function = node.content.end.value;
+    for (std::uint32_t index = node.content.first.value; index < node.content.end.value; ++index) {
+        const Token& token = tokens_.tokens[index];
+        if (token.kind == TokenKind::function && equals_ascii_folded(token_text(index), "layer(")) function = index;
+    }
+    if (function == node.content.end.value) return true;
+    std::uint32_t word = 0U;
+    std::size_t words = 0U;
+    bool closed = false;
+    bool after = false;
+    for (std::uint32_t index = function + 1U; index < node.content.end.value; ++index) {
+        const TokenKind kind = tokens_.tokens[index].kind;
+        if (skipped_token(kind)) continue;
+        if (closed) after = true;
+        if (kind == TokenKind::right_paren && !closed) {
+            closed = true;
+            continue;
+        }
+        if (!closed) {
+            word = index;
+            words = words + 1U;
+        }
+    }
+    if (!closed || after || words != 1U || tokens_.tokens[word].kind != TokenKind::ident) {
+        report(DiagnosticCode::value_wrong_kind, function, "<colours> layer(<layer>), last");
+        return false;
+    }
+    SheetDepthLayer layer{SheetDepthLayer::surface};
+    if (!read_depth_layer(word, layer)) return false;
+    if (record && media_condition_unconditional(media_)) record_layer_tag(sheet_.depth.role_layers, role, layer);
+    // The colours before it, trimmed of the space between.
+    std::uint32_t end = function;
+    while (end > node.content.first.value && skipped_token(tokens_.tokens[end - 1U].kind)) end = end - 1U;
+    trimmed.content.end.value = end;
+    return true;
+}
+
+bool CompilePass::read_reserved(const PendingReserved& pending, SheetReservedColour& reserved) {
+    const SyntaxNode& node = tree_.nodes[pending.node];
+    const std::uint32_t property = node.tokens.first.value;
+    // `<name>` then `role(<role> [side])` or one colour.
+    std::uint32_t name = node.content.end.value;
+    std::uint32_t rest = node.content.end.value;
+    for (std::uint32_t index = node.content.first.value; index < node.content.end.value; ++index) {
+        if (skipped_token(tokens_.tokens[index].kind)) continue;
+        if (name == node.content.end.value) {
+            name = index;
+            continue;
+        }
+        rest = index;
+        break;
+    }
+    if (name == node.content.end.value || tokens_.tokens[name].kind != TokenKind::ident ||
+        rest == node.content.end.value) {
+        report(DiagnosticCode::value_wrong_kind, property, "reserved: <name> role(<role> [side]) | <name> <colour>");
+        return false;
+    }
+    reserved.name = std::string(token_text(name));
+    const bool by_role =
+        tokens_.tokens[rest].kind == TokenKind::function && equals_ascii_folded(token_text(rest), "role(");
+    if (!by_role) {
+        SyntaxNode colour = node;
+        colour.content.first.value = rest;
+        parameter_names_.clear();
+        if (!read_value(colour)) return false;
+        const std::vector<ValueComponent>& components = value_.components;
+        if (components.size() != 1U || !writes_colour(components[0])) {
+            report(DiagnosticCode::value_wrong_kind, rest, "one colour");
+            return false;
+        }
+        const Color written =
+            components[0].kind == ValueComponentKind::colour ? components[0].colour : *named_colour(components[0].text);
+        reserved.light = written;
+        reserved.dark = written;
+        return true;
+    }
+    // role(<role> [foreground | background]): the role as each scheme's
+    // palette gives it.
+    std::array<std::uint32_t, 2> words{};
+    std::size_t count = 0U;
+    for (std::uint32_t index = rest + 1U; index < node.content.end.value; ++index) {
+        const TokenKind kind = tokens_.tokens[index].kind;
+        if (skipped_token(kind)) continue;
+        if (kind == TokenKind::right_paren) break;
+        if (kind != TokenKind::ident || count == words.size()) {
+            report(DiagnosticCode::value_wrong_kind, index, "role(<role> [foreground | background])");
+            return false;
+        }
+        words[count] = index;
+        count = count + 1U;
+    }
+    if (count == 0U) {
+        report(DiagnosticCode::value_wrong_kind, rest, "role(<role> [foreground | background])");
+        return false;
+    }
+    fold_ascii(token_text(words[0]), folded_);
+    bool paired = false;
+    const std::optional<std::size_t> slot = palette_slot(folded_, paired);
+    if (!slot) {
+        report(DiagnosticCode::keyword_unknown, words[0], clipped_theme_detail(token_text(words[0])));
+        return false;
+    }
+    bool background = paired;
+    if (count == 2U) {
+        const std::string_view side = token_text(words[1]);
+        const bool foreground = equals_ascii_folded(side, "foreground");
+        background = equals_ascii_folded(side, "background");
+        if ((!foreground && !background) || !paired) {
+            report(DiagnosticCode::value_form_not_admitted, words[1], clipped_theme_detail(side));
+            return false;
+        }
+    }
+    const std::vector<PaletteVariant>& variants = palette_.variants[*slot];
+    bool light_found = false;
+    bool dark_found = false;
+    for (const PaletteVariant& variant : variants) {
+        const Color colour = background ? variant.colours.background : variant.colours.foreground;
+        if (media_condition_unconditional(variant.media)) {
+            reserved.light = colour;
+            light_found = true;
+        }
+        if (variant.media.dark_scheme == stxlib::Optional<bool>::of(true)) {
+            reserved.dark = colour;
+            dark_found = true;
+        }
+    }
+    if (!light_found) {
+        report(DiagnosticCode::colour_role_undefined, words[0], clipped_theme_detail(token_text(words[0])));
+        return false;
+    }
+    if (!dark_found) reserved.dark = reserved.light;
+    return true;
+}
+
+bool CompilePass::collect_reserved() {
+    for (const PendingReserved& pending : pending_reserved_) {
+        const SyntaxNode& node = tree_.nodes[pending.node];
+        property_ = clipped_theme_detail(token_text(node.tokens.first.value));
+        SheetReservedColour reserved{};
+        if (!read_reserved(pending, reserved)) return false;
+        // Under `@media (prefers-color-scheme: dark)`, the dark colour alone.
+        bool replaced = false;
+        for (SheetReservedColour& earlier : sheet_.depth.reserved) {
+            if (earlier.name != reserved.name) continue;
+            if (pending.media.dark_scheme == stxlib::Optional<bool>::of(true)) {
+                earlier.dark = reserved.dark;
+            } else {
+                earlier = reserved;
+            }
+            replaced = true;
+        }
+        if (!replaced) sheet_.depth.reserved.push_back(std::move(reserved));
+    }
+    property_.clear();
+    pending_reserved_.clear();
+    return true;
+}
+
+bool CompilePass::read_relation_term(std::uint32_t token, RelationTerm& term) {
+    const std::string_view word = token_text(token);
+    for (const NamedDepthLayer& named : depth_layer_names) {
+        if (!equals_ascii_folded(word, named.name)) continue;
+        term.kind = RelationTermKind::layer;
+        term.layer = named.layer;
+        return true;
+    }
+    for (const NamedRelationState& named : relation_state_names) {
+        if (!equals_ascii_folded(word, named.name)) continue;
+        term.kind = RelationTermKind::state;
+        term.state = named.state;
+        return true;
+    }
+    if (equals_ascii_folded(word, "every-layer")) {
+        term.kind = RelationTermKind::every_layer;
+        return true;
+    }
+    const std::string_view family = family_named(word);
+    if (family.empty()) {
+        report(DiagnosticCode::keyword_unknown, token, clipped_theme_detail(word));
+        return false;
+    }
+    term.kind = RelationTermKind::family;
+    term.name = std::string(family);
+    return true;
+}
+
+bool CompilePass::read_relation(const SyntaxNode& node, RelationDeclaration& relation) {
+    const std::uint32_t property = node.tokens.first.value;
+    relation.name = std::string(token_text(property));
+    relation.source_offset = tokens_.tokens[property].offset.value;
+    const std::uint32_t end = node.content.end.value;
+    std::uint32_t index = node.content.first.value;
+    while (index < end && skipped_token(tokens_.tokens[index].kind)) index = index + 1U;
+    bool formed = index < end && tokens_.tokens[index].kind == TokenKind::function;
+    if (formed) {
+        const std::string_view written = token_text(index);
+        const std::string_view name = written.substr(0U, written.size() - 1U);
+        formed = false;
+        for (const NamedRelationForm& named : relation_form_names) {
+            if (!equals_ascii_folded(name, named.name)) continue;
+            relation.form = named.form;
+            formed = true;
+        }
+    }
+    if (!formed) {
+        report(DiagnosticCode::value_wrong_kind, index < end ? index : property,
+               "order() | step() | near() | distinct() | contrast()");
+        return false;
+    }
+    const std::uint32_t form_token = index;
+    index = index + 1U;
+    // The arguments, up to the form's `)`: names, numbers and reserved().
+    bool closed = false;
+    while (index < end && !closed) {
+        const Token& token = tokens_.tokens[index];
+        const std::uint32_t at = index;
+        index = index + 1U;
+        if (skipped_token(token.kind) || token.kind == TokenKind::comma) continue;
+        if (token.kind == TokenKind::right_paren) {
+            closed = true;
+            continue;
+        }
+        if (token.kind == TokenKind::number) {
+            relation.numbers.push_back(tokens_.numbers[token.number].value);
+            continue;
+        }
+        if (token.kind == TokenKind::ident) {
+            RelationTerm term{};
+            if (!read_relation_term(at, term)) return false;
+            relation.terms.push_back(std::move(term));
+            continue;
+        }
+        const bool reserved = token.kind == TokenKind::function && equals_ascii_folded(token_text(at), "reserved(");
+        if (!reserved) {
+            report(DiagnosticCode::value_wrong_kind, at, "a layer, state, family, number or reserved(<name>)");
+            return false;
+        }
+        std::uint32_t name = end;
+        while (index < end && tokens_.tokens[index].kind != TokenKind::right_paren) {
+            if (!skipped_token(tokens_.tokens[index].kind)) name = index;
+            index = index + 1U;
+        }
+        if (name == end || tokens_.tokens[name].kind != TokenKind::ident || index == end) {
+            report(DiagnosticCode::value_wrong_kind, at, "reserved(<name>)");
+            return false;
+        }
+        index = index + 1U;
+        RelationTerm term{};
+        term.kind = RelationTermKind::reserved;
+        term.name = std::string(token_text(name));
+        relation.terms.push_back(std::move(term));
+    }
+    // `within(<family>)`, then nothing.
+    while (index < end && skipped_token(tokens_.tokens[index].kind)) index = index + 1U;
+    if (index < end) {
+        const bool within =
+            tokens_.tokens[index].kind == TokenKind::function && equals_ascii_folded(token_text(index), "within(");
+        std::uint32_t name = end;
+        std::uint32_t at = index;
+        index = index + 1U;
+        while (within && index < end && tokens_.tokens[index].kind != TokenKind::right_paren) {
+            if (!skipped_token(tokens_.tokens[index].kind)) name = index;
+            index = index + 1U;
+        }
+        const std::string_view family = name == end ? std::string_view{} : family_named(token_text(name));
+        if (!within || family.empty() || index == end) {
+            report(DiagnosticCode::value_wrong_kind, at, "within(<family>)");
+            return false;
+        }
+        relation.within = std::string(family);
+        index = index + 1U;
+        while (index < end && skipped_token(tokens_.tokens[index].kind)) index = index + 1U;
+        if (index < end) {
+            report(DiagnosticCode::unexpected_token, index, clipped_theme_detail(token_text(index)));
+            return false;
+        }
+    }
+    std::string expected{};
+    if (!closed || !relation_shaped(relation, expected)) {
+        report(DiagnosticCode::value_wrong_kind, form_token, expected);
+        return false;
+    }
+    return true;
+}
+
+bool CompilePass::collect_relations(std::size_t index) {
+    const SyntaxNode& rule = tree_.nodes[index];
+    rule_ = "@relations";
+    const std::size_t end = rule.subtree_end.value;
+    for (std::size_t child = index + 1U; child < end; child = tree_.nodes[child].subtree_end.value) {
+        const SyntaxNode& node = tree_.nodes[child];
+        property_ = clipped_theme_detail(token_text(node.tokens.first.value));
+        RelationDeclaration relation{};
+        if (!read_relation(node, relation)) return false;
+        // A rule named again replaces the earlier one (a package restating
+        // a base's rule).
+        bool replaced = false;
+        for (RelationDeclaration& earlier : sheet_.depth.relations) {
+            if (earlier.name != relation.name) continue;
+            earlier = relation;
+            replaced = true;
+        }
+        if (!replaced) sheet_.depth.relations.push_back(std::move(relation));
+    }
+    rule_.clear();
+    property_.clear();
+    return true;
+}
+
+bool CompilePass::collect_seed(std::size_t index) {
+    const SyntaxNode& rule = tree_.nodes[index];
+    rule_ = "@seed";
+    SheetSeed seed{};
+    seed.source_offset = tokens_.tokens[rule.tokens.first.value].offset.value;
+    bool accent = false;
+    std::string name{};
+    const std::size_t end = rule.subtree_end.value;
+    for (std::size_t child = index + 1U; child < end; child = tree_.nodes[child].subtree_end.value) {
+        const SyntaxNode& node = tree_.nodes[child];
+        const std::uint32_t property = node.tokens.first.value;
+        property_ = clipped_theme_detail(token_text(property));
+        fold_ascii(token_text(property), name);
+        const bool colour = name == "accent" || name == "gold";
+        const bool number = name == "elevation-step" || name == "gold-margin";
+        if (!colour && !number) {
+            report(DiagnosticCode::property_not_admitted, property, property_ + " in @seed");
+            continue;
+        }
+        parameter_names_.clear();
+        if (!read_value(node)) return false;
+        const std::vector<ValueComponent>& components = value_.components;
+        if (colour) {
+            if (components.size() != 1U || !writes_colour(components[0])) {
+                report(DiagnosticCode::value_wrong_kind, property, "one colour");
+                return false;
+            }
+            const Color written = components[0].kind == ValueComponentKind::colour ? components[0].colour
+                                                                                    : *named_colour(components[0].text);
+            if (name == "accent") seed.accent = written;
+            if (name == "gold") seed.gold = written;
+            accent = accent || name == "accent";
+            continue;
+        }
+        const bool plain = components.size() == 1U && components[0].kind == ValueComponentKind::number;
+        const double value = plain ? components[0].number : 0.0;
+        const bool in_range = name == "elevation-step" ? value >= 0.005 && value <= 0.12 : value >= 0.0 && value <= 180.0;
+        if (!plain || !in_range) {
+            report(DiagnosticCode::value_out_of_range, property,
+                   name == "elevation-step" ? "a number from 0.005 to 0.12" : "a number of degrees from 0 to 180");
+            return false;
+        }
+        if (name == "elevation-step") seed.elevation_step = value;
+        if (name == "gold-margin") seed.gold_margin_degrees = value;
+    }
+    if (!accent) {
+        report(DiagnosticCode::value_wrong_kind, rule.tokens.first.value, "@seed { accent: <colour>; ... }");
+        return false;
+    }
+    sheet_.depth.seed.set(seed);
+    rule_.clear();
+    property_.clear();
+    return true;
+}
+
+// `@structure { ... }` (SheetStructure): a floor's focus ring, pressed
+// offset, scroll arrows and compatibility colours. A property outside them
+// is reported (property_not_admitted) and skipped; a value of the wrong kind
+// refuses the sheet, as `@seed`'s do.
+bool CompilePass::collect_structure(std::size_t index) {
+    const SyntaxNode& rule = tree_.nodes[index];
+    rule_ = "@structure";
+    SheetStructure structure{};
+    std::string name{};
+    std::string word{};
+    const std::size_t end = rule.subtree_end.value;
+    for (std::size_t child = index + 1U; child < end; child = tree_.nodes[child].subtree_end.value) {
+        const SyntaxNode& node = tree_.nodes[child];
+        const std::uint32_t property = node.tokens.first.value;
+        property_ = clipped_theme_detail(token_text(property));
+        fold_ascii(token_text(property), name);
+        Color* colour = nullptr;
+        if (name == "face") colour = &structure.face;
+        if (name == "face-light") colour = &structure.face_light;
+        if (name == "paper") colour = &structure.paper;
+        if (name == "border") colour = &structure.border;
+        if (name == "dark-border") colour = &structure.dark_border;
+        if (name == "text") colour = &structure.text;
+        if (name == "disabled-text") colour = &structure.disabled_text;
+        if (name == "accent") colour = &structure.accent;
+        if (name == "accent-light") colour = &structure.accent_light;
+        if (name == "link") colour = &structure.link;
+        if (name == "visited-link") colour = &structure.visited_link;
+        const bool known =
+            colour != nullptr || name == "focus" || name == "pressed-offset" || name == "scroll-arrows";
+        if (!known) {
+            report(DiagnosticCode::property_not_admitted, property, property_ + " in @structure");
+            continue;
+        }
+        parameter_names_.clear();
+        if (!read_value(node)) return false;
+        const std::vector<ValueComponent>& components = value_.components;
+        if (colour != nullptr) {
+            if (components.size() != 1U || !writes_colour(components[0])) {
+                report(DiagnosticCode::value_wrong_kind, property, "one colour");
+                return false;
+            }
+            *colour = components[0].kind == ValueComponentKind::colour ? components[0].colour
+                                                                       : *named_colour(components[0].text);
+            continue;
+        }
+        if (name == "focus") {
+            // `focus: dotted | solid <width>`.
+            const bool shaped = components.size() == 2U && components[0].kind == ValueComponentKind::keyword &&
+                                components[1].kind == ValueComponentKind::number &&
+                                (components[1].unit == ValueUnit::px || components[1].unit == ValueUnit::none);
+            if (shaped) fold_ascii(components[0].text, word);
+            if (!shaped || (word != "dotted" && word != "solid") || !(components[1].number >= 0.0) ||
+                components[1].number > 8.0) {
+                report(DiagnosticCode::value_wrong_kind, property, "dotted or solid, then a width from 0 to 8px");
+                return false;
+            }
+            structure.dotted_focus = word == "dotted";
+            structure.focus_width = components[1].number;
+            continue;
+        }
+        if (name == "pressed-offset") {
+            // `pressed-offset: <x> <y>`, each from -8 to 8 units.
+            bool shaped = components.size() == 2U;
+            for (std::size_t at = 0U; shaped && at < components.size(); ++at) {
+                const ValueComponent& part = components[at];
+                shaped = part.kind == ValueComponentKind::number &&
+                         (part.unit == ValueUnit::px || part.unit == ValueUnit::none) && part.number >= -8.0 &&
+                         part.number <= 8.0;
+            }
+            if (!shaped) {
+                report(DiagnosticCode::value_wrong_kind, property, "two lengths from -8 to 8px");
+                return false;
+            }
+            structure.pressed_content_offset = Point{components[0].number, components[1].number};
+            continue;
+        }
+        // `scroll-arrows: auto | none`.
+        const bool keyword = components.size() == 1U && components[0].kind == ValueComponentKind::keyword;
+        if (keyword) fold_ascii(components[0].text, word);
+        if (!keyword || (word != "auto" && word != "none")) {
+            report(DiagnosticCode::value_wrong_kind, property, "auto or none");
+            return false;
+        }
+        structure.scroll_arrows = word == "auto";
+    }
+    sheet_.structure.set(structure);
+    rule_.clear();
+    property_.clear();
     return true;
 }
 
@@ -3824,6 +4502,19 @@ bool CompilePass::rule_has_family() const noexcept {
         }
     }
     return false;
+}
+
+bool CompilePass::rule_selects_only_families() const noexcept {
+    if (lowered_selectors_.empty()) return false;
+    for (const LoweredSelector& lowered : lowered_selectors_) {
+        const RuleSelector& selector = lowered.selector;
+        const bool only = !selector.family.empty() && selector.control_type.empty() && selector.stable_id.empty() &&
+                          selector.classes.empty() && selector.part.empty() && selector.role.absent() &&
+                          selector.states.empty() && selector.custom_states.empty() && selector.excluded.empty() &&
+                          selector.ancestors.empty() && selector.surface == SurfaceKind::none;
+        if (!only) return false;
+    }
+    return true;
 }
 
 bool CompilePass::rule_selects_surface() const noexcept {

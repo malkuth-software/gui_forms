@@ -454,7 +454,9 @@ std::optional<Rect> CorrespondenceView::item_bounds(
 
 std::optional<std::size_t> CorrespondenceView::index_at(
     Point absolute) const noexcept {
-    const Rect bounds = absolute_bounds();
+    const stxlib::Optional<Rect> hit_bounds = hit_absolute_bounds();
+    if (hit_bounds.absent()) return {};
+    const Rect bounds = (*hit_bounds.value());
     if (!bounds.contains(absolute)) return {};
     const double content_y = absolute.y - bounds.y - 2.0 + scroll_offset_;
     if (content_y < 0.0 || items_.empty()) return {};
@@ -525,7 +527,7 @@ void CorrespondenceView::focus_index(
 
 void CorrespondenceView::schedule_hover_intent(std::size_t index) {
     hover_timer_.disconnect();
-    if (index >= items_.size() || !items_[index].enabled || !window()) return;
+    if (index >= items_.size() || !items_[index].enabled || (window() == nullptr)) return;
     pending_hover_id_ = items_[index].stable_id;
     const std::string intended = pending_hover_id_;
     const std::shared_ptr<gui_forms::CorrespondenceView> self = std::static_pointer_cast<CorrespondenceView>(
@@ -979,7 +981,7 @@ void CorrespondenceView::handle_pointer(PointerEvent& event) {
         // (B-gf-tests-misc-02-F2).
         const Control::Ptr retained = shared_from_this();
         event.handled = true;
-        if (window()) {
+        if (window() != nullptr) {
             static_cast<void>((*window()).request_focus(retained));
         }
         if (!is_alive() || !pressed_index_) return;
@@ -1278,7 +1280,7 @@ bool CorrespondenceView::on_semantic_child_action(
             0U, stable_id.size() - activate_suffix.size());
         const std::optional<std::size_t> activate_index = item_index(item_id);
         if (!activate_index) return false;
-        if (window()) {
+        if (window() != nullptr) {
             static_cast<void>((*window()).request_focus(shared_from_this()));
         }
         focus_index(*activate_index,
@@ -1299,7 +1301,7 @@ bool CorrespondenceView::on_semantic_child_action(
                    action != SemanticAction::show_menu &&
                    action != SemanticAction::expand &&
                    action != SemanticAction::collapse)) return false;
-    if (window()) static_cast<void>((*window()).request_focus(shared_from_this()));
+    if (window() != nullptr) static_cast<void>((*window()).request_focus(shared_from_this()));
     focus_index(*index, CorrespondenceExpansionReason::keyboard_focus);
     // Focus needs nothing more; every other action was refused above.
     if (action == SemanticAction::select) {

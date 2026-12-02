@@ -340,17 +340,17 @@ void append_formatted_number(std::string& output, double value, const NumberForm
     std::int32_t point_shift = 0;
     if (uses_fraction_digits(kind)) {
         fraction = fraction_digits(format);
-        written = std::to_chars(first, last, value, std::chars_format::fixed, static_cast<int>(fraction));
+        written = std::to_chars(first, last, value, std::chars_format::fixed, static_cast<std::int32_t>(fraction));
     } else if (kind == NumberFormatKind::percent) {
         // Rounding the value at two more fraction digits, then moving the
         // point, rounds the exact hundredfold value (a multiplication by
         // 100 would round first).
         fraction = fraction_digits(format);
-        written = std::to_chars(first, last, value, std::chars_format::fixed, static_cast<int>(fraction + 2U));
+        written = std::to_chars(first, last, value, std::chars_format::fixed, static_cast<std::int32_t>(fraction + 2U));
         point_shift = 2;
     } else if (kind == NumberFormatKind::exponential) {
         fraction = fraction_digits(format);
-        written = std::to_chars(first, last, value, std::chars_format::scientific, static_cast<int>(fraction));
+        written = std::to_chars(first, last, value, std::chars_format::scientific, static_cast<std::int32_t>(fraction));
     } else {
         const std::uint32_t digits = general_digits(format);
         if (digits == 0U) {
@@ -358,7 +358,7 @@ void append_formatted_number(std::string& output, double value, const NumberForm
             written = std::to_chars(first, last, value, std::chars_format::scientific);
         } else {
             threshold = digits;
-            written = std::to_chars(first, last, value, std::chars_format::scientific, static_cast<int>(digits - 1U));
+            written = std::to_chars(first, last, value, std::chars_format::scientific, static_cast<std::int32_t>(digits - 1U));
         }
     }
     if (written.ec != std::errc{}) {

@@ -14,6 +14,8 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -279,7 +281,12 @@ NavigationPane::~NavigationPane() {
 void NavigationPane::on_dispose() noexcept {
     close_overlay();
     close_configure_menu();
-    if (menu_) (*menu_).dispose();
+    // A part that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (menu_) {
+        Component& part = *menu_;
+        detail::call_failing_fast("navigation_pane.dispose", &Component::dispose, part);
+    }
     Control::on_dispose();
 }
 
@@ -359,7 +366,7 @@ std::size_t NavigationPane::visible_button_count() const {
     return placed.large_count;
 }
 
-bool NavigationPane::step_buttons(int direction) {
+bool NavigationPane::step_buttons(std::int32_t direction) {
     const Layout& placed = layout();
     if (placed.collapsed) return false;
     const std::size_t maximum = std::min(placed.shown_count, placed.button_capacity);
@@ -1313,7 +1320,7 @@ NavigationPane::Target NavigationPane::default_stop(const Layout& placed) const 
     return target;
 }
 
-void NavigationPane::move_along_tabs(const Layout& placed, int direction, bool to_end) {
+void NavigationPane::move_along_tabs(const Layout& placed, std::int32_t direction, bool to_end) {
     const std::size_t count = placed.tabs.size();
     if (count == 0U) return;
     std::size_t current = 0U;
@@ -1376,7 +1383,7 @@ void NavigationPane::on_key_down(KeyEventArgs& arguments) {
     } else if (current.kind == TargetKind::tab &&
                (key == PhysicalKey::up || key == PhysicalKey::left || key == PhysicalKey::down ||
                 key == PhysicalKey::right)) {
-        const int direction = key == PhysicalKey::up || key == PhysicalKey::left ? -1 : 1;
+        const std::int32_t direction = key == PhysicalKey::up || key == PhysicalKey::left ? -1 : 1;
         move_along_tabs(placed, direction, false);
     } else if (current.kind == TargetKind::tab && (key == PhysicalKey::home || key == PhysicalKey::end)) {
         move_along_tabs(placed, key == PhysicalKey::home ? -1 : 1, true);
@@ -1527,7 +1534,7 @@ void NavigationPane::release_overlay(FocusScopeCloseReason reason) noexcept {
     if (closing.flyout) (*closing.flyout).release_pane();
     presentation_.finish_closing();
     if (!is_alive()) return;
-    invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
+    invalidate_if_alive(Dirty::arrange | Dirty::paint | Dirty::semantics);
     // An overlay closed while it opened never reported opening.
     if (was_open) detail::emit_failing_fast("navigation_pane.release_overlay", overlay_open_changed_, false);
 }

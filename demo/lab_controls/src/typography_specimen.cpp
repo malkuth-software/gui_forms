@@ -4,9 +4,11 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
+#include <stxlib/ascii.hpp>
+
 #include <array>
 #include <algorithm>
-#include <cctype>
+#include <cstddef>
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
@@ -25,13 +27,13 @@ std::vector<std::string> wrap_lines(std::string_view text, double width,
     std::size_t cursor{};
     while (cursor < text.size()) {
         while (cursor < text.size() &&
-               std::isspace(static_cast<unsigned char>(text[cursor])) != 0) {
+               stxlib::is_ascii_space(text[cursor])) {
             ++cursor;
         }
         if (cursor >= text.size()) break;
         std::size_t end = cursor;
         while (end < text.size() &&
-               std::isspace(static_cast<unsigned char>(text[end])) == 0) {
+               !stxlib::is_ascii_space(text[end])) {
             ++end;
         }
         const std::string_view word = text.substr(cursor, end - cursor);

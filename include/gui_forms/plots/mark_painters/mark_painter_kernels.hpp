@@ -3,10 +3,12 @@
 // SeriesMarkPainter's template members (mark_painters.hpp declares and
 // documents them). Included at the end of mark_painters.hpp only.
 
+#include "gui_forms/diagnostics/fail_fast/fail_fast.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <exception>
 #include <limits>
 
 namespace gui_forms::plots {
@@ -14,14 +16,22 @@ namespace gui_forms::plots {
 namespace detail {
 
 // Saves the painter and clips to the plot for one batch; restores when
-// destroyed.
+// destroyed. A destructor never throws: a painter that fails to restore (a
+// recording painter's allocation failure) leaves the frame's painter state
+// broken, a defect reported and stopped here (STXC A5, class (b)).
 class GUI_FORMS_API PlotClip final {
 public:
     PlotClip(Painter& painter, const PlotTransform& transform) : painter_(painter) {
         painter_.save();
         painter_.clip_rect(transform.clip());
     }
-    ~PlotClip() { painter_.restore(); }
+    ~PlotClip() {
+        try {
+            painter_.restore();
+        } catch (const std::exception& error) {
+            gui_forms::fail_fast("plots.clip_restore", error.what());
+        }
+    }
     PlotClip(const PlotClip&) = delete;
     PlotClip& operator=(const PlotClip&) = delete;
 

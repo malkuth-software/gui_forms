@@ -5,6 +5,7 @@
 #include "gui_forms/text.hpp"
 #include "../../core/failure/proven_calls.hpp"
 
+#include <cstddef>
 #include <filesystem>
 #include <utility>
 

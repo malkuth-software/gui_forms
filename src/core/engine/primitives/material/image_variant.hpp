@@ -13,7 +13,7 @@
 //
 // The resampling is the internal interpolation seam's, in binary64, over
 // premultiplied colour in [0, 1], each axis on its own (the face study's
-// choice, tools/resampler_face_study):
+// choice; stx's study tool is in deprecated_code, entry J9):
 //
 //   - shrinking an axis: pixel-area (stxlib::conv's canon, through the
 //     interpolation seam), each variant pixel the source line's average

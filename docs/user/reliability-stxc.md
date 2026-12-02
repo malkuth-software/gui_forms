@@ -8,6 +8,11 @@ does not follow and why, and which parts a machine checks on every change.
 It is written for a reader who wants to know what the code promises and how
 that promise is kept, not for a reader who already knows the standards.
 
+The claim-by-claim proof is {src}`docs/integrity/STXC.md`: every claim
+with the check that enforces it and where that check runs, every claim not
+yet enforced listed as a gap, and the dependency bounds the design still
+requires. Where this page and that one differ, that one governs.
+
 ## What STXC is made of
 
 STXC starts from three things GUI.Forms already had, and changes none of
@@ -119,14 +124,19 @@ that make it pass; until that item lands, the gate does not exist yet.
 | Gate | What it checks | Rules it covers |
 |---|---|---|
 | Warnings are failures | The CI tree builds with `-Werror` (`GUI_FORMS_WARNINGS_AS_ERRORS`, {src}`tools/ci_build.py`). | Whatever the enabled warnings cover. |
-| State machines | {src}`tools/check_state_machines.py`: every switch has a default or names every enumerator, and a default never hides enumerators without a stated reason. | JSF AV 194; MISRA 9.4.2; house style section 2 |
-| State agreement | `tools/check_state_agreement.py`: a component's declared states agree with what its code does. | House style section 2 |
+| State machines | {src}`tools/check_state_machines.py`: every switch has a default or names every enumerator, and a default never hides enumerators without a stated reason. The `state-machine-gate` job fails on any such finding in the units a change reaches; the daily run checks the whole tree. It reported without blocking from 2026-11-17 until rollup 2. | JSF AV 194; MISRA 9.4.2; house style section 2 |
+| Declared ranges | {src}`tools/check_property_ranges.py`: every numeric or index property states its range, the property its range depends on, or that its type is its range. | House style section 2 (STXC H2) |
+| Exception escape graph | {src}`tools/check_exception_edges.py` `graph` over the facts {src}`tools/exception_graph/run.sh` writes from a configured Linux tree (the shared engine, controls and audio; the native host adapters and the Skia renderer are not in that tree), on every pull request and push: every throw is caught or reaches a declared edge, and no exception type leaves a `noexcept` function, a destructor or an edge (G-EXC-1). | STXC-EXC; CERT ERR55-CPP |
 | House style | {src}`tools/check_house_style.py`: the house style's C++ subset (no `auto`, no lambdas, `(*p).member`, and the rest of section 11). | House style section 11 |
 | Lifetime rules | {src}`tools/check_lifetime_rules.py`: borrows that could outlive what they borrow. | House style section 1; CERT EXP54-CPP in part |
 | Standard-library rules | `tools/check_std_rules.py`: which `std::` facilities may appear where. | House style section 11 |
 | Object surface | STXlib's `tools/check_object_surface.py`: the compiled objects call nothing outside a listed set of host functions, each with its reason. | JSF AV 24 (as a measured list) |
 | System imports | {src}`cmake/CheckSystemImports.cmake`: a shipped program imports only the operating system's libraries. | |
 | Native boundaries | {src}`tools/check_native_boundaries.py`: every entry from the operating system goes through a fail-fast gate. | CERT ERR50-CPP's exception, at the host boundary |
+
+`tools/check_state_agreement.py` (a component's declared states agree with
+what its code does) runs in the house-style job as a report: it lists
+candidates and never fails, so it is not a gate.
 
 ### Gates added in 1.0.7
 
@@ -155,6 +165,7 @@ that make it pass; until that item lands, the gate does not exist yet.
 | `noexcept` means nothing escapes | clang-tidy `bugprone-exception-escape` reports nothing (item A5). | CERT DCL57-CPP, ERR55-CPP; AUTOSAR A15-5-1 |
 | Static tables are built at compile time | clang-tidy `cert-err58-cpp` reports nothing: no allocation before `main` (item A6). | CERT ERR58-CPP; AUTOSAR A3-3-2 |
 | Results are checked | clang-tidy `cert-err33-c` reports nothing. A result ignored on purpose is written `static_cast<void>(...)` with a comment saying why its failure does not matter (item A7). | CERT ERR33-C |
+| Path-sensitive analyser | {src}`tools/check_analyzer.py`: Clang's `clang-analyzer-*` checks report nothing that {src}`tools/analyzer_baseline.txt` does not list as proved false, with the reason. Pull requests and pushes analyse the units their change reaches; the daily run analyses every unit (item F6). | CERT EXP34-C, ARR30-C, MEM31-C in part |
 
 **Integer types** (item D2). A one-time rewrite by a Clang tool: a counter
 over a container becomes `std::size_t`, and other `int` and `unsigned`
@@ -199,9 +210,12 @@ the wrong way.
 A smell is a finding that needs one human look. Each detector writes its
 findings; a person reviews each one once and records a verdict (fixed, or
 fine and why) in the smell's baseline file. The build fails only on a
-finding the baseline does not hold. Baselines live beside their gate, in
-GUI.Forms under `manifests/stxc/` and in STXlib under `tools/stxc/`, one
-file per smell, created by the item that adds the detector.
+finding the baseline does not hold. Baselines live beside their detector,
+one file per smell: in GUI.Forms the group E smells under
+`tools/stxc_smells/`, the cast smells in `tools/cast_smells_baseline.txt`,
+the catch-all sites in `tools/catch_all_baseline.txt` and the value
+conversions in `tools/value_conversion_verdicts.txt`; STXlib keeps the same
+names under its own `tools/`.
 
 | Smell | What it flags | Item |
 |---|---|---|
@@ -217,6 +231,7 @@ file per smell, created by the item that adds the detector.
 | Implicit single-argument constructors | A constructor with one argument that is not `explicit`. The membrane string's conversion from `const char*` is a recorded verdict. Covers AUTOSAR A12-1-4, MISRA 15.1.3. | E5 |
 | Raw `dynamic_cast` | A `dynamic_cast` outside the generated C ABI catalogue. Downcasts are meant to go through GUI.Forms' own downcast mechanism (see the deviation for JSF AV 178). | E6 |
 | Count-down and subtracting loops | Left by the integer-type rewrite for a person to check. | D2 |
+| Hand-written value conversions | A call to the kind-level conversions (`convert_binding_value`, `binding_value_to_bool` and the rest) outside the binding core, where `type()` and `as_type(...)` are the one conversion path ({src}`tools/check_value_conversions.py`, run in the house-style job). | H1 |
 
 ## Rules
 

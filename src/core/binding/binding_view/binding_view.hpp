@@ -149,7 +149,7 @@ private:
     void store_key(KeyCell& cell, const BindingValue& value, bool valid);
     [[nodiscard]] BindingKeyView key_view(const KeyCell& cell) const noexcept;
     // The key order alone: negative, zero or positive.
-    [[nodiscard]] int compare_keys(std::uint32_t left, std::uint32_t right) const noexcept;
+    [[nodiscard]] std::int32_t compare_keys(std::uint32_t left, std::uint32_t right) const noexcept;
     // The tie-break (the owner's ruling, 2026-11-10): equal keys keep the
     // source order, given here as each slot's source position. The one
     // place the order of equal keys is decided.

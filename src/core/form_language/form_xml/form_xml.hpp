@@ -32,7 +32,7 @@
 
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../theme_language/source_text/theme_source_text.hpp"
-#include "../../xml/xml_reader/xml_located_reader.hpp"
+#include "../../xml/xml_document/xml_document.hpp"
 
 #include "gui_forms/xml/types/xml_types.hpp"
 
@@ -50,30 +50,55 @@ inline constexpr std::string_view form_namespace = "urn:gui-forms:form:1";
 inline constexpr std::string_view form_identity_attribute = "id";
 inline constexpr std::string_view form_namespace_attribute = "xmlns";
 
-// The deepest form document read: the model, fixture and composite
-// definition walks recurse once per element level (STXC B2).
+// The deepest form document read. The model, fixture and composite
+// definition walks no longer recurse (they follow stxlib::xml::Walk over
+// the flat document); the bound is the reader's, and the depth of the form
+// reader's fixed storage in a high-integrity build
+// (detail::form_xml_storage_limits).
 inline constexpr std::uint32_t form_xml_maximum_depth = 64U;
+static_assert(form_xml_maximum_depth == detail::form_xml_storage_limits.maximum_depth,
+              "the form reader's storage is as deep as a form document");
 
 // The limits a form document is read under: XmlLimits with the input bound
 // to a theme sheet's (theme_language::maximum_sheet_bytes), which the line
 // table the diagnostics use admits, and the depth at form_xml_maximum_depth.
 [[nodiscard]] XmlLimits form_xml_limits() noexcept;
 
-// One read document: the elements, where each was written, and the line
-// table that turns those offsets into lines and columns. Caller-owned and
-// reused; replaced whole by read_form_syntax, left empty by one that
-// refuses. The model and the editor borrow it with the text it was read
-// from.
+// One read document: the flat document (its elements, and where each
+// element and attribute was written), and the line table that turns those
+// offsets into lines and columns. Caller-owned and reused; replaced whole
+// by read_form_syntax, left empty by one that refuses. The model and the
+// editor borrow it with the text it was read from.
+//
+// An element is named by its node (stxlib::xml::NodeRef): FormObject::
+// element and the other positions the model records are node indices of
+// this document, which in a form document (no text beside elements) are
+// the elements' document order.
+//
+// In a high-integrity build the document is borrowed from the form
+// reader's fixed storage (xml_document.hpp), which this syntax holds until
+// release(): release it once the model is built, so that the next form
+// read finds the storage free (read_form_model does).
 struct FormSyntax final {
-    XmlElement root{};
-    detail::XmlLocations locations{};
+    detail::XmlHeldDocument held{};
     theme_language::LineStartTable lines{};
+
+    // Whether a document is read. Requirement for document(): read().
+    [[nodiscard]] bool read() const noexcept { return held.held(); }
+    [[nodiscard]] const stxlib::xml::Document& document() const& noexcept { return held.document(); }
+    const stxlib::xml::Document& document() const&& = delete;
+    // Gives the document (and, in a high-integrity build, the storage) up;
+    // the line table stays.
+    void release() noexcept { held.release(); }
 };
 
 enum class FormSyntaxOutcome : std::uint8_t {
     read,
     // Not a document of the subset: one E821 (form_xml_invalid) whose
-    // detail is the reader's XmlError name, at the reader's position.
+    // detail is the reader's error name (xml_error_name's words; in a
+    // high-integrity build also node_storage_exceeded,
+    // attribute_storage_exceeded, arena_storage_exceeded and
+    // xml_storage_busy), at the reader's position.
     refused,
 };
 

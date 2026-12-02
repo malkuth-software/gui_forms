@@ -5,6 +5,7 @@
 #include "gui_forms/window.hpp"
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 

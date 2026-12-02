@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/build_profile/build_profile.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/xml/types/xml_types.hpp"
 
@@ -13,8 +14,14 @@ namespace gui_forms {
 // document reproduces it byte for byte. Names, values, counts and depth are
 // validated against limits; an element with both children and text is
 // refused with XmlError::mixed_content. On failure the text is empty.
+//
+// Not declared in a high-integrity build (GUI_FORMS_HIGH_INTEGRITY), whose
+// writers write into fixed blocks (as read_xml, xml_reader.hpp): a call is a
+// compile error there.
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
 [[nodiscard]] GUI_FORMS_API XmlWriteResult write_xml(const XmlElement& root,
                                        const XmlWriteOptions& options = {},
                                        const XmlLimits& limits = {});
+#endif
 
 } // namespace gui_forms

@@ -52,7 +52,9 @@ struct GUI_FORMS_API SubSurfaceStopped final {
 // attached to a Window with a non-empty size (nothing is produced before
 // the first agreed size, resize rule 5), and stops when the host leaves
 // the window: the thread releases the content and is joined. A host that
-// is attached again shows nothing until it is given content again.
+// is attached again shows nothing until it is given content again. The
+// sub-surface's controls have no Window, so an AnimationTimer there never
+// ticks; they animate on SurfaceRoot::schedule_ui_timer of their own root.
 //
 // Input (design note section 4): the host is a tab stop. Pointer events that
 // reach it (the window's capture holds a pressed pointer on it), and key and
@@ -129,6 +131,19 @@ public:
     // ABI) can give it back. After the take the host holds it.
     void adopt_content(std::unique_ptr<SubSurfaceContent>& content, bool opaque);
     [[nodiscard]] bool opaque() const noexcept { return opaque_; }
+    // How the sub-surface's frames are paced (LivePacingPolicy;
+    // docs/user/animation-and-live-content.md, "Choose a pacing"). Inventory
+    // pacing, the default, suits animation, video and anything that should
+    // render as soon as it can: the sub-surface paints whenever its tree is
+    // dirty and a buffer is free, up to frames_in_flight frames ahead of the
+    // screen, so a frame that costs more than a refresh lowers the rate to
+    // that cost rather than halving it. Display pacing keeps one frame in
+    // flight and paints only once the window showed the last, for a
+    // latency-critical, input-heavy region. Throws std::invalid_argument for
+    // an undefined pacing or frames_in_flight outside 1 to 2. A change
+    // reaches a running sub-surface as a configuration (a new content epoch).
+    void set_pacing(LivePacingPolicy pacing);
+    [[nodiscard]] LivePacingPolicy pacing() const noexcept { return pacing_; }
     // The parent's redraw-all (design note section 2): sends a configuration
     // under a new content epoch carrying `update` (null for none), so that
     // the sub-surface's first frame at that epoch shows it and the window
@@ -301,6 +316,9 @@ private:
     void notice_thread_ended();
     void notice_stopped(const SubSurfaceStopped& stopped);
     void notice_pairing_missed(std::uint64_t epoch);
+    // The window can make framebuffers now (Notices): sends the configuration
+    // again when the last one, or the start, went out without one.
+    void notice_framebuffer_available();
 
     // Tells the sub-surface whether it has keyboard focus: the host is the
     // window's focused control in an active window. `entry` is where focus
@@ -362,10 +380,17 @@ private:
     ContentPlacement placement_{};
     Size configured_logical_{};
     bool opaque_{};
+    LivePacingPolicy pacing_{};
     // An environment change not yet sent.
     bool environment_changed_{};
     // A redraw-all not yet sent, and its update (redraw_all).
     bool redraw_requested_{};
+    // The window had no framebuffer painter when the running thread was
+    // started (no text-measuring framebuffer) or last given a device size
+    // (no framebuffer): the window's framebuffer notice sends the
+    // configuration again with what was missing.
+    bool text_measure_missing_{};
+    bool framebuffer_missing_{};
     std::unique_ptr<SubSurfaceContentUpdate> pending_update_{};
     SubscriptionToken theme_subscription_{};
     SubscriptionToken presentation_subscription_{};

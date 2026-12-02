@@ -47,6 +47,7 @@
 #include "gui_forms/controls/plot3d_view_capabilities.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>

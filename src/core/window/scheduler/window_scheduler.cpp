@@ -3,23 +3,17 @@
 
 #include "../../scheduler/request/scheduled_frame_request.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <functional>
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
 
 namespace gui_forms {
-namespace {
-
-// The named target the fail-fast boundary calls for one UI timer tick.
-void run_ui_timer(std::function<void(FrameTime)>& callback, FrameTime now) {
-    callback(now);
-}
-
-} // namespace
 
 bool SurfaceRoot::needs_frame() const noexcept {
     return paint_pending();
@@ -337,7 +331,7 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             // (needs_settling_frame).
             const bool ambient = (*request).ambient;
             if (ambient) ++ambient_wake_depth_;
-            if (callback) gui_forms::detail::call_failing_fast("scheduler.ui_timer", &run_ui_timer, callback, tick_time);
+            if (callback) gui_forms::detail::call_object_failing_fast("scheduler.ui_timer", callback, tick_time);
             if (ambient) --ambient_wake_depth_;
             if ((*request).connected() && !(*request).callback) (*request).callback = std::move(callback);
             continue;

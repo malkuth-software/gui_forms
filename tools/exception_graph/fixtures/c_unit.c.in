@@ -1,0 +1,3 @@
+/* A C unit given to the tool directly: no exceptions, an empty facts file.
+   expect-only: END */
+int add(int a, int b) { return a + b; }

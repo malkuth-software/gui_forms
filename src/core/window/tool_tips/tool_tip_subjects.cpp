@@ -1,6 +1,8 @@
 #include "tool_tip_subjects.hpp"
 #include "../../surface_root/access/surface_tree_access.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 

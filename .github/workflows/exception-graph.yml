@@ -1,0 +1,463 @@
+name: Exception escape graph
+# Gate G-EXC-1 (STXC-EXC; tools/check_exception_edges.py, "graph"): on the
+# whole program's call graph, every throw is caught or reaches a declared
+# edge (tools/exception_edges.toml), and no exception type leaves a noexcept
+# function, a destructor or an edge. tools/exception_graph/exception_facts (a
+# libtooling extractor built here against LLVM 22) writes each first-party
+# unit's facts from the compile database; tools/exception_graph/run.sh fails
+# when a unit yields none, so the graph never covers less than it says; the
+# check fails on a finding tools/exception_graph_baseline.txt does not hold
+# or on a stale baseline line.
+#
+# Pull requests run it too (owner: merge only green; merge-checkpoint has no
+# merge queue, so the pull request's run is the gate). It runs in parallel
+# with the native builds, on the tree the state-machine gate configures
+# (Linux, the shared engine, no native host or Skia), never waiting for the
+# Linux x64 build's tree. The graph is whole-program, so every run covers
+# every unit of that tree; a change to no C or C++ file passes at once.
+#
+# Three stages, each its own job, so none nears the owner's 30-minute budget
+# (50 is the limit, never raised). The single job this replaced hit 50 on
+# gui_forms #501: about 27 minutes building the generated headers' tools
+# (the form compilers link the whole control library) with no compiler
+# cache, then 23 writing the facts of every unit on one runner.
+#
+# - prepare: the build-time tools (the form compilers, the stock icon
+#   generator, the theme check) in their own unoptimised tree (-O0, its own
+#   stx package) under ccache, then the checked Release tree configured with
+#   GUI_FORMS_HOST_TOOLS_DIR naming that tree (cmake/HostTools.cmake), so it
+#   compiles nothing before its headers are generated; the units of a tool
+#   the checked tree then leaves out are joined back into its compile
+#   database (join_compile_commands.py), so the graph covers what it did.
+#   The extractor is built (cached on its source) and checked against its
+#   fixtures here, once. The tree, without objects or archives, goes up as
+#   an artifact.
+# - facts: EXCEPTION_FACTS_SHARDS matrix jobs, each writing the facts of the
+#   units n with (n - 1) mod N = K (run.sh K/N) under their global numbers.
+# - exception-graph (the required check's name): joins the shards
+#   (merge_facts.py, which refuses a missing, duplicated or foreign shard;
+#   the join equals an unsharded run byte for byte, test_merge_facts.py),
+#   then the graph check and the optimisation lint's unwind pass.
+#
+# Measured cold on gui_forms #501 (run of 0fd837965, job 143446687416):
+# prepare 34m41s, of which the tools at -O0 took 16 minutes (686 edges, 600
+# of them the core and control libraries) and the generated headers 16 more.
+# The headers' long pole is the font pack: the stx_fontpack tool packs and
+# verifies every bundled face (76 s at -O3 in the native build), and the
+# tools tree's own stx package is unoptimised like the rest of that tree,
+# which made the packing about 13 times slower and spent more than -O0
+# saved on the compiles. The checked tree therefore runs the stx package's
+# tools from its own optimised package (.ci/stx-package, listed first in
+# GUI_FORMS_HOST_TOOLS_DIR) and only the form compilers, the stock icon
+# generator and the theme check from the -O0 tree, whose work per header is
+# small (a form header takes 0.05 s at -O3). Expected cold: prepare about 24
+# (setup 4, the tools 16, the checked tree 1, the headers 2, packing 1);
+# facts about 9 a shard; the join and check 2 to 3. Warm (a pull request's
+# next push, or main's objects after a change that leaves the STXlib headers
+# alone): prepare about 8.
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  # The optimisation lint's unwind pass downloads the macOS job's artifact.
+  actions: read
+concurrency:
+  group: exception-graph-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+env:
+  # The tools tree's flags: unoptimised, NDEBUG as the checked tree. Its stx
+  # package records them (cmake/Stx.cmake's stamp), so it has its own.
+  TOOLS_FLAGS: -O0 -DNDEBUG
+jobs:
+  prepare:
+    name: exception-graph-prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+      runtime: ${{ steps.linux-runtime.outputs.directory }}
+    steps:
+      # The whole history, so the changed paths are taken from the merge base
+      # (tools/change_selection.py). A pull request checks out its test merge
+      # commit; a merge group or a push its own commit.
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+          fetch-depth: 0
+      # template_harness beside gui_forms, at the commit gui_forms/harness.lock
+      # pins: the checker (docs/building/template-harness.md).
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # A pull request compares with its base, a merge group with the main
+      # commit it extends, a push to main with the commit it replaced. The schedule, a manual run and a push without a usable
+      # base check the whole tree, as does a change to the checker itself.
+      - name: Find the changed C and C++ files
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          scope=full
+          if [ "$GITHUB_EVENT_NAME" != schedule ] && [ -n "$BASE" ] && git -C gui_forms cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            listed=$(python3 -B template_harness/harness/check_state_machines.py --root gui_forms \
+              --changed-from "$BASE" --list-changed)
+            if [ -z "$listed" ]; then
+              scope=none
+            elif [ "$listed" != every ]; then
+              scope=changed
+            fi
+            printf '%s\n' "$listed"
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Exception graph scope: $scope"
+      # The compiler and Ninja come from the toolkit profile, through the shared Linux
+      # package cache the native jobs fill on main (harness/install_linux_ci_packages.sh):
+      # an Ubuntu mirror outage then only matters when that cache is rebuilt.
+      - name: Name the Linux package cache
+        id: linux-image
+        if: steps.scope.outputs.scope != 'none'
+        run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        if: steps.scope.outputs.scope != 'none'
+        with:
+          path: ${{ runner.temp }}/apt-archives
+          key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
+          # The broader key: a branch that changes the package set still
+          # starts from main's archive and fetches only the difference.
+          restore-keys: |
+            linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+            linux-debs-v1-toolkit-${{ runner.arch }}-
+      - name: Install LLVM 22, Ninja and ccache
+        if: steps.scope.outputs.scope != 'none'
+        timeout-minutes: 20
+        run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
+      - name: Identify and verify LLVM release compiler
+        id: compiler
+        if: steps.scope.outputs.scope != 'none'
+        run: python template_harness/harness/compiler_identity.py
+      # Linux links the harness's static position-independent C++ runtime
+      # (template_harness build_linux_runtimes.py; cmake/llvm22.cmake refuses
+      # a configure without it), cached under the native jobs' key.
+      - name: Select the Linux runtime prefix
+        id: linux-runtime
+        if: steps.scope.outputs.scope != 'none'
+        run: |
+          directory="$(python template_harness/harness/linux_runtime_manifest.py --directory-name)"
+          echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/$directory" >> "$GITHUB_ENV"
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: steps.scope.outputs.scope != 'none'
+        with:
+          path: .build/toolchain/${{ steps.linux-runtime.outputs.directory }}
+          key: gui-linux-runtimes-v1-${{ steps.linux-runtime.outputs.directory }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_linux_runtimes.py', 'template_harness/harness/linux_runtime_manifest.py', 'template_harness/harness/macos_runtime_manifest.py') }}
+      - name: Build the static Linux runtimes
+        if: steps.scope.outputs.scope != 'none'
+        run: |
+          if [ ! -f "$GUI_FORMS_LLVM_RUNTIME/runtime-manifest.json" ]; then
+            python template_harness/harness/build_linux_runtimes.py --work "$RUNNER_TEMP/llvm-runtimes" --prefix "$GUI_FORMS_LLVM_RUNTIME" --jobs 4
+          fi
+          python template_harness/harness/linux_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
+      # The extractor depends only on its source, its build script and the
+      # compiler (the libclang it links comes with it).
+      - uses: actions/cache@v4
+        if: steps.scope.outputs.scope != 'none'
+        with:
+          path: gui_forms/build/exception_graph
+          key: gui-exception-facts-tool-v1-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/tools/exception_graph/exception_facts.cpp', 'gui_forms/tools/exception_graph/build.sh') }}
+      - name: Build the extractor and check it against its fixtures
+        if: steps.scope.outputs.scope != 'none'
+        env:
+          LLVM_CONFIG: /usr/lib/llvm-22/bin/llvm-config
+        run: |
+          if [ ! -x gui_forms/build/exception_graph/exception_facts ]; then
+            sh gui_forms/tools/exception_graph/build.sh
+          fi
+          python3 -B gui_forms/tools/exception_graph/check_fixtures.py --tool gui_forms/build/exception_graph/exception_facts
+      # The checked tree's stx package (Skia off, audio on), the state-machine
+      # gate's cache entry under the native jobs' key inputs, restored only:
+      # that gate saves it. On a miss the configure builds it (about 60 s).
+      - uses: actions/cache/restore@v4
+        id: stx-package
+        if: steps.scope.outputs.scope != 'none'
+        with:
+          path: .ci/stx-package
+          key: gui-stx-package-v1-state-machines-${{ runner.arch }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+      # The tools tree's own package (its flags are in the stamp), under the
+      # same key inputs and the flags.
+      - uses: actions/cache/restore@v4
+        id: tools-stx-package
+        if: steps.scope.outputs.scope != 'none'
+        with:
+          path: .ci/stx-package-tools
+          key: gui-stx-package-v1-exception-tools-${{ runner.arch }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/tools/toolkit_configure.py', 'gui_forms/.github/workflows/exception-graph.yml') }}
+      # The tools tree's objects, as the native jobs configure ccache. A pull
+      # request restores its own last objects first (family ...-pr<number>-),
+      # then main's; every run starts from the newest entry it can see.
+      - name: Configure compiler cache
+        if: steps.scope.outputs.scope != 'none'
+        run: |
+          echo "CCACHE_DIR=$PWD/.ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$PWD" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+          echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
+          echo "GUI_FORMS_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v4
+        if: steps.scope.outputs.scope != 'none'
+        with:
+          path: .ccache
+          key: gui-exception-graph-tools-v1-${{ steps.compiler.outputs.identity }}-${{ github.event_name == 'pull_request' && format('pr{0}-', github.event.pull_request.number) || '' }}${{ github.sha }}
+          restore-keys: |
+            gui-exception-graph-tools-v1-${{ steps.compiler.outputs.identity }}-${{ github.event_name == 'pull_request' && format('pr{0}-', github.event.pull_request.number) || '' }}
+            gui-exception-graph-tools-v1-${{ steps.compiler.outputs.identity }}-
+      # The build-time tools only, unoptimised: their output is text and the
+      # same whatever the flags (cmake/HostTools.cmake), and -O0 compiles the
+      # control library they link in a fraction of -O3's time. The same
+      # options as the checked tree, so the control set (the schema the form
+      # headers follow) is the same.
+      - name: Build the build-time tools
+        if: steps.scope.outputs.scope != 'none'
+        run: |
+          cmake -S gui_forms -B tools-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_FLAGS_RELEASE="$TOOLS_FLAGS" -DCMAKE_CXX_FLAGS_RELEASE="$TOOLS_FLAGS" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/gui_forms/cmake/llvm22.cmake" \
+            -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package-tools" \
+            -DGUI_FORMS_BUILD_GALLERY_MODEL=ON -DGUI_FORMS_BUILD_AUDIO=ON \
+            -DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx \
+            -DGUI_FORMS_ENABLE_WINDOWS_HOST=OFF -DGUI_FORMS_ENABLE_MACOS_HOST=OFF \
+            -DGUI_FORMS_ENABLE_LINUX_HOST=OFF -DGUI_FORMS_ENABLE_SKIA=OFF \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          cmake --build tools-build --target gui_forms_stock_icon_generator gui_forms_form_compiler \
+            gui_forms_form_compiler_lab gui_forms_theme_check
+          ccache --show-stats
+      # Configure only: the extractor reads the tree's compile commands, and
+      # only the generated headers are built, by the tools above, except the
+      # stx package's (stx_fontpack, the font pack and its embedding), which
+      # come from this tree's optimised package: cmake/HostTools.cmake takes
+      # each tool from the first folder of GUI_FORMS_HOST_TOOLS_DIR that has
+      # it, and the tools tree's package is -O0 (about 13 times slower at
+      # packing the bundled faces). The
+      # form-compiler test is off: its header is generated at build time. The
+      # tests' shared precompiled headers are off too: the gate builds no
+      # .pch, and a unit whose command reads a missing one fails in the
+      # front end with no diagnostics (the check efficiency audit, 1c).
+      - name: Configure the tree
+        if: steps.scope.outputs.scope != 'none'
+        run: |
+          cmake -S gui_forms -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/gui_forms/cmake/llvm22.cmake" \
+            -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package" \
+            -DGUI_FORMS_HOST_TOOLS_DIR="$PWD/.ci/stx-package/stx;$PWD/tools-build" \
+            -DGUI_FORMS_BUILD_GALLERY_MODEL=ON -DGUI_FORMS_BUILD_AUDIO=ON \
+            -DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx \
+            -DGUI_FORMS_ENABLE_WINDOWS_HOST=OFF -DGUI_FORMS_ENABLE_MACOS_HOST=OFF \
+            -DGUI_FORMS_ENABLE_LINUX_HOST=OFF -DGUI_FORMS_ENABLE_SKIA=OFF \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          # The units the host tools took out of the tree (the stock icon
+          # generator's), as the tree that builds its own tools compiles them.
+          python3 -B gui_forms/tools/exception_graph/join_compile_commands.py \
+            --into build/compile_commands.json --from tools-build/compile_commands.json \
+            --replace "$PWD/tools-build=$PWD/build" --replace "$PWD/.ci/stx-package-tools=$PWD/.ci/stx-package" \
+            --replace=-O0=-O3
+      # Generated headers (custom-command outputs) that a unit reads; the
+      # state-machine checker's own builder, so the two gates read one tree.
+      - name: Build the generated headers
+        if: steps.scope.outputs.scope != 'none'
+        run: |
+          python3 -B -c "import sys; from pathlib import Path; sys.path.insert(0, 'template_harness/harness'); import check_state_machines as c; print('generated headers:', len(c.generate_headers(Path('build'))))"
+      # What the facts jobs read, at the same paths: the checked tree (its
+      # compile database, generated headers and fetched sources), its stx
+      # package's headers, the C++ runtime's headers and the extractor. No
+      # objects or archives.
+      - name: Pack the tree for the facts jobs
+        if: steps.scope.outputs.scope != 'none'
+        run: |
+          tar --zstd -cf "$RUNNER_TEMP/exception-graph-tree.tar.zst" \
+            --exclude='*.o' --exclude='*.a' --exclude='*.so' --exclude='*.so.*' \
+            --exclude=build/stx-package-build \
+            build .ci/stx-package ".build/toolchain/${{ steps.linux-runtime.outputs.directory }}" \
+            gui_forms/build/exception_graph
+          ls -l "$RUNNER_TEMP/exception-graph-tree.tar.zst"
+      - uses: actions/upload-artifact@v4
+        if: steps.scope.outputs.scope != 'none'
+        with:
+          name: exception-graph-tree
+          path: ${{ runner.temp }}/exception-graph-tree.tar.zst
+          overwrite: true
+          retention-days: 1
+      # Only after every step passed; the saved objects are this run's
+      # working set (ci_cache.py evict). Pull requests and main save; a merge
+      # group restores only. native.yml's prune jobs delete superseded entries.
+      - name: Keep only the compiler cache entries this build used
+        if: steps.scope.outputs.scope != 'none' && github.event_name != 'merge_group'
+        run: python template_harness/harness/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
+      - uses: actions/cache/save@v4
+        if: steps.scope.outputs.scope != 'none' && github.event_name != 'merge_group'
+        with:
+          path: .ccache
+          key: gui-exception-graph-tools-v1-${{ steps.compiler.outputs.identity }}-${{ github.event_name == 'pull_request' && format('pr{0}-', github.event.pull_request.number) || '' }}${{ github.sha }}
+      - uses: actions/cache/save@v4
+        if: steps.scope.outputs.scope != 'none' && github.event_name != 'merge_group' && steps.tools-stx-package.outputs.cache-hit != 'true' && hashFiles('.ci/stx-package-tools/gui-forms-stx-package.stamp') != ''
+        with:
+          path: .ci/stx-package-tools
+          key: ${{ steps.tools-stx-package.outputs.cache-primary-key }}
+
+  facts:
+    name: exception-graph-facts (${{ matrix.shard }})
+    needs: prepare
+    if: needs.prepare.outputs.scope != 'none'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # EXCEPTION_FACTS_SHARDS: run.sh takes K/N from the job's index and
+      # the matrix's size, so this list is the only place the count lives.
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      # The extractor's libclang and Clang's own headers.
+      - name: Name the Linux package cache
+        id: linux-image
+        run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/apt-archives
+          key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
+          # The broader key: a branch that changes the package set still
+          # starts from main's archive and fetches only the difference.
+          restore-keys: |
+            linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+            linux-debs-v1-toolkit-${{ runner.arch }}-
+      - name: Install LLVM 22
+        timeout-minutes: 20
+        run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
+      - uses: actions/download-artifact@v4
+        with:
+          name: exception-graph-tree
+          path: ${{ runner.temp }}/tree
+      - name: Unpack the tree
+        run: tar --zstd -xf "$RUNNER_TEMP/tree/exception-graph-tree.tar.zst"
+      - name: Write this shard's exception facts
+        env:
+          EXCEPTION_FACTS: ${{ github.workspace }}/gui_forms/build/exception_graph/exception_facts
+          # prepare checked the extractor against its fixtures.
+          EXCEPTION_FACTS_FIXTURES: '0'
+          SHARD: ${{ strategy.job-index }}/${{ strategy.job-total }}
+        run: sh gui_forms/tools/exception_graph/run.sh "$PWD/build" "$PWD/exception-facts" 4 "$SHARD"
+      # A shard whose units did not all yield facts still goes up: the join
+      # keeps them failed, and the graph check shows every other finding.
+      # The facts live in the workspace: hashFiles sees nothing outside it.
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('exception-facts/shard') != ''
+        with:
+          name: exception-facts-${{ strategy.job-index }}
+          path: exception-facts
+          overwrite: true
+          retention-days: 1
+
+  exception-graph:
+    name: exception-graph
+    needs: [prepare, facts]
+    if: always() && !cancelled() && needs.prepare.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Nothing to check
+        if: needs.prepare.outputs.scope == 'none'
+        run: echo "No C or C++ file changed; the graph is unchanged and the gate passes without a tree."
+      - uses: actions/checkout@v4
+        if: needs.prepare.outputs.scope != 'none'
+        with:
+          path: gui_forms
+      - uses: actions/setup-python@v5
+        if: needs.prepare.outputs.scope != 'none'
+        with:
+          python-version: '3.12'
+      - name: Test the graph check and the shard join
+        if: needs.prepare.outputs.scope != 'none'
+        run: |
+          python3 -B -m unittest discover -s gui_forms/tools -p test_check_exception_edges.py
+          python3 -B -m unittest discover -s gui_forms/tools/exception_graph -p 'test_*.py'
+      - uses: actions/download-artifact@v4
+        if: needs.prepare.outputs.scope != 'none'
+        with:
+          pattern: exception-facts-*
+          path: shards
+      - name: Join the shards and check the graph
+        if: needs.prepare.outputs.scope != 'none'
+        run: |
+          set -o pipefail
+          # A C++ unit without facts fails the step, but only after the graph
+          # check has shown the findings of every unit that has them; shards
+          # that do not join (one missing, cut off or of another tree) fail
+          # it at once.
+          facts_status=0
+          python3 -B gui_forms/tools/exception_graph/merge_facts.py --out "$RUNNER_TEMP/exception-facts" shards/* \
+            || facts_status=$?
+          if [ "$facts_status" = 2 ]; then
+            exit 2
+          fi
+          python3 -B gui_forms/tools/check_exception_edges.py graph --root gui_forms \
+            --facts "$RUNNER_TEMP/exception-facts" | tee exception-graph.txt
+          if [ "${{ needs.facts.result }}" != success ] && [ "$facts_status" = 0 ]; then
+            echo "A facts job did not pass: ${{ needs.facts.result }}."
+            exit 1
+          fi
+          exit "$facts_status"
+      # The optimisation lint's unwind pass (tools/opt_lint/README.md, "CI"):
+      # the facts' N records (noexcept per function) go up as this commit's
+      # artifact, only when every unit has facts (partial facts would map
+      # fewer functions and stale baseline lines); then the macOS native job's
+      # unwind evidence of the same commit is fetched and checked against
+      # tools/opt_lint/baseline.txt. Whichever of the two jobs finishes second
+      # runs the pass; the facts come from this Linux tree, so functions of
+      # the macOS host (not configured here) are unmapped and not checked.
+      - name: Keep the noexcept facts for the optimisation lint
+        id: opt-lint-facts
+        if: always() && needs.prepare.outputs.scope != 'none'
+        run: |
+          facts="$RUNNER_TEMP/exception-facts"
+          if [ ! -f "$facts/units.txt" ] || [ -s "$facts/failed.txt" ] || ! ls "$facts"/*.facts.gz > /dev/null 2>&1; then
+            echo "Incomplete exception facts: the optimisation lint's unwind pass is not run."
+            exit 0
+          fi
+          mkdir -p opt-lint-facts
+          for unit in "$facts"/*.facts.gz; do gzip -dc "$unit"; done | awk -F '\t' '$1 == "N"' | gzip > opt-lint-facts/noexcept.facts.gz
+          echo "written=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.opt-lint-facts.outputs.written == 'true'
+        with:
+          name: opt-lint-facts-${{ github.sha }}
+          path: opt-lint-facts/noexcept.facts.gz
+          overwrite: true
+          retention-days: 3
+      - name: Optimisation lint's unwind pass, when the macOS objects' evidence is ready
+        if: always() && steps.opt-lint-facts.outputs.written == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=0
+          sh gui_forms/tools/opt_lint/fetch_artifact.sh "opt-lint-objects-$GITHUB_SHA" opt-lint-objects || status=$?
+          if [ "$status" = 3 ]; then
+            echo "The native macOS job runs the unwind pass when it has linted this commit's objects."
+            exit 0
+          fi
+          [ "$status" = 0 ] || exit "$status"
+          python3 -B gui_forms/tools/opt_lint/opt_lint.py check --json opt-lint-objects/opt_lint.json \
+            --baseline gui_forms/tools/opt_lint/baseline.txt --passes unwind --facts opt-lint-facts/noexcept.facts.gz
+      - name: Show the findings
+        if: always() && needs.prepare.outputs.scope != 'none'
+        run: |
+          if [ -f exception-graph.txt ]; then
+            { echo '```text'; head -200 exception-graph.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi

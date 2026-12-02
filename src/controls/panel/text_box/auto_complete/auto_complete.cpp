@@ -2,7 +2,9 @@
 
 #include "gui_forms/text.hpp"
 #include "../../../../core/failure/proven_calls.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
+#include <cstddef>
 #include <stdexcept>
 #include <utility>
 
@@ -108,7 +110,7 @@ std::size_t AutoCompleteStringCollection::add(std::string value) {
 void AutoCompleteStringCollection::add_range(std::vector<std::string> values) {
     for (const std::string& value : values) require_utf8(value);
     if (values.empty()) return;
-    items_.reserve(items_.size() + values.size());
+    detail::reserve_more(items_, values.size());
     for (std::string& value : values) items_.push_back(std::move(value));
     changed_.emit();
 }

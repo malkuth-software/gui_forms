@@ -57,6 +57,8 @@
 #include "gui_forms/surface_root/surface_root.hpp"
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>

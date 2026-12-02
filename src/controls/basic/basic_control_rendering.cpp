@@ -2,10 +2,12 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -32,7 +34,7 @@ public:
 
     [[nodiscard]] double resolve(const std::string_view text) {
         if (text.size() > maximum_key_bytes) {
-            const double width = resolver_(text);
+            const double width = detail::call_object_failing_fast("text.width_resolver", resolver_, text);
             return width;
         }
         for (std::size_t index = 0U; index < count_; ++index) {
@@ -42,7 +44,7 @@ public:
         }
         // Resolve before replacing a key: provider failure leaves this cache
         // coherent. Copy only the live key; unused fixed storage is never read.
-        const double width = resolver_(text);
+        const double width = detail::call_object_failing_fast("text.width_resolver", resolver_, text);
         Entry& entry = entries_[next_];
         std::copy(text.begin(), text.end(), entry.bytes.begin());
         entry.length = text.size();

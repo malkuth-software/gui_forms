@@ -198,7 +198,7 @@ bool LiveSurfacesPage::ensure_timer() {
     }
     timer_ = std::make_unique<Timer>(
         *window, std::chrono::milliseconds(
-                     static_cast<int>(std::round(interval_.get()))));
+                     static_cast<std::int32_t>(std::round(interval_.get()))));
     on((*timer_).tick(), *this, &LiveSurfacesPage::on_tick);
     return true;
 }
@@ -241,7 +241,7 @@ void LiveSurfacesPage::on_reconfigure() {
 void LiveSurfacesPage::on_interval_changed(const double milliseconds) {
     if (!timer_) return;
     (*timer_).set_interval(
-        std::chrono::milliseconds(static_cast<int>(std::round(milliseconds))));
+        std::chrono::milliseconds(static_cast<std::int32_t>(std::round(milliseconds))));
 }
 
 void LiveSurfacesPage::on_tick() {
@@ -284,7 +284,7 @@ void LiveSurfacesPage::paint_band(LiveSurfaceWriteLease& lease,
 void LiveSurfacesPage::publish_frame() {
     LiveSurfaceWriteLease lease = (*surface_).try_acquire_write(!needs_full_frame_);
     if (!lease) {
-        refresh_status("Frame dropped · every buffer is held by a reader", {});
+        refresh_status("Frame dropped · no buffer is free until the window takes a frame", {});
         return;
     }
     constexpr std::array<Color, 4> palette{accent, green, orange, violet};
@@ -322,10 +322,10 @@ void LiveSurfacesPage::refresh_status(const std::string_view event, const Rect d
     const LiveSurfaceSnapshot snapshot = (*surface_).snapshot();
     const std::string damage_text = damage.empty()
         ? std::string("whole surface")
-        : std::to_string(static_cast<int>(damage.x)) + "," +
-              std::to_string(static_cast<int>(damage.y)) + " " +
-              std::to_string(static_cast<int>(damage.width)) + "×" +
-              std::to_string(static_cast<int>(damage.height));
+        : std::to_string(static_cast<std::int32_t>(damage.x)) + "," +
+              std::to_string(static_cast<std::int32_t>(damage.y)) + " " +
+              std::to_string(static_cast<std::int32_t>(damage.width)) + "×" +
+              std::to_string(static_cast<std::int32_t>(damage.height));
     (*status_).text = std::string(event) + " · damage " + damage_text;
     (*telemetry_).text =
         std::to_string(snapshot.description.width) + "×" +

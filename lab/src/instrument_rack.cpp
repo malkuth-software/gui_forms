@@ -10,6 +10,7 @@
 #include <array>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <numeric>
 #include <stdexcept>
@@ -239,7 +240,7 @@ struct InstrumentRack::Impl final {
 
     void ensure_visible(std::string_view module_id) {
         ModuleState* module = find_module(module_id);
-        if (!module) return;
+        if (module == nullptr) return;
         const double viewport = owner.committed_arranged_bounds().height;
         if ((*module).bounds.y < scroll_offset) {
             scroll_offset = (*module).bounds.y;
@@ -570,7 +571,9 @@ struct InstrumentRack::Impl final {
         update_module_presentation(state);
     }
 
-    void remove_state(ModuleState& state) noexcept {
+    // Not noexcept: removing and disposing a child throws off the UI thread
+    // (WrongThreadError) and on allocation failure; set_modules passes that on.
+    void remove_state(ModuleState& state) {
         if (!state.panel || (*state.panel).parent().get() != &owner) return;
         Control::Ptr removed = owner.remove_child((*state.panel).runtime_id());
         if (removed && (*removed).is_alive()) (*removed).dispose();
@@ -662,7 +665,7 @@ struct InstrumentRack::Impl final {
         for (const Slot& slot : slots) {
             Rect bounds = slot.bounds;
             bounds.y -= scroll_offset;
-            if (slot.module) {
+            if (slot.module != nullptr) {
                 (*slot.module).bounds = slot.bounds;
                 (*(*slot.module).panel).set_compact(
                     slot.bounds.width < compact_field_width * scale());
@@ -794,7 +797,7 @@ void InstrumentRack::set_modules(std::vector<InstrumentModuleSpec> modules) {
     (*impl_).scroll_offset = 0.0;
     invalidate(Dirty::measure | Dirty::layout | Dirty::paint | Dirty::hit_test |
                Dirty::semantics);
-    if (removed_focus_index && attached_window()) {
+    if (removed_focus_index && (attached_window() != nullptr)) {
         Control::Ptr destination;
         if (!(*impl_).states.empty()) {
             destination = first_focusable_descendant(
@@ -810,7 +813,7 @@ void InstrumentRack::set_modules(std::vector<InstrumentModuleSpec> modules) {
 Control::Ptr InstrumentRack::field_editor(std::string_view module_id,
                                           std::string_view field_id) const {
     const Impl::ModuleState* module = (*impl_).find_module(module_id);
-    if (!module) return {};
+    if (module == nullptr) return {};
     for (std::size_t index = 0; index < (*module).spec.fields.size(); ++index) {
         if ((*module).spec.fields[index].stable_id == field_id) {
             return (*module).fields[index].editor;
@@ -822,14 +825,14 @@ Control::Ptr InstrumentRack::field_editor(std::string_view module_id,
 std::optional<Rect> InstrumentRack::module_bounds(
     std::string_view module_id) const noexcept {
     const Impl::ModuleState* module = (*impl_).find_module(module_id);
-    return module ? std::optional<Rect>((*module).bounds) : std::nullopt;
+    return (module != nullptr) ? std::optional<Rect>((*module).bounds) : std::nullopt;
 }
 
 bool InstrumentRack::set_module_enabled(std::string_view module_id,
                                         bool enabled) {
     require_mutable();
     Impl::ModuleState* module = (*impl_).find_module(module_id);
-    if (!module || (*module).spec.enabled == enabled) return module != nullptr;
+    if ((module == nullptr) || (*module).spec.enabled == enabled) return module != nullptr;
     (*module).spec.enabled = enabled;
     (*impl_).update_module_presentation(*module);
     for (InstrumentModuleSpec& public_module : (*impl_).public_modules) {
@@ -844,7 +847,7 @@ bool InstrumentRack::set_module_state(std::string_view module_id,
     require_mutable();
     require_instrument_text(status_text, "module status");
     Impl::ModuleState* module = (*impl_).find_module(module_id);
-    if (!module) return false;
+    if (module == nullptr) return false;
     (*module).spec.state = state;
     (*module).spec.status_text = std::move(status_text);
     (*impl_).update_module_presentation(*module);
@@ -863,9 +866,9 @@ bool InstrumentRack::set_field_value(std::string_view module_id,
     require_mutable();
     require_instrument_text(value, "field value");
     Impl::ModuleState* module = (*impl_).find_module(module_id);
-    if (!module) return false;
+    if (module == nullptr) return false;
     InstrumentFieldSpec* field = (*impl_).find_field(*module, field_id);
-    if (!field) return false;
+    if (field == nullptr) return false;
     const std::size_t index = static_cast<std::size_t>(
         field - (*module).spec.fields.data());
     (*impl_).synchronizing = true;
@@ -900,9 +903,9 @@ bool InstrumentRack::set_field_validation(std::string_view module_id,
     require_mutable();
     require_instrument_text(message, "field validation message");
     Impl::ModuleState* module = (*impl_).find_module(module_id);
-    if (!module) return false;
+    if (module == nullptr) return false;
     InstrumentFieldSpec* field = (*impl_).find_field(*module, field_id);
-    if (!field) return false;
+    if (field == nullptr) return false;
     (*field).validation_message = std::move(message);
     (*impl_).update_module_presentation(*module);
     for (InstrumentModuleSpec& public_module : (*impl_).public_modules) {
@@ -1044,7 +1047,7 @@ void InstrumentRack::on_key_preview(KeyEvent& event) {
         (event.physical_key != PhysicalKey::left &&
          event.physical_key != PhysicalKey::right)) return;
     Window* host = attached_window();
-    const Control::Ptr focused = host ? (*host).focused_control() : Control::Ptr{};
+    const Control::Ptr focused = (host != nullptr) ? (*host).focused_control() : Control::Ptr{};
     if (!focused) return;
     for (const Impl::ModuleState& module : (*impl_).states) {
         if (!contains_control(module.panel, focused)) continue;

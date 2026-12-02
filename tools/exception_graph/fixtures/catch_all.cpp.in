@@ -1,0 +1,23 @@
+// Regression (G-EXC-1, round 4): a catch (...) handler has a null caught
+// type; Facts::bases dereferenced it and the tool crashed on 197 units
+// (worker.cpp, application.cpp, ...). The handler's type is written "...";
+// a bare `throw;` in it rethrows what reached try region 1's handlers (^1).
+// expect: K	*	1	0	...
+// expect: T	*	0	int
+// expect: T	*	0	^1
+void may_throw() { throw 1; }
+
+void swallows() noexcept {
+    try {
+        may_throw();
+    } catch (...) {
+    }
+}
+
+void rethrows() {
+    try {
+        may_throw();
+    } catch (...) {
+        throw;
+    }
+}

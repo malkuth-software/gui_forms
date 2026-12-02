@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 
 namespace gui_forms {
@@ -32,7 +33,7 @@ bool all_finite(std::span<const Point> points) noexcept {
 // edge runs down (+1) or up (-1).
 struct ScanCrossing final {
     double x{};
-    int winding{};
+    std::int32_t winding{};
 };
 
 bool crossing_before(const ScanCrossing& left, const ScanCrossing& right) noexcept {
@@ -63,7 +64,7 @@ void fill_even_odd_spans(Painter& painter, std::span<const ScanCrossing> crossin
 
 void fill_nonzero_spans(Painter& painter, std::span<const ScanCrossing> crossings, double top, double height,
                         Color color) {
-    int winding = 0;
+    std::int32_t winding = 0;
     for (std::size_t index = 0U; index + 1U < crossings.size(); ++index) {
         winding = winding + crossings[index].winding;
         if (winding == 0) continue;
@@ -320,12 +321,12 @@ void Painter::fill_conic_gradient(Rect rect, Point center, double start_degrees,
     const double reach_x = std::max(std::abs(rect.x - center.x), std::abs(rect.right() - center.x));
     const double reach_y = std::max(std::abs(rect.y - center.y), std::abs(rect.bottom() - center.y));
     const double radius = std::sqrt(reach_x * reach_x + reach_y * reach_y) + 1.0;
-    constexpr unsigned wedges = 90U;
+    constexpr std::uint32_t wedges = 90U;
     constexpr double wedge_degrees = 360.0 / static_cast<double>(wedges);
     save();
     clip_rect(rect);
     std::array<Point, 3> wedge{};
-    for (unsigned index = 0U; index < wedges; ++index) {
+    for (std::uint32_t index = 0U; index < wedges; ++index) {
         const double first_angle = (start_degrees + static_cast<double>(index) * wedge_degrees) * degrees_to_radians;
         const double second_angle = first_angle + wedge_degrees * degrees_to_radians;
         double first_sine = 0.0;
@@ -423,7 +424,7 @@ void Painter::fill_grid_pattern(Rect rect, const GridPattern& pattern) {
     save();
     clip_rect(rect);
     // Minor lines first, so the majors cover the crossings.
-    for (int pass = 0; pass < 2; ++pass) {
+    for (std::int32_t pass = 0; pass < 2; ++pass) {
         const bool majors = pass == 1;
         const Color colour = majors ? pattern.major : pattern.minor;
         for (std::int64_t index = columns.first; index < columns.first + columns.count; ++index) {

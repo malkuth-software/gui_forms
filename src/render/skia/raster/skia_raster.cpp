@@ -11,6 +11,7 @@
 #if defined(GUI_FORMS_PREPARED_TEXT)
 #include "prepared_skia_frame.hpp"
 #endif
+#include "../../../core/resources/bundled_images/bundled_images.hpp"
 #include "../../../platform/library_files.hpp"
 
 #include "../../text/shaping/bundled_face_loader.hpp"
@@ -49,6 +50,8 @@
 #include "include/effects/SkDashPathEffect.h"
 #include "include/effects/SkShaderMaskFilter.h"
 #include "include/effects/SkGradient.h"
+#include "gui_forms/detail/process_static.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <stxlib/conv.hpp>
 #include <stxlib/files.hpp>
@@ -59,6 +62,7 @@
 #include <bit>
 #include <cstring>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <limits>
@@ -67,12 +71,90 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
 namespace gui_forms::render {
 namespace {
+
+// The images that ship with GUI.Forms (bundled_images.hpp), decoded once for
+// the process and shared by every raster: a raster keeps a reference to the
+// decoded image, not a copy of its pixels, so a window light of 1720 x 1080
+// is held once however many windows draw it. A record with `decoded` false
+// is an image that could not be decoded.
+struct BundledDecoded final {
+    std::uint64_t content_hash{};
+    sk_sp<SkImage> image;
+    bool opaque{};
+    bool decoded{};
+};
+
+// One bundled image, decoded to the rasters' premultiplied BGRA8.
+BundledDecoded decode_bundled(const ImageResourceView& resource) {
+    BundledDecoded record{};
+    const SkImageInfo info = SkImageInfo::Make(static_cast<std::int32_t>(resource.metadata.width),
+                                               static_cast<std::int32_t>(resource.metadata.height), kBGRA_8888_SkColorType,
+                                               kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
+    const std::size_t row_bytes = info.minRowBytes();
+    const std::optional<std::size_t> bytes = info.checkedByteSize(row_bytes);
+    if (bytes && *bytes == resource.metadata.decoded_byte_count &&
+        resource.metadata.width <= static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()) &&
+        resource.metadata.height <= static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max())) {
+        sk_sp<SkData> pixels = SkData::MakeUninitialized(*bytes);
+        gui_forms::image::ResourcePixelDecoder decoder{};
+        const gui_forms::image::PixelTarget target{gui_forms::image::PixelOrder::bgra,
+                                                   gui_forms::image::PixelAlpha::premultiplied};
+        const std::span<std::byte> view(static_cast<std::byte*>((*pixels).writable_data()), *bytes);
+        const gui_forms::image::ResourcePixelResult result = decoder.decode(resource, target, view, row_bytes);
+        if (result.error == gui_forms::image::ResourcePixelError::none && result.width == resource.metadata.width &&
+            result.height == resource.metadata.height) {
+            record.image = SkImages::RasterFromData(info, pixels, row_bytes);
+            record.opaque = result.every_pixel_opaque;
+            record.content_hash = resource.content_hash;
+            record.decoded = static_cast<bool>(record.image);
+        }
+    }
+    return record;
+}
+
+// Every bundled image, decoded; keyed by ImageId value.
+using BundledDecodedTable = std::unordered_map<std::uint64_t, BundledDecoded>;
+
+// The table, built in full on the first call and read-only after. Built
+// once, not filled image by image under a lock: the set of bundled images
+// is fixed at build time, and SkiaRaster::synchronize_images asks for every
+// one of them on a raster's first synchronization anyway, so building them
+// all at that first call decodes the same images at the same moment as
+// filling on demand did. After the build no thread writes the table, so
+// rasters on any thread read it without a lock; the build itself is the
+// language's once-only initialization of a local static (process_static.hpp).
+BundledDecodedTable make_bundled_table() {
+    BundledDecodedTable table;
+    const std::vector<ImageId> ids = gui_forms::detail::bundled_image_ids();
+    table.reserve(ids.size());
+    for (const ImageId id : ids) {
+        const stxlib::Optional<ImageResourceView> resource = gui_forms::detail::bundled_image_view(id);
+        if (resource.absent()) continue;
+        table.emplace(id.value, decode_bundled(*resource.value()));
+    }
+    return table;
+}
+
+using HeldBundledTable = gui_forms::detail::ProcessStatic<const BundledDecodedTable>;
+static_assert(std::is_trivially_destructible_v<HeldBundledTable>);
+
+// The decoded bundled image `image`, or null for one that is not shipped or
+// could not be decoded. Never destroyed (rule 1: no static is destroyed at
+// exit): a raster may draw during static destruction.
+const BundledDecoded* bundled_decoded(const ImageId image) {
+    static const HeldBundledTable held{make_bundled_table};
+    const BundledDecodedTable& table = held.get();
+    const BundledDecodedTable::const_iterator found = table.find(image.value);
+    if (found == table.end() || !(*found).second.decoded) return nullptr;
+    return &(*found).second;
+}
 
 // Every raster is premultiplied BGRA8 (SK2), which stx_skia's build makes
 // Skia's native order on every host so that fills take its N32 blitters.
@@ -92,14 +174,14 @@ bool carry_overlap(SkSurface& previous, SkSurface& replacement) noexcept {
     const std::optional<SkPixmap> target = replacement.peekPixels();
     if (!source || !target) return false;
     if ((*source).colorType() != (*target).colorType()) return false;
-    const int columns = std::min((*source).width(), (*target).width());
-    const int rows = std::min((*source).height(), (*target).height());
+    const std::int32_t columns = std::min((*source).width(), (*target).width());
+    const std::int32_t rows = std::min((*source).height(), (*target).height());
     if (columns <= 0 || rows <= 0) return false;
     const std::size_t row_bytes = static_cast<std::size_t>(columns) * 4U;
     const std::byte* const from = static_cast<const std::byte*>((*source).addr());
     std::byte* const to = static_cast<std::byte*>((*target).writable_addr());
     if (from == nullptr || to == nullptr) return false;
-    for (int row = 0; row < rows; ++row) {
+    for (std::int32_t row = 0; row < rows; ++row) {
         const std::size_t source_offset = static_cast<std::size_t>(row) * (*source).rowBytes();
         const std::size_t target_offset = static_cast<std::size_t>(row) * (*target).rowBytes();
         std::memcpy(to + target_offset, from + source_offset, row_bytes);
@@ -130,10 +212,10 @@ bool live_surface_device_rect(const SkCanvas& canvas, const Rect destination,
     const double right = device.right();
     const double bottom = device.bottom();
     if (left != std::floor(left) || top != std::floor(top) ||
-        left < std::numeric_limits<int>::min() || top < std::numeric_limits<int>::min() ||
-        right > std::numeric_limits<int>::max() || bottom > std::numeric_limits<int>::max()) return false;
-    result = SkIRect::MakeLTRB(static_cast<int>(left), static_cast<int>(top),
-                              static_cast<int>(right), static_cast<int>(bottom));
+        left < std::numeric_limits<std::int32_t>::min() || top < std::numeric_limits<std::int32_t>::min() ||
+        right > std::numeric_limits<std::int32_t>::max() || bottom > std::numeric_limits<std::int32_t>::max()) return false;
+    result = SkIRect::MakeLTRB(static_cast<std::int32_t>(left), static_cast<std::int32_t>(top),
+                              static_cast<std::int32_t>(right), static_cast<std::int32_t>(bottom));
     return true;
 }
 
@@ -467,7 +549,7 @@ void straight_rgba_from_premultiplied_bgra(const SkPixmap& pixels, std::span<stx
     const std::size_t width = static_cast<std::size_t>(pixels.width());
     const std::size_t height = static_cast<std::size_t>(pixels.height());
     for (std::size_t y = 0U; y < height; ++y) {
-        const std::uint8_t* const row = static_cast<const std::uint8_t*>(pixels.addr(0, static_cast<int>(y)));
+        const std::uint8_t* const row = static_cast<const std::uint8_t*>(pixels.addr(0, static_cast<std::int32_t>(y)));
         stxlib::u8* const out = straight.data() + y * width * 4U;
         for (std::size_t x = 0U; x < width; ++x) {
             const std::uint8_t* const pixel = row + x * 4U;
@@ -500,7 +582,7 @@ void premultiplied_bgra_from_straight_rgba(std::span<const stxlib::u8> straight,
 // too large (maximum_resampled_source_pixels), or the engine refuses. The
 // field, its workspace and the straight copies are made once here and
 // released on return.
-sk_sp<SkImage> resample_image_through_conv(const SkImage& source, int width, int height) {
+sk_sp<SkImage> resample_image_through_conv(const SkImage& source, std::int32_t width, std::int32_t height) {
     // stx_skia's peekPixels returns the pixmap, empty when the pixels are
     // not readable in place.
     const std::optional<SkPixmap> peeked = source.peekPixels();
@@ -580,7 +662,7 @@ SkBlendMode group_blend_mode(const PaintGroupComposite composite) noexcept {
 
 } // namespace
 
-class SkiaRaster::Impl {
+struct SkiaRaster::Impl {
 public:
     struct DecodedImage final {
         std::uint64_t content_hash{};
@@ -645,8 +727,8 @@ public:
     struct DownscaledImage final {
         std::uint64_t image{};
         std::uint64_t content_hash{};
-        int width{};
-        int height{};
+        std::int32_t width{};
+        std::int32_t height{};
         std::uint64_t last_use{};
         sk_sp<SkImage> pixels;
     };
@@ -665,15 +747,15 @@ public:
         if (!matrix.isScaleTranslate()) return nullptr;
         const double device_width = destination.width * std::abs(static_cast<double>(matrix.getScaleX()));
         const double device_height = destination.height * std::abs(static_cast<double>(matrix.getScaleY()));
-        const int source_width = (*decoded.image).width();
-        const int source_height = (*decoded.image).height();
+        const std::int32_t source_width = (*decoded.image).width();
+        const std::int32_t source_height = (*decoded.image).height();
         if (!(device_width >= 0.5) || !(device_height >= 0.5) ||
             !(device_width <= static_cast<double>(source_width)) ||
             !(device_height <= static_cast<double>(source_height))) {
             return nullptr;
         }
-        const int width = static_cast<int>(std::lround(device_width));
-        const int height = static_cast<int>(std::lround(device_height));
+        const std::int32_t width = static_cast<std::int32_t>(std::lround(device_width));
+        const std::int32_t height = static_cast<std::int32_t>(std::lround(device_height));
         if (width == source_width && height == source_height) return nullptr;
         downscale_clock = downscale_clock + 1U;
         for (DownscaledImage& kept : downscaled) {
@@ -799,7 +881,7 @@ public:
         bool transformed{};
     };
     std::vector<TextClipState> text_clips;
-    int text_clip_base{};
+    std::int32_t text_clip_base{};
     // The masks' storage, the rasterizer's workspace and the flattened
     // path, all reused from clip_path to clip_path and grown, never shrunk.
     std::vector<std::shared_ptr<ClipMaskStore>> clip_mask_pool;
@@ -853,7 +935,7 @@ public:
     // Null when the recorded clips no longer describe the canvas.
     [[nodiscard]] TextClipState* current_text_clip(const SkCanvas& target) noexcept {
         if (text_clips.empty()) return nullptr;
-        const int expected = text_clip_base + static_cast<int>(text_clips.size()) - 1;
+        const std::int32_t expected = text_clip_base + static_cast<std::int32_t>(text_clips.size()) - 1;
         if (target.getSaveCount() != expected) return nullptr;
         return &text_clips.back();
     }
@@ -916,8 +998,8 @@ public:
         bool turned{};
         Rect bounds{};
         std::vector<TextClipState> parent_text_clips;
-        int parent_text_clip_base{};
-        int parent_save_floor{};
+        std::int32_t parent_text_clip_base{};
+        std::int32_t parent_save_floor{};
         // A valid effect (PaintGroup::effect), applied at end_group, with
         // the group's bounds in the surface's device pixels and their
         // logical size at `effect_scale`; null for none.
@@ -987,7 +1069,7 @@ public:
 #endif
     Size logical_size{};
     double scale{1.0};
-    int save_floor{1};
+    std::int32_t save_floor{1};
     // The logical translation the caller has applied since the frame began,
     // in double precision, and one saved value per open save(); see
     // SnapTransform. Reset at each frame's start and end.
@@ -1010,7 +1092,7 @@ public:
                                            std::shared_ptr<const void> owner) {
         if (!owner || bytes.empty() || bytes.size() > 64U * 1024U * 1024U) return false;
         // Room first, so the record cannot fail after the engine has the face.
-        font_sources.reserve(font_sources.size() + 1U);
+        gui_forms::detail::reserve_one_more(font_sources);
         const std::optional<FontFaceId> text_face = text_engine.register_owned_typeface(
             role, weight, italic, bytes, owner);
         if (!text_face) return false;
@@ -1032,7 +1114,7 @@ public:
     [[nodiscard]] bool register_lazy_font(std::uint16_t weight, bool italic,
                                           std::span<const gui_forms::detail::CodepointRange> coverage,
                                           const text::LazyFaceLoader& loader, const TextLanguage language) {
-        font_sources.reserve(font_sources.size() + 1U);
+        gui_forms::detail::reserve_one_more(font_sources);
         const std::optional<FontFaceId> text_face =
             text_engine.register_lazy_fallback_typeface(weight, italic, coverage, loader);
         if (!text_face) return false;
@@ -1045,7 +1127,7 @@ public:
     // first names the family.
     [[nodiscard]] bool register_lazy_family_font(FontFamilyId family, std::uint16_t weight, bool italic,
                                                  const text::LazyFaceLoader& loader) {
-        font_sources.reserve(font_sources.size() + 1U);
+        gui_forms::detail::reserve_one_more(font_sources);
         const std::optional<FontFaceId> text_face =
             text_engine.register_lazy_family_typeface(family, weight, italic, loader);
         if (!text_face) return false;
@@ -1159,7 +1241,7 @@ bool SkiaRaster::register_bundled_fonts(std::shared_ptr<gui_forms::detail::Bundl
     return true;
 }
 
-class SkiaFramebuffer final : public PaintFramebuffer {
+struct SkiaFramebuffer final : public PaintFramebuffer {
 public:
     SkiaRaster raster;
     // Stamps pixels(): the raster's buffer keeps its place for the
@@ -1223,12 +1305,12 @@ bool SkiaRaster::resize(Size logical_size, double scale) {
     }
     const double requested_width = std::ceil(logical_size.width * scale);
     const double requested_height = std::ceil(logical_size.height * scale);
-    if (requested_width > static_cast<double>(std::numeric_limits<int>::max()) ||
-        requested_height > static_cast<double>(std::numeric_limits<int>::max())) {
+    if (requested_width > static_cast<double>(std::numeric_limits<std::int32_t>::max()) ||
+        requested_height > static_cast<double>(std::numeric_limits<std::int32_t>::max())) {
         return false;
     }
-    const int width = std::max(1, static_cast<int>(requested_width));
-    const int height = std::max(1, static_cast<int>(requested_height));
+    const std::int32_t width = std::max(1, static_cast<std::int32_t>(requested_width));
+    const std::int32_t height = std::max(1, static_cast<std::int32_t>(requested_height));
     if ((*impl_).surface && width == (*(*impl_).surface).width() &&
         height == (*(*impl_).surface).height() && scale == (*impl_).scale) {
         (*impl_).logical_size = logical_size;
@@ -1267,7 +1349,7 @@ bool SkiaRaster::carried_on_resize() const noexcept {
 void SkiaRaster::begin_frame(const DamageRegion& damage) {
     (*impl_).close_groups();
     SkCanvas* canvas = (*impl_).canvas();
-    if (!canvas) {
+    if (canvas == nullptr) {
         return;
     }
     (*canvas).restoreAll();
@@ -1283,10 +1365,10 @@ void SkiaRaster::begin_frame(const DamageRegion& damage) {
         SkRegion region;
         for (Rect rect : damage.rectangles()) {
             const SkIRect pixels = SkIRect::MakeLTRB(
-                static_cast<int>(std::floor(rect.x * (*impl_).scale)),
-                static_cast<int>(std::floor(rect.y * (*impl_).scale)),
-                static_cast<int>(std::ceil((rect.x + rect.width) * (*impl_).scale)),
-                static_cast<int>(std::ceil((rect.y + rect.height) * (*impl_).scale)));
+                static_cast<std::int32_t>(std::floor(rect.x * (*impl_).scale)),
+                static_cast<std::int32_t>(std::floor(rect.y * (*impl_).scale)),
+                static_cast<std::int32_t>(std::ceil((rect.x + rect.width) * (*impl_).scale)),
+                static_cast<std::int32_t>(std::ceil((rect.y + rect.height) * (*impl_).scale)));
             region.op(pixels, SkRegion::kUnion_Op);
         }
         (*canvas).resetMatrix();
@@ -1345,8 +1427,8 @@ bool SkiaRaster::scroll_copy(const Rect clip, const Point offset) {
     // overwrites it. memmove handles the overlap within a row.
     for (long long step = 0; step < rows; ++step) {
         const long long row = dy > 0 ? destination_bottom - 1 - step : destination_top + step;
-        void* const target = pixels.writable_addr(static_cast<int>(destination_left), static_cast<int>(row));
-        const void* const source = pixels.addr(static_cast<int>(destination_left - dx), static_cast<int>(row - dy));
+        void* const target = pixels.writable_addr(static_cast<std::int32_t>(destination_left), static_cast<std::int32_t>(row));
+        const void* const source = pixels.addr(static_cast<std::int32_t>(destination_left - dx), static_cast<std::int32_t>(row - dy));
         std::memmove(target, source, row_bytes);
     }
     return true;
@@ -1358,10 +1440,10 @@ void SkiaRaster::clip_damage(const DamageRegion& damage) {
     SkRegion region;
     for (const Rect rect : damage.rectangles()) {
         const SkIRect pixels = SkIRect::MakeLTRB(
-            static_cast<int>(std::floor(rect.x * (*impl_).scale)),
-            static_cast<int>(std::floor(rect.y * (*impl_).scale)),
-            static_cast<int>(std::ceil((rect.x + rect.width) * (*impl_).scale)),
-            static_cast<int>(std::ceil((rect.y + rect.height) * (*impl_).scale)));
+            static_cast<std::int32_t>(std::floor(rect.x * (*impl_).scale)),
+            static_cast<std::int32_t>(std::floor(rect.y * (*impl_).scale)),
+            static_cast<std::int32_t>(std::ceil((rect.x + rect.width) * (*impl_).scale)),
+            static_cast<std::int32_t>(std::ceil((rect.y + rect.height) * (*impl_).scale)));
         region.op(pixels, SkRegion::kUnion_Op);
     }
     // Regions are in device pixels; restore the logical matrix afterwards.
@@ -1519,7 +1601,14 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
     // One shared owned decoder for the batch (src/core/image/resource_pixels).
     gui_forms::image::ResourcePixelDecoder decoder{};
     std::unordered_set<std::uint64_t> active;
-    for (const ImageId id : registry.image_ids()) {
+    // The registry's own images, then those that ship with GUI.Forms, which
+    // no registry lists but every registry finds by id (bundled_images.hpp):
+    // a theme's overlay image draws one by id. A bundled one is decoded once
+    // for the process, on first need, and shared (bundled_decoded).
+    std::vector<ImageId> ids = registry.image_ids();
+    const std::vector<ImageId> bundled = gui_forms::detail::bundled_image_ids();
+    ids.insert(ids.end(), bundled.begin(), bundled.end());
+    for (const ImageId id : ids) {
         active.insert(id.value);
         const stxlib::Optional<ImageResourceView> resource = registry.find(id);
         if (resource.absent()) {
@@ -1531,14 +1620,30 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
             (*existing).second.content_hash == ((*resource.value())).content_hash) {
             continue;
         }
+        // A bundled image: a reference to the process's one decode.
+        if (gui_forms::detail::is_bundled_image(id)) {
+            const BundledDecoded* const shared = bundled_decoded(id);
+            if (shared == nullptr) {
+                (*impl_).images.erase(id.value);
+                synchronized = false;
+                continue;
+            }
+            Impl::DecodedImage record{};
+            record.content_hash = (*shared).content_hash;
+            record.image = (*shared).image;
+            record.pixels_opaque = (*shared).opaque;
+            record.drawn_as_copy = false;
+            (*impl_).images[id.value] = std::move(record);
+            continue;
+        }
         if (apply_image_patch((*resource.value()))) {
             continue;
         }
 
         if (((*resource.value())).metadata.width >
-                static_cast<std::uint32_t>(std::numeric_limits<int>::max()) ||
+                static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()) ||
             ((*resource.value())).metadata.height >
-                static_cast<std::uint32_t>(std::numeric_limits<int>::max()) ||
+                static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()) ||
             ((*resource.value())).metadata.decoded_byte_count >
                 std::numeric_limits<std::size_t>::max()) {
             (*impl_).images.erase(id.value);
@@ -1547,8 +1652,8 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
         }
 
         const SkImageInfo output_info = SkImageInfo::Make(
-            static_cast<int>(((*resource.value())).metadata.width),
-            static_cast<int>(((*resource.value())).metadata.height),
+            static_cast<std::int32_t>(((*resource.value())).metadata.width),
+            static_cast<std::int32_t>(((*resource.value())).metadata.height),
             kBGRA_8888_SkColorType,
             kPremul_SkAlphaType,
             SkColorSpace::MakeSRGB());
@@ -1708,7 +1813,7 @@ void SkiaRaster::save() {
 
 void SkiaRaster::restore() {
     if (SkCanvas* canvas = (*impl_).canvas();
-        canvas && (*canvas).getSaveCount() > (*impl_).save_floor) {
+        (canvas != nullptr) && (*canvas).getSaveCount() > (*impl_).save_floor) {
         if ((*impl_).current_text_clip(*canvas) != nullptr && (*impl_).text_clips.size() > 1U) {
             (*impl_).text_clips.pop_back();
         }
@@ -1972,14 +2077,14 @@ namespace {
 // Blurred coverage of one retained draw_box_shadow command. Its geometry is
 // fixed by the command; the mask depends only on the device scale and the
 // subpixel phase of the shadow's device origin, not on its position.
-class ShadowMaskMemo final : public RetainedDrawMemo {
+struct ShadowMaskMemo final : public RetainedDrawMemo {
 public:
     SkScalar scale_x{};
     SkScalar scale_y{};
     SkScalar phase_x{};
     SkScalar phase_y{};
     // Mask pixel (0, 0) lies at floor(device origin) - margin.
-    int margin{};
+    std::int32_t margin{};
     sk_sp<SkImage> mask;
 };
 
@@ -2033,9 +2138,9 @@ void SkiaRaster::draw_retained_box_shadow(const Rect rect, const double corner_r
             draw_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
             return;
         }
-        const int margin = static_cast<int>(margin_extent);
-        const int width = static_cast<int>(width_extent);
-        const int height = static_cast<int>(height_extent);
+        const std::int32_t margin = static_cast<std::int32_t>(margin_extent);
+        const std::int32_t width = static_cast<std::int32_t>(width_extent);
+        const std::int32_t height = static_cast<std::int32_t>(height_extent);
         SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(
             kNormal_SkBlurStyle, static_cast<SkScalar>(sigma), false);
         if (!blur.filter) {
@@ -2171,7 +2276,7 @@ void SkiaRaster::Impl::draw_shaped_text(SkCanvas& target, const text::ShapedText
 void SkiaRaster::Impl::draw_coverage_mask(SkCanvas& target, const text::GlyphRunCoverage& coverage,
                                           const text::GlyphRunOrigin& placement, const Color color) {
     if (coverage.pixels.empty()) return;
-    const SkPixmap mask(SkImageInfo::MakeA8(static_cast<int>(coverage.width), static_cast<int>(coverage.height)),
+    const SkPixmap mask(SkImageInfo::MakeA8(static_cast<std::int32_t>(coverage.width), static_cast<std::int32_t>(coverage.height)),
                         coverage.pixels.data(), static_cast<std::size_t>(coverage.width));
     const sk_sp<SkImage> image = SkImages::RasterFromPixmapCopy(mask);
     if (!image) return;
@@ -2306,7 +2411,7 @@ namespace {
 
 // Shaping of one retained draw_text_utf8 command. Text and font are fixed by
 // the command; the result also depends on which faces the engine holds.
-class ShapedTextMemo final : public RetainedDrawMemo {
+struct ShapedTextMemo final : public RetainedDrawMemo {
 public:
     std::weak_ptr<const bool> engine;
     std::size_t face_count{};
@@ -2573,7 +2678,7 @@ void SkiaRaster::draw_text_utf8(Point origin,
                                 std::string_view text,
                                 FontSpec font_spec,
                                 Color color) {
-    if (SkCanvas* canvas = (*impl_).canvas(); canvas && !text.empty()) {
+    if (SkCanvas* canvas = (*impl_).canvas(); (canvas != nullptr) && !text.empty()) {
         const text::ShapedText& shaped = (*impl_).shaped_text(text, font_spec);
         if ((*impl_).composite_run(*canvas, shaped, font_spec, origin, color, nullptr, nullptr, nullptr)) return;
         (*impl_).draw_shaped_text(*canvas, shaped, origin, font_spec, color);
@@ -2785,15 +2890,15 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
     if (!device.intersect(SkIRect::MakeWH(parent_pixels.width(), parent_pixels.height()))) return;
     if ((*state).mask) {
         const detail::ClipMaskBounds& reach = (*(*state).mask).bounds;
-        const SkIRect masked = SkIRect::MakeXYWH(static_cast<int>(reach.left), static_cast<int>(reach.top),
-                                                 static_cast<int>(reach.width), static_cast<int>(reach.height));
+        const SkIRect masked = SkIRect::MakeXYWH(static_cast<std::int32_t>(reach.left), static_cast<std::int32_t>(reach.top),
+                                                 static_cast<std::int32_t>(reach.width), static_cast<std::int32_t>(reach.height));
         if (!device.intersect(masked)) return;
     }
-    const int width = device.width();
-    const int height = device.height();
+    const std::int32_t width = device.width();
+    const std::int32_t height = device.height();
     if (!level.surface || (*level.surface).width() < width || (*level.surface).height() < height) {
-        const int grown_width = level.surface ? std::max(width, (*level.surface).width()) : width;
-        const int grown_height = level.surface ? std::max(height, (*level.surface).height()) : height;
+        const std::int32_t grown_width = level.surface ? std::max(width, (*level.surface).width()) : width;
+        const std::int32_t grown_height = level.surface ? std::max(height, (*level.surface).height()) : height;
         const SkImageInfo info = SkImageInfo::Make(grown_width, grown_height, kBGRA_8888_SkColorType,
                                                    kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
         sk_sp<SkSurface> grown = SkSurfaces::Raster(info);
@@ -2994,7 +3099,7 @@ void SkiaRaster::Impl::draw_part_image(SkCanvas& target, const PartRaster& raste
     const DeviceExtent extent = raster.extent();
     const BorrowedSpan<std::uint8_t> pixels = raster.pixels();
     if (extent.width == 0U || extent.height == 0U || pixels.empty()) return;
-    const SkImageInfo info = SkImageInfo::Make(static_cast<int>(extent.width), static_cast<int>(extent.height),
+    const SkImageInfo info = SkImageInfo::Make(static_cast<std::int32_t>(extent.width), static_cast<std::int32_t>(extent.height),
                                                kBGRA_8888_SkColorType, kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
     const SkPixmap borrowed(info, pixels.data(), raster.row_bytes());
     // Borrowed for this call only: the caller keeps the raster alive, and
@@ -3012,8 +3117,8 @@ void SkiaRaster::Impl::draw_part_image(SkCanvas& target, const PartRaster& raste
         const skia_map_scale::ReducedExtent target_extent =
             skia_map_scale::reduced_part_extent(extent, Size{destination.width, destination.height}, minimum_scale);
         if (target_extent.reduced) {
-            reduced = resample_image_through_conv(*image, static_cast<int>(target_extent.extent.width),
-                                                  static_cast<int>(target_extent.extent.height));
+            reduced = resample_image_through_conv(*image, static_cast<std::int32_t>(target_extent.extent.width),
+                                                  static_cast<std::int32_t>(target_extent.extent.height));
             if (reduced) transformed_resamples = transformed_resamples + 1U;
         }
     }
@@ -3155,7 +3260,7 @@ bool SkiaRaster::draw_live_surface_frame(const LiveSurfaceFrame& frame,
         return false;
     }
     const SkImageInfo info = SkImageInfo::Make(
-        static_cast<int>(frame.width()), static_cast<int>(frame.height()),
+        static_cast<std::int32_t>(frame.width()), static_cast<std::int32_t>(frame.height()),
         kBGRA_8888_SkColorType, alpha,
         SkColorSpace::MakeSRGB());
     SkIRect device{};
@@ -3253,9 +3358,9 @@ namespace {
 
 // Whether every pixel of a premultiplied BGRA pixmap has alpha 255.
 bool every_pixel_opaque(const SkPixmap& pixels) {
-    for (int y = 0; y < pixels.height(); ++y) {
+    for (std::int32_t y = 0; y < pixels.height(); ++y) {
         const std::uint8_t* row = static_cast<const std::uint8_t*>(pixels.addr(0, y));
-        for (int x = 0; x < pixels.width(); ++x) {
+        for (std::int32_t x = 0; x < pixels.width(); ++x) {
             if (row[static_cast<std::size_t>(x) * 4U + 3U] != 255U) return false;
         }
     }
@@ -3271,9 +3376,9 @@ void copy_opaque_tile(const SkPixmap& pixels, const SkPixmap& tile, const long l
     const long long tile_width = tile.width();
     const long long tile_height = tile.height();
     const long long first_column = ((target.left() - origin_x) % tile_width + tile_width) % tile_width;
-    for (int y = target.top(); y < target.bottom(); ++y) {
+    for (std::int32_t y = target.top(); y < target.bottom(); ++y) {
         const long long tile_row = ((y - origin_y) % tile_height + tile_height) % tile_height;
-        const std::byte* source = static_cast<const std::byte*>(tile.addr(0, static_cast<int>(tile_row)));
+        const std::byte* source = static_cast<const std::byte*>(tile.addr(0, static_cast<std::int32_t>(tile_row)));
         std::byte* written = static_cast<std::byte*>(pixels.writable_addr(target.left(), y));
         long long remaining = target.width();
         long long column = first_column;
@@ -3304,8 +3409,8 @@ bool fill_device_pattern(SkCanvas& canvas, const SkImage& image, sk_sp<SkImage>&
         !(std::abs(origin_x) <= 1.0e9) || !(std::abs(origin_y) <= 1.0e9)) {
         return false;
     }
-    const int width = static_cast<int>(tile_width);
-    const int height = static_cast<int>(tile_height);
+    const std::int32_t width = static_cast<std::int32_t>(tile_width);
+    const std::int32_t height = static_cast<std::int32_t>(tile_height);
     const bool current = device_tile && (*device_tile).width() == width && (*device_tile).height() == height;
     if (!current) {
         const SkImageInfo info = SkImageInfo::Make(width, height, kBGRA_8888_SkColorType, kPremul_SkAlphaType,
@@ -3485,10 +3590,10 @@ bool marker_is_stroked(MarkerShape shape) noexcept {
 }
 
 // The point count a path builder reserves for a batch, held within int.
-int reserved_points(std::size_t count) noexcept {
+std::int32_t reserved_points(std::size_t count) noexcept {
     constexpr std::size_t limit = std::size_t{1} << 24U;
     const std::size_t bounded = std::min(count, limit);
-    return static_cast<int>(bounded);
+    return static_cast<std::int32_t>(bounded);
 }
 
 } // namespace
@@ -3633,8 +3738,8 @@ bool SkiaRaster::Impl::make_clip_mask(const SkCanvas& target, const PaintPathVie
     bool within_mask = on_canvas;
     if (on_canvas && state.mask) {
         const detail::ClipMaskBounds& outer = (*state.mask).bounds;
-        within_mask = reach.intersect(SkIRect::MakeXYWH(static_cast<int>(outer.left), static_cast<int>(outer.top),
-                                                        static_cast<int>(outer.width), static_cast<int>(outer.height)));
+        within_mask = reach.intersect(SkIRect::MakeXYWH(static_cast<std::int32_t>(outer.left), static_cast<std::int32_t>(outer.top),
+                                                        static_cast<std::int32_t>(outer.width), static_cast<std::int32_t>(outer.height)));
     }
     detail::ClipMaskBounds bounds{};
     if (within_mask) {
@@ -3764,10 +3869,10 @@ namespace {
 
 // One premultiplied BGRA pixel of `color`, rounded to the nearest level.
 void write_premultiplied(Color color, std::uint8_t* pixel) noexcept {
-    const unsigned alpha = color.alpha;
-    pixel[0] = static_cast<std::uint8_t>((static_cast<unsigned>(color.blue) * alpha + 127U) / 255U);
-    pixel[1] = static_cast<std::uint8_t>((static_cast<unsigned>(color.green) * alpha + 127U) / 255U);
-    pixel[2] = static_cast<std::uint8_t>((static_cast<unsigned>(color.red) * alpha + 127U) / 255U);
+    const std::uint32_t alpha = color.alpha;
+    pixel[0] = static_cast<std::uint8_t>((static_cast<std::uint32_t>(color.blue) * alpha + 127U) / 255U);
+    pixel[1] = static_cast<std::uint8_t>((static_cast<std::uint32_t>(color.green) * alpha + 127U) / 255U);
+    pixel[2] = static_cast<std::uint8_t>((static_cast<std::uint32_t>(color.red) * alpha + 127U) / 255U);
     pixel[3] = static_cast<std::uint8_t>(alpha);
 }
 
@@ -3786,7 +3891,7 @@ void SkiaRaster::fill_hatch(Rect rect, const HatchPattern& pattern) {
             write_premultiplied(color, bytes + row * row_bytes + column * 4U);
         }
     }
-    const SkImageInfo info = SkImageInfo::Make(static_cast<int>(side), static_cast<int>(side), kBGRA_8888_SkColorType,
+    const SkImageInfo info = SkImageInfo::Make(static_cast<std::int32_t>(side), static_cast<std::int32_t>(side), kBGRA_8888_SkColorType,
                                                kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
     const sk_sp<SkImage> tile = SkImages::RasterFromData(info, std::move(data), row_bytes);
     if (!tile) return;

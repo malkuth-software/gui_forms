@@ -1,4 +1,6 @@
 #include "png_color.hpp"
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::image {
 namespace {

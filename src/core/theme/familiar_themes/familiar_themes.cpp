@@ -1,11 +1,20 @@
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
+#include "gui_forms/resources/image_registry/image_registry.hpp"
+#include "gui_forms/theme/perception/perception.hpp"
+#include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
 #include "../theme_compiler/built_in_theme.hpp"
 #include "../theme_compiler/content_parts_sheet.hpp"
+#include "glossy_messenger_sheets.hpp"
+#include "theme_packages.hpp"
+#include "perceptual_sheets.hpp"
 #include "windows_professional_floor.hpp"
 #include "windows_professional_sheets.hpp"
+#include "../../failure/fail_fast.hpp"
 
+#include <exception>
 #include <stxlib/optional.hpp>
 #include <array>
 #include <chrono>
@@ -13,8 +22,10 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -1961,19 +1972,40 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
                    .accent_light = Color::rgba(219, 234, 250),
                    .link = Color::rgba(31, 79, 143),
                    .visited_link = Color::rgba(106, 61, 153)}},
+    // glossy-messenger (owner, 2026-11-28): its sheets and their notes are
+    // in glossy_messenger_sheets.hpp. A solid one-unit focus rectangle and
+    // no pressed offset, as the reference's flat buttons.
+    {.id = "glossy-messenger",
+     .sheet = detail::glossy_messenger_floor_sheet,
+     .file = "glossy-messenger/floor.css",
+     .parts_sheet = detail::glossy_messenger_parts_sheet,
+     .parts_file = "glossy-messenger/parts.css",
+     .structure = {.dotted_focus = false,
+                   .focus_width = 1.0,
+                   .pressed_content_offset = Point{},
+                   .face = Color::rgba(249, 249, 242),
+                   .face_light = Color::rgba(255, 255, 255),
+                   .paper = Color::rgba(255, 255, 255),
+                   .border = Color::rgba(138, 138, 136),
+                   .dark_border = Color::rgba(102, 65, 191),
+                   .text = Color::rgba(0, 0, 0),
+                   .disabled_text = Color::rgba(153, 153, 152),
+                   .accent = Color::rgba(102, 65, 191),
+                   .accent_light = Color::rgba(226, 216, 241),
+                   .link = Color::rgba(28, 79, 184),
+                   .visited_link = Color::rgba(102, 65, 191)}},
+    // lodestone (owner, 2026-11-28): its sheets are written from its seed
+    // when it is built (build_perceptual_theme), so its entry holds only
+    // its id; familiar_theme_build and the sheet accessors read its build.
+    {.id = "lodestone"},
+    // candy (owner, 2026-11-29): written from its flavour when built
+    // (build_candy_theme), as lodestone is.
+    {.id = "candy"},
+    // gui-material (owner, 2026-11-29): written from its palettes when built
+    // (build_gui_material_theme), as candy is; its sheets and their notes
+    // are its package, assets/themes/gui-material.
+    {.id = "gui-material"},
 }};
-
-// The recipe the sheet's fields are evaluated onto: the theme's focus
-// ring and pressed offset, and an empty material.
-ControlVisualRecipe recipe_structure(const FamiliarStructure& structure) {
-    ControlVisualRecipe result{};
-    result.material.fills.clear();
-    result.material.border.reset();
-    result.focus_width = structure.focus_width;
-    result.dotted_focus = structure.dotted_focus;
-    result.pressed_content_offset = structure.pressed_content_offset;
-    return result;
-}
 
 // A theme's evaluated floor: its definition with the floor sheet's
 // records and, when it has a dark sheet that compiles, the dark sheet's as
@@ -1984,54 +2016,37 @@ struct FamiliarFloor final {
     std::uint64_t operations{};
 };
 
+// The description's structure as a floor's @structure would declare it.
+SheetStructure sheet_structure(const FamiliarStructure& structure) {
+    SheetStructure result{};
+    result.dotted_focus = structure.dotted_focus;
+    result.focus_width = structure.focus_width;
+    result.pressed_content_offset = structure.pressed_content_offset;
+    result.scroll_arrows = structure.scroll_arrows;
+    result.face = structure.face;
+    result.face_light = structure.face_light;
+    result.paper = structure.paper;
+    result.border = structure.border;
+    result.dark_border = structure.dark_border;
+    result.text = structure.text;
+    result.disabled_text = structure.disabled_text;
+    result.accent = structure.accent;
+    result.accent_light = structure.accent_light;
+    result.link = structure.link;
+    result.visited_link = structure.visited_link;
+    return result;
+}
+
+// The familiar floor through the one floor path a theme package with a floor
+// takes too (detail::evaluate_floor_theme), with the description's structure.
 FamiliarFloor evaluate_familiar_floor(const FamiliarDescription& description) {
     FamiliarFloor result{};
-    // Some 100 KB of recipes: built on the heap, not the stack
-    // (fill_professional_role's note in theme.cpp). Windows-professional's
-    // structural definition supplies the structure tokens, accent ramp and
-    // overlay shadow.
-    result.definition = std::make_unique<ThemeDefinition>(windows_professional_theme_definition());
-    ThemeDefinition& definition = *result.definition;
-    definition.id = std::string(description.id);
-    const FamiliarStructure& structure = description.structure;
-    definition.structure.geometry.scroll_arrows = structure.scroll_arrows;
-    definition.compatibility.face = structure.face;
-    definition.compatibility.face_light = structure.face_light;
-    definition.compatibility.paper = structure.paper;
-    definition.compatibility.border = structure.border;
-    definition.compatibility.dark_border = structure.dark_border;
-    definition.compatibility.text = structure.text;
-    definition.compatibility.disabled_text = structure.disabled_text;
-    definition.compatibility.accent = structure.accent;
-    definition.compatibility.accent_light = structure.accent_light;
-    definition.compatibility.link = structure.link;
-    definition.compatibility.visited_link = structure.visited_link;
-    detail::FloorSheetEvaluation evaluated =
-        detail::evaluate_floor_sheet(description.file, description.sheet, recipe_structure(structure), definition);
-    result.diagnostics = std::move(evaluated.diagnostics);
-    result.operations = evaluated.operations;
-    // Light only unless the theme has a dark sheet (the header): then the
-    // dark sheet is evaluated the same way onto a copy of the definition,
-    // and its ordinary and selected records become the theme's authored
-    // dark ones. A refused dark sheet leaves the theme light only.
-    definition.dark_variant = ThemeDarkVariant::none;
-    definition.colour_schemes = ColourSchemeSet{.light = true, .dark = false};
-    if (!description.dark_sheet.empty()) {
-        const std::unique_ptr<ThemeDefinition> dark = std::make_unique<ThemeDefinition>(definition);
-        detail::FloorSheetEvaluation dark_evaluated = detail::evaluate_floor_sheet(
-            description.dark_file, description.dark_sheet, recipe_structure(structure), *dark);
-        result.diagnostics.insert(result.diagnostics.end(), dark_evaluated.diagnostics.begin(),
-                                  dark_evaluated.diagnostics.end());
-        result.operations += dark_evaluated.operations;
-        if (dark_evaluated.evaluated) {
-            for (std::size_t index = 0U; index < control_visual_role_count; ++index) {
-                definition.roles[index].dark = (*dark).roles[index].ordinary;
-                definition.roles[index].dark_selected = (*dark).roles[index].selected;
-            }
-            definition.dark_variant = ThemeDarkVariant::authored;
-            definition.colour_schemes = ColourSchemeSet{.light = true, .dark = true};
-        }
-    }
+    const SheetStructure structure = sheet_structure(description.structure);
+    detail::FloorTheme floor = detail::evaluate_floor_theme(description.id, description.file, description.sheet,
+                                                            description.dark_file, description.dark_sheet, &structure);
+    result.definition = std::move(floor.definition);
+    result.diagnostics = std::move(floor.diagnostics);
+    result.operations = floor.operations;
     return result;
 }
 
@@ -2115,6 +2130,19 @@ const FamiliarThemeBuild& macos_style_build() {
     static const FamiliarThemeBuild* const build = new const FamiliarThemeBuild(build_familiar_theme(descriptions[4]));
     return *build;
 }
+// The statics of the builds below: each built in place on first use, never
+// destroyed (rule 1; process_static.hpp).
+using HeldFamiliarBuild = detail::ProcessStatic<const FamiliarThemeBuild>;
+using HeldPerceptualBuild = detail::ProcessStatic<const PerceptualThemeBuild>;
+static_assert(std::is_trivially_destructible_v<HeldFamiliarBuild>);
+static_assert(std::is_trivially_destructible_v<HeldPerceptualBuild>);
+
+const FamiliarThemeBuild& glossy_messenger_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldFamiliarBuild build{build_familiar_theme,
+                                         descriptions[static_cast<std::size_t>(FamiliarTheme::glossy_messenger)]};
+    return build.get();
+}
 const FamiliarThemeBuild& windows_professional_build() {
     const ProfessionalFloor& evaluated = professional_floor();
     // Never destroyed (rule 1: process termination releases none of our state).
@@ -2123,7 +2151,176 @@ const FamiliarThemeBuild& windows_professional_build() {
     return *build;
 }
 
+// The structure a seeded theme's recipes are evaluated over, from its
+// light palette.
+FamiliarStructure perceptual_structure(const PerceptualPalette& palette) noexcept {
+    const std::size_t surface = static_cast<std::size_t>(DepthLayer::surface);
+    const std::size_t raised = static_cast<std::size_t>(DepthLayer::raised);
+    const std::size_t rest = static_cast<std::size_t>(DepthState::rest);
+    const std::size_t selected = static_cast<std::size_t>(DepthState::selected);
+    const std::size_t disabled = static_cast<std::size_t>(DepthState::disabled);
+    FamiliarStructure result{};
+    result.dotted_focus = false;
+    result.focus_width = 2.0;
+    result.pressed_content_offset = Point{};
+    result.face = palette.plates[surface][rest].ground;
+    result.face_light = palette.plates[raised][rest].ground;
+    result.paper = palette.plates[raised][rest].ground;
+    result.border = palette.boundary;
+    result.dark_border = palette.focus;
+    result.text = palette.plates[surface][rest].ink;
+    result.disabled_text = palette.plates[surface][disabled].ink;
+    result.accent = palette.accent;
+    result.accent_light = palette.plates[surface][selected].ground;
+    result.link = palette.link;
+    result.visited_link = palette.link;
+    return result;
+}
+
+// lodestone at its default seed, built on first use and never changed.
+const PerceptualThemeBuild& lodestone_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldPerceptualBuild build{build_perceptual_theme, PerceptualSeed{}};
+    return build.get();
+}
+
+// candy at its default flavour, built on first use and never changed.
+const PerceptualThemeBuild& candy_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldPerceptualBuild build{build_candy_theme, CandySeed{}};
+    return build.get();
+}
+
+// A built-in theme package compiled with `accent` as the host's accent hint
+// (runtime themes, owner 2026-11-29): its sheets derive their colours from it
+// (`env(system-accent, ...)`), so the build is the package's own, exactly as a
+// program loading the package from disk compiles it. `seeding` is set on the
+// theme, so the host's accent changes recompile it. A package refused (never,
+// for a shipped one: tests/theme_runtime_package_tests) leaves
+// windows-professional's floor in its place, so a theme always exists.
+PerceptualThemeBuild build_from_package(std::string_view id, Color accent, ThemeAccentSeeding seeding) {
+    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+    PerceptualThemeBuild result{};
+    const ThemePackage package = detail::built_in_theme_package(id);
+    for (const ThemePackageFile& file : package.files) {
+        if (file.path == "floor.css") result.floor_sheet = file.bytes;
+        if (file.path == "floor-dark.css") result.dark_floor_sheet = file.bytes;
+        if (file.path == "parts.css") result.parts_sheet = file.bytes;
+    }
+    ThemeCompileOptions options{};
+    options.controls = stock_control_anatomies();
+    options.system_colours.accent = stxlib::Optional<Color>::of(accent);
+    options.accent_seeding = seeding;
+    // A registry of this compile's own, as compile_theme_packages makes:
+    // the shipped packages name only bundled images, which no registry
+    // holds, so nothing is loaded into it; an image a package did load is
+    // held by the theme through a lease that sees the registry expire.
+    // Not a process static: a registry is not safe to share between
+    // threads, and two threads may build packages at once.
+    ImageRegistry images{};
+    std::uint64_t operations = 0U;
+    const ThemeCompileResult compiled =
+        detail::compile_theme_package_counted(package, images, options, operations);
+    result.build.compile_operations = operations;
+    const std::span<const ThemeCompileDiagnostic> found = compiled.diagnostics();
+    result.build.diagnostics.assign(found.begin(), found.end());
+    result.build.theme = compiled.theme();
+    if (result.build.theme == nullptr) {
+        ThemeDefinition fallback = windows_professional_theme_definition();
+        fallback.id = std::string(id);
+        result.build.theme = Theme::create(fallback);
+    }
+    PerceptualSeed perceptual{};
+    perceptual.accent = accent;
+    perceptual.follows_host = false;
+    result.light = derive_perceptual_palette(perceptual, false);
+    result.dark = derive_perceptual_palette(perceptual, true);
+    result.report = std::string(id) + ": the package compiled with accent " + colour_hex(accent) +
+                    (compiled.succeeded() ? "" : " was refused; windows-professional stands in");
+    const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
+    result.build.build_time = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start);
+    return result;
+}
+
+// gui.material: its package, its lamps following `seed`'s accent.
+PerceptualThemeBuild build_gui_material_from(const GuiMaterialSeed& seed) {
+    ThemeAccentSeeding seeding{};
+    seeding.derivation = ThemeAccentDerivation::gui_material;
+    seeding.follows_host = seed.follows_host;
+    return build_from_package("gui-material", seed.accent, seeding);
+}
+
+// gui.material, built on first use and never changed.
+const PerceptualThemeBuild& gui_material_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldPerceptualBuild build{build_gui_material_from, GuiMaterialSeed{}};
+    return build.get();
+}
+
 } // namespace
+
+PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept {
+    PerceptualSeed result{};
+    const Color* const accent = hints.accent.value();
+    if (accent != nullptr) result.accent = *accent;
+    return result;
+}
+
+PerceptualThemeBuild build_gui_material_theme(const GuiMaterialSeed& seed) {
+    PerceptualThemeBuild result = build_gui_material_from(seed);
+    return result;
+}
+
+GuiMaterialSeed host_accent_gui_material(const SystemColourHints& hints) noexcept {
+    GuiMaterialSeed result{};
+    const Color* const accent = hints.accent.value();
+    if (accent != nullptr) result.accent = *accent;
+    return result;
+}
+
+CandySeed host_accent_candy(const SystemColourHints& hints, double tint_strength) noexcept {
+    CandySeed result{};
+    const Color* const accent = hints.accent.value();
+    if (accent != nullptr) result.accent = *accent;
+    result.tint_strength = tint_strength;
+    return result;
+}
+
+PerceptualThemeBuild build_candy_theme(const CandySeed& seed) {
+    ThemeAccentSeeding seeding{};
+    seeding.derivation = ThemeAccentDerivation::candy;
+    seeding.tint_strength = seed.tint_strength;
+    seeding.follows_host = seed.follows_host;
+    return build_from_package("candy", seed.accent, seeding);
+}
+
+PerceptualThemeBuild build_perceptual_theme(const PerceptualSeed& seed) {
+    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+    PerceptualThemeBuild result{};
+    result.light = derive_perceptual_palette(seed, false);
+    result.dark = derive_perceptual_palette(seed, true);
+    check_perceptual_relations(result.light, result.relations);
+    check_perceptual_relations(result.dark, result.relations);
+    result.floor_sheet = detail::perceptual_floor_sheet(result.light);
+    result.dark_floor_sheet = detail::perceptual_floor_sheet(result.dark);
+    result.parts_sheet = detail::perceptual_parts_sheet(result.light, result.dark);
+    result.report = perceptual_depth_report(result.light, result.dark, result.relations);
+    FamiliarDescription description{};
+    description.id = "lodestone";
+    description.sheet = result.floor_sheet;
+    description.file = "lodestone/floor.css";
+    description.dark_sheet = result.dark_floor_sheet;
+    description.dark_file = "lodestone/floor-dark.css";
+    description.parts_sheet = result.parts_sheet;
+    description.parts_file = "lodestone/parts.css";
+    description.structure = perceptual_structure(result.light);
+    FamiliarFloor floor = evaluate_familiar_floor(description);
+    ThemeAccentSeeding& seeding = (*floor.definition).accent_seeding;
+    seeding.derivation = ThemeAccentDerivation::lodestone;
+    seeding.follows_host = seed.follows_host;
+    result.build = build_from_floor(description, floor, start);
+    return result;
+}
 
 std::string_view familiar_theme_id(FamiliarTheme theme) noexcept {
     const std::size_t index = static_cast<std::size_t>(theme);
@@ -2139,15 +2336,32 @@ stxlib::Optional<FamiliarTheme> familiar_theme_named(std::string_view id) noexce
 }
 
 std::string_view familiar_theme_floor_sheet(FamiliarTheme theme) noexcept {
-    const std::size_t index = static_cast<std::size_t>(theme);
-    if (index >= familiar_theme_count) return {};
-    return descriptions[index].sheet;
+    // The built themes are made on first use; failing to allocate them is
+    // exhaustion, reported and stopped (STXC A5).
+    try {
+        const std::size_t index = static_cast<std::size_t>(theme);
+        if (index >= familiar_theme_count) return {};
+        if (theme == FamiliarTheme::lodestone) return lodestone_build().floor_sheet;
+        if (theme == FamiliarTheme::candy) return candy_build().floor_sheet;
+        if (theme == FamiliarTheme::gui_material) return gui_material_build().floor_sheet;
+        return descriptions[index].sheet;
+    } catch (const std::exception& error) {
+        detail::fail_fast("familiar_themes.floor_sheet", error.what());
+    }
 }
 
 std::string_view familiar_theme_dark_floor_sheet(FamiliarTheme theme) noexcept {
-    const std::size_t index = static_cast<std::size_t>(theme);
-    if (index >= familiar_theme_count) return {};
-    return descriptions[index].dark_sheet;
+    // As familiar_theme_floor_sheet.
+    try {
+        const std::size_t index = static_cast<std::size_t>(theme);
+        if (index >= familiar_theme_count) return {};
+        if (theme == FamiliarTheme::lodestone) return lodestone_build().dark_floor_sheet;
+        if (theme == FamiliarTheme::candy) return candy_build().dark_floor_sheet;
+        if (theme == FamiliarTheme::gui_material) return gui_material_build().dark_floor_sheet;
+        return descriptions[index].dark_sheet;
+    } catch (const std::exception& error) {
+        detail::fail_fast("familiar_themes.floor_sheet", error.what());
+    }
 }
 
 const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme) {
@@ -2157,6 +2371,10 @@ const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme) {
     case FamiliarTheme::windows7_style: return windows7_style_build();
     case FamiliarTheme::macos_style: return macos_style_build();
     case FamiliarTheme::windows_professional: return windows_professional_build();
+    case FamiliarTheme::glossy_messenger: return glossy_messenger_build();
+    case FamiliarTheme::lodestone: return lodestone_build().build;
+    case FamiliarTheme::candy: return candy_build().build;
+    case FamiliarTheme::gui_material: return gui_material_build().build;
     case FamiliarTheme::classic:
     case FamiliarTheme::count:
     // A value outside the themes (a caller's error, the header) is the

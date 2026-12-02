@@ -67,7 +67,11 @@ Theme engine 0.3 (T2): the primitives a theme's rules may select, the atoms each
 | `overlay_shadow` | 0.2 | `shadow` | none | 512 | none |
 | `sheen` | 0.2 | `sheen` | none | 16 | `colour`, `width`, `rest` |
 | `glass` | 0.2 | `region`, `face`, `well`, `plot` | none | 48 | `blur`, `tint`, `corner`, `recipe`, `layers` |
-| `light_map` | 0.3 | `region`, `face`, `well`, `actuator` | none | 320 | `bake`, `lamp_colour`, `lamp_power`, `press`, `room` |
+| `light_map` | 0.3 | `region`, `face`, `well`, `actuator`, `thumb` | none | 512 | `bake`, `lamp_colour`, `lamp_power`, `press`, `room`, `over_material`, `filter_colour`, `cap`, `cap_colour`, `cap_cloud`, `cap_gloss`, `cap_lamp`, `travel`, `cap_bands`, `cap_gloss_height`, `cap_cloud_scale`, `cap_press_shade`, `inlay`, `turn` |
+| `lcd_film` | 0.3 | `plot`, `well`, `face` | none | 160 | `base`, `sheen`, `sheen_across`, `sheen_down`, `grain`, `grain_size`, `streak`, `streak_run`, `mottle`, `mottle_cell`, `pearl`, `lamp_colour`, `lamp_ceiling`, `lamp_floor`, `lamp_rise`, `lamp_reach`, `lamp_spots`, `lamp_spot_width`, `lamp_corner`, `lamp_dim`, `blink_period`, `flash_rate`, `timed_hold`, `timed_fade` |
+| `lcd_ink` | 0.3 | `trace`, `graticule` | none | 96 | `ink`, `ink_opacity`, `pitch`, `lit_share`, `coverage`, `ghost`, `ghost_lamp`, `shadow_x`, `shadow_y`, `shadow_blur`, `shadow`, `shadow_fade`, `edge`, `edge_lamp`, `ink_drop`, `leak`, `font_dots`, `line_dots`, `margin_x`, `margin_y`, `glass_margin` |
+| `lcd_glass` | 0.3 | `sheen` | none | 160 | `bezel`, `bezel_shade`, `style`, `band`, `window`, `window_x`, `window_width`, `window_y`, `window_height`, `window_lean`, `mullion`, `transom`, `window_blur`, `window_falloff`, `wash`, `scatter`, `haze` |
+| `lcd_needle` | 0.3 | `indicator` | none | 400 | `blade`, `blade_shade`, `blade_flank`, `ridge`, `tip_deepen`, `boss`, `boss_sectors`, `boss_rings`, `boss_bevel`, `cap_steel`, `cap_dome`, `cap_slot`, `long_x`, `long_y`, `long_blur`, `long_shadow`, `tight_x`, `tight_y`, `tight_blur`, `tight_shadow`, `shadow_fade`, `sweep` |
 
 Bounded expressions: at most 64 operations and a stack of 16, from `constant`, `input`, `state`, `parameter`, `negate`, `add`, `subtract`, `multiply`, `divide`, `minimum`, `maximum`, `less`, `less_equal`, `greater`, `greater_equal`, `equal`, `not_equal`, `clamp`, `mix`, `smoothstep`, `choose`.
 
@@ -1312,8 +1316,8 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 | Interaction | Payload |
 |---|---|
 | `scroll` | `ScrollEvent`, by reference |
-| `changed` | `int` |
-| `activated` | `int` |
+| `changed` | `std::int32_t` |
+| `activated` | `std::int32_t` |
 
 ## `breadcrumb_trail` (BreadcrumbTrail, control)
 
@@ -1984,7 +1988,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 | Interaction | Payload |
 |---|---|
 | `scroll` | `ScrollEvent`, by reference |
-| `toggled` | `int, bool` |
+| `toggled` | `std::int32_t, bool` |
 
 ## `container_control` (ContainerControl, control)
 
@@ -3354,6 +3358,43 @@ Properties beyond every control's: none.
 | Interaction | Payload |
 |---|---|
 | `closed` | `DialogResult` |
+
+## `lcd_gauge` (LcdGauge, control)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `face` | plot |  |  |
+| `scale` | trace |  |  |
+| `needle` | indicator |  |  |
+| `glass` | sheen |  |  |
+
+States: `normal`, `enabled`, `disabled`, `invalid`.
+
+Properties beyond every control's: `backlight` (enumeration), `decimal_places` (unsigned_integer), `lamp_color` (color), `maximum` (number), `minimum` (number), `show_value` (boolean), `tick_frequency` (number), `units` (text), `value` (number).
+
+| Interaction | Payload |
+|---|---|
+| `range_changed` | `double, double` |
+| `value_changed` | `double` |
+| `scroll` | `RangeScrollEvent` |
+
+## `lcd_pane` (LcdPane, control)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `backing` | plot |  |  |
+| `dots` | trace |  |  |
+| `glass` | sheen |  |  |
+
+States: `normal`, `enabled`, `disabled`.
+
+Properties beyond every control's: `backlight` (enumeration), `lamp_color` (color), `text` (text).
+
+| Interaction | Payload |
+|---|---|
+| `text_changed` | `std::string` |
 
 ## `seven_segment_display` (SevenSegmentDisplay, control)
 

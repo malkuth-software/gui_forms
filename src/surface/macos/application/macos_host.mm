@@ -98,12 +98,9 @@ HostCapabilities macos_capabilities() {
         capabilities.locale = *locale;
         capabilities.available = capabilities.available | HostCapability::locale;
     }
-    // Presentation (docs/user/presentation.md): the direct path where the
-    // policy turns it on. No host scroll: the view passes no
-    // scrolls yet.
-    const gui_forms::host::presentation::PresentPolicy policy =
-        gui_forms::host::presentation::present_policy_from_environment();
-    if (policy.direct) capabilities.available = capabilities.available | HostCapability::direct_buffers;
+    // Presentation (docs/user/presentation.md): the copy path only. No
+    // direct buffers (the IOSurface path was retired) and no host scroll
+    // (the view passes no scrolls yet).
     // Desktop notifications in an application bundle, where the
     // notification center serves the process
     // (services/appkit_desktop_notifications.hpp).
@@ -248,7 +245,9 @@ int run_macos(std::unique_ptr<Window> model, MacHostOptions options) {
                                             closedHandler:std::move(options.closed)];
         [nativeWindow setDelegate:delegate];
         [delegate rememberFrameOriginOf:nativeWindow];
-        [nativeWindow setTitle:[NSString stringWithUTF8String:options.title.c_str()]];
+        // A title that is not UTF-8 shows as empty; setTitle: refuses nil (STXC F6).
+        NSString* const title = [NSString stringWithUTF8String:options.title.c_str()];
+        [nativeWindow setTitle:title != nil ? title : @""];
         if (transparentFullSizeContent) {
             [nativeWindow setTitlebarAppearsTransparent:YES];
             [nativeWindow setTitleVisibility:NSWindowTitleHidden];

@@ -1,6 +1,8 @@
 #include "scheduler.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 
 namespace gui_forms::audio_experiment {

@@ -6,10 +6,12 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../property_service_utilities.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <bit>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -39,7 +41,11 @@ struct NumericEditorCommitRelay final {
     std::function<void(BindingValue)> committed;
 
     void operator()(double value) const {
-        if (!*synchronizing) committed(BindingValue{value});
+        if (*synchronizing) return;
+        // The commit handler is the inspector's client: called behind the
+        // fail-fast gate, as an event handler is.
+        BindingValue committed_value{value};
+        detail::call_object_failing_fast("property_editor.committed", committed, committed_value);
     }
 };
 
@@ -66,7 +72,7 @@ struct FlagsEditorSynchronizer final {
     void operator()(const BindingValue& value) const {
         const std::shared_ptr<FlagsValueEditor> retained = editor.lock();
         const PropertyEnumValue* flags = std::get_if<PropertyEnumValue>(&value);
-        if (!retained || !flags) return;
+        if (!retained || (flags == nullptr)) return;
         *synchronizing = true;
         (*retained).value = *flags;
         *synchronizing = false;
@@ -78,7 +84,11 @@ struct FlagsEditorCommitRelay final {
     std::function<void(BindingValue)> committed;
 
     void operator()(const PropertyEnumValue& value) const {
-        if (!*synchronizing) committed(BindingValue{value});
+        if (*synchronizing) return;
+        // The commit handler is the inspector's client: called behind the
+        // fail-fast gate, as an event handler is.
+        BindingValue committed_value{value};
+        detail::call_object_failing_fast("property_editor.committed", committed, committed_value);
     }
 };
 
@@ -105,7 +115,7 @@ struct ColorEditorSynchronizer final {
     void operator()(const BindingValue& value) const {
         const std::shared_ptr<ColorValueEditor> retained = editor.lock();
         const Color* color = std::get_if<Color>(&value);
-        if (!retained || !color) return;
+        if (!retained || (color == nullptr)) return;
         *synchronizing = true;
         (*retained).value = *color;
         *synchronizing = false;
@@ -117,7 +127,11 @@ struct ColorEditorCommitRelay final {
     std::function<void(BindingValue)> committed;
 
     void operator()(Color value) const {
-        if (!*synchronizing) committed(BindingValue{value});
+        if (*synchronizing) return;
+        // The commit handler is the inspector's client: called behind the
+        // fail-fast gate, as an event handler is.
+        BindingValue committed_value{value};
+        detail::call_object_failing_fast("property_editor.committed", committed, committed_value);
     }
 };
 
@@ -179,7 +193,7 @@ std::optional<PropertyEditorBinding> create_flags_editor(
         !(*request.descriptor.enumeration).flags) return {};
     const PropertyEnumValue* value =
         std::get_if<PropertyEnumValue>(&request.value);
-    if (!value) return {};
+    if (value == nullptr) return {};
     bool has_bit = false;
     for (const PropertyEnumChoice& choice :
          (*request.descriptor.enumeration).choices) {
@@ -209,7 +223,7 @@ std::optional<PropertyEditorBinding> create_flags_editor(
 std::optional<PropertyEditorBinding> create_color_editor(
     const PropertyEditorRequest& request) {
     const Color* value = std::get_if<Color>(&request.value);
-    if (!value) return {};
+    if (value == nullptr) return {};
     const std::shared_ptr<ColorValueEditor> editor =
         make_control<ColorValueEditor>(StableId(request.stable_id), *value);
     (*editor).enabled = request.writable;
@@ -300,10 +314,14 @@ std::optional<PropertyEditorBinding> PropertyEditorRegistry::create(
         }
         return {};
     }
-    std::optional<gui_forms::PropertyEditorBinding> result = (*found).second(request);
+    // The factory is application code. Its std::exception is a refusal that
+    // passes on to create's caller (PropertyGrid reports it through
+    // edit_failed); anything else fails fast.
+    std::optional<gui_forms::PropertyEditorBinding> result =
+        detail::call_object_relaying("property_editor.factory", (*found).second, request);
     if (!result) return {};
     if (!(*result).control || !(*(*result).control).is_alive() ||
-        (*(*result).control).parent() || (*(*result).control).attached_window() ||
+        (*(*result).control).parent() || ((*(*result).control).attached_window() != nullptr) ||
         !(*result).synchronize || !(*result).connect_committed) {
         throw std::invalid_argument(
             "Property editor factory returned an invalid retained binding");

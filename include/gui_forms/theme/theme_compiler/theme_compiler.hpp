@@ -143,6 +143,11 @@ struct GUI_FORMS_API ThemeCompileOptions final {
     // the package (E417, at the name). Null, only the name's form is
     // checked, and a control checks its effect when it attaches it.
     const EffectRegistry* effects{};
+    // How the compiled theme follows an accent (ThemeAccentSeeding): set on
+    // the theme's definition, so a theme that reads the host's accent
+    // (`env(system-accent, ...)`) is compiled again when the host's accent
+    // changes (ApplicationResources). None by default.
+    ThemeAccentSeeding accent_seeding{};
 };
 
 // What setting a control's inline style gave (Control::set_inline_style):

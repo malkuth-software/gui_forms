@@ -1,6 +1,8 @@
 #include "text_mask_native.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::detail::mask_native {
 namespace {

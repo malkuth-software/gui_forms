@@ -12,19 +12,28 @@
 #include "../../theme/theme/forced_high_contrast.hpp"
 #include "../../theme/theme/kept_resolutions.hpp"
 #include "../../surface_root/access/surface_engine_access.hpp"
+#include "../primitives/material/material_primitive.hpp"
+#include "../../resources/bundled_images/bundled_images.hpp"
+#include "../../failure/fail_fast.hpp"
 
+#include <exception>
 #include <stdexcept>
+#include <stxlib/math.hpp>
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <new>
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
+#include <utility>
 
 // The values a part is drawn with (expressions, transitions, inputs) must
 // have the same bits on every host: no fused multiply-add here either.
@@ -1012,109 +1021,116 @@ ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint&
 
 ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const PartPaint& part,
                                                    bool& reads_ancestor_states) const noexcept {
-    reads_ancestor_states = false;
-    PartPlan result{};
-    if (rules_.empty()) return result;
-    const SurfaceRoot* const window = control.attached_surface_root();
-    if (window == nullptr || !part_bounds_paintable(part.bounds)) {
-        result.drawing = PartDrawing::not_paintable;
-        return result;
-    }
-    CompiledThemeRules::PartFacts facts{};
-    facts.control_type = part.control_type.empty() ? control.anatomy().control_id : part.control_type;
-    facts.stable_id = control.stable_id().value();
-    facts.classes = control.classes.read();
-    facts.inline_rules = control.inline_style_rules();
-    facts.look_rules = control.look_rules();
-    if (part.key.present()) facts.part = (*part.key.value()).part;
-    facts.role = part.role;
-    facts.states = part.states;
-    facts.family = control_visual_role_name(part.family);
-    facts.media = window_media_facts(*window);
-    facts.user_rules = (*window).user_theme_rules();
-    std::vector<AncestorFacts> ancestors{};
-    detail::attach_ancestor_facts(control, rules_, ancestors, facts);
-    // Forced high contrast's pass (E1): only an important inline style's
-    // drawing stands over it.
-    const ControlVisualContext context = part_visual_context(control, part.states);
-    facts.forced_high_contrast = context.high_contrast;
-    result.resolution = rules_.resolve(facts);
-    if (context.high_contrast) {
-        // The pass leaves out every theme rule, so the fields a content
-        // part shows (show_content_in_high_contrast) are resolved again
-        // without it.
-        facts.forced_high_contrast = false;
-        const CompiledThemeRules::Resolution unforced = rules_.resolve(facts);
-        result.content_materials = unforced.materials;
-        result.content_materials_authored = unforced.materials_authored;
-    }
-    if (result.resolution.outcome == CompiledThemeRules::Outcome::role_mismatch) {
-        result.drawing = PartDrawing::role_mismatch;
-        return result;
-    }
-    if (result.resolution.outcome != CompiledThemeRules::Outcome::primitive) {
-        if (context.high_contrast) result.drawing = PartDrawing::forced_high_contrast;
-        return result;
-    }
-    if (result.resolution.parameters_read_em) {
-        // A number parameter in em, at the part's em within its range (P8c).
-        if (result.resolution.font.inherit) reads_ancestor_states = true;
-        const double em = text_role_em(control, resolved_text_role(control, result.resolution.font));
-        const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
-        for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
-            const double coefficient = result.resolution.parameter_em[index];
-            if (coefficient == 0.0 || index >= described.parameters.size()) continue;
-            const PrimitiveParameterDeclaration& declared = described.parameters[index];
-            PrimitiveParameterValue& value = result.resolution.parameters.values[index];
-            const double taken = value.number + em * coefficient;
-            value.number = std::min(std::max(taken, declared.minimum), declared.maximum);
-        }
-    }
-    if (context.high_contrast) {
-        // The pass's colours stand over every declaration's: each colour
-        // parameter takes the high-contrast colour of its origin, drawn as
-        // a fill.
-        const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
-        for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
-            if (index >= described.parameters.size()) break;
-            if (described.parameters[index].kind != PrimitiveParameterKind::colour) continue;
-            result.resolution.parameters.values[index].colour =
-                high_contrast_colour(result.resolution.parameter_origins[index], ColourPosition::fill,
-                                     context.surface, context.selected);
-        }
-    } else if (context.dark && derives_dark(control.effective_theme())) {
-        // The dark variant (T4 phase 5): a theme that derives it writes its
-        // rules in light terms, and each colour parameter darkens by rule.
-        const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
-        for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
-            if (index >= described.parameters.size()) break;
-            if (described.parameters[index].kind != PrimitiveParameterKind::colour) continue;
-            PrimitiveParameterValue& value = result.resolution.parameters.values[index];
-            value.colour =
-                detail::dark_parameter_colour(value.colour, result.resolution.parameter_origins[index], part.family);
-        }
-    }
-    const double scale = (*window).scale();
-    result.scale = DeviceScale{scale};
-    const PrimitiveDescriptor& descriptor = (*result.resolution.primitive).descriptor();
-    const Size logical{part.bounds.width, part.bounds.height};
-    result.extent = raster_extent(logical, descriptor.outsets, scale);
-    if (result.extent.width == 0U || result.extent.height == 0U) {
-        result.drawing = PartDrawing::not_paintable;
-        return result;
-    }
-    if (animated(descriptor)) {
-        const std::uint64_t pixels =
-            static_cast<std::uint64_t>(result.extent.width) * static_cast<std::uint64_t>(result.extent.height);
-        const std::uint64_t operations =
-            pixels * static_cast<std::uint64_t>(descriptor.cost.per_device_pixel) + descriptor.cost.fixed;
-        if (operations > maximum_animated_operations_per_frame) {
-            result.drawing = PartDrawing::over_frame_budget;
+    // Planning allocates (facts, ancestor lists); failing to allocate on the
+    // paint path is exhaustion, reported and stopped (the owner accepts a
+    // fail-fast stop on it; STXC A5).
+    try {
+        reads_ancestor_states = false;
+        PartPlan result{};
+        if (rules_.empty()) return result;
+        const SurfaceRoot* const window = control.attached_surface_root();
+        if (window == nullptr || !part_bounds_paintable(part.bounds)) {
+            result.drawing = PartDrawing::not_paintable;
             return result;
         }
+        CompiledThemeRules::PartFacts facts{};
+        facts.control_type = part.control_type.empty() ? control.anatomy().control_id : part.control_type;
+        facts.stable_id = control.stable_id().value();
+        facts.classes = control.classes.read();
+        facts.inline_rules = control.inline_style_rules();
+        facts.look_rules = control.look_rules();
+        if (part.key.present()) facts.part = (*part.key.value()).part;
+        facts.role = part.role;
+        facts.states = part.states;
+        facts.family = control_visual_role_name(part.family);
+        facts.media = window_media_facts(*window);
+        facts.user_rules = (*window).user_theme_rules();
+        std::vector<AncestorFacts> ancestors{};
+        detail::attach_ancestor_facts(control, rules_, ancestors, facts);
+        // Forced high contrast's pass (E1): only an important inline style's
+        // drawing stands over it.
+        const ControlVisualContext context = part_visual_context(control, part.states);
+        facts.forced_high_contrast = context.high_contrast;
+        result.resolution = rules_.resolve(facts);
+        if (context.high_contrast) {
+            // The pass leaves out every theme rule, so the fields a content
+            // part shows (show_content_in_high_contrast) are resolved again
+            // without it.
+            facts.forced_high_contrast = false;
+            const CompiledThemeRules::Resolution unforced = rules_.resolve(facts);
+            result.content_materials = unforced.materials;
+            result.content_materials_authored = unforced.materials_authored;
+        }
+        if (result.resolution.outcome == CompiledThemeRules::Outcome::role_mismatch) {
+            result.drawing = PartDrawing::role_mismatch;
+            return result;
+        }
+        if (result.resolution.outcome != CompiledThemeRules::Outcome::primitive) {
+            if (context.high_contrast) result.drawing = PartDrawing::forced_high_contrast;
+            return result;
+        }
+        if (result.resolution.parameters_read_em) {
+            // A number parameter in em, at the part's em within its range (P8c).
+            if (result.resolution.font.inherit) reads_ancestor_states = true;
+            const double em = text_role_em(control, resolved_text_role(control, result.resolution.font));
+            const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
+            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
+                const double coefficient = result.resolution.parameter_em[index];
+                if (coefficient == 0.0 || index >= described.parameters.size()) continue;
+                const PrimitiveParameterDeclaration& declared = described.parameters[index];
+                PrimitiveParameterValue& value = result.resolution.parameters.values[index];
+                const double taken = value.number + em * coefficient;
+                value.number = std::min(std::max(taken, declared.minimum), declared.maximum);
+            }
+        }
+        if (context.high_contrast) {
+            // The pass's colours stand over every declaration's: each colour
+            // parameter takes the high-contrast colour of its origin, drawn as
+            // a fill.
+            const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
+            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
+                if (index >= described.parameters.size()) break;
+                if (described.parameters[index].kind != PrimitiveParameterKind::colour) continue;
+                result.resolution.parameters.values[index].colour =
+                    high_contrast_colour(result.resolution.parameter_origins[index], ColourPosition::fill,
+                                         context.surface, context.selected);
+            }
+        } else if (context.dark && derives_dark(control.effective_theme())) {
+            // The dark variant (T4 phase 5): a theme that derives it writes its
+            // rules in light terms, and each colour parameter darkens by rule.
+            const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
+            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
+                if (index >= described.parameters.size()) break;
+                if (described.parameters[index].kind != PrimitiveParameterKind::colour) continue;
+                PrimitiveParameterValue& value = result.resolution.parameters.values[index];
+                value.colour =
+                    detail::dark_parameter_colour(value.colour, result.resolution.parameter_origins[index], part.family);
+            }
+        }
+        const double scale = (*window).scale();
+        result.scale = DeviceScale{scale};
+        const PrimitiveDescriptor& descriptor = (*result.resolution.primitive).descriptor();
+        const Size logical{part.bounds.width, part.bounds.height};
+        result.extent = raster_extent(logical, descriptor.outsets, scale);
+        if (result.extent.width == 0U || result.extent.height == 0U) {
+            result.drawing = PartDrawing::not_paintable;
+            return result;
+        }
+        if (animated(descriptor)) {
+            const std::uint64_t pixels =
+                static_cast<std::uint64_t>(result.extent.width) * static_cast<std::uint64_t>(result.extent.height);
+            const std::uint64_t operations =
+                pixels * static_cast<std::uint64_t>(descriptor.cost.per_device_pixel) + descriptor.cost.fixed;
+            if (operations > maximum_animated_operations_per_frame) {
+                result.drawing = PartDrawing::over_frame_budget;
+                return result;
+            }
+        }
+        result.drawing = PartDrawing::primitive;
+        return result;
+    } catch (const std::exception& error) {
+        detail::fail_fast("theme_engine.plan_from_rules", error.what());
     }
-    result.drawing = PartDrawing::primitive;
-    return result;
 }
 
 PartHitRegion ThemeEngine::hit_region(const Control& control, const PartPaint& part) const noexcept {
@@ -1179,6 +1195,144 @@ namespace {
 // square of at least 8192 device pixels, as maximum_finish_tiles_per_paint
 // does. A larger area draws nothing.
 constexpr std::uint64_t maximum_material_blocks_per_paint = 4096U;
+
+// The paint group composite that joins an overlay image to the face by its
+// blend (MaterialOverlay::blend): CSS's separable modes, which
+// PaintGroupComposite composites with the same formulas as the material
+// kernel's fill blends.
+PaintGroupComposite overlay_composite(MaterialBlendMode blend) noexcept {
+    switch (blend) {
+    case MaterialBlendMode::normal: return PaintGroupComposite::source_over;
+    case MaterialBlendMode::multiply: return PaintGroupComposite::multiply;
+    case MaterialBlendMode::screen: return PaintGroupComposite::screen;
+    case MaterialBlendMode::overlay: return PaintGroupComposite::overlay;
+    case MaterialBlendMode::darken: return PaintGroupComposite::darken;
+    case MaterialBlendMode::lighten: return PaintGroupComposite::lighten;
+    case MaterialBlendMode::color_dodge: return PaintGroupComposite::color_dodge;
+    case MaterialBlendMode::color_burn: return PaintGroupComposite::color_burn;
+    case MaterialBlendMode::hard_light: return PaintGroupComposite::hard_light;
+    case MaterialBlendMode::soft_light: return PaintGroupComposite::soft_light;
+    case MaterialBlendMode::difference: return PaintGroupComposite::difference;
+    case MaterialBlendMode::exclusion: return PaintGroupComposite::exclusion;
+    }
+    // A value outside the enumeration draws as normal.
+    return PaintGroupComposite::source_over;
+}
+
+// Clips to the part's rounded outline in `box`: `part_radius` when the
+// part sets its own, else the material's corners.
+void clip_to_outline(Painter& painter, const SurfaceMaterial& material, const Rect box,
+                     const stxlib::Optional<double>& part_radius) {
+    if (part_radius.present()) {
+        painter.clip_rounded_rect(box, std::max(0.0, *part_radius.value()));
+    } else if (material.corner_radii.present()) {
+        const MaterialCornerRadii& corners = *material.corner_radii.value();
+        painter.clip_rounded_rect_corners(
+            box, PaintCornerRadii{corners.top_left, corners.top_right, corners.bottom_right, corners.bottom_left});
+    } else {
+        painter.clip_rounded_rect(box, std::max(0.0, material.corner_radius));
+    }
+}
+
+// The point at which a CSS angle's gradient line meets the box's corner
+// lines, as the material primitive resolves it: the line through the
+// box's centre in the angle's direction (0 up, 90 right), long enough that
+// its ends' perpendiculars pass through opposite corners. STXlib's sincosd
+// takes the angle in degrees and gives exact zeros and ones at the quarter
+// turns, so the snap below only catches what is left of other angles.
+void css_gradient_line(const double angle_degrees, const Rect box, Point& start, Point& end) {
+    double across = 0.0;
+    double cosine = 1.0;
+    stxlib::math::sincosd(angle_degrees, across, cosine);
+    double down = -cosine;
+    if (std::abs(across) < 1e-12) across = 0.0;
+    if (std::abs(down) < 1e-12) down = 0.0;
+    const Point centre{box.x + box.width * 0.5, box.y + box.height * 0.5};
+    const double half = (std::abs(across) * box.width + std::abs(down) * box.height) * 0.5;
+    start = Point{centre.x - across * half, centre.y - down * half};
+    end = Point{centre.x + across * half, centre.y + down * half};
+}
+
+// Records a lifted wash (PartPaintRun::wash): the fills of `wash`, solids
+// and CSS-angle linear gradients drawn normally (lift_material_wash), bottom
+// first over `box`, clipped to the part's outline, at `opacity`, under the
+// raster the washless material baked. Nothing without a wash.
+void paint_lifted_wash(Painter& painter, const std::optional<SurfaceMaterial>& wash, const Rect box,
+                       const stxlib::Optional<double>& part_radius, const double opacity) {
+    if (!wash.has_value() || !(opacity > 0.0) || !part_bounds_paintable(box)) return;
+    const SurfaceMaterial& material = *wash;
+    painter.save();
+    clip_to_outline(painter, material, box, part_radius);
+    const bool grouped = opacity < 1.0;
+    if (grouped) {
+        PaintGroup group{};
+        group.bounds = box;
+        group.opacity = opacity;
+        group.isolated = true;
+        painter.begin_group(group);
+    }
+    for (const MaterialFillLayer& layer : material.fills) {
+        // lift_material_wash lifts only these two kinds.
+        if (layer.kind == MaterialFillKind::solid) {
+            painter.fill_rect(box, layer.color);
+        } else if (layer.kind == MaterialFillKind::linear_gradient &&
+                   layer.linear_geometry == MaterialLinearGeometry::css_angle) {
+            Point start{};
+            Point end{};
+            css_gradient_line(layer.angle_degrees, box, start, end);
+            painter.fill_linear_gradient_spread(box, start, end, layer.stops, layer.spread);
+        }
+    }
+    if (grouped) painter.end_group();
+    painter.restore();
+}
+
+// The overlay image a part draws: one of its bundled image's variants
+// (bundled_image_variants), chosen by the part's control, so each well has
+// its own light and no fingerprint repeats from well to well (owner
+// 2026-11-29), and the same well keeps its variant from paint to paint. The
+// choice hashes the control's stable ID (the same on every run) or, for a
+// control without one, its runtime ID (the same for its life). The image
+// itself where it has no variants.
+ImageId overlay_variant(const MaterialOverlay& overlay, const Control& control) {
+    const std::vector<ImageId> variants = detail::bundled_image_variants(overlay.image);
+    if (variants.size() <= 1U) return overlay.image;
+    std::uint64_t hash = 14695981039346656037ULL;
+    const std::string_view stable = control.stable_id().value();
+    if (!stable.empty()) {
+        for (const char character : stable) {
+            hash = (hash ^ static_cast<std::uint64_t>(static_cast<unsigned char>(character))) * 1099511628211ULL;
+        }
+    } else {
+        const std::uint64_t runtime = control.runtime_id().value;
+        for (std::size_t byte = 0U; byte < 8U; ++byte) {
+            hash = (hash ^ ((runtime >> (byte * 8U)) & 0xffU)) * 1099511628211ULL;
+        }
+    }
+    return variants[static_cast<std::size_t>(hash % variants.size())];
+}
+
+// Where the overlay image of `material` (SurfaceMaterial::overlay, owner
+// 2026-11-29) lies over a part's face in `box`: `destination`, the image
+// placed as a background layer's single tile is, and `lit`, its part within
+// the box. False when there is nothing to draw (no overlay, no opacity, a
+// box that cannot be painted, or an image wholly outside the box).
+bool overlay_placement(const SurfaceMaterial* const material, const Rect box, const double opacity,
+                       Rect& destination, Rect& lit) {
+    if (material == nullptr || !(*material).overlay.has_value() || !(opacity > 0.0)) return false;
+    if (!part_bounds_paintable(box)) return false;
+    const MaterialOverlay& overlay = *(*material).overlay;
+    destination = box;
+    if (!overlay.stretch) {
+        const double width = overlay.image_pixel_size.width / overlay.image_scale;
+        const double height = overlay.image_pixel_size.height / overlay.image_scale;
+        destination = Rect{box.x + (box.width - width) * overlay.image_anchor.x + overlay.image_offset.x,
+                           box.y + (box.height - height) * overlay.image_anchor.y + overlay.image_offset.y, width,
+                           height};
+    }
+    lit = Rect::intersection(destination, box);
+    return !lit.empty();
+}
 
 } // namespace
 
@@ -1388,6 +1542,11 @@ struct ThemeEngine::PartPaintRun final {
     std::optional<SurfaceMaterial> ground{};
     std::optional<SurfaceMaterial> undithered{};
     std::optional<SurfaceMaterial> overlay{};
+    // A large part whose wash the painter draws apart from the bake
+    // (engine_primitives::lift_material_wash): the material lent without
+    // its fills, and the one whose fills draw under the raster.
+    std::optional<SurfaceMaterial> washless{};
+    std::optional<SurfaceMaterial> wash{};
     detail::SurfaceEngineAccess::Backplane backplane{};
     stxlib::Optional<std::uint32_t> margin{};
     std::shared_ptr<const PartRaster> raster{};
@@ -1501,8 +1660,11 @@ void ThemeEngine::note_part_paint(Painter& painter, const Control& control, cons
                             (*resolution.primitive).theme_material(resolution.parameters, part.family).absent();
     run.primitive_draws = run.decided.drawing == PartDrawing::primitive && window != nullptr && !groundless;
     // Where the part lands, and what it reads: the inputs are delivered and
-    // damaged only for a part with a record (E6).
-    if (run.record.present() || run.primitive_draws) run.place = detail::SurfaceEngineAccess::paint_place(*window, control, painter);
+    // damaged only for a part with a record (E6). Both need the window,
+    // which the test spells out (STXC F6).
+    if (window != nullptr && (run.record.present() || run.primitive_draws)) {
+        run.place = detail::SurfaceEngineAccess::paint_place(*window, control, painter);
+    }
     run.reduced_motion = window != nullptr && (*window).presentation_settings().reduced_motion;
     // Glass (E9-B) samples the window's backplane, the backplane plane
     // alone; a part recorded in the backplane plane would sample itself, so
@@ -1645,6 +1807,7 @@ bool ThemeEngine::prepare_part_request(const Control& control, const PartPaint& 
     request.target.logical_size = Size{part.bounds.width, part.bounds.height};
     request.target.scale = run.decided.scale;
     request.target.states = part.states;
+    request.target.generator = part.generator;
     request.extent = run.decided.extent;
     if (resolution.ambient != nullptr) {
         const double window_area = (*window).client_size().width * (*window).client_size().height;
@@ -1680,8 +1843,14 @@ bool ThemeEngine::prepare_part_request(const Control& control, const PartPaint& 
     run.movable = presented.transitioned_parameters | driven;
     // While its scale moves, the part's raster at its own size is shown
     // stretched (form b), so it is shared too: baked when the move starts.
-    request.shared =
-        run.kept != nullptr && (at_keyframes || run.ambient_time.has_value() || presented.scale_moving);
+    // A part with generator inputs is shared only when its control says
+    // its inputs fix the raster (texture generators, `shareable`), and only
+    // at rest: a moving one draws each step into its own raster.
+    const bool keyframed = part.generator == nullptr &&
+                           (at_keyframes || run.ambient_time.has_value() || presented.scale_moving);
+    const bool generated_at_rest =
+        part.generator != nullptr && (*part.generator).shareable && !(*part.generator).moving;
+    request.shared = run.kept != nullptr && (keyframed || generated_at_rest);
     run.opacity = presented.opacity;
     // A part at opacity 0, or one its primitive draws as nothing (a flat
     // bulge), composites nothing and needs no raster: it only prepares the
@@ -1824,6 +1993,14 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
         if (authored_background_applies(part) && !important && !context.high_contrast) {
             run.authored_ground.emplace(*request.target.material);
             (*run.authored_ground).fills.assign(1U, MaterialFillLayer::solid(*part.authored_background.value()));
+            // The authored ground replaces the theme's face, so the face's
+            // own decoration goes with its fills: the overlay image (a well's
+            // window light) always, and the rim relief where the ground is
+            // not opaque, a scrim or a popup layer over the whole window
+            // rather than a well (owner 2026-11-29: opening a drop-down relit
+            // the scene, the light and rim drawn on its clear layer).
+            (*run.authored_ground).overlay.reset();
+            if ((*part.authored_background.value()).alpha < 255U) (*run.authored_ground).rim_relief.reset();
             request.target.material = &*run.authored_ground;
         }
         // A reflection is omitted under high contrast and under reduced
@@ -1864,7 +2041,18 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
                 (*window).metrics().record_engine_dither_degradations(steps);
             }
         }
-        if (resolution.materials_authored || content_shown) run.resolved_material = request.target.material;
+        // A wash gives way next (owner 2026-11-29): a part the material
+        // primitive refuses only for a gradient along its length is lent
+        // without its fills, which the painter draws under the raster,
+        // for this paint only. Weighed after the dither, which the bake of
+        // the washless material no longer needs to give up.
+        lend_washless(run);
+        // The material the rules authored stands for the part (the built-in
+        // recipe's face should the bake fail, inspection, the overlay): with a
+        // lifted wash that is the whole material, not the washless one lent.
+        if (resolution.materials_authored || content_shown) {
+            run.resolved_material = run.wash.has_value() ? &*run.wash : request.target.material;
+        }
     }
     // The overlay shadow (E9, GIVEN E1-1) borrows the theme's layers for the
     // part's presentation, as a material of one transparent fill and those
@@ -1887,6 +2075,26 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
         request.target.images = &(*window).image_resources();
     }
     return true;
+}
+
+// A part the material primitive refuses for its bake's effort, whose wash
+// the painter can draw apart (engine_primitives::lift_material_wash), is
+// lent the washless material where the primitive accepts that, and its
+// fills are kept to draw under the raster (paint_lifted_wash), for this
+// paint only. Any other part is left as it was lent.
+void ThemeEngine::lend_washless(PartPaintRun& run) const {
+    PartRasterRequest& request = run.request;
+    if (request.primitive == nullptr || request.target.material == nullptr) return;
+    if ((*request.primitive).descriptor().name != std::string_view{"material"}) return;
+    if ((*request.primitive).accepts(request.parameters, request.target)) return;
+    SurfaceMaterial washless{};
+    if (!engine_primitives::lift_material_wash(*request.target.material, washless)) return;
+    PrimitiveTarget lifted = request.target;
+    lifted.material = &washless;
+    if (!(*request.primitive).accepts(request.parameters, lifted)) return;
+    run.wash.emplace(*request.target.material);
+    run.washless.emplace(std::move(washless));
+    request.target.material = &*run.washless;
 }
 
 // Glass, and a backplane reflection, borrow the backplane image under the
@@ -1978,13 +2186,7 @@ void ThemeEngine::bake_part(const PartPaint& part, PartPaintRun& run) const {
 // may be repeated under several clips (N91).
 void ThemeEngine::draw_part_paint(Painter& painter, const Control& control, const PartPaint& part,
                                   const PartPaintRun& run) const {
-    if (run.outcome == PartPaintRun::Outcome::built_in) {
-        paint_built_in(painter, control, run.shown, run.opacity, run.resolved_material);
-        if (run.tiled_finish != nullptr) paint_tiled_finish(painter, control, part, run);
-        return;
-    }
-    const std::shared_ptr<const PartRaster>& raster = run.raster;
-    if (run.placed.present()) {
+    if (run.outcome != PartPaintRun::Outcome::built_in && run.placed.present()) {
         const double pointer_x = run.inputs[input_slot(EngineInput::pointer_x)];
         OverlayPlacement placement{};
         placement.face = run.shown.bounds;
@@ -1992,9 +2194,79 @@ void ThemeEngine::draw_part_paint(Painter& painter, const Control& control, cons
         placement.stretched = run.stretched;
         placement.pointer_x = pointer_x;
         placement.reduced_motion = run.reduced_motion;
-        paint_pointer_overlay(painter, control, part, (*run.placed.value()), placement, raster, run.opacity);
+        paint_pointer_overlay(painter, control, part, (*run.placed.value()), placement, run.raster, run.opacity);
         return;
     }
+    // An overlay (candy's screened window light, gui.material's splash) is
+    // composited over the face inside a group bounded to its lit rectangle,
+    // where the face is drawn too (paint_part_overlay); the face is drawn
+    // here everywhere else,
+    // through an even-odd clip that leaves that rectangle out, so every pixel
+    // of the face is drawn once, as a translucent face needs.
+    const SurfaceMaterial* const material = run.outcome == PartPaintRun::Outcome::built_in
+                                                ? run.resolved_material
+                                                : run.request.target.material;
+    Rect destination{};
+    Rect lit{};
+    // Every overlay, whatever its blend: a translucent image drawn normally
+    // over its own result doubles its alpha as a screen doubles its light.
+    const bool blended = overlay_placement(material, overlay_box(part, run), run.opacity, destination, lit);
+    if (!blended) {
+        draw_part_face(painter, control, part, run);
+        paint_part_overlay(painter, control, part, run);
+        return;
+    }
+    // The outer rectangle reaches past anything a face draws (its outsets
+    // and shadows), the inner one is the lit rectangle.
+    constexpr double beyond = 4096.0;
+    const Rect box = overlay_box(part, run);
+    const std::array<Point, 8> corners{{
+        Point{box.x - beyond, box.y - beyond},
+        Point{box.x + box.width + beyond, box.y - beyond},
+        Point{box.x + box.width + beyond, box.y + box.height + beyond},
+        Point{box.x - beyond, box.y + box.height + beyond},
+        Point{lit.x, lit.y},
+        Point{lit.x + lit.width, lit.y},
+        Point{lit.x + lit.width, lit.y + lit.height},
+        Point{lit.x, lit.y + lit.height},
+    }};
+    const std::array<PaintPathVerb, 10> verbs{{PaintPathVerb::move_to, PaintPathVerb::line_to, PaintPathVerb::line_to,
+                                               PaintPathVerb::line_to, PaintPathVerb::close, PaintPathVerb::move_to,
+                                               PaintPathVerb::line_to, PaintPathVerb::line_to, PaintPathVerb::line_to,
+                                               PaintPathVerb::close}};
+    painter.save();
+    painter.clip_path(PaintPathView{std::span<const PaintPathVerb>(verbs), std::span<const Point>(corners)},
+                      PolygonFillRule::even_odd);
+    draw_part_face(painter, control, part, run);
+    painter.restore();
+    paint_part_overlay(painter, control, part, run);
+}
+
+// The box the overlay lies in: the part's shown bounds, or, while its scale
+// moves (a press or a pop, stretched), those bounds scaled about the part's
+// centre as its raster is, so the light follows the face.
+Rect ThemeEngine::overlay_box(const PartPaint& part, const PartPaintRun& run) const {
+    if (!run.stretched || run.outcome == PartPaintRun::Outcome::built_in) return run.shown.bounds;
+    const double granted = std::min(run.presented.scale, granted_scale(part.bounds, part.granted_overflow));
+    const Point centre{part.bounds.x + part.bounds.width * 0.5, part.bounds.y + part.bounds.height * 0.5};
+    const Rect stretched{centre.x + (part.bounds.x - centre.x) * granted + run.moved.x,
+                         centre.y + (part.bounds.y - centre.y) * granted + run.moved.y, part.bounds.width * granted,
+                         part.bounds.height * granted};
+    return stretched;
+}
+
+// The part's face alone, in whichever form the stages decided: the built-in
+// recipe (with a refused finish's tiles over it), or the raster, under its
+// lifted wash, cross-fading, stretched or in place. Reads the run only, so
+// it may be drawn again (paint_part_overlay redraws it under the light).
+void ThemeEngine::draw_part_face(Painter& painter, const Control& control, const PartPaint& part,
+                                 const PartPaintRun& run) const {
+    if (run.outcome == PartPaintRun::Outcome::built_in) {
+        paint_built_in(painter, control, run.shown, run.opacity, run.resolved_material);
+        if (run.tiled_finish != nullptr) paint_tiled_finish(painter, control, part, run);
+        return;
+    }
+    const std::shared_ptr<const PartRaster>& raster = run.raster;
     // The old face at 1 - t and the new one added at t, in one isolated
     // group at the part's opacity. The two faces have the same extent
     // (fades_between), so while the scale moves (form b) both are stretched
@@ -2002,6 +2274,9 @@ void ThemeEngine::draw_part_paint(Painter& painter, const Control& control, cons
     // The raster covers the part grown by its primitive's outsets; stretched,
     // that rectangle is scaled about the part's centre as its bounds are.
     const Insets outsets = (*run.request.primitive).descriptor().outsets;
+    // A lifted wash under the raster, over the part's own box (a stretched
+    // part draws it over the box stretched as the raster is, below).
+    if (!run.stretched) paint_lifted_wash(painter, run.wash, run.shown.bounds, part.corner_radius, run.opacity);
     Rect stretched_to{};
     if (run.stretched) {
         const Rect covered{part.bounds.x - outsets.left, part.bounds.y - outsets.top,
@@ -2012,6 +2287,9 @@ void ThemeEngine::draw_part_paint(Painter& painter, const Control& control, cons
         stretched_to = Rect{centre.x + (covered.x - centre.x) * granted + run.moved.x,
                             centre.y + (covered.y - centre.y) * granted + run.moved.y, covered.width * granted,
                             covered.height * granted};
+        const Rect stretched_box{stretched_to.x + outsets.left * granted, stretched_to.y + outsets.top * granted,
+                                 part.bounds.width * granted, part.bounds.height * granted};
+        paint_lifted_wash(painter, run.wash, stretched_box, part.corner_radius, run.opacity);
     }
     if (run.fading_from) {
         const double fade = std::clamp((*run.presented.face).current(), 0.0, 1.0);
@@ -2043,14 +2321,58 @@ void ThemeEngine::draw_part_paint(Painter& painter, const Control& control, cons
         }
         painter.end_group();
         painter.end_group();
-        return;
-    }
-    if (run.stretched) {
+    } else if (run.stretched) {
         painter.draw_part_raster_scaled(raster, stretched_to, run.opacity);
-        return;
+    } else {
+        painter.draw_part_raster(raster, Point{run.shown.bounds.x - outsets.left, run.shown.bounds.y - outsets.top},
+                                 run.opacity);
     }
-    painter.draw_part_raster(raster, Point{run.shown.bounds.x - outsets.left, run.shown.bounds.y - outsets.top},
-                             run.opacity);
+}
+
+// The overlay image over the face just drawn (SurfaceMaterial::overlay,
+// owner 2026-11-29): one image draw within the part's box, clipped to its
+// rounded outline (`part.corner_radius` when the part sets its own, else
+// the material's corners), at the part's opacity. The material primitive
+// never rasterises it, so it costs the bake nothing. It must not be
+// composited over pixels it has already drawn: draw_part_paint may run
+// again over its own result (under several clips, or the parts round a
+// popup repainted), and a screen over itself adds the light twice, a
+// translucent image drawn normally over itself doubles its alpha. So within the lit rectangle the face is drawn inside an
+// isolated group, whatever its form (draw_part_face), the light is
+// composited over it there, and the group is laid down normally: a repeat
+// writes the same pixels, and the scratch image is no larger than the light.
+// draw_part_paint draws the face everywhere else, so each pixel of the face
+// is drawn once.
+void ThemeEngine::paint_part_overlay(Painter& painter, const Control& control, const PartPaint& part,
+                                     const PartPaintRun& run) const {
+    const SurfaceMaterial* const material = run.outcome == PartPaintRun::Outcome::built_in
+                                                ? run.resolved_material
+                                                : run.request.target.material;
+    const Rect box = overlay_box(part, run);
+    Rect destination{};
+    Rect lit{};
+    if (!overlay_placement(material, box, run.opacity, destination, lit)) return;
+    const MaterialOverlay& overlay = *(*material).overlay;
+    const double shown = std::min(1.0, run.opacity);
+    painter.save();
+    const ImageId image = overlay_variant(overlay, control);
+    PaintGroup whole{};
+    whole.bounds = lit;
+    whole.isolated = true;
+    painter.begin_group(whole);
+    painter.clip_rect(lit);
+    draw_part_face(painter, control, part, run);
+    clip_to_outline(painter, *material, box, part.corner_radius);
+    PaintGroup light{};
+    light.bounds = lit;
+    light.opacity = shown;
+    light.composite = overlay_composite(overlay.blend);
+    light.isolated = true;
+    painter.begin_group(light);
+    painter.draw_image(image, destination, 1.0);
+    painter.end_group();
+    painter.end_group();
+    painter.restore();
 }
 
 // Queues every keyframe level of each animated parameter in `movable`,

@@ -67,11 +67,11 @@ gui_forms::PlotSeriesItem
          Whether the series is left out of the plot; its legend entry stays,
          dimmed. Clicking the entry toggles it.
 
-      **x_axis** : ``std::uint32_t``, default ``0``
+      **x_axis** : ``RequestedIndex``, default ``0``
          The horizontal axis the series is drawn against, by position among the
          plot's horizontal axes; past the last, the first.
 
-      **y_axis** : ``std::uint32_t``, default ``0``
+      **y_axis** : ``RequestedIndex``, default ``0``
          The vertical axis the series is drawn against, by position among the
          plot's vertical axes; past the last, the first.
 
@@ -190,12 +190,12 @@ gui_forms::PlotSeriesItem
       Whether the series is left out of the plot; its legend entry stays,
       dimmed. Clicking the entry toggles it.
 
-   .. cpp:member:: std::uint32_t x_axis
+   .. cpp:member:: RequestedIndex x_axis
 
       The horizontal axis the series is drawn against, by position among the
       plot's horizontal axes; past the last, the first.
 
-   .. cpp:member:: std::uint32_t y_axis
+   .. cpp:member:: RequestedIndex y_axis
 
       The vertical axis the series is drawn against, by position among the
       plot's vertical axes; past the last, the first.

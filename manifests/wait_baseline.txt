@@ -1,0 +1,44 @@
+# The wait-rule gate's baseline (tools/check_wait_rules.py): the blocking waits known when the gate began, per file and primitive, with their class and reason. Shrink-only: lower or drop a line as a wait moves onto the io layer or gains a stop that reaches it; never raise or add one (register a new site in its source with `// stxc-wait: <class> <reason>`).
+src/controls/gallery/pages/states-and-diagnostics.cpp join 2 join the gallery's demonstration worker, stopped then joined
+src/core/background_worker/background_worker.cpp join 2 join stop then join: the CancellationFlag is cooperative, so the work function must poll it (sweep row C)
+src/core/content/operation/content_worker.cpp join 1 join joined only after the grace wait saw the thread done, else abandoned (the sweep's model)
+src/core/display/snapshot/splash_baker.cpp join 1 join stop then join: the close flag under the lock, then notify; the job in hand is bounded compute
+src/core/surface_root/sub_surface/sub_surface.cpp join 1 join stop then join: a sticky stop flag in the idle wait's predicate
+src/core/text/text_mask/text_mask_queue.cpp join 1 join stop then join: the close flag under the lock, then notify; the job in hand is bounded compute
+src/core/text/text_mask/text_mask_service.cpp join 3 join stop then join: the close flag under the lock, then notify; the job in hand is bounded compute
+src/core/threading/start_thread.hpp join 2 join stop then join: callers set the close flag under the lock and notify first; a job is bounded compute
+src/core/threading/worker.cpp join 1 join stop then join: the CancellationFlag is cooperative (sweep row C/T)
+src/render/text/prepared_service.cpp join 3 join stop then join: the close flag under the lock, then notify; the job in hand is bounded compute
+src/render/text/prepared_window_session.cpp join 1 join stop then join: the close flag under the lock, then notify; the job in hand is bounded compute
+src/runtime/automation/automation_script.cpp join 1 join stop then join: the stop flag, and CallStop in each step
+src/surface/linux/accessibility/linux_accessibility.cpp x-round-trip 1 host-unbounded an Xlib round trip (Xlib has no deadline)
+src/surface/linux/application/linux_host.cpp posix-io 4 host-idle the run loop's wake pipe and descriptors, non-blocking
+src/surface/linux/application/linux_host.cpp x-next-event 1 host-idle XNextEvent after XPending or in the event loop's own wait
+src/surface/linux/application/linux_host.cpp x-round-trip 14 host-unbounded an Xlib round trip (Xlib has no deadline)
+src/surface/linux/application/linux_splashscreen.inc x-round-trip 5 host-unbounded an Xlib round trip (Xlib has no deadline)
+src/surface/linux/application/x11_shm_present.cpp x-round-trip 4 host-unbounded an Xlib round trip (Xlib has no deadline)
+src/surface/linux/application/x11_windowing.cpp x-round-trip 9 host-unbounded an Xlib round trip (Xlib has no deadline)
+src/surface/linux/compositor/x11_compositor.cpp x-round-trip 2 host-unbounded an Xlib round trip (Xlib has no deadline)
+src/surface/linux/services/linux_drag_drop.cpp x-next-event 1 host-idle XNextEvent after XPending or in the event loop's own wait
+src/surface/linux/services/linux_drag_drop.cpp x-round-trip 9 host-unbounded an Xlib round trip (Xlib has no deadline)
+src/surface/linux/services/linux_services.cpp waitpid 1 peer waitpid for the /bin/sh that starts xdg-open, which exits at once (sweep T: a WNOHANG loop with a deadline is the fix)
+src/surface/linux/services/linux_services.cpp x-next-event 1 host-idle XNextEvent after XPending or in the event loop's own wait
+src/surface/linux/services/linux_services.cpp x-round-trip 12 host-unbounded an Xlib round trip (Xlib has no deadline)
+src/surface/linux/services/x11_foreign_window.cpp x-round-trip 4 host-unbounded an Xlib round trip (Xlib has no deadline)
+src/surface/linux/services/x11_tray_icons.cpp x-round-trip 6 host-unbounded an Xlib round trip (Xlib has no deadline)
+src/surface/linux/settings/xsettings_watch.cpp x-round-trip 9 host-unbounded an Xlib round trip (Xlib has no deadline)
+src/surface/macos/application/macos_application_run.mm host-modal 1 host-modal a host modal loop the user ends
+src/surface/macos/services/appkit_host_services.mm host-modal 8 host-modal a host modal loop the user ends
+src/surface/posix/hosted/hosted_content_posix.cpp waitpid 1 abandoned the LateReaper's waitpid after SIGKILL, on a thread abandoned by design
+src/surface/windows/application/windows_host.cpp host-modal 1 host-modal a host modal loop the user ends
+src/surface/windows/application/windows_host.cpp send-message 1 host-unbounded SendMessage to a window of this thread or a host control
+src/surface/windows/application/windows_host.cpp win-infinite-wait 1 host-idle the message loop's MsgWaitForMultipleObjectsEx; any message wakes it
+src/surface/windows/application/windows_host.cpp win-sync-io 3 disk a local file's WriteFile
+src/surface/windows/display/windows_vblank_clock.cpp driver-wait 1 host-unbounded a driver wait (WaitForVBlank)
+src/surface/windows/display/windows_vblank_clock.cpp join 1 join stop then join: stopping_ and request_stop end the idle waits; WaitForVBlank, a driver wait, is not reached (driver-wait line)
+src/surface/windows/paint_endpoint/windows_compatibility_paint_endpoint.cpp join 1 join stop then join: stop_ ends the publisher's idle wait
+src/surface/windows/services/windows_drag_drop.cpp host-modal 1 host-modal a host modal loop the user ends
+src/surface/windows/services/windows_host_services.hpp send-message 4 host-unbounded SendMessage to a window of this thread or a host control
+src/surface/windows/services/windows_notify_icons.cpp host-modal 1 host-modal a host modal loop the user ends
+src/surface/windows/win32_compat_shim.cpp send-message 1 host-unbounded SendMessage to a window of this thread or a host control
+tools/industrial_surfaces/lamp_keys.cpp join 1 join a tool's worker, joined after its bounded work

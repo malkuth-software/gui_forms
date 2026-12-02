@@ -3,6 +3,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <cmath>
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -105,6 +106,8 @@ bool value_within_bounds(const PropertyRangeBounds& bounds, double value, double
     if (!above_minimum(bounds, value) || !below_maximum(bounds, value)) return false;
     const bool minimum_known = !bounds.minimum_property.empty() && !std::isnan(minimum_property_value);
     if (minimum_known && value < minimum_property_value) return false;
+    // A requested index past the count is kept and read as the fallback.
+    if (bounds.read_against_count) return true;
     const bool maximum_known = !bounds.maximum_property.empty() && !std::isnan(maximum_property_value);
     if (!maximum_known) return true;
     if (bounds.maximum_property_exclusive) {

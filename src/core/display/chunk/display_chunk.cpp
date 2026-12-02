@@ -1,5 +1,7 @@
 #include "display_chunk.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms::detail {

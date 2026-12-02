@@ -32,6 +32,8 @@ import sys
 import time
 
 import harness_link  # noqa: F401  (puts the harness's tools on sys.path)
+from ci_compile_shard import compile_shard as compile_shard_objects
+from ci_compile_shard import parse_shard
 from ci_build_steps import (BUILT_EVERYTHING, BUILT_NOTHING, BUILT_SELECTED, DEBUG_INFO_FLAGS,  # noqa: F401
                             DEBUG_INFO_VARIABLE, SANITIZER_FLAGS, SANITIZER_LINK_FLAGS, build_record_path,
                             configure_tree, debug_info_mode, run, sanitizer_options, write_build_record)
@@ -200,9 +202,20 @@ def check_allocator_probes(toolkit: Path, host: str) -> None:
 def cert_tidy_wanted(host: str, sanitize: bool, platform_label: str) -> bool:
     """Whether this build runs the CERT clang-tidy gate (tools/check_cert_tidy.py):
     the plain Linux x64 tree in CI, once per run. One host suffices for
-    cert-err58-cpp and cert-err33-c, which read each unit's own text; the
+    cert-err58-cpp, cert-err33-c and bugprone-exception-escape, which read
+    each unit's own text; the
     tidy is LLVM 22's, beside the compiler (clang-tidy-22 in the Linux
     toolkit packages)."""
+    wanted: bool = (host == 'linux' and not sanitize and platform_label == 'linux-x64'
+                    and os.environ.get('GITHUB_ACTIONS') == 'true')
+    return wanted
+
+
+def stxc_passes_wanted(host: str, sanitize: bool, platform_label: str) -> bool:
+    """Whether this build runs the STXC sweeping passes' clang gates
+    (tools/stxc_passes, audit D1 and D2): the plain Linux x64 tree in CI, once
+    per run. Its LLVM 22 development packages build stxc_rewrite, and the
+    clang-tidy beside the compiler reads the compilation database."""
     wanted: bool = (host == 'linux' and not sanitize and platform_label == 'linux-x64'
                     and os.environ.get('GITHUB_ACTIONS') == 'true')
     return wanted
@@ -216,7 +229,7 @@ def cert_tidy_base() -> str:
     return 'HEAD^1' if os.environ.get('GITHUB_EVENT_NAME') == 'pull_request' else ''
 
 
-def check_cert_tidy(toolkit: Path, jobs: int) -> None:
+def check_cert_tidy(toolkit: Path, jobs: int, shard: tuple[str, ...] = ()) -> None:
     """Runs the CERT clang-tidy gate's own tests, then the gate over the built
     tree's compilation database; a finding, or a tidy that cannot run, fails
     the build (STXC A6, A7)."""
@@ -225,7 +238,38 @@ def check_cert_tidy(toolkit: Path, jobs: int) -> None:
     base: str = cert_tidy_base()
     selection: list[str] = ['--changed-from', base] if base else []
     run(sys.executable, '-B', ROOT / 'gui_forms/tools/check_cert_tidy.py', '--build', toolkit,
-        '--jobs', jobs, *selection)
+        '--jobs', jobs, *selection, *shard)
+
+
+def analyzer_base() -> str:
+    """The ref the analyser gate (tools/check_analyzer.py) compares with: the
+    first parent for a pull request, a merge group and a push to main (the
+    units the change can affect; the checkout has full history), and '' for
+    the daily scheduled run and a dispatch, which analyse every unit (STXC F6)."""
+    event: str = os.environ.get('GITHUB_EVENT_NAME', '')
+    return 'HEAD^1' if event in ('pull_request', 'merge_group', 'push') else ''
+
+
+def check_analyzer(toolkit: Path, jobs: int, shard: tuple[str, ...] = ()) -> None:
+    """Runs the analyser gate's own tests, then the gate over the built tree's
+    compilation database; a finding missing from tools/analyzer_baseline.txt,
+    or a tidy that cannot run, fails the build (STXC F6)."""
+    run(sys.executable, '-B', '-m', 'unittest', 'discover', '-s', ROOT / 'gui_forms/tools',
+        '-p', 'test_check_analyzer.py')
+    base: str = analyzer_base()
+    selection: list[str] = ['--changed-from', base] if base else []
+    run(sys.executable, '-B', ROOT / 'gui_forms/tools/check_analyzer.py', '--build', toolkit,
+        '--jobs', jobs, *selection, *shard)
+def check_stxc_passes(toolkit: Path, jobs: int, shard: tuple[str, ...] = ()) -> None:
+    """Builds stxc_rewrite and runs every STXC pass's gate over the built tree;
+    a finding missing from its pass's baseline, or a stale entry, fails the
+    build. A pull request checks only the units its change can affect."""
+    script: Path = ROOT / 'gui_forms/tools/stxc_passes/stxc_passes.py'
+    run(sys.executable, '-B', script, 'build-tool', '--llvm-dir', '/usr/lib/llvm-22/lib/cmake/llvm')
+    selection: list[str] = []
+    if os.environ.get('GITHUB_EVENT_NAME') == 'pull_request':
+        selection = ['--changed-from', 'HEAD^1']
+    run(sys.executable, '-B', script, 'check', '--build', toolkit, '--jobs', jobs, *selection, *shard)
 
 
 def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int, stx_package_dir: str) -> None:
@@ -251,9 +295,57 @@ def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int
     run(consumer / ('subdirectory_consumer_probe' + suffix))
 
 
+def run_gates(toolkit: Path, jobs: int, tidy: bool, stxc: bool) -> None:
+    """The source gates over a built tree's compilation database: the CERT
+    clang-tidy gate and the analyser (tidy), the STXC passes (stxc)."""
+    if tidy:
+        check_cert_tidy(toolkit, jobs)
+        check_analyzer(toolkit, jobs)
+    if stxc:
+        check_stxc_passes(toolkit, jobs)
+
+
+GATES: tuple[str, ...] = ('tidy', 'analyzer', 'stxc')
+
+
+def gates_only(host: str, build: Path, jobs: int, platform_label: str, gate: str = '',
+               shard: tuple[int, int] | None = None, report: Path | None = None) -> None:
+    """Runs the source gates (run_gates) over a tree another job built:
+    native.yml's source-gate jobs, which unpack the build job's tree without
+    its objects at the same path. The gates read only the compilation
+    database, the generated headers and ninja's dependency records (a pull
+    request's change selection), never an object. With gate (GATES), only
+    that gate runs; with shard and report, over shard K of N of its units,
+    writing the shard's report (tools/stxc_passes/gate_shards.py) for
+    tools/collect_source_gates.py to judge."""
+    toolkit: Path = build / 'gui-forms'
+    if not (toolkit / 'compile_commands.json').is_file() or not (toolkit / '.ninja_deps').is_file():
+        raise SystemExit(f'ci_build.py --gates-only: {toolkit} holds no built tree (compile_commands.json and '
+                         '.ninja_deps); unpack the build job\'s tree there first')
+    tidy: bool = cert_tidy_wanted(host, False, platform_label)
+    stxc: bool = stxc_passes_wanted(host, False, platform_label)
+    if not tidy and not stxc:
+        raise SystemExit(f'ci_build.py --gates-only: {platform_label} runs no source gate here')
+    if not gate:
+        run_gates(toolkit, jobs, tidy, stxc)
+        return
+    sharding: tuple[str, ...] = ()
+    if shard is not None and report is not None:
+        sharding = ('--shard', f'{shard[0]}/{shard[1]}', '--report', str(report))
+    if gate == 'tidy' and tidy:
+        check_cert_tidy(toolkit, jobs, sharding)
+    elif gate == 'analyzer' and tidy:
+        check_analyzer(toolkit, jobs, sharding)
+    elif gate == 'stxc' and stxc:
+        check_stxc_passes(toolkit, jobs, sharding)
+    else:
+        raise SystemExit(f'ci_build.py --gates-only: {platform_label} runs no {gate!r} gate here')
+
+
 def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
                   sanitize: bool = False, debug_info: str = 'lines', install_only: bool = False,
-                  test_cache: Path | None = None, platform_label: str = '') -> None:
+                  test_cache: Path | None = None, platform_label: str = '', defer_gates: bool = False,
+                  compile_shard: tuple[int, int] | None = None) -> None:
     """Build the tree, install it into sdk, check the install, and pack the test cache.
 
     The tree is configured for the test cache (GUI_FORMS_TEST_CACHE, with
@@ -266,7 +358,13 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     DLLs' imports), and the installed reference examples are built against
     it and run: the toolkit's smoke check. install_only stops there (a
     consumer's smoke build at a pin). test_cache, a directory, receives the
-    packed cache (tools/test_cache.py pack, as platform_label).
+    packed cache (tools/test_cache.py pack, as platform_label). defer_gates
+    leaves the source gates (run_gates) to another job, which runs them with
+    gates_only over this tree; the compilation database is still written.
+    compile_shard, (K, N), configures the same tree and then compiles only
+    shard K of N of the build-time tools' objects (tools/ci_compile_shard.py)
+    into the compiler cache, for native.yml's compile-shards job: nothing is
+    linked, installed or packed, and a failed compile raises.
     """
     toolkit: Path = build / ('gui-forms-sanitize' if sanitize else 'gui-forms')
     build_record_path(toolkit).unlink(missing_ok=True)
@@ -333,20 +431,31 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
         options.append('-DGUI_FORMS_LTO=ON')
     # Warnings are failures in CI (owner, 2026-11-17).
     options.append('-DGUI_FORMS_WARNINGS_AS_ERRORS=ON')
-    # The CERT clang-tidy gate reads the compilation database.
+    # The CERT clang-tidy gate and the STXC passes' clang gates read the
+    # compilation database.
     tidy: bool = cert_tidy_wanted(host, sanitize, platform_label)
-    if tidy:
+    stxc: bool = stxc_passes_wanted(host, sanitize, platform_label)
+    if tidy or stxc:
         options.append('-DCMAKE_EXPORT_COMPILE_COMMANDS=ON')
     configure: list[str] = [
         'cmake', '-S', str(ROOT / 'gui_forms'), '-B', str(toolkit), '-G', 'Ninja',
         *toolkit_options(ROOT / 'gui_forms', sdk, True), *options]
     configure_tree(toolkit, configure)
     report_stx_package(toolkit, os.environ.get('GUI_FORMS_STX_PACKAGE_RESTORED', '') == 'true')
+    if compile_shard is not None:
+        status: int = compile_shard_objects(toolkit, compile_shard[0], compile_shard[1], jobs)
+        if status != 0:
+            raise SystemExit(f'ci_build.py --compile-shard: ninja exited {status}; the objects that compiled '
+                             'are in the compiler cache')
+        return
     build_logged(toolkit, sanitize, '--parallel', str(jobs))
     write_build_record(toolkit, BUILT_EVERYTHING, 'the whole tree')
     check_allocator_probes(toolkit, host)
-    if tidy:
-        check_cert_tidy(toolkit, jobs)
+    if defer_gates and (tidy or stxc):
+        print('ci_build.py: the source gates (CERT tidy, analyser, STXC passes) run in their own job '
+              '(--gates-only)', flush=True)
+    else:
+        run_gates(toolkit, jobs, tidy, stxc)
     os.environ['GUI_FORMS_FONT_DIR'] = str(ROOT / 'gui_forms/assets/fonts')
     if not sanitize:
         # Windows: the installed DLLs and programs drop their COFF symbol
@@ -357,6 +466,10 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
             install_command.append('--strip')
         run(*install_command)
         check_installed_notices(sdk)
+        # No consumer-facing file names this build's trees or loads a plugin
+        # from them (gui_forms_tests#12: the cast pass reached the module).
+        run(sys.executable, '-B', ROOT / 'gui_forms/tools/check_installed_prefix.py', sdk,
+            '--build-dir', toolkit, '--source-dir', ROOT / 'gui_forms')
         if host == 'windows':
             check_windows_sdk_imports(sdk)
         examples: Path = build / 'installed-reference-examples'
@@ -436,6 +549,21 @@ def main() -> None:
                              'gui-forms-high-integrity')
     parser.add_argument('--allow-clipboard-text', action='store_true',
                         help='with --high-integrity, keep the clipboard text allowance')
+    parser.add_argument('--defer-gates', action='store_true',
+                        help='leave the source gates (CERT tidy, analyser, STXC passes) to a later '
+                             '--gates-only run over this tree')
+    parser.add_argument('--gates-only', action='store_true',
+                        help='build nothing: run the source gates over the tree a --defer-gates build left '
+                             'at the usual path')
+    parser.add_argument('--gate', choices=GATES, default='',
+                        help='with --gates-only: run only this gate')
+    parser.add_argument('--gate-shard', default='',
+                        help='with --gate: K/N, check only shard K of N of the gate\'s units')
+    parser.add_argument('--gate-report', type=Path, default=None,
+                        help='with --gate-shard: write the shard\'s report here (tools/collect_source_gates.py)')
+    parser.add_argument('--compile-shard', default='',
+                        help='K/N: configure the plain tree as the build job does, then compile only shard K of '
+                             'N of the build-time tools\' objects into the compiler cache (tools/ci_compile_shard.py)')
     args: argparse.Namespace = parser.parse_args()
     if args.jobs < 1:
         parser.error('--jobs must be positive')
@@ -448,6 +576,30 @@ def main() -> None:
         parser.error('--allow-clipboard-text is an allowance of --high-integrity')
     if args.debug_info and not args.sanitize:
         parser.error('--debug-info applies to the sanitized build only')
+    if args.gates_only and (args.sanitize or args.install_only or args.high_integrity or args.test_cache
+                            or args.defer_gates):
+        parser.error('--gates-only builds nothing; it takes only --jobs and the --gate options')
+    gate_shard: tuple[int, int] | None = None
+    if args.gate and not args.gates_only:
+        parser.error('--gate chooses among the gates of --gates-only')
+    if (args.gate_shard or args.gate_report) and not (args.gate and args.gate_shard and args.gate_report):
+        parser.error('--gate-shard and --gate-report go together, with --gate')
+    if args.gate_shard:
+        try:
+            gate_shard = parse_shard(args.gate_shard)
+        except ValueError as error:
+            parser.error(str(error))
+    if args.defer_gates and (args.sanitize or args.high_integrity):
+        parser.error('--defer-gates applies to the plain tree, the only one the source gates read')
+    compile_shard: tuple[int, int] | None = None
+    if args.compile_shard:
+        if (args.sanitize or args.install_only or args.high_integrity or args.test_cache or args.defer_gates
+                or args.gates_only):
+            parser.error('--compile-shard compiles part of the plain tree and packs nothing; it takes only --jobs')
+        try:
+            compile_shard = parse_shard(args.compile_shard)
+        except ValueError as error:
+            parser.error(str(error))
     debug_info: str = 'lines'
     try:
         debug_info = debug_info_mode(args.debug_info, dict(os.environ))
@@ -471,9 +623,13 @@ def main() -> None:
     if args.high_integrity:
         build_high_integrity(host, build, args.jobs, args.allow_clipboard_text, test_cache, platform_label)
         return
+    if args.gates_only:
+        gates_only(host, build, args.jobs, platform_label, args.gate, gate_shard,
+                   args.gate_report.resolve() if args.gate_report else None)
+        return
     build_toolkit(host, build, build / 'gui-forms-sdk', args.jobs,
                   args.sanitize, debug_info, args.install_only,
-                  test_cache, platform_label)
+                  test_cache, platform_label, args.defer_gates, compile_shard)
 
 
 if __name__ == '__main__':

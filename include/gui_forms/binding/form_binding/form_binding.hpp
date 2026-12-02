@@ -54,14 +54,14 @@ inline constexpr BindingValueKind form_value_kind = BindingValueKind::null;
 template <>
 inline constexpr BindingValueKind form_value_kind<bool> = BindingValueKind::boolean;
 template <>
-inline constexpr BindingValueKind form_value_kind<int> = BindingValueKind::signed_integer;
+inline constexpr BindingValueKind form_value_kind<std::int32_t> = BindingValueKind::signed_integer;
 template <>
 inline constexpr BindingValueKind form_value_kind<double> = BindingValueKind::number;
 
 // Binds `property` of `target` to `source`. See the header comment.
 GUI_FORMS_API void bind_form_value(Control& target, std::string_view property, Value<bool>& source,
                      PropertyBindingDirection direction);
-GUI_FORMS_API void bind_form_value(Control& target, std::string_view property, Value<int>& source,
+GUI_FORMS_API void bind_form_value(Control& target, std::string_view property, Value<std::int32_t>& source,
                      PropertyBindingDirection direction);
 GUI_FORMS_API void bind_form_value(Control& target, std::string_view property, Value<double>& source,
                      PropertyBindingDirection direction);

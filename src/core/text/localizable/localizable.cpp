@@ -10,6 +10,8 @@
 #include <stxlib/types.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <new>
 #include <optional>

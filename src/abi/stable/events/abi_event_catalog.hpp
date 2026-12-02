@@ -78,6 +78,7 @@
 #include "gui_forms/controls/help_book_viewer.hpp"
 #include "gui_forms/controls/info_banner.hpp"
 #include "gui_forms/controls/label.hpp"
+#include "gui_forms/controls/lcd_pane.hpp"
 #include "gui_forms/controls/list_box.hpp"
 #include "gui_forms/controls/list_control.hpp"
 #include "gui_forms/controls/list_view.hpp"
@@ -837,6 +838,15 @@ struct EnumerationChoices<MaterialReflectionSource> {
 };
 
 template <>
+struct EnumerationChoices<MaterialRimReliefMode> {
+    static constexpr bool flags = false;
+    static constexpr std::array<EnumerationChoice, 2> choices{{
+        {"sunk", static_cast<std::int64_t>(MaterialRimReliefMode::sunk)},
+        {"raised", static_cast<std::int64_t>(MaterialRimReliefMode::raised)},
+    }};
+};
+
+template <>
 struct EnumerationChoices<MenuStripFrameButton> {
     static constexpr bool flags = false;
     static constexpr std::array<EnumerationChoice, 3> choices{{
@@ -1535,7 +1545,9 @@ void append_field(EventFields& fields, std::string_view name, const MaterialFill
 void append_field(EventFields& fields, std::string_view name, const MaterialGlow& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialKeyline& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialMaskLayer& value);
+void append_field(EventFields& fields, std::string_view name, const MaterialOverlay& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialReflection& value);
+void append_field(EventFields& fields, std::string_view name, const MaterialRimRelief& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialShadow& value);
 void append_field(EventFields& fields, std::string_view name, const MaterialTransform& value);
 void append_field(EventFields& fields, std::string_view name, const MdiChildActivation& value);
@@ -2950,6 +2962,18 @@ inline void append_field(EventFields& fields, std::string_view name, const Mater
     fields.leave(prefix);
 }
 
+inline void append_field(EventFields& fields, std::string_view name, const MaterialOverlay& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    append_field(fields, "image", value.image);
+    append_field(fields, "image_pixel_size", value.image_pixel_size);
+    append_field(fields, "image_scale", value.image_scale);
+    append_field(fields, "image_anchor", value.image_anchor);
+    append_field(fields, "image_offset", value.image_offset);
+    append_field(fields, "stretch", value.stretch);
+    append_field(fields, "blend", value.blend);
+    fields.leave(prefix);
+}
+
 inline void append_field(EventFields& fields, std::string_view name, const MaterialReflection& value) {
     const EventFieldPrefix prefix = fields.enter(name);
     append_field(fields, "edge", value.edge);
@@ -2958,6 +2982,17 @@ inline void append_field(EventFields& fields, std::string_view name, const Mater
     append_field(fields, "start_opacity", value.start_opacity);
     append_field(fields, "end_opacity", value.end_opacity);
     append_field(fields, "source", value.source);
+    fields.leave(prefix);
+}
+
+inline void append_field(EventFields& fields, std::string_view name, const MaterialRimRelief& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    append_field(fields, "mode", value.mode);
+    append_field(fields, "band", value.band);
+    append_field(fields, "strength", value.strength);
+    append_field(fields, "shade", value.shade);
+    append_field(fields, "light", value.light);
+    append_field(fields, "face", value.face);
     fields.leave(prefix);
 }
 
@@ -3681,6 +3716,9 @@ inline void append_field(EventFields& fields, std::string_view name, const Surfa
     append_field(fields, "dither", value.dither);
     append_field(fields, "transform", value.transform);
     append_field(fields, "clip_path", value.clip_path);
+    append_field(fields, "stucco", value.stucco);
+    append_field(fields, "rim_relief", value.rim_relief);
+    append_field(fields, "overlay", value.overlay);
     fields.leave(prefix);
 }
 
@@ -7240,6 +7278,15 @@ inline SubscriptionToken connect_label_text_changed(Component& source, const Eve
     return token;
 }
 
+inline SubscriptionToken connect_lcd_pane_text_changed(Component& source, const EventSink& sink) {
+    LcdPane* typed = dynamic_cast<LcdPane*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).text_changed(), sink);
+    return token;
+}
+
 inline SubscriptionToken connect_popup_container_box_text_changed(Component& source, const EventSink& sink) {
     PopupContainerBox* typed = dynamic_cast<PopupContainerBox*>(&source);
     if (typed == nullptr) {
@@ -7614,7 +7661,7 @@ inline SubscriptionToken connect_business_card_website_requested(Component& sour
 }
 
 // By interaction name, then the most derived declaring type first.
-inline constexpr std::array<EventConnector, 398> event_connectors{{
+inline constexpr std::array<EventConnector, 399> event_connectors{{
     {"action_clicked", "Callout", &connect_callout_action_clicked},
     {"action_invoked", "Toast", &connect_toast_action_invoked},
     {"activated", "Card", &connect_card_activated},
@@ -7972,6 +8019,7 @@ inline constexpr std::array<EventConnector, 398> event_connectors{{
     {"text_changed", "ButtonBase", &connect_button_base_text_changed},
     {"text_changed", "ButtonTextBox", &connect_button_text_box_text_changed},
     {"text_changed", "Label", &connect_label_text_changed},
+    {"text_changed", "LcdPane", &connect_lcd_pane_text_changed},
     {"text_changed", "PopupContainerBox", &connect_popup_container_box_text_changed},
     {"text_changed", "SearchField", &connect_search_field_text_changed},
     {"text_changed", "SevenSegmentDisplay", &connect_seven_segment_display_text_changed},

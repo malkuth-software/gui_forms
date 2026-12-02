@@ -8,6 +8,7 @@ found in the [API reference](../api/index).
 :caption: Getting started
 :maxdepth: 1
 
+why-gui-forms
 get-started
 first-window
 download
@@ -25,6 +26,7 @@ retained-tree
 update-scopes-and-dirtiness
 layout
 painting-and-damage
+animation-and-live-content
 debugging
 text-engine
 properties

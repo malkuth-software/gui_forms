@@ -13,11 +13,14 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -136,7 +139,12 @@ RichTextBox::~RichTextBox() {
 }
 
 void RichTextBox::on_dispose() noexcept {
-    if (heading_menu_) (*heading_menu_).dispose();
+    // A menu that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (heading_menu_) {
+        Component& menu = *heading_menu_;
+        detail::call_failing_fast("rich_text_box.dispose", &Component::dispose, menu);
+    }
     Panel::on_dispose();
 }
 
@@ -279,12 +287,14 @@ void RichTextBox::on_auto_scroll_changed(const Point previous_position) {
 void RichTextBox::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     ensure_layout();
+    reveal_caret_in_arrange();
     Control::arrange(final_bounds);
 }
 
 void RichTextBox::on_scroll_position_changed() {
     if (!auto_scroll.read()) return;
-    // Explicit scrolling must not snap back to an offscreen caret on paint.
+    // Explicit scrolling must not snap back to an offscreen caret at the
+    // next arrange.
     reveal_pending_ = false;
 }
 
@@ -304,12 +314,14 @@ void RichTextBox::set_selection(TextSelection selection, bool reveal) {
     if ((*editing_).selection() == selection) {
         if (reveal) reset_caret_blink();
         caret_upstream_ = upstream;
+        if (reveal) reveal_after_caret_move();
         invalidate(Dirty::paint);
         return;
     }
     (*editing_).set_selection_value(selection);
     if (reveal) reset_caret_blink();
     caret_upstream_ = upstream;
+    if (reveal) reveal_after_caret_move();
     invalidate(Dirty::paint | Dirty::semantics);
     publish_change(selection_changed_, (*editing_).selection());
 }
@@ -372,9 +384,11 @@ bool RichTextBox::vertical_key(const KeyEvent& event, bool extend, bool command)
         next = position_in_row(target, goal);
         next_upstream_ = next.value() == rows_[target].offsets.back();
     }
-    set_selection(extend ? TextSelection{selection.anchor, next} : TextSelection{next, next});
-    if (!home_end) preferred_x_ = goal;
+    // Taken by the reveal the selection makes.
     glide_next_reveal_ = page;
+    set_selection(extend ? TextSelection{selection.anchor, next} : TextSelection{next, next});
+    glide_next_reveal_ = false;
+    if (!home_end) preferred_x_ = goal;
     return true;
 }
 
@@ -613,6 +627,7 @@ void RichTextBox::on_focus_changed(bool focused) {
     (*editing_).end_composition();
     if (focused_) {
         reset_caret_blink();
+        reveal_after_caret_move();
     } else {
         caret_frame_.disconnect();
         caret_visible_ = false;

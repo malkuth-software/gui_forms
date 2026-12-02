@@ -1,4 +1,5 @@
 #include "gui_forms/controls/ribbon.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include "../menu/menu_utilities.hpp"
 #include "ribbon_application_menu.hpp"
@@ -19,6 +20,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
@@ -63,7 +66,7 @@ Rect to_window(Rect absolute, Rect local) noexcept {
 std::string hosted_key(const RibbonCommandSpec& command) {
     std::string key = command.stable_id;
     key.push_back('/');
-    key.push_back(static_cast<char>('0' + static_cast<int>(command.kind)));
+    key.push_back(static_cast<char>('0' + static_cast<std::int32_t>(command.kind)));
     return key;
 }
 
@@ -98,11 +101,22 @@ void Ribbon::on_dispose() noexcept {
     close_group_overlay();
     close_plane_popup();
     close_backstage();
-    if (overlay_) (*overlay_).dispose();
+    // A part that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (overlay_) {
+        Component& part = *overlay_;
+        detail::call_failing_fast("ribbon.dispose", &Component::dispose, part);
+    }
     if (group_overlay_) (*group_overlay_).detach();
-    if (group_layer_) (*group_layer_).dispose();
+    if (group_layer_) {
+        Component& part = *group_layer_;
+        detail::call_failing_fast("ribbon.dispose", &Component::dispose, part);
+    }
     if (plane_popup_) (*plane_popup_).detach();
-    if (plane_layer_) (*plane_layer_).dispose();
+    if (plane_layer_) {
+        Component& part = *plane_layer_;
+        detail::call_failing_fast("ribbon.dispose", &Component::dispose, part);
+    }
     if (application_overlay_) (*application_overlay_).detach();
     if (application_panel_) (*application_panel_).detach();
 }

@@ -377,7 +377,7 @@ Related types
 
       Default: ``{ApplicationError::none}``.
 
-   .. cpp:member:: int native_exit_code
+   .. cpp:member:: std::int32_t native_exit_code
 
    .. cpp:member:: std::size_t window_index
 
@@ -1896,6 +1896,10 @@ Related types
 
       Idempotently enters terminal state on the UI thread and invokes concrete adapter cleanup.
 
+   .. cpp:function:: bool supports(HostCapability capability) const noexcept
+
+      Whether the host offers ``capability``, read without copying the snapshot: a capability probe that cannot fail.
+
    .. cpp:function:: HostServiceStatus set_cursor(CursorKind cursor)
 
       Validates a defined cursor, delegates native mapping, and commits snapshot state only on success.
@@ -1935,7 +1939,7 @@ Related types
 
       *Protected.*
 
-   .. cpp:function:: virtual CursorStatus warp_cursor_impl(int client_x, int client_y) noexcept
+   .. cpp:function:: virtual CursorStatus warp_cursor_impl(std::int32_t client_x, std::int32_t client_y) noexcept
 
       *Protected.*
 
@@ -4640,6 +4644,8 @@ Enumerations
 
    .. cpp:enumerator:: sheet
 
+   .. cpp:enumerator:: package
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: ThemeRequestOutcome
@@ -5091,9 +5097,9 @@ Functions, constants and aliases
 
 .. cpp:function:: std::unique_ptr<HostServices> make_macos_host_services(MacHostServiceOptions options = {})
 
-.. cpp:function:: int run_macos(std::unique_ptr<Window> window, MacHostOptions options = {})
+.. cpp:function:: std::int32_t run_macos(std::unique_ptr<Window> window, MacHostOptions options = {})
 
-.. cpp:function:: int run_macos_application(std::vector<MacApplicationWindow> windows, MacApplicationOptions application = {})
+.. cpp:function:: std::int32_t run_macos_application(std::vector<MacApplicationWindow> windows, MacApplicationOptions application = {})
 
 .. cpp:type:: MacOpenWindow = std::function<HostWindowAdmission(MacApplicationWindow)>
 

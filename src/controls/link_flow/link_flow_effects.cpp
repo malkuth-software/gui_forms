@@ -19,6 +19,7 @@
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
 namespace gui_forms {

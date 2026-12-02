@@ -79,6 +79,8 @@
 #include "gui_forms/controls/indicator_lamp.hpp"
 #include "gui_forms/controls/info_banner.hpp"
 #include "gui_forms/controls/label.hpp"
+#include "gui_forms/controls/lcd_gauge.hpp"
+#include "gui_forms/controls/lcd_pane.hpp"
 #include "gui_forms/controls/linear_gauge.hpp"
 #include "gui_forms/controls/link_label.hpp"
 #include "gui_forms/controls/list_box.hpp"
@@ -171,7 +173,7 @@
 
 namespace gui_forms::form_catalog {
 
-inline constexpr std::array<FormCatalogEntry, 159> form_catalog{{
+inline constexpr std::array<FormCatalogEntry, 161> form_catalog{{
     {"button_base", "ButtonBase", "gui_forms/controls/button_base.hpp", &add_catalog_type<ButtonBase>, CatalogConstruction::stable_id},
     {"button", "Button", "gui_forms/controls/button.hpp", &add_catalog_type<Button>, CatalogConstruction::stable_id},
     {"drop_down_button", "DropDownButton", "gui_forms/controls/drop_down_button.hpp", &add_catalog_type<DropDownButton>, CatalogConstruction::stable_id},
@@ -284,6 +286,8 @@ inline constexpr std::array<FormCatalogEntry, 159> form_catalog{{
     {"font_dialog", "FontDialog", "gui_forms/controls/font_dialog.hpp", &add_catalog_type<FontDialog>, CatalogConstruction::stable_id},
     {"task_dialog", "TaskDialog", "gui_forms/controls/task_dialog.hpp", &add_catalog_type<TaskDialog>, CatalogConstruction::stable_id},
     {"thread_exception_dialog", "ThreadExceptionDialog", "gui_forms/components/thread_exception_dialog/thread_exception_dialog.hpp", &add_catalog_type<ThreadExceptionDialog>, CatalogConstruction::stable_id},
+    {"lcd_gauge", "LcdGauge", "gui_forms/controls/lcd_gauge.hpp", &add_catalog_type<LcdGauge>, CatalogConstruction::stable_id},
+    {"lcd_pane", "LcdPane", "gui_forms/controls/lcd_pane.hpp", &add_catalog_type<LcdPane>, CatalogConstruction::stable_id},
     {"seven_segment_display", "SevenSegmentDisplay", "gui_forms/controls/seven_segment_display.hpp", &add_catalog_type<SevenSegmentDisplay>, CatalogConstruction::stable_id},
     {"gauge_base", "GaugeBase", "gui_forms/controls/gauge_base.hpp", &add_catalog_type<GaugeBase>, CatalogConstruction::stable_id},
     {"linear_gauge", "LinearGauge", "gui_forms/controls/linear_gauge.hpp", &add_catalog_type<LinearGauge>, CatalogConstruction::stable_id},

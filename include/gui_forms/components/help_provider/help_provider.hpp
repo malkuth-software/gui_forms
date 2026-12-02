@@ -8,6 +8,7 @@
 
 #include <any>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -112,8 +113,8 @@ private:
         bool operator()() const;
     };
     // The provider's place in its window's help offers.
-    class WindowFallback;
-    class AcceleratorHolder;
+    struct WindowFallback;
+    struct AcceleratorHolder;
     using EntryMap =
         std::unordered_map<std::uint64_t, std::unique_ptr<Entry>>;
 

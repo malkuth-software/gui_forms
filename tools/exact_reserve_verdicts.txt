@@ -1,0 +1,15 @@
+# Reviewed exact reserves (tools/check_exact_reserve.py, STXC wave 2).
+# One line per file: `<path> <count>  # <verdict>`. Each site was read once
+# (2026-11-29); the exact form is kept where the vector cannot keep growing
+# through repeated calls. Grow everything else with
+# include/gui_forms/detail/storage_growth.hpp.
+src/controls/form_catalog/form_catalog.cpp 1  # add_registry_types: one batch per schema build, into a schema filled once
+src/controls/panel/object_view/object_view.cpp 1  # range selection: one batch per call into a result built for that call
+src/core/application/application.cpp 1  # request_open_files: pending list capped by maximum_pending_open_files and drained each turn
+src/core/binding/binding_table/binding_table.cpp 3  # place_row: fixed by claude/binding-navigator-fast d8d5e83 (reserve_more); BindingTable is out of bounds on this branch; drop this line when that lands
+src/core/content/hosted/hosted_protocol.cpp 1  # append_hosted_message: owned by the I/O migration (hosted); one reserve per message into the caller's buffer; review there (repeated appends to one buffer would be O(n^2))
+src/core/content/operation/content_worker.cpp 1  # keep_abandoned_start: rare (a worker abandoned at shutdown), inside a noexcept catch that must not throw differently
+src/core/display/recording_painter/recording_painter.cpp 5  # save/group stacks: capacity survives pops, so reserve(size()+1) allocates only when the nesting gets deeper (control-tree depth; groups capped by maximum_paint_group_depth)
+src/core/engine/theme_rules/theme_rules.cpp 1  # add_rules: one batch per rule sheet added; a compile adds a fixed handful (the built-in sheet, the theme's)
+src/core/theme/theme_compiler/theme_compiler.cpp 1  # vocabulary: one batch into a fresh copy, once per compile
+src/surface/linux/services/linux_drag_drop.cpp 1  # xdnd_file_uri: one reserve for a fresh string (worst-case percent-encoding)

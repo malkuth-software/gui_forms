@@ -164,9 +164,9 @@ private:
     void written(const decltype(source)& cell);
     void prepare_write(const decltype(hidden)& cell, bool& incoming);
     void written(const decltype(hidden)& cell);
-    void prepare_write(const decltype(x_axis)& cell, std::uint32_t& incoming);
+    void prepare_write(const decltype(x_axis)& cell, RequestedIndex& incoming);
     void written(const decltype(x_axis)& cell);
-    void prepare_write(const decltype(y_axis)& cell, std::uint32_t& incoming);
+    void prepare_write(const decltype(y_axis)& cell, RequestedIndex& incoming);
     void written(const decltype(y_axis)& cell);
     // property_codemod end PlotSeriesItem
 };

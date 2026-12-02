@@ -5,6 +5,7 @@
 
 #include "../../dispatcher/state/dispatcher_state.hpp"
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>

@@ -1,4 +1,7 @@
 #include "../support/drawing_support.hpp"
+#include "gui_forms/detail/process_static.hpp"
+#include <cstddef>
+#include <cstdint>
 
 Color Color::from_name(std::string_view name) {
     struct Entry { std::string_view name; std::uint32_t argb; };
@@ -282,8 +285,8 @@ OklchGamutMapping map_oklch_to_srgb_gamut(Oklch color) {
 
 const SystemPalette& default_system_palette() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const SystemPalette* const palette = new const SystemPalette{};
-    return *palette;
+    static gui_forms::detail::ProcessStatic<SystemPalette> palette{};
+    return palette.get();
 }
 
 

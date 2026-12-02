@@ -24,9 +24,11 @@
 #include <stxlib/view.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <limits>
 #include <new>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -102,8 +104,12 @@ void AtomicThreadPool::run(const std::span<const AtomicTask> tasks) {
     if (state.running || state.pool.is_worker())
         throw std::logic_error("an atomic pool task cannot reenter its pool");
     state.tasks.resize(tasks.size());
+    // Through a local span: a PoolTask store holds pointers, which may alias
+    // the vector's own data pointer, so state.tasks[index] would reload it
+    // for every task.
+    const std::span<stxlib::PoolTask> slots(state.tasks);
     for (std::size_t index = 0; index < tasks.size(); ++index) {
-        state.tasks[index] = stxlib::PoolTask{.function = tasks[index].entry, .argument = tasks[index].context};
+        slots[index] = stxlib::PoolTask{.function = tasks[index].entry, .argument = tasks[index].context};
     }
     const stxlib::View<stxlib::PoolTask> batch(state.tasks.data(), static_cast<stxlib::usize>(state.tasks.size()));
     state.running = true;

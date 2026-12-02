@@ -3,6 +3,8 @@
 #include <stxlib/casts.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <new>
 #include <stdexcept>
@@ -195,6 +197,11 @@ PngPixelResult PngPixelDecoder::decode(std::span<const std::byte> encoded,
                 return result;
             }
         } catch (const std::bad_alloc&) {
+            result.error = PngPixelError::allocation_failed;
+            return result;
+        } catch (const std::length_error&) {
+            // The colour work's storage past its vector's limit: as for
+            // allocation failure, as the decode's own storage above.
             result.error = PngPixelError::allocation_failed;
             return result;
         }

@@ -94,7 +94,9 @@ enum class DiagnosticCode : std::uint16_t {
     variable_cycle = 410,
     // An `animation` naming keyframes no `@keyframes` rule defines (P7b).
     keyframes_undefined = 411,
-    // A `url("resource:<name>")` the theme's resources do not list.
+    // A `url("resource:<name>")` the theme's resources do not list, or a
+    // `url("bundle:<name>")` naming no image that ships with GUI.Forms
+    // (the detail is then `bundle:<name>`).
     resource_unknown = 413,
     // role() of a colour role the theme's palette does not declare (P8,
     // owner decision D2 of 2026-10-28).
@@ -106,6 +108,14 @@ enum class DiagnosticCode : std::uint16_t {
     // given does not hold (EP-3); without a registry, only the name's form
     // is checked.
     effect_unknown = 417,
+    // A `contrast` relation of `@relations` (perceptual depth, owner
+    // 2026-11-29, ruling 4) that the compiled theme breaks: text below its
+    // ratio on a layer in some state and scheme. It refuses the theme.
+    relation_contrast_broken = 420,
+    // A theme package's floor (its manifest's `floor`, runtime themes,
+    // owner 2026-11-29) whose evaluated recipes do not make a valid theme.
+    // It refuses the package; a runtime theme never stops the program.
+    floor_invalid = 421,
     // E5xx limits (T3 decision E2).
     sheet_too_large = 501,
     too_many_rules = 502,
@@ -422,6 +432,10 @@ enum class DiagnosticCode : std::uint16_t {
     // that hides it. Reported once per control; the file names the control
     // (`inline:<control>`).
     clear_control_paints_face = 1405,
+    // A relation of `@relations` other than `contrast` that the compiled
+    // theme breaks (order, step, near, distinct; ruling 4): reported, and
+    // the theme is kept.
+    relation_broken = 1406,
     // W95x composite-control documents (design note 5.3, 8.8): a custom
     // state the document's <look> gives no rule (state completeness).
     control_state_without_cue = 1950,

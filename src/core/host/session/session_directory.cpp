@@ -1,7 +1,9 @@
 #include "session_directory.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <cstddef>
 #include <atomic>
+#include <cstdint>
 #include <stxlib/threads.hpp>
 #include <utility>
 #include <variant>
@@ -60,8 +62,8 @@ std::atomic<bool> route_observer_installed{false};
 SessionDirectory& directory() noexcept {
     // Never destroyed (termination releases nothing): a late call at exit
     // never meets a destroyed lock.
-    static SessionDirectory* const instance = new SessionDirectory();
-    return *instance;
+    static ProcessStatic<SessionDirectory> instance{};
+    return instance.get();
 }
 
 } // namespace
@@ -266,8 +268,8 @@ struct ModelQuestions final {
 
 // Never destroyed: a question asked as the process exits finds it.
 ModelQuestions& model_questions() noexcept {
-    static ModelQuestions* const questions = new ModelQuestions();
-    return *questions;
+    static ProcessStatic<ModelQuestions> questions{};
+    return questions.get();
 }
 
 bool buttons_offer(HostMessageButtons buttons, HostDialogChoice choice) noexcept {

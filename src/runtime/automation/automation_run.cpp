@@ -24,6 +24,8 @@
 #include <atomic>
 #include <chrono>
 #include <climits>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -289,8 +291,8 @@ namespace {
 
 // Counts a call being driven for as long as it lives.
 struct DrivingCall final {
-    explicit DrivingCall(std::atomic<int>* counted) noexcept : count(counted) { ++(*count); }
-    std::atomic<int>* count{};
+    explicit DrivingCall(std::atomic<std::int32_t>* counted) noexcept : count(counted) { ++(*count); }
+    std::atomic<std::int32_t>* count{};
     DrivingCall(const DrivingCall&) = delete;
     DrivingCall& operator=(const DrivingCall&) = delete;
     ~DrivingCall() { --(*count); }
@@ -334,6 +336,13 @@ AutomationRun::~AutomationRun() {
     presenter_.set_control_hook(nullptr, nullptr);
     door_server_.reset();
     door_.reset();
+    // Then the attach loop they served on: stop, then join (its run closes
+    // what is left, discarding, and returns).
+    if (attach_loop_) {
+        // stxc-wait: join stop then join: Loop::stop ends the attach loop's run
+        static_cast<void>((*attach_loop_).stop().join());
+        attach_loop_.reset();
+    }
     script_.reset();
     if (transport_) (*transport_).stop();
     transport_.reset();
@@ -369,11 +378,11 @@ void AutomationRun::start() {
         script_ = ScriptRunner::start(*this, launch_.script_path, error);
         if (!script_) static_cast<void>(std::fprintf(stderr, "GUI.Forms: --mcp-script: %s\n", error.c_str()));
     }
-    if (refusal == nullptr && attach_wanted(launch_)) {
+    if (refusal == nullptr && attach_wanted(launch_) && start_attach_loop()) {
         // The command folder first: the discovery entry names it.
         open_door();
         std::string error{};
-        attach_ = AttachServer::start(*this, error);
+        attach_ = AttachServer::start(*this, (*attach_loop_).loop(), error);
         if (!attach_) {
             static_cast<void>(std::fprintf(stderr, "GUI.Forms: attach is not available: %s\n", error.c_str()));
             door_failures_.push_back("the socket: " + error);
@@ -420,7 +429,7 @@ void AutomationRun::window_ready(void* context, SurfaceRoot& window, std::string
         const std::size_t shown = std::min(stable_id.size(), static_cast<std::size_t>(INT_MAX));
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "GUI.Forms: the automation could not join window %.*s: %s\n",
-                                       static_cast<int>(shown), stable_id.data(), failure.what()));
+                                       static_cast<std::int32_t>(shown), stable_id.data(), failure.what()));
     }
 }
 
@@ -1014,9 +1023,22 @@ std::string AutomationRun::door_id() const {
     return (*door_).id();
 }
 
+bool AutomationRun::start_attach_loop() {
+    stxlib::OperationResult<stxlib::io::LoopThread> started =
+        stxlib::io::LoopThread::start(attach_loop_limits(), stxlib::io::UiWake{});
+    if (started.failed()) {
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fputs("GUI.Forms: attach is not available: its I/O loop did not start\n", stderr));
+        door_failures_.push_back("the socket and the command folder: their I/O loop did not start");
+        return false;
+    }
+    attach_loop_ = std::make_unique<stxlib::io::LoopThread>(std::move(*started.value()));
+    return true;
+}
+
 void AutomationRun::open_door() {
     std::string error{};
-    door_ = CommandDoor::open(error);
+    door_ = CommandDoor::open((*attach_loop_).loop(), error);
     if (!door_) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "GUI.Forms: the command folder is not available: %s\n", error.c_str()));
@@ -1118,7 +1140,7 @@ bool attach_wanted(const AutomationLaunch& launch) {
 namespace {
 
 // The AutomationRunScope objects open now (AutomationRunScope).
-constinit std::atomic<int> open_scopes{0};
+constinit std::atomic<std::int32_t> open_scopes{0};
 
 // The CI smokes' startup check (tools/check_mcp_launch.py
 // --require-library-allocator): with GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR=1,
@@ -1220,8 +1242,13 @@ void require_library_allocator_if_asked() {
             // Nowhere to report a failed write to standard error.
             static_cast<void>(std::fprintf(stderr, "GUI.Forms: --mcp-socket: %s\n", error.c_str()));
         } else {
+            // <run>/0.sock on POSIX; \\.\pipe\gui-forms-<SID>-0 on Windows.
             const std::size_t name = path.rfind("0.sock");
-            if (name != std::string::npos) path.replace(name, 1U, "<pid>");
+            if (name != std::string::npos) {
+                path.replace(name, 1U, "<pid>");
+            } else if (!path.empty() && path.back() == '0') {
+                path.replace(path.size() - 1U, 1U, "<pid>");
+            }
             // Nowhere to report a failed write to standard output; its reader sees the line missing.
             static_cast<void>(std::fprintf(stdout, "%s\n", path.c_str()));
             // Nowhere to report a failed write to standard error.

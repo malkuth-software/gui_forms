@@ -1,4 +1,5 @@
 #include "gui_forms/controls/data_grid_view.hpp"
+#include "../../core/failure/fail_fast.hpp"
 #include "gui_forms/window/window.hpp"
 
 #include "../panel/input_control_utilities.hpp"
@@ -28,6 +29,8 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <stdexcept>
 #include <system_error>
@@ -55,7 +58,7 @@ struct CellAddressOrder final {
 
 // The rank of a value's kind in sort order: empty values first, then
 // booleans, numbers, text, and every other kind by its text.
-int value_rank(const BindingValue& value) noexcept {
+std::int32_t value_rank(const BindingValue& value) noexcept {
     const BindingValueKind kind = binding_value_kind(value);
     if (kind == BindingValueKind::null) return 0;
     if (kind == BindingValueKind::boolean) return 1;
@@ -72,8 +75,8 @@ int value_rank(const BindingValue& value) noexcept {
 // weak order for std::stable_sort, A-gf-controls-02-F8), text and other
 // kinds by their text in byte order.
 bool value_less(const BindingValue& left, const BindingValue& right) {
-    const int left_rank = value_rank(left);
-    const int right_rank = value_rank(right);
+    const std::int32_t left_rank = value_rank(left);
+    const std::int32_t right_rank = value_rank(right);
     if (left_rank != right_rank) return left_rank < right_rank;
     if (left_rank == 0) return false;
     if (left_rank == 1) {
@@ -112,7 +115,7 @@ struct RowValueOrder final {
 
 // The grid's value order as a three-way result: negative, zero or
 // positive when `left` goes before, with or after `right`.
-int value_order(const BindingValue& left, const BindingValue& right) {
+std::int32_t value_order(const BindingValue& left, const BindingValue& right) {
     if (value_less(left, right)) return -1;
     if (value_less(right, left)) return 1;
     return 0;
@@ -120,7 +123,7 @@ int value_order(const BindingValue& left, const BindingValue& right) {
 
 // -1, 0 or 1 for a comparison's result, so that reversing it for a
 // descending sort cannot overflow.
-int result_sign(int result) noexcept {
+std::int32_t result_sign(std::int32_t result) noexcept {
     if (result < 0) return -1;
     if (result > 0) return 1;
     return 0;
@@ -131,8 +134,8 @@ struct RowComparerOrder final {
     const DataGridViewRowComparer* comparer{};
     std::span<const DataGridViewRow> rows{};
 
-    int operator()(std::size_t left, std::size_t right) const {
-        const int result = (*comparer).compare(rows[left], rows[right]);
+    std::int32_t operator()(std::size_t left, std::size_t right) const {
+        const std::int32_t result = (*comparer).compare(rows[left], rows[right]);
         return result;
     }
 };
@@ -198,7 +201,7 @@ struct DataGridView::SortCompareOrder final {
     std::size_t column{};
     bool descending{};
 
-    int operator()(std::size_t left, std::size_t right) const {
+    std::int32_t operator()(std::size_t left, std::size_t right) const {
         const DataGridViewRow& first = (*grid).rows.read()[left];
         const DataGridViewRow& second = (*grid).rows.read()[right];
         DataGridViewSortCompareEvent request{.column = column,
@@ -209,7 +212,7 @@ struct DataGridView::SortCompareOrder final {
                                              .row1 = DataGridViewRowPosition{left},
                                              .row2 = DataGridViewRowPosition{right}};
         (*grid).sort_compare_.emit(request);
-        int result = 0;
+        std::int32_t result = 0;
         if (request.handled) {
             result = result_sign(request.sort_result);
         } else {
@@ -282,7 +285,12 @@ void DataGridView::initialize_control_tree() {
 
 void DataGridView::on_dispose() noexcept {
     close_drop_down();
-    if (choices_) (*choices_).dispose();
+    // A part that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (choices_) {
+        Component& part = *choices_;
+        detail::call_failing_fast("data_grid_view.dispose", &Component::dispose, part);
+    }
     detach_data_source();
     Control::on_dispose();
 }

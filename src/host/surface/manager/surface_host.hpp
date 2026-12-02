@@ -23,6 +23,7 @@
 #include "gui_forms/host.hpp"
 #include "gui_forms/platform/surface_host.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <span>
@@ -135,7 +136,7 @@ public:
 // Runs the windows on `host` until the primary window closes, on the
 // calling thread: 0 after an ordinary close, 1 when the run failed, 2 when a
 // window could not be opened.
-int run_surface_application(SurfaceHost& host, std::vector<SurfaceApplicationWindow> windows,
+std::int32_t run_surface_application(SurfaceHost& host, std::vector<SurfaceApplicationWindow> windows,
                             SurfaceApplicationOptions application);
 
 } // namespace gui_forms::host::surface_detail

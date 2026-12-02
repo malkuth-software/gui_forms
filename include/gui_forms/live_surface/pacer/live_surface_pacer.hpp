@@ -32,8 +32,10 @@ enum class LivePacingOutcome : std::uint8_t {
 struct GUI_FORMS_API LivePacingResult final {
     LivePacingOutcome outcome{LivePacingOutcome::pending};
     // The display time the next frame will be shown for: the vertical blank
-    // after now in the presenter's phase, or now without display timing.
-    // A producer's motion uses it as its now.
+    // after now in the presenter's phase, or now without display timing;
+    // one refresh later for a surface under inventory pacing
+    // (LivePacing::inventory), whose frame is published after that blank
+    // while the one before it waits. A producer's motion uses it as its now.
     FrameTime frame_time{};
     // When to look again, for `pending`; FrameTime::max() while idle.
     FrameTime wake_at{};
@@ -73,9 +75,10 @@ public:
     // when to look again. Empty pacers answer frame at `now`.
     [[nodiscard]] LivePacingResult plan(FrameTime now);
     // The display time a frame produced now would be shown for (the
-    // frame_time plan would answer), without deciding anything: a
-    // producer's motion ticks on it before it knows whether it will paint.
-    // `now` without display timing or for an empty pacer.
+    // frame_time plan would answer, inventory lead included), without
+    // deciding anything: a producer's motion ticks on it before it knows
+    // whether it will paint. `now` without display timing or for an
+    // empty pacer.
     [[nodiscard]] FrameTime display_time(FrameTime now) const;
     // Blocks until plan would answer frame or deadline, or `stop` fires;
     // one wait per frame on the surface's condition, never a fixed sleep.

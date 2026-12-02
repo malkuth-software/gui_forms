@@ -9,6 +9,8 @@
 
 #include "values-and-spinners_form.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace gui_forms::gallery::pages {
@@ -37,10 +39,10 @@ public:
     }
 
 private:
-    static constexpr int command_inspect_numeric = 1;
-    static constexpr int command_inspect_items = 2;
-    static constexpr int command_inspect_style = 3;
-    static constexpr int command_add_item = 4;
+    static constexpr std::int32_t command_inspect_numeric = 1;
+    static constexpr std::int32_t command_inspect_items = 2;
+    static constexpr std::int32_t command_inspect_style = 3;
+    static constexpr std::int32_t command_add_item = 4;
 
     void mount_document(const std::shared_ptr<Surface>& body) {
         // The document's root is a declared boundary only: its children move
@@ -83,7 +85,7 @@ private:
         hexadecimal.value = 175.0;
         for (std::size_t index = 0; index < numerics_.size(); ++index) {
             on((*numerics_[index]).value_changed(), *this, &ValuesPage::numeric_changed,
-               static_cast<int>(index));
+               static_cast<std::int32_t>(index));
         }
     }
 
@@ -115,7 +117,7 @@ private:
              .accessible_name = "Inspect style", .command = &inspect_style_},
             {.id = command_add_item, .label = "Add CW",
              .accessible_name = "Add CW item", .command = &add_item_}});
-        for (int index = 0; index < 4; ++index) {
+        for (std::int32_t index = 0; index < 4; ++index) {
             (*commands_).item(index).visual_style = ButtonVisualStyle::command;
         }
     }
@@ -171,7 +173,7 @@ private:
         }
     }
 
-    void numeric_changed(const int index, const double value) {
+    void numeric_changed(const std::int32_t index, const double value) {
         (*status_).text = "Numeric " + std::to_string(index + 1) + " committed " +
                             std::to_string(value) +
                             " · event emitted after value and editor synchronization";

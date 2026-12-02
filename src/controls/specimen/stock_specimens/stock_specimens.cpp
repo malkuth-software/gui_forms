@@ -23,6 +23,7 @@
 #include "gui_forms/pages/types/page_set_types.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/window.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
@@ -92,11 +93,14 @@ StockSpecimenInstance held(Control::Ptr root, Control::Ptr subject, Control::Ptr
 // borrows (the base's children would otherwise end after the members).
 // The workspace, whose factory is this holder, ends while the holder is
 // still whole.
-class StockSpecimenHolder final : public Panel {
+struct StockSpecimenHolder final : public Panel {
 public:
     explicit StockSpecimenHolder(StableId stable_id) : Panel(std::move(stable_id)) {}
+    // Clearing its own children cannot fail on the holder's thread: a
+    // throw here is a defect, stopped at the gate.
     ~StockSpecimenHolder() override {
-        clear_children();
+        Control& holder = *this;
+        detail::call_failing_fast("stock_specimens.release", &Control::clear_children, holder);
         workspace.reset();
     }
     StockSpecimenHolder(const StockSpecimenHolder&) = delete;
@@ -344,7 +348,7 @@ StockSpecimenInstance make_command_bar(const StockSpecimen&, StableId id) {
         const std::shared_ptr<Command> command =
             make_command(child_name(id, "." + std::string(labels[index])), labels[index], shortcuts[index]);
         (*holder).commands.push_back(command);
-        items[index].id = static_cast<int>(index) + 1;
+        items[index].id = static_cast<std::int32_t>(index) + 1;
         items[index].label = std::string(labels[index]);
         items[index].command = command.get();
     }

@@ -12,8 +12,10 @@ name: GUI.Forms release
 # Pushes to main and pull requests run this workflow from native.yml, once per
 # platform (platform), after that platform's native job (from_native): the
 # deployment job then adds the objects the native job just compiled for the
-# same tree (the native cache archive), so the toolkit is compiled once per
-# platform rather than twice. A push to main also adds the objects the
+# same tree (the native cache archive). Only the stx package's compiles can
+# hit there: the reference arithmetic gives every first-party compile of the
+# native tree other flags, so the deployment tree compiles the toolkit
+# again (867 compiles on macOS, about 31 minutes cold on gui_forms #501). A push to main also adds the objects the
 # deployment job of the run that tested its tree created, so main links and
 # packages that tree without compiling it again. native.yml then publishes,
 # once all four have built (publish-release.yml). native.yml's daily scheduled
@@ -31,6 +33,10 @@ on:
         description: Build only this platform, and leave publishing to the caller
         type: string
         default: ''
+      shard_caches:
+        description: Add the compiler caches native.yml's deployment compile shards left (tools/ci_compile_shard.py)
+        type: boolean
+        default: false
     outputs:
       version:
         value: ${{ jobs.prepare.outputs.version }}
@@ -131,7 +137,9 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    # 50, the owner's line. Measured deployment jobs: 38 min at most (Linux
+    # x64, the rollup 1 push, run 46370624374), 2 to 12 on warm runs.
+    timeout-minutes: 50
     env:
       GUI_FORMS_RUNNER: ${{ matrix.runner }}
       RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
@@ -163,16 +171,111 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.12'
+      # --- a push to main that merges a tree its pull request already built ---------
+      # The merged pull request's run built this same tree's deployment tree,
+      # packed its test cache and archived its compiler cache
+      # (tools/ci_main_coverage.py; only a run that completed with success, never
+      # one cancel-closed-pull-requests.yml cancelled). Such a push builds nothing
+      # here: it publishes that run's deployment test cache for this commit,
+      # saves that run's compiler cache into main's cache scope (which no pull
+      # request can save into), and packages the source SDK, which needs the
+      # tree and its pinned sources but no build. Main's own native jobs still
+      # build and publish this commit's consumer caches. It builds as before
+      # when main's scope has no stx package for the tree (an stx pin the pull
+      # request changed), so that package is built and saved where every pull
+      # request restores it. The daily schedule, dispatches and tags always build.
+      - name: Find the merged pull request's deployment build of this tree
+        id: covered
+        if: inputs.from_native && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python gui_forms/tools/ci_main_coverage.py lookup --kind "deployment-${{ matrix.platform }}"
+          --job "deployment-${{ matrix.platform }} / deployment (${{ matrix.runner }}, ${{ matrix.platform }}, ${{ matrix.host }}, ${{ matrix.shell }})"
+          --needs-artifact "gui-deployment-objects-${{ matrix.platform }}"
+          --needs-artifact "gui-forms-test-cache-programs-${{ matrix.platform }}"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: steps.covered.outputs.covered == 'true'
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.covered.outputs.producer-run }}
+          name: gui-deployment-objects-${{ matrix.platform }}
+          path: .ci/pr-objects
+      # The cache keys that run restored under, which are main's too for the
+      # same tree and compiler; anything not shaped like this job's keys is
+      # dropped, and the push then builds.
+      - name: Read the cache keys of the pull request's build
+        id: keys
+        if: steps.covered.outputs.covered == 'true'
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          keys=".ci/pr-objects/gui-deployment-objects-$PLATFORM.keys"
+          objects="$(sed -n 's/^objects=//p' "$keys" 2>/dev/null | head -n 1)"
+          stx="$(sed -n 's/^stx-package=//p' "$keys" 2>/dev/null | head -n 1)"
+          case "$objects" in gui-deployment-objects-v1-"$PLATFORM"-*) ;; *) objects="" ;; esac
+          case "$stx" in gui-stx-package-v1-"$PLATFORM"-*) ;; *) stx="" ;; esac
+          if printf '%s%s' "$objects" "$stx" | grep -q '[^A-Za-z0-9._-]'; then objects=""; stx=""; fi
+          echo "objects=$objects" >> "$GITHUB_OUTPUT"
+          echo "stx-package=$stx" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: main-stx-package
+        if: steps.keys.outputs.stx-package != ''
+        with:
+          path: .ci/stx-package
+          key: ${{ steps.keys.outputs.stx-package }}
+          lookup-only: true
+      - name: Decide whether this push takes the pull request's deployment build
+        id: decide
+        shell: bash
+        env:
+          COVERED: ${{ steps.covered.outputs.covered }}
+          OBJECTS_KEY: ${{ steps.keys.outputs.objects }}
+          STX_PACKAGE_IN_MAIN: ${{ steps.main-stx-package.outputs.cache-hit }}
+        run: |
+          if [ "$COVERED" = true ] && [ -n "$OBJECTS_KEY" ] && [ "$STX_PACKAGE_IN_MAIN" = true ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "The merged pull request's run built and packed this tree: no deployment build here"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            if [ "$COVERED" = true ]; then
+              echo "Main's cache scope has no stx package for this tree, or the run left no cache keys: building"
+            fi
+          fi
+      # Main's cache scope gets the pull request's compiler cache, the working
+      # set its build used (evicted there as main's own build evicts), under
+      # the key main's build would have saved.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: main-objects
+        if: steps.decide.outputs.skip == 'true'
+        with:
+          path: .ccache
+          key: ${{ steps.keys.outputs.objects }}
+          lookup-only: true
+      - name: Take the pull request's compiler cache for main's scope
+        if: steps.decide.outputs.skip == 'true' && steps.main-objects.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          mkdir -p .ccache
+          tar -xzf ".ci/pr-objects/gui-deployment-objects-${{ matrix.platform }}.tar.gz"
+          echo "$(find .ccache -type f | wc -l) compiler cache files for main's scope"
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: steps.decide.outputs.skip == 'true' && steps.main-objects.outputs.cache-hit != 'true'
+        with:
+          path: .ccache
+          key: ${{ steps.keys.outputs.objects }}
       # --- toolchain restoration, copied from native.yml ---------------------------
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         id: toolchain-python
-        if: runner.os == 'Windows'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'Windows'
         with:
           python-version: '3.14'
           update-environment: false
       - name: Restore the published Windows toolchain without MSYS2 mirrors
         id: toolchain
-        if: runner.os == 'Windows'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'Windows'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -181,62 +284,89 @@ jobs:
           GUI_FORMS_PACKAGE_WINDOWS_TOOLCHAIN: ${{ github.event.inputs.package_windows_toolchain }}
         run: '"$TOOLCHAIN_PYTHON" gui_forms/tools/windows_toolchain.py restore'
       - name: Install macOS dependencies
-        if: runner.os == 'macOS'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
         env:
           HOMEBREW_NO_INSTALL_CLEANUP: '1'
           HOMEBREW_NO_AUTO_UPDATE: '1'
-        # lld@22: ld64.lld of the same release, which cmake/llvm22.cmake finds
-        # in its keg beside llvm@22's and links with by path (not on PATH).
+        # No lld@22: macOS links run the pinned, patched ld64.lld (below).
         run: |
-          brew install cmake ninja ccache llvm@22 lld@22
+          brew install cmake ninja ccache llvm@22
           echo "$(brew --prefix llvm@22)/bin" >> "$GITHUB_PATH"
       # The Ubuntu mirror is sometimes slow (7-11 minutes for 30 MB), so the
       # downloaded Ubuntu packages are kept in an Actions cache, refreshed once
       # per runner image; only main saves it (tools/install_linux_ci_packages.sh).
       - name: Name the Linux package cache
         id: linux-image
-        if: runner.os == 'Linux'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'Linux'
         run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         id: linux-packages
-        if: runner.os == 'Linux'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'Linux'
         with:
           path: ${{ runner.temp }}/apt-archives
           key: linux-debs-v1-programs-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
-          restore-keys: linux-debs-v1-programs-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+          # The broader key: a branch that changes the package set still
+          # starts from main's archive and fetches only the difference.
+          restore-keys: |
+            linux-debs-v1-programs-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+            linux-debs-v1-programs-${{ runner.arch }}-
       - name: Install Linux dependencies
-        if: runner.os == 'Linux'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'Linux'
+        timeout-minutes: 20
         run: sh gui_forms/tools/install_linux_ci_packages.sh programs "$RUNNER_TEMP/apt-archives"
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        if: runner.os == 'Linux' && github.event_name != 'pull_request' && github.event_name != 'merge_group' && steps.linux-packages.outputs.cache-hit != 'true'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'Linux' && github.event_name != 'pull_request' && github.event_name != 'merge_group' && steps.linux-packages.outputs.cache-hit != 'true'
         with:
           path: ${{ runner.temp }}/apt-archives
           key: ${{ steps.linux-packages.outputs.cache-primary-key }}
       - uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
         id: msys2
-        if: runner.os == 'Windows' && steps.toolchain.outputs.restored != 'true'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'Windows' && steps.toolchain.outputs.restored != 'true'
         with:
           msystem: CLANG64
           update: true
           path-type: inherit
           install: ${{ steps.toolchain.outputs.packages }}
+      # The patched ld64.lld (template_harness harness/toolchain.lock;
+      # docs/patched-linker.md there): an Actions cache keyed by the asset's
+      # SHA-256, then pinned_lld.py, which downloads it from the public
+      # release on a miss and checks it either way. cmake/llvm22.cmake finds
+      # it in the same directory (<workspace>/.toolchain/lld/<sha256>).
+      - name: Name the pinned macOS linker
+        id: pinned-lld
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
+        env:
+          HARNESS_WORKSPACE: ${{ github.workspace }}
+        run: python3 template_harness/harness/pinned_lld.py ci-outputs >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
+        with:
+          path: ${{ steps.pinned-lld.outputs.directory }}
+          key: gui-pinned-lld-${{ steps.pinned-lld.outputs.sha256 }}
+      - name: Fetch and verify the pinned macOS linker
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HARNESS_WORKSPACE: ${{ github.workspace }}
+        run: python3 template_harness/harness/pinned_lld.py path
       - name: Select macOS 14 runtime prefix
-        if: runner.os == 'macOS'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
         run: echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/llvm-22.1.8-macos14" >> "$GITHUB_ENV"
       - name: Identify and verify LLVM release compiler
+        if: steps.decide.outputs.skip != 'true'
         id: compiler
         run: python gui_forms/tools/compiler_identity.py
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        if: runner.os == 'macOS'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
         with:
           path: .build/toolchain/llvm-22.1.8-macos14
           key: gui-runtimes-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_macos_runtimes.py', 'template_harness/harness/macos_runtime_manifest.py') }}
+      # The pinned release when template_harness pins one, else a build
+      # (tools/install_macos_runtime.sh).
       - name: Build minimum-compatible macOS runtimes
-        if: runner.os == 'macOS'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'macOS'
         run: |
-          if [ ! -f "$GUI_FORMS_LLVM_RUNTIME/runtime-manifest.json" ]; then
-            python gui_forms/tools/build_macos_runtimes.py --work "$RUNNER_TEMP/llvm-runtimes" --prefix "$GUI_FORMS_LLVM_RUNTIME" --jobs 4
-          fi
+          sh gui_forms/tools/install_macos_runtime.sh "$GUI_FORMS_LLVM_RUNTIME" "$RUNNER_TEMP/llvm-runtimes"
           python gui_forms/tools/macos_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
           python gui_forms/tools/audit_macos_minimum.py "$GUI_FORMS_LLVM_RUNTIME/lib"
       # Linux links the harness's static position-independent C++ runtime
@@ -244,24 +374,25 @@ jobs:
       # distribution; the packages above are only the bootstrap compiler.
       - name: Select the Linux runtime prefix
         id: linux-runtime
-        if: runner.os == 'Linux'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'Linux'
         run: |
           directory="$(python template_harness/harness/linux_runtime_manifest.py --directory-name)"
           echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/$directory" >> "$GITHUB_ENV"
           echo "directory=$directory" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        if: runner.os == 'Linux'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'Linux'
         with:
           path: .build/toolchain/${{ steps.linux-runtime.outputs.directory }}
           key: gui-linux-runtimes-v1-${{ steps.linux-runtime.outputs.directory }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_linux_runtimes.py', 'template_harness/harness/linux_runtime_manifest.py', 'template_harness/harness/macos_runtime_manifest.py') }}
       - name: Build the static Linux runtimes
-        if: runner.os == 'Linux'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'Linux'
         run: |
           if [ ! -f "$GUI_FORMS_LLVM_RUNTIME/runtime-manifest.json" ]; then
             python template_harness/harness/build_linux_runtimes.py --work "$RUNNER_TEMP/llvm-runtimes" --prefix "$GUI_FORMS_LLVM_RUNTIME" --jobs 4
           fi
           python template_harness/harness/linux_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
       - name: Configure compiler cache
+        if: steps.decide.outputs.skip != 'true'
         run: |
           cache_dir="$PWD/.ccache"
           cache_base="$PWD"
@@ -286,14 +417,23 @@ jobs:
           # Before the cache is restored: tools/ci_cache.py evict keeps the
           # entries used after this moment.
           echo "GUI_FORMS_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
-      # Objects: this workflow's own key first, then whatever native.yml saved for
-      # the same compiler. Dependencies: native.yml's exact key (same fetch scripts).
+      # Objects: this workflow's own key first (a pull request's own entry,
+      # saved below when its build mostly missed, before main's), then whatever
+      # native.yml saved for the same compiler. The native families and the
+      # native archive below differ from this tree in every first-party
+      # compile (GUI_FORMS_REFERENCE_ARITHMETIC adds -ffp-contract=off and a
+      # definition to every target there: 1 hit in 867 on gui_forms #501's
+      # deployment-macos-arm64); they serve the stx package's compiles when a
+      # configure here builds it. Dependencies: native.yml's exact key (same
+      # fetch scripts).
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: steps.decide.outputs.skip != 'true'
         id: objects
         with:
           path: .ccache
           key: gui-deployment-objects-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/CMakeLists.txt', 'gui_forms/cmake/**', 'gui_forms/include/**', 'gui_forms/src/**', 'gui_forms/demo/**', 'gui_forms/lab/**') }}
           restore-keys: |
+            gui-deployment-objects-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-${{ github.event_name == 'pull_request' && format('pr{0}-', github.event.pull_request.number) || '' }}
             gui-deployment-objects-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-
             gui-objects-v2-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-
             gui-objects-v2-${{ matrix.platform }}-
@@ -313,16 +453,47 @@ jobs:
       # cache-manifest.json names the tests that native job passed on this
       # tree (validated_tests); a pull request runs only the others below.
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        if: inputs.from_native
+        if: steps.decide.outputs.skip != 'true' && inputs.from_native
         with:
           name: gui-forms-cache-${{ matrix.platform }}
           path: .ci/native-cache
       - name: Add the native job's objects to the compiler cache
-        if: inputs.from_native
+        if: steps.decide.outputs.skip != 'true' && inputs.from_native
         run: |
           tar -xzf .ci/native-cache/gui-forms-cache-${{ matrix.platform }}.tar.gz .ccache
           tar -xzf .ci/native-cache/gui-forms-cache-${{ matrix.platform }}.tar.gz -O cache-manifest.json > .ci/native-manifest.json
           rm -rf .ci/native-cache
+      # The deployment compile shards of this run (native.yml, run only when
+      # this tree's deployment cache was cold): each configured this same tree
+      # (tools/configure_deployment.sh) and compiled a share of the build-time
+      # tools' objects into its compiler cache. Their entries are added as the
+      # native job's are above; the build then hits for them. A shard that
+      # failed, found the cache warm or did not run leaves no artifact, which
+      # costs nothing here.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: steps.decide.outputs.skip != 'true' && inputs.shard_caches
+        continue-on-error: true
+        with:
+          pattern: gui-forms-deployment-shard-objects-${{ matrix.platform }}-*
+          path: .ci/shard-objects
+          merge-multiple: true
+      # A shard compiles only when the deployment cache is cold, so an archive
+      # here means the restored cache missed: the pull request's own save
+      # below goes by that, since the build then hits on the shards' entries.
+      - name: Add the deployment compile shards' objects to the compiler cache
+        id: shard-objects
+        if: steps.decide.outputs.skip != 'true' && inputs.shard_caches
+        run: |
+          mkdir -p .ccache
+          added=0
+          for archive in .ci/shard-objects/deployment-shard-objects-*.tar; do
+            [ -f "$archive" ] || continue
+            tar -xf "$archive" .ccache
+            echo "added $archive"
+            added=$((added + 1))
+          done
+          rm -rf .ci/shard-objects
+          echo "added=$added" >> "$GITHUB_OUTPUT"
       # --- build, as tools/ci_build.py configures it, with the shipped arithmetic ---
       # The CPU renderer (stx_skia) and the text stack come from the stx package
       # (cmake/Stx.cmake), restored from the cache the platform's native job
@@ -333,52 +504,54 @@ jobs:
       # native job keeps under the same key, built here when none matches.
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         id: own-runtime
-        if: runner.os == 'Windows'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'Windows'
         with:
           path: .ci/own-runtime
           key: gui-own-runtime-v1-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/tools/own_runtime.py', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake') }}
       - name: Build STXlib's own runtime and libc++ for the Windows target
-        if: runner.os == 'Windows'
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'Windows'
         run: python gui_forms/tools/own_runtime.py build --out .ci/own-runtime --jobs 4 --github-env
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: steps.decide.outputs.skip != 'true'
         id: stx-package
         with:
           path: .ci/stx-package
           key: gui-stx-package-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+      # tools/configure_deployment.sh: the options, shared with native.yml's
+      # deployment compile shards, whose compile commands must match these.
       - name: Configure the deployment tree
-        run: |
-          # A deployment build: GUI_FORMS_REFERENCE_ARITHMETIC=OFF, so what ships
-          # contracts floating point as the compiler chooses (owner, 2026-11-16).
-          # ci_build.py's reference trees turn it on.
-          renderer="-DGUI_FORMS_ENABLE_SKIA=ON"
-          miniaudio="$BUILD_DIR/_deps/gui_forms_miniaudio-src"
-          if [ -f "$miniaudio/miniaudio.h" ]; then renderer="$renderer -DFETCHCONTENT_SOURCE_DIR_GUI_FORMS_MINIAUDIO=$PWD/$miniaudio"; fi
-          # The host's toolchain (tools/toolkit_configure.py toolchain_options):
-          # cmake/llvm22.cmake, or on Windows the own-runtime MSVC target.
-          toolchain=$(python gui_forms/tools/toolkit_configure.py toolchain)
-          cmake -S gui_forms -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_LIBDIR=lib \
-            $toolchain -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-            -DGUI_FORMS_ENABLE_MACOS_HOST=$([ "${{ matrix.host }}" = MACOS ] && echo ON || echo OFF) \
-            -DGUI_FORMS_ENABLE_WINDOWS_HOST=$([ "${{ matrix.host }}" = WINDOWS ] && echo ON || echo OFF) \
-            -DGUI_FORMS_ENABLE_LINUX_HOST=$([ "${{ matrix.host }}" = LINUX ] && echo ON || echo OFF) \
-            $renderer \
-            -DGUI_FORMS_TEST_CACHE=ON -DGUI_FORMS_REFERENCE_ARITHMETIC=OFF \
-            -DGUI_FORMS_BUILD_AUDIO=ON -DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx \
-            -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package"
+        if: steps.decide.outputs.skip != 'true'
+        run: bash gui_forms/tools/configure_deployment.sh "${{ matrix.host }}"
       - name: Build the deployment tree
+        if: steps.decide.outputs.skip != 'true'
         id: compile
         run: |
           ccache --zero-stats
-          # The entries present before compiling; the archive step below keeps the rest.
-          mkdir -p .ccache
-          find .ccache -type f | LC_ALL=C sort > "$RUNNER_TEMP/ccache-before.txt"
           cmake --build "$BUILD_DIR" --parallel 4
+      # Every linked Mach-O must list each function offset once in its
+      # __unwind_info (template_harness harness/check_unwind_unique.py); also
+      # after a failed build, whose aborts it may explain.
+      - name: Check the macOS unwind tables
+        if: ${{ !cancelled() && steps.decide.outputs.skip != 'true' && runner.os == 'macOS' }}
+        run: python3 template_harness/harness/check_unwind_unique.py "$BUILD_DIR"
       - name: Report cache statistics
-        if: always()
+        if: always() && steps.decide.outputs.skip != 'true'
         run: ccache --show-stats --verbose
+      # Whether the build compiled more than it found (misses over hits): no
+      # entry of main's family fitted this tree (a compiler or STXlib change),
+      # so a pull request keeps its own objects below.
+      - name: Measure the compiler cache's hits
+        id: hits
+        if: always() && steps.decide.outputs.skip != 'true'
+        run: |
+          stats="$(ccache --print-stats 2>/dev/null || true)"
+          hits=$(printf '%s\n' "$stats" | awk -F'\t' '$1 == "direct_cache_hit" || $1 == "preprocessed_cache_hit" { total += $2 } END { print total + 0 }')
+          misses=$(printf '%s\n' "$stats" | awk -F'\t' '$1 == "cache_miss" { total += $2 } END { print total + 0 }')
+          echo "compiler cache: $hits hits, $misses misses"
+          if [ "$misses" -gt "$hits" ]; then echo "mostly-missed=true" >> "$GITHUB_OUTPUT"; else echo "mostly-missed=false" >> "$GITHUB_OUTPUT"; fi
       # Where the build's time went (tools/ninja_phases.py): evidence, never a gate.
       - name: Report the build's phases
-        if: always()
+        if: always() && steps.decide.outputs.skip != 'true'
         run: python gui_forms/tools/ninja_phases.py "$BUILD_DIR" --title "deployment-${{ matrix.platform }} build" --out "$GITHUB_STEP_SUMMARY"
       # The deployment test cache (tools/test_cache.py, kind programs, the name
       # gui_forms_tests fetches it by): this deployment tree with the Gallery
@@ -387,14 +560,25 @@ jobs:
       # which the reference caches cover). Published per commit on a push to main or to
       # a checkpoint branch, as the native jobs publish theirs.
       - name: Pack the deployment test cache
+        if: steps.decide.outputs.skip != 'true'
         run: python gui_forms/tools/test_cache.py pack --build-dir "$BUILD_DIR" --platform "${{ matrix.platform }}" --kind programs --output .ci/test-cache
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.decide.outputs.skip != 'true'
         with:
           name: gui-forms-test-cache-programs-${{ matrix.platform }}
           path: .ci/test-cache/gui_forms_test_cache-*
           compression-level: 0
           overwrite: true
           retention-days: 30
+      # A push that took the pull request's build publishes that run's archive,
+      # whose manifest names the same tree (test_cache.py publish checks it).
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: steps.decide.outputs.skip == 'true'
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.covered.outputs.producer-run }}
+          name: gui-forms-test-cache-programs-${{ matrix.platform }}
+          path: .ci/test-cache
       - name: Publish the deployment test cache for this commit
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/checkpoint/'))
         shell: bash
@@ -404,30 +588,38 @@ jobs:
           for archive in .ci/test-cache/gui_forms_test_cache-*.tar.gz; do
             python gui_forms/tools/test_cache.py publish --archive "$archive" --commit "$GITHUB_SHA" --repository "$GITHUB_REPOSITORY"
           done
-      # A pull request or a merge group passes the compiler cache entries its
-      # build created to the push to main that merges its tree (above): only
-      # the new entries, as the push restores the same Actions cache this run
-      # did and the native job's archive. ccache's stats and lock files are
-      # left out.
-      - name: Archive the objects this build created for main
-        if: success() && inputs.from_native && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+      # A pull request or a merge group hands the push to main that merges its
+      # tree its compiler cache: the working set this build used (evicted as
+      # main's own build evicts before it saves), with the keys this job
+      # restored the objects and the stx package under. That push saves it into
+      # main's cache scope instead of building again (the decision above).
+      # ccache's stats and lock files are left out.
+      - name: Archive this build's compiler cache for main
+        if: success() && steps.decide.outputs.skip != 'true' && inputs.from_native && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        env:
+          OBJECTS_KEY: ${{ steps.objects.outputs.cache-primary-key }}
+          STX_PACKAGE_KEY: ${{ steps.stx-package.outputs.cache-primary-key }}
         run: |
-          find .ccache -type f | LC_ALL=C sort > "$RUNNER_TEMP/ccache-after.txt"
-          LC_ALL=C comm -13 "$RUNNER_TEMP/ccache-before.txt" "$RUNNER_TEMP/ccache-after.txt" | grep -v -e '/stats$' -e '\.lock$' -e '/tmp/' > "$RUNNER_TEMP/ccache-new.txt" || true
-          echo "$(wc -l < "$RUNNER_TEMP/ccache-new.txt") new compiler cache files"
-          tar -cf gui-deployment-objects-${{ matrix.platform }}.tar -T "$RUNNER_TEMP/ccache-new.txt"
+          python gui_forms/tools/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
+          find .ccache -type f | grep -v -e '/stats$' -e '\.lock$' -e '/tmp/' | LC_ALL=C sort > "$RUNNER_TEMP/ccache-set.txt" || true
+          echo "$(wc -l < "$RUNNER_TEMP/ccache-set.txt") compiler cache files"
+          tar -czf gui-deployment-objects-${{ matrix.platform }}.tar.gz -T "$RUNNER_TEMP/ccache-set.txt"
+          printf 'objects=%s\nstx-package=%s\n' "$OBJECTS_KEY" "$STX_PACKAGE_KEY" > gui-deployment-objects-${{ matrix.platform }}.keys
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: success() && inputs.from_native && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        if: success() && steps.decide.outputs.skip != 'true' && inputs.from_native && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         with:
           name: gui-deployment-objects-${{ matrix.platform }}
-          path: gui-deployment-objects-${{ matrix.platform }}.tar
+          path: |
+            gui-deployment-objects-${{ matrix.platform }}.tar.gz
+            gui-deployment-objects-${{ matrix.platform }}.keys
           compression-level: 0
           retention-days: 7
       # The caches are saved after the build and its tests passed, or the tests
       # were carried from the run that passed them (owner, 2026-11-01): a failed
       # build's cache must never become the newest entry the next run restores.
       # Only main saves (pull requests restore main's): per-PR entries evicted
-      # the dependency caches from the repository's 10 GB. The dependencies
+      # the dependency caches from the repository's 10 GB. The one exception is
+      # a pull request's own objects after a build that mostly missed (below). The dependencies
       # are saved after the build, which fetched miniaudio's sources.
       # The sources are platform-neutral, so the entry is keyed by the runner's
       # OS only (Linux x64 and arm64 share one; Windows stays apart, as the
@@ -435,7 +627,7 @@ jobs:
       # miniaudio Git checkout FetchContent made is kept at third_party/miniaudio,
       # the place cmake/Audio.cmake (and the source SDK) read it from.
       - name: Keep the fetched miniaudio sources with the other dependencies
-        if: success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.dependencies.outputs.cache-hit != 'true'
+        if: steps.decide.outputs.skip != 'true' && success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.dependencies.outputs.cache-hit != 'true'
         run: |
           fetched=".build/native-${{ matrix.platform }}/gui-forms/_deps/gui_forms_miniaudio-src"
           if [ ! -f gui_forms/third_party/miniaudio/miniaudio.h ] && [ -f "$fetched/miniaudio.h" ]; then
@@ -443,7 +635,7 @@ jobs:
             tar -C "$fetched" -cf - . | tar -C gui_forms/third_party/miniaudio -xf -
           fi
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        if: success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.dependencies.outputs.cache-hit != 'true'
+        if: steps.decide.outputs.skip != 'true' && success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.dependencies.outputs.cache-hit != 'true'
         with:
           path: |
             gui_forms/third_party/miniaudio
@@ -452,17 +644,36 @@ jobs:
       # to CCACHE_MAXSIZE (notes:planning/BUILD_SIZE_PLAN_2026-10-23.md, step 1).
       # The deployment build compiles everything, so the set is complete.
       - name: Keep only the compiler cache entries this build used
-        if: success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.objects.outputs.cache-hit != 'true'
+        if: steps.decide.outputs.skip != 'true' && success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.objects.outputs.cache-hit != 'true'
         run: python gui_forms/tools/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        if: success() && github.event_name != 'pull_request' && github.event_name != 'merge_group' && steps.objects.outputs.cache-hit != 'true'
+        if: steps.decide.outputs.skip != 'true' && success() && github.event_name != 'pull_request' && github.event_name != 'merge_group' && steps.objects.outputs.cache-hit != 'true'
         with:
           path: .ccache
           key: ${{ steps.objects.outputs.cache-primary-key }}
+      # A pull request whose build mostly missed, or whose deployment shards
+      # compiled (they hand in their objects, so that build hits; gui_forms
+      # #501's macOS shards compiled on every push because no entry was ever
+      # saved), keeps its own objects (family
+      # ...-pr<number>-, which only that pull request's ref restores, first),
+      # so its next push is warm instead of compiling the whole deployment tree
+      # again: every push of gui_forms #501 after its compiler change took
+      # about 35 minutes on macOS. Only then: one entry per platform and pull
+      # request costs about 1 GB of the repository's 10, which once evicted the
+      # dependency caches; a pull request main's entries serve saves none.
+      # native.yml's cache-prune-pull-request deletes superseded generations.
+      - name: Keep only the compiler cache entries this pull request's build used
+        if: steps.decide.outputs.skip != 'true' && success() && github.event_name == 'pull_request' && (steps.hits.outputs.mostly-missed == 'true' || (steps.shard-objects.outputs.added != '' && steps.shard-objects.outputs.added != '0'))
+        run: python gui_forms/tools/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: steps.decide.outputs.skip != 'true' && success() && github.event_name == 'pull_request' && (steps.hits.outputs.mostly-missed == 'true' || (steps.shard-objects.outputs.added != '' && steps.shard-objects.outputs.added != '0'))
+        with:
+          path: .ccache
+          key: gui-deployment-objects-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-${{ github.sha }}
       # A package this job built (no native job's entry matched), after the
       # tests passed; merge groups save nothing.
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        if: success() && github.event_name != 'merge_group' && steps.stx-package.outputs.cache-hit != 'true' && hashFiles('.ci/stx-package/gui-forms-stx-package.stamp') != ''
+        if: steps.decide.outputs.skip != 'true' && success() && github.event_name != 'merge_group' && steps.stx-package.outputs.cache-hit != 'true' && hashFiles('.ci/stx-package/gui-forms-stx-package.stamp') != ''
         with:
           path: .ci/stx-package
           key: ${{ steps.stx-package.outputs.cache-primary-key }}
@@ -470,6 +681,7 @@ jobs:
       # (pyguiforms' wheels): one archive per platform, on pull requests too, as
       # a workflow artifact only; the release does not publish it.
       - name: Package the C ABI library
+        if: steps.decide.outputs.skip != 'true'
         run: |
           extra=""
           if [ "$RUNNER_OS" = macOS ]; then extra="--runtime $GUI_FORMS_LLVM_RUNTIME"; fi
@@ -477,6 +689,7 @@ jobs:
           python gui_forms/tools/package_abi_library.py --platform "${{ matrix.platform }}" --build-dir "$BUILD_DIR" \
             --version "$RELEASE_VERSION" --revision "${{ github.sha }}" --out dist-abi $extra
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.decide.outputs.skip != 'true'
         with:
           name: gui-forms-abi-${{ matrix.platform }}
           path: dist-abi/gui-forms-abi-*.zip
@@ -503,6 +716,21 @@ jobs:
           path: dist/*.tar.gz
           compression-level: 0
           if-no-files-found: error
+      # What the push to main that merges this tree takes from this run
+      # (tools/ci_main_coverage.py): the compiler cache and test cache above,
+      # named by a receipt written once every step of this job has passed.
+      - name: Record this tree's deployment build for main
+        id: record
+        if: success() && steps.decide.outputs.skip != 'true' && inputs.from_native && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        shell: bash
+        run: python gui_forms/tools/ci_tree_receipt.py write --kind "deployment-${{ matrix.platform }}" --out .ci/tree-receipt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: success() && steps.decide.outputs.skip != 'true' && steps.record.outcome == 'success'
+        with:
+          name: ${{ steps.record.outputs.artifact }}
+          path: .ci/tree-receipt/receipt.json
+          include-hidden-files: true
+          retention-days: 30
   # A call for one platform leaves publishing to its caller, which waits for
   # all four.
   release:

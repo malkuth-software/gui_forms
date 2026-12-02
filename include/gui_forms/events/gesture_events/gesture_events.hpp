@@ -43,7 +43,10 @@
 // Windows host engages DirectManipulation, which also takes over the
 // two-finger pan, only for such a window, and never when
 // GUI_FORMS_DIRECT_MANIPULATION=0; every other window keeps Windows' plain
-// wheel path. macOS and X11 report gestures to every window, since that
+// wheel path. A touch screen's two fingers (src/host/touch/
+// touch_contact_rules.hpp, every host that reads touch contacts) pan as a
+// precise wheel in every window and pinch as magnify in a window that asks
+// for gestures, as Ctrl+wheel lines in any other. macOS and X11 report gestures to every window, since that
 // changes no other input.
 
 #include "gui_forms/events/input_events/input_events.hpp"

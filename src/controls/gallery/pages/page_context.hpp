@@ -29,6 +29,8 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <memory>
 #include <optional>
@@ -208,7 +210,7 @@ struct PageContext final {
 // class ("ink", "muted", "heading"): colour lives in the theme, with its
 // light and dark variants, never inline (W404).
 inline std::shared_ptr<Label> label(std::string id, std::string text,
-                             double size = 12.0, int weight = 400,
+                             double size = 12.0, std::int32_t weight = 400,
                              std::string_view role_class = "ink") {
     std::shared_ptr<gui_forms::Label> control = make_control<Label>(StableId(std::move(id)), std::move(text));
     (*control).font = stxlib::Optional<FontSpec>::of(FontSpec{FontRole::content, size, static_cast<std::uint16_t>(weight), false});

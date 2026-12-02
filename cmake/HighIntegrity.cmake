@@ -12,7 +12,8 @@
 #     definition of Core, so a consumer compiles the same declarations
 #     (GUIFormsConfig.cmake carries it to an installed consumer);
 #   - each setting in _gf_high_integrity_settings below takes its required
-#     value; a cache entry that already holds another value (given with -D,
+#     value (the XML storage sizes in _gf_high_integrity_xml_sizes are the
+#     exception: sizes with defaults a deployment may change); a cache entry that already holds another value (given with -D,
 #     or left by an earlier configure) stops the configure, naming the
 #     setting, the value it needs and why;
 #   - the stx package is built with STXlib's own allocator (stx_minmallocpp)
@@ -112,11 +113,11 @@ set(_gf_high_integrity_settings
     "GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT|OFF|BOOL|the loop transport is a development channel"
     "GUI_FORMS_BUILD_PREPARED_TEXT|OFF|BOOL|the prepared-text service is a development service"
     "GUI_FORMS_BUILD_TEXT_MASKS|OFF|BOOL|the text-mask service is a development service"
-    "GUI_FORMS_ENABLE_WAYLAND_PRESENT|OFF|BOOL|the presentation shim's direct paths are not compiled"
     "GUI_FORMS_BUILD_GALLERY_MODEL|OFF|BOOL|the Gallery model calls entries this configuration removes"
     "GUI_FORMS_INSTALL_GALLERY_MODEL|OFF|BOOL|the Gallery model calls entries this configuration removes"
     "STXLIB_MATH_DISPATCH|OFF|BOOL|STXlib's math takes one code path, chosen at build time"
     "STXLIB_CRC32C_DISPATCH|OFF|BOOL|STXlib's CRC-32C takes one code path, chosen at build time"
+    "STXLIB_XML_BOUNDED_ONLY|ON|BOOL|XML is read and written only in storage set up at start-up (src/core/xml/xml_document)"
     "GUI_FORMS_LTO|ON|BOOL|link-time optimisation prunes across modules (lld of the pinned LLVM on every platform)")
 if(NOT _gf_high_integrity_sanitized)
     list(APPEND _gf_high_integrity_settings
@@ -170,8 +171,17 @@ if(NOT _gf_high_integrity_conflicts STREQUAL "")
 endif()
 
 # What cmake/Stx.cmake passes to the stx package build, and records in its
-# stamp.
-set(GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS -DSTXLIB_MATH_DISPATCH=OFF -DSTXLIB_CRC32C_DISPATCH=OFF)
+# stamp. STXLIB_XML_BOUNDED_ONLY leaves stxlib::xml with only its bounded
+# forms (Storage and the Writer over a caller's block), a PUBLIC definition
+# of stxlib_algorithms that GUI.Forms' XML consumers check
+# (xml_document.hpp refuses a high-integrity build without it); sanitized
+# trees too, since the bounded forms allocate nothing either way. Core
+# links stxlib::algorithms privately, so it passes that interface definition
+# on to the in-tree targets that include its XML headers (the form compiler
+# among them), and the configure refuses a package without it
+# (CMakeLists.txt, beside Core's high-integrity definitions).
+set(GUI_FORMS_HIGH_INTEGRITY_STX_ARGUMENTS -DSTXLIB_MATH_DISPATCH=OFF -DSTXLIB_CRC32C_DISPATCH=OFF
+    -DSTXLIB_XML_BOUNDED_ONLY=ON)
 if(NOT GUI_FORMS_HIGH_INTEGRITY_MEMORY MATCHES "^(OFF|static|main|reserved)$")
     message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY_MEMORY must be OFF, static, main or reserved")
 endif()
@@ -191,6 +201,82 @@ else()
     message(STATUS "GUI.Forms high integrity: sanitized tree, so STXlib keeps the host allocator "
                    "the sanitizers intercept")
 endif()
+
+# The XML storage sizes (src/core/xml/xml_document/xml_document.hpp). Unlike
+# the settings above, which a configuration must hold, these are sizes a
+# deployment picks for its own forms: each cache entry is empty by default,
+# which keeps XmlStorageSizes' default there (the one place the defaults
+# are written), and takes any positive decimal value. Each record: the
+# cache entry (GUI_FORMS_HIGH_INTEGRITY_ prefix left off) and what it
+# sizes. The values reach the code through one generated header,
+# GUI_FORMS_HIGH_INTEGRITY_XML_CONFIGURATION_DIR/
+# gui_forms_xml_storage_configuration.hpp, not through definitions (STXC D1
+# macro pass: no size is a macro). It holds a consteval
+# configured_xml_storage_sizes that sets each size given, as the
+# XmlStorageSizes member named by the entry in lower case without XML_
+# (XML_FORM_NODES sets form_nodes), by brace initialisation, so a value too
+# large for the member does not compile. The directory is an include
+# directory of every target here and a PUBLIC one of Core, so the test
+# cache carries the header to gui_forms_tests. A document past a size gets
+# that reader's named refusal (xml.too_many_nodes and its kin). The
+# defaults hold about 4.55 MiB of static storage on a 64-bit host.
+set(_gf_high_integrity_xml_sizes
+    "XML_FORM_NODES|elements and text nodes of one form document (default 2048)"
+    "XML_FORM_ATTRIBUTES|attributes of one form document (default 8192)"
+    "XML_FORM_ARENA_BYTES|decoded text and names of one form document (default 262144)"
+    "XML_CONTROL_NODES|elements and text nodes of one control document (default 2048)"
+    "XML_CONTROL_ATTRIBUTES|attributes of one control document (default 8192)"
+    "XML_CONTROL_ARENA_BYTES|decoded text and names of one control document (default 262144)"
+    "XML_LOCALE_NODES|elements and text nodes of one locale file (default 8192)"
+    "XML_LOCALE_ATTRIBUTES|attributes of one locale file (default 16384)"
+    "XML_LOCALE_ARENA_BYTES|decoded text and names of one locale file (default 262144: a realistic locale, not the 1 MiB input ceiling)"
+    "XML_DOCK_NODES|elements and text nodes of one dock layout (default 4096)"
+    "XML_DOCK_ATTRIBUTES|attributes of one dock layout (default 16384)"
+    "XML_DOCK_ARENA_BYTES|decoded text and names of one dock layout (default 262144)"
+    "XML_COMPOSITE_WRITER_BYTES|the text one composite's children write (default 262144)"
+    "XML_LOCALE_WRITER_BYTES|the text one locale file writes (default 262144)"
+    "XML_DOCK_WRITER_BYTES|the text one dock layout writes (default 262144)")
+set(_gf_high_integrity_xml_assignments "")
+foreach(_gf_high_integrity_record IN LISTS _gf_high_integrity_xml_sizes)
+    string(REPLACE "|" ";" _gf_high_integrity_fields "${_gf_high_integrity_record}")
+    list(GET _gf_high_integrity_fields 0 _gf_high_integrity_name)
+    list(GET _gf_high_integrity_fields 1 _gf_high_integrity_reason)
+    set(GUI_FORMS_HIGH_INTEGRITY_${_gf_high_integrity_name} "" CACHE STRING
+        "With GUI_FORMS_HIGH_INTEGRITY: ${_gf_high_integrity_reason}; empty keeps the default")
+    set(_gf_high_integrity_given "${GUI_FORMS_HIGH_INTEGRITY_${_gf_high_integrity_name}}")
+    if(_gf_high_integrity_given STREQUAL "")
+        continue()
+    endif()
+    if(NOT _gf_high_integrity_given MATCHES "^[1-9][0-9]*$")
+        message(FATAL_ERROR "GUI_FORMS_HIGH_INTEGRITY_${_gf_high_integrity_name}=${_gf_high_integrity_given}: "
+                            "needs a positive decimal count, or empty for the default (${_gf_high_integrity_reason})")
+    endif()
+    string(REGEX REPLACE "^XML_" "" _gf_high_integrity_member "${_gf_high_integrity_name}")
+    string(TOLOWER "${_gf_high_integrity_member}" _gf_high_integrity_member)
+    string(APPEND _gf_high_integrity_xml_assignments
+           "    sizes.${_gf_high_integrity_member} = decltype(sizes.${_gf_high_integrity_member}){"
+           "${_gf_high_integrity_given}U};\n")
+endforeach()
+set(GUI_FORMS_HIGH_INTEGRITY_XML_CONFIGURATION_DIR "${CMAKE_BINARY_DIR}/generated/high_integrity_xml")
+file(CONFIGURE OUTPUT "${GUI_FORMS_HIGH_INTEGRITY_XML_CONFIGURATION_DIR}/gui_forms_xml_storage_configuration.hpp"
+     CONTENT [=[#pragma once
+
+// Generated by cmake/HighIntegrity.cmake from the
+// GUI_FORMS_HIGH_INTEGRITY_XML_* cache entries; edit those, not this file.
+// The XML storage sizes this high-integrity build was configured with:
+// each size given replaces XmlStorageSizes' default
+// (src/core/xml/xml_document/xml_document.hpp), the rest keep it.
+
+namespace gui_forms::detail::xml_storage_configuration {
+
+template <typename Sizes>
+[[nodiscard]] consteval Sizes configured_xml_storage_sizes(Sizes sizes) noexcept {
+@_gf_high_integrity_xml_assignments@    return sizes;
+}
+
+} // namespace gui_forms::detail::xml_storage_configuration
+]=] @ONLY)
+include_directories("${GUI_FORMS_HIGH_INTEGRITY_XML_CONFIGURATION_DIR}")
 
 add_compile_definitions(GUI_FORMS_HIGH_INTEGRITY=1)
 if(GUI_FORMS_HIGH_INTEGRITY_ALLOW_CLIPBOARD_TEXT)

@@ -1,5 +1,6 @@
 #include "owned_events_form.hpp"   // generated from forms/owned_events.form
 
+#include <gui_forms/application.hpp>
 #include <gui_forms/component.hpp>
 #include <gui_forms/event.hpp>
 
@@ -24,7 +25,11 @@ private:
 } // namespace gui_forms::examples
 
 int main() {
-    reference::ExampleWindow window{};   // binds nothing, so it takes no model
+    // The program's application first: the window joins it.
+    gui_forms::ApplicationCreateResult created = gui_forms::Application::create(gui_forms::ApplicationConfig{});
+    if (!created) return 1;
+    gui_forms::Application& application = *created.application;
+    reference::ExampleWindow window(application);   // binds nothing, so it takes no model
     gui_forms::examples::Actions actions(*window.example_run);
     (*window.example_run).perform_click();
     if (actions.runs() != 1U) {

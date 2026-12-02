@@ -5,6 +5,8 @@
 #include "gui_forms/text/localizable/localizable_property.hpp"
 #include "gui_forms/controls/tab_page_capabilities.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <string>
 
 namespace gui_forms {
@@ -21,7 +23,7 @@ private:
     void invalidate_tab();
 
     std::string image_key_{};
-    int image_index_{-1};
+    std::int32_t image_index_{-1};
     // property_codemod begin TabPage (tools/property_families/tab_page.json; generated, do not edit)
 public:
     // TabPage's property table: Panel's entries, then its own.
@@ -38,8 +40,8 @@ private:
     void written(const decltype(text)& cell);
     void write_view(const decltype(image_key)& cell, std::string incoming);
     [[nodiscard]] std::string read_view(const decltype(image_key)& cell) const;
-    void write_view(const decltype(image_index)& cell, int incoming);
-    [[nodiscard]] int read_view(const decltype(image_index)& cell) const;
+    void write_view(const decltype(image_index)& cell, std::int32_t incoming);
+    [[nodiscard]] std::int32_t read_view(const decltype(image_index)& cell) const;
     // property_codemod end TabPage
 };
 

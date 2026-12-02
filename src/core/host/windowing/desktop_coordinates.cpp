@@ -1,7 +1,10 @@
 #include "gui_forms/host/windowing/desktop_coordinates.hpp"
+#include "../../failure/fail_fast.hpp"
 
+#include <exception>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 namespace gui_forms {
 namespace {
@@ -18,6 +21,14 @@ double distance_squared(Rect frame, Point point) noexcept {
 double usable_scale(double scale) noexcept {
     const bool valid = std::isfinite(scale) && scale > 0.0;
     const double result = valid ? scale : 1.0;
+    return result;
+}
+
+// The monitor's frame in logical space, as make_logical_monitor computes it,
+// without copying the HostMonitor (its id is a string whose copy can throw).
+Rect logical_frame(const HostMonitor& device) noexcept {
+    const double scale = usable_scale(device.scale);
+    const Rect result{device.frame.x, device.frame.y, device.frame.width / scale, device.frame.height / scale};
     return result;
 }
 } // namespace
@@ -99,13 +110,13 @@ DesktopDevicePoint desktop_device_point(std::span<const HostMonitor> device_moni
     std::size_t best = 0U;
     double best_distance = 0.0;
     for (std::size_t index = 0U; index < device_monitors.size(); ++index) {
-        const HostMonitor logical = logical_monitor(device_monitors[index]);
-        const double distance = distance_squared(logical.frame, point_in_logical);
+        const Rect frame = logical_frame(device_monitors[index]);
+        const double distance = distance_squared(frame, point_in_logical);
         if (index == 0U || distance < best_distance) {
             best = index;
             best_distance = distance;
         }
-        if (logical.frame.contains(point_in_logical)) {
+        if (frame.contains(point_in_logical)) {
             best = index;
             break;
         }

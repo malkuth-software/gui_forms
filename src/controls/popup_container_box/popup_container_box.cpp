@@ -1,4 +1,5 @@
 #include "gui_forms/controls/popup_container_box.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
@@ -9,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <memory>
 #include <new>
 #include <stdexcept>
@@ -194,7 +196,12 @@ void PopupContainerBox::release_overlay() noexcept {
     State& state = *state_;
     dismissal_.disconnect();
     overlay_revoked_.disconnect();
-    if (state.layer_) (*state.layer_).clear_content();
+    // Taking the content out of the layer cannot fail on the owner's
+    // thread: a throw here is a defect, stopped at the gate.
+    if (state.layer_) {
+        AnchoredOverlayLayer& layer = *state.layer_;
+        detail::call_failing_fast("popup_container_box.release_overlay", &AnchoredOverlayLayer::clear_content, layer);
+    }
     overlay_.disconnect();
     state.layer_.reset();
 }

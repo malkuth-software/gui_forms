@@ -6,6 +6,7 @@
 #include "gui_forms/event.hpp"
 #include "gui_forms/text/localizable/localizable_property.hpp"
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 

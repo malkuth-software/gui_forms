@@ -8,6 +8,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <vector>
@@ -439,6 +440,24 @@ Color composite_over(Color top, Color ground, ContrastBlend blend) noexcept {
         255U,
     };
     return result;
+}
+
+bool material_face_colour(const SurfaceMaterial& material, Color ground, Color& face) noexcept {
+    FaceSamples flat{};
+    flat.fill(ground);
+    FaceSamples samples{};
+    if (!sample_material(material, flat, samples)) return false;
+    double red = 0.0;
+    double green = 0.0;
+    double blue = 0.0;
+    for (const Color colour : samples) {
+        red += static_cast<double>(colour.red);
+        green += static_cast<double>(colour.green);
+        blue += static_cast<double>(colour.blue);
+    }
+    const double count = static_cast<double>(samples.size());
+    face = Color{channel_byte(red / count), channel_byte(green / count), channel_byte(blue / count), 255U};
+    return true;
 }
 
 void measure_theme_contrast(const Theme& theme, std::vector<ContrastRow>& rows) {

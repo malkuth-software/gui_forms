@@ -545,6 +545,12 @@ gui_forms::ScrollableControl
 
       A smooth scroll toward ``target`` (see scroll_target), clamped to each visible axis's range, for input a derived control turns into a scroll (a text box's PageDown reveal). Raises no Scroll event.
 
+   .. cpp:function:: bool place_scroll_in_arrange(Point position)
+
+      *Protected.*
+
+      Moves the scroll position to ``position``, clamped to each visible axis's range, from this control's own arrange, for a control that paints its scrolled content itself (paints_scrolled_content) and places it there: a text box revealing its caret once the arrange has laid out its rows. Unlike scroll_to it asks for no further arrange (the arrange calling it is placing the content now) and records no scroll_in_own_arrange; it repaints, retires the hit test and the semantics, stops a smooth scroll on an axis it moves and calls on_scroll_position_changed. Raises no Scroll event. Never called from paint, which reads the position (layout_invalidated_in_paint). Returns whether the position moved.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
       *Protected.*

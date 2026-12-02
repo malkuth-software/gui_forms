@@ -5,9 +5,11 @@
 // until the host answers.
 #include "surface_manager_internal.hpp"
 
-#include <cctype>
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <string>
+#include <stxlib/ascii.hpp>
 #include <stxlib/optional.hpp>
 #include <system_error>
 #include <variant>
@@ -76,7 +78,7 @@ bool MessageHelpKey::operator()() const {
 std::string choice_label(HostDialogChoice choice) {
     if (choice == HostDialogChoice::try_again) return "Try Again";
     std::string text = host_dialog_choice_name(choice);
-    if (!text.empty()) text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
+    if (!text.empty()) text[0] = stxlib::ascii_upper(text[0]);
     return text;
 }
 
@@ -118,7 +120,7 @@ std::optional<std::uint32_t> parse_color(std::string_view text) {
     std::uint32_t value = 0U;
     for (std::size_t index = 1U; index < text.size(); ++index) {
         const char digit = text[index];
-        int number = -1;
+        std::int32_t number = -1;
         if (digit >= '0' && digit <= '9') number = digit - '0';
         if (digit >= 'a' && digit <= 'f') number = digit - 'a' + 10;
         if (digit >= 'A' && digit <= 'F') number = digit - 'A' + 10;

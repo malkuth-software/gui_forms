@@ -16,6 +16,14 @@
 #
 # [[exempt]] entries are read by every check and skipped: recorded
 # deviations, with their reason.
+#
+# [[boundary]] entries (`path`, `function`, `kind`) are the gates a C entry
+# hands its body to: a function passed by name to a direct call of one (a
+# G fact of tools/exception_graph) is called by the gate behind a handler
+# that catches everything, so the graph check does not follow the name as a
+# call from the function passing it. The gate's handlers are checked like
+# any edge's (handlers, G-EXC-2); the function passing the name is still an
+# edge, and anything it does outside the gate is followed as usual.
 
 [exclude]
 paths = ["third_party/**", "build/**", "build-*/**", ".build/**"]
@@ -28,6 +36,7 @@ patterns = [
     '\bfail_fast\s*\(',
     '\bcall_failing_fast\b',
     '\bcall_object_failing_fast\b',
+    '\bfail_fast_at_gate\s*\(',
     '\bstd::terminate\s*\(',
     '\babort\s*\(',
     '\breturn\b[^;]*\b(?:false|nullptr|std::nullopt|failed|failure|Failure|refused|refusal|error|Error|unexpected|EXIT_FAILURE)\b',
@@ -58,15 +67,55 @@ function = "main|wmain|WinMain|wWinMain"
 kind = "program_entry"
 
 # -- the fail-fast gates (over STXlib's invoke_callback_classified) ----------
+#
+# Every function in these files is a gate edge except the gates' targets:
+# the call operators of FailingFastFunction, FailingFastMember,
+# FailingFastEmission, DeliveringCall and RelayingCall, which only forward
+# the call. A gate calls its target inside invoke_callback_classified, so
+# what the target throws flows to that catch and stays modelled: the target
+# is not an edge, and its exceptions are not "leaving" anything.
+# DeliveringCall and RelayingCall keep a std::exception for the caller's
+# channel; detail::rethrow_delivered and call_object_relaying pass it on
+# there, so they are no edges either (owner ruling 2026-11-30: deliver where
+# there is a channel, fail fast where there is none).
 
 [[edge]]
 path = "src/core/failure/fail_fast.*"
-function = ".*"
+function = "(?!.*operator\\(\\)$).*"
+kind = "gate"
+
+# call_failing_fast takes the function it calls by name (a function or
+# member pointer) and calls it inside invoke_callback_classified, which
+# catches everything: a name passed to it (a G fact) is not a name taken by
+# the function passing it.
+[[boundary]]
+path = "src/core/failure/fail_fast.hpp"
+function = "call_failing_fast"
+kind = "gate"
+
+# The public header's gates take a callable object (a named function
+# object holding a std::function, as application.cpp's NativeOpenCall) and
+# call it inside their catch (...) handler: call_object_failing_fast and
+# call_object_delivering fail fast on anything, call_object_relaying passes
+# a std::exception on to its caller (followed through its body) and fails
+# fast on the rest. A std::function or UniqueCallback call in a call
+# operator handed to one is made behind that handler (H facts).
+[[boundary]]
+path = "include/gui_forms/detail/fail_fast_gate.hpp"
+function = "call_object_(failing_fast|delivering|relaying)"
 kind = "gate"
 
 [[edge]]
 path = "src/core/failure/failure_snapshot.*"
 function = ".*"
+kind = "gate"
+
+# The same gate for public headers (event handlers, delegate targets,
+# binding adapters): call_object_failing_fast, moved there so a public
+# template can call application code behind it.
+[[edge]]
+path = "include/gui_forms/detail/fail_fast_gate.*"
+function = "(?!.*operator\\(\\)$)(?!(gui_forms::detail::)?(rethrow_delivered|call_object_relaying)$).*"
 kind = "gate"
 
 # -- the C ABI: every entry translates an exception into a status ---------
@@ -93,11 +142,29 @@ path = "src/abi/stable/registry/abi_registry.*"
 function = "call_slot|classify_current_exception|fail_with_current_exception|fail_with_record"
 kind = "c_abi"
 
-# GUI.Drawing's C API: gd_get_api_v0 (exported) hands out a table of api_*
-# functions, each behind translate, its exception-to-result gate.
+# The stable ABI's boundary: every GF_CALL slot is one line,
+# `return call_slot(slot, <name>_body, arguments...)`, and call_slot runs the
+# body behind STXlib's call_gate_classified (catch (...), classified by
+# slot_classifier into the header's gf_status, the thread's failure message
+# and the failure snapshot).
+[[boundary]]
+path = "src/abi/stable/registry/abi_registry.hpp"
+function = "call_slot"
+kind = "c_abi"
+
+# GUI.Drawing's C API: gd_get_api_v0 (exported) hands out a table whose
+# every slot is ApiGate<..., &api_x>::call, which runs the whole of api_x
+# behind translate, its exception-to-result gate (std exceptions to their
+# gd_result and the thread's last error; anything else GD_ERROR_INTERNAL).
+# The api_* functions are ordinary code behind the gate.
 [[edge]]
 path = "src/abi/drawing_c_api.cpp"
-function = "gd_get_api_v0|api_\\w+|translate"
+function = "gd_get_api_v0|translate|(?:.*::)?ApiGate<.*>::call"
+kind = "c_abi"
+
+[[boundary]]
+path = "src/abi/drawing_c_api.cpp"
+function = "translate"
 kind = "c_abi"
 
 # The raster module's C entries: its initializer and the service functions
@@ -114,9 +181,13 @@ kind = "c_abi"
 
 # -- MCP handlers ---------------------------------------------------------------
 
+# The MCP server's callbacks (stx_mcp calls them, noexcept): a tool call
+# answers an error reply on its request. The transport's own setup
+# (claim, over, serve, bind_tools) is ordinary C++ whose callers handle
+# what it throws.
 [[edge]]
 path = "src/runtime/automation/mcp_transport.cpp"
-function = ".*"
+function = "client_seen|input_ended|call_tool|read_app_note"
 kind = "mcp"
 
 [[edge]]
@@ -134,11 +205,6 @@ kind = "event_dispatch"
 [[edge]]
 path = "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp"
 function = "SurfaceRoot::drain_posted_work"
-kind = "event_dispatch"
-
-[[edge]]
-path = "src/core/dispatcher/state/post_dispatch.cpp"
-function = "post_dispatch_outcome"
 kind = "event_dispatch"
 
 # -- thread entry functions and their run functions --------------------------
@@ -188,14 +254,27 @@ path = "src/core/resources/fonts/bundled_font_set.cpp"
 function = "run_pool_workers"
 kind = "thread"
 
-[[edge]]
-path = "src/runtime/automation/attach_server.cpp"
-function = "run_attach_thread"
-kind = "thread"
-
 # -- recorded deviations ----------------------------------------------------------
 
 [[exempt]]
 path = "src/surface/**"
 function = ".*"
 reason = "host surface: platform callbacks, exempt from the exception checks (recorded deviation, STXC-EXC)"
+
+# Window::invoke and Control::invoke (the inline, UI-thread path): the
+# documented contract (docs/user/threading.md) gives the callback's
+# exception a channel, the caller: it propagates inline on the UI thread as
+# it is rethrown on a worker for the posted path (DispatchOperation's
+# wait_and_rethrow). The callback's std::function call is therefore not
+# gated (owner ruling, 2026-11-30, "with clean goodbyes": deliver where
+# there is a channel). An [[exempt]], not an [[edge]]: the exceptions are
+# meant to leave these functions.
+[[exempt]]
+path = "src/core/control/dispatcher/control_dispatcher.cpp"
+function = "(gui_forms::)?Control::invoke"
+reason = "owner ruling 2026-11-30: the inline invoke rethrows the callback's exception on the calling thread, as documented"
+
+[[exempt]]
+path = "src/core/dispatcher/window_dispatcher/dispatcher_handle.cpp"
+function = "(gui_forms::)?WindowDispatcher::invoke"
+reason = "owner ruling 2026-11-30: the inline invoke rethrows the callback's exception on the calling thread, as documented"

@@ -18,7 +18,7 @@ number (from 2026-11-12) the series was tagged `v0.6.N`, from `v0.6.1541`
 (checkpoints 29 to 31), and under the 0.2 number `v0.2.N`; the stages 0.3
 to 0.5 were not tagged separately. Those tags are kept.
 
-These notes cover pull requests #474 to #486.
+These notes cover pull requests #474 to #488.
 
 ## Breaking changes
 
@@ -158,6 +158,19 @@ Visible-area guarantee (stage VA):
   than its monitor's work area, unless it covers the whole monitor (full
   screen); a minimum size larger than the work area keeps the window and is
   counted (`HostWindowingSnapshot::unfit_frames`).
+
+Since pull request #488:
+
+- **Form documents bind with `<bind>` elements.** A property is bound by a
+  child element, `<bind property="checked" to="autosave"/>`, with `field`,
+  `mode`, `update` and `converter` as its attributes. The `bind(...)`
+  attribute form and its `\bind(` escape are gone: an attribute is always a
+  value, so `text="bind(x)"` is that text. A `.control` document's child
+  binds the same way (`to="self.title"`), and `ControlChildAttribute` loses
+  `bound` in favour of `ControlChild::bindings`. See
+  [Forms](https://gui-forms.readthedocs.io/en/latest/user/forms.html).
+- The one-time form conversion tools `convert_form_to_xml.py` and
+  `verify_form_conversion.py` are removed.
 
 ## Other changes
 
@@ -423,6 +436,61 @@ Visible-area guarantee (stage VA):
 - The installed-notices check requires `THIRD_PARTY_NOTICES.md` and still
   refuses GPL text.
 - The README's documentation badge points at Read the Docs' new host.
+
+### Pull request #487
+- The old desktop captures leave the documentation: 54 control captures
+  from the earlier atlas, which predate the theme engine, and the manual's
+  capture fields that pointed at them. New previews come from headless
+  captures in the windows-professional theme.
+
+### Pull request #488 (checkpoints 34 and 35)
+
+**Windows and docking**
+- The multiple document interface, as a presentation of the docking
+  document area: `Window::is_mdi_container`, `mdi_children`,
+  `active_mdi_child`, `activate_mdi_child`, `layout_mdi` and
+  `mdi_child_activate`. DockSite draws each document as a frame with
+  minimize, maximize and close buttons, minimized icons and a maximized
+  frame whose buttons move to the main menu strip. Cascade, tiles and icon
+  arrangement; Ctrl+F4 and Ctrl+F6; a document's MenuStrip merges into the
+  window's while it is active; the menu strip lists the windows. The
+  layout saves the presentation and each frame's memory with no format
+  bump.
+- Part marks for minimize, maximize and restore, drawn by the frame
+  caption buttons.
+
+**Menus**
+- Submenus open and close when the pointer rests on a row for the
+  platform's menu show delay (`PointerSettings::menu_show_milliseconds`;
+  Windows reads `SPI_GETMENUSHOWDELAY`, other hosts use 400 ms). A move
+  towards the open submenu keeps it open.
+- On macOS and X11, moving or resizing the owner window closes its open
+  menus, as on Windows.
+
+**Controls and themes**
+- Carbon fibre as a procedural pattern (`pattern(carbon-fibre, ...)`), for
+  materials, the node canvas and window band textures.
+- RadioButton's lamp look (`ChoiceIndicatorStyle::lamp`) and IndicatorLamp's
+  pinpoint style (`IndicatorLampStyle::pinpoint`).
+- Greedy wrapping measures each segment once, so a max-content measure of
+  a long paragraph no longer reshapes it for every candidate break.
+
+**Robustness**
+- Key dispatch, the drag engine, semantic actions and capture changes stop
+  reading a window that a handler destroyed.
+
+**C ABI** (additions only)
+- C ABI 1.6: the multiple document interface (docking slots 16 to 24,
+  windows slots 20 to 30, `mdi_child_activate`), with C# bindings
+  (`Mdi.cs`), and `GF_PROCEDURAL_PATTERN_CARBON_FIBRE`.
+
+**Documentation and tools**
+- The documentation reads every version and ABI number from its source at
+  build time and links the reference to the source at the build's commit.
+  `tools/capture_previews.py` makes the control previews it can show.
+- The user, project and building pages are rewritten for 1.0.
+- `tools/abi_tsan.py` builds and packs a ThreadSanitizer test cache, which
+  gui_forms_tests runs.
 
 ### Checkpoint 36 (2026-11-22)
 - Menus: every menu surface opens a submenu after the pointer rests on its

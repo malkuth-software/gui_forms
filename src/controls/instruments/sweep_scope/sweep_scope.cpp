@@ -4,10 +4,12 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <stdexcept>
 #include <utility>
@@ -79,7 +81,10 @@ constexpr ControlAnatomy sweep_scope_anatomy{
 
 // The registered scope_sweep effect.
 const EffectEntry* scope_sweep_entry() noexcept {
-    const EffectEntry* const entry = built_in_effect_registry().find(ScopeSweep::declaration.name);
+    // The registry is made on first use; failing to allocate it is
+    // exhaustion, reported and stopped at the gate (STXC A5).
+    const EffectRegistry& registry = detail::call_failing_fast("sweep_scope.effect", &built_in_effect_registry);
+    const EffectEntry* const entry = registry.find(ScopeSweep::declaration.name);
     return entry;
 }
 
@@ -139,7 +144,7 @@ Rect SweepScope::plot_bounds() const noexcept {
     return plot;
 }
 
-double SweepScope::graticule_y(int line) const noexcept {
+double SweepScope::graticule_y(std::int32_t line) const noexcept {
     const Rect plot = plot_bounds();
     const double y = plot.y + plot.height * static_cast<double>(line) / static_cast<double>(graticule_lines + 1);
     return y;
@@ -278,7 +283,7 @@ void SweepScope::on_paint(Painter& painter, Rect) {
     part.bounds = plot;
     paint_part(painter, *this, part);
     part.role = PartRole::divider;
-    for (int line = 1; line <= graticule_lines; ++line) {
+    for (std::int32_t line = 1; line <= graticule_lines; ++line) {
         part.bounds = Rect{plot.x, graticule_y(line), plot.width, graticule_thickness};
         paint_part(painter, *this, part);
     }

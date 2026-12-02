@@ -60,7 +60,7 @@ gui_forms::ExpandableSections
 
    :Events:
 
-      **toggled** : ``Event<int, bool>``
+      **toggled** : ``Event<std::int32_t, bool>``
          Raised after a section opens or closes, whether through its header,
          :cpp:func:`set_expanded <gui_forms::ExpandableSections::set_expanded>` or its bound :cpp:class:`Value <gui_forms::Value>`. It carries the section's index in
          :cpp:func:`items <gui_forms::ExpandableSections::items>` and the new state. In single-open mode, opening a section first
@@ -210,7 +210,7 @@ gui_forms::ExpandableSections
 
    .. rubric:: Events
 
-   .. cpp:function:: Event<int, bool>& toggled() noexcept
+   .. cpp:function:: Event<std::int32_t, bool>& toggled() noexcept
 
       Raised after a section opens or closes, whether through its header,
       :cpp:func:`set_expanded <gui_forms::ExpandableSections::set_expanded>` or its bound :cpp:class:`Value <gui_forms::Value>`. It carries the section's index in
@@ -221,23 +221,23 @@ gui_forms::ExpandableSections
 
    .. rubric:: Methods
 
-   .. cpp:function:: bool expanded(int index) const
+   .. cpp:function:: bool expanded(std::int32_t index) const
 
       Whether the section at an index is open. An index outside :cpp:func:`items <gui_forms::ExpandableSections::items>`
       throws ``std::out_of_range``.
 
-   .. cpp:function:: Control* part(std::string_view name, int index) const
+   .. cpp:function:: Control* part(std::string_view name, std::int32_t index) const
 
       ``part("header", index)`` returns the section's header control and
       ``part("body", index)`` its content; any other name returns null. An
       index outside :cpp:func:`items <gui_forms::ExpandableSections::items>` throws ``std::out_of_range``. Checking or
       unchecking the header is the same as calling :cpp:func:`set_expanded <gui_forms::ExpandableSections::set_expanded>`.
 
-   .. cpp:function:: double section_reveal(int index) const
+   .. cpp:function:: double section_reveal(std::int32_t index) const
 
       How far section ``index``'s host is open, 0 to 1 (std::out_of_range for a bad index), and whether a reveal is moving.
 
-   .. cpp:function:: void set_expanded(int index, bool expanded)
+   .. cpp:function:: void set_expanded(std::int32_t index, bool expanded)
 
       Opens or closes the section at an index, as if the user had toggled its
       header. The bound :cpp:class:`Value <gui_forms::Value>`, if any, follows. An index outside :cpp:func:`items <gui_forms::ExpandableSections::items>`

@@ -16,8 +16,8 @@ template_harness, checked out beside this repository at the commit
 `tools/control_registry.py`
 : Loads and validates `manifests/controls.json`. `check` validates the records
   and their header coverage, `render` writes the control indexes under
-  `docs/controls/generated/`, `readme-table` prints or splices
-  (`--write README.md`) the README control table, and `emit-cpp` writes or,
+  `docs/controls/generated/` (or, with `--check`, verifies them; the README
+  links to the by-function index), and `emit-cpp` writes or,
   with `--check`, verifies `demo/gallery_catalog.inc`. `members` writes the
   member manifest `manifests/members.json` (`tools/member_manifest.py`): every
   control's properties, events and methods against Windows Forms, supported,
@@ -289,6 +289,23 @@ runs inside every toolkit compile while the plugin is usable
 `char8_t`, `char32_t` or `wchar_t` objects as another type in place, or
 removes `const` and writes through the result at once, fails the compile.
 
+`tools/check_wait_rules.py`
+: The wait rule (STXC-CONC-W, redrafted 2026-11-29): every blocking wait can
+  be ended by its owner; lifetimes are structured (stop, then join); no
+  thread waits on its own waker; no raw blocking I/O call outside STXlib's
+  I/O layer backends (a Loop's streams, or a BlockingEdge for an inherited
+  synchronous handle). It finds the primitives that block without an
+  owner's stop (synchronous `ReadFile`/`WriteFile`, `INFINITE` waits,
+  `GetOverlappedResult(..., TRUE)`, `FlushFileBuffers`, `ConnectNamedPipe`
+  without `OVERLAPPED`, POSIX `read`/`write`/`recv`/`send`/`accept`/`connect`,
+  `waitpid` without `WNOHANG`, pthread joins and waits, dispatch waits for
+  ever, `dispatch_sync`, `waitUntilDone:YES`, `CFRunLoopRun`, `XNextEvent`,
+  `SendMessage`, `getaddrinfo`, host modal loops, Xlib round trips,
+  `WaitForVBlank`, and every `join()`) and fails on each one not registered,
+  in its source with `// stxc-wait: <class> <reason>` or in
+  `manifests/wait_baseline.txt`, which may only shrink.
+  `python3 -B tools/check_wait_rules.py --baseline manifests/wait_baseline.txt --exclude 'src/abi/conformance/*' --exclude '*_fixture.inc' src tools`
+
 `tools/warning_baseline.py`
 : Counts the distinct warning sites per directory in a build's compiler
   output and compares them with `tools/warning_baseline.json`, per host.
@@ -399,7 +416,10 @@ removes `const` and writes through the result at once, fails the compile.
   too. CI's tree builds the text masks for it
   (`GUI_FORMS_BUILD_TEXT_MASKS=ON`, as `build_sdk.py --features all`); in a
   tree without them, or without the C ABI library, it says what it could not
-  check and is reported skipped, not passed.
+  check and is reported skipped, not passed. With `--configured TREE` it
+  builds only the consumer's directory of a tree configured already
+  (gui_forms_tests' `tests/installed_consumers`, which one fixture configures
+  for the three installed-consumer tests) and runs its tests.
   `python3 tools/sdk_consumer_link.py --build-dir build --scratch build/sdk-consumer-link -- -GNinja`
 
 `tools/package_notices.py`

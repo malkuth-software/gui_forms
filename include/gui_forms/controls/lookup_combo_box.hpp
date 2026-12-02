@@ -193,7 +193,7 @@ private:
     // The capabilities' hooks, chosen by the cell's type (study section 14).
     void prepare_write(const decltype(selected_key)& cell, std::string& incoming);
     void written(const decltype(selected_key)& cell);
-    void prepare_write(const decltype(display_column)& cell, std::uint32_t& incoming);
+    void prepare_write(const decltype(display_column)& cell, RequestedIndex& incoming);
     void written(const decltype(display_column)& cell);
     // ic: Requires incoming != 0 and incoming <= 64, else failure invalid_argument, unchanged.
     void prepare_write(const decltype(max_drop_down_rows)& cell, std::uint32_t& incoming);

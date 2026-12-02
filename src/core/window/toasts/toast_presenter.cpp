@@ -1,8 +1,10 @@
 #include "toast_presenter.hpp"
+#include "../../failure/fail_fast.hpp"
 #include "../../surface_root/access/surface_schedule_access.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <string>
 #include <utility>
 
@@ -34,8 +36,12 @@ ToastPresenter::Overlay::~Overlay() {
     token.disconnect();
     // The caller owns the content: it leaves the layer detached, so that it
     // may be shown again.
+    // Taking the content out of the layer cannot fail on the window's
+    // thread: a throw here is a defect, stopped at the gate.
     if (layer && content && (*content).parent() == layer) {
-        static_cast<void>((*layer).remove_child((*content).runtime_id()));
+        Control& host = *layer;
+        const RuntimeId child = (*content).runtime_id();
+        static_cast<void>(call_failing_fast("toast_presenter.release", &Control::remove_child, host, child));
     }
     content.reset();
     layer.reset();

@@ -62,9 +62,9 @@ fires, and its actions run in the order listed.
 - **Adding or revoking during a firing.** A rule added by an action is first
   evaluated by the next occurrence. A rule revoked during a firing is not
   evaluated again, even later in the same occurrence.
-- **Failures.** An action that throws stops the later actions of its firing
-  and the later rules. The exception then reaches the code that raised the
-  trigger, as an event handler's exception does.
+- **Failures.** An action is application code called behind the fail-fast
+  gate, as an event handler is: an action that throws is reported and ends
+  the process.
 - **Duplicates.** A rule with the same trigger and the same set of
   conditions as an armed rule is refused. Put several actions in one rule
   instead.

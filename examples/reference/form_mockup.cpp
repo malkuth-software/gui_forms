@@ -4,12 +4,14 @@
 // handler recorded, then reloads a broken document (refused, with its line
 // and column; the shown tree stays) and a repaired one (shown in its place).
 
+#include <gui_forms/application.hpp>
 #include <gui_forms/controls/button.hpp>
 #include <gui_forms/controls/check_box.hpp>
 #include <gui_forms/controls/panel.hpp>
 #include <gui_forms/forms.hpp>
 #include <gui_forms/window.hpp>
 
+#include <cstddef>
 #include <cstdio>
 #include <memory>
 #include <string_view>
@@ -82,8 +84,12 @@ int fail(const char* why) {
 } // namespace
 
 int main() {
+    // The program's application first: the window joins it.
+    gui_forms::ApplicationCreateResult created = gui_forms::Application::create(gui_forms::ApplicationConfig{});
+    if (!created) return fail("the application was not made");
+    gui_forms::Application& application = *created.application;
     const std::shared_ptr<gui_forms::Panel> host = gui_forms::make_control<gui_forms::Panel>(gui_forms::StableId("host"));
-    gui_forms::Window window(host, gui_forms::Size{320.0, 160.0});
+    gui_forms::Window window(application, host, gui_forms::Size{320.0, 160.0});
     // Declared after the host it borrows, so it ends first.
     gui_forms::FormMockup mockup(*host);
     const gui_forms::FormDocumentSchema& schema = gui_forms::FormDocumentSchema::registry();

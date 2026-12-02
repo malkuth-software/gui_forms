@@ -7,6 +7,8 @@
 #include "gui_forms_lab/review_card.hpp"
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace gui_forms::gallery::pages {
@@ -145,7 +147,7 @@ private:
     }
 
     // State: every change of the ring, from either ChoiceGroup or a setter.
-    void ring_changed(const int index) {
+    void ring_changed(const std::int32_t index) {
         const std::string name = ring_name(index);
         (*ring_status_).text = "Ring " + name + " (index " + std::to_string(index) +
                                  ") · user activations: " + std::to_string(activations_);
@@ -182,7 +184,7 @@ private:
         ring_changed(ring_.get());
     }
 
-    void section_toggled(const int index, const bool expanded) {
+    void section_toggled(const std::int32_t index, const bool expanded) {
         const std::size_t position = static_cast<std::size_t>(index);
         const std::string name = position < section_names.size()
             ? std::string(section_names[position]) : std::string("Section");
@@ -207,14 +209,14 @@ private:
         (*card_footer_).text = (*card_).selected.read() ? "Selected · " + activations : activations;
     }
 
-    [[nodiscard]] static std::string ring_name(const int index) {
+    [[nodiscard]] static std::string ring_name(const std::int32_t index) {
         if (index >= 0 && static_cast<std::size_t>(index) < ring_names.size()) {
             return std::string(ring_names[static_cast<std::size_t>(index)]);
         }
         return "none";
     }
 
-    Value<int> ring_{0};
+    Value<std::int32_t> ring_{0};
     Value<bool> checklist_open_{true};
     Value<bool> notes_open_{false};
     Value<bool> history_open_{false};
@@ -229,8 +231,8 @@ private:
     std::shared_ptr<Label> card_body_;
     std::shared_ptr<Label> card_footer_;
     std::shared_ptr<ReviewCard> review_;
-    int activations_{};
-    int card_activations_{};
+    std::int32_t activations_{};
+    std::int32_t card_activations_{};
 };
 
 } // namespace

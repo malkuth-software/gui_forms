@@ -4,6 +4,8 @@
 #include <stx_rtf2md/rtf.hpp>
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <new>
 #include <stdexcept>

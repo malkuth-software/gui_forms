@@ -1,10 +1,10 @@
 #pragma once
 
-// The macOS host's presentation paths (docs/user/presentation.md): the copy
-// path, which is the view's CoreGraphics draw of the raster into AppKit's
-// backing store exactly as before the shim, and the direct path
-// (macos_iosurface_present.hpp), IOSurfaces shown as a layer's contents.
-// AppKit, CoreGraphics and IOSurface types stay in src/surface/macos/.
+// The macOS host's presentation path (docs/user/presentation.md): the copy
+// path, the view's CoreGraphics draw of the raster into AppKit's backing
+// store. The IOSurface direct path was retired (unverified, and it flashed);
+// the copy path is the host's only one. AppKit and CoreGraphics types stay
+// in src/surface/macos/.
 //
 // Main thread only, as every message to the view.
 
@@ -41,22 +41,6 @@ public:
 private:
     // The owner (observing): the view holds this path and outlives it.
     __unsafe_unretained GUIFormsView* view_;
-};
-
-// The view's direct path (the IOSurface path): the per-present settings
-// the view gives it and the dealloc notice. Owned by the shim; the view
-// observes it.
-class MacDirectPath : public presentation::PresentationDirectPath {
-public:
-    // Forgets the view (its dealloc): the layer is still removed and the
-    // buffers freed, and no message is sent to the view after this.
-    virtual void detach_view() noexcept = 0;
-
-    // Whether the layer shows the window's pixels opaquely (set from the
-    // window before each present).
-    bool opaque{true};
-    // Device pixels per point: the view's backing scale.
-    double scale{1.0};
 };
 
 } // namespace gui_forms::host::macos

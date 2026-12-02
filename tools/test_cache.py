@@ -15,6 +15,8 @@ the same names. A test cache is one archive per tested commit and platform:
         settings.cmake           the initial cache (cmake -C) of a consumer
                                  configure: the toolchain file, build type
                                  and flags the tree was built with
+        toolchain/               a cross build's toolchain wrapper, when it
+                                 lay outside the tree (stage_toolchain)
         source/                  the gui_forms tree at the commit (headers,
                                  private headers under src/, assets, manifests,
                                  cmake modules and tools the tests read),
@@ -60,6 +62,8 @@ import sys
 import tarfile
 import tempfile
 import typing
+
+import check_installed_prefix
 
 ROOT: Path = Path(__file__).resolve().parents[1]
 FORMAT: int = 1
@@ -153,6 +157,48 @@ class Relocation:
         for prefix, token in self.pairs:
             value = value.replace(prefix, token)
         return value
+
+
+# Where a staged toolchain file lives in the cache, as settings.cmake names it.
+STAGED_TOOLCHAIN_DIRECTORY: str = 'toolchain'
+INCLUDE_PATTERN: re.Pattern[str] = re.compile(r'include\("([^"$]+)"\)')
+
+
+def stage_toolchain(settings: dict[str, str], source: Path, staging: Path) -> str | None:
+    """A toolchain file outside the tree (a cross build's machine-local
+    wrapper, tools/own_runtime.py's gui-forms-cross.cmake) is copied into the
+    cache as toolchain/<name>, and settings names that copy: the cache then
+    holds what its settings read. An include of a file in the source tree is
+    rewritten to the cache's source copy; the wrapper's other lines (the
+    target system, the host's compiler and linker paths) stay as written, so
+    the consuming machine must have those tools where the packing one did.
+    Returns a note for what stays machine-local, or None."""
+    recorded: str = settings.get('CMAKE_TOOLCHAIN_FILE', '')
+    if not recorded or recorded.startswith((SOURCE_TOKEN, BINARY_TOKEN)):
+        return None
+    wrapper: Path = Path(recorded)
+    if not wrapper.is_file():
+        return f'the toolchain file {recorded} is not here; the cache names it as is'
+    text: str = wrapper.read_text(encoding='utf-8')
+    kept: list[str] = []
+
+    def rewrite(match: re.Match[str]) -> str:
+        included: Path = Path(match.group(1)).resolve()
+        if under(included, source):
+            relative: str = included.relative_to(source).as_posix()
+            return f'include("${{CMAKE_CURRENT_LIST_DIR}}/../source/{relative}")'
+        kept.append(match.group(1))
+        return match.group(0)
+
+    text = INCLUDE_PATTERN.sub(rewrite, text)
+    destination: Path = staging / STAGED_TOOLCHAIN_DIRECTORY / wrapper.name
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(f'# Staged by gui_forms tools/test_cache.py from {wrapper.as_posix()}.\n' + text,
+                           encoding='utf-8')
+    settings['CMAKE_TOOLCHAIN_FILE'] = f'${{CMAKE_CURRENT_LIST_DIR}}/{STAGED_TOOLCHAIN_DIRECTORY}/{wrapper.name}'
+    if kept:
+        return f'the staged toolchain file still includes {", ".join(kept)} from this machine'
+    return None
 
 
 def len_of_first(pair: tuple[str, str]) -> int:
@@ -526,6 +572,13 @@ def pack(arguments: argparse.Namespace) -> int:
         print(installed.stdout[-4000:] + installed.stderr[-4000:], file=sys.stderr)
         print('test_cache: the install step failed', file=sys.stderr)
         return 1
+    # gui_forms_tests' installed consumers compile against this prefix where
+    # the build tree is gone: no file of it may name that tree or load a
+    # plugin from it (tools/check_installed_prefix.py, gui_forms_tests#12).
+    if check_installed_prefix.main([str(staging / 'prefix'), '--build-dir', str(binary),
+                                    '--source-dir', str(source)]) != 0:
+        print('test_cache: the installed prefix names the build tree', file=sys.stderr)
+        return 1
     package: Path = Path(description['GUI_FORMS_STX_PACKAGE_ROOT'])
     package_relative: str = package.relative_to(binary).as_posix() if under(package, binary) else 'stx-package'
     relocation: Relocation = Relocation(source, binary, package)
@@ -536,6 +589,9 @@ def pack(arguments: argparse.Namespace) -> int:
     for key, value in description.items():
         if key.startswith('GF_TC_SETTING_'):
             settings[key[len('GF_TC_SETTING_'):]] = relocation.text(value)
+    note: str | None = stage_toolchain(settings, source, staging)
+    if note:
+        print(f'test_cache: {note}', flush=True)
     (staging / 'settings.cmake').write_text(settings_text(settings), encoding='utf-8')
     manifest: dict[str, object] = {
         'format': FORMAT, 'repository': DEFAULT_REPOSITORY, 'commit': commit, 'dirty': dirty,

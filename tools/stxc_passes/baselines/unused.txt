@@ -1,0 +1,8 @@
+# STXC D1 unused: no unused variable, parameter or function
+# Shrink-only verdicts (tools/stxc_passes/README.md): path<TAB>rule<TAB>source line<TAB>verdict.
+# state: recorded
+src/controls/collections/choice_group.cpp	clang-diagnostic-unused-member-function	[[nodiscard]] bool segment() const noexcept { return segment_; }	unreviewed: unused member function 'segment'
+src/controls/instruments/sparkline/sparkline.cpp	clang-diagnostic-unused-member-function	[[nodiscard]] double x(std::size_t index) const noexcept { return (*source).x(index); }	unreviewed: unused member function 'x'
+src/render/skia/raster/skia_raster.cpp	clang-diagnostic-unused-member-function	[[nodiscard]] bool operator()(const KeptTextProbe& left, const KeptTextKey& right) const noexcept {	unreviewed: unused member function 'operator()'
+src/surface/posix/hosted/hosted_content_posix.cpp	clang-diagnostic-unused-member-function	Descriptor() noexcept = default;	unreviewed: unused member function 'Descriptor'
+src/surface/posix/hosted/hosted_content_posix.cpp	clang-diagnostic-unused-member-function	[[nodiscard]] bool running() const noexcept { return process_ > 0; }	unreviewed: unused member function 'running'

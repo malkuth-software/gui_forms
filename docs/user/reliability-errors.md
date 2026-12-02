@@ -60,7 +60,7 @@ boundary has its gate:
 |---|---|---|
 | Every C ABI slot | `call_slot` in {src}`src/abi/stable/registry/abi_registry.hpp`, over STXlib's `call_gate_classified` | recorded; the slot returns a `gf_status` |
 | Entries from the operating system: window procedures, COM and UI Automation methods, AT-SPI tables, AppKit selectors, timers | `call_failing_fast` in {src}`src/core/failure/fail_fast.hpp` | recorded; the process fails fast |
-| Calls into your code: callbacks, class-table entries | STXlib's `invoke_callback_classified` | recorded; the process fails fast |
+| Calls into your code: callbacks, event handlers, delegate targets, class-table entries | STXlib's `invoke_callback_classified` (for handlers and delegates, `call_object_failing_fast` in {src}`include/gui_forms/detail/fail_fast_gate.hpp`) | recorded; the process fails fast, except a `std::exception` where the contract gives it a channel (below) |
 | Trampolines, and STXlib's modules where they call the host's C++ library | STXlib's `call_gate` | recorded and returned as a failure result |
 
 **Why it holds.** The gates are not a convention. Every C ABI slot goes
@@ -72,6 +72,35 @@ ever has to cross it. A thread
 cancellation or `pthread_exit`, which unwinds as a forced unwind on glibc,
 is never turned into a result: a gate that meets one fails fast and says
 so.
+
+### Your code's exceptions: delivered where there is a channel
+
+Where a contract gives your code's exception somewhere to go, GUI.Forms
+delivers it there and the program keeps running, so it can close its own
+connections in order:
+
+- a `Value`'s `validating` handler that throws a `std::exception` rejects
+  the write, and the exception reaches the caller of `set`;
+- `BackgroundWorker` work that throws fills the completion's `error` and
+  `error_message`;
+- a binding's `format` or `parse` handler that throws completes the binding
+  with its error (`binding_complete` with the exception state, and the
+  source's `data_error`);
+- `WindowDispatcher::invoke` and `Control::invoke` rethrow the callback's
+  exception on the calling thread.
+
+Each of these boundaries delivers only exceptions derived from
+`std::exception`; anything else is a defect and fails fast. Where there is
+no channel (an ordinary event handler, a `changed` handler, a rule action,
+a paint callback, an accelerator, a factory or converter), the exception is
+a defect: it is reported and the process ends (below).
+
+Code that holds external resources (a database, a file it writes, a
+network session) and must close them in order whatever happens belongs in
+a hosted content program ([Content surfaces](content-surfaces.md)): when
+the application ends, or fails fast, the program's channel ends, `pump`
+returns false, and the program returns from its loop through its own
+destructors and closing code.
 
 ### Expected failures are values, and leave nothing behind
 

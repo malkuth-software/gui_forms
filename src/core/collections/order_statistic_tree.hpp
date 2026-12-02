@@ -1,3 +1,4 @@
+#include "../failure/fail_fast.hpp"
 #pragma once
 
 #include <algorithm>
@@ -309,8 +310,15 @@ private:
     }
 
     // An empty leaf as the root, as after construction.
+    // Called by the moves and clear(), which promise not to throw: failing
+    // to allocate the one empty leaf there is exhaustion, reported and
+    // stopped (the owner accepts a fail-fast stop on exhaustion; STXC A5).
     void reset_empty() noexcept {
-        root_ = std::make_unique<Node>();
+        try {
+            root_ = std::make_unique<Node>();
+        } catch (const std::exception& error) {
+            detail::fail_fast("order_statistic_tree.reset_empty", error.what());
+        }
         nodes_ = 1U;
         depth_ = 1U;
         leaf_of_.clear();

@@ -13,6 +13,7 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <system_error>
@@ -320,12 +321,15 @@ std::string_view gesture_key(const std::string_view gesture) noexcept {
     return key;
 }
 
-// One element in document order of start tags, which is the order of
-// ControlSyntax::locations.
+// One element in document order of start tags: its node in
+// ControlSyntax::document(), its parent's position in the flat list (the
+// root has none), and one past the position of its subtree's last element,
+// so that its children are the positions index + 1, then each child's end,
+// while below its own end.
 struct FlatElement final {
-    const XmlElement* element{};
-    // Its parent's position in the flat list; the root has none.
+    stxlib::xml::NodeRef node{};
     std::optional<std::uint32_t> parent{};
+    std::uint32_t end{};
 };
 
 // The admitted attributes of one element kind.
@@ -351,7 +355,7 @@ class ModelBuilder final {
 public:
     ModelBuilder(const theme_language::ThemeSource& source, const ControlSyntax& syntax,
                  const form_language::FormSchema& schema, theme_language::ThemeDiagnosticList& diagnostics) noexcept
-        : source_(source), syntax_(syntax), schema_(schema), diagnostics_(diagnostics) {}
+        : source_(source), syntax_(syntax), document_(syntax.document()), schema_(schema), diagnostics_(diagnostics) {}
 
     [[nodiscard]] bool run(ControlModel& scratch);
 
@@ -367,7 +371,10 @@ private:
 
     // The walk.
     void flatten();
-    [[nodiscard]] std::uint32_t index_of(const XmlElement& element) const noexcept;
+    // The element's name and character data (strict mode: text only in an
+    // element without child elements), borrowed from the document.
+    [[nodiscard]] std::string_view name_of(std::uint32_t index) const noexcept;
+    [[nodiscard]] std::string_view text_of(std::uint32_t index) const noexcept;
     void check_text(ControlModel& scratch);
     void check_attributes(std::uint32_t index, const ElementShape& shape, std::string_view rule);
     [[nodiscard]] std::string_view attribute(std::uint32_t index, std::string_view name) const noexcept;
@@ -429,6 +436,8 @@ private:
 
     const theme_language::ThemeSource& source_;
     const ControlSyntax& syntax_;
+    // The read document (ControlSyntax::document()), borrowed for the build.
+    const stxlib::xml::Document& document_;
     const form_language::FormSchema& schema_;
     theme_language::ThemeDiagnosticList& diagnostics_;
     std::vector<FlatElement> flat_{};
@@ -444,26 +453,30 @@ SourcePosition ModelBuilder::position_at(const std::size_t offset) const noexcep
 }
 
 std::size_t ModelBuilder::element_offset(const std::uint32_t index) const noexcept {
-    if (index >= syntax_.locations.elements.size()) return 0U;
-    return syntax_.locations.elements[index].start_offset;
+    if (index >= flat_.size()) return 0U;
+    return document_.location(flat_[index].node).start_offset;
 }
 
 std::size_t ModelBuilder::attribute_offset(const std::uint32_t index, const std::string_view name) const noexcept {
-    if (index >= flat_.size() || index >= syntax_.locations.elements.size()) return element_offset(index);
-    const XmlElement& element = *flat_[index].element;
-    const detail::XmlElementLocation& location = syntax_.locations.elements[index];
-    for (std::size_t at = 0U; at < element.attributes.size() && at < location.attributes.size(); ++at) {
-        if (element.attributes[at].name == name) return location.attributes[at].name_offset;
+    if (index >= flat_.size()) return element_offset(index);
+    const stxlib::xml::NodeRef element = flat_[index].node;
+    const std::size_t count = document_.attribute_count(element);
+    for (std::size_t at = 0U; at < count; ++at) {
+        if (detail::xml_attribute_name(document_, element, at) == name) {
+            return document_.attribute_location(element, at).name_offset;
+        }
     }
     return element_offset(index);
 }
 
 std::size_t ModelBuilder::value_offset(const std::uint32_t index, const std::string_view name) const noexcept {
-    if (index >= flat_.size() || index >= syntax_.locations.elements.size()) return element_offset(index);
-    const XmlElement& element = *flat_[index].element;
-    const detail::XmlElementLocation& location = syntax_.locations.elements[index];
-    for (std::size_t at = 0U; at < element.attributes.size() && at < location.attributes.size(); ++at) {
-        if (element.attributes[at].name == name) return location.attributes[at].value_offset;
+    if (index >= flat_.size()) return element_offset(index);
+    const stxlib::xml::NodeRef element = flat_[index].node;
+    const std::size_t count = document_.attribute_count(element);
+    for (std::size_t at = 0U; at < count; ++at) {
+        if (detail::xml_attribute_name(document_, element, at) == name) {
+            return document_.attribute_location(element, at).value_offset;
+        }
     }
     return element_offset(index);
 }
@@ -488,46 +501,45 @@ void ModelBuilder::report(const DiagnosticCode code, const std::size_t offset, c
 }
 
 void ModelBuilder::flatten() {
-    // Pre-order with an explicit stack of (element, parent, next child),
-    // so a deep document does not recurse.
-    struct Frame final {
-        const XmlElement* element{};
-        std::uint32_t index{};
-        std::size_t next_child{};
-    };
+    // Pre-order by a Walk over the flat document (no recursion, no stack of
+    // its own); `open` holds the flat position of each open element.
     flat_.clear();
-    std::vector<Frame> stack{};
-    flat_.push_back(FlatElement{&syntax_.root, std::nullopt});
-    stack.push_back(Frame{&syntax_.root, 0U, 0U});
-    while (!stack.empty()) {
-        Frame& top = stack.back();
-        if (top.next_child >= (*top.element).children.size()) {
-            stack.pop_back();
-            continue;
+    flat_.reserve(document_.element_count());
+    std::vector<std::uint32_t> open{};
+    stxlib::xml::Walk walk(document_, document_.root());
+    for (stxlib::xml::WalkStep step = walk.next(); step.event != stxlib::xml::WalkEvent::finished;
+         step = walk.next()) {
+        if (step.event == stxlib::xml::WalkEvent::start_element) {
+            FlatElement element{};
+            element.node = step.node;
+            if (!open.empty()) element.parent = open.back();
+            open.push_back(static_cast<std::uint32_t>(flat_.size()));
+            flat_.push_back(element);
+        } else if (step.event == stxlib::xml::WalkEvent::end_element) {
+            flat_[open.back()].end = static_cast<std::uint32_t>(flat_.size());
+            open.pop_back();
         }
-        const XmlElement* const child = &(*top.element).children[top.next_child];
-        ++top.next_child;
-        const std::uint32_t index = static_cast<std::uint32_t>(flat_.size());
-        flat_.push_back(FlatElement{child, top.index});
-        stack.push_back(Frame{child, index, 0U});
     }
 }
 
-std::uint32_t ModelBuilder::index_of(const XmlElement& element) const noexcept {
-    for (std::uint32_t index = 0U; index < flat_.size(); ++index) {
-        if (flat_[index].element == &element) return index;
-    }
-    return 0U;
+std::string_view ModelBuilder::name_of(const std::uint32_t index) const noexcept {
+    const std::string_view name = detail::xml_name(document_, flat_[index].node);
+    return name;
+}
+
+std::string_view ModelBuilder::text_of(const std::uint32_t index) const noexcept {
+    const std::string_view text = detail::xml_element_text(document_, flat_[index].node);
+    return text;
 }
 
 std::string_view ModelBuilder::attribute(const std::uint32_t index, const std::string_view name) const noexcept {
-    const XmlAttribute* const found = (*flat_[index].element).find_attribute(name);
-    if (found == nullptr) return {};
-    return (*found).value;
+    const std::optional<std::string_view> found = detail::xml_find_attribute(document_, flat_[index].node, name);
+    if (!found.has_value()) return {};
+    return *found;
 }
 
 bool ModelBuilder::has_attribute(const std::uint32_t index, const std::string_view name) const noexcept {
-    const bool present = (*flat_[index].element).find_attribute(name) != nullptr;
+    const bool present = detail::xml_find_attribute(document_, flat_[index].node, name).has_value();
     return present;
 }
 
@@ -544,20 +556,22 @@ bool ModelBuilder::flag(const std::uint32_t index, const std::string_view name, 
 
 void ModelBuilder::check_attributes(const std::uint32_t index, const ElementShape& shape,
                                     const std::string_view rule) {
-    const XmlElement& element = *flat_[index].element;
-    for (const XmlAttribute& written : element.attributes) {
-        if (written.name == form_language::form_namespace_attribute || written.name.starts_with("xmlns:")) {
+    const stxlib::xml::NodeRef element = flat_[index].node;
+    const std::size_t attribute_count = document_.attribute_count(element);
+    for (std::size_t at = 0U; at < attribute_count; ++at) {
+        const std::string_view written = detail::xml_attribute_name(document_, element, at);
+        if (written == form_language::form_namespace_attribute || written.starts_with("xmlns:")) {
             if (index != 0U) {
-                report(DiagnosticCode::control_xml_invalid, attribute_offset(index, written.name), rule, written.name,
+                report(DiagnosticCode::control_xml_invalid, attribute_offset(index, written), rule, written,
                        "a namespace is declared only on the root");
             }
             continue;
         }
         bool admitted = false;
-        for (const std::string_view name : shape.admitted) admitted = admitted || name == written.name;
+        for (const std::string_view name : shape.admitted) admitted = admitted || name == written;
         if (!admitted) {
-            report(DiagnosticCode::control_attribute_unknown, attribute_offset(index, written.name), rule,
-                   written.name, "<" + std::string(shape.element) + "> has no attribute " + written.name);
+            report(DiagnosticCode::control_attribute_unknown, attribute_offset(index, written), rule, written,
+                   "<" + std::string(shape.element) + "> has no attribute " + std::string(written));
         }
     }
     for (const std::string_view name : shape.required) {
@@ -570,11 +584,11 @@ void ModelBuilder::check_attributes(const std::uint32_t index, const ElementShap
 
 void ModelBuilder::check_text(ControlModel&) {
     for (std::uint32_t index = 0U; index < flat_.size(); ++index) {
-        const XmlElement& element = *flat_[index].element;
-        if (blank(element.text)) continue;
-        if (element.name == "look" || element.name == "description") continue;
-        report(DiagnosticCode::control_xml_invalid, element_offset(index), element.name, {},
-               "<" + element.name + "> holds text");
+        if (blank(text_of(index))) continue;
+        const std::string_view name = name_of(index);
+        if (name == "look" || name == "description") continue;
+        report(DiagnosticCode::control_xml_invalid, element_offset(index), name, {},
+               "<" + std::string(name) + "> holds text");
     }
 }
 
@@ -586,21 +600,25 @@ std::optional<std::size_t> ModelBuilder::schema_type(const std::string_view snak
 }
 
 void ModelBuilder::read_root(ControlModel& scratch) {
-    const XmlElement& root = syntax_.root;
+    const stxlib::xml::NodeRef root = flat_[0].node;
+    const std::string_view root_name = name_of(0U);
     scratch.source = source_of(0U);
-    if (root.name != "control") {
-        report(DiagnosticCode::control_root_invalid, element_offset(0U), root.name, {},
-               "the root is <" + root.name + ">, not <control>");
+    if (root_name != "control") {
+        report(DiagnosticCode::control_root_invalid, element_offset(0U), root_name, {},
+               "the root is <" + std::string(root_name) + ">, not <control>");
         return;
     }
-    const XmlAttribute* const declared = root.find_attribute(form_language::form_namespace_attribute);
-    if (declared == nullptr || (*declared).value != control_namespace) {
+    const std::optional<std::string_view> declared =
+        detail::xml_find_attribute(document_, root, form_language::form_namespace_attribute);
+    if (!declared.has_value() || *declared != control_namespace) {
         report(DiagnosticCode::control_xml_invalid, element_offset(0U), "control", "xmlns",
                "the root declares xmlns=\"" + std::string(control_namespace) + "\"");
     }
-    for (const XmlAttribute& written : root.attributes) {
-        if (written.name.starts_with("xmlns:")) {
-            report(DiagnosticCode::control_xml_invalid, attribute_offset(0U, written.name), "control", written.name,
+    const std::size_t root_attributes = document_.attribute_count(root);
+    for (std::size_t at = 0U; at < root_attributes; ++at) {
+        const std::string_view written = detail::xml_attribute_name(document_, root, at);
+        if (written.starts_with("xmlns:")) {
+            report(DiagnosticCode::control_xml_invalid, attribute_offset(0U, written), "control", written,
                    "no prefixed namespace is admitted");
         }
     }
@@ -658,9 +676,8 @@ void ModelBuilder::read_root(ControlModel& scratch) {
 
 void ModelBuilder::read_declarations(ControlModel& scratch) {
     bool children_seen = false;
-    for (const XmlElement& child : syntax_.root.children) {
-        const std::uint32_t index = index_of(child);
-        const std::string& name = child.name;
+    for (std::uint32_t index = 1U; index < flat_[0].end; index = flat_[index].end) {
+        const std::string_view name = name_of(index);
         if (name == "property") {
             read_property(index, scratch);
         } else if (name == "event") {
@@ -711,7 +728,7 @@ void ModelBuilder::read_declarations(ControlModel& scratch) {
                    "style belongs in <look>");
         } else {
             report(DiagnosticCode::control_element_unknown, element_offset(index), name, {},
-                   "<control> has no element <" + name + ">");
+                   "<control> has no element <" + std::string(name) + ">");
         }
     }
 }
@@ -782,12 +799,13 @@ void ModelBuilder::read_property(const std::uint32_t index, ControlModel& scratc
                "a presentational property raises no event and takes no binding");
     }
     // Its own elements: a description and, for an enumeration, choices.
-    for (const XmlElement& child : (*flat_[index].element).children) {
-        const std::uint32_t child_index = index_of(child);
-        if (child.name == "description") {
+    for (std::uint32_t child = index + 1U; child < flat_[index].end; child = flat_[child].end) {
+        const std::uint32_t child_index = child;
+        const std::string_view child_name = name_of(child_index);
+        if (child_name == "description") {
             check_attributes(child_index, ElementShape{"description", {}, {}}, name);
-            property.description = child.text;
-        } else if (child.name == "choice") {
+            property.description = std::string(text_of(child_index));
+        } else if (child_name == "choice") {
             check_attributes(child_index, ElementShape{"choice", {"name"}, {"name"}}, name);
             const std::string_view choice = attribute(child_index, "name");
             if (!kebab_name(choice)) {
@@ -799,12 +817,12 @@ void ModelBuilder::read_property(const std::uint32_t index, ControlModel& scratc
                        "choice " + std::string(choice) + " is written twice");
             }
             property.choices.emplace_back(choice);
-        } else if (child.name == "style") {
+        } else if (child_name == "style") {
             report(DiagnosticCode::control_style_outside_look, element_offset(child_index), name, {},
                    "style belongs in <look>");
         } else {
             report(DiagnosticCode::control_element_unknown, element_offset(child_index), name, {},
-                   "<property> has no element <" + child.name + ">");
+                   "<property> has no element <" + std::string(child_name) + ">");
         }
     }
     if (property.kind == ControlPropertyKind::enumeration && property.choices.empty()) {
@@ -890,9 +908,9 @@ void ModelBuilder::read_event(const std::uint32_t index, ControlModel& scratch) 
                    "kind '" + std::string(payload) + "'");
         }
     }
-    for (const XmlElement& child : (*flat_[index].element).children) {
-        report(DiagnosticCode::control_element_unknown, element_offset(index_of(child)), name, {},
-               "<event> has no element <" + child.name + ">");
+    for (std::uint32_t child = index + 1U; child < flat_[index].end; child = flat_[child].end) {
+        report(DiagnosticCode::control_element_unknown, element_offset(child), name, {},
+               "<event> has no element <" + std::string(name_of(child)) + ">");
     }
     scratch.events.push_back(std::move(event));
 }
@@ -917,9 +935,9 @@ void ModelBuilder::read_command(const std::uint32_t index, ControlModel& scratch
                    "semantic-action", "semantic action '" + std::string(action) + "'");
         }
     }
-    for (const XmlElement& child : (*flat_[index].element).children) {
-        report(DiagnosticCode::control_element_unknown, element_offset(index_of(child)), name, {},
-               "<command> has no element <" + child.name + ">");
+    for (std::uint32_t child = index + 1U; child < flat_[index].end; child = flat_[child].end) {
+        report(DiagnosticCode::control_element_unknown, element_offset(child), name, {},
+               "<command> has no element <" + std::string(name_of(child)) + ">");
     }
     scratch.commands.push_back(std::move(command));
 }
@@ -951,9 +969,9 @@ void ModelBuilder::read_state(const std::uint32_t index, const bool custom, Cont
                    "standard state '" + std::string(name) + "'");
         }
     }
-    for (const XmlElement& child : (*flat_[index].element).children) {
-        report(DiagnosticCode::control_element_unknown, element_offset(index_of(child)), state.name, {},
-               "<" + (*flat_[index].element).name + "> has no element <" + child.name + ">");
+    for (std::uint32_t child = index + 1U; child < flat_[index].end; child = flat_[child].end) {
+        report(DiagnosticCode::control_element_unknown, element_offset(child), state.name, {},
+               "<" + std::string(name_of(index)) + "> has no element <" + std::string(name_of(child)) + ">");
     }
     scratch.states.push_back(std::move(state));
 }
@@ -1101,18 +1119,19 @@ void ModelBuilder::read_part(const std::uint32_t index, ControlModel& scratch) {
     }
     const std::size_t part_position = scratch.parts.size();
     scratch.parts.push_back(std::move(part));
-    for (const XmlElement& child : (*flat_[index].element).children) {
-        const std::uint32_t child_index = index_of(child);
-        if (child.name == "drag" && !scratch.parts[part_position].drag) {
+    for (std::uint32_t child = index + 1U; child < flat_[index].end; child = flat_[child].end) {
+        const std::uint32_t child_index = child;
+        const std::string_view child_name = name_of(child_index);
+        if (child_name == "drag" && !scratch.parts[part_position].drag) {
             scratch.parts[part_position].drag = scratch.drags.size();
             read_drag(child_index, name, scratch);
-        } else if (child.name == "style") {
+        } else if (child_name == "style") {
             report(DiagnosticCode::control_style_outside_look, element_offset(child_index), name, {},
                    "style belongs in <look>");
         } else {
             report(DiagnosticCode::control_element_unknown, element_offset(child_index), name, {},
-                   child.name == "drag" ? std::string("a part holds one <drag>")
-                                        : "<part> has no element <" + child.name + ">");
+                   child_name == "drag" ? std::string("a part holds one <drag>")
+                                        : "<part> has no element <" + std::string(child_name) + ">");
         }
     }
 }
@@ -1189,17 +1208,17 @@ void ModelBuilder::read_drag(const std::uint32_t index, const std::string_view p
                    "key gesture '" + std::string(keyboard) + "'");
         }
     }
-    for (const XmlElement& child : (*flat_[index].element).children) {
-        report(DiagnosticCode::control_element_unknown, element_offset(index_of(child)), part, {},
-               "<drag> has no element <" + child.name + ">");
+    for (std::uint32_t child = index + 1U; child < flat_[index].end; child = flat_[child].end) {
+        report(DiagnosticCode::control_element_unknown, element_offset(child), part, {},
+               "<drag> has no element <" + std::string(name_of(child)) + ">");
     }
     scratch.drags.push_back(std::move(drag));
 }
 
 void ModelBuilder::read_children(const std::uint32_t index, ControlModel& scratch) {
     check_attributes(index, ElementShape{"children", {}, {}}, "children");
-    for (const XmlElement& child : (*flat_[index].element).children) {
-        read_child(index_of(child), std::nullopt, base_type_, scratch);
+    for (std::uint32_t child = index + 1U; child < flat_[index].end; child = flat_[child].end) {
+        read_child(child, std::nullopt, base_type_, scratch);
     }
 }
 
@@ -1219,8 +1238,8 @@ void ModelBuilder::read_child(const std::uint32_t index, const std::optional<std
     while (!pending.empty()) {
         const Pending item = pending.back();
         pending.pop_back();
-        const XmlElement& element = *flat_[item.index].element;
-        const std::string& written_type = element.name;
+        const stxlib::xml::NodeRef element = flat_[item.index].node;
+        const std::string written_type(name_of(item.index));
         if (written_type == "style") {
             report(DiagnosticCode::control_style_outside_look, element_offset(item.index), "style", {},
                    "style belongs in <look>");
@@ -1280,16 +1299,18 @@ void ModelBuilder::read_child(const std::uint32_t index, const std::optional<std
         // The attributes: properties of the child's type (the base type's
         // for the slot), or properties its parent provides.
         const std::optional<std::size_t> own_type = child.slot ? base_type_ : child.schema_type;
-        for (const XmlAttribute& written : element.attributes) {
-            if (written.name == form_language::form_identity_attribute) continue;
-            if (written.name == form_language::form_namespace_attribute || written.name.starts_with("xmlns:")) {
-                report(DiagnosticCode::control_xml_invalid, attribute_offset(item.index, written.name), written_type,
-                       written.name, "a namespace is declared only on the root");
+        const std::size_t attribute_count = document_.attribute_count(element);
+        for (std::size_t at = 0U; at < attribute_count; ++at) {
+            const std::string written_name(detail::xml_attribute_name(document_, element, at));
+            if (written_name == form_language::form_identity_attribute) continue;
+            if (written_name == form_language::form_namespace_attribute || written_name.starts_with("xmlns:")) {
+                report(DiagnosticCode::control_xml_invalid, attribute_offset(item.index, written_name), written_type,
+                       written_name, "a namespace is declared only on the root");
                 continue;
             }
             ControlChildAttribute value{};
-            value.name = snake_of(written.name);
-            value.value = written.value;
+            value.name = snake_of(written_name);
+            value.value = std::string(detail::xml_attribute_value(document_, element, at));
             const PropertyDescriptor* descriptor = nullptr;
             if (own_type) {
                 for (const PropertyDescriptor& candidate : schema_.types[*own_type].properties) {
@@ -1301,34 +1322,36 @@ void ModelBuilder::read_child(const std::uint32_t index, const std::optional<std
                     if (candidate.name == value.name) descriptor = &candidate;
                 }
             }
-            if (!kebab_name(written.name)) descriptor = nullptr;
+            if (!kebab_name(written_name)) descriptor = nullptr;
             if (descriptor == nullptr) {
                 if (own_type || child.slot) {
-                    report(DiagnosticCode::control_child_invalid, attribute_offset(item.index, written.name),
-                           written_type, written.name, written_type + " has no property " + written.name);
+                    report(DiagnosticCode::control_child_invalid, attribute_offset(item.index, written_name),
+                           written_type, written_name, written_type + " has no property " + written_name);
                 }
             } else {
                 const bool presentation = ((*descriptor).kind == BindingValueKind::color ||
                                            (*descriptor).kind == BindingValueKind::font) &&
                                           !(*descriptor).content_value;
                 if (presentation) {
-                    report(DiagnosticCode::control_presentation_property, attribute_offset(item.index, written.name),
-                           written_type, written.name, "a look belongs to the theme, reached by classes");
+                    report(DiagnosticCode::control_presentation_property, attribute_offset(item.index, written_name),
+                           written_type, written_name, "a look belongs to the theme, reached by classes");
                 }
                 if (!(*descriptor).writable) {
-                    report(DiagnosticCode::control_child_invalid, attribute_offset(item.index, written.name),
-                           written_type, written.name, written.name + " cannot be set by a document");
+                    report(DiagnosticCode::control_child_invalid, attribute_offset(item.index, written_name),
+                           written_type, written_name, written_name + " cannot be set by a document");
                 }
             }
             child.attributes.push_back(std::move(value));
         }
         const std::size_t position = scratch.children.size();
         scratch.children.push_back(std::move(child));
-        // Its own children, kept in document order on the stack.
-        for (std::size_t at = element.children.size(); at > 0U; --at) {
-            const XmlElement& nested = element.children[at - 1U];
-            pending.push_back(Pending{index_of(nested), position, own_type});
+        // Its own children, kept in document order on the stack: pushed
+        // first to last, then the pushed run reversed.
+        const std::size_t first_pushed = pending.size();
+        for (std::uint32_t nested = item.index + 1U; nested < flat_[item.index].end; nested = flat_[nested].end) {
+            pending.push_back(Pending{nested, position, own_type});
         }
+        std::reverse(pending.begin() + static_cast<std::ptrdiff_t>(first_pushed), pending.end());
     }
 }
 
@@ -1346,8 +1369,7 @@ void ModelBuilder::read_child_binding(const std::uint32_t index, const std::opti
                               form_language::form_bind_converter_attribute},
                              {form_language::form_bind_property_attribute, form_language::form_bind_source_attribute}};
     check_attributes(index, shape, bind_name);
-    const XmlElement& element = *flat_[index].element;
-    if (!element.children.empty()) {
+    if (flat_[index].end != index + 1U) {
         report(DiagnosticCode::control_child_invalid, element_offset(index), bind_name, {}, "a bind holds nothing");
     }
     ControlChild& child = scratch.children[*parent_child];
@@ -1452,9 +1474,9 @@ void ModelBuilder::read_focus(const std::uint32_t index, ControlModel& scratch) 
                    "a mnemonic is property(<name>)");
         }
     }
-    for (const XmlElement& child : (*flat_[index].element).children) {
-        report(DiagnosticCode::control_element_unknown, element_offset(index_of(child)), "focus", {},
-               "<focus> has no element <" + child.name + ">");
+    for (std::uint32_t child = index + 1U; child < flat_[index].end; child = flat_[child].end) {
+        report(DiagnosticCode::control_element_unknown, element_offset(child), "focus", {},
+               "<focus> has no element <" + std::string(name_of(child)) + ">");
     }
     scratch.focus = std::move(focus);
 }
@@ -1495,11 +1517,11 @@ void ModelBuilder::read_rule(const std::uint32_t index, const bool key, ControlM
     }
     rule.when = std::string(attribute(index, "when"));
     rule.first_action = scratch.actions.size();
-    for (const XmlElement& child : (*flat_[index].element).children) {
-        const std::uint32_t child_index = index_of(child);
+    for (std::uint32_t child = index + 1U; child < flat_[index].end; child = flat_[child].end) {
+        const std::uint32_t child_index = child;
         ControlAction action{};
         action.source = source_of(child_index);
-        const std::string& name = child.name;
+        const std::string name(name_of(child_index));
         std::string_view target_attribute{};
         std::string_view value_attribute{};
         if (name == "set") {
@@ -1551,8 +1573,8 @@ void ModelBuilder::read_rule(const std::uint32_t index, const bool key, ControlM
         check_attributes(child_index, shape, rule.trigger);
         action.target = std::string(attribute(child_index, target_attribute));
         if (!value_attribute.empty()) action.value = std::string(attribute(child_index, value_attribute));
-        for (const XmlElement& nested : child.children) {
-            report(DiagnosticCode::control_element_unknown, element_offset(index_of(nested)), rule.trigger, {},
+        for (std::uint32_t nested = child + 1U; nested < flat_[child].end; nested = flat_[nested].end) {
+            report(DiagnosticCode::control_element_unknown, element_offset(nested), rule.trigger, {},
                    "an action holds no element");
         }
         scratch.actions.push_back(std::move(action));
@@ -1609,21 +1631,20 @@ void ModelBuilder::read_semantics(const std::uint32_t index, ControlModel& scrat
         report(DiagnosticCode::control_vocabulary_unknown, value_offset(index, "children"), "semantics", "children",
                "children '" + std::string(children) + "' (hidden or exposed)");
     }
-    for (const XmlElement& child : (*flat_[index].element).children) {
-        report(DiagnosticCode::control_element_unknown, element_offset(index_of(child)), "semantics", {},
-               "<semantics> has no element <" + child.name + ">");
+    for (std::uint32_t child = index + 1U; child < flat_[index].end; child = flat_[child].end) {
+        report(DiagnosticCode::control_element_unknown, element_offset(child), "semantics", {},
+               "<semantics> has no element <" + std::string(name_of(child)) + ">");
     }
     scratch.semantics = std::move(semantics);
 }
 
 void ModelBuilder::read_look(const std::uint32_t index, ControlModel& scratch) {
     check_attributes(index, ElementShape{"look", {}, {}}, "look");
-    const XmlElement& element = *flat_[index].element;
-    for (const XmlElement& child : element.children) {
-        report(DiagnosticCode::control_xml_invalid, element_offset(index_of(child)), "look", {},
+    for (std::uint32_t child = index + 1U; child < flat_[index].end; child = flat_[child].end) {
+        report(DiagnosticCode::control_xml_invalid, element_offset(child), "look", {},
                "<look> holds a theme sheet's text, not elements (write < as &lt;)");
     }
-    scratch.look = element.text;
+    scratch.look = std::string(text_of(index));
 }
 
 // Lookups.
@@ -2397,11 +2418,10 @@ void ModelBuilder::check_look(const ControlModel& scratch) {
     }
     std::uint32_t look_element = 0U;
     for (std::uint32_t index = 0U; index < flat_.size(); ++index) {
-        if ((*flat_[index].element).name == "look" && flat_[index].parent == 0U) look_element = index;
+        if (name_of(index) == "look" && flat_[index].parent == 0U) look_element = index;
     }
-    const std::size_t base = syntax_.locations.elements.size() > look_element
-                                 ? syntax_.locations.elements[look_element].start_tag_end
-                                 : 0U;
+    const std::size_t base =
+        flat_.size() > look_element ? document_.location(flat_[look_element].node).start_tag_end : 0U;
     // The rules' preludes at depth 0: each selector's first compound names
     // this type, or no type (`::part(x)`, `:state(y)` alone).
     const std::string& text = scratch.look;
@@ -2473,7 +2493,7 @@ bool ModelBuilder::run(ControlModel& scratch) {
     first_record_ = diagnostics_.error_count();
     flatten();
     read_root(scratch);
-    if (syntax_.root.name != "control") return false;
+    if (name_of(0U) != "control") return false;
     check_text(scratch);
     read_declarations(scratch);
     check_names(scratch);
@@ -2502,29 +2522,29 @@ std::string_view control_payload_type_name(const ControlPropertyKind kind) noexc
 ControlSyntaxOutcome read_control_syntax(const theme_language::ThemeSource& source, ControlSyntax& syntax,
                                          theme_language::ThemeDiagnosticList& diagnostics) {
     const XmlLimits limits = form_language::form_xml_limits();
-    XmlReadResult read = detail::read_xml_located(source.text, limits, syntax.locations);
-    if (!read) {
+    const detail::XmlDocumentRead read =
+        detail::read_xml_document(detail::XmlReader::control, source.text, limits, syntax.held);
+    if (!read.succeeded()) {
         ThemeDiagnostic diagnostic{};
         diagnostic.code = DiagnosticCode::control_xml_invalid;
         diagnostic.file = std::string(source.file);
         diagnostic.position.offset = ByteOffset{static_cast<std::uint32_t>(read.position.byte_offset)};
         diagnostic.position.line = theme_language::LineNumber{read.position.line};
         diagnostic.position.column = theme_language::ColumnNumber{read.position.column};
-        diagnostic.detail = std::string(xml_error_name(read.error));
+        diagnostic.detail = std::string(detail::xml_document_error_name(read));
         diagnostics.add(std::move(diagnostic));
-        syntax.root = XmlElement{};
         syntax.lines.clear();
         return ControlSyntaxOutcome::refused;
     }
     // The reader admitted the input, so it is within the line table's bound.
     syntax.lines.reset(source.text);
-    syntax.root = std::move(read.root);
     return ControlSyntaxOutcome::read;
 }
 
 ControlModelOutcome build_control_model(const theme_language::ThemeSource& source, const ControlSyntax& syntax,
                                         const form_language::FormSchema& schema, ControlModel& model,
                                         theme_language::ThemeDiagnosticList& diagnostics) {
+    if (!syntax.read()) return ControlModelOutcome::refused;
     ModelBuilder builder(source, syntax, schema, diagnostics);
     ControlModel scratch{};
     const bool built = builder.run(scratch);

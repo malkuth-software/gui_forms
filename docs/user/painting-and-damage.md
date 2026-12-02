@@ -3,7 +3,9 @@
 GUI.Forms paints on the CPU in response to damage or explicit frame requests.
 There is no GPU path and no perpetual redraw loop. This page explains how a
 mutation becomes a damaged rectangle, how a frame is painted and presented
-coherently, and how to read the counters that prove it.
+coherently, and how to read the counters that prove it. To make something
+move (an animated control, a sub-surface or your own pixels), start with
+[Animation and live content](animation-and-live-content.md).
 
 ## From mutation to damage
 
@@ -153,7 +155,8 @@ an `AnimationTimer`: each tick damages what it changed, and the timer waits
 for the next paint before it ticks again, so a hidden control or a covered
 window holds no wake. Work that is not drawing, such as a press-and-hold
 repeat, runs on `Window::schedule_ui_timer`, which the control stops itself.
-`schedule_paint` requests one later repaint. Deadlines coalesce, callback
+[Animation and live content](animation-and-live-content.md) shows the
+recipe. `schedule_paint` requests one later repaint. Deadlines coalesce, callback
 faults are isolated per request, and nothing repaints while the window is
 idle: `Window::next_wake` is empty in a resting window.
 
@@ -229,7 +232,12 @@ the backdrop samples the sub-surface's own backplane, never the window's.
 
 ### Pacing producers
 
-A producer paces itself with a `LiveSurfacePacer`, never with a sleep loop.
+A producer is paced by its surface's buffers (inventory pacing, the
+default) or by the display (display pacing); [Choose a pacing](animation-and-live-content.md#choose-a-pacing)
+says which to use. Under inventory pacing it renders whenever a buffer is
+free, and the window's refresh takes the newest frame and gives the older
+buffers back. Under display pacing it paces itself with a
+`LiveSurfacePacer`, never with a sleep loop.
 After each present tick the window's host reports, per surface, the
 generation it showed and the display timing of the tick
 (`LiveSurface::notify_presented`, a `LiveDisplayTiming`). The pacer lets a
@@ -238,8 +246,11 @@ published nothing, once a tick passed), and names the display time that
 frame will be shown for. If the window shows nothing for one and a half
 refreshes (a busy UI thread) the pacer releases the frame anyway and counts
 the refreshes missed, so a stalled window never stops a producer. A
-sub-surface paces every frame this way; the Windows host reports the
-compositor's vertical blank, or its 60 Hz cadence without one.
+sub-surface under display pacing paces every frame this way; the Windows
+host reports the compositor's vertical blank, or its 60 Hz cadence without
+one. Under either pacing the pacer's display time is the time a producer's
+motion ticks on; under inventory pacing it is one refresh later, since a
+frame started now is shown at the refresh after next.
 
 ### Sub-surface input
 

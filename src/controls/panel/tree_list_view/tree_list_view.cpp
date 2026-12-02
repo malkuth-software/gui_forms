@@ -20,6 +20,8 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <numeric>
 #include <stdexcept>
@@ -1199,7 +1201,7 @@ TreeListView::Layout TreeListView::layout_for(Rect client) const {
     bool vertical = false;
     bool horizontal = false;
     Rect area{};
-    for (int pass = 0; pass < 3; ++pass) {
+    for (std::int32_t pass = 0; pass < 3; ++pass) {
         const double bar_width = vertical ? scroll_bar_extent : 0.0;
         const double bar_height = horizontal ? scroll_bar_extent : 0.0;
         area = {content.x, content.y + header_height, std::max(0.0, content.width - bar_width),
@@ -2552,10 +2554,12 @@ TreeListView::RealizedSlot TreeListView::realized_slot(const Layout& placed, std
         slot.row = placed.top_row + item;
         return slot;
     }
-    if (item < rows + cells) {
-        // cells is rows times the visible columns after the tree column, so
-        // a nonzero count has rows and a whole number of cells per row.
-        const std::size_t per_row = cells / rows;
+    // cells is rows times the visible columns after the tree column, so a
+    // nonzero count has rows and a whole number of cells per row; per_row is
+    // zero exactly when cells is, which the test below says outright (STXC
+    // F6: the analyser cannot relate the two counts).
+    const std::size_t per_row = rows == 0U ? 0U : cells / rows;
+    if (per_row != 0U && item < rows + cells) {
         const std::size_t position = item - rows;
         slot.system = cell_system;
         slot.row = placed.top_row + position / per_row;

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace gui_forms::detail {
 
@@ -137,7 +138,7 @@ std::uint8_t channel_byte(double linear) noexcept {
 }
 
 // The number of bisection steps that reduce an out-of-gamut chroma.
-constexpr int gamut_steps = 24;
+constexpr std::int32_t gamut_steps = 24;
 
 // `colour` in sRGB with `alpha`: when it lies outside the gamut, its
 // chroma is reduced by bisection and its lightness and hue kept.
@@ -146,7 +147,7 @@ Color srgb_of(Lch colour, std::uint8_t alpha) noexcept {
     if (!in_gamut(linear)) {
         double inside = 0.0;
         double outside = colour.chroma;
-        for (int step = 0; step < gamut_steps; ++step) {
+        for (std::int32_t step = 0; step < gamut_steps; ++step) {
             const double middle = (inside + outside) * 0.5;
             Lch trial = colour;
             trial.chroma = middle;
@@ -455,6 +456,24 @@ void darken_planned(SurfaceMaterial& material, const DarkRecipePlan& plan) noexc
         (*material.drop_shadow.value()).color = detail::dark_colour((*material.drop_shadow.value()).color,
                                                                     DarkColourClass::shade);
     }
+    // A rim relief's colours keep their sides, as a glow's and a drop
+    // shadow's do: the shaded step stays a shade and the lit step a
+    // highlight, so the relief still faces the light from the upper left.
+    // An absent colour follows the darkened face at bake time.
+    if (material.rim_relief.has_value()) {
+        MaterialRimRelief& relief = *material.rim_relief;
+        if (relief.shade.has_value()) relief.shade = detail::dark_colour(*relief.shade, DarkColourClass::shade);
+        if (relief.light.has_value()) relief.light = detail::dark_colour(*relief.light, DarkColourClass::highlight);
+    }
+    // An overlay image (SurfaceMaterial::overlay) joined normally keeps its
+    // pixels, as an image fill does. One joined by another blend is light
+    // measured against the light face it was authored over (candy's window
+    // light, screened onto pale lavender): over the darkened face the same
+    // image is a bright patch, not a soft lift, so the derived variant drops
+    // it; a theme that writes its own dark scheme may author one for it.
+    if (material.overlay.has_value() && (*material.overlay).blend != MaterialBlendMode::normal) {
+        material.overlay.reset();
+    }
 }
 
 // Text's class: light text on a darker face stays light; disabled text
@@ -483,7 +502,7 @@ ControlVisualRecipe dark_recipe(const ControlVisualRecipe& light, ControlVisualR
     // A scrim dims a dark ground: black, deeper than the light theme's, so
     // that the content above it still stands apart (row 2.5; owner option
     // (a)). The dial geometry is the light theme's.
-    const std::uint8_t deeper = static_cast<std::uint8_t>(std::min(255, static_cast<int>(light.scrim.alpha) + 64));
+    const std::uint8_t deeper = static_cast<std::uint8_t>(std::min(255, static_cast<std::int32_t>(light.scrim.alpha) + 64));
     result.scrim = Color::rgba(0, 0, 0, deeper);
     ControlTextShadow* const dark_shadow = result.text_shadow.value();
     if (dark_shadow != nullptr) {

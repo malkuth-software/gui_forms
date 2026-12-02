@@ -1,0 +1,30 @@
+// A member function named in a template argument (Delegate::bind<Object,
+// &Object::method>, a variable of type Call<Object, Method>) is no call from
+// the function that names it: the instantiation calls it in its own body,
+// behind whatever gate that body has. The A record belongs to Call's call
+// operator, not to use or run_bound.
+// expect: A	c:@S@Call*	*	c:@S@Target@F@hit#
+// expect-none: A	c:@F@use*	*	c:@S@Target@F@hit#
+// expect-none: A	c:@F@run_bound*	*	c:@S@Target@F@hit#
+struct Failure {};
+
+struct Target {
+    void hit() { throw Failure{}; }
+};
+
+template <typename Object, void (Object::*Method)()>
+struct Call {
+    Object *object;
+    void operator()() const { ((*object).*Method)(); }
+};
+
+template <typename Object, void (Object::*Method)()>
+void run_bound(Object &object) noexcept {
+    const Call<Object, Method> call{&object};
+    try {
+        call();
+    } catch (...) {
+    }
+}
+
+void use(Target &target) noexcept { run_bound<Target, &Target::hit>(target); }

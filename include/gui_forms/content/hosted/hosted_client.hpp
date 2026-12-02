@@ -3,7 +3,11 @@
 // The hosted program's end (hosted_content.hpp, hosted_protocol.hpp): a
 // program GUI.Forms started with make_hosted_content connects with
 // HostedClient::connect, draws into the frame slots the parent releases and
-// publishes them, and reads its input. One thread uses a client. The client
+// publishes them, and reads its input. One thread uses a client. Its
+// channel is a stream of an io loop the client runs (stxlib::io): a send
+// waits only while the parent is slow to read, a wait the parent ends by
+// reading, closing the channel or killing the program, and the destructor
+// flushes what was sent before it closes. The client
 // library (gui_forms_hosted_client: macOS, Linux and Windows) links the
 // protocol and nothing of the interface.
 //
@@ -36,8 +40,9 @@
 namespace gui_forms {
 
 namespace detail {
-// The channel's platform state beyond its descriptor or handle: on Windows
-// the overlapped read and write; empty elsewhere.
+// The channel's io loop and stream (the program's own loop; the I/O
+// migration, 2026-11-29): the client never reads or writes the channel
+// itself.
 struct HostedClientChannelState;
 } // namespace detail
 
@@ -94,23 +99,29 @@ public:
     bool goodbye();
     // Moves the input received so far to the end of `out`.
     void take_input(std::vector<HostedClientInput>& out);
-    // The channel's descriptor, for a program that waits on it with its own
-    // loop (and for tests that write malformed bytes); -1 once closed, and
-    // always on Windows, which has channel_handle() instead.
-    [[nodiscard]] int channel_descriptor() const noexcept { return channel_; }
-    // Windows: the channel's HANDLE value, for the same uses; 0 once closed,
+    // The channel's descriptor, for tests that write bytes outside the
+    // protocol; -1 once closed, and always on Windows, which has
+    // channel_handle() instead. The client's io loop reads and writes it, so
+    // a program neither reads it nor waits on it; write() on it goes
+    // between the client's own sends.
+    [[nodiscard]] std::int32_t channel_descriptor() const noexcept { return channel_; }
+    // Windows: the channel's HANDLE value, for the same use; 0 once closed,
     // and always elsewhere. It is the child end of a named pipe opened with
-    // FILE_FLAG_OVERLAPPED, so every ReadFile and WriteFile on it passes an
-    // OVERLAPPED; the client may have a read of its own pending on it.
+    // FILE_FLAG_OVERLAPPED and served by the client's io loop through its
+    // completion port, so a WriteFile of one's own passes an OVERLAPPED
+    // whose hEvent has its low bit set (no completion packet reaches the
+    // loop).
     [[nodiscard]] std::uintptr_t channel_handle() const noexcept { return channel_handle_; }
 
 private:
-    HostedClient(int channel, std::byte* region, std::uint64_t slot_bytes, std::uint32_t slot_count) noexcept;
+    HostedClient(std::int32_t channel, std::byte* region, std::uint64_t slot_bytes, std::uint32_t slot_count) noexcept;
     bool send(HostedMessageKind kind, std::span<const std::byte> payload);
     void handle(const HostedMessage& message);
-    void close_channel() noexcept;
+    // Closes the stream: flushing (the destructor) or discarding (a broken
+    // protocol).
+    void close_channel(bool flush) noexcept;
 
-    int channel_{-1};
+    std::int32_t channel_{-1};
     std::uintptr_t channel_handle_{};
     stxlib::Unique<detail::HostedClientChannelState> channel_state_{};
     std::byte* region_{};

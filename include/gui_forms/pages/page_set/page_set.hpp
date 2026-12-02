@@ -47,6 +47,11 @@ class PageSetBatch;
 // handler sees notifications in the order the edits committed. A handler may
 // not destroy the set; publication stops if it does.
 //
+// Handler exceptions: a std::exception a handler throws reaches the caller of
+// the edit (or of PageSetBatch::close) that raised the event; the edit
+// stands and the notifications of that publication not yet emitted are
+// dropped. Any other exception ends the process (fail fast).
+//
 // Single-threaded: the set and its events belong to one UI thread.
 //
 // Overflow (decision 37, P13): a page chosen from a strip's overflow list
@@ -229,13 +234,14 @@ private:
 // batch still apply one at a time: a refused edit leaves the earlier ones in
 // place. The set must outlive the scope.
 //
-// A handler that throws while `close` publishes hands its exception to
-// close's caller. While the destructor publishes, the exception is contained
-// there (a destructor publishes without throwing, house style section 2) and
-// is lost; there is no error channel to report it on, so call `close` where a
-// handler may throw. Either way the batch's edits stand, the batch is closed,
-// the set stays consistent and usable, and the notifications of that
-// publication not yet emitted are dropped, as for any handler exception.
+// A handler that throws a std::exception while `close` publishes hands it to
+// close's caller: the batch's edits stand, the batch is closed, the set stays
+// consistent and usable, and the notifications of that publication not yet
+// emitted are dropped, as for any handler exception. While the destructor
+// publishes, a handler's exception ends the process (fail fast, site
+// "page_set.batch_close"): a destructor publishes without throwing (house
+// style section 2) and has no channel to report it on, so call `close` where
+// a handler may throw.
 class GUI_FORMS_API PageSetBatch final {
 public:
     explicit PageSetBatch(PageSet& set) noexcept;

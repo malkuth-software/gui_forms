@@ -3,6 +3,7 @@
 // the dialogs (surface_dialogs.cpp).
 #include "surface_manager_internal.hpp"
 
+#include <cstdint>
 #include <string>
 #include <variant>
 

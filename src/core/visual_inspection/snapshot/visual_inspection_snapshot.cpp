@@ -3,6 +3,8 @@
 
 #include "../../json/json_text/json_text.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <iomanip>
 #include <sstream>
 #include <type_traits>
@@ -56,10 +58,10 @@ void append_insets(std::ostringstream& output, Insets value) {
 }
 
 void append_color(std::ostringstream& output, Color value) {
-    output << '[' << static_cast<unsigned>(value.red) << ','
-           << static_cast<unsigned>(value.green) << ','
-           << static_cast<unsigned>(value.blue) << ','
-           << static_cast<unsigned>(value.alpha) << ']';
+    output << '[' << static_cast<std::uint32_t>(value.red) << ','
+           << static_cast<std::uint32_t>(value.green) << ','
+           << static_cast<std::uint32_t>(value.blue) << ','
+           << static_cast<std::uint32_t>(value.alpha) << ']';
 }
 
 void append_font(std::ostringstream& output, FontSpec value) {
@@ -476,7 +478,7 @@ void append_material(std::ostringstream& output,
         output << ",\"colour_table\":[";
         for (std::size_t index = 0U; index < (*colour_table).entries.size(); ++index) {
             if (index != 0U) output << ',';
-            output << static_cast<unsigned int>((*colour_table).entries[index]);
+            output << static_cast<std::uint32_t>((*colour_table).entries[index]);
         }
         output << ']';
     }
@@ -523,6 +525,38 @@ void append_material(std::ostringstream& output,
     if (material.dither != MaterialDither::none) {
         output << ",\"dither\":";
         append_json_string(output, material.dither == MaterialDither::ordered ? "ordered" : "blue-noise");
+    }
+    // The stucco cell (SurfaceMaterial::stucco), likewise only when set.
+    if (material.stucco > 0.0) output << ",\"stucco\":" << material.stucco;
+    // The rim relief (SurfaceMaterial::rim_relief), likewise only when set;
+    // its colours only where the theme gave them.
+    if (material.rim_relief.has_value()) {
+        const MaterialRimRelief& relief = *material.rim_relief;
+        output << ",\"rim_relief\":{\"mode\":";
+        append_json_string(output, relief.mode == MaterialRimReliefMode::raised ? "raised" : "sunk");
+        output << ",\"band\":" << relief.band << ",\"strength\":" << relief.strength;
+        if (relief.shade.has_value()) {
+            output << ",\"shade\":";
+            append_color(output, *relief.shade);
+        }
+        if (relief.light.has_value()) {
+            output << ",\"light\":";
+            append_color(output, *relief.light);
+        }
+        output << '}';
+    }
+    // The overlay image (SurfaceMaterial::overlay), likewise only when set.
+    if (material.overlay.has_value()) {
+        const MaterialOverlay& overlay = *material.overlay;
+        output << ",\"overlay\":{\"image_id\":" << overlay.image.value << ",\"image_pixel_size\":";
+        append_size(output, overlay.image_pixel_size);
+        output << ",\"image_scale\":" << overlay.image_scale << ",\"image_anchor\":";
+        append_point(output, overlay.image_anchor);
+        output << ",\"image_offset\":";
+        append_point(output, overlay.image_offset);
+        output << ",\"stretch\":" << (overlay.stretch ? "true" : "false") << ",\"blend\":";
+        append_json_string(output, blend_mode_name(overlay.blend));
+        output << '}';
     }
     output << '}';
 }
@@ -616,7 +650,7 @@ void append_control(std::ostringstream& output,
     output << ",\"dock\":";
     append_json_string(output, dock_style_name(control.layout.dock));
     output << ",\"anchor_mask\":"
-           << static_cast<unsigned>(control.layout.anchor)
+           << static_cast<std::uint32_t>(control.layout.anchor)
            << ",\"auto_size\":" << (control.layout.auto_size ? "true" : "false")
            << ",\"clipped_by_ancestor\":"
            << (control.layout.clipped_by_ancestor ? "true" : "false")
@@ -819,7 +853,7 @@ std::string VisualInspectionSnapshot::to_json() const {
     output << ",\"window_active\":" << (window_active ? "true" : "false")
            << ",\"window_occluded\":" << (window_occluded ? "true" : "false")
            << ",\"paint_lease\":{\"state\":"
-           << static_cast<unsigned>(paint_lease.state)
+           << static_cast<std::uint32_t>(paint_lease.state)
            << ",\"content_revision\":" << paint_lease.content_revision
            << ",\"rendered_revision\":" << paint_lease.rendered_revision
            << ",\"presented_revision\":" << paint_lease.presented_revision

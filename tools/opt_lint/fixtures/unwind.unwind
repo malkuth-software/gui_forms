@@ -1,0 +1,15 @@
+
+unwind.o:	file format mach-o arm64
+Unwind info:
+
+Contents of __compact_unwind section:
+  Entry at offset 0x0:
+    start:                0x0 ltmp0
+    length:               0x18
+    compact encoding:     0x44000000
+    personality function: 0x0 ___gxx_personality_v0
+    LSDA:                 0x70 GCC_except_table0
+  Entry at offset 0x20:
+    start:                0x18 __Z10throws_nowv
+    length:               0x18
+    compact encoding:     0x04000000

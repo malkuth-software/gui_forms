@@ -2,6 +2,7 @@
 #include "../../failure/proven_calls.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <utility>
@@ -13,9 +14,9 @@ namespace {
 using detail::JsonKind;
 using detail::JsonValue;
 
-constexpr std::array<std::string_view, 11> manifest_keys{
-    "format", "name", "version", "engine", "author", "provenance",
-    "sheet", "imports", "resources", "published_values", "coverage",
+constexpr std::array<std::string_view, 13> manifest_keys{
+    "format", "name", "version", "engine", "author", "provenance", "sheet",
+    "floor", "floor-dark", "imports", "resources", "published_values", "coverage",
 };
 
 bool lower_letter_or_digit(char character) noexcept {
@@ -181,6 +182,22 @@ bool ManifestReader::read_rest() {
     const JsonValue* const sheet = root_.find("sheet");
     if (sheet == nullptr) return invalid("sheet");
     if (!read_file(*sheet, "sheet", manifest_.sheet)) return false;
+    manifest_.floor.reset();
+    manifest_.floor_dark.reset();
+    const JsonValue* const floor = root_.find("floor");
+    if (floor != nullptr) {
+        ThemePackageFile file{};
+        if (!read_file(*floor, "floor", file)) return false;
+        manifest_.floor = file;
+    }
+    const JsonValue* const floor_dark = root_.find("floor-dark");
+    if (floor_dark != nullptr) {
+        // A dark floor needs a light one under it.
+        if (floor == nullptr) return invalid("floor-dark");
+        ThemePackageFile file{};
+        if (!read_file(*floor_dark, "floor-dark", file)) return false;
+        manifest_.floor_dark = file;
+    }
     manifest_.imports.clear();
     manifest_.resources.clear();
     manifest_.published_values.clear();

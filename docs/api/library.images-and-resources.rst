@@ -168,6 +168,13 @@ Related types
       The windows currently sharing these resources.
 
 
+   .. rubric:: Events
+
+   .. cpp:function:: Event<const SystemColourHints&>& system_colour_hints_changed() noexcept
+
+      Raised on the UI thread when a window's report changes the hints (the user picked another accent in the host's settings: macOS's accent colour, Windows' "Accent colour"), after system_colour_hints() holds the new ones, with them. A program deriving its theme from the host's accent (host_accent_seed, host_accent_candy) rebuilds it here, once per change.
+
+
    .. rubric:: Methods
 
    .. cpp:function:: bool theme_variant_missing_reported(std::string_view theme_id, ColourScheme scheme) const noexcept

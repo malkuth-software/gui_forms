@@ -23,6 +23,8 @@
 #include <charconv>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <string_view>
 #include <system_error>
 
@@ -72,15 +74,22 @@ bool usable(const SignalFrame& frame) noexcept {
 } // namespace
 
 // Each run: the frame's ticks, then each tick's samples, over bounded ranges
-// (usable() has already refused counts past their capacities).
+// (usable() has already refused counts past their capacities). Each run reads
+// its parameters into locals first: the sink's stores are doubles like them,
+// so read through `this` they would be reloaded for every sample. The sink's
+// count is reloaded by design (push writes it).
 
 void SineSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept {
     if (!usable(frame)) return;
+    const double cycle_frequency = frequency;
+    const double scale = amplitude;
+    const double start_phase = phase;
+    const double level = offset;
     for (const std::size_t tick : bounded_range<maximum_ticks_per_frame>(frame.tick_count)) {
         for (const std::size_t sample : bounded_range<maximum_samples_per_tick>(frame.samples_per_tick)) {
             const std::uint64_t index = sample_index(frame, frame.first_tick + tick, sample);
             const double time = sample_time(frame, index);
-            const double value = offset + amplitude * sine_of_fraction(cycle_fraction(frequency, time), phase);
+            const double value = level + scale * sine_of_fraction(cycle_fraction(cycle_frequency, time), start_phase);
             static_cast<void>(sink.push(time, value));
         }
     }
@@ -88,12 +97,16 @@ void SineSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept 
 
 void SquareSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept {
     if (!usable(frame)) return;
+    const double cycle_frequency = frequency;
+    const double scale = amplitude;
+    const double high_fraction = duty;
+    const double level = offset;
     for (const std::size_t tick : bounded_range<maximum_ticks_per_frame>(frame.tick_count)) {
         for (const std::size_t sample : bounded_range<maximum_samples_per_tick>(frame.samples_per_tick)) {
             const std::uint64_t index = sample_index(frame, frame.first_tick + tick, sample);
             const double time = sample_time(frame, index);
-            const double fraction = cycle_fraction(frequency, time);
-            const double value = offset + (fraction < duty ? amplitude : -amplitude);
+            const double fraction = cycle_fraction(cycle_frequency, time);
+            const double value = level + (fraction < high_fraction ? scale : -scale);
             static_cast<void>(sink.push(time, value));
         }
     }
@@ -101,12 +114,15 @@ void SquareSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcep
 
 void SawSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept {
     if (!usable(frame)) return;
+    const double cycle_frequency = frequency;
+    const double scale = amplitude;
+    const double level = offset;
     for (const std::size_t tick : bounded_range<maximum_ticks_per_frame>(frame.tick_count)) {
         for (const std::size_t sample : bounded_range<maximum_samples_per_tick>(frame.samples_per_tick)) {
             const std::uint64_t index = sample_index(frame, frame.first_tick + tick, sample);
             const double time = sample_time(frame, index);
-            const double fraction = cycle_fraction(frequency, time);
-            const double value = offset + amplitude * (2.0 * fraction - 1.0);
+            const double fraction = cycle_fraction(cycle_frequency, time);
+            const double value = level + scale * (2.0 * fraction - 1.0);
             static_cast<void>(sink.push(time, value));
         }
     }
@@ -114,16 +130,20 @@ void SawSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept {
 
 void ChirpSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept {
     if (!usable(frame) || !(sweep_seconds > 0.0)) return;
+    const double start_frequency = frequency;
+    const double stop_frequency = end_frequency;
+    const double sweep = sweep_seconds;
+    const double scale = amplitude;
     for (const std::size_t tick : bounded_range<maximum_ticks_per_frame>(frame.tick_count)) {
         for (const std::size_t sample : bounded_range<maximum_samples_per_tick>(frame.samples_per_tick)) {
             const std::uint64_t index = sample_index(frame, frame.first_tick + tick, sample);
             const double time = sample_time(frame, index);
-            const double within = effect_fraction(time / sweep_seconds) * sweep_seconds;
+            const double within = effect_fraction(time / sweep) * sweep;
             // Phase in cycles: f0 t + (f1 - f0) t² / 2T, within one sweep.
             const double cycles =
-                frequency * within + (end_frequency - frequency) * within * within / (2.0 * sweep_seconds);
+                start_frequency * within + (stop_frequency - start_frequency) * within * within / (2.0 * sweep);
             const double fraction = effect_fraction(cycles);
-            const double value = amplitude * sine_of_fraction(fraction, 0.0);
+            const double value = scale * sine_of_fraction(fraction, 0.0);
             static_cast<void>(sink.push(time, value));
         }
     }
@@ -131,12 +151,15 @@ void ChirpSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept
 
 void NoiseSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept {
     if (!usable(frame)) return;
+    const double scale = amplitude;
+    const double level = offset;
+    const std::uint64_t key = seed;
     for (const std::size_t tick : bounded_range<maximum_ticks_per_frame>(frame.tick_count)) {
         for (const std::size_t sample : bounded_range<maximum_samples_per_tick>(frame.samples_per_tick)) {
             const std::uint64_t index = sample_index(frame, frame.first_tick + tick, sample);
-            const std::uint64_t bits = EffectRandom::hash(seed, 0U, index) >> 11U;
+            const std::uint64_t bits = EffectRandom::hash(key, 0U, index) >> 11U;
             const double unit = static_cast<double>(bits) * (1.0 / 9007199254740992.0);
-            const double value = offset + amplitude * (2.0 * unit - 1.0);
+            const double value = level + scale * (2.0 * unit - 1.0);
             static_cast<void>(sink.push(sample_time(frame, index), value));
         }
     }
@@ -144,14 +167,17 @@ void NoiseSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept
 
 void OscillatorBank::run(const SignalFrame& frame, SignalSink& sink) const noexcept {
     if (!usable(frame)) return;
+    const std::array<Oscillator, maximum_oscillators> bank = oscillators;
+    const std::size_t partials = count;
+    const double level = offset;
     for (const std::size_t tick : bounded_range<maximum_ticks_per_frame>(frame.tick_count)) {
         for (const std::size_t sample : bounded_range<maximum_samples_per_tick>(frame.samples_per_tick)) {
             const std::uint64_t index = sample_index(frame, frame.first_tick + tick, sample);
             const double time = sample_time(frame, index);
-            double value = offset;
+            double value = level;
             // count is clamped to maximum_oscillators by the range.
-            for (const std::size_t partial : bounded_range<maximum_oscillators>(count)) {
-                const Oscillator& oscillator = oscillators[partial];
+            for (const std::size_t partial : bounded_range<maximum_oscillators>(partials)) {
+                const Oscillator& oscillator = bank[partial];
                 const double fraction = cycle_fraction(oscillator.frequency, time);
                 value = value + oscillator.amplitude * sine_of_fraction(fraction, oscillator.phase);
             }

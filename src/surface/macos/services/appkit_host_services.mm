@@ -320,8 +320,9 @@ NSImage* alert_icon_image(const gui_forms::HostImage& pixels) {
         bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO
         colorSpaceName:NSDeviceRGBColorSpace bitmapFormat:0
         bytesPerRow:pixels.width * 4 bitsPerPixel:32];
-    if (rep == nil || rep.bitmapData == nullptr) return nil;
-    unsigned char* const bytes = rep.bitmapData;
+    // Read once: a second read of the nullable property is not known to agree (STXC F6).
+    unsigned char* const bytes = rep == nil ? nullptr : rep.bitmapData;
+    if (bytes == nullptr) return nil;
     for (std::uint32_t y = 0U; y < pixels.height; ++y) {
         const std::byte* const row = pixels.pixels.data() + y * pixels.row_bytes;
         unsigned char* const out = bytes + std::size_t{y} * pixels.width * 4U;
@@ -873,8 +874,8 @@ protected:
                 bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO
                 colorSpaceName:NSDeviceRGBColorSpace bitmapFormat:NSBitmapFormatAlphaNonpremultiplied
                 bytesPerRow:pixels.width * 4 bitsPerPixel:32];
-            if (rep == nil || rep.bitmapData == nullptr) return {HostServiceError::backend_failure};
-            unsigned char* bytes = rep.bitmapData;
+            unsigned char* const bytes = rep == nil ? nullptr : rep.bitmapData;
+            if (bytes == nullptr) return {HostServiceError::backend_failure};
             for (std::size_t i = 0; i < pixels.rgba.size(); ++i) {
                 const gui_forms::Color color = pixels.rgba[i];
                 bytes[i * 4] = color.red; bytes[i * 4 + 1] = color.green;
@@ -1279,8 +1280,9 @@ protected:
                     NSArray<NSURL*>* urls = chosen == nil ? @[] : @[chosen];
                     HostPathDialogResult value = native_path_result(response, urls);
                     const bool checked = payload.check_file_exists || payload.create_prompt;
-                    if (value.outcome == HostDialogOutcome::accepted && checked && chosen != nil &&
-                        ![[NSFileManager defaultManager] fileExistsAtPath:chosen.path] &&
+                    NSString* const chosen_path = chosen != nil ? chosen.path : nil;
+                    if (value.outcome == HostDialogOutcome::accepted && checked && chosen_path != nil &&
+                        ![[NSFileManager defaultManager] fileExistsAtPath:chosen_path] &&
                         !accept_missing_file(chosen, payload.check_file_exists, cancel_dialogs_for_testing_)) {
                         directory = chosen.URLByDeletingLastPathComponent;
                         name = chosen.lastPathComponent != nil ? chosen.lastPathComponent : @"";

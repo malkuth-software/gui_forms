@@ -106,7 +106,7 @@
 namespace gui_forms {
 
 // The compiled, immutable definition of one composite type (internal).
-class CompositeDefinition;
+struct CompositeDefinition;
 
 // One control type a composite's children may name, besides the base
 // (user_control): its registered name and how to make one. A definition
@@ -138,9 +138,11 @@ void bind_composite_child_command(Component& owner, Command& command) {
 }
 
 // The entry of a control type: its creator, and its binder when it takes a
-// Command.
+// Command. Not noexcept: it names the creator, which throws, and a name
+// taken is a call as the exception graph reads it (G-EXC-1); in a constant
+// initializer, as generated composites use it, nothing runs.
 template <typename ControlType>
-[[nodiscard]] constexpr CompositeChildType composite_child_type(std::string_view name) noexcept {
+[[nodiscard]] constexpr CompositeChildType composite_child_type(std::string_view name) {
     CompositeChildType type{};
     type.name = name;
     type.create = &create_composite_child<ControlType>;

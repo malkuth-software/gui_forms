@@ -9,6 +9,7 @@
 #include "gui_forms/types/platform_types/platform_types.hpp"
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -348,7 +349,9 @@ private:
     // paint_text_shown, and every pointer position through reading_local.
     [[nodiscard]] bool mirrored() const noexcept;
     [[nodiscard]] Rect shown(Rect reading) const noexcept;
-    [[nodiscard]] Point reading_local(Point absolute) const noexcept;
+    // Not noexcept: it flushes layout (window_frame); its caller is the
+    // pointer handler, which lets an exception propagate.
+    [[nodiscard]] Point reading_local(Point absolute) const;
     void paint_shown(Painter& painter, PartPaint part) const;
     void paint_text_shown(Painter& painter, const PartPaint& part, Point origin, double width) const;
     void invalidate_hover_change(stxlib::Optional<std::size_t> previous, stxlib::Optional<std::size_t> next);

@@ -1,6 +1,7 @@
 #include "theme_material_lowering.hpp"
 
 #include "../source_text/theme_source_text.hpp"
+#include "../../resources/bundled_images/bundled_images.hpp"
 
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
@@ -45,7 +46,7 @@ struct NamedMaterialProperty final {
 };
 
 // Sorted by name.
-constexpr std::array<NamedMaterialProperty, 100> material_properties{{
+constexpr std::array<NamedMaterialProperty, 105> material_properties{{
     {.name = "background", .property = MaterialProperty::background},
     {.name = "background-blend-mode", .property = MaterialProperty::background_blend_mode},
     {.name = "background-color", .property = MaterialProperty::background_color},
@@ -102,6 +103,7 @@ constexpr std::array<NamedMaterialProperty, 100> material_properties{{
     {.name = "glow-placement", .property = MaterialProperty::glow_placement},
     {.name = "glyph-color", .property = MaterialProperty::glyph_color},
     {.name = "gradient-dither", .property = MaterialProperty::gradient_dither},
+    {.name = "gradient-stucco", .property = MaterialProperty::gradient_stucco},
     {.name = "grid-band", .property = MaterialProperty::grid_band},
     {.name = "grid-spacing", .property = MaterialProperty::grid_spacing},
     {.name = "halo", .property = MaterialProperty::halo},
@@ -124,8 +126,12 @@ constexpr std::array<NamedMaterialProperty, 100> material_properties{{
     {.name = "outline-offset", .property = MaterialProperty::outline_offset},
     {.name = "outline-style", .property = MaterialProperty::outline_style},
     {.name = "outline-width", .property = MaterialProperty::outline_width},
+    {.name = "overlay-image", .property = MaterialProperty::overlay_image},
     {.name = "padding-inline", .property = MaterialProperty::padding_inline},
     {.name = "reflection", .property = MaterialProperty::reflection},
+    {.name = "rim-light", .property = MaterialProperty::rim_light},
+    {.name = "rim-relief", .property = MaterialProperty::rim_relief},
+    {.name = "rim-shade", .property = MaterialProperty::rim_shade},
     {.name = "ring-style", .property = MaterialProperty::ring_style},
     {.name = "scrim-color", .property = MaterialProperty::scrim_color},
     {.name = "seat", .property = MaterialProperty::seat},
@@ -419,8 +425,8 @@ bool SvgPathReader::read_number(double& value) noexcept {
         at_ = at_ + 1U;
     }
     std::int64_t mantissa = 0;
-    int significant = 0;
-    int scale = 0;
+    std::int32_t significant = 0;
+    std::int32_t scale = 0;
     bool digits = false;
     bool point = false;
     while (at_ < text_.size()) {
@@ -449,7 +455,7 @@ bool SvgPathReader::read_number(double& value) noexcept {
             exponent_negative = text_[at_] == '-';
             at_ = at_ + 1U;
         }
-        int exponent = 0;
+        std::int32_t exponent = 0;
         bool exponent_digits = false;
         while (at_ < text_.size() && text_[at_] >= '0' && text_[at_] <= '9') {
             exponent = exponent * 10 + (text_[at_] - '0');
@@ -462,7 +468,7 @@ bool SvgPathReader::read_number(double& value) noexcept {
     }
     if (scale < -22 || scale > 22) return false;
     double power = 1.0;
-    for (int step = 0; step < std::abs(scale); ++step) power = power * 10.0;
+    for (std::int32_t step = 0; step < std::abs(scale); ++step) power = power * 10.0;
     const double magnitude = static_cast<double>(mantissa);
     const double read = scale < 0 ? magnitude / power : magnitude * power;
     value = negative ? -read : read;
@@ -1009,6 +1015,10 @@ private:
     bool lower_finish();
     bool lower_seat();
     bool lower_gradient_dither();
+    bool lower_gradient_stucco();
+    bool lower_rim_relief();
+    bool lower_rim_colour(MaterialField field);
+    bool lower_overlay_image();
     bool lower_transform();
     bool lower_clip_path();
     bool read_scale_factor(ComponentRange part, double& factor);
@@ -1622,9 +1632,22 @@ bool MaterialReader::read_image(std::size_t index, WrittenLayer& layer) {
 }
 
 // A resource the manifest lists and binds to an image: its tiled layer at
-// its own size. A listed resource that is no image is the wrong kind.
+// its own size. A listed resource that is no image is the wrong kind. A
+// `bundle:<name>` image (the value pass checked it ships) is GUI.Forms'
+// own, at its own density: an @2x image's natural size is half its pixels.
 bool MaterialReader::read_resource_image(std::size_t index, MaterialFillLayer& layer) {
     const ValueComponent& component = value_.components[index];
+    constexpr std::string_view bundle_scheme = "bundle:";
+    if (component.text.substr(0U, bundle_scheme.size()) == bundle_scheme) {
+        const gui_forms::detail::BundledImage* const bundled =
+            gui_forms::detail::find_bundled_image(component.text.substr(bundle_scheme.size()));
+        if (bundled == nullptr) {
+            return fail(DiagnosticCode::resource_unknown, component.token, clipped_theme_detail(component.text));
+        }
+        layer = MaterialFillLayer::tiled_image((*bundled).image, (*bundled).pixel_size,
+                                               (*bundled).pixels_per_logical_pixel);
+        return true;
+    }
     for (const ThemeImageResource& resource : images_) {
         if (resource.resource != component.text) continue;
         layer = MaterialFillLayer::tiled_image(resource.image, resource.pixel_size, resource.pixels_per_logical_pixel);
@@ -2642,6 +2665,173 @@ bool MaterialReader::lower_gradient_dither() {
     } else {
         return fail(DiagnosticCode::value_wrong_kind, component.token, "none, ordered or blue-noise");
     }
+    lowering_.declarations.push_back(std::move(declaration));
+    return true;
+}
+
+// `gradient-stucco: none | <length>` (owner 2026-11-29): the cell of the
+// coarse ordered dither a gradient's transitions are drawn in, from 0
+// (none, smooth) to SurfaceMaterial::maximum_stucco logical units.
+bool MaterialReader::lower_gradient_stucco() {
+    if (value_.components.size() != 1U) {
+        return fail(DiagnosticCode::value_syntax, after_first_token(), "one stucco cell");
+    }
+    MaterialDeclaration declaration{};
+    declaration.field = MaterialField::gradient_stucco;
+    if (keyword(0U, "none")) {
+        lowering_.declarations.push_back(std::move(declaration));
+        return true;
+    }
+    BoxLength cell{};
+    if (!read_length(0U, false, false, cell)) return false;
+    if (cell.units < 0.0 || cell.units > SurfaceMaterial::maximum_stucco) {
+        return fail(DiagnosticCode::value_out_of_range, value_.components[0].token, "a cell from 0 to 32px");
+    }
+    declaration.number = cell.units;
+    lowering_.declarations.push_back(std::move(declaration));
+    return true;
+}
+
+// `rim-relief: none | <sunk | raised> <length> <strength>` (owner
+// 2026-11-29; MaterialRimRelief): which way the rim turns, its band, above
+// 0 up to SurfaceMaterial::maximum_rim_band logical units, and its
+// strength, a number or a percentage from 0 to 1. A band or strength out of
+// range is E403, as the other material properties report it.
+bool MaterialReader::lower_rim_relief() {
+    MaterialDeclaration declaration{};
+    declaration.field = MaterialField::rim_relief;
+    const std::size_t values = count(ComponentRange{0U, value_.components.size()});
+    if (values == 1U && keyword(0U, "none")) {
+        lowering_.declarations.push_back(std::move(declaration));
+        return true;
+    }
+    if (values != 3U) {
+        return fail(DiagnosticCode::value_syntax, value_.components[0].token,
+                    "rim-relief: none | <sunk|raised> <length> <strength>");
+    }
+    MaterialRimRelief relief{};
+    const ValueComponent& mode = value_.components[0];
+    if (keyword(0U, "sunk")) {
+        relief.mode = MaterialRimReliefMode::sunk;
+    } else if (keyword(0U, "raised")) {
+        relief.mode = MaterialRimReliefMode::raised;
+    } else if (mode.kind == ValueComponentKind::keyword) {
+        return fail(DiagnosticCode::keyword_unknown, mode.token, clipped_theme_detail(mode.text));
+    } else {
+        return fail(DiagnosticCode::value_wrong_kind, mode.token, "sunk or raised");
+    }
+    const std::size_t band_index = next(0U);
+    BoxLength band{};
+    if (!read_length(band_index, false, false, band)) return false;
+    if (!(band.units > 0.0) || band.units > SurfaceMaterial::maximum_rim_band) {
+        return fail(DiagnosticCode::value_out_of_range, value_.components[band_index].token,
+                    "a band above 0 up to 64px");
+    }
+    relief.band = band.units;
+    const std::size_t strength_index = next(band_index);
+    const ValueComponent& strength = value_.components[strength_index];
+    if (strength.kind == ValueComponentKind::expression) {
+        return fail(DiagnosticCode::value_form_not_admitted, strength.token, "an expression that reads inputs");
+    }
+    const bool number = strength.kind == ValueComponentKind::number;
+    const bool plain = number && strength.unit == ValueUnit::none;
+    const bool percent = number && strength.unit == ValueUnit::percent;
+    if (!plain && !percent) {
+        return fail(DiagnosticCode::value_wrong_kind, strength.token, "a strength, a number or a percentage");
+    }
+    const double amount = percent ? strength.number / 100.0 : strength.number;
+    if (!(amount >= 0.0 && amount <= 1.0)) {
+        return fail(DiagnosticCode::value_out_of_range, strength.token, "a strength from 0 to 1");
+    }
+    relief.strength = amount;
+    declaration.rim_relief = relief;
+    lowering_.declarations.push_back(std::move(declaration));
+    return true;
+}
+
+// `rim-shade: <colour>` and `rim-light: <colour>` (owner 2026-11-29): the
+// rim relief's deepest shaded step and its brightest lit step.
+bool MaterialReader::lower_rim_colour(MaterialField field) {
+    if (value_.components.size() != 1U) {
+        return fail(DiagnosticCode::value_syntax, after_first_token(), "one colour");
+    }
+    MaterialDeclaration declaration{};
+    declaration.field = field;
+    if (!read_colour(0U, declaration.colour)) return false;
+    lowering_.declarations.push_back(std::move(declaration));
+    return true;
+}
+
+// `overlay-image: none | url(...) <position> [/ <size>] [<blend-mode>]`
+// (owner 2026-11-29; MaterialOverlay): an image resource or a bundled
+// image, drawn once over the finished face, placed by the background
+// layer's position and size (read_image_position, read_image_size: one
+// length, `cover`, `contain` or `100% 100%`), joined to the face by one of
+// background-blend-mode's modes (normal when none is named). It is not a
+// fill: the theme engine composites it after the part's raster, so it
+// weighs nothing in the material bake.
+bool MaterialReader::lower_overlay_image() {
+    MaterialDeclaration declaration{};
+    declaration.field = MaterialField::overlay_image;
+    const ComponentRange whole{0U, value_.components.size()};
+    if (count(whole) == 1U && keyword(0U, "none")) {
+        lowering_.declarations.push_back(std::move(declaration));
+        return true;
+    }
+    const ValueComponent& image = value_.components[0];
+    if (image.kind != ValueComponentKind::resource) {
+        return fail(DiagnosticCode::value_wrong_kind, image.token, "none or an image url()");
+    }
+    MaterialFillLayer layer{};
+    if (!read_resource_image(0U, layer)) return false;
+    constexpr std::string_view grammar = "overlay-image: none | url(...) <position> [/ <size>] [<blend-mode>]";
+    // The position: the components after the image up to a slash, a blend
+    // mode or the end.
+    std::size_t index = next(0U);
+    const std::size_t position_first = index;
+    while (index < whole.end && (value_.components[index].kind == ValueComponentKind::number ||
+                                 position_word(index) != PositionWord::none)) {
+        index = next(index);
+    }
+    if (index == position_first) {
+        const std::uint32_t token = index < whole.end ? value_.components[index].token : image.token;
+        return fail(DiagnosticCode::value_syntax, token, std::string(grammar));
+    }
+    MaterialImagePosition position{};
+    if (!read_image_position(ComponentRange{position_first, index}, position)) return false;
+    MaterialImageSize size{};
+    if (index < whole.end && value_.components[index].kind == ValueComponentKind::slash) {
+        index = next(index);
+        const std::size_t size_first = index;
+        while (index < whole.end && size_component(index)) index = next(index);
+        if (!read_image_size(ComponentRange{size_first, index}, size)) return false;
+    }
+    MaterialBlendMode blend = MaterialBlendMode::normal;
+    if (index < whole.end) {
+        const ValueComponent& mode = value_.components[index];
+        std::optional<MaterialBlendMode> named{};
+        for (std::size_t named_position = 0U; named_position < material_blend_names.size(); ++named_position) {
+            if (!keyword(index, material_blend_names[named_position])) continue;
+            named = static_cast<MaterialBlendMode>(static_cast<std::uint8_t>(named_position));
+        }
+        if (named) {
+            blend = *named;
+        } else if (mode.kind == ValueComponentKind::keyword && css_blend_mode_not_admitted(mode.text)) {
+            return fail(DiagnosticCode::value_form_not_admitted, mode.token, clipped_theme_detail(mode.text));
+        } else if (mode.kind == ValueComponentKind::keyword) {
+            return fail(DiagnosticCode::keyword_unknown, mode.token, clipped_theme_detail(mode.text));
+        } else {
+            return fail(DiagnosticCode::value_syntax, mode.token, std::string(grammar));
+        }
+        index = next(index);
+    }
+    if (index < whole.end) {
+        return fail(DiagnosticCode::value_syntax, value_.components[index].token, std::string(grammar));
+    }
+    declaration.fills.push_back(layer);
+    declaration.image_positions.push_back(position);
+    declaration.image_sizes.push_back(size);
+    declaration.blend_modes.push_back(blend);
     lowering_.declarations.push_back(std::move(declaration));
     return true;
 }
@@ -4390,6 +4580,11 @@ void MaterialReader::lower(MaterialProperty property) {
     case MaterialProperty::surface_finish: static_cast<void>(lower_finish()); return;
     case MaterialProperty::seat: static_cast<void>(lower_seat()); return;
     case MaterialProperty::gradient_dither: static_cast<void>(lower_gradient_dither()); return;
+    case MaterialProperty::gradient_stucco: static_cast<void>(lower_gradient_stucco()); return;
+    case MaterialProperty::rim_relief: static_cast<void>(lower_rim_relief()); return;
+    case MaterialProperty::rim_shade: static_cast<void>(lower_rim_colour(MaterialField::rim_shade)); return;
+    case MaterialProperty::rim_light: static_cast<void>(lower_rim_colour(MaterialField::rim_light)); return;
+    case MaterialProperty::overlay_image: static_cast<void>(lower_overlay_image()); return;
     case MaterialProperty::transform: static_cast<void>(lower_transform()); return;
     case MaterialProperty::clip_path: static_cast<void>(lower_clip_path()); return;
     case MaterialProperty::keylines: static_cast<void>(lower_keylines()); return;
@@ -4591,6 +4786,11 @@ void material_property_fields(MaterialProperty property, std::vector<MaterialFie
     case MaterialProperty::surface_finish: fields.push_back(MaterialField::finish); return;
     case MaterialProperty::seat: fields.push_back(MaterialField::seat); return;
     case MaterialProperty::gradient_dither: fields.push_back(MaterialField::gradient_dither); return;
+    case MaterialProperty::gradient_stucco: fields.push_back(MaterialField::gradient_stucco); return;
+    case MaterialProperty::rim_relief: fields.push_back(MaterialField::rim_relief); return;
+    case MaterialProperty::rim_shade: fields.push_back(MaterialField::rim_shade); return;
+    case MaterialProperty::rim_light: fields.push_back(MaterialField::rim_light); return;
+    case MaterialProperty::overlay_image: fields.push_back(MaterialField::overlay_image); return;
     case MaterialProperty::transform: fields.push_back(MaterialField::transform); return;
     case MaterialProperty::clip_path: fields.push_back(MaterialField::clip_path); return;
     case MaterialProperty::keylines: fields.push_back(MaterialField::keylines); return;

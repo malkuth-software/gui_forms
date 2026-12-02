@@ -133,7 +133,7 @@ inline constexpr std::size_t maximum_rules = 1024U;
 
 namespace detail {
 
-class RuleTap;
+struct RuleTap;
 
 // The connection of a trigger whose event type varies: a control's typed
 // interaction, a Value<T>'s change, or (in the C ABI) an interaction named
@@ -225,8 +225,8 @@ struct GUI_FORMS_API RuleCondition final {
     Modifier modifiers{Modifier::none};
     Control::WeakPtr control{};
     const Value<bool>* flag{};
-    const Value<int>* number{};
-    int expected{};
+    const Value<std::int32_t>* number{};
+    std::int32_t expected{};
     Component* anchor{};
 };
 
@@ -460,8 +460,8 @@ namespace condition {
 [[nodiscard]] GUI_FORMS_API RuleCondition not_drop_candidate(Control& control);
 [[nodiscard]] GUI_FORMS_API RuleCondition is_true(Value<bool>& flag);
 [[nodiscard]] GUI_FORMS_API RuleCondition not_true(Value<bool>& flag);
-[[nodiscard]] GUI_FORMS_API RuleCondition equals(Value<int>& number, int expected);
-[[nodiscard]] GUI_FORMS_API RuleCondition not_equals(Value<int>& number, int expected);
+[[nodiscard]] GUI_FORMS_API RuleCondition equals(Value<std::int32_t>& number, std::int32_t expected);
+[[nodiscard]] GUI_FORMS_API RuleCondition not_equals(Value<std::int32_t>& number, std::int32_t expected);
 
 } // namespace condition
 

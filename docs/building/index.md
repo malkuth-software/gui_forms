@@ -10,6 +10,8 @@ an application: apps build against the prebuilt SDK the devkit fetches. See
 covers the full build: options, dependencies, the test cache the tests build
 against, the demonstration programs, Windows build constraints and the
 compiler cache that CI publishes.
+[Compile anywhere](compile-anywhere.md) describes the goal of building for
+any target from any host, and where each piece of it stands.
 All commands run from the repository root.
 
 ## Standard native build
@@ -67,18 +69,17 @@ from the font pack compiled into it. On Linux the gallery needs
 | `GUI_FORMS_AUDIO_VORBIS_BACKEND` | `stx` | Ogg decoder: `stx` or `stb` |
 | `GUI_FORMS_INSTALL_FALLBACK_FONTS` | ON | Embed the nine Noto fallback faces in the font pack, and install their OFL texts as the `fallback_fonts` component (see [Fallback fonts](#fallback-fonts)) |
 | `GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY` | OFF | Development builds only: read the bundled faces from `GUI_FORMS_FONT_DIR` or else this checkout's `assets/fonts` before the embedded pack (see [Embedded font pack](#embedded-font-pack)) |
-| `GUI_FORMS_FONTPACK_TOOL` | empty | A host-built `stx_fontpack` tool for a cross build, which cannot run the one it compiles |
+| `GUI_FORMS_HOST_TOOLS_DIR` | empty | The root of a native build of the same commit whose build-time tools a cross build runs (required when cross-compiling; see [Cross builds](#cross-builds)) |
 | `GUI_FORMS_BUILD_C_ABI` | ON | Build the C ABI library, `gui_forms_abi` (`cmake/CAbi.cmake`) |
 | `GUI_FORMS_BUILD_MODULE` | OFF | Build and install the `gui_forms` C++20 module (`import gui_forms;`, `GUIForms::Module`); needs CMake 3.28 or later with Ninja or a Visual Studio generator (`cmake/Module.cmake`) |
-| `GUI_FORMS_ENABLE_WAYLAND_PRESENT` | OFF | Build the Wayland `wl_shm` presentation path; there is no Wayland host |
 | `GUI_FORMS_REFERENCE_ARITHMETIC` | OFF | No floating-point contraction in first-party code, so every CPU gives the same pixels; `tools/ci_build.py` turns it on for the tree the tests build against, and deployment builds leave it off |
 | `GUI_FORMS_LTO` | OFF | Link Release builds with ThinLTO (lld of the pinned LLVM reads its bitcode on every platform). Off in the SDK and the CI caches, which carry plain machine code; a program turns it on for its own final release build, and the high-integrity configuration turns it on |
 | `GUI_FORMS_HARDENING` | ON | Stack protector, `_FORTIFY_SOURCE=2` (outside Debug and sanitized builds), CET or branch protection, Control Flow Guard on Windows, and full RELRO on Linux, for every first-party library and program |
 | `GUI_FORMS_WARNINGS` | ON | Compile first-party code with `-Wall -Wextra`; `tools/warning_baseline.py` holds the count of warning sites per directory and fails a build that raises one |
 | `GUI_FORMS_WARNINGS_AS_ERRORS` | OFF | Fail the build on any compiler warning in the library and its programs; `tools/ci_build.py`, and so every CI build, turns it on |
 | `GUI_FORMS_CHECKED_BORROWS` | OFF | Check borrowed views against their owners; the sanitizer tree (`ci_build.py --sanitize`) turns it on. It changes the borrowed types, so a program and its consumers are built one way |
-| `GUI_FORMS_BUILD_FORM_COMPILER` | ON (OFF when cross-compiling) | Build and install the form compiler that `gui_forms_add_form` runs |
-| `GUI_FORMS_BUILD_GALLERY_MODEL` | ON when top level or for the test cache (OFF when cross-compiling) | Build the Gallery model (the control specimen catalogue), which the tests read and the SDK installs |
+| `GUI_FORMS_BUILD_FORM_COMPILER` | ON (OFF when cross-compiling) | Build and install the form compiler; a cross build runs the host's from `GUI_FORMS_HOST_TOOLS_DIR` either way |
+| `GUI_FORMS_BUILD_GALLERY_MODEL` | ON when top level or for the test cache (OFF when cross-compiling without `GUI_FORMS_HOST_TOOLS_DIR`) | Build the Gallery model (the control specimen catalogue), which the tests read and the SDK installs |
 | `GUI_FORMS_INSTALL_GALLERY_MODEL`, `GUI_FORMS_INSTALL_LAB` | as `GUI_FORMS_BUILD_GALLERY_MODEL` | Install the Gallery model and the lab controls (`GalleryModel`, `Lab`, `DemoControls` components), which [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit) builds the Gallery and the demonstrators from; `tools/build_sdk.py` and `tools/ci_build.py` set them |
 | `GUI_FORMS_LOCALIZABLE_PLUGIN`, `GUI_FORMS_EFFECT_VERIFY` | ON | Build the Clang plugin that records localizable literals and verifies effect programs; without it effects build unverified, with a warning |
 | `GUI_FORMS_EFFECT_VERIFY_REQUIRED` | OFF | Fail the configure when effect programs cannot be verified, instead of building them unverified; Linux CI sets it |
@@ -295,6 +296,29 @@ a toolchain file that sets `CMAKE_SYSTEM_NAME` to `Windows` before including
 `cmake/llvm22-windows-msvc.cmake` compiles the tree for the target. Running
 a program still needs Windows or Wine.
 
+### Cross builds
+
+A cross build cannot run the tools it compiles, so it runs those of a
+native build of the same commit: `-DGUI_FORMS_HOST_TOOLS_DIR=<native build
+root>` (`cmake/HostTools.cmake`). Each comes in as an imported executable:
+the stock icon generator (`gui_forms_stock_icon_generator`), the font
+packer (`stx_fontpack`), the form compilers (`gui_forms_form_compiler`,
+`gui_forms_form_compiler_lab`), the theme check (`gui_forms_theme_check`)
+and, for the manual `gui_forms_light_planes` re-bake only, the lamp baker
+(`gui_forms_lamp_keys`). A native build records their paths in
+`<build>/gui_forms_host_tools.cmake`; without that file they are looked up
+by name in the folder, its `bin/` and its `stx-package/stx/bin/`
+(`GUI_FORMS_HOST_TOOLS_DIR` may list several folders, searched in order). The
+SDK installs the mechanism as `GUIFormsHostTools.cmake`, which
+`GUIFormsConfig.cmake` loads, so a consumer's `gui_forms_add_form` runs the
+host's form compiler too, and a consumer registers its own tools with
+`gui_forms_add_host_tool(<file> <target>...)`. A tool the
+build needs and the folder lacks stops the configure. Their outputs do not
+depend on the target (text, and a font pack that is little-endian
+throughout), but the native build must be of the same commit and control
+set. The localizable-literal plugin is built for the host's compiler, as
+in a native build.
+
 ## One module per program
 
 Each independently delivered program holds exactly one copy of any routine.
@@ -318,9 +342,18 @@ Release links prune what a program does not reach: sources are compiled
 with `-ffunction-sections -fdata-sections` and linked with `--gc-sections`
 (`-dead_strip` on macOS). Every platform links with lld of the pinned LLVM
 release, named by path: `lld-link` on Windows, `ld64.lld` on macOS and
-`ld.lld` on Linux (`cmake/llvm22.cmake` finds it beside clang or, on macOS,
-in Homebrew's `lld@22` keg; `GUI_FORMS_LLD` names another), and the
-configure stops, naming the linker, when a link would run anything else.
+`ld.lld` on Linux (`cmake/llvm22.cmake` finds it beside clang;
+`GUI_FORMS_LLD` names another). On macOS it is the patched `ld64.lld`
+template_harness pins (LLVM 22.1.8 with llvm/llvm-project PR #225055,
+against duplicate `__unwind_info` entries that abort exceptions;
+template_harness `docs/patched-linker.md`): the harness's `pinned_lld.py`
+downloads it once from its public release, checks its SHA-256 and caches it
+under `<workspace>/.toolchain/lld/`, with no fallback to Homebrew's
+`lld@22`; `GUI_FORMS_LLD_OVERRIDE` names a local build, which must match
+the pin unless `HARNESS_LLD_UNPINNED=1`. The configure stops, naming the
+linker, when a link would run anything else, and macOS CI fails a build
+whose `__unwind_info` lists a function twice
+(`check_unwind_unique.py`).
 `GUI_FORMS_LTO` (default off) adds link-time optimisation; the SDK leaves
 it off, so its archives hold machine code rather than LLVM bitcode. gui_forms_devkit's `programs/tools/package_programs.py` strips the shipped binaries. On macOS
 the C++ runtime is linked statically when the pinned runtime tree carries
@@ -458,4 +491,5 @@ breaks a boundary fails there before it reaches review.
 fast-builds
 reusing-ci-caches
 template-harness
+compile-anywhere
 ```

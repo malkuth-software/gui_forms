@@ -134,6 +134,10 @@ Types
      - A property's runtime type (study section 15; numpy's dtype): the binding kind, whether empty is a value, and an enumeration's finite choice set.
    * - :cpp:class:`PropertyView <gui_forms::PropertyView>`
      - A property whose value has another owner (study section 14, G2: an editing engine's text, a selection derived from item state): the capability's only member, with PropertyCell's spelling and no storage.
+   * - :cpp:class:`RequestedIndex <gui_forms::RequestedIndex>`
+     -  
+   * - :cpp:class:`SelectionIndex <gui_forms::SelectionIndex>`
+     -  
    * - :cpp:class:`TypeTag <gui_forms::TypeTag>`
      - A compile-time type name for a property read's conversion (study section 15): ``(*c).visible.as_type(types::string)``.
 
@@ -1726,6 +1730,10 @@ Types
 
       An index below the current value of the property ``count`` (whose registered name it is), or ``none``.
 
+   .. cpp:function:: static constexpr PropertyRange requested_index(std::string_view count) noexcept
+
+      A RequestedIndex into the collection counted by the property ``count`` (its registered name): any position the stored type holds, read against that count, so one past the end is sane, not out of range.
+
    .. cpp:function:: static constexpr PropertyRange within(std::string_view minimum, std::string_view maximum) noexcept
 
       A finite value between the current values of the properties ``minimum`` and ``maximum``, both included.
@@ -1763,6 +1771,10 @@ Types
    .. cpp:member:: double none
 
       Default: ``{std::numeric_limits<double>::quiet_NaN()}``.
+
+   .. cpp:member:: bool read_against_count
+
+      Whether the property is a RequestedIndex (property_index.hpp): a position kept whatever the count, which every read resolves against the current value of maximum_property (past it: none or the first). A value at or past that count is then sane, so value_within_bounds admits it; the numeric bounds still apply.
 
 .. cpp:namespace:: gui_forms
 
@@ -1935,6 +1947,67 @@ Types
    .. cpp:function:: template <typename Target> requires detail::total_property_conversion<Value, Target> Target as_type(TypeTag<Target>) const
 
    .. cpp:function:: std::optional<BindingValue> as_type(const PropertyType& target) const
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: RequestedIndex final
+
+   ``#include <gui_forms/binding/property_index/property_index.hpp>`` (:src:`source <include/gui_forms/binding/property_index/property_index.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr RequestedIndex() noexcept = default
+
+   .. cpp:function:: constexpr RequestedIndex(std::uint32_t position) noexcept
+
+      A plain position is a request. Implicit, so ``(*series).x_axis = std::uint32_t{1U};`` and other writes of a number keep compiling (a recorded E5 verdict: the conversion does not change the meaning).
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: constexpr stxlib::Optional<std::size_t> within(std::size_t count) const noexcept
+
+      The position as an index into a collection of ``count`` elements, or none when the collection has no such element.
+
+   .. cpp:function:: constexpr std::size_t within_or_first(std::size_t count) const noexcept
+
+      The position as an index into a collection of ``count`` elements, the first when it has no such element. Precondition: the collection the caller indexes holds at least one element (a fixed array of axes, a model that always keeps one); with ``count`` zero the result is zero.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: SelectionIndex final
+
+   ``#include <gui_forms/binding/property_index/property_index.hpp>`` (:src:`source <include/gui_forms/binding/property_index/property_index.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr SelectionIndex() noexcept = default
+
+      No selection.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: constexpr stxlib::Optional<std::size_t> index() const noexcept
+
+   .. cpp:function:: constexpr bool selected() const noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static constexpr SelectionIndex none() noexcept
+
+   .. cpp:function:: static constexpr SelectionIndex of(std::size_t index) noexcept
+
+   .. cpp:function:: static constexpr SelectionIndex from_optional(stxlib::Optional<std::size_t> index) noexcept
+
+      The C++ form the controls' selected_index properties hold.
+
+   .. cpp:function:: static constexpr stxlib::Optional<SelectionIndex> from_number(std::int64_t number) noexcept
+
+      The binding form's number: -1 is none, a non-negative number an index. Nothing below -1 has a form, so the result is empty for it.
 
 .. cpp:namespace:: gui_forms
 
@@ -2232,7 +2305,7 @@ Functions, constants and aliases
 
 ``#include <gui_forms/binding/binding_schema/binding_schema.hpp>`` (:src:`source <include/gui_forms/binding/binding_schema/binding_schema.hpp>`)
 
-.. cpp:function:: int compare_binding_keys(const BindingValue& left, const BindingValue& right) noexcept
+.. cpp:function:: std::int32_t compare_binding_keys(const BindingValue& left, const BindingValue& right) noexcept
 
    The order of two values as sort keys: negative, zero or positive. Null comes first; numbers (signed, unsigned and floating) compare by value across their kinds; text compares by code point ignoring case (the owner's ruling, 2026-11-10); false before true; values of different families order by kind; other kinds (geometry, colours, fonts, images, objects, collections) are equal to every value of their kind.
 
@@ -2268,7 +2341,7 @@ Functions, constants and aliases
 
    Binds ``property`` of ``target`` to ``source``. See the header comment.
 
-.. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<int>& source, PropertyBindingDirection direction)
+.. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<std::int32_t>& source, PropertyBindingDirection direction)
 
 .. cpp:function:: void bind_form_value(Control& target, std::string_view property, Value<double>& source, PropertyBindingDirection direction)
 
@@ -2286,7 +2359,7 @@ Functions, constants and aliases
 
 .. cpp:function:: FormDocumentSource form_document_source(const char* name, std::size_t name_bytes, Value<bool>& source) noexcept
 
-.. cpp:function:: FormDocumentSource form_document_source(const char* name, std::size_t name_bytes, Value<int>& source) noexcept
+.. cpp:function:: FormDocumentSource form_document_source(const char* name, std::size_t name_bytes, Value<std::int32_t>& source) noexcept
 
 .. cpp:function:: FormDocumentSource form_document_source(const char* name, std::size_t name_bytes, Value<double>& source) noexcept
 
@@ -2363,6 +2436,14 @@ Functions, constants and aliases
 .. cpp:function:: template <typename Declaring, typename MemberPointer, MemberPointer Origin> PropertyValueOrigin origin_member_entry(const Component& owner)
 
    A declaring-class member function as an entry's origin (``PropertyValueOrigin f() const noexcept``).
+
+.. cpp:namespace:: gui_forms::types
+
+``#include <gui_forms/binding/property_index/property_index.hpp>`` (:src:`source <include/gui_forms/binding/property_index/property_index.hpp>`)
+
+.. cpp:var:: constexpr TypeTag<RequestedIndex> requested_index
+
+.. cpp:var:: constexpr TypeTag<SelectionIndex> selection_index
 
 .. cpp:namespace:: gui_forms
 

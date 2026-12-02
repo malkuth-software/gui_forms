@@ -1,0 +1,46 @@
+// A function or member function named to a fail-fast gate that takes its
+// target by name (call_failing_fast: `call_failing_fast(site, &hit, ...)`,
+// `call_failing_fast(site, &Part::dispose, part)`) is a G record with the
+// gate as callee, never a name taken (A) by the caller; the check reads
+// [[boundary]] in tools/exception_edges.toml to decide that the gate calls
+// it. The same name passed to an ordinary function is also G; the check
+// follows it as a name taken because that callee is no boundary.
+// expect: G	c:@F@gated#	0	c:@F@hit#	*call_failing_fast*
+// expect: G	c:@F@gated_member#*	0	c:@S@Part@F@dispose#	*call_failing_fast*
+// expect: G	c:@F@plain#	0	c:@F@hit#	c:@F@keep#*
+// expect-none: A	c:@F@gated#	*	*
+// expect-none: A	c:@F@gated_member#*	*	*
+struct Failure {};
+
+void hit() { throw Failure{}; }
+
+struct Part {
+    void dispose() { throw Failure{}; }
+};
+
+template <typename Result, typename... Parameters, typename... Arguments>
+Result call_failing_fast(const char *, Result (*target)(Parameters...), Arguments &&...arguments) noexcept {
+    try {
+        return target(arguments...);
+    } catch (...) {
+        return Result();
+    }
+}
+
+template <typename Result, typename Owner, typename... Parameters, typename... Arguments>
+Result call_failing_fast(const char *, Result (Owner::*target)(Parameters...), Owner &owner,
+                         Arguments &&...arguments) noexcept {
+    try {
+        return (owner.*target)(arguments...);
+    } catch (...) {
+        return Result();
+    }
+}
+
+void keep(void (*target)());
+
+void gated() noexcept { call_failing_fast("gated", &hit); }
+
+void gated_member(Part &part) noexcept { call_failing_fast("gated_member", &Part::dispose, part); }
+
+void plain() { keep(&hit); }

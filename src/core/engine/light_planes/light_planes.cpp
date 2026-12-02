@@ -379,8 +379,8 @@ void composite_dot(const LightPlanes& planes, std::span<const LampDrive> drives,
             double green = 0.0;
             double blue = 0.0;
             if (inside > 0.0) {
-                for (int j = 0; j < 3; ++j) {
-                    for (int i = 0; i < 3; ++i) {
+                for (std::int32_t j = 0; j < 3; ++j) {
+                    for (std::int32_t i = 0; i < 3; ++i) {
                         const double sx = bake_centre_x + (ox - 0.5 + (static_cast<double>(i) + 0.5) / 3.0) * step;
                         const double sy = bake_centre_y + (oy - 0.5 + (static_cast<double>(j) + 0.5) / 3.0) * step;
                         const Toned toned = toned_at(planes, sx, sy, drives, settings);

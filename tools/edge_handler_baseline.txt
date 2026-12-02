@@ -7,8 +7,6 @@ src/abi/stable/tables/abi_custom_controls.cpp custom_controls_load_composite 1
 src/abi/stable/tables/abi_objects.cpp objects_create 1
 src/abi/stable/tables/abi_objects.cpp objects_create_with 1
 src/abi/stable/tables/abi_rules.cpp AbiInteractionSource::fired 1
-src/controls/automation/tools/automation_tools.cpp call_inspect_section 2
-src/controls/gallery/pages/states-and-diagnostics.cpp StatesPage::worker_main 1
 src/core/failure/fail_fast.cpp classify_fail_fast_exception 2
 src/core/failure/failure_snapshot.cpp record_failure_snapshot 2
 src/core/resources/fonts/bundled_font_set.cpp run_pool_workers 1
@@ -18,7 +16,6 @@ src/render/text/prepared_service.cpp PreparedSessionState::run 3
 src/render/text/prepared_window_session.cpp PreparedWindowSession::run 2
 src/runtime/automation/attach_server.cpp connection_thread_main 2
 src/runtime/automation/attach_server.cpp door_thread_main 2
-src/runtime/automation/attach_server.cpp run_attach_thread 2
 src/runtime/automation/automation_script.cpp script_thread_main 1
 src/runtime/automation/mcp_transport.cpp client_seen 1
 src/runtime/automation/mcp_transport.cpp input_ended 1

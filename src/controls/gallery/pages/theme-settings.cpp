@@ -4,12 +4,17 @@
 #include "theme-settings_form.hpp"
 
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
+#include "gui_forms/controls/color_value_editor.hpp"
 #include "gui_forms/controls/list_box.hpp"
 #include "gui_forms/controls/scaled_group_box.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
 
 namespace gui_forms::gallery::pages {
 
@@ -26,6 +31,10 @@ enum class ThemeChoice : std::uint8_t {
     xp_style,
     windows7_style,
     macos_style,
+    glossy_messenger,
+    lodestone,
+    candy,
+    gui_material,
     count,
 };
 
@@ -53,6 +62,10 @@ std::string_view theme_choice_id(const ThemeChoice choice) noexcept {
     case ThemeChoice::xp_style: return "xp-style";
     case ThemeChoice::windows7_style: return "windows7-style";
     case ThemeChoice::macos_style: return "macos-style";
+    case ThemeChoice::glossy_messenger: return "glossy-messenger";
+    case ThemeChoice::lodestone: return "lodestone";
+    case ThemeChoice::candy: return "candy";
+    case ThemeChoice::gui_material: return "gui-material";
     case ThemeChoice::count: return {};
     default: return {};
     }
@@ -66,6 +79,10 @@ std::optional<FamiliarTheme> familiar_for(const ThemeChoice choice) noexcept {
     case ThemeChoice::xp_style: return FamiliarTheme::xp_style;
     case ThemeChoice::windows7_style: return FamiliarTheme::windows7_style;
     case ThemeChoice::macos_style: return FamiliarTheme::macos_style;
+    case ThemeChoice::glossy_messenger: return FamiliarTheme::glossy_messenger;
+    case ThemeChoice::lodestone: return FamiliarTheme::lodestone;
+    case ThemeChoice::candy: return FamiliarTheme::candy;
+    case ThemeChoice::gui_material: return FamiliarTheme::gui_material;
     case ThemeChoice::gui_forms:
     case ThemeChoice::windows_professional:
     case ThemeChoice::count:
@@ -119,6 +136,13 @@ private:
     void on_scope_checked(bool checked);
     void on_follow_host(bool follow);
     void on_restore();
+    void on_seed_changed(Color seed);
+    void on_tint_changed(double tint);
+    void rebuild_seeded();
+    std::shared_ptr<const Theme> build_seeded(ThemeChoice choice);
+    void on_host_accent(bool follow);
+    void reseed_running(bool follow);
+    void on_system_colours(const SystemColourHints& hints);
 
     // The shell's page context, which owns this page (its components): an
     // observation, so no cycle. Its `compiled` GalleryContext shows a
@@ -126,9 +150,34 @@ private:
     std::weak_ptr<PageContext> context_{};
     Command restore_{"gallery.theme-settings.restore.command", "Restore the Gallery theme"};
     Value<bool> follow_host_{false};
+    // candy's tint strength, 0 to 100 (the tint track bar binds it).
+    Value<double> tint_{50.0};
+    // Whether the seed is the host's accent (the check box binds it).
+    Value<bool> host_accent_{true};
     // Declared after the Command and the Value its controls bind, so it is
     // released first.
     ThemeSettingsDocument<ThemeSettingsPage> document_{};
+    // lodestone built from the seed editor's colour, kept with its sheets
+    // (the build owns them); null until the seed is first changed, when
+    // the default seed's build (FamiliarTheme::lodestone) stands.
+    std::unique_ptr<PerceptualThemeBuild> seeded_{};
+    // The running theme rebuilt by the accent switch (reseed_running), kept
+    // as the page's other builds are.
+    std::unique_ptr<PerceptualThemeBuild> running_{};
+    std::unique_ptr<PerceptualThemeBuild> candied_{};
+    std::unique_ptr<PerceptualThemeBuild> materialed_{};
+    // Whether the page listens to the resources' colour hints.
+    bool host_colours_subscribed_{};
+    // Whether the seed or tint has changed since the start: the seeded themes
+    // are then built from them when chosen (build_seeded), not from their
+    // defaults.
+    bool seeded_from_editor_{};
+    // Set while the page writes the seed editor itself (the host's accent,
+    // a theme's own colour), so that only the user's edits count as edited.
+    bool setting_seed_{};
+    // Whether the user has typed a seed since the switch was last turned
+    // off: the seeded themes then take it instead of their own colours.
+    bool edited_seed_{};
     // Built themes by ThemeChoice, null until first chosen.
     std::array<std::shared_ptr<const Theme>, theme_choice_count> themes_{};
     // The resources' theme before the page first changed it, for Restore.
@@ -162,6 +211,14 @@ ThemeSettingsPage::ThemeSettingsPage(const std::shared_ptr<Surface>& body,
     }
     on(follow_host_.changed(), *this, &ThemeSettingsPage::on_follow_host);
     on(restore_.invoked(), *this, &ThemeSettingsPage::on_restore);
+    ColorValueEditor& seed = *document_.gallery_theme_settings_preview_seed;
+    seed.value = PerceptualSeed{}.accent;
+    // Following the host's accent by default: the program theme follows it
+    // (ApplicationResources::follow_host_accent), and the editor waits.
+    seed.enabled = !host_accent_.get();
+    on(seed.value_changed(), *this, &ThemeSettingsPage::on_seed_changed);
+    on(tint_.changed(), *this, &ThemeSettingsPage::on_tint_changed);
+    on(host_accent_.changed(), *this, &ThemeSettingsPage::on_host_accent);
 }
 
 void ThemeSettingsPage::mount_document(const std::shared_ptr<Surface>& body) {
@@ -187,6 +244,12 @@ Window* ThemeSettingsPage::window() const noexcept {
 std::shared_ptr<const Theme> ThemeSettingsPage::build_theme(Window& window, const ThemeChoice choice) {
     const std::size_t slot = static_cast<std::size_t>(choice);
     if (themes_[slot]) return themes_[slot];
+    const bool seeded = choice == ThemeChoice::lodestone || choice == ThemeChoice::candy ||
+                        choice == ThemeChoice::gui_material;
+    // The seeded themes are built here from the switch and the seed (one
+    // rule, build_seeded), so the preview, this window and every window
+    // agree with the running theme.
+    if (seeded) return build_seeded(choice);
     const std::optional<FamiliarTheme> familiar = familiar_for(choice);
     if (familiar) {
         themes_[slot] = familiar_theme(*familiar);
@@ -413,6 +476,178 @@ void ThemeSettingsPage::on_restore() {
     overrides.high_contrast.reset();
     (*target).set_presentation_overrides(overrides);
     refresh_state();
+}
+
+// A new seed or tint rebuilds the seeded themes (rebuild_seeded).
+void ThemeSettingsPage::on_seed_changed(const Color seed) {
+    static_cast<void>(seed);
+    if (!setting_seed_) edited_seed_ = true;
+    rebuild_seeded();
+}
+
+void ThemeSettingsPage::on_tint_changed(const double tint) {
+    static_cast<void>(tint);
+    rebuild_seeded();
+}
+
+// Following the host's accent: the seed becomes the accent the host
+// reports (macOS and Windows; the default seed where none is reported),
+// the editor is set to it and disabled, and each later change of the
+// host's colours rebuilds the seeded themes.
+void ThemeSettingsPage::on_host_accent(const bool follow) {
+    ColorValueEditor& editor = *document_.gallery_theme_settings_preview_seed;
+    editor.enabled = !follow;
+    Window* const target = window();
+    if (follow && target != nullptr && !host_colours_subscribed_) {
+        on((*(*target).resources()).system_colour_hints_changed(), *this, &ThemeSettingsPage::on_system_colours);
+        host_colours_subscribed_ = true;
+    }
+    if (follow && target != nullptr) {
+        // A changed value rebuilds through on_seed_changed; an unchanged one
+        // needs no rebuild.
+        const PerceptualSeed seed = host_accent_seed((*(*target).resources()).system_colour_hints());
+        setting_seed_ = true;
+        editor.value = seed.accent;
+        setting_seed_ = false;
+    }
+    // Not following, the seed returns to the selected theme's own colour
+    // (owner 2026-11-29: candy goes to the messenger lavender): candy's dye,
+    // gui.material's lamp green, else lodestone's blue.
+    if (!follow) {
+        Color own = PerceptualSeed{}.accent;
+        if (selected_ && *selected_ == ThemeChoice::candy) own = CandySeed{}.accent;
+        if (selected_ && *selected_ == ThemeChoice::gui_material) own = GuiMaterialSeed{}.accent;
+        edited_seed_ = false;
+        setting_seed_ = true;
+        editor.value = own;
+        setting_seed_ = false;
+        // An unchanged editor raises no change: the seeded themes are
+        // rebuilt from their own colours here.
+        rebuild_seeded();
+    }
+    reseed_running(follow);
+}
+
+// The switch governs the running theme too (owner 2026-11-29: switching the
+// accent off must bring candy's purple back): a running theme derived from an
+// accent (candy, gui.material, lodestone; ThemeDefinition::accent_seeding)
+// is rebuilt from the host's accent while following, else from its own
+// colour, and set on the resources, so every window shows what the switch
+// says. Without this the resources kept re-seeding it from the host
+// (ApplicationResources::follow_host_accent) whatever the switch showed.
+void ThemeSettingsPage::reseed_running(const bool follow) {
+    Window* const target = window();
+    if (target == nullptr) return;
+    const std::shared_ptr<ApplicationResources> resources = (*target).resources();
+    const std::shared_ptr<const Theme> running = (*resources).program_theme_ptr();
+    if (!running) return;
+    const ThemeAccentSeeding seeding = (*running).definition().accent_seeding;
+    if (seeding.derivation == ThemeAccentDerivation::none || seeding.follows_host == follow) return;
+    const SystemColourHints& hints = (*resources).system_colour_hints();
+    if (seeding.derivation == ThemeAccentDerivation::candy) {
+        CandySeed flavour = follow ? host_accent_candy(hints, seeding.tint_strength) : CandySeed{};
+        flavour.tint_strength = seeding.tint_strength;
+        flavour.follows_host = follow;
+        running_ = std::make_unique<PerceptualThemeBuild>(build_candy_theme(flavour));
+    } else if (seeding.derivation == ThemeAccentDerivation::gui_material) {
+        GuiMaterialSeed lamp = follow ? host_accent_gui_material(hints) : GuiMaterialSeed{};
+        lamp.follows_host = follow;
+        running_ = std::make_unique<PerceptualThemeBuild>(build_gui_material_theme(lamp));
+    } else {
+        PerceptualSeed request = follow ? host_accent_seed(hints) : PerceptualSeed{};
+        request.follows_host = follow;
+        running_ = std::make_unique<PerceptualThemeBuild>(build_perceptual_theme(request));
+    }
+    if (!(*running_).build.theme) return;
+    try {
+        (*resources).set_theme((*running_).build.theme);
+    } catch (const std::invalid_argument& refusal) {
+        report(std::string("The rebuilt theme was refused: ") + refusal.what());
+        return;
+    }
+    refresh_state();
+}
+
+void ThemeSettingsPage::on_system_colours(const SystemColourHints& hints) {
+    if (!host_accent_.get()) return;
+    setting_seed_ = true;
+    (*document_.gallery_theme_settings_preview_seed).value = host_accent_seed(hints).accent;
+    setting_seed_ = false;
+}
+
+// A new seed or tint marks the seeded themes stale and rebuilds only the
+// one shown (once per change, never per frame); the others are built from
+// the same seed when they are chosen (build_theme). The caption says what
+// the shown one's derivation did.
+void ThemeSettingsPage::rebuild_seeded() {
+    seeded_from_editor_ = true;
+    themes_[static_cast<std::size_t>(ThemeChoice::lodestone)] = nullptr;
+    themes_[static_cast<std::size_t>(ThemeChoice::candy)] = nullptr;
+    themes_[static_cast<std::size_t>(ThemeChoice::gui_material)] = nullptr;
+    const Color seed = (*document_.gallery_theme_settings_preview_seed).value.read();
+    std::string caption = "seed " + colour_hex(seed) + ", tint " + std::to_string(static_cast<std::int32_t>(tint_.get())) + "%";
+    const bool shows_seeded = selected_ && (*selected_ == ThemeChoice::lodestone || *selected_ == ThemeChoice::candy ||
+                                            *selected_ == ThemeChoice::gui_material);
+    if (shows_seeded) {
+        static_cast<void>(build_seeded(*selected_));
+        const PerceptualThemeBuild* const shown = *selected_ == ThemeChoice::lodestone ? seeded_.get()
+                                                  : *selected_ == ThemeChoice::candy   ? candied_.get()
+                                                                                       : materialed_.get();
+        if (shown != nullptr) {
+            std::size_t broken = 0U;
+            for (const RelationRow& row : (*shown).relations) {
+                if (row.verdict == RelationVerdict::fail) ++broken;
+            }
+            caption += ": accent " + colour_hex((*shown).light.accent);
+            if ((*shown).light.accent_moved_off_gold || (*shown).dark.accent_moved_off_gold) {
+                caption += ", moved off the gold";
+            }
+            caption += broken == 0U ? "; every relation holds" : "; " + std::to_string(broken) + " relations broken";
+        }
+    }
+    (*document_.gallery_theme_settings_preview_caption).text = std::move(caption);
+    if (shows_seeded) apply_theme();
+}
+
+// The seeded theme `choice` (lodestone, candy or gui.material) from the seed
+// editor's colour and the tint, its build kept (it owns the theme's sheets).
+std::shared_ptr<const Theme> ThemeSettingsPage::build_seeded(const ThemeChoice choice) {
+    // The seed: the host's accent while following; else the user's typed
+    // seed, or, untouched, the theme's own colour (candy's purple,
+    // gui.material's green, lodestone's blue).
+    const bool follows = host_accent_.get();
+    Color seed = (*document_.gallery_theme_settings_preview_seed).value.read();
+    Window* const target = window();
+    if (follows && target != nullptr) {
+        seed = host_accent_seed((*(*target).resources()).system_colour_hints()).accent;
+    } else if (!follows && !edited_seed_) {
+        seed = choice == ThemeChoice::candy          ? CandySeed{}.accent
+               : choice == ThemeChoice::gui_material ? GuiMaterialSeed{}.accent
+                                                     : PerceptualSeed{}.accent;
+    }
+    const double tint = tint_.get() / 100.0;
+    const std::size_t slot = static_cast<std::size_t>(choice);
+    if (choice == ThemeChoice::candy) {
+        CandySeed flavour{};
+        flavour.accent = seed;
+        flavour.tint_strength = tint;
+        flavour.follows_host = follows;
+        candied_ = std::make_unique<PerceptualThemeBuild>(build_candy_theme(flavour));
+        themes_[slot] = (*candied_).build.theme;
+    } else if (choice == ThemeChoice::gui_material) {
+        GuiMaterialSeed lamp{};
+        lamp.accent = seed;
+        lamp.follows_host = follows;
+        materialed_ = std::make_unique<PerceptualThemeBuild>(build_gui_material_theme(lamp));
+        themes_[slot] = (*materialed_).build.theme;
+    } else {
+        PerceptualSeed request{};
+        request.accent = seed;
+        request.follows_host = follows;
+        seeded_ = std::make_unique<PerceptualThemeBuild>(build_perceptual_theme(request));
+        themes_[slot] = (*seeded_).build.theme;
+    }
+    return themes_[slot];
 }
 
 void add_theme_settings(const std::shared_ptr<Surface>& page,

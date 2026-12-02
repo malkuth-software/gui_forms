@@ -1,4 +1,5 @@
 #include "gui_forms/controls/checked_combo_box.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
@@ -10,6 +11,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <new>
 #include <stdexcept>
@@ -266,7 +269,12 @@ void CheckedComboBox::release_overlay() noexcept {
     list_check_.disconnect();
     dismissal_.disconnect();
     overlay_revoked_.disconnect();
-    if (state.layer_) (*state.layer_).clear_content();
+    // Taking the content out of the layer cannot fail on the owner's
+    // thread: a throw here is a defect, stopped at the gate.
+    if (state.layer_) {
+        AnchoredOverlayLayer& layer = *state.layer_;
+        detail::call_failing_fast("checked_combo_box.release_overlay", &AnchoredOverlayLayer::clear_content, layer);
+    }
     overlay_.disconnect();
     state.list_.reset();
     state.layer_.reset();

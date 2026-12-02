@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms {
 std::unique_ptr<PaintFramebuffer> Painter::create_framebuffer(Size, double) {
@@ -72,9 +74,9 @@ void Painter::fill_rounded_rect(Rect rect, double radius, Color color) {
     }
     fill_rect({rect.x, rect.y + radius, rect.width,
                std::max(0.0, rect.height - radius * 2.0)}, color);
-    const unsigned slices = std::max(1U, static_cast<unsigned>(std::ceil(radius)));
+    const std::uint32_t slices = std::max(1U, static_cast<std::uint32_t>(std::ceil(radius)));
     const double step = radius / static_cast<double>(slices);
-    for (unsigned slice = 0; slice < slices; ++slice) {
+    for (std::uint32_t slice = 0; slice < slices; ++slice) {
         const double sample_y = (static_cast<double>(slice) + 0.5) * step;
         const double dy = radius - sample_y;
         const double chord = std::sqrt(std::max(0.0, radius * radius - dy * dy));
@@ -93,9 +95,9 @@ void Painter::stroke_rounded_rect(Rect rect, double, Color color, double width) 
 void Painter::fill_linear_gradient(Rect rect, Point start, Point end,
                                    std::span<const GradientStop> stops) {
     if (rect.empty() || !valid_gradient_stops(stops)) return;
-    constexpr unsigned slices = 48U;
+    constexpr std::uint32_t slices = 48U;
     const bool horizontal = std::abs(end.x - start.x) >= std::abs(end.y - start.y);
-    for (unsigned slice = 0; slice < slices; ++slice) {
+    for (std::uint32_t slice = 0; slice < slices; ++slice) {
         const double first = static_cast<double>(slice) / slices;
         const double next = static_cast<double>(slice + 1U) / slices;
         const Color color = detail::sample_gradient(stops, (first + next) * 0.5);
@@ -146,7 +148,7 @@ void Painter::fill_focal_radial_gradient(Rect rect, Point center, Size radii, Po
     save();
     clip_rect(rect);
     fill_rect(rect, stops.back().color);
-    constexpr unsigned rings = 40U;
+    constexpr std::uint32_t rings = 40U;
     for (unsigned ring = rings; ring > 0U; --ring) {
         const double amount = static_cast<double>(ring) / rings;
         const double width = radii.width * 2.0 * amount;
@@ -168,7 +170,7 @@ void Painter::fill_radial_gradient(Rect rect, Point center, Size radii,
     // the fallback inside the same authored bounds as a native shader.
     save();
     clip_rect(rect);
-    constexpr unsigned rings = 40U;
+    constexpr std::uint32_t rings = 40U;
     for (unsigned ring = rings; ring > 0U; --ring) {
         const double amount = static_cast<double>(ring) / rings;
         const double width = std::min(rect.width, radii.width * 2.0 * amount);
@@ -187,7 +189,7 @@ void Painter::draw_box_shadow(Rect rect, double corner_radius, Point offset,
         !std::isfinite(spread) || blur_radius < 0.0) {
         return;
     }
-    constexpr unsigned rings = 12U;
+    constexpr std::uint32_t rings = 12U;
     const double extent = std::max(0.0, spread) + blur_radius * 1.5;
     for (unsigned ring = rings; ring > 0U; --ring) {
         const double amount = static_cast<double>(ring) / rings;
@@ -213,13 +215,13 @@ void Painter::draw_inset_box_shadow(Rect rect, double corner_radius,
     }
     save();
     clip_rounded_rect(rect, corner_radius);
-    constexpr unsigned rings = 16U;
+    constexpr std::uint32_t rings = 16U;
     const double reach = std::max(1.0, blur_radius * 3.0 + 1.0);
     const Rect hole{rect.x + offset.x + spread,
                     rect.y + offset.y + spread,
                     std::max(0.0, rect.width - spread * 2.0),
                     std::max(0.0, rect.height - spread * 2.0)};
-    for (unsigned ring = 0U; ring < rings; ++ring) {
+    for (std::uint32_t ring = 0U; ring < rings; ++ring) {
         const double amount = static_cast<double>(ring) /
                               static_cast<double>(rings - 1U);
         Color ring_color = color;

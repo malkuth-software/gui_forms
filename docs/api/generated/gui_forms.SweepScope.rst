@@ -173,7 +173,7 @@ gui_forms::SweepScope
 
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
 
-   .. cpp:member:: constexpr int graticule_lines
+   .. cpp:member:: constexpr std::int32_t graticule_lines
 
       The number of graticule lines across the plot. Default: ``4``.
 

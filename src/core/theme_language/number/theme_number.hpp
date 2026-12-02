@@ -19,8 +19,8 @@ namespace gui_forms::theme_language {
 // Every such value is a normal double, so neither overflow nor subnormals
 // arise.
 inline constexpr std::size_t maximum_significant_digits = 19U;
-inline constexpr int minimum_decimal_magnitude = -40;
-inline constexpr int maximum_decimal_magnitude = 40;
+inline constexpr std::int32_t minimum_decimal_magnitude = -40;
+inline constexpr std::int32_t maximum_decimal_magnitude = 40;
 
 enum class NumberDefect : std::uint8_t {
     none,

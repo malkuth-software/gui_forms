@@ -3,9 +3,11 @@
 
 #include "abi_event_fields.hpp"
 
+#include "../../../core/failure/fail_fast.hpp"
 #include "../../../core/failure/proven_calls.hpp"
 #include "../tables/abi_records.hpp"
 
+#include "gui_forms/detail/storage_growth.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 
 #include <cmath>
@@ -121,8 +123,14 @@ void EventFields::release() noexcept {
 #if GUI_FORMS_CHECKED_BORROWS
     retire_lent_scratch();
 #endif
+    // Releasing a lent handle can allocate in the registry (a deferred
+    // destruction's slot): only memory can fail there, so it is behind the
+    // fail-fast gate and release stays noexcept.
+    HandleRegistry& handles = registry();
     for (const gf_object object : lent_) {
-        const gf_status released = registry().release(object, lend_slot);
+        const gf_status released =
+            gui_forms::detail::call_failing_fast("abi.event_fields.release", &HandleRegistry::release, handles, object,
+                                                 lend_slot);
         static_cast<void>(released);
     }
     lent_.clear();
@@ -336,7 +344,7 @@ void EventFields::publish(gf_event& event, bool single_argument) {
     for (run_index = 0U; run_index < element_runs_used_; ++run_index) {
         lent_elements = lent_elements + element_runs_[run_index].size();
     }
-    retired_.reserve(retired_.size() + fields_.size() + lent_elements);
+    gui_forms::detail::reserve_more(retired_, fields_.size() + lent_elements);
     while (name_blocks_.size() < fields_.size()) {
         name_blocks_.emplace_back();
     }

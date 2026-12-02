@@ -44,7 +44,9 @@
 #   COMPILER     the form compiler target that generates the header; default
 #                GUIForms::form_compiler. The GUI.Forms build passes
 #                gui_forms_form_compiler_lab for the Gallery's pages, which
-#                name the lab and demonstration controls (audit F9).
+#                name the lab and demonstration controls (audit F9). A cross
+#                build of GUI.Forms runs the host's in its place
+#                (cmake/HostTools.cmake).
 # The header is regenerated when the document, a composite's document or the
 # compiler changes; the compiler writes it only when its bytes change. The
 # target builds after the header's generation (a per-target dependency), and
@@ -67,6 +69,17 @@ endif()
 # The parameters hold the names of the caller's variables; they are named
 # apart from those variables (arguments, documents), which a parameter of
 # the same name would hide.
+# The compiler a build runs for the target named by `compiler_variable`: a
+# cross build of GUI.Forms runs the host's (cmake/HostTools.cmake,
+# GUI_FORMS_HOST_TOOLS_DIR) in place of the one it compiles; elsewhere, an SDK
+# consumer among them, the target itself.
+function(gui_forms_host_form_compiler compiler_variable)
+    if(COMMAND gui_forms_host_tool_for)
+        gui_forms_host_tool_for(resolved "${${compiler_variable}}")
+        set(${compiler_variable} "${resolved}" PARENT_SCOPE)
+    endif()
+endfunction()
+
 function(gui_forms_composite_arguments composites_variable arguments_variable documents_variable)
     set(appended ${${arguments_variable}})
     set(read ${${documents_variable}})
@@ -250,6 +263,7 @@ function(gui_forms_add_form target document)
     else()
         set(compiler GUIForms::form_compiler)
     endif()
+    gui_forms_host_form_compiler(compiler)
     if(NOT TARGET ${compiler})
         message(FATAL_ERROR "gui_forms_add_form: ${compiler} is not available "
                             "(build or install GUI.Forms with GUI_FORMS_BUILD_FORM_COMPILER)")
@@ -331,6 +345,7 @@ function(gui_forms_add_control target document)
     else()
         set(compiler GUIForms::form_compiler)
     endif()
+    gui_forms_host_form_compiler(compiler)
     if(NOT TARGET ${compiler})
         message(FATAL_ERROR "gui_forms_add_control: ${compiler} is not available "
                             "(build or install GUI.Forms with GUI_FORMS_BUILD_FORM_COMPILER)")
@@ -394,6 +409,7 @@ function(gui_forms_add_form_schema target)
     else()
         set(compiler GUIForms::form_compiler)
     endif()
+    gui_forms_host_form_compiler(compiler)
     if(NOT TARGET ${compiler})
         message(FATAL_ERROR "gui_forms_add_form_schema: ${compiler} is not available "
                             "(build or install GUI.Forms with GUI_FORMS_BUILD_FORM_COMPILER)")

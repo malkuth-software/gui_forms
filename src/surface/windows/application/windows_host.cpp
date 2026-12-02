@@ -18,6 +18,7 @@
 #include "../compositor/windows_compositor.hpp"
 #include "../display/windows_vblank_clock.hpp"
 #include "../input/windows_direct_manipulation.hpp"
+#include "../../../host/touch/touch_contact_rules.hpp"
 #include "../input/windows_key_translation.hpp"
 #include "../input/windows_message_queue.hpp"
 #include "../locale/windows_locale.hpp"
@@ -137,6 +138,22 @@ constexpr UINT manipulation_timer_milliseconds = 8;
 // DM_POINTERHITTEST (winuser.h for Windows 8 and later): a new touchpad or
 // touch contact DirectManipulation may take.
 constexpr UINT pointer_hit_test_message = 0x0250;
+// Wakes the window at a touch or pen contact's hold deadline
+// (touch_contact_rules.hpp: a contact held still is a context request).
+constexpr UINT_PTR touch_hold_timer = 6;
+// The press-and-hold time no SystemParametersInfo value reports: the
+// rules' default, near Windows' own press-and-hold right click.
+constexpr std::uint64_t touch_hold_nanoseconds = 800'000'000U;
+// A finger's contact jitters more than a mouse moves between a press and
+// its release: touch measures its slop and double-tap distance at twice
+// the system's mouse drag and double-click rectangles.
+constexpr double touch_distance_factor = 2.0;
+// WM_TABLET_QUERYSYSTEMGESTURESTATUS (tpcshrd.h): the tablet service asks
+// which of its own gestures to run over the window. The window turns off
+// press-and-hold and flicks, which the host's touch rules replace
+// (TABLET_DISABLE_PRESSANDHOLD, TABLET_DISABLE_FLICKS).
+constexpr UINT tablet_query_system_gesture_status_message = 0x02CC;
+constexpr LRESULT tablet_system_gestures_off = 0x00000001 | 0x00010000;
 constexpr UINT live_surface_period_milliseconds = 16;
 // The live frame clock's cadence when the display's composition timing is
 // unavailable: 60 Hz, in milliseconds per thousand frames.
@@ -206,6 +223,14 @@ bool environment_flag(const char* name) noexcept {
     const char* value = std::getenv(name);
     return value != nullptr && std::strcmp(value, "1") == 0;
 #endif
+}
+
+// Whether a mouse message's GetMessageExtraInfo marks it as promoted from
+// touch or pen (MI_WP_SIGNATURE 0xFF515700 under the mask 0xFFFFFF00).
+bool promoted_from_pointer(LPARAM extra_info) noexcept {
+    constexpr std::uint64_t signature_mask = 0xFFFFFF00U;
+    constexpr std::uint64_t pointer_signature = 0xFF515700U;
+    return (static_cast<std::uint64_t>(extra_info) & signature_mask) == pointer_signature;
 }
 
 bool trace_win32_input() noexcept {
@@ -1894,6 +1919,14 @@ public:
         // otherwise Windows keeps sending the pan as WM_MOUSEWHEEL and the
         // pinch as Ctrl+wheel, exactly as without it.
         sync_manipulation();
+        // Touch and pen are the window's own (touch_pointer): Windows'
+        // press-and-hold ring would time a right click the window no
+        // longer receives, so its feedback is off; the rules time the hold.
+        const BOOL feedback_off = FALSE;
+        static_cast<void>(SetWindowFeedbackSetting(hwnd_, FEEDBACK_TOUCH_PRESSANDHOLD, 0U, sizeof(feedback_off),
+                                                   &feedback_off));
+        static_cast<void>(SetWindowFeedbackSetting(hwnd_, FEEDBACK_PEN_PRESSANDHOLD, 0U, sizeof(feedback_off),
+                                                   &feedback_off));
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
         // Drops from other programs (typed_drag_destination). A window OLE
         // refuses still runs; it takes no drops.
@@ -2381,6 +2414,10 @@ public:
                 manipulation_.pump();
                 return 0;
             }
+            if (wparam == touch_hold_timer) {
+                touch_hold_wake();
+                return 0;
+            }
             if (wparam == modal_live_surface_timer) {
                 // Do not enter retained polling/layout from the native modal
                 // loop. Sample and present only the newest live generation,
@@ -2395,19 +2432,34 @@ public:
                 return 0;
             }
             break;
-        case WM_MOUSEMOVE: pointer(message, PointerAction::move, wparam, lparam); return 0;
+        case WM_POINTERDOWN: case WM_POINTERUPDATE: case WM_POINTERUP: case WM_POINTERCAPTURECHANGED:
+            // Touch and pen are the window's own (no promotion to mouse
+            // messages, WM_GESTURE or press-and-hold); mouse and touchpad
+            // pointers go on to DefWindowProc as before.
+            if (touch_pointer(message, wparam)) return 0;
+            break;
+        case tablet_query_system_gesture_status_message: return tablet_system_gestures_off;
+        case WM_MOUSEMOVE:
+            if (promoted_mouse_message()) return 0;
+            pointer(message, PointerAction::move, wparam, lparam); return 0;
         // A passive popup (a menu panel, a list) never takes the native
         // focus: SetFocus would activate it and deactivate its owner, whose
         // open menu then closes under the press.
         case WM_LBUTTONDOWN: case WM_RBUTTONDOWN: case WM_MBUTTONDOWN:
+            if (promoted_mouse_message()) return 0;
             if (!passive_popup_ && !splash_) SetFocus(hwnd_);
             pointer(message, PointerAction::down, wparam, lparam); return 0;
         case WM_LBUTTONDBLCLK: case WM_RBUTTONDBLCLK: case WM_MBUTTONDBLCLK:
+            if (promoted_mouse_message()) return 0;
             if (!passive_popup_ && !splash_) SetFocus(hwnd_);
             pointer(message, PointerAction::down, wparam, lparam); return 0;
         case WM_LBUTTONUP: case WM_MBUTTONUP:
+            if (promoted_mouse_message()) return 0;
             pointer(message, PointerAction::up, wparam, lparam); return 0;
         case WM_RBUTTONUP:
+            // A promoted release raises no WM_CONTEXTMENU either: the
+            // touch rules made the contact's context request.
+            if (promoted_mouse_message()) return 0;
             // DefWindowProc turns the right button's release into
             // WM_CONTEXTMENU, Windows' own context request.
             pointer(message, PointerAction::up, wparam, lparam);
@@ -2475,6 +2527,7 @@ public:
         case WM_DESTROY:
             unmark_outside_modality(hwnd_);
             stop_manipulation();
+            stop_touch();
             (*title_state_).window = nullptr;
             (*size_state_).host = nullptr;
             services_.revoke_cursor_interaction(CursorError::closing);
@@ -2845,7 +2898,7 @@ private:
         frame_capture_completed_ = true;
         std::vector<std::byte> encoded;
         if (!raster_.encode_png(encoded)) encoded.clear();
-        frame_capture_saved_ = detail::complete_frame_capture(options_.capture_path, encoded);
+        frame_capture_saved_ = detail::complete_frame_capture(options_.capture_path, encoded, scale_);
         PostMessageW(hwnd_, WM_CLOSE, 0, 0);
 #endif
     }
@@ -4017,6 +4070,138 @@ private:
         manipulation_tracker_ = windows_detail::ManipulationTracker{};
     }
 
+    // WM_POINTERDOWN, UPDATE, UP and CAPTURECHANGED: a touch or pen contact
+    // goes to the touch rules (touch_contact_rules.hpp) and the window
+    // answers it itself, so DefWindowProc never promotes it to mouse
+    // messages. Returns false for any other pointer (the mouse, a
+    // touchpad), which DefWindowProc keeps handling as before.
+    bool touch_pointer(UINT message, WPARAM wparam) {
+        const UINT32 pointer_id = GET_POINTERID_WPARAM(wparam);
+        POINTER_INFO info{};
+        const bool known = GetPointerInfo(pointer_id, &info) != FALSE;
+        touch_detail::TouchContactSample sample{};
+        sample.pointer_id = static_cast<std::uint32_t>(pointer_id);
+        sample.timestamp_nanoseconds = now_nanoseconds();
+        if (known) {
+            if (info.pointerType == PT_TOUCH) {
+                sample.kind = touch_detail::TouchContactKind::touch;
+            } else if (info.pointerType == PT_PEN) {
+                sample.kind = touch_detail::TouchContactKind::pen;
+            } else {
+                return false;
+            }
+            const POINTER_FLAGS flags = info.pointerFlags;
+            sample.in_contact = (flags & POINTER_FLAG_INCONTACT) != 0U;
+            sample.barrel = sample.kind == touch_detail::TouchContactKind::pen &&
+                            (flags & POINTER_FLAG_SECONDBUTTON) != 0U;
+            sample.canceled = (flags & POINTER_FLAG_CANCELED) != 0U;
+            POINT point = info.ptPixelLocation;
+            ScreenToClient(hwnd_, &point);
+            sample.position = Point{point.x / scale_, point.y / scale_};
+        } else if (message != WM_POINTERCAPTURECHANGED || !touch_contact_tracked(sample.pointer_id)) {
+            // A pointer Windows no longer describes: only a lost capture
+            // of a contact the rules track is still theirs (it ends where
+            // the contact last was).
+            return false;
+        }
+        touch_detail::TouchSampleAction action = touch_detail::TouchSampleAction::update;
+        switch (message) {
+        case WM_POINTERDOWN: action = touch_detail::TouchSampleAction::down; break;
+        case WM_POINTERUP: action = touch_detail::TouchSampleAction::up; break;
+        case WM_POINTERCAPTURECHANGED: action = touch_detail::TouchSampleAction::capture_lost; break;
+        default: action = touch_detail::TouchSampleAction::update; break;
+        }
+        if (trace_win32_input()) {
+            // Nowhere to report a failed write to standard error.
+            static_cast<void>(std::fprintf(stderr,
+                                           "win32-input=touch|message:%u|pointer:%u|type:%u|flags:0x%08x|x:%.2f|y:%.2f\n",
+                                           static_cast<unsigned>(message), static_cast<unsigned>(pointer_id),
+                                           known ? static_cast<unsigned>(info.pointerType) : 0U,
+                                           known ? static_cast<unsigned>(info.pointerFlags) : 0U,
+                                           sample.position.x, sample.position.y));
+            static_cast<void>(std::fflush(stderr));
+        }
+        if (action == touch_detail::TouchSampleAction::down && !passive_popup_ && !splash_) SetFocus(hwnd_);
+        touch_input_taken_ = true;
+        const touch_detail::TouchReport report =
+            touch_detail::touch_sample(touch_tracker_, touch_settings(), action, sample, modifiers());
+        dispatch_touch(report);
+        return true;
+    }
+
+    bool touch_contact_tracked(std::uint32_t pointer_id) const noexcept {
+        for (const touch_detail::TouchContact& contact : touch_tracker_.contacts) {
+            if (contact.active && contact.pointer_id == pointer_id) return true;
+        }
+        return false;
+    }
+
+    // The system's measures for the touch rules, read at each contact
+    // report so a settings change applies at once: the slop and double-tap
+    // distance from the mouse drag and double-click rectangles (scaled by
+    // touch_distance_factor), the double-click time, and whether the
+    // window asks for gestures (a pinch is then a magnify gesture).
+    touch_detail::TouchSettings touch_settings() const {
+        touch_detail::TouchSettings settings{};
+        settings.hold_nanoseconds = touch_hold_nanoseconds;
+        const int drag = std::max(GetSystemMetrics(SM_CXDRAG), GetSystemMetrics(SM_CYDRAG));
+        const int double_click = std::max(GetSystemMetrics(SM_CXDOUBLECLK), GetSystemMetrics(SM_CYDOUBLECLK));
+        settings.slop = static_cast<double>(drag) * touch_distance_factor / scale_;
+        settings.double_tap_distance = static_cast<double>(double_click) * touch_distance_factor / scale_;
+        settings.double_tap_nanoseconds = static_cast<std::uint64_t>(GetDoubleClickTime()) * 1'000'000U;
+        settings.gestures_requested = (*model_).gesture_input_requested();
+        return settings;
+    }
+
+    // Dispatches what the touch rules decided, in their order (pointer
+    // events, the gesture, the context request), then sets the hold wake
+    // as they asked.
+    void dispatch_touch(const touch_detail::TouchReport& report) {
+        for (std::size_t index = 0; index < report.pointer_count; ++index) {
+            static_cast<void>(dispatch(report.pointers[index]));
+        }
+        if (report.has_gesture) static_cast<void>(dispatch(report.gesture));
+        if (report.has_context) {
+            HostContextRequestEvent request{};
+            request.origin = ContextRequestOrigin::pointer;
+            request.position = report.context_position;
+            static_cast<void>(dispatch(request));
+        }
+        if (report.cancel_hold) KillTimer(hwnd_, touch_hold_timer);
+        if (report.arm_hold) arm_touch_hold(report.hold_deadline_nanoseconds);
+        synchronize_capture();
+        collect_damage();
+    }
+
+    // A wake at the hold deadline, measured on the input clock: SetTimer
+    // for the time left (WM_TIMER may come early or late; the rules compare
+    // the deadline with the clock when it comes).
+    void arm_touch_hold(std::uint64_t deadline_nanoseconds) {
+        const std::uint64_t now = now_nanoseconds();
+        const std::uint64_t left = deadline_nanoseconds > now ? deadline_nanoseconds - now : 0U;
+        std::uint64_t milliseconds = (left + 999'999U) / 1'000'000U;
+        if (milliseconds < USER_TIMER_MINIMUM) milliseconds = USER_TIMER_MINIMUM;
+        static_cast<void>(SetTimer(hwnd_, touch_hold_timer, static_cast<UINT>(milliseconds), nullptr));
+    }
+
+    void touch_hold_wake() {
+        KillTimer(hwnd_, touch_hold_timer);
+        const touch_detail::TouchReport report = touch_detail::touch_hold_elapsed(touch_tracker_, now_nanoseconds());
+        dispatch_touch(report);
+    }
+
+    // A mouse message Windows promoted from a touch or pen contact after
+    // the window took that input itself: a duplicate, dropped.
+    bool promoted_mouse_message() const noexcept {
+        return touch_input_taken_ && promoted_from_pointer(GetMessageExtraInfo());
+    }
+
+    // Ends the window's touch input before its HWND goes (WM_DESTROY).
+    void stop_touch() noexcept {
+        KillTimer(hwnd_, touch_hold_timer);
+        touch_tracker_ = touch_detail::TouchTracker{};
+    }
+
     // WM_MOUSEWHEEL (vertical) or WM_MOUSEHWHEEL (horizontal: a tilt wheel,
     // a precision touchpad's sideways pan). Both carry WHEEL_DELTA per
     // notch, or a fraction of one from a smooth device, as lines. A
@@ -4376,6 +4561,11 @@ private:
     bool manipulation_timer_armed_{};
     bool manipulation_refused_{};
     bool in_manipulation_report_{};
+    // Touch and pen contacts in progress (touch_pointer), and whether the
+    // window has taken any: from then on a mouse message promoted from
+    // touch or pen is a duplicate.
+    touch_detail::TouchTracker touch_tracker_{};
+    bool touch_input_taken_{};
     std::unique_ptr<Window> model_;
     WindowsHostOptions options_;
     WindowsHostServices services_;

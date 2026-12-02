@@ -3,6 +3,7 @@
 #include "../../input_control_utilities.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
 #include <stdexcept>
 #include <utility>
 

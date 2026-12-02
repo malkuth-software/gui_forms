@@ -36,7 +36,7 @@ inline constexpr std::string_view body_id_prefix = "gallery.body.";
 
 // Form-document pages first (their content is declared in gallery.form), then the
 // pages migrated from the retired Complete Showcase in their former order.
-inline constexpr std::array<GalleryPageSpec, 49> gallery_pages {{
+inline constexpr std::array<GalleryPageSpec, 52> gallery_pages {{
     {"basics", "Basic controls",
      "Form-document group of public TextBox, Button, CheckBox, RadioButton, LinkLabel and Label instances plus a composed UserControl lifecycle card.",
      false, "Information display"},
@@ -143,6 +143,9 @@ inline constexpr std::array<GalleryPageSpec, 49> gallery_pages {{
     {"theme-settings", "Theme settings",
      "The running Gallery's theme, colour scheme and high contrast, for every window, this window or one preview.",
      false, "Components"},
+    {"perceptual-depth", "Perceptual depth",
+     "The window's theme read for depth: each layer's ground and ink, back to front, and every relation it states.",
+     false, "Components"},
     {"spinners-and-rings", "Spinners and rings",
      "Spinner at three sizes and ProgressRing determinate and indeterminate, on the motion clock and still under reduced motion.",
      false, "Information display"},
@@ -181,6 +184,12 @@ inline constexpr std::array<GalleryPageSpec, 49> gallery_pages {{
     {"dashboard-pieces", "Dashboard pieces",
      "A widget view, a treemap, a bar gauge and a card view whose cards come from an editable markup template.",
      false, "Information display"},
+    {"lcd-panes", "LCD panes",
+     "A reflective dot-matrix pane and a needle gauge on one pearly film, in gui.material: the lamp off and on, each lamp mode, and the gauge at several values.",
+     false, "Information display"},
+    {"authoring-pieces", "Authoring pieces",
+     "A vector field scrubbed as one, a checkbox sweep, a pie menu, a colour ramp, a curve editor and other authoring controls, composed from stock parts.",
+     false, "Value setting"},
     {"workspaces-and-themes", "Workspaces and themes",
      "Named docking workspaces, a live-preview theme gallery and a streaming chat panel that points to the chat stress demonstrator.",
      false, "Layout"},

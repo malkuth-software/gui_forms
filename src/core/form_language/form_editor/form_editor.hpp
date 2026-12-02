@@ -34,9 +34,12 @@
 
 namespace gui_forms::form_language {
 
-// One open document: its text and everything read from it, kept in step
-// (the syntax's locations are byte offsets into `text`). Caller-owned; the
-// editor replaces it whole or leaves it as it was.
+// One open document: its text and the model read from it, kept in step.
+// `syntax` is the workspace the reads use; it holds no document between
+// edits (each edit reads `text` again for its layout), so in a
+// high-integrity build an open document never keeps the form reader's
+// storage (xml_document.hpp). Caller-owned; the editor replaces it whole or
+// leaves it as it was.
 struct FormDocument final {
     std::string file{};
     std::string text{};

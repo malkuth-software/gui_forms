@@ -5,6 +5,7 @@
 #include "gui_forms/controls/label.hpp"
 #include "gui_forms/controls/picture_box.hpp"
 
+#include <cstddef>
 #include <memory>
 #include <functional>
 #include <string>

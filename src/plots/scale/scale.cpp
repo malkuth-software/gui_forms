@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 
 namespace gui_forms::plots {
@@ -135,8 +136,14 @@ std::size_t ScaleMapping::forward_span(std::span<const double> values, std::span
     const bool linear = scale_.kind == ScaleKind::linear || scale_.kind == ScaleKind::time ||
                         scale_.kind == ScaleKind::category;
     if (linear) {
+        // The mapping's terms, read once: `out` holds doubles, which may
+        // alias this mapping's, so read through `this` every sample would
+        // load them again.
+        const double device_start = scale_.device_start;
+        const double transformed_minimum = transformed_minimum_;
+        const double device_per_unit = device_per_unit_;
         for (std::size_t index = 0U; index < values.size(); ++index) {
-            const double device = scale_.device_start + (values[index] - transformed_minimum_) * device_per_unit_;
+            const double device = device_start + (values[index] - transformed_minimum) * device_per_unit;
             out[index] = device;
             if (std::isnan(device)) culled = culled + 1U;
         }

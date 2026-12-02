@@ -998,14 +998,14 @@ template <typename Target>
 }
 
 // The ordinary build compiles exactly the plain views (ruling 2).
-static_assert(std::is_same_v<BorrowedSpan<int>, std::span<const int>>);
-static_assert(std::is_same_v<BorrowedMutableSpan<int>, std::span<int>>);
+static_assert(std::is_same_v<BorrowedSpan<std::int32_t>, std::span<const std::int32_t>>);
+static_assert(std::is_same_v<BorrowedMutableSpan<std::int32_t>, std::span<std::int32_t>>);
 static_assert(std::is_same_v<BorrowedText, std::string_view>);
-static_assert(std::is_same_v<BorrowedPointer<int>, int*>);
-static_assert(std::is_same_v<detail::LendingVector<int>, std::vector<int>>);
-static_assert(std::is_same_v<detail::LendingPointer<int>, int*>);
-static_assert(sizeof(BorrowedSpan<int>) == sizeof(std::span<const int>));
-static_assert(sizeof(BorrowedPointer<int>) == sizeof(int*));
+static_assert(std::is_same_v<BorrowedPointer<std::int32_t>, std::int32_t*>);
+static_assert(std::is_same_v<detail::LendingVector<std::int32_t>, std::vector<std::int32_t>>);
+static_assert(std::is_same_v<detail::LendingPointer<std::int32_t>, std::int32_t*>);
+static_assert(sizeof(BorrowedSpan<std::int32_t>) == sizeof(std::span<const std::int32_t>));
+static_assert(sizeof(BorrowedPointer<std::int32_t>) == sizeof(std::int32_t*));
 
 #endif
 

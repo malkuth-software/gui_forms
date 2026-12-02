@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cstddef>
 #include <cstdint>
 #include <new>
 #include <stdexcept>
@@ -166,17 +167,17 @@ struct ByteStyle final {
     return equal;
 }
 
-[[nodiscard]] unsigned hex_digit(char character) noexcept {
-    if (character >= '0' && character <= '9') return static_cast<unsigned>(character - '0');
-    if (character >= 'a' && character <= 'f') return static_cast<unsigned>(character - 'a') + 10U;
-    if (character >= 'A' && character <= 'F') return static_cast<unsigned>(character - 'A') + 10U;
+[[nodiscard]] std::uint32_t hex_digit(char character) noexcept {
+    if (character >= '0' && character <= '9') return static_cast<std::uint32_t>(character - '0');
+    if (character >= 'a' && character <= 'f') return static_cast<std::uint32_t>(character - 'a') + 10U;
+    if (character >= 'A' && character <= 'F') return static_cast<std::uint32_t>(character - 'A') + 10U;
     return 16U;
 }
 
 // Reads #rrggbb, digits in either case.
 [[nodiscard]] bool parse_colour(std::string_view text, MarkdownRgb& colour) noexcept {
     if (text.size() != 7U || text[0] != '#') return false;
-    std::array<unsigned, 6> digits{};
+    std::array<std::uint32_t, 6> digits{};
     for (std::size_t index = 0U; index < digits.size(); ++index) {
         digits[index] = hex_digit(text[index + 1U]);
         if (digits[index] > 15U) return false;

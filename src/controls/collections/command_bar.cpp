@@ -5,6 +5,8 @@
 
 #include <array>
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -12,7 +14,7 @@
 namespace gui_forms {
 
 struct CommandBar::Entry final {
-    int id{};
+    std::int32_t id{};
     std::shared_ptr<Button> button{};
     SubscriptionToken click{};
     SubscriptionToken enabled{};
@@ -30,7 +32,7 @@ struct CommandBar::Revision final {
 
 struct CommandBar::ItemClick final {
     CommandBar& bar;
-    int id;
+    std::int32_t id;
     void operator()(ButtonBase&) const { bar.invoke_item(id); }
 };
 
@@ -44,15 +46,15 @@ void CommandBar::refresh_tab_stop() {
     const Control::Ptr retained = shared_from_this();
     const std::shared_ptr<Revision> revision = revision_;
     const Control::Ptr focused = window() == nullptr ? Control::Ptr{} : (*window()).focused_control();
-    int selected = -1;
+    std::int32_t selected = -1;
     for (std::size_t index = 0U; index < (*revision).entries.size(); ++index) {
         const std::shared_ptr<Button> button = (*(*revision).entries[index]).button;
         if (!(*button).enabled.read() || !(*button).visible.read()) continue;
-        if (selected < 0 || (*button).tab_stop.read()) selected = static_cast<int>(index);
-        if (button == focused) { selected = static_cast<int>(index); break; }
+        if (selected < 0 || (*button).tab_stop.read()) selected = static_cast<std::int32_t>(index);
+        if (button == focused) { selected = static_cast<std::int32_t>(index); break; }
     }
     for (std::size_t index = 0U; index < (*revision).entries.size(); ++index) {
-        (*(*(*revision).entries[index]).button).tab_stop = static_cast<int>(index) == selected;
+        (*(*(*revision).entries[index]).button).tab_stop = static_cast<std::int32_t>(index) == selected;
     }
 }
 
@@ -69,7 +71,7 @@ BorrowedSpan<CommandItem> CommandBar::items() const noexcept {
     return view;
 }
 
-Button& CommandBar::item(const int index) const {
+Button& CommandBar::item(const std::int32_t index) const {
     if (!revision_ || index < 0 ||
         static_cast<std::size_t>(index) >= (*revision_).entries.size()) {
         throw std::out_of_range("CommandBar item index");
@@ -78,7 +80,7 @@ Button& CommandBar::item(const int index) const {
     return *entry.button;
 }
 
-Control* CommandBar::part(const std::string_view name, const int index) const {
+Control* CommandBar::part(const std::string_view name, const std::int32_t index) const {
     if (name != "item") return nullptr;
     Control* const control = &item(index);
     return control;
@@ -87,7 +89,7 @@ Control* CommandBar::part(const std::string_view name, const int index) const {
 void CommandBar::set_items(std::vector<CommandItem> items) {
     require_mutable();
     if (replacing_) throw std::logic_error("CommandBar cannot replace items recursively");
-    if (items.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+    if (items.size() > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
         throw std::length_error("too many CommandBar items");
     }
     for (std::size_t index = 0U; index < items.size(); ++index) {
@@ -180,7 +182,7 @@ void CommandBar::set_items(std::vector<CommandItem> items) {
     }
 }
 
-void CommandBar::invoke_item(const int id) {
+void CommandBar::invoke_item(const std::int32_t id) {
     const Control::Ptr retained = shared_from_this();
     const std::shared_ptr<Revision> revision = revision_;
     if (!revision || replacing_) return;
@@ -213,19 +215,19 @@ void CommandBar::handle_key(KeyEvent& event) {
     const bool forward = event.physical_key == PhysicalKey::right || event.physical_key == PhysicalKey::down;
     if (!backward && !forward) return; // Tab stays with the Window focus traversal.
     const std::shared_ptr<Revision> revision = revision_;
-    const int count = static_cast<int>((*revision).entries.size());
+    const std::int32_t count = static_cast<std::int32_t>((*revision).entries.size());
     if (count == 0 || window() == nullptr) return;
     const Control::Ptr focused = (*window()).focused_control();
-    int current = 0;
-    for (int index = 0; index < count; ++index) {
+    std::int32_t current = 0;
+    for (std::int32_t index = 0; index < count; ++index) {
         if ((*(*revision).entries[static_cast<std::size_t>(index)]).button == focused) current = index;
     }
-    for (int attempt = 0; attempt < count; ++attempt) {
+    for (std::int32_t attempt = 0; attempt < count; ++attempt) {
         if (backward) current = current == 0 ? count - 1 : current - 1;
         else current = current + 1 == count ? 0 : current + 1;
         const std::shared_ptr<Button> button = (*(*revision).entries[static_cast<std::size_t>(current)]).button;
         if (!(*button).enabled.read() || !(*button).visible.read()) continue;
-        for (int index = 0; index < count; ++index) {
+        for (std::int32_t index = 0; index < count; ++index) {
             (*(*(*revision).entries[static_cast<std::size_t>(index)]).button).tab_stop = index == current;
         }
         event.handled = (*window()).request_focus(button);

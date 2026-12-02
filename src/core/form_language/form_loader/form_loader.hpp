@@ -48,7 +48,7 @@ struct LoadedWindow final {
 // owner member. The pointers are borrowed: each source must outlive the
 // controls bound to it, or be disposed first.
 using FormSourceReference =
-    std::variant<Value<bool>*, Value<int>*, Value<double>*, Command*, std::shared_ptr<BindingSource>>;
+    std::variant<Value<bool>*, Value<std::int32_t>*, Value<double>*, Command*, std::shared_ptr<BindingSource>>;
 
 // The sources a run-time load binds, by the names the document's bindings
 // write. Caller-owned; borrowed by load_form for its call.
@@ -58,7 +58,7 @@ public:
     // binding source's spelling (one C++ identifier), is
     // std::invalid_argument, adding nothing.
     void add(std::string name, Value<bool>& source);
-    void add(std::string name, Value<int>& source);
+    void add(std::string name, Value<std::int32_t>& source);
     void add(std::string name, Value<double>& source);
     void add(std::string name, Command& source);
     void add(std::string name, std::shared_ptr<BindingSource> source);

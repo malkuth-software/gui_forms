@@ -28,7 +28,7 @@ Timer::~Timer() {
 void Timer::ScheduledTickCallback::operator()(FrameTime) const {
     const std::shared_ptr<CallbackState> callback_state = state.lock();
     Timer* timer = callback_state ? (*callback_state).owner : nullptr;
-    if (!timer || !(*timer).is_alive() || !(*timer).enabled_) return;
+    if ((timer == nullptr) || !(*timer).is_alive() || !(*timer).enabled_) return;
     (*timer).tick_.emit();
 }
 
@@ -42,7 +42,7 @@ void Timer::require_mutable_timer(std::string_view operation) const {
         throw std::logic_error("GUI.Forms cannot mutate a disposed Timer");
     }
     Window* owner = bound_window();
-    if (!owner) {
+    if (owner == nullptr) {
         throw std::logic_error("GUI.Forms cannot use a Timer after Window shutdown");
     }
     (*owner).verify_access(operation);
@@ -79,7 +79,7 @@ void Timer::start_at(FrameTime first_deadline) {
 
 void Timer::schedule(FrameTime first_deadline) {
     Window* owner = bound_window();
-    if (!owner) {
+    if (owner == nullptr) {
         throw std::logic_error("GUI.Forms cannot schedule after Window shutdown");
     }
     enabled_ = true;

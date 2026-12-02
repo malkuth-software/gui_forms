@@ -1082,10 +1082,22 @@ RegistryEnd registry_end;
 
 } // namespace
 
+namespace {
+
+// A new registry for registry(); only memory can fail, behind its gate.
+HandleRegistry* make_registry() {
+    HandleRegistry* const made = new HandleRegistry();
+    return made;
+}
+
+} // namespace
+
+// Not a ProcessStatic: RegistryEnd deletes an idle registry at the module's
+// end and a later use makes a new one (gui_forms_abi_module_unload).
 HandleRegistry& registry() noexcept {
     HandleRegistry* const found = registry_instance.load(std::memory_order_acquire);
     if (found != nullptr) return *found;
-    HandleRegistry* const made = new HandleRegistry();
+    HandleRegistry* const made = gui_forms::detail::call_failing_fast("abi.registry.make", &make_registry);
     HandleRegistry* expected = nullptr;
     if (registry_instance.compare_exchange_strong(expected, made, std::memory_order_acq_rel)) return *made;
     delete made;

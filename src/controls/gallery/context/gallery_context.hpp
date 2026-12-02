@@ -22,7 +22,7 @@ namespace gui_forms::gallery {
 // the Gallery answers, each a named action below that applies its
 // interaction to the model and calls synchronize(); the form names no
 // program code (FD-6 R6).
-class GalleryContext final {
+struct GalleryContext final {
 public:
     // Declared first: the window's and the pages' bindings read it.
     GalleryModel model;

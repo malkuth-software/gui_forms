@@ -6,12 +6,33 @@
 //
 //   gui_forms_theme_check [--base gui-forms|windows-professional]
 //                         [--warnings-as-errors] [--stamp <file>]
+//                         [--library <package directory>]...
 //                         <package directory>...
+//   gui_forms_theme_check --depth [--base ...] [--library <directory>]...
+//                         [<package directory>...]
+//   gui_forms_theme_check --depth --familiar <id>
+//
+// With --depth (perceptual depth, owner 2026-11-29) it compiles the
+// packages (the base alone when none is named), or builds the familiar
+// theme named, and prints its depth report to standard output: each
+// layer's ground, ink and step per scheme, and every relation measured.
 //
 // Each directory holds a package's theme.json and the files its manifest
 // names (every "path" field); the packages are one cascade in command-line
 // order, onto the base (gui-forms unless named), with the stock control
-// types and the built-in effects. Every finding goes to standard error, one
+// types and the built-in effects.
+//
+// An `@import` of another package resolves as it does at run time: against
+// the installed packages (ApplicationThemeConfig::library, a ThemeLibrary),
+// not against the cascade. Each --library directory is installed into the
+// check's library, in command-line order, and is compiled only where a
+// package imports it; a package both imported and in the cascade is named
+// twice. Checking demo/themes/industrial, which imports gost-paints:
+//
+//   gui_forms_theme_check --library demo/themes/gost_paints demo/themes/industrial
+//
+// An import nothing installs is refused (E603 import_not_installed), and
+// the check names the option that supplies it. Every finding goes to standard error, one
 // per line (format_theme_diagnostic). On success the stamp, when named, is
 // written, so a build reruns the check only when a package changes. Exit
 // status: 0 valid, 1 refused (or warned, with --warnings-as-errors), 2
@@ -19,12 +40,16 @@
 
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 #include "gui_forms/theme.hpp"
+#include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
+#include "gui_forms/theme/perception/theme_depth.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <memory>
 #include <optional>
 #include <span>
 #include <sstream>
@@ -43,20 +68,28 @@ using gui_forms::ThemePackage;
 using gui_forms::ThemePackageFile;
 using gui_forms::ThemeValidation;
 
-constexpr int exit_valid = 0;
-constexpr int exit_refused = 1;
-constexpr int exit_usage = 2;
+constexpr std::int32_t exit_valid = 0;
+constexpr std::int32_t exit_refused = 1;
+constexpr std::int32_t exit_usage = 2;
 
 struct Arguments final {
     std::vector<std::string> packages{};
+    // The packages an `@import` may name: installed, not compiled as roots.
+    std::vector<std::string> library{};
     ThemeBase base{gui_forms::default_theme_base};
     bool warnings_as_errors{};
     std::string stamp{};
+    bool depth{};
+    std::string familiar{};
 };
 
 void print_usage() {
     std::cerr << "usage: gui_forms_theme_check [--base gui-forms|windows-professional] [--warnings-as-errors]\n"
-                 "                             [--stamp <file>] <package directory>...\n";
+                 "                             [--stamp <file>] [--library <package directory>]...\n"
+                 "                             <package directory>...\n"
+                 "       gui_forms_theme_check --depth [--base ...] [--library <package directory>]...\n"
+                 "                             [<package directory>...]\n"
+                 "       gui_forms_theme_check --depth --familiar <id>\n";
 }
 
 // Reads the command line; none when it is malformed.
@@ -67,6 +100,11 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
         const bool has_value = index + 1U < words.size();
         if (word == "--warnings-as-errors") {
             arguments.warnings_as_errors = true;
+        } else if (word == "--depth") {
+            arguments.depth = true;
+        } else if (word == "--familiar" && has_value) {
+            ++index;
+            arguments.familiar = words[index];
         } else if (word == "--base" && has_value) {
             ++index;
             const std::string_view base = words[index];
@@ -80,13 +118,19 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
         } else if (word == "--stamp" && has_value) {
             ++index;
             arguments.stamp = words[index];
+        } else if (word == "--library" && has_value) {
+            ++index;
+            arguments.library.emplace_back(words[index]);
         } else if (!word.starts_with("--")) {
             arguments.packages.emplace_back(word);
         } else {
             return std::nullopt;
         }
     }
-    if (arguments.packages.empty()) return std::nullopt;
+    if (arguments.packages.empty() && !arguments.depth) return std::nullopt;
+    if (!arguments.familiar.empty() && (!arguments.depth || !arguments.packages.empty() || !arguments.library.empty())) {
+        return std::nullopt;
+    }
     return arguments;
 }
 
@@ -149,7 +193,47 @@ std::optional<ThemePackage> read_package(const std::string& directory) {
     return package;
 }
 
-int check(const Arguments& arguments) {
+// Installs each --library package into `library`, in order; false after
+// printing a refused package's findings, or naming what could not be read
+// (`status` then says which).
+bool install_library(const Arguments& arguments, ThemeLibrary& library, std::int32_t& status) {
+    for (const std::string& directory : arguments.library) {
+        std::optional<ThemePackage> package = read_package(directory);
+        if (!package) {
+            status = exit_usage;
+            return false;
+        }
+        const std::vector<ThemeCompileDiagnostic> refused = library.install(*package);
+        if (!refused.empty()) {
+            std::cerr << directory << ": cannot be installed as a library package\n";
+            for (const ThemeCompileDiagnostic& diagnostic : refused) {
+                std::cerr << gui_forms::format_theme_diagnostic(diagnostic) << '\n';
+            }
+            status = exit_refused;
+            return false;
+        }
+    }
+    return true;
+}
+
+// Prints `diagnostics`, one per line, then how to supply an import nothing
+// installs when one is among them; whether any is a warning.
+bool print_diagnostics(std::span<const ThemeCompileDiagnostic> diagnostics) {
+    bool warned = false;
+    bool import_missing = false;
+    for (const ThemeCompileDiagnostic& diagnostic : diagnostics) {
+        std::cerr << gui_forms::format_theme_diagnostic(diagnostic) << '\n';
+        if (diagnostic.severity == ThemeDiagnosticSeverity::warning) warned = true;
+        if (diagnostic.name == "import_not_installed") import_missing = true;
+    }
+    if (import_missing) {
+        std::cerr << "note: an @import names an installed package, not one of the cascade; pass the imported "
+                     "package's directory with --library <package directory> (gui_forms_add_theme_check LIBRARY)\n";
+    }
+    return warned;
+}
+
+std::int32_t check(const Arguments& arguments) {
     std::vector<ThemePackage> packages{};
     packages.reserve(arguments.packages.size());
     for (const std::string& directory : arguments.packages) {
@@ -157,17 +241,15 @@ int check(const Arguments& arguments) {
         if (!package) return exit_usage;
         packages.push_back(std::move(*package));
     }
-    const ThemeLibrary library{};
+    ThemeLibrary library{};
+    std::int32_t status = exit_valid;
+    if (!install_library(arguments, library, status)) return status;
     ThemeCompileOptions options{};
     options.controls = gui_forms::stock_control_anatomies();
     options.base = arguments.base;
     options.effects = &gui_forms::built_in_effect_registry();
     const ThemeValidation validation = gui_forms::validate_theme_packages(packages, library, options);
-    bool warned = false;
-    for (const ThemeCompileDiagnostic& diagnostic : validation.diagnostics) {
-        std::cerr << gui_forms::format_theme_diagnostic(diagnostic) << '\n';
-        if (diagnostic.severity == ThemeDiagnosticSeverity::warning) warned = true;
-    }
+    const bool warned = print_diagnostics(validation.diagnostics);
     const bool passed = validation.valid && !(arguments.warnings_as_errors && warned);
     if (!passed) return exit_refused;
     if (!arguments.stamp.empty()) {
@@ -178,6 +260,45 @@ int check(const Arguments& arguments) {
             return exit_usage;
         }
     }
+    return exit_valid;
+}
+
+// Prints the depth report of the packages compiled onto the base, or of the
+// familiar theme named.
+std::int32_t report_depth(const Arguments& arguments) {
+    // The registry outlives the theme, whose images it holds.
+    gui_forms::ImageRegistry images{};
+    std::shared_ptr<const gui_forms::Theme> theme{};
+    if (!arguments.familiar.empty()) {
+        const stxlib::Optional<gui_forms::FamiliarTheme> named = gui_forms::familiar_theme_named(arguments.familiar);
+        if (named.absent()) {
+            std::cerr << arguments.familiar << ": no familiar theme of that name\n";
+            return exit_usage;
+        }
+        theme = gui_forms::familiar_theme(*named.value());
+    } else {
+        std::vector<ThemePackage> packages{};
+        for (const std::string& directory : arguments.packages) {
+            std::optional<ThemePackage> package = read_package(directory);
+            if (!package) return exit_usage;
+            packages.push_back(std::move(*package));
+        }
+        ThemeLibrary library{};
+        std::int32_t status = exit_valid;
+        if (!install_library(arguments, library, status)) return status;
+        ThemeCompileOptions options{};
+        options.controls = gui_forms::stock_control_anatomies();
+        options.base = arguments.base;
+        options.effects = &gui_forms::built_in_effect_registry();
+        const gui_forms::ThemeCompileResult result = gui_forms::compile_theme_packages(packages, library, images, options);
+        static_cast<void>(print_diagnostics(result.diagnostics()));
+        if (!result.succeeded()) return exit_refused;
+        theme = result.theme();
+    }
+    if (theme == nullptr) return exit_refused;
+    gui_forms::ThemeDepthReading reading{};
+    gui_forms::read_theme_depth(*theme, reading);
+    std::cout << gui_forms::theme_depth_report(reading);
     return exit_valid;
 }
 
@@ -193,7 +314,7 @@ int main(int argc, char** argv) {
             print_usage();
             return exit_usage;
         }
-        const int status = check(*arguments);
+        const std::int32_t status = (*arguments).depth ? report_depth(*arguments) : check(*arguments);
         return status;
     } catch (const std::exception& failure) {
         // The program's boundary: an allocation or a stream that failed.

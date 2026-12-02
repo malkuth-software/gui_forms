@@ -1,4 +1,5 @@
 #include "gui_forms/controls/combo_box.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "drop_down_layer.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -10,6 +11,7 @@
 #include "gui_forms/text.hpp"
 #include "../panel_anatomy.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/binding/property_index/property_index.hpp"
 #include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -18,6 +20,8 @@
 #include <algorithm>
 #include <optional>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <utility>
 
@@ -80,10 +84,12 @@ bool ComboBox::should_serialize_items_property() const noexcept {
     return !items.read().empty();
 }
 
+// The binding form is a SelectionIndex (-1 for none); nothing below -1 has
+// one, so the door cannot store it.
 BindingValue ComboBox::selected_index_property_value() const {
-    return BindingValue{selected_index_.present()
-        ? static_cast<std::int64_t>(*selected_index_.value())
-        : std::int64_t{-1}};
+    const SelectionIndex current = SelectionIndex::from_optional(selected_index_);
+    BindingValue value = PropertyValueTraits<SelectionIndex>::to_binding(current);
+    return value;
 }
 
 void ComboBox::set_selected_index_property(const BindingValue& value) {
@@ -92,16 +98,13 @@ void ComboBox::set_selected_index_property(const BindingValue& value) {
         throw std::invalid_argument(
             "ComboBox.SelectedIndex binding requires an integer");
     }
-    const std::int64_t index = *read;
-    if (index == -1) {
-        selected_index = stxlib::Optional<std::size_t>::none();
-        return;
-    }
-    if (index < 0) {
+    const stxlib::Optional<SelectionIndex> index = SelectionIndex::from_number(*read);
+    const SelectionIndex* const present = index.value();
+    if (present == nullptr) {
         throw std::out_of_range(
             "ComboBox.SelectedIndex binding must be -1 or non-negative");
     }
-    selected_index = stxlib::Optional<std::size_t>::of(static_cast<std::size_t>(index));
+    selected_index = (*present).index();
 }
 
 void ComboBox::reset_text_property() {
@@ -112,8 +115,25 @@ void ComboBox::reset_text_property() {
     selected_index = stxlib::Optional<std::size_t>::none();
 }
 
+namespace {
+
+// Whether the editor holds text, read behind the fail-fast gate: the read
+// copies the text, and running out of memory there is a defect.
+struct EditorTextPresent final {
+    const TextBox* editor;
+
+    bool operator()() const {
+        return !(*editor).text.read().empty();
+    }
+};
+
+} // namespace
+
 bool ComboBox::should_serialize_text_property() const noexcept {
-    if (editor_) return !(*editor_).text.read().empty();
+    if (editor_) {
+        const EditorTextPresent read{editor_.get()};
+        return detail::call_object_failing_fast("combo_box.serialize_text", read);
+    }
     return selected_index_.present();
 }
 

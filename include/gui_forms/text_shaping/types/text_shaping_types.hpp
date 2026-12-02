@@ -4,6 +4,7 @@
 #include "gui_forms/text.hpp"
 
 #include <compare>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>

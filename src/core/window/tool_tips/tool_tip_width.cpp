@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 
 namespace gui_forms::detail {
@@ -52,7 +54,7 @@ ToolTipWrapCandidates tool_tip_wrap_candidates(const ToolTipWrapInput& input) no
     const double first = std::max(1.0, below - 1.0);
     // At most four counts, from below - 1 to below + 2: an integer counter
     // (CERT FLP30-C).
-    for (int offset = 0; offset < 4; ++offset) {
+    for (std::int32_t offset = 0; offset < 4; ++offset) {
         const double lines = first + static_cast<double>(offset);
         if (!(lines <= below + 2.0)) break;
         const double even = input.total_width / lines;

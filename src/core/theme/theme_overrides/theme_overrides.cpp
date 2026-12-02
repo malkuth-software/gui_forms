@@ -5,6 +5,8 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <span>
 #include <system_error>
@@ -111,12 +113,12 @@ void append_colour(std::string& out, Color colour) {
     std::array<char, 48> buffer{};
     if (colour.alpha == 255U) {
         // The buffer fits the longest text this format writes; the count is used below.
-        const int written =
+        const std::int32_t written =
             std::snprintf(buffer.data(), buffer.size(), "#%02x%02x%02x", colour.red, colour.green, colour.blue);
         if (written > 0) out.append(buffer.data(), static_cast<std::size_t>(written));
         return;
     }
-    const int channels = std::snprintf(buffer.data(), buffer.size(), "rgb(%u %u %u / ", colour.red, colour.green,
+    const std::int32_t channels = std::snprintf(buffer.data(), buffer.size(), "rgb(%u %u %u / ", colour.red, colour.green,
                                        colour.blue);
     if (channels <= 0) return;
     out.append(buffer.data(), static_cast<std::size_t>(channels));

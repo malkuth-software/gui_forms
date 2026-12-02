@@ -101,10 +101,13 @@ class UnitTests(unittest.TestCase):
                            f'disregarded [cert-err33-c]\n'
                            f'{root}/third_party/y.hpp:1:1: warning: may throw [cert-err58-cpp]\n'
                            f'/usr/include/z.h:1:1: warning: discarded [cert-err33-c]\n'
-                           f'{root}/src/a.cpp:9:1: warning: other [bugprone-branch-clone]\n')
+                           f'{root}/src/a.cpp:9:1: warning: other [bugprone-branch-clone]\n'
+                           f"{root}/src/a.cpp:11:6: warning: an exception may be thrown in function 'f' "
+                           f'which should not throw exceptions [bugprone-exception-escape]\n')
             findings = sorted(gate.parse_findings(output, checkout.root))
             self.assertEqual([(finding[0], finding[1], finding[3]) for finding in findings],
-                             [('include/x.hpp', 3, 'cert-err58-cpp'), ('src/a.cpp', 7, 'cert-err33-c')])
+                             [('include/x.hpp', 3, 'cert-err58-cpp'), ('src/a.cpp', 7, 'cert-err33-c'),
+                              ('src/a.cpp', 11, 'bugprone-exception-escape')])
         finally:
             checkout.close()
 

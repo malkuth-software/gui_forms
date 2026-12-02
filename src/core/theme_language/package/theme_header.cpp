@@ -3,6 +3,8 @@
 #include "theme_manifest.hpp"
 #include "../../failure/proven_calls.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <string_view>
 
 namespace gui_forms::theme_language {

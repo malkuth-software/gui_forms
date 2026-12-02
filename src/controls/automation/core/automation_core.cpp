@@ -16,6 +16,8 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <limits>
 
@@ -581,7 +583,7 @@ bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& c
 struct CloseBarrier final {
     WindowRef window{};
     std::shared_ptr<ActOutcome> outcome{};
-    int hops{};
+    std::int32_t hops{};
 
     void operator()() const {
         Window* const target = window.get();
@@ -689,6 +691,16 @@ std::string window_list_line(AutomationCore& core) {
         line += "[" + core.window_stable_id(*window) + "]";
     }
     return line;
+}
+
+// Takes the events section off the registry when `core` registered it
+// (AutomationCore's destructor, behind the fail-fast gate: a throw here,
+// out of memory for the section's name, is a defect).
+void forget_events_section(const AutomationCore* core) {
+    InspectSectionEntry events{};
+    if (AutomationCore::tools().find_inspect_section("events", events) && events.context == core) {
+        static_cast<void>(AutomationCore::tools().remove_inspect_section("events"));
+    }
 }
 
 } // namespace
@@ -817,10 +829,8 @@ AutomationCore::~AutomationCore() {
     gui_forms::detail::install_route_observer(nullptr, nullptr);
     // The events section reads this core; the built-in sections read none
     // and stay registered for the next core.
-    InspectSectionEntry events{};
-    if (tools().find_inspect_section("events", events) && events.context == this) {
-        static_cast<void>(tools().remove_inspect_section("events"));
-    }
+    const AutomationCore* const core = this;
+    gui_forms::detail::call_failing_fast("automation.forget_events_section", &forget_events_section, core);
     if (AutomationPresenter* const presenter = control_.presenter()) {
         for (AutomationWindow& entry : windows_) {
             if (Window* const window = entry.window.get()) (*presenter).window_detached(*window);

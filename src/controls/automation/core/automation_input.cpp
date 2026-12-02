@@ -1,6 +1,8 @@
 #include "automation_internal.hpp"
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::automation::detail {
 namespace {

@@ -1,4 +1,6 @@
 #include "prepared_window_batch.hpp"
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <new>
 #include <stxlib/threads.hpp>

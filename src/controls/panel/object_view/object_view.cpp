@@ -426,7 +426,7 @@ void ObjectView::replace_details_model(std::vector<ObjectDetailsColumn> next_col
     // publish all new state before it can reenter. Keep this control alive and
     // suppress a stale selection publication if that callback replaces it.
     const Control::Ptr lifetime = weak_from_this().lock();
-    if (release_resize_capture && window()) (*window()).release_pointer();
+    if (release_resize_capture && (window() != nullptr)) (*window()).release_pointer();
     if (selection_changed && is_alive() && selected_id_ == change.current_id &&
         selected_ids_ == change.current_ids) publish_change(selection_changed_, change);
 }
@@ -640,7 +640,7 @@ void ObjectView::prepare_write(const decltype(image_list)&, std::shared_ptr<Imag
     if (incoming && !(*incoming).is_alive()) {
         throw std::invalid_argument("ObjectView requires a live ImageList");
     }
-    if (incoming && window() && !(*incoming).belongs_to(*window())) {
+    if (incoming && (window() != nullptr) && !(*incoming).belongs_to(*window())) {
         throw std::invalid_argument("ObjectView and ImageList must belong to one Window");
     }
 }
@@ -673,7 +673,7 @@ bool ObjectView::paint_item_image(
         : hovered_index_ == stxlib::Optional<std::size_t>::of(index) ? ImageVisualState::hot
                                   : ImageVisualState::normal;
     const ImageListResolution resolved = (*image_list.read()).resolve(
-        item.image_key, state, window() ? (*window()).scale() : 1.0);
+        item.image_key, state, (window() != nullptr) ? (*window()).scale() : 1.0);
     if (!resolved) return false;
     const Rect destination = fit_image_rect(
         destination_bounds, resolved.source_size);
@@ -780,9 +780,12 @@ Rect ObjectView::item_bounds(const std::size_t index) const noexcept {
 }
 
 stxlib::Optional<std::size_t> ObjectView::index_at(const Point absolute) const noexcept {
-    const Rect bounds = absolute_bounds();
+    const stxlib::Optional<ScaleFrame> frame = hit_frame();
+    if (frame.absent()) return stxlib::Optional<std::size_t>::none();
+    const Rect bounds = frame_to_outer((*frame.value()), local_bounds());
     if (!bounds.contains(absolute)) return stxlib::Optional<std::size_t>::none();
-    const Point reading = reading_local(absolute);
+    const Point drawn = frame_to_inner((*frame.value()), absolute);
+    const Point reading = details_detail::reading_point(drawn, local_bounds(), mirrored());
     const double local_x = reading.x - 4.0;
     const double local_y = reading.y - 2.0 - header_height();
     if (local_x < 0.0 || local_y < 0.0) return stxlib::Optional<std::size_t>::none();
@@ -889,7 +892,7 @@ Rect ObjectView::shown(Rect reading) const noexcept {
 }
 
 // A window position in the view's local coordinates, in reading order.
-Point ObjectView::reading_local(Point absolute) const noexcept {
+Point ObjectView::reading_local(Point absolute) const {
     const ScaleFrame bounds_frame = window_frame();
     const Point drawn = frame_to_inner(bounds_frame, absolute);
     const Point reading = details_detail::reading_point(drawn, local_bounds(), mirrored());
@@ -1061,7 +1064,7 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
             if (label.truncated) {
                 painted_truncated_.push_back(index);
                 if (hovered_index_ == stxlib::Optional<std::size_t>::of(index)) hovered_truncated.set(index);
-                if (active && window() && (*window()).focus_cue_visible()) {
+                if (active && (window() != nullptr) && (*window()).focus_cue_visible()) {
                     focused_truncated.set(index);
                 }
             }
@@ -1106,7 +1109,7 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
             if (name_truncated) {
                 painted_truncated_.push_back(index);
                 if (hovered_index_ == stxlib::Optional<std::size_t>::of(index)) hovered_truncated.set(index);
-                if (active && window() && (*window()).focus_cue_visible()) {
+                if (active && (window() != nullptr) && (*window()).focus_cue_visible()) {
                     focused_truncated.set(index);
                 }
             }
@@ -1129,7 +1132,7 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
             rule.states = states;
             paint_shown(painter, rule);
         }
-        if (active && window() && (*window()).focus_cue_visible()) paint_focus_ring_part(painter, cell);
+        if (active && (window() != nullptr) && (*window()).focus_cue_visible()) paint_focus_ring_part(painter, cell);
         painter.restore();
     }
     const stxlib::Optional<std::size_t> inspection = hovered_truncated.present()
@@ -1174,7 +1177,7 @@ void ObjectView::handle_pointer(PointerEvent& event) {
     if (event.action == PointerAction::down &&
         (event.button == PointerButton::primary ||
          event.button == PointerButton::secondary)) {
-        if (window()) static_cast<void>((*window()).request_focus(shared_from_this()));
+        if (window() != nullptr) static_cast<void>((*window()).request_focus(shared_from_this()));
         pressed_index_ = index_at(event.position);
         pressed_click_count_ = event.click_count;
         pressed_button_ = event.button;
@@ -1553,7 +1556,7 @@ bool ObjectView::on_semantic_child_action(std::string_view id,
     // looked up again afterwards (A-gf-controls-09-F8).
     const std::string identity(id);
     const Control::Ptr retained = shared_from_this();
-    if (window()) static_cast<void>((*window()).request_focus(retained));
+    if (window() != nullptr) static_cast<void>((*window()).request_focus(retained));
     if (!is_alive()) return false;
     const stxlib::Optional<std::size_t> current = item_index(identity);
     if (current.absent()) return false;
@@ -1710,7 +1713,7 @@ void ObjectView::cancel_header_interaction() {
     pressed_column_.reset();
     const bool release = resizing_column_.present() && has_pointer_capture();
     resizing_column_.reset();
-    if (release && window()) (*window()).release_pointer();
+    if (release && (window() != nullptr)) (*window()).release_pointer();
 }
 
 void ObjectView::reveal_header() {
@@ -1729,7 +1732,7 @@ bool ObjectView::details_pointer_context_valid(const DetailsPointerContext& cont
     const Rect bounds = absolute_bounds();
     if (!is_alive() || window() != context.attached || !has_details_columns() ||
         !effectively_enabled() || !effectively_visible() || details_revision_ != context.revision) return false;
-    if (context.attached && (*context.attached).focused_control().get() != this) return false;
+    if ((context.attached != nullptr) && (*context.attached).focused_control().get() != this) return false;
     const bool valid = bounds.x == context.bounds.x && bounds.y == context.bounds.y &&
         bounds.width == context.bounds.width && bounds.height == context.bounds.height &&
         effective_text_scale() == context.scale && horizontal_offset_ == context.offset &&
@@ -1743,7 +1746,7 @@ bool ObjectView::details_pointer(PointerEvent& event) {
     // In reading order from here on (right to left, the drawn view mirrors,
     // so a column's resize edge is its drawn left edge).
     const Point local = reading_local(event.position);
-    if (resizing_column_.present() && window() && !has_pointer_capture()) {
+    if (resizing_column_.present() && (window() != nullptr) && !has_pointer_capture()) {
         // The host or another control may revoke capture without a final up.
         // A later pointer move must not resume that retired width gesture.
         resizing_column_.reset();
@@ -1799,7 +1802,7 @@ bool ObjectView::details_pointer(PointerEvent& event) {
         const DetailsPointerContext context{window(), details_revision_, absolute,
             effective_text_scale(), horizontal_offset_, header_height()};
         event.handled = true;
-        if (context.attached) {
+        if (context.attached != nullptr) {
             const bool accepted = (*context.attached).request_focus(lifetime);
             if (!accepted) return true;
         }
@@ -1813,7 +1816,7 @@ bool ObjectView::details_pointer(PointerEvent& event) {
                 resizing_column_ = hit;
                 resize_start_x_ = local.x;
                 resize_start_width_ = details_columns_[*hit.value()].width;
-                if (context.attached) {
+                if (context.attached != nullptr) {
                     (*context.attached).capture_pointer(lifetime, event.pointer_id);
                     if (!details_pointer_context_valid(context) || !has_pointer_capture() ||
                         resizing_column_ != hit) {
@@ -1822,7 +1825,7 @@ bool ObjectView::details_pointer(PointerEvent& event) {
                         const bool release = has_pointer_capture();
                         resizing_column_.reset();
                         pressed_column_.reset();
-                        if (release && window()) (*window()).release_pointer();
+                        if (release && (window() != nullptr)) (*window()).release_pointer();
                         return true;
                     }
                 }
@@ -2068,7 +2071,7 @@ void ObjectView::paint_details(Painter& painter) {
                              std::max(0.0, cell.x + cell.width - 6.0 - origin));
             painter.restore();
         }
-        if (focused_ && !header_focused_ && item.stable_id == focused_id_ && window() && (*window()).focus_cue_visible()) {
+        if (focused_ && !header_focused_ && item.stable_id == focused_id_ && (window() != nullptr) && (*window()).focus_cue_visible()) {
             paint_focus_ring_part(painter, row);
         }
     }

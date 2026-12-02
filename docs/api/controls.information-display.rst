@@ -49,6 +49,10 @@ Labels, images, progress and review cards.
      - One series of a :cpp:class:`PlotView <gui_forms::PlotView>`, declared as a child of the plot: what it draws, its legend label, the axes it is drawn against, and where its data comes from.
    * - :cpp:class:`PlotAnnotationItem <gui_forms::PlotAnnotationItem>`
      - A plain-text label of a :cpp:class:`PlotView <gui_forms::PlotView>`, anchored at a data point and declared as a child of the plot.
+   * - :cpp:class:`LcdGauge <gui_forms::LcdGauge>`
+     - Needle gauge on an LCD's pearly film: a smooth liquid-crystal scale with its close shadow and a full pressure-gauge needle casting tight and long shadows, under scattered window glass; its lamp adds light on the film (off, on, timed, slow blink, flash; reduced motion steadies it), all numbers the theme's.
+   * - :cpp:class:`LcdPane <gui_forms::LcdPane>`
+     - Reflective dot-matrix LCD pane, as on a pager: text set onto a dot grid in Portsmouth Mono by the over-half rule, icon and bar dots under it, dots shadowing a pearly film behind glass; its lamp adds light on the film (off, on, timed, slow blink, flash; reduced motion steadies it), all numbers the theme's.
    * - :cpp:class:`SevenSegmentDisplay <gui_forms::SevenSegmentDisplay>`
      - A segmented numeric readout: a row of cells in which each character of the reading lights the bars of a seven-segment display, as a meter, clock or instrument panel shows a value.
    * - :cpp:class:`GaugeBase <gui_forms::GaugeBase>`
@@ -86,6 +90,8 @@ Labels, images, progress and review cards.
    generated/gui_forms.PlotAxisItem
    generated/gui_forms.PlotSeriesItem
    generated/gui_forms.PlotAnnotationItem
+   generated/gui_forms.LcdGauge
+   generated/gui_forms.LcdPane
    generated/gui_forms.SevenSegmentDisplay
    generated/gui_forms.GaugeBase
    generated/gui_forms.LinearGauge
@@ -293,6 +299,26 @@ Related types
      - Whether an ampersand in the text marks the access key (UseMnemonic).
    * - :cpp:class:`LabelVerticalAlignmentCapability <gui_forms::LabelVerticalAlignmentCapability>`
      - Vertical placement of the text: start, center or end.
+   * - :cpp:class:`LcdGauge::Parts <gui_forms::LcdGauge::Parts>`
+     - Stage T1 anatomy, as dot members (see Control::Parts).
+   * - :cpp:class:`LcdGaugeBacklightCapability <gui_forms::LcdGaugeBacklightCapability>`
+     - How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second).
+   * - :cpp:class:`LcdGaugeCapabilities <gui_forms::LcdGaugeCapabilities>`
+     - Every LcdGauge capability, in the order the declaring class takes them.
+   * - :cpp:class:`LcdGaugeLampColorCapability <gui_forms::LcdGaugeLampColorCapability>`
+     - The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green).
+   * - :cpp:class:`LcdLampTiming <gui_forms::LcdLampTiming>`
+     - The lamp's motion, in seconds, as the theme sets it (the lcd_film primitive's blink_period, flash_rate, timed_hold and timed_fade).
+   * - :cpp:class:`LcdPane::Parts <gui_forms::LcdPane::Parts>`
+     - Stage T1 anatomy, as dot members (see Control::Parts).
+   * - :cpp:class:`LcdPaneBacklightCapability <gui_forms::LcdPaneBacklightCapability>`
+     - How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second).
+   * - :cpp:class:`LcdPaneCapabilities <gui_forms::LcdPaneCapabilities>`
+     - Every LcdPane capability, in the order the declaring class takes them.
+   * - :cpp:class:`LcdPaneLampColorCapability <gui_forms::LcdPaneLampColorCapability>`
+     - The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green).
+   * - :cpp:class:`LcdPaneTextCapability <gui_forms::LcdPaneTextCapability>`
+     - The text the dots show, in Portsmouth Mono, line by line at '\n'; what does not fit the grid is cut off.
    * - :cpp:class:`LinearGauge::Parts <gui_forms::LinearGauge::Parts>`
      - Stage T1 anatomy, as dot members (see Control::Parts).
    * - :cpp:class:`PictureBox::Parts <gui_forms::PictureBox::Parts>`
@@ -2556,6 +2582,185 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: LcdGauge::Parts final
+
+   ``#include <gui_forms/controls/lcd_gauge.hpp>`` (:src:`source <include/gui_forms/controls/lcd_gauge.hpp>`)
+
+   Stage T1 anatomy, as dot members (see Control::Parts). ``face`` is the film, ``scale`` the arc's box, ``needle`` the hub's box and ``glass`` the glass over the whole.
+
+   .. cpp:member:: PartGeometry region
+
+   .. cpp:member:: PartGeometry face
+
+   .. cpp:member:: PartGeometry scale
+
+   .. cpp:member:: PartGeometry needle
+
+   .. cpp:member:: PartGeometry glass
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> LcdGaugeBacklightCapability
+
+   ``#include <gui_forms/controls/lcd_gauge_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/lcd_gauge_capabilities.hpp>`)
+
+   How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second). Under reduced motion a blink or a flash is steadily lit and timed goes dark without a fade. The lamp is never brighter than the theme's ceiling.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(LcdGaugeBacklightCapability& capability, LcdBacklight incoming)
+
+   .. cpp:member:: PropertyCell<LcdBacklight, LcdGaugeBacklightCapability<Declaring>> backlight
+
+      Default: ``{LcdBacklight::off}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> LcdGaugeCapabilities : public LcdGaugeBacklightCapability<Declaring>, public LcdGaugeLampColorCapability<Declaring>
+
+   ``#include <gui_forms/controls/lcd_gauge_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/lcd_gauge_capabilities.hpp>`)
+
+   Every LcdGauge capability, in the order the declaring class takes them.
+
+
+   .. rubric:: Properties
+
+   .. cpp:member:: LcdBacklight backlight
+
+      How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second). Under reduced motion a blink or a flash is steadily lit and timed goes dark without a fade. The lamp is never brighter than the theme's ceiling.
+
+   .. cpp:member:: stxlib::Optional<Color> lamp_color
+
+      The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> LcdGaugeLampColorCapability
+
+   ``#include <gui_forms/controls/lcd_gauge_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/lcd_gauge_capabilities.hpp>`)
+
+   The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(LcdGaugeLampColorCapability& capability, stxlib::Optional<Color> incoming)
+
+   .. cpp:member:: PropertyCell<stxlib::Optional<Color>, LcdGaugeLampColorCapability<Declaring>> lamp_color
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: LcdLampTiming final
+
+   ``#include <gui_forms/controls/lcd_values.hpp>`` (:src:`source <include/gui_forms/controls/lcd_values.hpp>`)
+
+   The lamp's motion, in seconds, as the theme sets it (the lcd_film primitive's blink_period, flash_rate, timed_hold and timed_fade).
+
+   .. cpp:member:: double blink_period
+
+      Default: ``{2.4}``.
+
+   .. cpp:member:: double flash_rate
+
+      Default: ``{2.0}``.
+
+   .. cpp:member:: double timed_hold
+
+      Default: ``{6.0}``.
+
+   .. cpp:member:: double timed_fade
+
+      Default: ``{1.5}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: LcdPane::Parts final
+
+   ``#include <gui_forms/controls/lcd_pane.hpp>`` (:src:`source <include/gui_forms/controls/lcd_pane.hpp>`)
+
+   Stage T1 anatomy, as dot members (see Control::Parts). ``backing`` is the film, ``dots`` the grid's active area and ``glass`` the pane's glass (all three the client area but ``dots``).
+
+   .. cpp:member:: PartGeometry region
+
+   .. cpp:member:: PartGeometry backing
+
+   .. cpp:member:: PartGeometry dots
+
+   .. cpp:member:: PartGeometry glass
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> LcdPaneBacklightCapability
+
+   ``#include <gui_forms/controls/lcd_pane_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/lcd_pane_capabilities.hpp>`)
+
+   How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second). Under reduced motion a blink or a flash is steadily lit and timed goes dark without a fade. The lamp is never brighter than the theme's ceiling.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(LcdPaneBacklightCapability& capability, LcdBacklight incoming)
+
+   .. cpp:member:: PropertyCell<LcdBacklight, LcdPaneBacklightCapability<Declaring>> backlight
+
+      Default: ``{LcdBacklight::off}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> LcdPaneCapabilities : public LcdPaneTextCapability<Declaring>, public LcdPaneBacklightCapability<Declaring>, public LcdPaneLampColorCapability<Declaring>
+
+   ``#include <gui_forms/controls/lcd_pane_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/lcd_pane_capabilities.hpp>`)
+
+   Every LcdPane capability, in the order the declaring class takes them.
+
+
+   .. rubric:: Properties
+
+   .. cpp:member:: std::string text
+
+      The text the dots show, in Portsmouth Mono, line by line at '\n'; what does not fit the grid is cut off. It is the pane's value to assistive technology, and its name while the accessible name is empty. Must be valid UTF-8 (std::invalid_argument).
+
+   .. cpp:member:: LcdBacklight backlight
+
+      How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second). Under reduced motion a blink or a flash is steadily lit and timed goes dark without a fade. The lamp is never brighter than the theme's ceiling.
+
+   .. cpp:member:: stxlib::Optional<Color> lamp_color
+
+      The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> LcdPaneLampColorCapability
+
+   ``#include <gui_forms/controls/lcd_pane_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/lcd_pane_capabilities.hpp>`)
+
+   The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(LcdPaneLampColorCapability& capability, stxlib::Optional<Color> incoming)
+
+   .. cpp:member:: PropertyCell<stxlib::Optional<Color>, LcdPaneLampColorCapability<Declaring>> lamp_color
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> LcdPaneTextCapability
+
+   ``#include <gui_forms/controls/lcd_pane_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/lcd_pane_capabilities.hpp>`)
+
+   The text the dots show, in Portsmouth Mono, line by line at '\n'; what does not fit the grid is cut off. It is the pane's value to assistive technology, and its name while the accessible name is empty. Must be valid UTF-8 (std::invalid_argument).
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(LcdPaneTextCapability& capability, std::string incoming)
+
+   .. cpp:member:: PropertyCell<std::string, LcdPaneTextCapability<Declaring>> text
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: LinearGauge::Parts final
 
    ``#include <gui_forms/controls/linear_gauge.hpp>`` (:src:`source <include/gui_forms/controls/linear_gauge.hpp>`)
@@ -3506,11 +3711,11 @@ Related types
 
       Whether the series is left out of the plot (its legend entry stays, dimmed); clicking the entry toggles it.
 
-   .. cpp:member:: std::uint32_t x_axis
+   .. cpp:member:: RequestedIndex x_axis
 
       The horizontal axis the series is drawn against, by position among the plot's horizontal axes (past the last: the first).
 
-   .. cpp:member:: std::uint32_t y_axis
+   .. cpp:member:: RequestedIndex y_axis
 
       The vertical axis the series is drawn against, by position among the plot's vertical axes (past the last: the first).
 
@@ -3587,9 +3792,9 @@ Related types
 
    .. rubric:: Methods
 
-   .. cpp:function:: static void assign(PlotSeriesItemXAxisCapability& capability, std::uint32_t incoming)
+   .. cpp:function:: static void assign(PlotSeriesItemXAxisCapability& capability, RequestedIndex incoming)
 
-   .. cpp:member:: PropertyCell<std::uint32_t, PlotSeriesItemXAxisCapability<Declaring>> x_axis
+   .. cpp:member:: PropertyCell<RequestedIndex, PlotSeriesItemXAxisCapability<Declaring>> x_axis
 
       Default: ``{0U}``.
 
@@ -3604,9 +3809,9 @@ Related types
 
    .. rubric:: Methods
 
-   .. cpp:function:: static void assign(PlotSeriesItemYAxisCapability& capability, std::uint32_t incoming)
+   .. cpp:function:: static void assign(PlotSeriesItemYAxisCapability& capability, RequestedIndex incoming)
 
-   .. cpp:member:: PropertyCell<std::uint32_t, PlotSeriesItemYAxisCapability<Declaring>> y_axis
+   .. cpp:member:: PropertyCell<RequestedIndex, PlotSeriesItemYAxisCapability<Declaring>> y_axis
 
       Default: ``{0U}``.
 
@@ -5227,6 +5432,22 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: LcdBacklight
+
+   ``#include <gui_forms/controls/lcd_values.hpp>`` (:src:`source <include/gui_forms/controls/lcd_values.hpp>`)
+
+   .. cpp:enumerator:: off
+
+   .. cpp:enumerator:: on
+
+   .. cpp:enumerator:: timed
+
+   .. cpp:enumerator:: slow_blink
+
+   .. cpp:enumerator:: flash
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: NoticeSeverity
 
    ``#include <gui_forms/controls/notice_values.hpp>`` (:src:`source <include/gui_forms/controls/notice_values.hpp>`)
@@ -5465,6 +5686,30 @@ Functions, constants and aliases
 .. cpp:function:: constexpr HorizontalAlignment directed_alignment(HorizontalAlignment alignment, LayoutDirection direction) noexcept
 
    The alignment a control resolving ``direction`` places. ``start`` and ``end`` are CSS's logical values (text-align, box alignment): under right to left ``start`` is the right edge and ``end`` the left (Control:: effective_layout_direction), as Windows Forms mirrors a horizontal alignment under RightToLeft. A value outside the enumeration is kept.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/controls/lcd_values.hpp>`` (:src:`source <include/gui_forms/controls/lcd_values.hpp>`)
+
+.. cpp:function:: double lcd_lamp_level(LcdBacklight mode, double seconds, bool reduced_motion, const LcdLampTiming& timing) noexcept
+
+   The lamp's state machine, as pure functions of the mode, the seconds since the mode was set (for timed: since the last activity) and the window's reduced-motion setting. The level (0 dark, 1 the lamp at full, which lcd_backlight then holds under the ceiling): - off: 0; on: 1; - timed: 1 for timed_hold, then down to 0 over timed_fade (a smoothstep), then 0; under reduced motion it goes dark at once when the hold ends; - slow_blink: 0.5 + 0.5 cos(2 pi t / period), lit at the start; under reduced motion steadily 1; - flash: 1 for the first half of each period of 1 / rate and 0 for the second, the rate clamped to [0.1, maximum_lcd_flash_rate]; under reduced motion steadily 1; - a mode outside the enumeration: 0 (dark), as off. Non-finite or negative seconds read as 0.
+
+.. cpp:function:: bool lcd_lamp_changes(LcdBacklight mode, double seconds, bool reduced_motion, const LcdLampTiming& timing) noexcept
+
+   Whether the level still changes after ``seconds``: the frames run only while it does (never for off and on; for timed until it is dark; for blink and flash always, except under reduced motion).
+
+.. cpp:function:: double lcd_flash_rate(const LcdLampTiming& timing) noexcept
+
+   The rate a flash runs at: timing.flash_rate clamped to [0.1, maximum_lcd_flash_rate] (0.1 for a non-finite rate).
+
+.. cpp:var:: constexpr double maximum_lcd_flash_rate
+
+   A flash never passes this rate, whatever a theme asks (WCAG 2.3.1: no more than three flashes in any second). Value: ``2.9``.
+
+.. cpp:var:: constexpr double minimum_lcd_blink_period
+
+   A slow blink is never quicker than this period. Value: ``1.0``.
 
 .. cpp:namespace:: gui_forms
 

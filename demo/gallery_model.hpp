@@ -38,7 +38,7 @@ struct GalleryState final {
 // a disposed Value keeps its last value (FD-6), so the model may end before
 // or after the window. UI thread only. Neither copied nor moved: the
 // Values' subscriptions name this object.
-class GalleryModel final {
+struct GalleryModel final {
 public:
     GalleryModel();
     GalleryModel(const GalleryModel&) = delete;

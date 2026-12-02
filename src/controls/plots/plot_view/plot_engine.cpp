@@ -10,6 +10,8 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <limits>
 #include <string>
@@ -454,8 +456,8 @@ plots::PlotDataBounds PlotEngine::data_bounds(std::span<const PlotEngineSeries> 
             extent.y.minimum = std::min(extent.y.minimum, 0.0);
             extent.y.maximum = std::max(extent.y.maximum, 0.0);
         }
-        const std::size_t x_axis = one.x_axis < x_count ? one.x_axis : 0U;
-        const std::size_t y_axis = one.y_axis < y_count ? one.y_axis : 0U;
+        const std::size_t x_axis = one.x_axis.within_or_first(x_count);
+        const std::size_t y_axis = one.y_axis.within_or_first(y_count);
         xs[x_axis].minimum = std::min(xs[x_axis].minimum, extent.x.minimum);
         xs[x_axis].maximum = std::max(xs[x_axis].maximum, extent.x.maximum);
         ys[y_axis].minimum = std::min(ys[y_axis].minimum, extent.y.minimum);
@@ -495,8 +497,8 @@ bool PlotEngine::follow(std::span<const PlotEngineSeries> series) {
 plots::PlotTransformResult PlotEngine::transform_for(const PlotEngineSeries& series, double device_scale) const noexcept {
     const std::span<const plots::Axis> xs = model_.x_axes();
     const std::span<const plots::Axis> ys = model_.y_axes();
-    const std::size_t x_axis = series.x_axis < xs.size() ? series.x_axis : 0U;
-    const std::size_t y_axis = series.y_axis < ys.size() ? series.y_axis : 0U;
+    const std::size_t x_axis = series.x_axis.within_or_first(xs.size());
+    const std::size_t y_axis = series.y_axis.within_or_first(ys.size());
     const plots::PlotTransformResult result =
         plots::PlotTransform::make(xs[x_axis], ys[y_axis], layout_.plot, device_scale);
     return result;

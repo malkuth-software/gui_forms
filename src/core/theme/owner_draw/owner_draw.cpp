@@ -4,6 +4,9 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/types/painter/painter.hpp"
+#include "../../failure/fail_fast.hpp"
+
+#include <exception>
 
 namespace gui_forms {
 namespace {
@@ -13,7 +16,15 @@ namespace {
 class PainterStateScope final {
 public:
     explicit PainterStateScope(Painter& painter) : painter_(painter) { painter_.save(); }
-    ~PainterStateScope() { painter_.restore(); }
+    // A destructor never throws: a painter that fails to restore leaves the
+    // frame's painter state broken, a defect reported and stopped here.
+    ~PainterStateScope() {
+        try {
+            painter_.restore();
+        } catch (const std::exception& error) {
+            detail::fail_fast("owner_draw.restore", error.what());
+        }
+    }
     PainterStateScope(const PainterStateScope&) = delete;
     PainterStateScope& operator=(const PainterStateScope&) = delete;
 

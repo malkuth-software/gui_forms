@@ -3,17 +3,28 @@
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/text/text_store/text_store.hpp"
 #include "gui_forms/text/types/text_types.hpp"
-#include "gui_forms/xml/xml_reader/xml_reader.hpp"
-#include "gui_forms/xml/xml_writer/xml_writer.hpp"
 #include "gui_forms/types/string/string.hpp"
 #include "../../failure/proven_calls.hpp"
 
+#include "../../xml/xml_document/xml_document.hpp"
+
 #include <stxlib/optional.hpp>
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace gui_forms {
+
+// The locale reader's storage and writer's block are sized for the deepest
+// file this reader admits.
+static_assert(locale_maximum_xml_depth == detail::locale_xml_storage_limits.maximum_depth);
+static_assert(locale_maximum_xml_depth == detail::locale_writer_depth);
+
 namespace {
 
 // The fields written as `<control>` attributes, in the order the writer
@@ -198,61 +209,54 @@ void accept_field(LocaleWalk& walk, LocaleRecord& record, LocaleField field, std
     return name == "variant" || name == "item" || name == "unaddressable" || name == "unplaced";
 }
 
-void read_control(LocaleWalk& walk, const XmlElement& element, std::uint32_t depth);
-
-// recursion-bound: locale_maximum_xml_depth; stack 784 bytes per level
-void read_controls(LocaleWalk& walk, const XmlElement& element, std::uint32_t depth) {
-    for (const XmlElement& child : element.children) {
-        if (walk.too_many) return;
-        if (child.name == "control") {
-            read_control(walk, child, depth + 1U);
-        } else if (child.name != "help" && !reserved_control_child(child.name)) {
-            note_ignored(walk, child.name);
-        }
-    }
-}
-
-// recursion-bound: locale_maximum_xml_depth; stack 0 bytes per level (inlined into its caller at -O3)
-void read_control(LocaleWalk& walk, const XmlElement& element, std::uint32_t depth) {
-    // The XML reader refused anything deeper before this walk began; the
-    // check keeps the bound explicit here too.
-    if (depth > walk.maximum_depth) return;
-    const XmlAttribute* name = element.find_attribute("name");
-    const std::string_view segment = name != nullptr ? std::string_view((*name).value) : std::string_view{};
+// One `<control>` at document depth `depth`, borrowed from `document`:
+// its record (its attributes and its first `<help>`) is added, and its
+// segment pushed onto the path, which the caller pops at its end tag.
+// Returns whether the segment was pushed (false for an invalid segment,
+// whose subtree the caller passes over).
+bool open_control(LocaleWalk& walk, const stxlib::xml::Document& document, const stxlib::xml::NodeRef element) {
+    const std::optional<std::string_view> name = detail::xml_find_attribute(document, element, "name");
+    const std::string_view segment = name.has_value() ? *name : std::string_view{};
     if (!valid_segment(segment)) {
         join_path(walk);
         reject(walk, LocaleField::text, LocaleRefusal::invalid_stable_id, segment);
-        return;
+        return false;
     }
     walk.path.push_back(segment);
     join_path(walk);
     LocaleRecord record{};
     record.stable_id = walk.joined;
-    for (const XmlAttribute& attribute : element.attributes) {
-        if (control_metadata(attribute.name)) continue;
-        const stxlib::Optional<LocaleField> field = find_locale_field(attribute.name);
+    const std::size_t attribute_count = document.attribute_count(element);
+    for (std::size_t at = 0U; at < attribute_count; ++at) {
+        const std::string_view attribute = detail::xml_attribute_name(document, element, at);
+        if (control_metadata(attribute)) continue;
+        const stxlib::Optional<LocaleField> field = find_locale_field(attribute);
         if (field.absent() || (*field.value()) == LocaleField::help || (*field.value()) == LocaleField::keywords) {
-            note_ignored(walk, attribute.name);
+            note_ignored(walk, attribute);
             continue;
         }
-        accept_field(walk, record, (*field.value()), attribute.value);
+        accept_field(walk, record, (*field.value()), std::string(detail::xml_attribute_value(document, element, at)));
     }
     bool help_seen = false;
-    for (const XmlElement& child : element.children) {
-        if (child.name != "help") continue;
+    for (std::optional<stxlib::xml::NodeRef> child = detail::xml_first_element(document, element); child.has_value();
+         child = detail::xml_next_element(document, *child)) {
+        if (detail::xml_name(document, *child) != "help") continue;
         if (help_seen) {
             note_ignored(walk, "help");
             continue;
         }
         help_seen = true;
         std::string body;
-        normalize_locale_help_body(child.text, body);
+        normalize_locale_help_body(detail::xml_element_text(document, *child), body);
         if (!body.empty()) accept_field(walk, record, LocaleField::help, std::move(body));
-        for (const XmlAttribute& attribute : child.attributes) {
-            if (attribute.name == "keywords") {
-                accept_field(walk, record, LocaleField::keywords, attribute.value);
+        const std::size_t help_attributes = document.attribute_count(*child);
+        for (std::size_t at = 0U; at < help_attributes; ++at) {
+            const std::string_view attribute = detail::xml_attribute_name(document, *child, at);
+            if (attribute == "keywords") {
+                accept_field(walk, record, LocaleField::keywords,
+                             std::string(detail::xml_attribute_value(document, *child, at)));
             } else {
-                note_ignored(walk, attribute.name);
+                note_ignored(walk, attribute);
             }
         }
     }
@@ -263,18 +267,41 @@ void read_control(LocaleWalk& walk, const XmlElement& element, std::uint32_t dep
             walk.found.push_back(std::move(record));
         }
     }
-    read_controls(walk, element, depth);
-    walk.path.pop_back();
-    join_path(walk);
+    return true;
 }
 
-// The element at `index_path` below `root` (each index a child position).
-// Found again from the root for every record: a reference kept across an
-// append to a parent's children would dangle.
-XmlElement& element_at(XmlElement& root, std::span<const std::size_t> index_path) {
-    XmlElement* element = &root;
-    for (const std::size_t index : index_path) element = &(*element).children[index];
-    return *element;
+// The `<control>` elements below one `<controls>` section, in document
+// order, by a Walk (no recursion): a control's record before its nested
+// controls', its segment on the path from its start tag to its end tag.
+void read_controls(LocaleWalk& walk, const stxlib::xml::Document& document, const stxlib::xml::NodeRef section) {
+    stxlib::xml::Walk controls(document, section);
+    for (stxlib::xml::WalkStep step = controls.next(); step.event != stxlib::xml::WalkEvent::finished;
+         step = controls.next()) {
+        if (walk.too_many) return;
+        // The section is at document depth 2, so an element at walk depth d
+        // is at document depth d + 1.
+        const std::uint32_t depth = step.depth + 1U;
+        if (step.event == stxlib::xml::WalkEvent::end_element) {
+            // Only a control whose segment was pushed is one level below the
+            // path's end.
+            if (step.depth > 1U && walk.path.size() + 1U == step.depth) {
+                walk.path.pop_back();
+                join_path(walk);
+            }
+            continue;
+        }
+        if (step.event != stxlib::xml::WalkEvent::start_element || step.depth == 1U) continue;
+        const std::string_view name = detail::xml_name(document, step.node);
+        if (name == "control") {
+            // The XML reader refused anything deeper before this walk began;
+            // the check keeps the bound explicit here too.
+            const bool opened = depth <= walk.maximum_depth && open_control(walk, document, step.node);
+            if (!opened) controls.skip_content();
+        } else {
+            if (name != "help" && !reserved_control_child(name)) note_ignored(walk, name);
+            controls.skip_content();
+        }
+    }
 }
 
 void split_segments(std::string_view stable_id, std::vector<std::string_view>& segments) {
@@ -608,39 +635,46 @@ std::string_view locale_file_error_name(LocaleFileError error) noexcept {
 
 LocaleReadResult read_locale(std::string_view utf8, const LocaleLimits& limits, const XmlLimits& xml_limits) {
     LocaleReadResult result{};
-    // The walk below recurses once per element level, so the caller's depth
-    // is capped before the read, as restore_xml caps the dock's.
+    // The caller's depth is capped at the locale reader's storage depth,
+    // as restore_xml caps the dock's.
     XmlLimits bounded_limits = xml_limits;
     bounded_limits.maximum_depth = std::min(xml_limits.maximum_depth, locale_maximum_xml_depth);
-    const XmlReadResult document = read_xml(utf8, bounded_limits);
-    if (!document) {
+    // Held on the locale reader's storage (high integrity) until this
+    // function returns: every value kept is copied out first.
+    detail::XmlHeldDocument held{};
+    const detail::XmlDocumentRead read = detail::read_xml_document(detail::XmlReader::locale, utf8, bounded_limits, held);
+    if (!read.succeeded()) {
         result.error = LocaleFileError::xml;
-        result.xml_error = document.error;
-        result.position = document.position;
+        result.xml_error = detail::public_xml_error(read);
+        result.position = read.position;
         return result;
     }
-    const XmlElement& root = document.root;
-    if (root.name != "locale") {
+    const stxlib::xml::Document& document = held.document();
+    const stxlib::xml::NodeRef root = document.root();
+    if (detail::xml_name(document, root) != "locale") {
         result.error = LocaleFileError::wrong_root;
         return result;
     }
-    const XmlAttribute* language = root.find_attribute("xml:lang");
-    if (language == nullptr || (*language).value.empty()) {
+    const std::optional<std::string_view> language = detail::xml_find_attribute(document, root, "xml:lang");
+    if (!language.has_value() || (*language).empty()) {
         result.error = LocaleFileError::no_language;
         return result;
     }
-    if (!valid_language_tag((*language).value)) {
+    if (!valid_language_tag(*language)) {
         result.error = LocaleFileError::invalid_language;
         return result;
     }
     LocaleFileInfo info{};
-    info.language = (*language).value;
-    if (const XmlAttribute* name = root.find_attribute("name")) info.name = (*name).value;
-    if (const XmlAttribute* version = root.find_attribute("version")) info.version = (*version).value;
-    if (const XmlAttribute* direction = root.find_attribute("direction")) {
-        if ((*direction).value == "rtl") {
+    info.language = std::string(*language);
+    const std::optional<std::string_view> name = detail::xml_find_attribute(document, root, "name");
+    if (name.has_value()) info.name = std::string(*name);
+    const std::optional<std::string_view> version = detail::xml_find_attribute(document, root, "version");
+    if (version.has_value()) info.version = std::string(*version);
+    const std::optional<std::string_view> direction = detail::xml_find_attribute(document, root, "direction");
+    if (direction.has_value()) {
+        if (*direction == "rtl") {
             info.direction = LocaleDirection::right_to_left;
-        } else if ((*direction).value != "ltr") {
+        } else if (*direction != "ltr") {
             result.error = LocaleFileError::invalid_direction;
             return result;
         }
@@ -652,16 +686,20 @@ LocaleReadResult read_locale(std::string_view utf8, const LocaleLimits& limits, 
     walk.maximum_depth = bounded_limits.maximum_depth;
     walk.rejections = &rejections;
     walk.ignored = &ignored;
-    for (const XmlAttribute& attribute : root.attributes) {
-        const bool known = attribute.name == "xml:lang" || attribute.name == "name" ||
-                           attribute.name == "version" || attribute.name == "direction";
-        if (!known) note_ignored(walk, attribute.name);
+    const std::size_t root_attributes = document.attribute_count(root);
+    for (std::size_t at = 0U; at < root_attributes; ++at) {
+        const std::string_view attribute = detail::xml_attribute_name(document, root, at);
+        const bool known =
+            attribute == "xml:lang" || attribute == "name" || attribute == "version" || attribute == "direction";
+        if (!known) note_ignored(walk, attribute);
     }
-    for (const XmlElement& section : root.children) {
-        if (section.name == "controls") {
-            read_controls(walk, section, 2U);
-        } else if (section.name != "info" && section.name != "conventions" && section.name != "terms") {
-            note_ignored(walk, section.name);
+    for (std::optional<stxlib::xml::NodeRef> section = detail::xml_first_element(document, root); section.has_value();
+         section = detail::xml_next_element(document, *section)) {
+        const std::string_view section_name = detail::xml_name(document, *section);
+        if (section_name == "controls") {
+            read_controls(walk, document, *section);
+        } else if (section_name != "info" && section_name != "conventions" && section_name != "terms") {
+            note_ignored(walk, section_name);
         }
         if (walk.too_many) break;
     }
@@ -694,21 +732,25 @@ LocaleReadResult read_locale(std::string_view utf8, const LocaleLimits& limits, 
 }
 
 XmlWriteResult write_locale(const LocaleLayer& records, const LocaleFileInfo& info, const XmlLimits& xml_limits) {
-    XmlElement root{};
-    root.name = "locale";
-    root.attributes.push_back(XmlAttribute{"xml:lang", info.language});
-    if (!info.name.empty()) root.attributes.push_back(XmlAttribute{"name", info.name});
-    if (!info.version.empty()) root.attributes.push_back(XmlAttribute{"version", info.version});
-    if (info.direction == LocaleDirection::right_to_left) {
-        root.attributes.push_back(XmlAttribute{"direction", "rtl"});
+    XmlWriteResult result{};
+    if (xml_limits.maximum_depth == 0U || xml_limits.maximum_depth > xml_depth_ceiling) {
+        result.error = XmlError::invalid_limits;
+        return result;
     }
-    XmlElement controls{};
-    controls.name = "controls";
-    root.children.push_back(std::move(controls));
+    // Written straight to the writer in one pass (the locale kind's block
+    // in a high-integrity build), no tree built: segment order puts every
+    // record before its descendants and all of them before its next
+    // sibling, so each record's element opens below the controls it shares
+    // segments with, once the others are closed.
+    detail::XmlHeldWriter held(detail::XmlWriterKind::locale, XmlWriteOptions{}, xml_limits);
+    stxlib::xml::Writer& writer = held.writer();
+    detail::xml_start(writer, "locale");
+    detail::xml_attribute(writer, "xml:lang", info.language);
+    if (!info.name.empty()) detail::xml_attribute(writer, "name", info.name);
+    if (!info.version.empty()) detail::xml_attribute(writer, "version", info.version);
+    if (info.direction == LocaleDirection::right_to_left) detail::xml_attribute(writer, "direction", "rtl");
+    detail::xml_start(writer, "controls");
 
-    // Segment order puts every record before its descendants and all of
-    // them before its next sibling, so each new element is appended to the
-    // element on the current path and a path only ever grows at its end.
     const std::span<const LocaleRecord> entries = records.entries();
     std::vector<const LocaleRecord*> ordered;
     ordered.reserve(entries.size());
@@ -717,8 +759,6 @@ XmlWriteResult write_locale(const LocaleLayer& records, const LocaleFileInfo& in
 
     std::vector<std::string_view> segments;
     std::vector<std::string_view> open_segments;
-    // Child positions from root: the first is <controls> (0).
-    std::vector<std::size_t> open_indices;
     for (const LocaleRecord* record : ordered) {
         split_segments((*record).stable_id, segments);
         std::size_t shared = 0U;
@@ -726,47 +766,45 @@ XmlWriteResult write_locale(const LocaleLayer& records, const LocaleFileInfo& in
                segments[shared] == open_segments[shared]) {
             ++shared;
         }
-        open_segments.resize(shared);
-        open_indices.resize(shared);
-        for (std::size_t level = shared; level < segments.size(); ++level) {
-            std::vector<std::size_t> parent_path;
-            parent_path.reserve(open_indices.size() + 1U);
-            parent_path.push_back(0U);
-            parent_path.insert(parent_path.end(), open_indices.begin(), open_indices.end());
-            XmlElement& parent = element_at(root, parent_path);
-            XmlElement made{};
-            made.name = "control";
-            made.attributes.push_back(XmlAttribute{"name", std::string(segments[level])});
-            parent.children.push_back(std::move(made));
-            open_segments.push_back(segments[level]);
-            open_indices.push_back(parent.children.size() - 1U);
+        while (open_segments.size() > shared) {
+            writer.end_element();
+            open_segments.pop_back();
         }
-        std::vector<std::size_t> target_path;
-        target_path.reserve(open_indices.size() + 1U);
-        target_path.push_back(0U);
-        target_path.insert(target_path.end(), open_indices.begin(), open_indices.end());
-        XmlElement& target = element_at(root, target_path);
+        for (std::size_t level = shared; level < segments.size(); ++level) {
+            detail::xml_start(writer, "control");
+            detail::xml_attribute(writer, "name", segments[level]);
+            open_segments.push_back(segments[level]);
+        }
+        // The record's element is the one just opened (IDs are unique), so
+        // its fields follow its name and its help element comes before
+        // every nested control.
         for (const LocaleField field : attribute_fields) {
             const stxlib::Optional<gui_forms::String>& value = locale_record_field(*record, field);
-            if (value.present()) {
-                target.attributes.push_back(XmlAttribute{std::string(locale_field_name(field)), (*value.value())});
-            }
+            if (value.present()) detail::xml_attribute(writer, locale_field_name(field), (*value.value()));
         }
         const stxlib::Optional<gui_forms::String>& body = locale_record_field(*record, LocaleField::help);
         const stxlib::Optional<gui_forms::String>& keywords = locale_record_field(*record, LocaleField::keywords);
         const bool has_body = body.present() && !((*body.value())).empty();
         if (has_body || keywords.present()) {
-            // The record's element is new, so the help element is its first
-            // child and every nested control follows it.
-            XmlElement help{};
-            help.name = "help";
-            if (keywords.present()) help.attributes.push_back(XmlAttribute{"keywords", (*keywords.value())});
-            if (has_body) help.text = (*body.value());
-            target.children.push_back(std::move(help));
+            detail::xml_start(writer, "help");
+            if (keywords.present()) detail::xml_attribute(writer, "keywords", (*keywords.value()));
+            if (has_body) detail::xml_text(writer, (*body.value()));
+            writer.end_element();
         }
     }
-    const XmlWriteResult written = write_xml(root, XmlWriteOptions{}, xml_limits);
-    return written;
+    while (!open_segments.empty()) {
+        writer.end_element();
+        open_segments.pop_back();
+    }
+    writer.end_element();
+    writer.end_element();
+    const detail::XmlDocumentRead finished = held.finish();
+    if (!finished.succeeded()) {
+        result.error = detail::public_xml_error(finished);
+        return result;
+    }
+    result.text = std::string(held.output());
+    return result;
 }
 
 // --- LocaleCatalog ----------------------------------------------------------------

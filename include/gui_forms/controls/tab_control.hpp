@@ -162,7 +162,7 @@ private:
         std::unordered_map<std::uint64_t, Control::WeakPtr>;
     [[nodiscard]] stxlib::Optional<std::size_t> index_of(
         const std::shared_ptr<TabPage>& page) const;
-    void select_relative(int delta);
+    void select_relative(std::int32_t delta);
     // Raises deselecting and selecting for a change to `target`; false when
     // a handler cancelled it, disposed the control or removed the page.
     [[nodiscard]] bool selection_allowed(const std::shared_ptr<TabPage>& target);

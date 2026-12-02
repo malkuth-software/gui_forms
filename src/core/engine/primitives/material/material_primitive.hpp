@@ -5,6 +5,7 @@
 #include "material_bake_policy.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
 #include <span>
 
 namespace gui_forms::engine_primitives {
@@ -117,10 +118,14 @@ private:
 // axis is sliced unless a gradient runs along it (varies), the box does
 // not start and end on device pixels (fractional), or the part is no
 // longer than its reference (too_small). A radial gradient or an image
-// fill varies along both axes. The corners reach as far in as any layer's
-// edge changes: the box's arcs, the border's inner edge, the keylines and
-// single edges, and each shadow's offset, spread, arc and 3.5 σ', where Φ
-// is exactly 0 or 1.
+// fill varies along both axes, except an image drawn once (no-repeat)
+// whose anchor along an axis is its start or end: along that axis it
+// changes only within its placed tile, which widens only that end's reach.
+// The corners reach as far in as any layer's edge changes: the box's arcs,
+// the border's inner edge, the keylines and single edges, a rim relief's
+// band, and each shadow's offset, spread, arc and 3.5 σ', where Φ is
+// exactly 0 or 1. The leading and trailing reaches are kept apart, so the
+// reference may hold a short band at one end and a long one at the other.
 [[nodiscard]] PrimitiveSlicePlan material_slice_plan(const SurfaceMaterial& material, const PrimitiveTarget& target,
                                                      DeviceExtent extent, double outset = material_outset,
                                                      PartShapeKind shape = PartShapeKind::rounded_rectangle) noexcept;
@@ -142,6 +147,27 @@ private:
 material_affordable_dither(const SurfaceMaterial& material, const PrimitiveTarget& target, DeviceExtent extent,
                            double outset = material_outset,
                            PartShapeKind shape = PartShapeKind::rounded_rectangle) noexcept;
+
+// A large part's wash painted apart from its bake (owner 2026-11-29: candy's
+// tall lavender wells). A linear gradient along an axis makes the slice
+// plan bake the part at its whole length along it, and a tall well at a
+// high scale then passes the budget, though its rim, shadows and border
+// change only near its edges. Where every fill is a solid or a linear
+// gradient drawn normally at full opacity, and nothing reads the finished
+// face as a whole (no mask, colour filter, drop shadow, blur, reflection,
+// finish, stucco, transform or clip path), the face is the fills under
+// layers composited over them, so drawing the fills with the painter and
+// the rest over them gives the same face. Writes to `washless` the
+// material with its fills replaced by one clear solid, and its rim
+// relief's face set to the colour the rim mixed from before; true when the
+// material is such a one and has at least one gradient. The theme engine
+// lends `washless` only where the primitive refuses the material and
+// accepts it.
+// The painter draws the wash undithered. That gives up nothing more than the
+// engine has: it lowers a part's dither to the affordable one before it asks
+// the primitive (affordable_dither), and a part the primitive still refuses
+// has had its dither lowered to none.
+[[nodiscard]] bool lift_material_wash(const SurfaceMaterial& material, SurfaceMaterial& washless);
 
 // The kernel alone: draws `material` for `target` into every pixel of
 // `destination`, without accepts()'s checks or bound. The caller has

@@ -1,6 +1,8 @@
 #include "gui_forms/plots/series_ring_channel/series_ring_channel.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 
 namespace gui_forms::plots {
@@ -39,12 +41,18 @@ void SeriesRingChannel::write(std::span<const double> samples) noexcept {
     const std::uint64_t end = start + whole;
     writing_.store(end, std::memory_order_relaxed);
     std::atomic_thread_fence(std::memory_order_release);
+    // The ring's shape (fixed at construction), read once: the compiler
+    // reloads both members across each atomic slot store.
+    const std::size_t streams = stream_count_;
+    const std::size_t capacity = capacity_;
+    // The slots' storage likewise (sized at construction, never moved).
+    double* const slots = slots_.data();
     for (std::size_t sample = 0U; sample < kept; ++sample) {
         const std::uint64_t sequence = start + skipped + sample;
-        const std::size_t slot = static_cast<std::size_t>(sequence % capacity_) * stream_count_;
-        const std::size_t source = (skipped + sample) * stream_count_;
-        for (std::size_t stream = 0U; stream < stream_count_; ++stream) {
-            std::atomic_ref<double> target(slots_[slot + stream]);
+        const std::size_t slot = static_cast<std::size_t>(sequence % capacity) * streams;
+        const std::size_t source = (skipped + sample) * streams;
+        for (std::size_t stream = 0U; stream < streams; ++stream) {
+            std::atomic_ref<double> target(slots[slot + stream]);
             target.store(samples[source + stream], std::memory_order_relaxed);
         }
     }

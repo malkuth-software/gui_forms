@@ -5,6 +5,8 @@
 
 #include <stxlib/optional.hpp>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms {
 

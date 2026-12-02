@@ -24,5 +24,7 @@ cmake --build build/link-page
 build/link-page/link_page
 ```
 
-The template harness's app template carries a copy under
-`templates/app/reference/`; change both together.
+The SDK installs the control's four sources and this README at
+`share/GUIForms/reference/link_page` (`GUIForms_REFERENCE_DIR` in the
+package configuration). The devkit's example app and app template compile
+their interaction tests from there, so this directory is the one copy.

@@ -1,6 +1,8 @@
 #include "theme_syntax_tree.hpp"
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::theme_language {
 
@@ -39,6 +41,9 @@ std::string_view syntax_node_kind_name(SyntaxNodeKind kind) noexcept {
     case SyntaxNodeKind::keyframe_block: return "keyframe_block";
     case SyntaxNodeKind::declaration: return "declaration";
     case SyntaxNodeKind::filter_rule: return "filter_rule";
+    case SyntaxNodeKind::relations_rule: return "relations_rule";
+    case SyntaxNodeKind::seed_rule: return "seed_rule";
+    case SyntaxNodeKind::structure_rule: return "structure_rule";
     }
     return "unknown";
 }

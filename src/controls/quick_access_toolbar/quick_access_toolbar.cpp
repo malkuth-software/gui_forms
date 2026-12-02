@@ -8,10 +8,13 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
@@ -61,7 +64,12 @@ QuickAccessToolbar::~QuickAccessToolbar() {
 
 void QuickAccessToolbar::on_dispose() noexcept {
     close_customize_menu();
-    if (menu_) (*menu_).dispose();
+    // A menu that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (menu_) {
+        Component& menu = *menu_;
+        detail::call_failing_fast("quick_access_toolbar.dispose", &Component::dispose, menu);
+    }
     ToolStrip::on_dispose();
 }
 
@@ -256,7 +264,7 @@ bool QuickAccessToolbar::show_customize_menu(MenuOpenMode mode) {
         throw std::invalid_argument("QuickAccessToolbar opening mode is invalid");
     }
     const Rect button = customize_geometry().button;
-    if (button.empty() || !attached_window()) return false;
+    if (button.empty() || (attached_window() == nullptr)) return false;
     if ((*menu_).is_open()) return true;
     close_drop_down();
     rebuild_menu();

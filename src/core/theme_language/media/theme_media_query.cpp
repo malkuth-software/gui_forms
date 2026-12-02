@@ -4,6 +4,7 @@
 #include "../source_text/theme_source_text.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <optional>
 #include <stxlib/optional.hpp>
 #include <utility>

@@ -3,6 +3,7 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <variant>
@@ -87,6 +88,36 @@ enum class Modifier : std::uint8_t {
 [[nodiscard]] constexpr bool has_modifier(Modifier modifiers,
                                           Modifier requested) noexcept {
     return (modifiers & requested) == requested;
+}
+
+// What a pointer event came from, read from its pointer_id
+// (pointer_source): a mouse (pointer 1, a touchpad, or a program driving
+// the window), or a touch screen's finger or a pen, each contact its own
+// pointer for as long as it touches (src/host/touch/
+// touch_contact_rules.hpp; every host that reads touch contacts gives them
+// these identities).
+enum class PointerSource : std::uint8_t {
+    mouse,
+    touch,
+    pen,
+};
+
+// A touch or pen contact's pointer_id: the platform's contact identity in
+// the low 30 bits, contact_pointer_bit set, and pen_pointer_bit set for a
+// pen. Every other identity (the mouse's 1 included) has
+// contact_pointer_bit clear.
+inline constexpr std::uint32_t contact_pointer_bit = 0x8000'0000U;
+inline constexpr std::uint32_t pen_pointer_bit = 0x4000'0000U;
+inline constexpr std::uint32_t contact_identity_mask = 0x3FFF'FFFFU;
+
+[[nodiscard]] constexpr std::uint32_t contact_pointer_id(std::uint32_t contact_identity, bool pen) noexcept {
+    const std::uint32_t kind = pen ? contact_pointer_bit | pen_pointer_bit : contact_pointer_bit;
+    return (contact_identity & contact_identity_mask) | kind;
+}
+
+[[nodiscard]] constexpr PointerSource pointer_source(std::uint32_t pointer_id) noexcept {
+    if ((pointer_id & contact_pointer_bit) == 0U) return PointerSource::mouse;
+    return (pointer_id & pen_pointer_bit) != 0U ? PointerSource::pen : PointerSource::touch;
 }
 
 struct GUI_FORMS_API PointerEvent {

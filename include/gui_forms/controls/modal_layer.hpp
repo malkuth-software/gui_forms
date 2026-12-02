@@ -9,6 +9,7 @@
 #include "gui_forms/animation/animation_timer/animation_timer.hpp"
 
 #include <chrono>
+#include <cstddef>
 #include <memory>
 #include <span>
 #include <string_view>

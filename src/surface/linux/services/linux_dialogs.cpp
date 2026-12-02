@@ -10,8 +10,8 @@
 #include "gui_forms/controls/text_box.hpp"
 #include "../../../platform/library_files.hpp"
 #include "../application/linux_host_internal.hpp"
+#include <stxlib/ascii.hpp>
 #include <algorithm>
-#include <cctype>
 #include <cstdlib>
 #include <filesystem>
 #include <sstream>
@@ -379,8 +379,7 @@ std::string choice_label(HostDialogChoice choice) {
     return "Try Again";
   std::string text = host_dialog_choice_name(choice);
   if (!text.empty())
-    text[0] =
-        static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
+    text[0] = stxlib::ascii_upper(text[0]);
   return text;
 }
 struct ModalScope final {

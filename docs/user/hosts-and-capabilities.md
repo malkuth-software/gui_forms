@@ -58,7 +58,7 @@ whole record for logs.
 | `raw_pointer_motion` | unaccelerated deltas where asked (C: `GF_HOST_CAPABILITY_RAW_POINTER_MOTION`) | no (AppKit's deltas are accelerated) | no (contract in [Relative pointer mode](relative-pointer.md)) | yes, with XI 2 |
 | `pointer_confinement` | the pointer kept inside a rectangle, or held still and hidden (C: `GF_HOST_CAPABILITY_POINTER_CONFINEMENT`) | yes (warped back; locked disassociates) | no (contract in [Relative pointer mode](relative-pointer.md)) | yes (a confined grab) |
 | `pointer_warp` | the pointer moved by request (`HostServices::warp_pointer`; C: `GF_HOST_CAPABILITY_POINTER_WARP`) | yes | no (contract in [Relative pointer mode](relative-pointer.md)) | yes |
-| `direct_buffers` | frames written with CPU pixels into buffers the window system gives, with the copy path as the fallback on any refusal or loss ([Presentation](presentation.md); C: `GF_HOST_CAPABILITY_DIRECT_BUFFERS`) | with `GUI_FORMS_PRESENT=direct` (IOSurface) | no, by design (host scroll only) | with `GUI_FORMS_PRESENT=direct` and libXpresent (Present with MIT-SHM pixmaps) |
+| `direct_buffers` | frames written with CPU pixels into a buffer the presenter owns, with the copy path as the fallback on any refusal or loss. Reported only by GUI.Forms' own window manager; the native hosts' direct paths were retired, and `GUI_FORMS_PRESENT=direct` only warns ([Presentation](presentation.md); C: `GF_HOST_CAPABILITY_DIRECT_BUFFERS`, kept in the sealed ABI) | no (retired) | no (never had one) | no (retired) |
 | `host_scroll` | a scroll copy moves the pixels already presented and only the exposed band is copied (C: `GF_HOST_CAPABILITY_HOST_SCROLL`) | no | with `GUI_FORMS_PRESENT=scroll` (`ScrollWindowEx`; refused under a child window or the invalidation overlay) | with `GUI_FORMS_PRESENT=scroll` (`XCopyArea`, while a compositing manager runs) |
 | `open_url` | a web or mail address (`https://`, `http://`, `mailto:`) opened in the user's own browser or mail program (`HostServices::open_url`; the business card's website; C: `GF_HOST_CAPABILITY_OPEN_URL`) | yes (NSWorkspace) | yes (`ShellExecuteW`) | yes (`xdg-open`, found when the address is opened) |
 | `reference_presentation` | the host is GUI.Forms' own window manager, the reference behaviour for the others (C: `GF_HOST_CAPABILITY_REFERENCE_PRESENTATION`) | no | no | no |
@@ -271,8 +271,10 @@ expect it (audit N62): the extra mouse buttons (X1 and X2, Windows
 `WM_XBUTTON*`, macOS buttons 3 and up, X11 buttons 8 and 9) are dropped,
 since `PointerButton` names only the primary, secondary and middle buttons
 and adding back and forward is an ABI change not yet made; touch and
-pen input arrive only as the platform's mouse emulation (no `WM_POINTER*`,
-`WM_TOUCH`, macOS touch events or XInput2 touch); horizontal wheel scrolling
+pen input on Windows (`WM_POINTER*`) and touch on X11 (XInput 2.2 touch
+events) are the hosts' own, through the touch rules in
+[Mouse events](mouse-events.md#touch-and-pen); a pen on X11 is still the
+server's pointer emulation; horizontal wheel scrolling
 is delivered by every native host (Windows `WM_MOUSEHWHEEL`, macOS
 `scrollingDeltaX`, X11 buttons 6 and 7). Monitor changes reach the window as
 `HostDisplayEvent`: Windows on `WM_DISPLAYCHANGE`, macOS on
@@ -373,7 +375,8 @@ Windows (Win32)
   prints the MCP help and exits, and `--mcp-script <file.jsonl>` runs a
   script of the same tool calls. The socket is the way a model reaches a
   program the user already has open: a Unix domain
-  socket (AF_UNIX on Windows too) that only the same user can reach, in
+  socket (on Windows a named pipe, `\\.\pipe\gui-forms-<SID>-<pid>`,
+  named in the discovery entry) that only the same user can reach, in
   the user's run directory (`~/Library/Caches/gui-forms/run` on macOS,
   `$XDG_RUNTIME_DIR/gui-forms` on Linux, `%LOCALAPPDATA%\gui-forms\run`
   on Windows; 0700, or a DACL granting only the user's SID), each peer's
@@ -536,9 +539,10 @@ Linux (X11)
   The common 32-bit BGRX visual takes the raster's rows as they are, with no
   per-pixel conversion (audit G4/N67).
   Honest X11 limits (audit N69): the wheel is core buttons 4 to 7 at a fixed
-  40 units a notch (XInput 2 is used only for relative pointer motion), so
-  touchpads do not scroll smoothly and touch arrives only as the server's
-  pointer emulation; the live clock is a
+  40 units a notch (XInput 2 is used for relative pointer motion, the touchpad pinch and touch screens), so
+  touchpads do not scroll smoothly; touch screens are read as XInput 2.2
+  touch events where the server offers them (otherwise the server's pointer
+  emulation); the live clock is a
   16 ms poll, not phased to the display, and rests while no live surface
   publishes.
 

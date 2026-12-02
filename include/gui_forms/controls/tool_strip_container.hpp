@@ -272,8 +272,8 @@ private:
     // The keyboard move's chosen target, or none when it admits nothing.
     [[nodiscard]] stxlib::Optional<ToolStripDropTarget> keyboard_target() const;
     void show_keyboard_target();
-    void step_keyboard(int across, int along);
-    void step_keyboard_panel(int step);
+    void step_keyboard(std::int32_t across, std::int32_t along);
+    void step_keyboard_panel(std::int32_t step);
     // The strip joined here that holds the window's focus, or null.
     [[nodiscard]] std::shared_ptr<ToolStrip> focused_strip() const;
     void on_stamp_motion(const MotionStep& step);

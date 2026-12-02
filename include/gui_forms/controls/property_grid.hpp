@@ -7,6 +7,7 @@
 #include "gui_forms/controls/property_grid_capabilities.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string_view>

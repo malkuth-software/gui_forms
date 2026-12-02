@@ -7,6 +7,7 @@
 #include "gui_forms/controls/dock_site.hpp"
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>

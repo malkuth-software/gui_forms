@@ -1,14 +1,15 @@
 #include "gui_forms/docking/dock_layout/dock_layout.hpp"
 
-#include "gui_forms/xml/xml_reader/xml_reader.hpp"
-#include "gui_forms/xml/xml_writer/xml_writer.hpp"
 #include "dock_layout_internal.hpp"
+
+#include "../../xml/xml_document/xml_document.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <ios>
@@ -385,30 +386,6 @@ void add_unknown_fields(const DockLayoutState& state, const DockUnknownOwner& ow
     return root;
 }
 
-// Migrations -----------------------------------------------------------
-
-// Format 1 spelled a stack as <stack kind="tool|document">; format 2 names
-// the two kinds of stack. A stack with another kind is left as it is and is
-// then dropped as an unknown element.
-// Recurses once per element level: at most dock_layout_maximum_xml_depth,
-// enforced by the read.
-// recursion-bound: dock_layout_maximum_xml_depth; stack 128 bytes per level
-void migrate_format_1(XmlElement& element) {
-    if (element.name == "stack") {
-        const XmlAttribute* kind = element.find_attribute("kind");
-        const std::string kind_text = kind == nullptr ? std::string{} : (*kind).value;
-        if (kind_text == "tool" || kind_text == "document") {
-            element.name = kind_text == "tool" ? "tool_stack" : "document_stack";
-            std::vector<XmlAttribute> kept{};
-            for (XmlAttribute& attribute : element.attributes) {
-                if (attribute.name != "kind") kept.push_back(std::move(attribute));
-            }
-            element.attributes = std::move(kept);
-        }
-    }
-    for (XmlElement& child : element.children) migrate_format_1(child);
-}
-
 // Reading --------------------------------------------------------------
 
 void report(std::vector<DockRestoreDiagnostic>& diagnostics, DockRestoreDiagnosticKind kind, std::string detail) {
@@ -418,52 +395,63 @@ void report(std::vector<DockRestoreDiagnostic>& diagnostics, DockRestoreDiagnost
     diagnostics.push_back(std::move(diagnostic));
 }
 
-// Builds a state from a parsed document. Required values that are missing
-// or invalid fail the whole load (the layout then keeps what it held);
-// unknown elements and attributes are reported and kept with the element
-// they were found on (DK decision 48; see unknown_element for the one
-// exception).
+// Builds a state from a read document, borrowed for the load. Required
+// values that are missing or invalid fail the whole load (the layout then
+// keeps what it held); unknown elements and attributes are reported and
+// kept with the element they were found on (DK decision 48; see
+// unknown_element for the one exception). Nothing recurses: the node tree
+// is read with an explicit stack of open nodes (load_node), and whole
+// subtrees by Walks.
+//
+// Format 1 spelled a stack as <stack kind="tool|document">; format 2 names
+// the two kinds of stack. A format 1 document is read as if migrated: such
+// a stack answers to its format 2 name and has no kind attribute (name_of,
+// find, kept). A stack with another kind keeps its name and is then
+// dropped as an unknown element.
 class DockLayoutLoader final {
 public:
-    DockLayoutLoader(const XmlElement& root, std::vector<DockRestoreDiagnostic>& diagnostics)
-        : root_(root), diagnostics_(diagnostics) {}
+    DockLayoutLoader(const stxlib::xml::Document& document, const bool format_1,
+                     std::vector<DockRestoreDiagnostic>& diagnostics)
+        : document_(document), root_(document.root()), format_1_(format_1), diagnostics_(diagnostics) {}
 
     bool load() {
         const DockUnknownOwner layout = owner_of(DockUnknownOwnerKind::layout);
         check_attributes(root_, {"format", "application_version", "next_id"}, layout);
-        const XmlAttribute* application = root_.find_attribute("application_version");
-        if (application != nullptr) {
-            const std::optional<std::uint32_t> version = parse_unsigned((*application).value);
-            if (!version.has_value()) return invalid("dock_layout", "application_version", (*application).value);
+        const std::optional<std::string_view> application = find(root_, "application_version");
+        if (application.has_value()) {
+            const std::optional<std::uint32_t> version = parse_unsigned(*application);
+            if (!version.has_value()) return invalid("dock_layout", "application_version", *application);
             state_.application_version = *version;
         }
         std::uint32_t saved_next = 1;
-        const XmlAttribute* next = root_.find_attribute("next_id");
-        if (next != nullptr) {
-            const std::optional<std::uint32_t> value = parse_unsigned((*next).value);
+        const std::optional<std::string_view> next = find(root_, "next_id");
+        if (next.has_value()) {
+            const std::optional<std::uint32_t> value = parse_unsigned(*next);
             // An exhausted layout saves next_id at the limit; beyond it, the
             // count would wrap to the null ID.
             if (!value.has_value() || *value > dock_identity_limit) {
-                return invalid("dock_layout", "next_id", (*next).value);
+                return invalid("dock_layout", "next_id", *next);
             }
             saved_next = *value;
         }
         bool main_seen = false;
         std::size_t known = 0U;
-        for (const XmlElement& child : root_.children) {
+        for (std::optional<stxlib::xml::NodeRef> child = first_child(root_); child.has_value();
+             child = next_sibling(*child)) {
+            const std::string_view name = name_of(*child);
             bool read = true;
-            if (child.name == "main_site") {
+            if (name == "main_site") {
                 if (main_seen) return structure("dock_layout has two main sites");
                 main_seen = true;
-                read = load_main_site(child);
-            } else if (child.name == "floating_site") {
-                read = load_floating_site(child);
-            } else if (child.name == "auto_hidden") {
-                read = load_auto_hidden(child);
-            } else if (child.name == "panel_record") {
-                read = load_record(child);
+                read = load_main_site(*child);
+            } else if (name == "floating_site") {
+                read = load_floating_site(*child);
+            } else if (name == "auto_hidden") {
+                read = load_auto_hidden(*child);
+            } else if (name == "panel_record") {
+                read = load_record(*child);
             } else {
-                unknown_element("dock_layout", child, layout, known);
+                unknown_element("dock_layout", *child, layout, known);
                 continue;
             }
             if (!read) return false;
@@ -484,6 +472,57 @@ public:
     }
 
 private:
+    // A node element (split or document area) whose children are being read.
+    struct NodeFrame final {
+        stxlib::xml::NodeRef element{};
+        std::uint32_t id{0};
+        DockUnknownOwner owner{};
+        bool split{false};
+        DockAxis axis{DockAxis::horizontal};
+        double ratio{0.5};
+        std::vector<DockNodeId> children{};
+        std::optional<stxlib::xml::NodeRef> next{};
+        std::size_t known{0U};
+    };
+
+    // The document read as format 2 (see the class comment).
+    [[nodiscard]] bool migrated(const stxlib::xml::NodeRef element) const noexcept {
+        if (!format_1_ || detail::xml_name(document_, element) != "stack") return false;
+        const std::optional<std::string_view> kind = detail::xml_find_attribute(document_, element, "kind");
+        const bool renamed = kind.has_value() && (*kind == "tool" || *kind == "document");
+        return renamed;
+    }
+
+    [[nodiscard]] std::string_view name_of(const stxlib::xml::NodeRef element) const noexcept {
+        if (!migrated(element)) return detail::xml_name(document_, element);
+        const std::string_view kind = *detail::xml_find_attribute(document_, element, "kind");
+        const std::string_view name = kind == "tool" ? "tool_stack" : "document_stack";
+        return name;
+    }
+
+    [[nodiscard]] std::optional<std::string_view> find(const stxlib::xml::NodeRef element,
+                                                       const std::string_view name) const noexcept {
+        if (name == "kind" && migrated(element)) return std::nullopt;
+        const std::optional<std::string_view> value = detail::xml_find_attribute(document_, element, name);
+        return value;
+    }
+
+    // Whether the attribute at `index` is read (a migrated stack's kind is not).
+    [[nodiscard]] bool kept(const stxlib::xml::NodeRef element, const std::size_t index) const noexcept {
+        const bool dropped = detail::xml_attribute_name(document_, element, index) == "kind" && migrated(element);
+        return !dropped;
+    }
+
+    [[nodiscard]] std::optional<stxlib::xml::NodeRef> first_child(const stxlib::xml::NodeRef element) const noexcept {
+        const std::optional<stxlib::xml::NodeRef> child = detail::xml_first_element(document_, element);
+        return child;
+    }
+
+    [[nodiscard]] std::optional<stxlib::xml::NodeRef> next_sibling(const stxlib::xml::NodeRef element) const noexcept {
+        const std::optional<stxlib::xml::NodeRef> sibling = detail::xml_next_element(document_, element);
+        return sibling;
+    }
+
     void report(DockRestoreDiagnosticKind kind, std::string detail) {
         ::gui_forms::report(diagnostics_, kind, std::move(detail));
     }
@@ -516,59 +555,97 @@ private:
     }
 
     // Reports and keeps the attributes a known element has beyond `known`.
-    void check_attributes(const XmlElement& element, std::initializer_list<std::string_view> known,
+    void check_attributes(const stxlib::xml::NodeRef element, std::initializer_list<std::string_view> known,
                           const DockUnknownOwner& owner) {
-        for (const XmlAttribute& attribute : element.attributes) {
-            const bool listed = std::find(known.begin(), known.end(), attribute.name) != known.end();
+        const std::size_t count = document_.attribute_count(element);
+        for (std::size_t at = 0U; at < count; ++at) {
+            if (!kept(element, at)) continue;
+            const std::string_view name = detail::xml_attribute_name(document_, element, at);
+            const bool listed = std::find(known.begin(), known.end(), name) != known.end();
             if (listed) continue;
-            report(DockRestoreDiagnosticKind::unknown_attribute, element.name + ": " + attribute.name);
-            fields_of(owner).attributes.push_back(attribute);
+            report(DockRestoreDiagnosticKind::unknown_attribute, std::string(name_of(element)) + ": " + std::string(name));
+            XmlAttribute attribute{};
+            attribute.name.assign(name);
+            attribute.value.assign(detail::xml_attribute_value(document_, element, at));
+            fields_of(owner).attributes.push_back(std::move(attribute));
         }
     }
 
-    // Recurses once per element level: at most dock_layout_maximum_xml_depth,
-    // enforced by the read.
-    // recursion-bound: dock_layout_maximum_xml_depth; stack 32 bytes per level
-    [[nodiscard]] static bool holds_panels(const XmlElement& element) {
-        if (element.name == "panel") return true;
-        for (const XmlElement& child : element.children) {
-            if (holds_panels(child)) return true;
+    // Whether `element` or anything below it is a <panel>, by a Walk.
+    [[nodiscard]] bool holds_panels(const stxlib::xml::NodeRef element) const noexcept {
+        stxlib::xml::Walk walk(document_, element);
+        for (stxlib::xml::WalkStep step = walk.next(); step.event != stxlib::xml::WalkEvent::finished;
+             step = walk.next()) {
+            if (step.event == stxlib::xml::WalkEvent::start_element && name_of(step.node) == "panel") return true;
         }
         return false;
+    }
+
+    // `element` and everything below it as a kept XmlElement, read as
+    // format 2, by a Walk. Each open element is the last child of the one
+    // before it on `open`, and a child is only ever added to the last open
+    // element, so no pointer on `open` is invalidated by an addition.
+    [[nodiscard]] XmlElement copy_element(const stxlib::xml::NodeRef element) const {
+        XmlElement copied{};
+        std::vector<XmlElement*> open{};
+        stxlib::xml::Walk walk(document_, element);
+        for (stxlib::xml::WalkStep step = walk.next(); step.event != stxlib::xml::WalkEvent::finished;
+             step = walk.next()) {
+            if (step.event == stxlib::xml::WalkEvent::end_element) {
+                open.pop_back();
+                continue;
+            }
+            if (step.event != stxlib::xml::WalkEvent::start_element) continue;
+            XmlElement* made = &copied;
+            if (!open.empty()) {
+                (*open.back()).children.emplace_back();
+                made = &(*open.back()).children.back();
+            }
+            (*made).name.assign(name_of(step.node));
+            const std::size_t count = document_.attribute_count(step.node);
+            for (std::size_t at = 0U; at < count; ++at) {
+                if (!kept(step.node, at)) continue;
+                XmlAttribute attribute{};
+                attribute.name.assign(detail::xml_attribute_name(document_, step.node, at));
+                attribute.value.assign(detail::xml_attribute_value(document_, step.node, at));
+                (*made).attributes.push_back(std::move(attribute));
+            }
+            (*made).text.assign(detail::xml_element_text(document_, step.node));
+            open.push_back(made);
+        }
+        return copied;
     }
 
     // Reports an unknown child element of `owner`'s element, found after
     // `known_before` known children, and keeps it whole; one holding panel
     // references is dropped instead and its panels become placeholders.
-    void unknown_element(std::string_view where, const XmlElement& element, const DockUnknownOwner& owner,
+    void unknown_element(std::string_view where, const stxlib::xml::NodeRef element, const DockUnknownOwner& owner,
                          std::size_t known_before) {
-        report(DockRestoreDiagnosticKind::unknown_element, std::string(where) + "/" + element.name);
+        report(DockRestoreDiagnosticKind::unknown_element, std::string(where) + "/" + std::string(name_of(element)));
         if (holds_panels(element)) {
             harvest_panels(element);
             return;
         }
         DockUnknownChild child{};
         child.after_known = known_before;
-        child.element = element;
+        child.element = copy_element(element);
         fields_of(owner).children.push_back(std::move(child));
     }
 
-    // Recurses once per element level: at most dock_layout_maximum_xml_depth,
-    // enforced by the read.
-    // recursion-bound: dock_layout_maximum_xml_depth; stack 224 bytes per level
-    void harvest_panels(const XmlElement& element) {
-        if (element.name == "panel") {
-            const XmlAttribute* id = element.find_attribute("id");
-            if (id != nullptr && !(*id).value.empty()) {
-                const DockPanelId panel((*id).value);
-                if (!seen(panel)) {
-                    seen_panels_.insert(panel);
-                    orphans_.push_back(panel);
-                    report(DockRestoreDiagnosticKind::panel_moved_to_placeholder, panel.value);
-                }
-            }
+    // Every <panel> at or below `element`, in document order, by a Walk.
+    void harvest_panels(const stxlib::xml::NodeRef element) {
+        stxlib::xml::Walk walk(document_, element);
+        for (stxlib::xml::WalkStep step = walk.next(); step.event != stxlib::xml::WalkEvent::finished;
+             step = walk.next()) {
+            if (step.event != stxlib::xml::WalkEvent::start_element || name_of(step.node) != "panel") continue;
+            const std::optional<std::string_view> id = find(step.node, "id");
+            if (!id.has_value() || (*id).empty()) continue;
+            const DockPanelId panel{std::string(*id)};
+            if (seen(panel)) continue;
+            seen_panels_.insert(panel);
+            orphans_.push_back(panel);
+            report(DockRestoreDiagnosticKind::panel_moved_to_placeholder, panel.value);
         }
-        for (const XmlElement& child : element.children) harvest_panels(child);
     }
 
     [[nodiscard]] bool seen(const DockPanelId& panel) const {
@@ -576,73 +653,73 @@ private:
         return found;
     }
 
-    bool read_id(const XmlElement& element, std::uint32_t& id) {
-        const XmlAttribute* attribute = element.find_attribute("id");
-        if (attribute == nullptr) return invalid(element.name, "id", "");
-        const std::optional<std::uint32_t> value = parse_unsigned((*attribute).value);
+    bool read_id(const stxlib::xml::NodeRef element, std::uint32_t& id) {
+        const std::optional<std::string_view> attribute = find(element, "id");
+        if (!attribute.has_value()) return invalid(name_of(element), "id", "");
+        const std::optional<std::uint32_t> value = parse_unsigned(*attribute);
         if (!value.has_value() || *value == 0U || *value >= dock_identity_limit) {
-            return invalid(element.name, "id", (*attribute).value);
+            return invalid(name_of(element), "id", *attribute);
         }
         const bool repeated = used_ids_.contains(*value);
-        if (repeated) return invalid(element.name, "id (repeated)", (*attribute).value);
+        if (repeated) return invalid(name_of(element), "id (repeated)", *attribute);
         used_ids_.insert(*value);
         largest_id_ = std::max(largest_id_, *value);
         id = *value;
         return true;
     }
 
-    bool read_double(const XmlElement& element, std::string_view name, double& value) {
-        const XmlAttribute* attribute = element.find_attribute(name);
-        if (attribute == nullptr) return invalid(element.name, name, "");
-        const std::optional<double> parsed = parse_double((*attribute).value);
-        if (!parsed.has_value()) return invalid(element.name, name, (*attribute).value);
+    bool read_double(const stxlib::xml::NodeRef element, std::string_view name, double& value) {
+        const std::optional<std::string_view> attribute = find(element, name);
+        if (!attribute.has_value()) return invalid(name_of(element), name, "");
+        const std::optional<double> parsed = parse_double(*attribute);
+        if (!parsed.has_value()) return invalid(name_of(element), name, *attribute);
         value = *parsed;
         return true;
     }
 
-    bool read_side(const XmlElement& element, std::string_view name, DockSide& side) {
-        const XmlAttribute* attribute = element.find_attribute(name);
-        if (attribute == nullptr) return invalid(element.name, name, "");
-        const std::optional<DockSide> parsed = parse_side((*attribute).value);
-        if (!parsed.has_value()) return invalid(element.name, name, (*attribute).value);
+    bool read_side(const stxlib::xml::NodeRef element, std::string_view name, DockSide& side) {
+        const std::optional<std::string_view> attribute = find(element, name);
+        if (!attribute.has_value()) return invalid(name_of(element), name, "");
+        const std::optional<DockSide> parsed = parse_side(*attribute);
+        if (!parsed.has_value()) return invalid(name_of(element), name, *attribute);
         side = *parsed;
         return true;
     }
 
-    bool read_node_reference(const XmlElement& element, std::string_view name, DockNodeId& node) {
-        const XmlAttribute* attribute = element.find_attribute(name);
-        if (attribute == nullptr) return invalid(element.name, name, "");
-        const std::optional<std::uint32_t> parsed = parse_unsigned((*attribute).value);
-        if (!parsed.has_value()) return invalid(element.name, name, (*attribute).value);
+    bool read_node_reference(const stxlib::xml::NodeRef element, std::string_view name, DockNodeId& node) {
+        const std::optional<std::string_view> attribute = find(element, name);
+        if (!attribute.has_value()) return invalid(name_of(element), name, "");
+        const std::optional<std::uint32_t> parsed = parse_unsigned(*attribute);
+        if (!parsed.has_value()) return invalid(name_of(element), name, *attribute);
         node = DockNodeId{*parsed};
         return true;
     }
 
-    bool read_frame(const XmlElement& element, Rect& frame) {
+    bool read_frame(const stxlib::xml::NodeRef element, Rect& frame) {
         if (!read_double(element, "x", frame.x)) return false;
         if (!read_double(element, "y", frame.y)) return false;
         if (!read_double(element, "width", frame.width)) return false;
         if (!read_double(element, "height", frame.height)) return false;
-        if (frame.width <= 0.0 || frame.height <= 0.0) return invalid(element.name, "width or height", "");
+        if (frame.width <= 0.0 || frame.height <= 0.0) return invalid(name_of(element), "width or height", "");
         return true;
     }
 
-    bool read_boolean(const XmlElement& element, std::string_view name, bool& value) {
-        const XmlAttribute* attribute = element.find_attribute(name);
-        if (attribute == nullptr) return true;
-        if ((*attribute).value == "true") {
+    bool read_boolean(const stxlib::xml::NodeRef element, std::string_view name, bool& value) {
+        const std::optional<std::string_view> attribute = find(element, name);
+        if (!attribute.has_value()) return true;
+        if (*attribute == "true") {
             value = true;
-        } else if ((*attribute).value == "false") {
+        } else if (*attribute == "false") {
             value = false;
         } else {
-            return invalid(element.name, name, (*attribute).value);
+            return invalid(name_of(element), name, *attribute);
         }
         return true;
     }
 
-    [[nodiscard]] static std::string monitor_of(const XmlElement& element) {
-        const XmlAttribute* attribute = element.find_attribute("monitor");
-        std::string monitor = attribute == nullptr ? std::string{} : (*attribute).value;
+    [[nodiscard]] std::string monitor_of(const stxlib::xml::NodeRef element) const {
+        const std::optional<std::string_view> attribute = find(element, "monitor");
+        std::string monitor = attribute.has_value() ? std::string(*attribute) : std::string{};
         return monitor;
     }
 
@@ -654,131 +731,182 @@ private:
 
     // Reads one node and its subtree (element names a node: is_node_name);
     // node is none when it was dropped (an empty stack, or a split left with
-    // nothing). A split left with one child is replaced by it.
-    // load_node, load_split, load_document_area and load_children recurse
-    // once per element level: at most dock_layout_maximum_xml_depth,
-    // enforced by the read, about 1 KiB of stack per level.
-    // recursion-bound: dock_layout_maximum_xml_depth; stack 512 bytes per level
-    bool load_node(const XmlElement& element, DockNodeId& node) {
+    // nothing). A split left with one child is replaced by it. A split or
+    // document area is opened (open_node: its own attributes), its children
+    // read in order, then closed (close_node: the node made from them), on
+    // an explicit stack of open nodes at most dock_layout_maximum_xml_depth
+    // deep (the read's bound); a stack is read whole (load_stack).
+    bool load_node(const stxlib::xml::NodeRef element, DockNodeId& node) {
         node = DockNodeId{};
-        if (element.name == "split") {
-            const bool split = load_split(element, node);
-            return split;
-        }
-        if (element.name == "document_area") {
-            const bool area = load_document_area(element, node);
-            return area;
-        }
-        const bool stack = load_stack(element, node);
-        return stack;
-    }
-
-    // recursion-bound: dock_layout_maximum_xml_depth; stack 0 bytes per level (inlined into its caller at -O3)
-    bool load_split(const XmlElement& element, DockNodeId& node) {
-        std::uint32_t id = 0;
-        if (!read_id(element, id)) return false;
-        const DockUnknownOwner owner = owner_of(DockUnknownOwnerKind::node, id);
-        check_attributes(element, {"id", "axis", "ratio"}, owner);
-        const XmlAttribute* axis = element.find_attribute("axis");
-        const std::string axis_text = axis == nullptr ? std::string{} : (*axis).value;
-        if (axis_text != "horizontal" && axis_text != "vertical") return invalid("split", "axis", axis_text);
-        double ratio = 0.5;
-        if (!read_double(element, "ratio", ratio)) return false;
-        if (!(ratio > 0.0 && ratio < 1.0)) return invalid("split", "ratio", format_double(ratio));
-        std::vector<DockNodeId> children{};
-        if (!load_children(element, children, owner)) return false;
-        if (children.size() > 2U) return structure("split " + std::to_string(id) + " has more than two children");
-        if (children.size() < 2U) {
-            if (children.size() == 1U) node = children[0];
+        std::vector<NodeFrame> frames{};
+        // The node the last finished element made (none when dropped), and
+        // whether one finished since the frame on top last read it.
+        DockNodeId finished{};
+        bool reported = false;
+        if (!enter_node(element, frames, finished)) return false;
+        if (frames.empty()) {
+            node = finished;
             return true;
         }
-        DockNode split{};
-        split.id = DockNodeId{id};
-        split.kind = DockNodeKind::split;
-        split.axis = axis_text == "horizontal" ? DockAxis::horizontal : DockAxis::vertical;
-        split.ratio = ratio;
-        split.first = children[0];
-        split.second = children[1];
-        set_parent(children[0], split.id);
-        set_parent(children[1], split.id);
-        detail::insert_dock_node(state_, std::move(split));
-        node = DockNodeId{id};
+        while (!frames.empty()) {
+            if (reported) {
+                NodeFrame& parent = frames.back();
+                if (!(finished == DockNodeId{})) parent.children.push_back(finished);
+                ++parent.known;
+                reported = false;
+            }
+            if (frames.back().next.has_value()) {
+                const stxlib::xml::NodeRef child = *frames.back().next;
+                frames.back().next = next_sibling(child);
+                if (!is_node_name(name_of(child))) {
+                    const NodeFrame& parent = frames.back();
+                    unknown_element(name_of(parent.element), child, parent.owner, parent.known);
+                    continue;
+                }
+                const std::size_t open = frames.size();
+                if (!enter_node(child, frames, finished)) return false;
+                // A stack finished at once; a split or area is now on top.
+                reported = frames.size() == open;
+                continue;
+            }
+            DockNodeId made{};
+            if (!close_node(frames.back(), made)) return false;
+            frames.pop_back();
+            finished = made;
+            reported = true;
+        }
+        node = finished;
         return true;
     }
 
-    // recursion-bound: dock_layout_maximum_xml_depth; stack 0 bytes per level (inlined into its caller at -O3)
-    bool load_document_area(const XmlElement& element, DockNodeId& node) {
-        std::uint32_t id = 0;
-        if (!read_id(element, id)) return false;
-        const DockUnknownOwner owner = owner_of(DockUnknownOwnerKind::node, id);
-        check_attributes(element, {"id", "presentation"}, owner);
-        const XmlAttribute* const presentation = element.find_attribute("presentation");
-        if (presentation != nullptr) {
-            if ((*presentation).value == "frames") {
-                state_.document_presentation = DockDocumentPresentation::frames;
-            } else if ((*presentation).value == "tabs") {
-                state_.document_presentation = DockDocumentPresentation::tabs;
-            } else {
-                return invalid("document_area", "presentation", (*presentation).value);
-            }
+    // A split or document area: its attributes read and a frame pushed for
+    // its children. A stack: read whole into `finished`.
+    bool enter_node(const stxlib::xml::NodeRef element, std::vector<NodeFrame>& frames, DockNodeId& finished) {
+        const std::string_view name = name_of(element);
+        if (name == "split") {
+            NodeFrame frame{};
+            frame.element = element;
+            frame.split = true;
+            if (!read_id(element, frame.id)) return false;
+            frame.owner = owner_of(DockUnknownOwnerKind::node, frame.id);
+            check_attributes(element, {"id", "axis", "ratio"}, frame.owner);
+            const std::optional<std::string_view> axis = find(element, "axis");
+            const std::string_view axis_text = axis.has_value() ? *axis : std::string_view{};
+            if (axis_text != "horizontal" && axis_text != "vertical") return invalid("split", "axis", axis_text);
+            frame.axis = axis_text == "horizontal" ? DockAxis::horizontal : DockAxis::vertical;
+            if (!read_double(element, "ratio", frame.ratio)) return false;
+            if (!(frame.ratio > 0.0 && frame.ratio < 1.0)) return invalid("split", "ratio", format_double(frame.ratio));
+            frame.next = first_child(element);
+            frames.push_back(std::move(frame));
+            return true;
         }
-        std::vector<DockNodeId> children{};
-        if (!load_children(element, children, owner)) return false;
+        if (name == "document_area") {
+            NodeFrame frame{};
+            frame.element = element;
+            if (!read_id(element, frame.id)) return false;
+            frame.owner = owner_of(DockUnknownOwnerKind::node, frame.id);
+            check_attributes(element, {"id", "presentation"}, frame.owner);
+            const std::optional<std::string_view> presentation = find(element, "presentation");
+            if (presentation.has_value()) {
+                if (*presentation == "frames") {
+                    state_.document_presentation = DockDocumentPresentation::frames;
+                } else if (*presentation == "tabs") {
+                    state_.document_presentation = DockDocumentPresentation::tabs;
+                } else {
+                    return invalid("document_area", "presentation", *presentation);
+                }
+            }
+            frame.next = first_child(element);
+            frames.push_back(std::move(frame));
+            return true;
+        }
+        finished = DockNodeId{};
+        const bool stack = load_stack(element, finished);
+        return stack;
+    }
+
+    // The node a split or document area makes from its children read.
+    bool close_node(const NodeFrame& frame, DockNodeId& node) {
+        node = DockNodeId{};
+        const std::vector<DockNodeId>& children = frame.children;
+        if (frame.split) {
+            if (children.size() > 2U) {
+                return structure("split " + std::to_string(frame.id) + " has more than two children");
+            }
+            if (children.size() < 2U) {
+                if (children.size() == 1U) node = children[0];
+                return true;
+            }
+            DockNode split{};
+            split.id = DockNodeId{frame.id};
+            split.kind = DockNodeKind::split;
+            split.axis = frame.axis;
+            split.ratio = frame.ratio;
+            split.first = children[0];
+            split.second = children[1];
+            set_parent(children[0], split.id);
+            set_parent(children[1], split.id);
+            detail::insert_dock_node(state_, std::move(split));
+            node = DockNodeId{frame.id};
+            return true;
+        }
         if (children.size() > 1U) return structure("the document area has more than one child");
         DockNode area{};
-        area.id = DockNodeId{id};
+        area.id = DockNodeId{frame.id};
         area.kind = DockNodeKind::document_area;
         if (children.size() == 1U) {
             area.first = children[0];
             set_parent(children[0], area.id);
         }
         detail::insert_dock_node(state_, std::move(area));
-        node = DockNodeId{id};
+        node = DockNodeId{frame.id};
         return true;
     }
 
     // A <tool_stack> or <document_stack>: its panels in order, a panel seen
     // before in the file reported and skipped; an empty stack is dropped.
-    bool load_stack(const XmlElement& element, DockNodeId& node) {
+    bool load_stack(const stxlib::xml::NodeRef element, DockNodeId& node) {
+        const std::string element_name(name_of(element));
         std::uint32_t id = 0;
         if (!read_id(element, id)) return false;
         const DockUnknownOwner owner = owner_of(DockUnknownOwnerKind::node, id);
         check_attributes(element, {"id", "selected"}, owner);
         std::uint32_t selected = 0;
-        const XmlAttribute* selected_attribute = element.find_attribute("selected");
-        if (selected_attribute != nullptr) {
-            const std::optional<std::uint32_t> value = parse_unsigned((*selected_attribute).value);
-            if (!value.has_value()) return invalid(element.name, "selected", (*selected_attribute).value);
+        const std::optional<std::string_view> selected_attribute = find(element, "selected");
+        if (selected_attribute.has_value()) {
+            const std::optional<std::uint32_t> value = parse_unsigned(*selected_attribute);
+            if (!value.has_value()) return invalid(element_name, "selected", *selected_attribute);
             selected = *value;
         }
         DockNode stack{};
         stack.id = DockNodeId{id};
-        stack.kind = element.name == "tool_stack" ? DockNodeKind::tool_stack : DockNodeKind::document_stack;
+        stack.kind = element_name == "tool_stack" ? DockNodeKind::tool_stack : DockNodeKind::document_stack;
         std::size_t known = 0U;
-        for (const XmlElement& child : element.children) {
-            if (child.name != "panel") {
-                unknown_element(element.name, child, owner, known);
+        for (std::optional<stxlib::xml::NodeRef> child = first_child(element); child.has_value();
+             child = next_sibling(*child)) {
+            if (name_of(*child) != "panel") {
+                unknown_element(element_name, *child, owner, known);
                 continue;
             }
-            const XmlAttribute* panel_id = child.find_attribute("id");
-            if (panel_id == nullptr || (*panel_id).value.empty()) return invalid("panel", "id", "");
-            const DockPanelId panel((*panel_id).value);
+            const std::optional<std::string_view> panel_id = find(*child, "id");
+            if (!panel_id.has_value() || (*panel_id).empty()) return invalid("panel", "id", "");
+            const DockPanelId panel{std::string(*panel_id)};
             ++known;
             if (seen(panel)) {
                 report(DockRestoreDiagnosticKind::duplicate_panel, panel.value);
                 continue;
             }
             const DockUnknownOwner panel_owner = owner_of(DockUnknownOwnerKind::panel, 0, panel);
-            check_attributes(child, {"id"}, panel_owner);
+            check_attributes(*child, {"id"}, panel_owner);
             // A <panel> has no known children: any it has are kept whole.
-            for (const XmlElement& nested : child.children) unknown_element("panel", nested, panel_owner, 0U);
+            unknown_children("panel", *child, panel_owner);
             seen_panels_.insert(panel);
             stack.panels.push_back(panel);
         }
         if (stack.panels.empty()) return true;
         if (selected >= stack.panels.size()) {
             report(DockRestoreDiagnosticKind::invalid_value,
-                   element.name + " " + std::to_string(id) + ": selected past its end");
+                   element_name + " " + std::to_string(id) + ": selected past its end");
             selected = 0;
         }
         stack.selected = selected;
@@ -787,16 +915,27 @@ private:
         return true;
     }
 
-    // recursion-bound: dock_layout_maximum_xml_depth; stack 144 bytes per level
-    bool load_children(const XmlElement& element, std::vector<DockNodeId>& children, const DockUnknownOwner& owner) {
+    // Every child of an element with no known children, kept whole.
+    void unknown_children(std::string_view where, const stxlib::xml::NodeRef element, const DockUnknownOwner& owner) {
+        for (std::optional<stxlib::xml::NodeRef> nested = first_child(element); nested.has_value();
+             nested = next_sibling(*nested)) {
+            unknown_element(where, *nested, owner, 0U);
+        }
+    }
+
+    // The node children of a site or entry, each read by load_node.
+    bool load_children(const stxlib::xml::NodeRef element, std::vector<DockNodeId>& children,
+                       const DockUnknownOwner& owner) {
+        const std::string element_name(name_of(element));
         std::size_t known = 0U;
-        for (const XmlElement& child : element.children) {
-            if (!is_node_name(child.name)) {
-                unknown_element(element.name, child, owner, known);
+        for (std::optional<stxlib::xml::NodeRef> child = first_child(element); child.has_value();
+             child = next_sibling(*child)) {
+            if (!is_node_name(name_of(*child))) {
+                unknown_element(element_name, *child, owner, known);
                 continue;
             }
             DockNodeId node{};
-            if (!load_node(child, node)) return false;
+            if (!load_node(*child, node)) return false;
             if (!(node == DockNodeId{})) children.push_back(node);
             ++known;
         }
@@ -808,30 +947,32 @@ private:
         if (node != nullptr) (*node).parent = parent;
     }
 
-    bool load_main_site(const XmlElement& element) {
+    bool load_main_site(const stxlib::xml::NodeRef element) {
         const DockUnknownOwner owner = owner_of(DockUnknownOwnerKind::main_site);
         check_attributes(element, {}, owner);
         std::vector<DockNodeId> roots{};
         std::size_t known = 0U;
-        for (const XmlElement& child : element.children) {
-            if (child.name == "window") {
+        for (std::optional<stxlib::xml::NodeRef> child = first_child(element); child.has_value();
+             child = next_sibling(*child)) {
+            const std::string_view name = name_of(*child);
+            if (name == "window") {
                 const DockUnknownOwner window_owner = owner_of(DockUnknownOwnerKind::window);
-                check_attributes(child, {"x", "y", "width", "height", "monitor", "maximized"}, window_owner);
-                for (const XmlElement& nested : child.children) unknown_element("window", nested, window_owner, 0U);
+                check_attributes(*child, {"x", "y", "width", "height", "monitor", "maximized"}, window_owner);
+                unknown_children("window", *child, window_owner);
                 DockWindowFrame window{};
-                if (!read_frame(child, window.frame)) return false;
-                window.monitor_id = monitor_of(child);
-                if (!read_boolean(child, "maximized", window.maximized)) return false;
+                if (!read_frame(*child, window.frame)) return false;
+                window.monitor_id = monitor_of(*child);
+                if (!read_boolean(*child, "maximized", window.maximized)) return false;
                 state_.main_window.set(std::move(window));
                 ++known;
                 continue;
             }
-            if (!is_node_name(child.name)) {
-                unknown_element("main_site", child, owner, known);
+            if (!is_node_name(name)) {
+                unknown_element("main_site", *child, owner, known);
                 continue;
             }
             DockNodeId node{};
-            if (!load_node(child, node)) return false;
+            if (!load_node(*child, node)) return false;
             if (!(node == DockNodeId{})) roots.push_back(node);
             ++known;
         }
@@ -840,7 +981,7 @@ private:
         return true;
     }
 
-    bool load_floating_site(const XmlElement& element) {
+    bool load_floating_site(const stxlib::xml::NodeRef element) {
         std::uint32_t id = 0;
         if (!read_id(element, id)) return false;
         const DockUnknownOwner owner = owner_of(DockUnknownOwnerKind::floating_site, id);
@@ -866,15 +1007,16 @@ private:
         return true;
     }
 
-    bool load_auto_hidden(const XmlElement& element) {
+    bool load_auto_hidden(const stxlib::xml::NodeRef element) {
         // The entry is known by its stack: the ID of its stack element, read
         // ahead (an entry left without a stack is dropped, and its unknown
         // fields with it).
         std::uint32_t stack_id = 0;
-        for (const XmlElement& child : element.children) {
-            if (!is_node_name(child.name)) continue;
-            const XmlAttribute* id = child.find_attribute("id");
-            const std::optional<std::uint32_t> parsed = id == nullptr ? std::nullopt : parse_unsigned((*id).value);
+        for (std::optional<stxlib::xml::NodeRef> child = first_child(element); child.has_value();
+             child = next_sibling(*child)) {
+            if (!is_node_name(name_of(*child))) continue;
+            const std::optional<std::string_view> id = find(*child, "id");
+            const std::optional<std::uint32_t> parsed = id.has_value() ? parse_unsigned(*id) : std::nullopt;
             if (parsed.has_value()) stack_id = *parsed;
             break;
         }
@@ -888,7 +1030,7 @@ private:
         if (!read_side(element, "side", entry.side)) return false;
         if (!read_double(element, "ratio", entry.ratio)) return false;
         // Optional: the split to recreate on unpinning.
-        if (element.find_attribute("split") != nullptr) {
+        if (find(element, "split").has_value()) {
             if (!read_node_reference(element, "split", entry.split)) return false;
             if (!read_double(element, "split_ratio", entry.split_ratio)) return false;
             if (!(entry.split_ratio > 0.0 && entry.split_ratio < 1.0)) {
@@ -906,90 +1048,96 @@ private:
         return true;
     }
 
-    bool load_record(const XmlElement& element) {
-        const XmlAttribute* id = element.find_attribute("id");
-        if (id == nullptr || (*id).value.empty()) return invalid("panel_record", "id", "");
+    // An unsigned attribute of a memory element, or the invalid report.
+    bool read_unsigned(const stxlib::xml::NodeRef element, std::string_view where, std::string_view name,
+                       std::uint32_t& value) {
+        const std::optional<std::string_view> attribute = find(element, name);
+        const std::optional<std::uint32_t> parsed =
+            attribute.has_value() ? parse_unsigned(*attribute) : std::nullopt;
+        if (!parsed.has_value()) return invalid(where, name, attribute.has_value() ? *attribute : std::string_view{});
+        value = *parsed;
+        return true;
+    }
+
+    bool load_record(const stxlib::xml::NodeRef element) {
+        const std::optional<std::string_view> id = find(element, "id");
+        if (!id.has_value() || (*id).empty()) return invalid("panel_record", "id", "");
         DockPanelRecord record{};
-        record.id = DockPanelId((*id).value);
+        record.id = DockPanelId{std::string(*id)};
         if (detail::find_dock_record(state_, record.id) != nullptr) {
             report(DockRestoreDiagnosticKind::duplicate_panel, "panel_record " + record.id.value);
             return true;
         }
         const DockUnknownOwner owner = owner_of(DockUnknownOwnerKind::panel_record, 0, record.id);
         check_attributes(element, {"id", "kind", "last"}, owner);
-        const XmlAttribute* kind = element.find_attribute("kind");
-        const std::optional<DockPanelKind> parsed_kind =
-            kind == nullptr ? std::nullopt : parse_kind((*kind).value);
-        if (!parsed_kind.has_value()) return invalid("panel_record", "kind", kind == nullptr ? "" : (*kind).value);
+        const std::optional<std::string_view> kind = find(element, "kind");
+        const std::optional<DockPanelKind> parsed_kind = kind.has_value() ? parse_kind(*kind) : std::nullopt;
+        if (!parsed_kind.has_value()) {
+            return invalid("panel_record", "kind", kind.has_value() ? *kind : std::string_view{});
+        }
         record.kind = *parsed_kind;
-        const XmlAttribute* last = element.find_attribute("last");
+        const std::optional<std::string_view> last = find(element, "last");
         const std::optional<DockPlacementKind> parsed_last =
-            last == nullptr ? std::nullopt : parse_placement((*last).value);
-        if (!parsed_last.has_value()) return invalid("panel_record", "last", last == nullptr ? "" : (*last).value);
+            last.has_value() ? parse_placement(*last) : std::nullopt;
+        if (!parsed_last.has_value()) {
+            return invalid("panel_record", "last", last.has_value() ? *last : std::string_view{});
+        }
         record.last_placement = *parsed_last;
         std::size_t known = 0U;
-        for (const XmlElement& child : element.children) {
-            const bool memory_element = child.name == "docked" || child.name == "floating" ||
-                                        child.name == "auto_hidden" || child.name == "frame";
+        for (std::optional<stxlib::xml::NodeRef> child = first_child(element); child.has_value();
+             child = next_sibling(*child)) {
+            const std::string_view name = name_of(*child);
+            const bool memory_element = name == "docked" || name == "floating" || name == "auto_hidden" ||
+                                        name == "frame";
             if (!memory_element) {
-                unknown_element("panel_record", child, owner, known);
+                unknown_element("panel_record", *child, owner, known);
                 continue;
             }
             ++known;
             DockUnknownOwnerKind memory_kind = DockUnknownOwnerKind::docked_memory;
-            if (child.name == "floating") memory_kind = DockUnknownOwnerKind::floating_memory;
-            if (child.name == "auto_hidden") memory_kind = DockUnknownOwnerKind::auto_hidden_memory;
-            if (child.name == "frame") memory_kind = DockUnknownOwnerKind::frame_memory;
+            if (name == "floating") memory_kind = DockUnknownOwnerKind::floating_memory;
+            if (name == "auto_hidden") memory_kind = DockUnknownOwnerKind::auto_hidden_memory;
+            if (name == "frame") memory_kind = DockUnknownOwnerKind::frame_memory;
             const DockUnknownOwner memory_owner = owner_of(memory_kind, 0, record.id);
-            for (const XmlElement& nested : child.children) unknown_element(child.name, nested, memory_owner, 0U);
-            if (child.name == "docked") {
-                check_attributes(child, {"stack", "index", "neighbour", "side", "ratio"}, memory_owner);
+            unknown_children(name, *child, memory_owner);
+            if (name == "docked") {
+                check_attributes(*child, {"stack", "index", "neighbour", "side", "ratio"}, memory_owner);
                 DockDockedMemory memory{};
-                if (!read_node_reference(child, "stack", memory.stack)) return false;
-                const XmlAttribute* index = child.find_attribute("index");
-                const std::optional<std::uint32_t> parsed_index =
-                    index == nullptr ? std::nullopt : parse_unsigned((*index).value);
-                if (!parsed_index.has_value()) return invalid("docked", "index", index == nullptr ? "" : (*index).value);
-                memory.index = *parsed_index;
-                if (!read_node_reference(child, "neighbour", memory.neighbour)) return false;
-                if (!read_side(child, "side", memory.side)) return false;
-                if (!read_double(child, "ratio", memory.ratio)) return false;
+                if (!read_node_reference(*child, "stack", memory.stack)) return false;
+                if (!read_unsigned(*child, "docked", "index", memory.index)) return false;
+                if (!read_node_reference(*child, "neighbour", memory.neighbour)) return false;
+                if (!read_side(*child, "side", memory.side)) return false;
+                if (!read_double(*child, "ratio", memory.ratio)) return false;
                 record.docked.set(memory);
-            } else if (child.name == "floating") {
-                check_attributes(child, {"site", "x", "y", "width", "height", "monitor"}, memory_owner);
+            } else if (name == "floating") {
+                check_attributes(*child, {"site", "x", "y", "width", "height", "monitor"}, memory_owner);
                 DockFloatingMemory memory{};
                 DockNodeId site{};
-                if (!read_node_reference(child, "site", site)) return false;
+                if (!read_node_reference(*child, "site", site)) return false;
                 memory.site = DockSiteId{site.value};
-                if (!read_frame(child, memory.frame)) return false;
-                memory.monitor_id = monitor_of(child);
+                if (!read_frame(*child, memory.frame)) return false;
+                memory.monitor_id = monitor_of(*child);
                 record.floating.set(std::move(memory));
-            } else if (child.name == "frame") {
-                check_attributes(child, {"x", "y", "width", "height", "state", "icon_slot", "order"}, memory_owner);
+            } else if (name == "frame") {
+                check_attributes(*child, {"x", "y", "width", "height", "state", "icon_slot", "order"}, memory_owner);
                 DockFrameMemory memory{};
-                if (!read_frame(child, memory.bounds)) return false;
-                const XmlAttribute* const state = child.find_attribute("state");
+                if (!read_frame(*child, memory.bounds)) return false;
+                const std::optional<std::string_view> state = find(*child, "state");
                 const std::optional<DockFrameState> parsed_state =
-                    state == nullptr ? std::nullopt : parse_frame_state((*state).value);
-                if (!parsed_state.has_value()) return invalid("frame", "state", state == nullptr ? "" : (*state).value);
+                    state.has_value() ? parse_frame_state(*state) : std::nullopt;
+                if (!parsed_state.has_value()) {
+                    return invalid("frame", "state", state.has_value() ? *state : std::string_view{});
+                }
                 memory.state = *parsed_state;
-                const XmlAttribute* const slot = child.find_attribute("icon_slot");
-                const std::optional<std::uint32_t> parsed_slot =
-                    slot == nullptr ? std::nullopt : parse_unsigned((*slot).value);
-                if (!parsed_slot.has_value()) return invalid("frame", "icon_slot", slot == nullptr ? "" : (*slot).value);
-                memory.icon_slot = *parsed_slot;
-                const XmlAttribute* const order = child.find_attribute("order");
-                const std::optional<std::uint32_t> parsed_order =
-                    order == nullptr ? std::nullopt : parse_unsigned((*order).value);
-                if (!parsed_order.has_value()) return invalid("frame", "order", order == nullptr ? "" : (*order).value);
-                memory.order = *parsed_order;
+                if (!read_unsigned(*child, "frame", "icon_slot", memory.icon_slot)) return false;
+                if (!read_unsigned(*child, "frame", "order", memory.order)) return false;
                 record.frame.set(memory);
             } else {
-                check_attributes(child, {"stack", "edge", "extent"}, memory_owner);
+                check_attributes(*child, {"stack", "edge", "extent"}, memory_owner);
                 DockAutoHideMemory memory{};
-                if (!read_node_reference(child, "stack", memory.stack)) return false;
-                if (!read_side(child, "edge", memory.edge)) return false;
-                if (!read_double(child, "extent", memory.extent)) return false;
+                if (!read_node_reference(*child, "stack", memory.stack)) return false;
+                if (!read_side(*child, "edge", memory.edge)) return false;
+                if (!read_double(*child, "extent", memory.extent)) return false;
                 record.auto_hidden.set(memory);
             }
         }
@@ -1024,7 +1172,9 @@ private:
         pending_records_.clear();
     }
 
-    const XmlElement& root_;
+    const stxlib::xml::Document& document_;
+    const stxlib::xml::NodeRef root_;
+    const bool format_1_;
     std::vector<DockRestoreDiagnostic>& diagnostics_;
     DockLayoutState state_{};
     // The IDs and panels read so far, as ordered sets: a layout of tens of
@@ -1061,6 +1211,11 @@ void place_frame(Rect& frame, std::string& monitor_id, std::string_view what, co
 }
 
 } // namespace
+
+// The dock layout reader's storage and writer's block are sized for the
+// deepest layout this reader admits.
+static_assert(dock_layout_maximum_xml_depth == detail::dock_layout_xml_storage_limits.maximum_depth);
+static_assert(dock_layout_maximum_xml_depth == detail::dock_layout_writer_depth);
 
 XmlLimits dock_layout_xml_limits() noexcept {
     XmlLimits limits{};
@@ -1148,11 +1303,18 @@ bool rename_dock_panel(DockLayoutState& state, const DockPanelId& from, const Do
 
 DockLayoutWriteResult DockLayout::write_xml() const {
     const XmlElement root = layout_element(state_);
-    const XmlWriteOptions options{};
-    XmlWriteResult written = ::gui_forms::write_xml(root, options, dock_layout_xml_limits());
+    // Written into the dock layout kind's block (high integrity) by
+    // xml_write_element, as write_xml would write the tree; the text is
+    // copied out before the block is given back.
+    detail::XmlHeldWriter held(detail::XmlWriterKind::dock_layout, XmlWriteOptions{}, dock_layout_xml_limits());
+    detail::xml_write_element(held.writer(), root);
+    const detail::XmlDocumentRead finished = held.finish();
     DockLayoutWriteResult result{};
-    result.error = written.error;
-    result.text = std::move(written.text);
+    if (!finished.succeeded()) {
+        result.error = detail::public_xml_error(finished);
+        return result;
+    }
+    result.text = std::string(held.output());
     return result;
 }
 
@@ -1161,43 +1323,48 @@ DockRestoreResult DockLayout::restore_xml(std::string_view xml, const DockRestor
     std::vector<DockRestoreDiagnostic>& diagnostics = result.diagnostics;
 
     // 1. Read and validate the whole record before changing anything. The
-    // loader below recurses once per element level, so the depth is capped
-    // before the read (HOUSE_STYLE section 1).
+    // depth is capped at the dock reader's storage depth before the read;
+    // the loader does not recurse. The document is held on the dock
+    // layout reader's storage (high integrity) until the load is done.
     XmlLimits limits = options.limits;
     limits.maximum_depth = std::min(options.limits.maximum_depth, dock_layout_maximum_xml_depth);
-    XmlReadResult read = read_xml(xml, limits);
-    if (!read) {
+    detail::XmlHeldDocument held{};
+    const detail::XmlDocumentRead read = detail::read_xml_document(detail::XmlReader::dock_layout, xml, limits, held);
+    if (!read.succeeded()) {
         report(diagnostics, DockRestoreDiagnosticKind::unreadable_xml,
-               std::string(xml_error_name(read.error)) + " at line " + std::to_string(read.position.line) +
-                   ", column " + std::to_string(read.position.column));
+               std::string(detail::xml_document_error_name(read)) + " at line " +
+                   std::to_string(read.position.line) + ", column " + std::to_string(read.position.column));
         return result;
     }
-    XmlElement root = std::move(read.root);
-    if (root.name != "dock_layout") {
-        report(diagnostics, DockRestoreDiagnosticKind::not_a_layout, root.name);
+    const stxlib::xml::Document& document = held.document();
+    const std::string_view root_name = detail::xml_name(document, document.root());
+    if (root_name != "dock_layout") {
+        report(diagnostics, DockRestoreDiagnosticKind::not_a_layout, std::string(root_name));
         return result;
     }
 
-    // 2. The framework's format version: migrate an older one step by step,
-    // read a newer one best-effort.
-    const XmlAttribute* format_attribute = root.find_attribute("format");
+    // 2. The framework's format version: migrate an older one step by step
+    // (format 1 is read as migrated, DockLayoutLoader), read a newer one
+    // best-effort.
+    const std::optional<std::string_view> format_attribute =
+        detail::xml_find_attribute(document, document.root(), "format");
     const std::optional<std::uint32_t> format =
-        format_attribute == nullptr ? std::nullopt : parse_unsigned((*format_attribute).value);
+        format_attribute.has_value() ? parse_unsigned(*format_attribute) : std::nullopt;
     if (!format.has_value() || *format == 0U) {
         report(diagnostics, DockRestoreDiagnosticKind::unsupported_format_version,
-               format_attribute == nullptr ? std::string("missing") : (*format_attribute).value);
+               format_attribute.has_value() ? std::string(*format_attribute) : std::string("missing"));
         return result;
     }
     if (*format == 1U) {
-        migrate_format_1(root);
         report(diagnostics, DockRestoreDiagnosticKind::older_format_migrated, "format 1 to 2");
     }
     if (*format > dock_layout_format_version) {
         report(diagnostics, DockRestoreDiagnosticKind::newer_format_read, "format " + std::to_string(*format));
     }
-    DockLayoutLoader loader(root, diagnostics);
+    DockLayoutLoader loader(document, *format == 1U, diagnostics);
     if (!loader.load()) return result;
     DockLayoutState state = loader.take_state();
+    held.release();
 
     // 3. The application's layout version and its upgrade hook.
     if (state.application_version != options.application_version) {

@@ -1,11 +1,14 @@
 #include "frame_capture.hpp"
 
 #include "../../../platform/library_files.hpp"
+#include "../../image/png_scale.hpp"
 
+#include <cstdint>
 #include <cstdio>
 #include <filesystem>
 #include <stxlib/files.hpp>
 #include <stxlib/result.hpp>
+#include <vector>
 
 namespace gui_forms::host::detail {
 namespace {
@@ -25,7 +28,7 @@ std::string json_escape(std::string_view text) {
                 char buffer[8];
                 // The buffer fits the longest text this format writes.
                 static_cast<void>(std::snprintf(buffer, sizeof(buffer), "\\u%04x",
-                                                static_cast<unsigned>(static_cast<unsigned char>(character))));
+                                                static_cast<std::uint32_t>(static_cast<unsigned char>(character))));
                 result += buffer;
             } else {
                 result += character;
@@ -64,8 +67,10 @@ std::string frame_capture_report_json(bool saved, std::string_view path) {
     return result;
 }
 
-bool complete_frame_capture(std::string_view path, std::span<const std::byte> encoded_png) {
-    const bool saved = write_file(path, encoded_png);
+bool complete_frame_capture(std::string_view path, std::span<const std::byte> encoded_png, double scale) {
+    std::vector<std::byte> marked(encoded_png.begin(), encoded_png.end());
+    static_cast<void>(image::mark_png_scale(marked, scale));
+    const bool saved = write_file(path, marked);
     const std::string line = frame_capture_report_json(saved, path);
     // Nowhere to report a failed write to standard output; its reader sees the line missing.
     static_cast<void>(std::fprintf(stdout, "%s\n", line.c_str()));

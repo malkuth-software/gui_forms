@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../../core/failure/proven_calls.hpp"
+
 #include <array>
 #include <cstddef>
 #include <span>
@@ -31,16 +33,21 @@ namespace gui_forms::gallery::page_sources {
 // The window form's own pages, all declared in demo/gallery_form_pages.form.
 inline constexpr std::array<std::string_view, 4> window_form_pages{"basics", "values", "retained-rows", "instrument"};
 // The composition pages that share demo_parts.hpp.
-inline constexpr std::array<std::string_view, 6> composition_pages{"lookups-and-pickers", "media-and-motion",
+inline constexpr std::array<std::string_view, 8> composition_pages{"lookups-and-pickers", "media-and-motion",
                                                                    "navigation-patterns", "dashboard-pieces",
+                                                                   "lcd-panes",           "authoring-pieces",
                                                                    "workspaces-and-themes", "ui-templates"};
 
 // The file name of `path` without its directory and extension.
 [[nodiscard]] inline std::string_view path_stem(std::string_view path) noexcept {
-    const std::size_t slash = path.rfind('/');
-    const std::string_view name = slash == std::string_view::npos ? path : path.substr(slash + 1U);
+    // remove_prefix and remove_suffix, not substr: both offsets come from rfind
+    // and are in range, and substr's out_of_range path would be a throw site.
+    std::string_view name = path;
+    const std::size_t slash = name.rfind('/');
+    if (slash != std::string_view::npos) name.remove_prefix(slash + 1U);
     const std::size_t dot = name.rfind('.');
-    return dot == std::string_view::npos ? name : name.substr(0U, dot);
+    if (dot != std::string_view::npos) name.remove_suffix(name.size() - dot);
+    return name;
 }
 
 [[nodiscard]] inline bool listed(std::string_view page_id, std::span<const std::string_view> pages) noexcept {

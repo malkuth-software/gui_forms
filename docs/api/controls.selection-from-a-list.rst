@@ -1111,7 +1111,7 @@ Related types
 
    ``#include <gui_forms/controls/choice_group.hpp>`` (:src:`source <include/gui_forms/controls/choice_group.hpp>`)
 
-   .. cpp:member:: int id
+   .. cpp:member:: std::int32_t id
 
    .. cpp:member:: std::string label
 
@@ -2534,7 +2534,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: DataGridViewCellsUpdate final : public SubSurfaceContentUpdate
+.. cpp:struct:: DataGridViewCellsUpdate final : public SubSurfaceContentUpdate
 
    ``#include <gui_forms/controls/data_grid_view_cells.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_cells.hpp>`)
 
@@ -3091,7 +3091,7 @@ Related types
 
    .. rubric:: Extension points
 
-   .. cpp:function:: virtual int compare(const DataGridViewRow& left, const DataGridViewRow& right) const = 0
+   .. cpp:function:: virtual std::int32_t compare(const DataGridViewRow& left, const DataGridViewRow& right) const = 0
 
 .. cpp:namespace:: gui_forms
 
@@ -3831,7 +3831,7 @@ Related types
 
    .. cpp:member:: DataGridViewRowPosition row2
 
-   .. cpp:member:: int sort_result
+   .. cpp:member:: std::int32_t sort_result
 
    .. cpp:member:: bool handled
 
@@ -4716,7 +4716,7 @@ Related types
 
       The key of the chosen row, or empty for none. A write of a key no row has throws std::invalid_argument; the field then shows the chosen row's display cell.
 
-   .. cpp:member:: std::uint32_t display_column
+   .. cpp:member:: RequestedIndex display_column
 
       The column whose cell the field shows for the chosen row. A column the rows lack shows nothing.
 
@@ -4735,9 +4735,9 @@ Related types
 
    .. rubric:: Methods
 
-   .. cpp:function:: static void assign(LookupComboBoxDisplayColumnCapability& capability, std::uint32_t incoming)
+   .. cpp:function:: static void assign(LookupComboBoxDisplayColumnCapability& capability, RequestedIndex incoming)
 
-   .. cpp:member:: PropertyCell<std::uint32_t, LookupComboBoxDisplayColumnCapability<Declaring>> display_column
+   .. cpp:member:: PropertyCell<RequestedIndex, LookupComboBoxDisplayColumnCapability<Declaring>> display_column
 
       Default: ``{0U}``.
 

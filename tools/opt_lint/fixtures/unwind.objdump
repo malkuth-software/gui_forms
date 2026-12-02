@@ -1,0 +1,62 @@
+
+unwind.o:	file format mach-o arm64
+
+Disassembly of section __TEXT,__text:
+
+0000000000000000 <ltmp0>:
+       0:      	stp	x29, x30, [sp, #-0x10]!
+       4:      	mov	x29, sp
+<L0>:
+       8:      	bl	 <L0>
+		0000000000000008:  ARM64_RELOC_BRANCH26	__Z4workv
+       c:      	ldp	x29, x30, [sp], #0x10
+      10:      	ret
+<L1>:
+      14:      	bl	 <L1>
+		0000000000000014:  ARM64_RELOC_BRANCH26	___clang_call_terminate
+
+0000000000000018 <__Z10throws_nowv>:
+      18:      	stp	x29, x30, [sp, #-0x10]!
+      1c:      	mov	x29, sp
+      20:      	mov	w0, #0x4                ; =4
+<L0>:
+      24:      	bl	 <L0>
+		0000000000000024:  ARM64_RELOC_BRANCH26	___cxa_allocate_exception
+<L1>:
+      28:      	bl	 <L1>
+		0000000000000028:  ARM64_RELOC_BRANCH26	___cxa_throw
+<L2>:
+      2c:      	bl	 <L2>
+		000000000000002c:  ARM64_RELOC_BRANCH26	___clang_call_terminate
+
+0000000000000030 <__Z9may_throwv>:
+<L0>:
+      30:      	bl	 <L0>
+		0000000000000030:  ARM64_RELOC_BRANCH26	___cxa_throw
+
+0000000000000034 <__Z7catcherv>:
+      34:      	stp	x29, x30, [sp, #-0x10]!
+      38:      	mov	x29, sp
+<L0>:
+      3c:      	bl	 <L0>
+		000000000000003c:  ARM64_RELOC_BRANCH26	__Z4workv
+      40:      	ldp	x29, x30, [sp], #0x10
+      44:      	ret
+<L1>:
+      48:      	bl	 <L1>
+		0000000000000048:  ARM64_RELOC_BRANCH26	___cxa_begin_catch
+<L2>:
+      4c:      	bl	 <L2>
+		000000000000004c:  ARM64_RELOC_BRANCH26	___cxa_end_catch
+      50:      	ldp	x29, x30, [sp], #0x10
+      54:      	ret
+
+0000000000000058 <___clang_call_terminate>:
+      58:      	stp	x29, x30, [sp, #-0x10]!
+      5c:      	mov	x29, sp
+<L0>:
+      60:      	bl	 <L0>
+		0000000000000060:  ARM64_RELOC_BRANCH26	___cxa_begin_catch
+<L1>:
+      64:      	bl	 <L1>
+		0000000000000064:  ARM64_RELOC_BRANCH26	__ZSt9terminatev

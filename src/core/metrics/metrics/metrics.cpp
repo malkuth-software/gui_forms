@@ -1,10 +1,16 @@
 #include "gui_forms/metrics/metrics/metrics.hpp"
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 #include "gui_forms/metrics/font_sources/bundled_font_sources.hpp"
+#include "../../failure/fail_fast.hpp"
+
+#include "../../failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <bit>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
+#include <exception>
 #include <string>
 #include <utility>
 
@@ -34,7 +40,15 @@ void Metrics::reset_activity() noexcept {
     const std::uint64_t display_generation = values_.display_generation;
     const std::uint64_t engine_part_records = values_.engine_part_records;
     const std::uint64_t motion_values_moving = values_.motion_values_moving;
-    values_ = {};
+    // A fresh snapshot's renderer_name{"unbound"} fits the string's inline
+    // buffer, so this allocates nothing; std::string's constructor still has
+    // a length_error path, which would be a broken invariant here: reported
+    // and the process ended (STXC A5, MEM52 deviation), never escaping.
+    try {
+        values_ = MetricsSnapshot{};
+    } catch (const std::exception& error) {
+        detail::fail_fast("metrics.reset_activity", error.what());
+    }
     values_.engine_part_records = engine_part_records;
     values_.motion_values_moving = motion_values_moving;
     values_.control_count = controls;
@@ -260,9 +274,9 @@ namespace {
 // there, so the printed length always fits printf's int.
 constexpr std::size_t maximum_reported_identity_bytes = 256U;
 
-int reported_length(std::string_view text) noexcept {
+std::int32_t reported_length(std::string_view text) noexcept {
     const std::size_t shown = std::min(text.size(), maximum_reported_identity_bytes);
-    return static_cast<int>(shown);
+    return static_cast<std::int32_t>(shown);
 }
 
 // Whether a count going from `before` to `after` reached a new power of

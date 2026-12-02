@@ -10,6 +10,7 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <span>
 #include <utility>
 

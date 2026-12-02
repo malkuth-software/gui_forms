@@ -268,7 +268,9 @@ void DropDownButton::on_paint(Painter& painter, const Rect local_damage) {
 
 bool DropDownButton::point_in_drop_down(const Point window_point) const noexcept {
     if (drop_down_mode.read() == DropDownButtonMode::menu) return true;
-    const Point local = point_from_window(window_point);
+    const stxlib::Optional<Point> mapped = hit_point_from_window(window_point);
+    if (mapped.absent()) return false;
+    const Point local = (*mapped.value());
     const Rect bounds = local_bounds();
     if (edge_ == DropDownButtonEdge::bottom) {
         return local.y >= std::max(0.0, bounds.height - drop_down_width_) &&

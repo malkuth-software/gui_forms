@@ -6,8 +6,9 @@
 // like finger? claude then simply starts a console session to the program.
 // and that becomes mcp itself."
 //
-// Every running program listens on a Unix domain stream socket that only its
-// own user can reach, and the socket speaks MCP itself: newline-delimited
+// Every running program listens on a local endpoint that only its own user
+// can reach (a Unix domain stream socket on POSIX, a named pipe on
+// Windows), and the endpoint speaks MCP itself: newline-delimited
 // JSON-RPC, MCP's stdio framing. `nc -U <socket>`, socat or a few lines of
 // Python is a complete client, so any agent bootstraps MCP with standard
 // tools and no configuration. A first line that is not JSON opens a plain
@@ -24,57 +25,46 @@
 //   and refuses one that is not a directory of the user's own with no group
 //   or other permission; Windows gives it a protected DACL granting only
 //   the user's SID.
-// - In it, per running program: <pid>.sock (POSIX mode 0600) and
-//   <pid>.info, the discovery entry (name, identity, pid, executable,
-//   socket path, tool count, the first line of the program's note), so
-//   `ls` and `cat *.info` show what is running. Entries of ended processes
-//   are removed by the next listing.
+// - In it, per running program: <pid>.sock (POSIX mode 0600; not on
+//   Windows) and <pid>.info, the discovery entry (name, identity, pid,
+//   executable, the endpoint's address, tool count, the first line of the
+//   program's note), so `ls` and `cat *.info` show what is running. Entries
+//   of ended processes are removed by the next listing.
 // - Each accepted peer's user is read from the kernel and must be the
-//   program's own (attach_peer_allowed): getpeereid (macOS, BSD),
-//   SO_PEERCRED (Linux), SIO_AF_UNIX_GETPEERPID and the peer process's
-//   token user (Windows). Another user's connection is closed unread.
+//   program's own: STXlib's io layer checks it before a connection becomes
+//   a stream (docs/dev/io_layer.md section 4, "The user's own": getpeereid
+//   on macOS and BSD, SO_PEERCRED on Linux; on Windows the client's process
+//   from GetNamedPipeClientProcessId and its token user against the
+//   server's). Another user's connection is closed unread.
 //
-// Windows uses AF_UNIX too (Windows 10 1803 and later), so the same
-// commands work on every desktop host. The web host has no endpoint.
+// Windows listens on the named pipe \\.\pipe\gui-forms-<SID>-<pid>, made
+// with a protected DACL that grants only the user's SID (the io layer's
+// listen_local), and the discovery entry's `socket:` line names that pipe
+// (the I/O migration, 2026-11-29: it was an AF_UNIX socket, whose
+// synchronous handles serialised their I/O and needed fail-fast timers to
+// stop). A Windows client opens the pipe (gui-forms-attach does); POSIX
+// clients use the socket as before. The web host has no endpoint.
+//
+// Every connection, and the command folder, is a stream of one io loop
+// (stxlib::io, the attach server's LoopThread): nothing here blocks on a
+// peer, and stopping is stop-then-join with no timer.
 //
 // This file is platform-neutral and holds no gui_forms type, so the bridge
 // compiles the platform file and attach_protocol.cpp with nothing else of
 // the library.
 
-#include <stxlib/pipes.hpp>
+#include <stxlib/io.hpp>
+#include <stxlib/threads.hpp>
 
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace gui_forms::automation {
-
-// One connection's two directions over one connected socket.
-struct AttachStreams final {
-    stxlib::PipeReader input{};
-    stxlib::PipeWriter output{};
-    // The connecting process's ID, when the host says (0 otherwise): the
-    // console labels a client that names itself no other way by it.
-    std::int64_t peer_process{};
-};
-
-// How one wait for a connection ended.
-enum class AttachWait : std::uint8_t {
-    // A peer of the same user connected: the streams are set.
-    connected,
-    // A peer of another user, or one whose user could not be read, was
-    // closed unread; `refused` says which. The endpoint listens on.
-    refused,
-    // interrupt() ended the wait.
-    interrupted,
-    // The wait's time limit passed with no connection.
-    timed_out,
-    // The endpoint failed (said in `refused`); it no longer listens.
-    failed,
-};
 
 // What a program's discovery entry says about it.
 struct AttachProgram final {
@@ -96,7 +86,8 @@ struct AttachListing final {
     std::string name{};
     std::int64_t process{};
     std::string executable{};
-    // The socket's path: what connect_attach_endpoint takes.
+    // The endpoint's address: the socket's path (POSIX) or the pipe's name
+    // (Windows), what stxlib::io::Loop::connect_local takes.
     std::string address{};
     std::size_t tools{};
     // The first line of the program's note for a model, or empty.
@@ -110,22 +101,23 @@ struct AttachListing final {
 
 class AttachEndpoint final {
 public:
-    // Listens for this process: <pid>.sock and <pid>.info in the user's run
-    // directory. Null, with `error` set, when the directory cannot be made
-    // or is not private, or the socket cannot listen.
-    [[nodiscard]] static std::unique_ptr<AttachEndpoint> listen(const AttachProgram& program, std::string& error);
-    // Stops listening and removes the socket and the discovery entry.
+    // Listens for this process on `loop`: the endpoint (<pid>.sock in the
+    // user's run directory on POSIX, \\.\pipe\gui-forms-<SID>-<pid> on
+    // Windows) and <pid>.info. Each connection of the user's own becomes a
+    // stream with options.stream and options.stream_events, then
+    // options.events.accepted runs on the loop's thread with the peer's
+    // process ID; another user's is closed unread and options.events.refused
+    // says why. Null, with `error` set, when the directory cannot be made or
+    // is not private, or the endpoint cannot listen.
+    [[nodiscard]] static std::unique_ptr<AttachEndpoint> listen(stxlib::io::Loop& loop, const AttachProgram& program,
+                                                                const stxlib::io::ListenerOptions& options,
+                                                                std::string& error);
+    // Closes the listener (accepted streams are their owner's) and removes
+    // the discovery entry; the loop removes the socket file.
     ~AttachEndpoint();
     AttachEndpoint(const AttachEndpoint&) = delete;
     AttachEndpoint& operator=(const AttachEndpoint&) = delete;
 
-    // Waits for the next connection, at most `timeout_milliseconds` (-1:
-    // without limit). One thread waits at a time.
-    [[nodiscard]] AttachWait accept(AttachStreams& streams, std::string& refused,
-                                    std::int64_t timeout_milliseconds = -1);
-    // Ends a wait in accept, and every later one, with interrupted. Any
-    // thread.
-    void interrupt() noexcept;
     [[nodiscard]] const std::string& address() const noexcept;
     // Rewrites the discovery entry with the served tool count and the
     // note's first line (written whole, then renamed into place). Any
@@ -142,35 +134,27 @@ private:
 // The user's run directory (made when `create` and missing); empty, with
 // `error` set, when it cannot be made or is not private.
 [[nodiscard]] std::string attach_run_directory(bool create, std::string& error);
-// Where process `process`'s socket is or would be; empty, with `error`
-// set, when the run directory cannot be named.
+// Where process `process`'s endpoint is or would be (the socket's path, or
+// the pipe's name on Windows); empty, with `error` set, when it cannot be
+// named.
 [[nodiscard]] std::string attach_socket_path(std::int64_t process, std::string& error);
 
 // The discovery entries of the user's running programs, oldest process
 // first. An entry whose process has ended is removed and left out.
 [[nodiscard]] std::vector<AttachListing> list_attach_endpoints();
 
-// Connects to the socket at `address`. False, with `error` set, when it
-// cannot.
-[[nodiscard]] bool connect_attach_endpoint(const std::string& address, AttachStreams& streams, std::string& error);
-
-// Ends a blocking read or write on a connection's socket (`handle`, from
-// AttachStreams::input.native_handle()) from another thread, so a peer
-// that stalls cannot hold a stopping program: shutdown of both directions,
-// after which every read or write on it ends at once. On Windows, whose
-// socket handles serialise their I/O, the blocked read or write is
-// cancelled first and again until the shutdown is done. Returns once it is;
-// on Windows a shutdown not done within 2 s fails fast (the process ends
-// with the reason and the aborting thread's stack) rather than hang.
-// The handle stays open; its owner closes it.
-void abort_attach_connection(std::int64_t handle) noexcept;
-
-// The first line the peer sent, without taking it from the stream (MSG_PEEK),
-// so MCP's server still reads it: true with the line (no newline) once a
-// whole line arrived within `timeout_milliseconds`; false at the end of the
-// stream, on a failure or the limit, or past maximum_opening_line.
-[[nodiscard]] bool peek_attach_line(const AttachStreams& streams, std::string& line,
-                                    std::int64_t timeout_milliseconds);
+// The loop every attach stream serves on: room for the connections, the
+// command folder's streams and two listeners, each stream's receive window
+// one console line and a little more, eight lanes of 32 KiB to send.
+[[nodiscard]] stxlib::io::LoopLimits attach_loop_limits() noexcept;
+// The stream options of an attach connection: newline framing, in place,
+// lines up to maximum_console_line (a longer one is skipped with a note,
+// which MCP's server answers), and the input's end kept apart from the
+// output's, so replies in flight are still sent.
+[[nodiscard]] stxlib::io::StreamOptions attach_stream_options() noexcept;
+// The longest piece one send hands the loop: a reply longer than this goes
+// in pieces, each waiting for lanes when they are full.
+inline constexpr std::size_t attach_send_piece = 64U * 1024U;
 
 // ---- the command folder (MCP round 5, the owner's zero-binary door) ----
 //
@@ -189,8 +173,17 @@ void abort_attach_connection(std::int64_t handle) noexcept;
 // - `help`, the help tree as text; `info`, the program's name, pid,
 //   executable, ID and control state.
 // The folder's mode is the guard. On Windows the pipes are \\.\pipe\<id>\in
-// and \out with a DACL granting only the user's SID, and `help` and `info`
-// sit in %TEMP%\<id> (per user). The folder goes when the program ends;
+// and \out, each a listener of the io layer (a protected DACL granting only
+// the user's SID, the client's token user checked): each writer of `in` is
+// a connection whose lines are commands, each reader of `out` a connection
+// that is sent the waiting replies and then closed, flushing, so a `type`
+// of it ends after them. `help` and `info` sit in %TEMP%\<id> (per user).
+// On POSIX `in` is a stream of the io loop; `out` is opened by the
+// folder's writer thread only while a reply waits, and the open itself
+// waits for a reader (the door's stop ends it by opening a reader of its
+// own). Replies are flushed while a reader reads, with no timer; the
+// program's exit is the escalation that discards what no reader took. The
+// folder goes when the program ends;
 // the discovery entry names it (`door: <id>`), so the listing that removes
 // an ended program's entry removes its folder too (remove_door_folder, only
 // a folder whose info names that process). No other folder is touched.
@@ -203,13 +196,54 @@ enum class DoorWait : std::uint8_t {
     interrupted,
     // The folder's input failed; the door no longer reads.
     failed,
+    // The input ended (LineInbox::end): no line follows.
+    ended,
+};
+
+// Lines that a loop's events hand to one reading thread, at most
+// `capacity` held at once (the console of a connection, the command
+// folder). A full inbox pushes back: the event returns Take::would_block,
+// the stream's line stays in its window, and the stream is resumed when a
+// read makes room, so a writer that outruns the reader meets backpressure
+// and nothing is lost or grows without bound.
+class LineInbox final {
+public:
+    explicit LineInbox(std::size_t capacity) noexcept : capacity_(capacity) {}
+    LineInbox(const LineInbox&) = delete;
+    LineInbox& operator=(const LineInbox&) = delete;
+
+    // From a stream's message event: true when taken; false when full (the
+    // event returns Take::would_block; `stream` is resumed on `loop` later).
+    [[nodiscard]] bool push(stxlib::io::Loop& loop, stxlib::io::StreamId stream, std::string_view line);
+    // No line follows: a read returns DoorWait::ended once the held ones are
+    // taken. Any thread.
+    void end() noexcept;
+    // Waits for the next line, at most `timeout_milliseconds` (-1: until a
+    // line, the end or interrupt()). One thread reads.
+    [[nodiscard]] DoorWait pop(std::string& line, std::int64_t timeout_milliseconds);
+    // Ends a wait in pop, and every later one, with interrupted. Any thread.
+    void interrupt() noexcept;
+
+private:
+    [[nodiscard]] static bool ready(const void* context) noexcept;
+
+    stxlib::Mutex mutex_{};
+    stxlib::ConditionVariable changed_{};
+    std::size_t capacity_;
+    // Under mutex_.
+    std::deque<std::string> lines_{};
+    std::vector<stxlib::io::StreamId> held_{};
+    stxlib::io::Loop* loop_{};
+    bool ended_{};
+    bool interrupted_{};
 };
 
 class CommandDoor final {
 public:
-    // Makes the folder and its pipes for this process, with a fresh ID.
-    // Null, with `error` set, when it cannot.
-    [[nodiscard]] static std::unique_ptr<CommandDoor> open(std::string& error);
+    // Makes the folder and its pipes for this process, with a fresh ID, its
+    // input served on `loop` (which outlives the door). Null, with `error`
+    // set, when it cannot.
+    [[nodiscard]] static std::unique_ptr<CommandDoor> open(stxlib::io::Loop& loop, std::string& error);
     // Closes the pipes and removes the folder.
     ~CommandDoor();
     CommandDoor(const CommandDoor&) = delete;
@@ -223,13 +257,15 @@ public:
     // POSIX).
     [[nodiscard]] std::string send_line(std::string_view command) const;
     // Waits at most `timeout_milliseconds` for the next whole line written
-    // to `in`. One thread reads.
+    // to `in` (the loop's events hold them; a wait never touches a pipe).
+    // One thread reads.
     [[nodiscard]] DoorWait read_command(std::string& line, std::int64_t timeout_milliseconds);
     // Ends a wait in read_command, and every later one. Any thread.
     void interrupt() noexcept;
     // Queues a framed reply for `out`, delivered when a reader opens it;
-    // never blocks. Replies nobody reads within door_reply_seconds, or past
-    // door_reply_limit queued, are dropped. Any thread.
+    // never blocks. A reply waits for a reader until the program ends (no
+    // timer); past door_reply_limit queued, the oldest is dropped. Any
+    // thread.
     void reply(std::string framed);
     // Rewrites `help` or `info` whole. Any thread.
     void write_help(std::string_view text);
@@ -242,8 +278,7 @@ private:
     std::unique_ptr<State> state_;
 };
 
-// How long a reply waits for a reader of `out`, and how many wait at once.
-inline constexpr std::int64_t door_reply_seconds = 60;
+// How many replies wait for a reader of `out` at once.
 inline constexpr std::size_t door_reply_limit = 16U;
 
 // The folder of the command door `id`, which need not exist: /tmp/<id>, or
@@ -355,19 +390,11 @@ struct ConsoleCommand final {
 [[nodiscard]] ConsoleCommand parse_console_command(std::string_view line);
 
 // A JSON-RPC error response line (newline included) for request `id_json`.
-[[nodiscard]] std::string json_rpc_error_line(std::string_view id_json, int code, std::string_view message);
+[[nodiscard]] std::string json_rpc_error_line(std::string_view id_json, std::int32_t code, std::string_view message);
 
 // A discovery entry's text ("key: value" lines) and its reading.
 [[nodiscard]] std::string attach_info_text(const AttachListing& listing);
 [[nodiscard]] bool parse_attach_info(std::string_view text, AttachListing& listing);
 
-
-// Reads one line from `input` a byte at a time, so nothing after it is
-// taken: true with the line (no newline, a trailing CR removed) in `line`;
-// false at the end of the stream, on a failure, or past `maximum` bytes.
-[[nodiscard]] bool read_attach_line(stxlib::PipeReader& input, std::string& line,
-                                    std::size_t maximum = maximum_console_line);
-// Writes `text` whole; false on a failure.
-[[nodiscard]] bool write_attach_line(stxlib::PipeWriter& output, std::string_view text);
 
 } // namespace gui_forms::automation

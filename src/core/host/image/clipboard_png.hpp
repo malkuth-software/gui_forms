@@ -3,6 +3,7 @@
 #include "gui_forms/host/types/host_types.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <span>
 
 namespace gui_forms::detail {

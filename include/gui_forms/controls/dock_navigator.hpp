@@ -73,7 +73,7 @@ public:
     bool select(DockNavigatorList list, std::size_t index);
     // Steps the current row by `direction` (+1 or -1) within its list,
     // wrapping. False when the list is empty.
-    bool step(int direction);
+    bool step(std::int32_t direction);
     // Moves to the other list, keeping the index where it exists there (else
     // its last row). False when the other list is empty.
     bool switch_list();

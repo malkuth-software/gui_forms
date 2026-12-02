@@ -2,9 +2,11 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/application/application_state.hpp"
 #include "../../../core/failure/fail_fast.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
+#include <cstddef>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
@@ -225,7 +227,7 @@ HostServiceStatus HeadlessWindowing::run_modal_impl(HostWindowId window) {
     const std::function<bool(HostWindowId)> turn = modal_turn_;
     bool quit = false;
     for (std::size_t count = 0U; count < maximum_modal_turns && !quit && live(window); ++count) {
-        quit = !turn(window);
+        quit = !gui_forms::detail::call_object_relaying("headless.modal_turn", turn, window);
     }
     note("run_modal_end " + std::to_string(window.value));
     blocked_.resize(blocked_before);
@@ -707,12 +709,15 @@ ApplicationWindowOpenResult HeadlessApplication::open(ApplicationWindow&& source
 
     // As on the native hosts: wake, then ready, then the initial show.
     WindowEntry& opened = *entries_.back();
-    if (opened.options.wake_ready) opened.options.wake_ready(HeadlessWake{});
+    // The window options' callbacks are the application's: a std::exception
+    // reaches the caller as before (relayed through the gate).
+    if (opened.options.wake_ready)
+        gui_forms::detail::call_object_relaying("headless.wake_ready", opened.options.wake_ready, HeadlessWake{});
     (*opened.state).ready = true;
     detail::register_run_window(opened.state);
     detail::attach_application_window(*opened.model, opened.state);
     const ApplicationWindowHandle handle = detail::ApplicationHandleAccess::make(opened.state);
-    if (opened.options.ready) opened.options.ready(*opened.model, handle);
+    if (opened.options.ready) gui_forms::detail::call_object_relaying("headless.ready", opened.options.ready, *opened.model, handle);
     // The ready callback may have closed the window.
     WindowEntry* still_open = entry(admission.window);
     if (still_open != nullptr) {
@@ -772,7 +777,7 @@ void HeadlessApplication::close_requested(HostWindowId window, HostCloseReason r
     // native window does.
     if (windowing_.input_blocked(window)) return;
     HostCloseRequest request{reason, false, (*found).options.hide_on_close};
-    if ((*found).options.closing) (*found).options.closing(request);
+    if ((*found).options.closing) gui_forms::detail::call_object_relaying("headless.closing", (*found).options.closing, request);
     found = entry(window);
     if (found == nullptr) return;
     request.hide_on_accept = (*found).options.hide_on_close;
@@ -812,7 +817,7 @@ bool HeadlessApplication::simulate_session_end() {
         WindowEntry* found = entry(open[index]);
         if (found == nullptr) continue;
         HostCloseRequest request{HostCloseReason::session_end, false, false};
-        if ((*found).options.closing) (*found).options.closing(request);
+        if ((*found).options.closing) gui_forms::detail::call_object_relaying("headless.closing", (*found).options.closing, request);
         found = entry(open[index]);
         if (found == nullptr) continue;
         request.hide_on_accept = false;
@@ -879,7 +884,7 @@ void HeadlessApplication::close(WindowEntry& window, HostCloseReason reason) {
     // The closed callback runs last, with the window gone from the table,
     // so it may open a replacement under the same stable id.
     const std::function<void()> closed = window.options.closed;
-    if (closed) closed();
+    if (closed) gui_forms::detail::call_object_relaying("headless.closed", closed);
 }
 
 void HeadlessApplication::reclaim() {

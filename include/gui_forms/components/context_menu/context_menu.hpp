@@ -149,7 +149,7 @@ private:
     friend class Ribbon;
     struct Impl;
 
-    void set_root_navigation_handler(std::function<bool(int)> handler);
+    void set_root_navigation_handler(std::function<bool(std::int32_t)> handler);
     void set_outside_pointer_handler(
         std::function<bool(const PointerEvent&)> handler);
     // For the ribbon's two-pane application menu, which opens this menu as

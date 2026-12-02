@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 
 namespace gui_forms::detail {
@@ -14,13 +16,13 @@ constexpr std::uint32_t premultiplied_bgra_version = 2U;
 // Tight straight RGBA8 rows, read only.
 constexpr std::uint32_t straight_rgba_version = 1U;
 void write_u32(std::span<std::byte> bytes, std::size_t offset, std::uint32_t value) noexcept {
-    for (unsigned index = 0; index < 4U; ++index) {
+    for (std::uint32_t index = 0; index < 4U; ++index) {
         bytes[offset + index] = static_cast<std::byte>((value >> (8U * index)) & 255U);
     }
 }
 std::uint32_t read_u32(std::span<const std::byte> bytes, std::size_t offset) noexcept {
     std::uint32_t value = 0U;
-    for (unsigned index = 0; index < 4U; ++index) {
+    for (std::uint32_t index = 0; index < 4U; ++index) {
         value |= std::to_integer<std::uint32_t>(bytes[offset + index]) << (8U * index);
     }
     return value;

@@ -5,6 +5,7 @@
 #include "gui_forms/layout/viewport_fit/viewport_fit.hpp"
 
 #include <cmath>
+#include <cstdint>
 #include <stxlib/optional.hpp>
 #include <stdexcept>
 #include <unordered_map>

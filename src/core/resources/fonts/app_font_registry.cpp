@@ -27,6 +27,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "program_typefaces.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <array>
 #include <atomic>
@@ -105,9 +106,9 @@ constinit AppFontCounters app_font_counters_storage{};
 // initializer, so it cannot sit in the constant-initialized table; it is made on first use and
 // never destroyed (as the drawing ABI's raster service lock is not), so a static destructor that
 // unloads families after this file's statics are gone still finds it.
-[[nodiscard]] stxlib::Mutex& app_font_registration() {
-    static stxlib::Mutex* const value = new stxlib::Mutex();
-    return *value;
+[[nodiscard]] stxlib::Mutex& app_font_registration() noexcept {
+    static detail::ProcessStatic<stxlib::Mutex> value{};
+    return value.get();
 }
 
 // The entry index of `family` if a load gave its number, or maximum_app_font_families.
@@ -199,7 +200,7 @@ void log_refused_use(FontFamilyId family) noexcept {
     static_cast<void>(std::fprintf(stderr,
                                    "gui-forms-app-font=refused_use|family:%u|an application font family draws only inside "
                                    "composites and sub-surfaces; the bundled faces drew instead\n",
-                                   static_cast<unsigned>(family.value)));
+                                   static_cast<std::uint32_t>(family.value)));
     static_cast<void>(std::fflush(stderr));
 }
 
@@ -346,7 +347,7 @@ void quarantine_app_font_family(FontFamilyId family, AppFontQuarantine reason) n
     static_cast<void>(std::fprintf(stderr,
                                    "gui-forms-app-font=quarantined|family:%u|reason:%s|the family draws no more text in "
                                    "this process; its font's bundled faces draw instead\n",
-                                   static_cast<unsigned>(family.value), quarantine_name(reason)));
+                                   static_cast<std::uint32_t>(family.value), quarantine_name(reason)));
     static_cast<void>(std::fflush(stderr));
 }
 

@@ -2,6 +2,7 @@
 // so they are tested on every platform (tests/web_host_rules_tests.cpp).
 #include "web_surface_host.hpp"
 
+#include <cstddef>
 #include <filesystem>
 #include <string>
 #include <string_view>

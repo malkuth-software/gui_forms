@@ -29,5 +29,39 @@ fi
 HARNESS_PROJECT=${HARNESS_PROJECT:-$harness/projects/gui_forms.toml}
 HARNESS_WORKSPACE=${HARNESS_WORKSPACE:-$workspace}
 export HARNESS_PROJECT HARNESS_WORKSPACE
-sh "$harness/harness/install_linux_ci_packages.sh" "$@"
-sudo apt-get install -y --no-install-recommends libc++-22-dev libc++abi-22-dev libunwind-22-dev lld-22
+
+# On a CI runner the Ubuntu mirrors sometimes stall or crawl (gui_forms #501,
+# 2026-12-02: one compile shard hung in apt-get update until its job timed
+# out at 30 minutes, another fetched 303 MB at 235 kB/s for 21 minutes, an
+# exception-graph facts shard spent 18 minutes here). There, apt gives up on
+# a silent connection after 20 seconds and retries each download five times,
+# and each attempt at the whole installation is bounded (ATTEMPT_SECONDS,
+# two attempts): a stalled one is stopped and the next one starts with the
+# packages the first one kept. A developer machine runs it once, as before.
+attempts=1
+limit=""
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+    attempts=2
+    limit="timeout --kill-after=30 ${ATTEMPT_SECONDS:-540}"
+    printf '%s\n' 'Acquire::Retries "5";' 'Acquire::http::Timeout "20";' 'Acquire::https::Timeout "20";' \
+        | sudo tee /etc/apt/apt.conf.d/80-gui-forms-ci >/dev/null
+fi
+attempt=1
+while :; do
+    status=0
+    $limit sh "$harness/harness/install_linux_ci_packages.sh" "$@" &&
+        $limit sudo apt-get install -y --no-install-recommends libc++-22-dev libc++abi-22-dev libunwind-22-dev lld-22 ||
+        status=$?
+    if [ "$status" -eq 0 ]; then
+        break
+    fi
+    if [ "$attempt" -ge "$attempts" ]; then
+        echo "GUI.Forms: installing the $1 packages failed (status $status) after $attempt attempts" >&2
+        exit "$status"
+    fi
+    echo "GUI.Forms: installing the $1 packages failed or stalled (status $status); trying again" >&2
+    # A stopped attempt can leave dpkg's locks or a half-configured package.
+    sudo rm -f /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock /var/cache/apt/archives/lock
+    sudo dpkg --configure -a || true
+    attempt=$((attempt + 1))
+done

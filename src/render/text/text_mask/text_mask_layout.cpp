@@ -1,9 +1,14 @@
 #include "text_mask_native.hpp"
+#include "../../../core/failure/fail_fast.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include <stxlib/result.hpp>
 #include <stxlib/text.hpp>
 #include <stxlib/textlayout.hpp>
 #include <stxlib/view.hpp>
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <type_traits>
 
 namespace gui_forms::detail {
 namespace {
@@ -210,10 +215,22 @@ public:
         } catch (const NativeFailure& failure) { return {failure.status}; }
     }
 };
+
+// Built once behind the fail-fast gate: running out of memory for it is a
+// defect, and the accessor is noexcept.
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldNativeMaskBackend = gui_forms::detail::ProcessStatic<NativeMaskBackend>;
+static_assert(std::is_trivially_destructible_v<HeldNativeMaskBackend>);
+
+NativeMaskBackend* make_native_mask_backend() {
+    static const HeldNativeMaskBackend held{};
+    return &held.get();
+}
 }
 MaskBackend& native_mask_backend() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static NativeMaskBackend* const backend = new NativeMaskBackend{};
+    static NativeMaskBackend* const backend = call_failing_fast("text_mask.native_backend", &make_native_mask_backend);
     return *backend;
 }
 } // namespace gui_forms::detail

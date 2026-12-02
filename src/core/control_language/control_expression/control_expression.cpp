@@ -6,6 +6,8 @@
 #include "../../form_language/form_model/form_model.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms::control_language {

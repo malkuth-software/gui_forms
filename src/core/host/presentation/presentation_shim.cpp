@@ -2,6 +2,10 @@
 #include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <string_view>
 
@@ -95,29 +99,41 @@ bool present_list_names(std::string_view list, std::string_view word) noexcept {
 
 namespace {
 
-// Whether GUI_FORMS_PRESENT names `word` ("direct" or "scroll"). False
-// when the variable is unset.
-bool present_policy_names(std::string_view word) noexcept {
+// GUI_FORMS_PRESENT's value; empty when the variable is unset.
+std::string_view present_policy_value() noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     // A high-integrity build reads no environment variable
     // (cmake/HighIntegrity.cmake): the policy names nothing, so every window
     // presents on the copy path.
-    static_cast<void>(word);
-    return false;
+    return {};
 #else
     const char* const value = std::getenv("GUI_FORMS_PRESENT");
-    if (value == nullptr) return false;
-    const bool named = present_list_names(std::string_view(value), word);
-    return named;
+    if (value == nullptr) return {};
+    return std::string_view(value);
 #endif
+}
+
+// Prints present_direct_retired_warning the first time it is called in the
+// process; later calls print nothing.
+void warn_direct_retired() noexcept {
+    static std::atomic<bool> warned{false};
+    if (warned.exchange(true, std::memory_order_relaxed)) return;
+    static_cast<void>(std::fwrite(present_direct_retired_warning.data(), 1U, present_direct_retired_warning.size(),
+                                  stderr));
 }
 
 } // namespace
 
-PresentPolicy present_policy_from_environment() noexcept {
+PresentPolicy present_policy_from_list(std::string_view list) noexcept {
     PresentPolicy policy{};
-    policy.direct = present_policy_names("direct");
-    policy.host_scroll = present_policy_names("scroll");
+    policy.host_scroll = present_list_names(list, "scroll");
+    policy.direct_named = present_list_names(list, "direct");
+    return policy;
+}
+
+PresentPolicy present_policy_from_environment() noexcept {
+    const PresentPolicy policy = present_policy_from_list(present_policy_value());
+    if (policy.direct_named) warn_direct_retired();
     return policy;
 }
 

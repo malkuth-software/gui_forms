@@ -13,6 +13,8 @@
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <optional>
 #include <stdexcept>

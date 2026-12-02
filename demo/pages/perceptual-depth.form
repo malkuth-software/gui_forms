@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Gallery's perceptual-depth page (owner, 2026-11-29): the window's
+   theme read for depth (read_theme_depth). Each scheme is a ladder of the
+   four ground layers, back to front, each swatch its layer's ground with
+   its ink, perceived lightness, step and contrast written on it; below,
+   every relation the theme states, measured. The page paints each plate
+   and its label from the reading (inline styles) and reads again when the window's theme
+   changes, never per frame.
+
+   gallery.depth.document is a declared boundary only: the page moves its
+   children into the shell's page body (a 1000 x 660 design surface). -->
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.depth.document"
+    design-size="1000 660">
+
+  <label id="gallery.depth.heading"
+      text="PERCEPTUAL DEPTH"
+      classes="heading page-title"
+      bounds="24 18 620 34"/>
+  <label id="gallery.depth.lead"
+      text="The window's theme: each layer's ground and ink, back to front, and every relation it states, measured."
+      classes="muted body"
+      bounds="26 52 920 24"/>
+
+  <label id="gallery.depth.light.caption" text="Light" classes="body-emphasis" bounds="24 86 300 20"/>
+  <panel id="gallery.depth.light.back.plate" bounds="24 110 452 34">
+    <label id="gallery.depth.light.back" text="back" bounds="10 8 432 20"/>
+  </panel>
+  <panel id="gallery.depth.light.surface.plate" bounds="24 146 452 34">
+    <label id="gallery.depth.light.surface" text="surface" bounds="10 8 432 20"/>
+  </panel>
+  <panel id="gallery.depth.light.raised.plate" bounds="24 182 452 34">
+    <label id="gallery.depth.light.raised" text="raised" bounds="10 8 432 20"/>
+  </panel>
+  <panel id="gallery.depth.light.overlay.plate" bounds="24 218 452 34">
+    <label id="gallery.depth.light.overlay" text="overlay" bounds="10 8 432 20"/>
+  </panel>
+
+  <label id="gallery.depth.dark.caption" text="Dark" classes="body-emphasis" bounds="500 86 300 20"/>
+  <panel id="gallery.depth.dark.back.plate" bounds="500 110 452 34">
+    <label id="gallery.depth.dark.back" text="back" bounds="10 8 432 20"/>
+  </panel>
+  <panel id="gallery.depth.dark.surface.plate" bounds="500 146 452 34">
+    <label id="gallery.depth.dark.surface" text="surface" bounds="10 8 432 20"/>
+  </panel>
+  <panel id="gallery.depth.dark.raised.plate" bounds="500 182 452 34">
+    <label id="gallery.depth.dark.raised" text="raised" bounds="10 8 432 20"/>
+  </panel>
+  <panel id="gallery.depth.dark.overlay.plate" bounds="500 218 452 34">
+    <label id="gallery.depth.dark.overlay" text="overlay" bounds="10 8 432 20"/>
+  </panel>
+
+  <label id="gallery.depth.summary"
+      text="No theme read yet"
+      classes="body-emphasis"
+      bounds="24 266 700 22"/>
+  <button id="gallery.depth.measure"
+      text="Measure again"
+      visual-style="command"
+      bounds="804 262 150 28"/>
+  <text-box id="gallery.depth.report"
+      accessible-name="Depth report"
+      multiline="true"
+      read-only="true"
+      bounds="24 298 930 340"/>
+</scaled-panel>

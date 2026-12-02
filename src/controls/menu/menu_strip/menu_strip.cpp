@@ -12,12 +12,14 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "menu_strip_ic_checks.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <vector>
 #include <string>
 #include <array>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -164,7 +166,7 @@ MenuStrip::MenuStrip(StableId stable_id)
     // This owner retains the overlay and subscriptions. Bound handlers borrow
     // this MenuStrip; disposal closes the overlay before owner teardown.
     (*overlay_).set_root_navigation_handler(
-        detail::BoundMemberFunction<bool (MenuStrip::*)(int)>(
+        detail::BoundMemberFunction<bool (MenuStrip::*)(std::int32_t)>(
             *this, &MenuStrip::navigate_root));
     (*overlay_).set_outside_pointer_handler(
         detail::BoundMemberFunction<
@@ -296,7 +298,7 @@ bool MenuStrip::open(const std::size_t index, const MenuOpenMode mode) {
     if (mode != MenuOpenMode::keyboard && mode != MenuOpenMode::pointer)
         throw std::invalid_argument("MenuStrip opening mode is invalid");
     if (index >= items_.size() || !items_[index].visible ||
-        !items_[index].enabled || !attached_window()) return false;
+        !items_[index].enabled || (attached_window() == nullptr)) return false;
     if (holds(active_index_, index) && (*overlay_).is_open()) return true;
     // A merge may have left the menu empty, or holding only empty submenus.
     std::vector<MenuItemSpec> menu = menu_detail::prune_empty_submenus(items_[index].items);
@@ -418,7 +420,7 @@ bool MenuStrip::holds(const stxlib::Optional<std::size_t>& held, std::size_t ind
 }
 
 stxlib::Optional<std::size_t> MenuStrip::next_enabled(
-    std::size_t start, int direction) const {
+    std::size_t start, std::int32_t direction) const {
     if (items_.empty()) return stxlib::Optional<std::size_t>::none();
     for (std::size_t step = 1U; step <= items_.size(); ++step) {
         const std::ptrdiff_t raw = static_cast<std::ptrdiff_t>(start) +
@@ -431,7 +433,7 @@ stxlib::Optional<std::size_t> MenuStrip::next_enabled(
     return stxlib::Optional<std::size_t>::none();
 }
 
-bool MenuStrip::navigate_root(int direction) {
+bool MenuStrip::navigate_root(std::int32_t direction) {
     const std::size_t* const active = active_index_.value();
     if (active == nullptr) return false;
     const stxlib::Optional<std::size_t> found = next_enabled(*active, direction);
@@ -955,7 +957,7 @@ bool MenuStrip::on_semantic_child_action(std::string_view id,
     // taken, and nothing of the window it showed in is reached again.
     const Control::Ptr lifetime = shared_from_this();
     Window* const shown_in = window();
-    if (shown_in) static_cast<void>((*shown_in).request_focus(lifetime));
+    if (shown_in != nullptr) static_cast<void>((*shown_in).request_focus(lifetime));
     if (!is_alive() || window() != shown_in) return true;
     const stxlib::Optional<std::size_t> again = find_top_level(items_, id);
     if (again.absent()) return true;
@@ -1003,8 +1005,8 @@ bool MenuStrip::process_mnemonic_self(char32_t character) {
     const std::string selected_id = items_[selected].stable_id;
     const Control::Ptr lifetime = shared_from_this();
     Window* const shown_in = window();
-    const Control::Ptr previous = shown_in ? (*shown_in).focused_control() : Control::Ptr{};
-    if (shown_in && !(*shown_in).request_focus(lifetime)) {
+    const Control::Ptr previous = (shown_in != nullptr) ? (*shown_in).focused_control() : Control::Ptr{};
+    if ((shown_in != nullptr) && !(*shown_in).request_focus(lifetime)) {
         // The mnemonic is still owned, but prevent-mode validation may reject
         // the focus transaction that would authorize opening the overlay.
         return true;
@@ -1022,7 +1024,13 @@ bool MenuStrip::process_mnemonic_self(char32_t character) {
 
 void MenuStrip::on_dispose() noexcept {
     close();
-    if (overlay_) (*overlay_).dispose();
+    // Disposal runs on the UI thread with the strip's; an overlay that
+    // cannot be disposed (wrong thread, no memory) is a defect, reported
+    // and stopped at the gate.
+    if (overlay_) {
+        Component& overlay = *overlay_;
+        detail::call_failing_fast("menu_strip.dispose", &Component::dispose, overlay);
+    }
 }
 
 namespace {

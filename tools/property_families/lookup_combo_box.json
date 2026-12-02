@@ -7,7 +7,9 @@
   "capabilities_header": "include/gui_forms/controls/lookup_combo_box_capabilities.hpp",
   "base": "Control",
   "shared": [],
-  "includes": [],
+  "includes": [
+    "gui_forms/binding/property_index/property_index.hpp"
+  ],
   "not_properties": [],
   "properties": [
     {
@@ -46,7 +48,7 @@
     {
       "name": "display_column",
       "capability": "LookupComboBoxDisplayColumn",
-      "value": "std::uint32_t",
+      "value": "RequestedIndex",
       "initial": "0U",
       "comment": "The column whose cell the field shows for the chosen row. A column the rows lack shows nothing.",
       "getter": "display_column",
@@ -59,7 +61,7 @@
       "hooks": "hand",
       "table": {
         "kind": "unsigned_integer",
-        "range": "PropertyRange::index_below(\"columns\", 0.0)",
+        "range": "PropertyRange::requested_index(\"columns\")",
         "category": "Appearance",
         "description": "The column the field shows.",
         "default": "BindingValue{std::uint64_t{0U}}",
@@ -75,7 +77,7 @@
       "hand": [
         "written shows the chosen row's new display cell in the field"
       ],
-      "sample": "std::uint32_t{1U}"
+      "sample": "RequestedIndex{1U}"
     },
     {
       "name": "max_drop_down_rows",

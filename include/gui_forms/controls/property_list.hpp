@@ -6,6 +6,7 @@
 #include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <span>

@@ -3,8 +3,10 @@
 
 #include "states-and-diagnostics_form.hpp"
 #include "../../../core/threading/start_thread.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <array>
+#include <cstdint>
 #include <stxlib/threads.hpp>
 #include <vector>
 
@@ -16,7 +18,7 @@ class StatesPage;
 // owning callable, so this small posted record carries the step back to the
 // page's named handler; the page is borrowed weakly because posted work may
 // outlive it.
-enum class DispatcherStep : int {
+enum class DispatcherStep : std::int32_t {
     append_a,
     append_b_then_post_d,
     commit_turn_one,
@@ -60,7 +62,7 @@ private:
     void on_invoke_from_worker();
     // The worker's STXlib entry (`context` is the page) and its body.
     static void worker_entry(const stxlib::StopSignal& stop, void* context) noexcept;
-    void worker_main();
+    void release_ui_turn();
     [[nodiscard]] DispatcherSnapshot dispatcher_snapshot() const;
 
     std::weak_ptr<StatesPage> self_;
@@ -216,12 +218,15 @@ void StatesPage::on_invoke_from_worker() {
 }
 
 void StatesPage::worker_entry(const stxlib::StopSignal& stop, void* const context) noexcept {
-    // STXlib ends the thread's records after this returns.
+    // STXlib ends the thread's records after this returns. Anything but the
+    // window's cancellation leaving the step is a defect: the gate reports
+    // it and ends the process, so nothing leaves the thread's entry.
     static_cast<void>(stop);
-    (*static_cast<StatesPage*>(context)).worker_main();
+    StatesPage& page = *static_cast<StatesPage*>(context);
+    gui_forms::detail::call_failing_fast("gallery.states.worker", &StatesPage::release_ui_turn, page);
 }
 
-void StatesPage::worker_main() {
+void StatesPage::release_ui_turn() {
     try {
         (*status_).invoke(PostedStep(self_, DispatcherStep::worker_released));
     } catch (const DispatchCancelledError&) {

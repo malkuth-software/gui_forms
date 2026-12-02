@@ -10,8 +10,17 @@
 // on macOS an unlinked POSIX shared memory object, which the system lets be
 // sized only once. The parent maps it read-only.
 //
-// The parent never receives SIGPIPE from a closed channel: every send uses
-// MSG_NOSIGNAL (Linux) or the socket's SO_NOSIGPIPE (macOS).
+// The channel is a stream of the process's hosted io loop
+// (hosted_channel.hpp; the I/O migration, 2026-11-29): the worker waits on
+// it, never in a poll or recv of its own, and input sends queue behind a
+// backlog without waiting. The worker is woken, never ticked: by bytes, the
+// channel's end, freed lanes, the stop, or a new request
+// (HostedRequestWake); the program's exit closes its channel. The exit
+// itself is an event of the loop (HostedChannel::watch_process: a pidfd,
+// kqueue's EVFILT_PROC or a SIGCHLD self-pipe), after which the child is
+// reaped with one waitpid, never by a waitpid poll. The parent
+// never receives SIGPIPE from a closed channel: the loop's sends use
+// MSG_NOSIGNAL (Linux), and the socket has SO_NOSIGPIPE (macOS).
 
 #if defined(__linux__) && !defined(_GNU_SOURCE)
 #define _GNU_SOURCE
@@ -20,12 +29,12 @@
 #include "gui_forms/content/hosted/hosted_content.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include "../../../core/content/hosted/hosted_channel.hpp"
+
 #include <fcntl.h>
 #include <memory>
-#include <poll.h>
 #include <signal.h>
 #include <spawn.h>
-#include <stxlib/clocks.hpp>
 #include <stxlib/stop_token.hpp>
 #include <stxlib/threads.hpp>
 #include <sys/mman.h>
@@ -42,7 +51,6 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
-#include <limits>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -53,98 +61,15 @@ extern char** environ;
 
 namespace gui_forms {
 
-namespace detail {
-
-// The input channel's state, shared by the HostedInput copies and the
-// program while it runs. `descriptor` is the parent's end of the socket
-// while the process is connected, -1 otherwise; it and `backlog` (bytes of
-// whole messages not yet sent, in order) are guarded by `mutex`.
-struct HostedInputState final {
-    stxlib::Mutex mutex{};
-    int descriptor{-1};
-    std::vector<std::byte> backlog{};
-    std::atomic<std::uint64_t> dropped{0U};
-    std::atomic<bool> connected{false};
-};
-
-} // namespace detail
 
 namespace {
 
-// Input waiting longer than this is dropped rather than queued.
-constexpr std::size_t hosted_input_backlog_limit = 1024U * 1024U;
-// The whole backlog's bound, for the messages that may not be dropped
-// (releases, configure, focus, the release of each frame): past it the
-// program has stopped reading, which is a protocol failure
-// (A-gf-host-02-F8).
-constexpr std::size_t hosted_input_backlog_hard_limit = 8U * hosted_input_backlog_limit;
 // The longest start timeout and stop grace: a day. Longer ones are taken
 // as this, so now() + timeout cannot overflow (A-gf-host-02-F13).
 constexpr std::chrono::milliseconds hosted_maximum_timeout = std::chrono::hours(24);
-// How often the worker looks at the surface's request while idle.
-constexpr int hosted_poll_milliseconds = 50;
 // How long a killed process may take to be reaped before a detached thread
 // takes over the wait (a process in uninterruptible sleep).
 constexpr std::chrono::milliseconds hosted_reap_bound{200};
-constexpr std::size_t hosted_read_chunk = 64U * 1024U;
-
-int send_flags() noexcept {
-#if defined(MSG_NOSIGNAL)
-    const int flags = MSG_NOSIGNAL | MSG_DONTWAIT;
-#else
-    const int flags = MSG_DONTWAIT;
-#endif
-    return flags;
-}
-
-// Sends what the socket takes now; returns the bytes sent, 0 when it would
-// block, or -1 when the channel is closed or broken.
-std::ptrdiff_t send_some(int descriptor, const std::byte* data, std::size_t size) noexcept {
-    for (;;) {
-        const ssize_t sent = send(descriptor, data, size, send_flags());
-        if (sent >= 0) return static_cast<std::ptrdiff_t>(sent);
-        if (errno == EINTR) continue;
-        if (errno == EAGAIN || errno == EWOULDBLOCK) return 0;
-        return -1;
-    }
-}
-
-// Queues one whole message behind the backlog, or sends it at once when
-// the backlog is empty; a partly sent message's rest joins the backlog, so
-// messages are never interleaved. `droppable` input is dropped instead when
-// the backlog is over its limit, and any message when the backlog is over
-// the hard limit. Called with the state's mutex held.
-bool enqueue_locked(detail::HostedInputState& state, std::span<const std::byte> message, bool droppable) {
-    if (state.descriptor < 0) return false;
-    if (!state.backlog.empty()) {
-        if (droppable && state.backlog.size() > hosted_input_backlog_limit) return false;
-        if (state.backlog.size() > hosted_input_backlog_hard_limit) return false;
-        state.backlog.insert(state.backlog.end(), message.begin(), message.end());
-        return true;
-    }
-    const std::ptrdiff_t sent = send_some(state.descriptor, message.data(), message.size());
-    if (sent < 0) return false;
-    const std::size_t taken = static_cast<std::size_t>(sent);
-    if (taken < message.size()) state.backlog.insert(state.backlog.end(), message.begin() + taken, message.end());
-    return true;
-}
-
-// Sends as much of the backlog as the socket takes. False when the channel
-// is broken.
-bool flush_backlog(detail::HostedInputState& state) {
-    const stxlib::ScopedLock lock(state.mutex);
-    if (state.descriptor < 0 || state.backlog.empty()) return true;
-    const std::ptrdiff_t sent = send_some(state.descriptor, state.backlog.data(), state.backlog.size());
-    if (sent < 0) return false;
-    state.backlog.erase(state.backlog.begin(), state.backlog.begin() + sent);
-    return true;
-}
-
-bool backlog_pending(detail::HostedInputState& state) {
-    const stxlib::ScopedLock lock(state.mutex);
-    const bool pending = !state.backlog.empty();
-    return pending;
-}
 
 // An owned descriptor, closed on destruction.
 class Descriptor final {
@@ -159,6 +84,12 @@ public:
         descriptor_ = descriptor;
     }
     [[nodiscard]] int get() const noexcept { return descriptor_; }
+    // Gives the descriptor up (to the io loop).
+    [[nodiscard]] int release() noexcept {
+        const int descriptor = descriptor_;
+        descriptor_ = -1;
+        return descriptor;
+    }
 
 private:
     int descriptor_{-1};
@@ -195,13 +126,6 @@ private:
     const int flags = fcntl(descriptor, F_GETFD);
     if (flags < 0) return false;
     const bool result = fcntl(descriptor, F_SETFD, flags | FD_CLOEXEC) == 0;
-    return result;
-}
-
-[[nodiscard]] bool set_non_blocking(int descriptor) noexcept {
-    const int flags = fcntl(descriptor, F_GETFL);
-    if (flags < 0) return false;
-    const bool result = fcntl(descriptor, F_SETFL, flags | O_NONBLOCK) == 0;
     return result;
 }
 
@@ -310,7 +234,9 @@ private:
 };
 
 // The child process: killed and reaped on destruction if still running, so
-// no exception path leaves it behind.
+// no exception path leaves it behind. Its exit is an event of the channel
+// that watches it (watch); a wait is for that event, bounded by its owner,
+// then one waitpid.
 class ChildProcess final {
 public:
     ChildProcess() noexcept = default;
@@ -318,44 +244,64 @@ public:
     ChildProcess& operator=(const ChildProcess&) = delete;
     ~ChildProcess() { static_cast<void>(kill_and_reap()); }
 
-    void adopt(pid_t process) noexcept { process_ = process; }
+    void adopt(pid_t process) noexcept {
+        process_ = process;
+        end_ = ProcessEnd{};
+    }
     [[nodiscard]] bool running() const noexcept { return process_ > 0; }
 
-    // Reaps without waiting; none while it runs.
+    // Makes the child's exit an event of `channel` (adopted with
+    // HostedPeerEnd::stays_open), or forgets the channel (null) before it
+    // goes. When the loop cannot watch it because it is gone already, it is
+    // reaped here; when the host has no watch, waits run to their bound.
+    void watch(detail::HostedChannel* channel) noexcept {
+        channel_ = nullptr;
+        if (channel == nullptr || process_ <= 0) return;
+        if ((*channel).watch_process(static_cast<std::int64_t>(process_))) {
+            channel_ = channel;
+            return;
+        }
+        // Refused: gone (reaped below), or no watch on this host.
+        static_cast<void>(poll());
+        if (process_ > 0) channel_ = channel;
+    }
+
+    // Reaps without waiting; none while it runs. Once reaped, the end that
+    // was read.
     [[nodiscard]] ProcessEnd poll() noexcept {
-        ProcessEnd end{};
-        if (process_ <= 0) return end;
+        if (process_ <= 0) return end_;
         int status = 0;
         const pid_t reaped = waitpid(process_, &status, WNOHANG);
         if (reaped == process_) {
             process_ = 0;
-            end = end_of(status);
+            end_ = end_of(status);
         } else if (reaped < 0 && errno == ECHILD) {
             // Reaped by other code (a wait elsewhere, SIGCHLD ignored): the
             // child has ended, without a status this process can read, and
             // its number may already name another process, which must
             // never be signalled (A-gf-host-02-F7).
             process_ = 0;
-            end.reaped = true;
+            end_ = ProcessEnd{};
+            end_.reaped = true;
         }
-        return end;
+        return end_;
     }
 
-    // Waits up to `bound` for it to end on its own.
+    // Waits up to `bound` for it to end on its own: for the channel's exit
+    // event, then one waitpid. With no channel, or no watch on this host,
+    // the bound alone ends the wait.
     [[nodiscard]] ProcessEnd wait_for(std::chrono::milliseconds bound) noexcept {
-        const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + bound;
-        for (;;) {
-            const ProcessEnd end = poll();
-            if (end.reaped || process_ <= 0) return end;
-            if (std::chrono::steady_clock::now() >= deadline) return end;
-            stxlib::sleep_for(stxlib::Duration::milliseconds(2));
-        }
+        const ProcessEnd ended = poll();
+        if (ended.reaped || process_ <= 0 || channel_ == nullptr) return ended;
+        static_cast<void>((*channel_).wait_exited(bound));
+        const ProcessEnd end = poll();
+        return end;
     }
 
     // Kills it and reaps it within the reap bound; past that a detached
     // thread reaps it later.
     ProcessEnd kill_and_reap() noexcept {
-        if (process_ <= 0) return ProcessEnd{};
+        if (process_ <= 0) return end_;
         // A child already ended, or reaped elsewhere, is not signalled: its
         // number may have been reused (A-gf-host-02-F7).
         const ProcessEnd ended = poll();
@@ -382,15 +328,16 @@ public:
 
 private:
     pid_t process_{};
+    // The last end reaped (poll).
+    ProcessEnd end_{};
+    // The channel whose stream watches the child's exit; null outside run.
+    detail::HostedChannel* channel_{};
 };
 
-// Writes one byte to the wake pipe when the surface asks the program to
-// stop, so the worker's poll returns at once: a StopCallback's function,
-// whose `context` is the pipe's write descriptor (an int).
+// Wakes the worker's wait on the channel when the surface asks the program
+// to stop: a StopCallback's function, whose `context` is the channel.
 void wake_on_stop(void* const context) noexcept {
-    const int descriptor = *static_cast<const int*>(context);
-    const std::byte signal_byte{1};
-    static_cast<void>(write(descriptor, &signal_byte, 1U));
+    (*static_cast<detail::HostedChannel*>(context)).wake();
 }
 
 // The environment the child starts with: the parent's, with the hosted
@@ -549,12 +496,11 @@ private:
     // Handles one message; throws std::runtime_error for a protocol breach.
     void handle(const HostedMessage& message, ContentFrameSink& sink, std::span<const std::byte> region);
     // Stops the process: a stop message, the grace, then SIGKILL.
-    void stop_process(int channel);
+    void stop_process(detail::HostedChannel& channel);
     // The channel closed: reaps the process and turns its end into the
     // program's outcome (returns for a clean exit, throws otherwise).
     void end_after_disconnect();
     [[noreturn]] void fail_protocol(const std::string& reason);
-    void disconnect_input() noexcept;
 
     HostedContentOptions options_;
     std::shared_ptr<detail::HostedInputState> input_;
@@ -564,23 +510,10 @@ private:
     bool started_{};
 };
 
-void PosixHostedProgram::disconnect_input() noexcept {
-    const stxlib::ScopedLock lock((*input_).mutex);
-    (*input_).descriptor = -1;
-    (*input_).backlog.clear();
-    (*input_).connected.store(false, std::memory_order_release);
-}
-
 bool PosixHostedProgram::queue_control(HostedMessageKind kind, std::span<const std::byte> payload) {
     outgoing_.clear();
     append_hosted_message(outgoing_, kind, payload);
-    bool stalled = false;
-    {
-        const stxlib::ScopedLock lock((*input_).mutex);
-        const bool queued = enqueue_locked(*input_, outgoing_, false);
-        stalled = !queued && (*input_).descriptor >= 0 &&
-                  (*input_).backlog.size() > hosted_input_backlog_hard_limit;
-    }
+    const bool stalled = detail::hosted_queue_message(*input_, outgoing_, false) == detail::HostedQueued::stalled;
     return stalled;
 }
 
@@ -663,30 +596,25 @@ void PosixHostedProgram::handle(const HostedMessage& message, ContentFrameSink& 
     fail_protocol("a parent's message kind");
 }
 
-void PosixHostedProgram::stop_process(int channel) {
+void PosixHostedProgram::stop_process(detail::HostedChannel& channel) {
     // Stopping anyway: a stalled reader only shortens the grace's use.
     static_cast<void>(queue_control(HostedMessageKind::stop, {}));
-    static_cast<void>(flush_backlog(*input_));
+    static_cast<void>(detail::hosted_flush_backlog(*input_));
     // The grace: the program may exit on its own, which closes the channel.
+    // Its writes are taken and discarded meanwhile, so a program blocked
+    // sending can still see the stop and leave.
     const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + options_.stop_grace;
-    std::vector<std::byte> discard(hosted_read_chunk);
+    std::vector<std::byte> discard{};
     bool closed = false;
     while (!closed) {
         const std::chrono::steady_clock::duration left = deadline - std::chrono::steady_clock::now();
-        const std::int64_t milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(left).count();
-        if (milliseconds <= 0) break;
-        pollfd watched{};
-        watched.fd = channel;
-        watched.events = POLLIN;
-        // poll takes an int; a longer wait is taken in turns (A-gf-host-02-F13).
-        const std::int64_t turn = std::min<std::int64_t>(milliseconds, std::numeric_limits<int>::max());
-        const int ready = ::poll(&watched, 1U, static_cast<int>(turn));
-        if (ready < 0 && errno == EINTR) continue;
-        if (ready <= 0) break;
-        const ssize_t received = recv(channel, discard.data(), discard.size(), 0);
-        if (received == 0 || (received < 0 && errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK)) {
-            closed = true;
-        }
+        const std::chrono::milliseconds bound = std::chrono::duration_cast<std::chrono::milliseconds>(left);
+        if (bound.count() <= 0) break;
+        if (channel.wait(bound, detail::hosted_backlog_pending(*input_)) == detail::HostedWait::timed_out) break;
+        static_cast<void>(detail::hosted_flush_backlog(*input_));
+        discard.clear();
+        static_cast<void>(channel.take(discard));
+        closed = channel.finished();
     }
     const ProcessEnd exited = closed ? child_.wait_for(std::chrono::milliseconds(20)) : ProcessEnd{};
     if (!exited.reaped) static_cast<void>(child_.kill_and_reap());
@@ -708,59 +636,81 @@ void PosixHostedProgram::end_after_disconnect() {
 
 void PosixHostedProgram::run(ContentContext& context) {
     ContentFrameSink sink = context.sink();
+    // The process's hosted loop, declared first so it is released last,
+    // after the channel's stream closed.
+    std::string loop_error{};
+    const std::shared_ptr<stxlib::io::LoopThread> loop = detail::acquire_hosted_loop(loop_error);
+    if (!loop) throw std::runtime_error("hosted content: " + loop_error);
     const std::uint64_t region_bytes = options_.slot_bytes * hosted_slot_count;
     const Descriptor frames(create_frame_region(region_bytes));
     Mapping mapping;
     if (!mapping.map(frames.get(), static_cast<std::size_t>(region_bytes))) fail_system("mmap");
 
+    // Close-on-exec from creation where the host can (Linux: SOCK_CLOEXEC),
+    // so a process another thread starts meanwhile never inherits either
+    // end: a copy of the parent's end in an unrelated child would keep the
+    // channel open after this program ends. macOS has no SOCK_CLOEXEC; the
+    // flag follows at once, and every spawner of this library and STXlib
+    // there uses POSIX_SPAWN_CLOEXEC_DEFAULT, which passes only what it names.
     int pair[2] = {-1, -1};
+#if defined(SOCK_CLOEXEC)
+    if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, pair) != 0) fail_system("socketpair");
+#else
     if (socketpair(AF_UNIX, SOCK_STREAM, 0, pair) != 0) fail_system("socketpair");
-    const Descriptor parent_end(pair[0]);
+#endif
+    Descriptor parent_end(pair[0]);
     Descriptor child_end(pair[1]);
-    if (!set_close_on_exec(parent_end.get()) || !set_close_on_exec(child_end.get()) ||
-        !set_non_blocking(parent_end.get())) {
+    if (!set_close_on_exec(parent_end.get()) || !set_close_on_exec(child_end.get())) {
         fail_system("configuring the channel");
     }
 #if defined(SO_NOSIGPIPE)
     const int one = 1;
     static_cast<void>(setsockopt(parent_end.get(), SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one)));
 #endif
-    int wake_pair[2] = {-1, -1};
-    if (pipe(wake_pair) != 0) fail_system("pipe");
-    const Descriptor wake_read(wake_pair[0]);
-    const Descriptor wake_write(wake_pair[1]);
-    if (!set_close_on_exec(wake_read.get()) || !set_close_on_exec(wake_write.get()) ||
-        !set_non_blocking(wake_read.get()) || !set_non_blocking(wake_write.get())) {
-        fail_system("configuring the wake pipe");
-    }
 
     child_.adopt(spawn_child(options_, child_end.get(), frames.get()));
     child_end.reset();
-    {
-        const stxlib::ScopedLock lock((*input_).mutex);
-        (*input_).descriptor = parent_end.get();
-        (*input_).backlog.clear();
+    // The loop owns the parent's end from here (and closed it on failure).
+    std::string channel_error{};
+    const std::shared_ptr<detail::HostedChannel> channel = detail::HostedChannel::adopt(
+        (*loop).loop(), static_cast<std::int64_t>(parent_end.release()), stxlib::io::HandleKind::socket,
+        channel_error, detail::HostedPeerEnd::stays_open);
+    if (!channel) {
+        static_cast<void>(child_.kill_and_reap());
+        throw std::runtime_error("hosted content: " + channel_error);
     }
-    // Disconnects the input before the descriptors close, on every exit.
-    struct InputGuard final {
-        PosixHostedProgram& program;
-        ~InputGuard() { program.disconnect_input(); }
+    // The child's exit becomes the channel's event; the watch is forgotten
+    // before the channel goes (a later kill, from the destructor, hands the
+    // reap to the late reaper).
+    child_.watch(channel.get());
+    struct WatchGuard final {
+        ChildProcess& child;
+        ~WatchGuard() { child.watch(nullptr); }
     };
-    const InputGuard input_guard{*this};
-    // Declared before the callback that borrows it.
-    int wake_descriptor = wake_write.get();
-    const stxlib::StopCallback wake(context.stop_token(), &wake_on_stop, &wake_descriptor);
+    const WatchGuard watch_guard{child_};
+    detail::hosted_connect_input(*input_, channel);
+    // Disconnects the input and closes the stream, on every exit.
+    struct InputGuard final {
+        detail::HostedInputState& input;
+        detail::HostedChannel& channel;
+        ~InputGuard() {
+            detail::hosted_connect_input(input, nullptr);
+            channel.close(stxlib::io::CloseMode::discard);
+        }
+    };
+    const InputGuard input_guard{*input_, *channel};
+    const stxlib::StopCallback wake(context.stop_token(), &wake_on_stop, channel.get());
+    const detail::HostedRequestWake request_wake(sink, *channel);
 
     HostedMessageReader reader(true);
     HostedMessage message{};
-    std::vector<std::byte> chunk(hosted_read_chunk);
-    std::array<std::byte, 64> drained{};
+    std::vector<std::byte> chunk{};
     std::uint64_t configured_generation = 0U;
     const std::chrono::steady_clock::time_point start_deadline =
         std::chrono::steady_clock::now() + options_.start_timeout;
     for (;;) {
         if (context.stop_requested()) {
-            stop_process(parent_end.get());
+            stop_process(*channel);
             return;
         }
         if (started_) {
@@ -774,31 +724,17 @@ void PosixHostedProgram::run(ContentContext& context) {
             throw std::runtime_error("hosted program sent no hello within " +
                                      std::to_string(options_.start_timeout.count()) + " ms");
         }
-        std::array<pollfd, 2> watched{};
-        watched[0].fd = parent_end.get();
-        watched[0].events = static_cast<short>(POLLIN | (backlog_pending(*input_) ? POLLOUT : 0));
-        watched[1].fd = wake_read.get();
-        watched[1].events = POLLIN;
-        const int ready = ::poll(watched.data(), watched.size(), hosted_poll_milliseconds);
-        if (ready < 0) {
-            if (errno == EINTR) continue;
-            fail_system("poll");
-        }
-        if ((watched[1].revents & POLLIN) != 0) {
-            while (read(wake_read.get(), drained.data(), drained.size()) > 0) {
-            }
-        }
-        if ((watched[0].revents & POLLOUT) != 0) static_cast<void>(flush_backlog(*input_));
-        const bool readable = (watched[0].revents & (POLLIN | POLLHUP | POLLERR)) != 0;
-        if (!readable) continue;
-        bool disconnected = false;
-        const ssize_t received = recv(parent_end.get(), chunk.data(), chunk.size(), 0);
-        if (received == 0) {
-            disconnected = true;
-        } else if (received < 0) {
-            if (errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK) disconnected = true;
-        } else {
-            reader.feed(std::span<const std::byte>(chunk.data(), static_cast<std::size_t>(received)));
+        // Until bytes arrive, the channel ends, lanes free for the backlog,
+        // or a wake (the stop, a new request). Only the start timeout bounds
+        // it, until the hello.
+        const std::chrono::milliseconds bound =
+            started_ ? detail::hosted_no_bound : detail::hosted_wait_bound(start_deadline);
+        static_cast<void>((*channel).wait(bound, detail::hosted_backlog_pending(*input_)));
+        static_cast<void>(detail::hosted_flush_backlog(*input_));
+        chunk.clear();
+        static_cast<void>((*channel).take(chunk));
+        if (!chunk.empty()) {
+            reader.feed(chunk);
             for (;;) {
                 const HostedReadResult result = reader.next(message);
                 if (result == HostedReadResult::need_more) break;
@@ -806,7 +742,7 @@ void PosixHostedProgram::run(ContentContext& context) {
                 handle(message, sink, mapping.bytes());
             }
         }
-        if (disconnected) {
+        if ((*channel).finished()) {
             end_after_disconnect();
             return;
         }
@@ -821,15 +757,12 @@ HostedContentSupport hosted_content_support() noexcept {
 
 HostedInput::HostedInput(std::shared_ptr<detail::HostedInputState> state) noexcept : state_(std::move(state)) {}
 
-bool HostedInput::send(HostedMessageKind kind, std::span<const std::byte> payload, bool droppable) {
+bool HostedInput::forward(HostedMessageKind kind, std::span<const std::byte> payload, bool droppable) {
     if (!state_) return false;
     std::vector<std::byte> message{};
     append_hosted_message(message, kind, payload);
-    bool queued = false;
-    {
-        const stxlib::ScopedLock lock((*state_).mutex);
-        if ((*state_).connected.load(std::memory_order_acquire)) queued = enqueue_locked(*state_, message, droppable);
-    }
+    const bool queued = (*state_).connected.load(std::memory_order_acquire) &&
+                        detail::hosted_queue_message(*state_, message, droppable) == detail::HostedQueued::queued;
     if (!queued) (*state_).dropped.fetch_add(1U, std::memory_order_relaxed);
     return queued;
 }
@@ -843,7 +776,7 @@ bool HostedInput::send_key(const KeyEvent& event) {
     std::vector<std::byte> payload{};
     encode_hosted_key(payload, record);
     const bool droppable = event.action != KeyAction::up;
-    const bool sent = send(HostedMessageKind::key, payload, droppable);
+    const bool sent = forward(HostedMessageKind::key, payload, droppable);
     return sent;
 }
 
@@ -856,7 +789,7 @@ bool HostedInput::send_text(std::string_view text, bool composing) {
     }
     std::vector<std::byte> payload{};
     encode_hosted_text(payload, text, composing);
-    const bool sent = send(HostedMessageKind::text, payload, true);
+    const bool sent = forward(HostedMessageKind::text, payload, true);
     return sent;
 }
 
@@ -873,14 +806,14 @@ bool HostedInput::send_pointer(const PointerEvent& event, Point device_position)
     std::vector<std::byte> payload{};
     encode_hosted_pointer(payload, record);
     const bool droppable = event.action != PointerAction::up;
-    const bool sent = send(HostedMessageKind::pointer, payload, droppable);
+    const bool sent = forward(HostedMessageKind::pointer, payload, droppable);
     return sent;
 }
 
 bool HostedInput::send_focus(bool focused) {
     std::vector<std::byte> payload{};
     encode_hosted_focus(payload, focused);
-    const bool sent = send(HostedMessageKind::focus, payload, false);
+    const bool sent = forward(HostedMessageKind::focus, payload, false);
     return sent;
 }
 

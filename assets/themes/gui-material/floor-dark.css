@@ -1,0 +1,214 @@
+/* The dye: the host's accent, or the theme's own where the host reports none. */
+* { --dye: env(system-accent, #48aa32); }
+
+/* gui.material, dark: the plane, sunk shelves, illuminated keys (gui_material_sheets.hpp). */
+
+* {
+  color: #e7e9ec;
+  muted-color: #a8aeb6;
+  glyph-color: #e7e9ec;
+  outline-color: #c8ced6;
+  default-outline: 1px #c8ced6;
+}
+:family(window) {
+  background: #1c1f23;
+  border: 1px solid #ffffff00;
+  border-radius: 0;
+}
+:family(panel) {
+  background: linear-gradient(to bottom, #181b1e, #1c1f23 28px, #1c1f23);
+  border: 1px solid #ffffff00;
+  border-radius: 12px;
+}
+:family(card), :family(notice) {
+  background: linear-gradient(to bottom, #181b1e, #1c1f23 28px, #1c1f23);
+  border: 1px solid #737a81;
+  border-radius: 12px;
+}
+:family(tool-tip) {
+  background: #282c32;
+  border: 1px solid #737a81;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 #ffffff0d, 0 1px 1px #0000001a, 0 12px 26px -12px #00000052;
+}
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(notice):state(selected), :family(tool-tip):state(selected) {
+  background: #333539;
+  color: #e7e9ec;
+  muted-color: #e7e9ec;
+  glyph-color: #e7e9ec;
+  border-color: #c8ced6;
+}
+:family(button) {
+  background: linear-gradient(to bottom, #353b40, #2a2f34);
+  border: 1px solid #a8aeb6;
+  border-radius: 14px;
+  keylines: none;
+  box-shadow: inset 0 1px 0 #ffffff0d, 0 1px 1px #0000001f, 0 5px 12px -6px #00000047;
+  color: #f4f6f9;
+  muted-color: #f4f6f9;
+  glyph-color: #f4f6f9;
+}
+:family(button):hover {
+  background: linear-gradient(to bottom, #6c7074, #4f5458);
+  glow: oklch(from var(--dye) 0.7883 0.1952 calc(h - 2.09) / 0.2392) 4px;
+}
+:family(button):active, :family(button):state(selected) {
+  background: #24292d;
+  box-shadow: inset 0 1px 3px #00000033;
+  glow: none;
+}
+:family(accent-button) {
+  background: linear-gradient(to bottom, #32373c, #24292d);
+  border: 1px solid #a8aeb6;
+  border-radius: 14px;
+  keylines: none;
+  box-shadow: inset 0 1px 0 #ffffff0d, 0 1px 1px #0000001f, 0 5px 12px -6px #00000047;
+  color: #e7e9ec;
+  muted-color: #e7e9ec;
+  glyph-color: #e7e9ec;
+}
+:family(accent-button):hover {
+  background: linear-gradient(to bottom, #32373c, #272c31);
+  glow: oklch(from var(--dye) 0.8694 0.2063 calc(h - 3.12) / 0.3020) 4px;
+}
+:family(accent-button):active {
+  background: #1f2427;
+  box-shadow: inset 0 1px 3px #00000033;
+  glow: none;
+}
+:family(button):state(pending), :family(accent-button):state(pending) {
+  border-color: #e0b040;
+}
+:family(button):invalid, :family(accent-button):invalid {
+  border-color: #ff7a70;
+}
+:family(button):disabled, :family(accent-button):disabled {
+  background: #212428;
+  border-color: #383b3f;
+  box-shadow: none;
+  glow: none;
+}
+:family(command-button) {
+  background: #ffffff00;
+  border: 1px solid #ffffff00;
+  border-radius: 6px;
+}
+:family(command-button):hover {
+  background: #272a2e;
+  border-color: #737a81;
+  color: #e7e9ec;
+  muted-color: #e7e9ec;
+  glyph-color: #e7e9ec;
+}
+:family(command-button):active {
+  background: #333539;
+  border-color: #737a81;
+  color: #e7e9ec;
+  muted-color: #e7e9ec;
+  glyph-color: #e7e9ec;
+}
+:family(command-button):state(selected) {
+  background: #584f3a;
+  color: #e7e9ec;
+  muted-color: #e7e9ec;
+  glyph-color: #e7e9ec;
+  border-color: #ffcf66;
+}
+:family(command-button):state(selected):hover, :family(command-button):state(selected):active {
+  border-color: #737a81;
+}
+:family(editor) {
+  background: #22262b;
+  border: 1px solid #737a81;
+  border-radius: 8px;
+  box-shadow: inset 0 1px 2px #00000021, 0 1px 0 #ffffff0d;
+}
+:family(choice) {
+  background: #22262b;
+  border: 1px solid #737a81;
+  border-radius: 4px;
+  box-shadow: inset 0 1px 2px #00000021, 0 1px 0 #ffffff0d;
+  glyph-color: #c8ced6;
+}
+:family(choice):active {
+  background: #272a2e;
+}
+:family(progress) {
+  background: #17191c;
+  border: 1px solid #737a81;
+  border-radius: 6px;
+}
+:family(editor):hover, :family(progress):hover, :family(editor):active, :family(progress):active, :family(choice):hover {
+  border-color: #c8ced6;
+}
+:family(choice):state(pending), :family(editor):state(pending), :family(progress):state(pending) {
+  background: #3a3322;
+  border-color: #e0b040;
+}
+:family(choice):invalid, :family(editor):invalid, :family(progress):invalid {
+  background: #3d2626;
+  border-color: #ff7a70;
+}
+:family(choice):disabled, :family(editor):disabled, :family(progress):disabled {
+  background: #212428;
+  border-color: #383b3f;
+  box-shadow: none;
+}
+:family(progress):state(selected) {
+  background: linear-gradient(to bottom, #484c52, #5d6268);
+  border-color: #a8aeb6;
+  color: #e7e9ec;
+  muted-color: #e7e9ec;
+  glyph-color: #e7e9ec;
+}
+:family(progress):state(selected):disabled {
+  background: #212428;
+  border-color: #383b3f;
+}
+:family(menu-item), :family(selection) {
+  background: #ffffff00;
+  border: 1px solid #ffffff00;
+  border-radius: 6px;
+}
+:family(menu-item):hover, :family(selection):hover {
+  background: linear-gradient(to bottom, #202327, #272a2e);
+  border-color: #7e8288;
+  color: #e7e9ec;
+  muted-color: #e7e9ec;
+  glyph-color: #e7e9ec;
+}
+:family(menu-item):active, :family(menu-item):state(selected), :family(selection):active, :family(selection):state(selected) {
+  background: #333539;
+  border-color: #7e8288;
+  color: #e7e9ec;
+  muted-color: #e7e9ec;
+  glyph-color: #e7e9ec;
+}
+:family(menu-item):state(selected):disabled, :family(selection):state(selected):disabled {
+  background: #212428;
+  border-color: #383b3f;
+}
+:family(link), :family(visited-link) {
+  background: #ffffff00;
+  border: 1px solid #ffffff00;
+  border-radius: 0;
+  color: #7bb0ff;
+  glyph-color: #7bb0ff;
+}
+:family(badge) {
+  background: linear-gradient(to bottom, #484c52, #5d6268);
+  border: 1px solid #a8aeb6;
+  border-radius: 7px;
+  color: #e7e9ec;
+  muted-color: #e7e9ec;
+  glyph-color: #e7e9ec;
+}
+:family(badge):disabled {
+  background: #212428;
+  border-color: #383b3f;
+}
+:disabled, :state(selected):disabled {
+  color: #5c6064;
+  muted-color: #5c6064;
+  glyph-color: #5c6064;
+}

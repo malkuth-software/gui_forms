@@ -1,4 +1,6 @@
 #include "xml_characters.hpp"
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::detail {
 

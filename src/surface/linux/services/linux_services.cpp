@@ -605,7 +605,22 @@ HostServiceStatus Services::open_url_impl(std::string_view url_utf8) {
   address.push_back('\0');
   char *const arguments[] = {shell_path, command_flag, script, script_name, address.data(), nullptr};
   pid_t child = 0;
-  const int spawned = posix_spawn(&child, shell_path, nullptr, nullptr, arguments, environ);
+  // The opener's browser may outlive the application: it inherits standard
+  // input, output and error only, never a channel, socket or pipe of this
+  // process that lacks FD_CLOEXEC (a copy would keep a hosted program's
+  // channel open after it ended). glibc 2.34 provides the action; an older
+  // C library relies on FD_CLOEXEC alone.
+  posix_spawn_file_actions_t actions;
+  if (posix_spawn_file_actions_init(&actions) != 0)
+    return {HostServiceError::backend_failure};
+#if defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 34))
+  if (posix_spawn_file_actions_addclosefrom_np(&actions, 3) != 0) {
+    posix_spawn_file_actions_destroy(&actions);
+    return {HostServiceError::backend_failure};
+  }
+#endif
+  const int spawned = posix_spawn(&child, shell_path, &actions, nullptr, arguments, environ);
+  posix_spawn_file_actions_destroy(&actions);
   if (spawned != 0)
     return {HostServiceError::backend_failure};
   int status = 0;

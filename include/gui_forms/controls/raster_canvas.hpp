@@ -108,7 +108,7 @@ private:
     [[nodiscard]] bool binary_view() const noexcept;
     // The bits of a device pixel count that the painted coordinates may
     // reach: twice the bitmap's extent, from 10 to 23.
-    [[nodiscard]] int offset_reach_bits() const noexcept;
+    [[nodiscard]] std::int32_t offset_reach_bits() const noexcept;
     // The bitmap's origin in client coordinates: -view_origin * zoom, in a
     // binary view snapped to the device fraction single precision keeps
     // beside the reach (2^-(23 - offset_reach_bits)). A pan by whole device

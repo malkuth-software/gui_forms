@@ -13,6 +13,7 @@
 #include "../../display/recording_painter/recording_painter.hpp"
 #include "../../display/replay/replay_display_chunk.hpp"
 #include "../../engine/primitives/material/material_raster.hpp"
+#include "../../image/png_scale.hpp"
 #include "../../image/png_writer.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
@@ -24,6 +25,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <exception>
 #include <memory>
@@ -74,6 +76,23 @@ public:
 private:
     std::weak_ptr<LiveSurfacePairingListener> listener_;
     std::uint64_t content_tag_{};
+};
+
+// Posted to the window's dispatcher when a framebuffer painter was attached:
+// tells the control's listener on the window's thread, after the host's
+// attach call, unless the control released it first.
+class NoticeFramebufferAvailable final {
+public:
+    explicit NoticeFramebufferAvailable(std::weak_ptr<LiveSurfacePairingListener> listener) noexcept
+        : listener_(std::move(listener)) {}
+    void operator()() const {
+        const std::shared_ptr<LiveSurfacePairingListener> listener = listener_.lock();
+        if (!listener) return;
+        (*listener).live_surface_framebuffer_available();
+    }
+
+private:
+    std::weak_ptr<LiveSurfacePairingListener> listener_;
 };
 
 // The window rectangle in which a live surface's newest frame may differ
@@ -135,6 +154,20 @@ void SurfaceRoot::set_framebuffer_painter(Painter* const painter) {
     // The backplane replay's framebuffer belongs to the previous renderer.
     backplane_framebuffer_.reset();
     backplane_framebuffer_scale_ = 0.0;
+    // A sub-surface configured before the painter came (a macOS view attaches
+    // and its fonts load after the tree is laid out) got no framebuffer;
+    // its host sends the configuration again on this notice, not on a resize.
+    if (painter != nullptr && presenting_window_ == this) (*presenting_window_).notice_framebuffer_available();
+}
+
+void Window::notice_framebuffer_available() {
+    for (const LiveSurfaceRegistrationMap::value_type& entry : live_surface_registrations_) {
+        const LiveSurfaceRegistration& registration = entry.second;
+        if (registration.pairing_listener.expired()) continue;
+        // Posted: the listener runs after the host's call, never inside it
+        // (a closed dispatcher refuses the post).
+        static_cast<void>(dispatcher().begin_invoke(detail::NoticeFramebufferAvailable(registration.pairing_listener)));
+    }
 }
 
 SurfaceRoot::CapturePaintLease::CapturePaintLease(SurfaceRoot& root, const double capture_scale) noexcept
@@ -437,8 +470,13 @@ bool encode_window_capture_png(const WindowCapture& capture, std::vector<std::by
     input.order = image::PngChannelOrder::bgra;
     input.alpha = image::PngSourceAlpha::premultiplied;
     const bool encoded = image::encode_png(input, png);
-    if (!encoded) png.clear();
-    return encoded;
+    if (!encoded) {
+        png.clear();
+        return false;
+    }
+    // The capture opens at its real size: its density is its scale.
+    static_cast<void>(image::mark_png_scale(png, capture.scale));
+    return true;
 }
 
 std::unique_ptr<PaintFramebuffer> SurfaceRoot::create_framebuffer(const Size logical_size, const double scale) {

@@ -26,6 +26,7 @@
 
 #include <exception>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -61,7 +62,7 @@ const char* state_name(const ProgramAllocator state) {
     return "unknown";
 }
 
-int expect_state(const ProgramAllocator expected) {
+std::int32_t expect_state(const ProgramAllocator expected) {
     const ProgramAllocator state = gui_forms::detail::program_allocator();
     if (state != expected) {
         // Nowhere to report a failed write to standard error.
@@ -75,7 +76,7 @@ int expect_state(const ProgramAllocator expected) {
 #if GUI_FORMS_PROBE_OPTED_IN && !GUI_FORMS_PROBE_SANITIZED
 // Each block goes back through STXlib's release, which refuses (ends the
 // process) a block that is not its own.
-int expect_library_blocks() {
+std::int32_t expect_library_blocks() {
     if (!stxlib::memory::tags_checked()) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "allocator probe: this STXlib build does not check releases, so the probe proves "
@@ -85,11 +86,11 @@ int expect_library_blocks() {
     stxlib::memory::release(::operator new(48));
     stxlib::memory::release(::operator new[](48));
     stxlib::memory::release(::operator new(256, std::align_val_t{64}));
-    std::allocator<int> integers;
+    std::allocator<std::int32_t> integers;
     stxlib::memory::release(integers.allocate(1000));
     // A container's own round trip, through the replaced delete.
-    std::vector<int> values;
-    for (int index = 0; index < 4096; ++index) values.push_back(index);
+    std::vector<std::int32_t> values;
+    for (std::int32_t index = 0; index < 4096; ++index) values.push_back(index);
     if (values.back() != 4095) return 1;
     return 0;
 }
@@ -100,7 +101,7 @@ int expect_library_blocks() {
 namespace {
 
 // The program, run by main.
-int run_program() {
+std::int32_t run_program() {
 #if GUI_FORMS_PROBE_OPTED_IN
 #if GUI_FORMS_PROBE_SANITIZED
     if (expect_state(ProgramAllocator::left_out) != 0) return 1;

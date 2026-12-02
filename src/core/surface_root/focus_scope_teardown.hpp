@@ -13,8 +13,6 @@
 
 #include "../failure/fail_fast.hpp"
 
-#include <stxlib/error.hpp>
-
 namespace gui_forms::detail {
 
 // The fail-fast gate's target: SurfaceRoot::end_focus_scope with its root,
@@ -33,7 +31,7 @@ struct FocusScopeEnding final {
 // Ends `scope` on `root` behind the fail-fast gate and says whether it was
 // open; an exception from the scope's notifications ends the process,
 // reported at `site`.
-inline bool end_focus_scope_failing_fast(const stxlib::Operation site, SurfaceRoot& root, const FocusScopeId scope,
+inline bool end_focus_scope_failing_fast(const GateSite site, SurfaceRoot& root, const FocusScopeId scope,
                                          const FocusScopeCloseReason reason =
                                              FocusScopeCloseReason::explicit_close) noexcept {
     const FocusScopeEnding ending{&root, scope, reason};

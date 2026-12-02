@@ -9,6 +9,8 @@
 #include <atomic>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <iomanip>
 #include <limits>
 #include <locale>
@@ -143,7 +145,7 @@ private:
     return result;
 }
 
-[[nodiscard]] inline int hex_digit(char value) noexcept {
+[[nodiscard]] inline std::int32_t hex_digit(char value) noexcept {
     if (value >= '0' && value <= '9') return value - '0';
     if (value >= 'a' && value <= 'f') return value - 'a' + 10;
     if (value >= 'A' && value <= 'F') return value - 'A' + 10;
@@ -153,7 +155,7 @@ private:
 [[nodiscard]] inline std::uint32_t parse_hex(std::string_view value) {
     std::uint32_t result{};
     for (const char character : value) {
-        const int digit = hex_digit(character);
+        const std::int32_t digit = hex_digit(character);
         if (digit < 0) {
             throw std::invalid_argument("HTML color contains a non-hexadecimal digit");
         }
@@ -334,14 +336,14 @@ inline void require_blend_positions(std::span<const double> positions,
 [[nodiscard]] inline std::uint8_t premultiply(std::uint8_t channel,
                                        std::uint8_t alpha) noexcept {
     return static_cast<std::uint8_t>(
-        (static_cast<unsigned>(channel) * alpha + 127U) / 255U);
+        (static_cast<std::uint32_t>(channel) * alpha + 127U) / 255U);
 }
 
 [[nodiscard]] inline std::uint8_t unpremultiply(std::uint8_t channel,
                                          std::uint8_t alpha) noexcept {
     if (alpha == 0U) return 0U;
     return static_cast<std::uint8_t>(std::min(
-        255U, (static_cast<unsigned>(channel) * 255U + alpha / 2U) / alpha));
+        255U, (static_cast<std::uint32_t>(channel) * 255U + alpha / 2U) / alpha));
 }
 
 [[nodiscard]] inline std::uint8_t normalized_channel(double value) noexcept {
@@ -400,16 +402,16 @@ inline void store_color(PixelStorage& storage, std::uint32_t x, std::uint32_t y,
 }
 
 template <typename Enum>
-void require_enum(Enum value, unsigned maximum, std::string_view field) {
+void require_enum(Enum value, std::uint32_t maximum, std::string_view field) {
     using Underlying = std::underlying_type_t<Enum>;
-    if (static_cast<unsigned>(static_cast<Underlying>(value)) > maximum) {
+    if (static_cast<std::uint32_t>(static_cast<Underlying>(value)) > maximum) {
         throw std::invalid_argument(std::string(field) + " is outside the declared enum");
     }
 }
 
 [[nodiscard]] inline std::string pen_text(const PenSnapshot& pen) {
     std::string result = color_text(pen.color) + "," + number(pen.width) + "," +
-                         std::to_string(static_cast<unsigned>(pen.dash_style));
+                         std::to_string(static_cast<std::uint32_t>(pen.dash_style));
     if (pen.dash_style == DashStyle::custom) {
         result += ",pattern=";
         for (std::size_t index = 0; index < pen.dash_pattern.size(); ++index) {
@@ -419,9 +421,9 @@ void require_enum(Enum value, unsigned maximum, std::string_view field) {
     }
     // Written only when not the defaults, so older traces stay as they were.
     if (pen.join != LineJoin::miter || pen.miter_limit != 4.0) {
-        result += ",join=" + std::to_string(static_cast<unsigned>(pen.join)) + "/" + number(pen.miter_limit);
+        result += ",join=" + std::to_string(static_cast<std::uint32_t>(pen.join)) + "/" + number(pen.miter_limit);
     }
-    if (pen.cap != LineCap::flat) result += ",cap=" + std::to_string(static_cast<unsigned>(pen.cap));
+    if (pen.cap != LineCap::flat) result += ",cap=" + std::to_string(static_cast<std::uint32_t>(pen.cap));
     if (pen.trim_start != 0.0 || pen.trim_end != 1.0 || pen.trim_offset != 0.0) {
         result += ",trim=" + number(pen.trim_start) + "/" + number(pen.trim_end) + "/" + number(pen.trim_offset);
     }
@@ -430,12 +432,12 @@ void require_enum(Enum value, unsigned maximum, std::string_view field) {
 
 [[nodiscard]] inline std::string brush_text(const BrushSnapshot& brush) {
     if (brush.kind == BrushKind::solid) return color_text(brush.primary);
-    std::string result = std::to_string(static_cast<unsigned>(brush.kind)) + "," +
+    std::string result = std::to_string(static_cast<std::uint32_t>(brush.kind)) + "," +
         color_text(brush.primary) + "," + color_text(brush.secondary) + "," +
-        std::to_string(static_cast<unsigned>(brush.wrap_mode));
+        std::to_string(static_cast<std::uint32_t>(brush.wrap_mode));
     if (brush.kind == BrushKind::hatch) {
         return result + ",hatch=" +
-            std::to_string(static_cast<unsigned>(brush.hatch_style));
+            std::to_string(static_cast<std::uint32_t>(brush.hatch_style));
     }
     if (brush.kind == BrushKind::checker) {
         return result + ",checker=" + number(brush.cell_size);
@@ -538,9 +540,9 @@ inline void append_element_text(const PathElement& element, std::string& result)
 }
 
 [[nodiscard]] inline std::string path_text(const PathSnapshot& path) {
-    std::string result = std::to_string(static_cast<unsigned>(path.fill_mode));
+    std::string result = std::to_string(static_cast<std::uint32_t>(path.fill_mode));
     for (const PathElement& element : path.elements) {
-        result += ";" + std::to_string(static_cast<unsigned>(element.verb));
+        result += ";" + std::to_string(static_cast<std::uint32_t>(element.verb));
         append_element_text(element, result);
     }
     return result;
@@ -608,8 +610,8 @@ inline void include_element_visibility(const PathElement& element, PointF point,
         if (figure.empty() || figure.back() != element.first) {
             figure.push_back(element.first);
         }
-        constexpr int segments = 24;
-        for (int index = 1; index <= segments; ++index) {
+        constexpr std::int32_t segments = 24;
+        for (std::int32_t index = 1; index <= segments; ++index) {
             const double t = static_cast<double>(index) / segments;
             const double u = 1.0 - t;
             figure.push_back({u * u * element.first.x +
@@ -625,8 +627,8 @@ inline void include_element_visibility(const PathElement& element, PointF point,
         if (figure.empty() || figure.back() != element.first) {
             figure.push_back(element.first);
         }
-        constexpr int segments = 32;
-        for (int index = 1; index <= segments; ++index) {
+        constexpr std::int32_t segments = 32;
+        for (std::int32_t index = 1; index <= segments; ++index) {
             const double t = static_cast<double>(index) / segments;
             const double u = 1.0 - t;
             figure.push_back({u * u * u * element.first.x +
@@ -670,9 +672,9 @@ inline void include_element_visibility(const PathElement& element, PointF point,
         // ray an even number of times and read an inside point as outside
         // under the alternate fill.
         const double sweep = std::clamp(element.sweep_angle, -360.0, 360.0);
-        const int segments = std::max(
-            1, static_cast<int>(std::ceil(std::abs(sweep) / 12.0)));
-        for (int index = 1; index <= segments; ++index) {
+        const std::int32_t segments = std::max(
+            1, static_cast<std::int32_t>(std::ceil(std::abs(sweep) / 12.0)));
+        for (std::int32_t index = 1; index <= segments; ++index) {
             const double ratio = static_cast<double>(index) / segments;
             figure.push_back(point_on_ellipse(element.rect,
                 element.start_angle + sweep * ratio));

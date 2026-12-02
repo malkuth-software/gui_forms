@@ -10,28 +10,38 @@
 //   with lstat: a directory (not a link), owned by the user, with no group
 //   or other permission. Anything else refuses the endpoint, since a
 //   directory someone else can enter would let them reach the socket.
-// - The socket: <pid>.sock, bound with the process's umask narrowed to 0177
-//   and chmod'ed 0600 after, close-on-exec, the listening descriptor
-//   non-blocking; an old file of the same name (a reused pid) is removed
-//   first.
+// - The socket: <pid>.sock, the io loop's listen_local (stxlib::io; the I/O
+//   migration, 2026-11-29): bound, chmod'ed 0600 before it listens,
+//   close-on-exec and non-blocking on the loop's epoll or kqueue; an old
+//   file of the same name (a reused pid) is removed first, and the loop
+//   removes the socket when the listener closes.
 // - The discovery entry: <pid>.info, mode 0600, written whole to
 //   <pid>.info.new and renamed into place, so a reader never sees half of
 //   one.
-// - Each accepted peer's user is read from the kernel (getpeereid; Linux:
-//   SO_PEERCRED) and must be the user's own (attach_peer_allowed); another
-//   user's connection, or one whose user cannot be read, is closed unread.
-// - interrupt() writes to a self-pipe that accept() polls beside the
-//   socket.
-// - Writes never raise SIGPIPE: macOS sets SO_NOSIGPIPE on every connected
-//   socket, and the process ignores SIGPIPE besides (claim_protocol_streams
-//   and create_pipe call ignore_broken_pipes; this file calls it too).
+// - Each accepted peer's user is read from the kernel by the loop before
+//   the connection becomes a stream (getpeereid; Linux: SO_PEERCRED) and
+//   must be the user's own; another user's connection, or one whose user
+//   cannot be read, is closed unread and the listener's refused event says
+//   so. Every read and write is the loop's: nothing here waits on a peer,
+//   so there is no self-pipe, no peek and no one-byte read.
+// - Writes never raise SIGPIPE: the loop's sends say MSG_NOSIGNAL or
+//   SO_NOSIGPIPE, and the process ignores SIGPIPE besides
+//   (ignore_broken_pipes, called here too).
 // - The command folder (CommandDoor, attach_endpoint.hpp): /tmp/<id>, made
 //   with mkdir 0700 (an ID whose name exists is drawn again) and checked
-//   after with lstat. Its `in` FIFO is held open for writing by the program
-//   too, so a writer's close is never an end of input; its `out` FIFO is
-//   opened for writing, non-blocking, only while a reply waits and a
-//   reader has it open, written, then closed, so a `cat` of it ends after
-//   the reply. A reply waits at most door_reply_seconds for a reader.
+//   after with lstat. Its `in` FIFO is a stream of the loop (its lines go
+//   to the folder's inbox, which pushes back when the reader lags), held
+//   open for writing by the program too, so a writer's close is never an
+//   end of input; its `out` FIFO is
+//   opened for writing by the writer thread only while a reply waits: the
+//   open waits for a reader (a FIFO's writer open returns when one
+//   arrives), the replies are written, then it is closed, so a `cat` of it
+//   ends after the reply. No timer: a reply waits for a reader, and a
+//   reader that stops reading holds the writer, until the program ends.
+//   The door's stop ends every wait of the writer (its idle wait, the open
+//   by opening a reader of its own, the wait for room by the wake pipe);
+//   at exit the replies still waiting are written as far as the pipe takes
+//   them without waiting, and the rest discarded.
 
 #include "../../../runtime/automation/attach_endpoint.hpp"
 
@@ -50,6 +60,7 @@
 #include <stxlib/environment.hpp>
 #include <stxlib/events.hpp>
 #include <stxlib/files.hpp>
+#include <stxlib/io.hpp>
 #include <stxlib/path.hpp>
 #include <stxlib/text.hpp>
 #include <stxlib/text_view.hpp>
@@ -58,6 +69,7 @@
 #include <stxlib/view.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cerrno>
 #include <charconv>
@@ -79,9 +91,6 @@ namespace {
 
 constexpr std::string_view socket_suffix = ".sock";
 constexpr std::string_view info_suffix = ".info";
-constexpr int listen_backlog = 8;
-// How often a peek looks again while a first line is still arriving.
-constexpr int peek_slice_milliseconds = 10;
 
 #if !defined(__APPLE__)
 // The variable `name`'s value, or empty.
@@ -159,73 +168,6 @@ bool set_blocking(int descriptor, bool blocking) noexcept {
     return fcntl(descriptor, F_SETFL, wanted) == 0;
 }
 
-void no_broken_pipe_signal(int descriptor) noexcept {
-#if defined(SO_NOSIGPIPE)
-    const int on = 1;
-    static_cast<void>(setsockopt(descriptor, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on)));
-#else
-    static_cast<void>(descriptor);
-#endif
-}
-
-// The connected peer's user; false when the kernel does not say.
-bool peer_user(int descriptor, std::uint64_t& user) noexcept {
-#if defined(__linux__)
-    struct ucred credentials {};
-    socklen_t size = sizeof(credentials);
-    if (getsockopt(descriptor, SOL_SOCKET, SO_PEERCRED, &credentials, &size) != 0) return false;
-    user = static_cast<std::uint64_t>(credentials.uid);
-    return true;
-#else
-    uid_t peer = 0;
-    gid_t group = 0;
-    if (getpeereid(descriptor, &peer, &group) != 0) return false;
-    user = static_cast<std::uint64_t>(peer);
-    return true;
-#endif
-}
-
-// The peer's process ID, for the console's label of its lines; 0 when the
-// kernel does not say (LOCAL_PEERPID on macOS, SO_PEERCRED on Linux).
-std::int64_t peer_process(int descriptor) noexcept {
-#if defined(__linux__)
-    struct ucred credentials {};
-    socklen_t size = sizeof(credentials);
-    if (getsockopt(descriptor, SOL_SOCKET, SO_PEERCRED, &credentials, &size) != 0) return 0;
-    return static_cast<std::int64_t>(credentials.pid);
-#elif defined(__APPLE__)
-    pid_t process = 0;
-    socklen_t size = sizeof(process);
-    if (getsockopt(descriptor, SOL_LOCAL, LOCAL_PEERPID, &process, &size) != 0) return 0;
-    return static_cast<std::int64_t>(process);
-#else
-    static_cast<void>(descriptor);
-    return 0;
-#endif
-}
-
-// A sockaddr_un for `path`; false when the path does not fit.
-bool socket_address(const std::string& path, sockaddr_un& address) noexcept {
-    address = sockaddr_un{};
-    address.sun_family = AF_UNIX;
-    if (path.size() + 1U > sizeof(address.sun_path)) return false;
-    std::memcpy(address.sun_path, path.c_str(), path.size() + 1U);
-    return true;
-}
-
-// The two streams over one connected socket: the descriptor reads, a
-// close-on-exec duplicate writes.
-bool streams_over(int descriptor, AttachStreams& streams) noexcept {
-    const int writer = fcntl(descriptor, F_DUPFD_CLOEXEC, 0);
-    if (writer < 0) {
-        static_cast<void>(close(descriptor));
-        return false;
-    }
-    streams.input = stxlib::PipeReader::adopt(static_cast<stxlib::i64>(descriptor));
-    streams.output = stxlib::PipeWriter::adopt(static_cast<stxlib::i64>(writer));
-    return true;
-}
-
 // The process ID an entry's file name begins with, when the name is
 // <pid><suffix>; 0 otherwise.
 std::int64_t name_process(std::string_view name, std::string_view suffix) noexcept {
@@ -251,6 +193,7 @@ bool read_small_file(const std::string& path, std::size_t limit, std::string& te
     text.clear();
     char buffer[4096] = {};
     for (;;) {
+        // stxc-wait: disk a small file in the private run directory
         const ssize_t read_count = read(descriptor, buffer, sizeof(buffer));
         if (read_count < 0 && errno == EINTR) continue;
         if (read_count <= 0) break;
@@ -269,6 +212,7 @@ bool write_file_whole(const std::string& path, std::string_view text) {
     if (descriptor < 0) return false;
     std::size_t done = 0U;
     while (done < text.size()) {
+        // stxc-wait: disk a small file in the private run directory
         const ssize_t wrote = write(descriptor, text.data() + done, text.size() - done);
         if (wrote < 0 && errno == EINTR) continue;
         if (wrote <= 0) break;
@@ -329,64 +273,49 @@ std::string attach_socket_path(std::int64_t process, std::string& error) {
     return directory + "/" + std::to_string(static_cast<long long>(process)) + std::string(socket_suffix);
 }
 
+namespace {
+
+// The text as a TextView; empty when it is not UTF-8.
+stxlib::TextView text_view(const std::string& text) noexcept {
+    const stxlib::OperationResult<stxlib::TextView> checked = stxlib::validate_utf8(text.data(), text.size());
+    if (checked.failed()) return stxlib::TextView{};
+    return *checked.value();
+}
+
+} // namespace
+
 struct AttachEndpoint::State final {
+    stxlib::io::Loop* loop{};
+    stxlib::io::ListenerId listener{};
     std::string path{};
     std::string info_path{};
     AttachListing entry{};
-    int listener{-1};
-    int wake_read{-1};
-    int wake_write{-1};
-    std::atomic<bool> interrupted{false};
 };
 
 AttachEndpoint::AttachEndpoint(std::unique_ptr<State> state) noexcept : state_(std::move(state)) {}
 
-std::unique_ptr<AttachEndpoint> AttachEndpoint::listen(const AttachProgram& program, std::string& error) {
+std::unique_ptr<AttachEndpoint> AttachEndpoint::listen(stxlib::io::Loop& loop, const AttachProgram& program,
+                                                       const stxlib::io::ListenerOptions& options,
+                                                       std::string& error) {
     stxlib::ignore_broken_pipes();
     const std::string directory = attach_run_directory(true, error);
     if (directory.empty()) return nullptr;
     const std::string process = std::to_string(static_cast<long long>(getpid()));
     std::unique_ptr<State> state = std::make_unique<State>();
+    (*state).loop = &loop;
     (*state).path = directory + "/" + process + std::string(socket_suffix);
     (*state).info_path = directory + "/" + process + std::string(info_suffix);
-    sockaddr_un address{};
-    if (!socket_address((*state).path, address)) {
-        error = "the attach socket's path is too long: " + (*state).path;
+    // Files left under these names by an ended process with the same pid.
+    static_cast<void>(unlink((*state).path.c_str()));
+    static_cast<void>(unlink((*state).info_path.c_str()));
+    stxlib::OperationResult<stxlib::io::ListenerId> listening = loop.listen_local(text_view((*state).path), options);
+    if (listening.failed()) {
+        error = "the attach socket could not listen at " + (*state).path + " (a path too long, or the host refused)";
         return nullptr;
     }
-    int wake[2] = {-1, -1};
-    if (pipe(wake) != 0) {
-        error = "the attach endpoint's wake pipe could not be made: " + host_message(errno);
-        return nullptr;
-    }
-    (*state).wake_read = wake[0];
-    (*state).wake_write = wake[1];
-    static_cast<void>(set_close_on_exec(wake[0]));
-    static_cast<void>(set_close_on_exec(wake[1]));
+    (*state).listener = *listening.value();
     std::unique_ptr<AttachEndpoint> endpoint(new AttachEndpoint(std::move(state)));
     State& made = *(*endpoint).state_;
-    made.listener = socket(AF_UNIX, SOCK_STREAM, 0);
-    if (made.listener < 0) {
-        error = "the attach socket could not be made: " + host_message(errno);
-        return nullptr;
-    }
-    static_cast<void>(set_close_on_exec(made.listener));
-    // Files left under these names by an ended process with the same pid.
-    static_cast<void>(unlink(made.path.c_str()));
-    static_cast<void>(unlink(made.info_path.c_str()));
-    const mode_t previous = umask(0177);
-    const int bound = bind(made.listener, reinterpret_cast<const sockaddr*>(&address), sizeof(address));
-    const int bind_error = errno;
-    static_cast<void>(umask(previous));
-    if (bound != 0) {
-        error = "the attach socket could not be bound at " + made.path + ": " + host_message(bind_error);
-        return nullptr;
-    }
-    if (chmod(made.path.c_str(), 0600) != 0 || ::listen(made.listener, listen_backlog) != 0 ||
-        !set_blocking(made.listener, false)) {
-        error = "the attach socket could not listen at " + made.path + ": " + host_message(errno);
-        return nullptr;
-    }
     made.entry.identity = program.identity;
     made.entry.name = program.name.empty() ? program.identity : program.name;
     made.entry.process = static_cast<std::int64_t>(getpid());
@@ -404,75 +333,9 @@ std::unique_ptr<AttachEndpoint> AttachEndpoint::listen(const AttachProgram& prog
 AttachEndpoint::~AttachEndpoint() {
     if (!state_) return;
     State& state = *state_;
-    if (state.listener >= 0) {
-        static_cast<void>(close(state.listener));
-        static_cast<void>(unlink(state.path.c_str()));
-        static_cast<void>(unlink(state.info_path.c_str()));
-    }
-    if (state.wake_read >= 0) static_cast<void>(close(state.wake_read));
-    if (state.wake_write >= 0) static_cast<void>(close(state.wake_write));
-}
-
-AttachWait AttachEndpoint::accept(AttachStreams& streams, std::string& refused, std::int64_t timeout_milliseconds) {
-    State& state = *state_;
-    const stxlib::IntervalTime deadline = stxlib::IntervalTime::now().after(
-        stxlib::Duration::milliseconds(timeout_milliseconds < 0 ? 0 : timeout_milliseconds));
-    for (;;) {
-        if (state.interrupted.load()) return AttachWait::interrupted;
-        int wait = -1;
-        if (timeout_milliseconds >= 0) {
-            const stxlib::IntervalTime now = stxlib::IntervalTime::now();
-            if (deadline <= now) return AttachWait::timed_out;
-            wait = static_cast<int>(std::min<std::int64_t>(deadline.since(now).count_milliseconds() + 1, 60000));
-        }
-        pollfd watched[2] = {};
-        watched[0].fd = state.listener;
-        watched[0].events = POLLIN;
-        watched[1].fd = state.wake_read;
-        watched[1].events = POLLIN;
-        const int ready = poll(watched, 2U, wait);
-        if (ready < 0) {
-            if (errno == EINTR) continue;
-            refused = "the attach endpoint stopped: " + host_message(errno);
-            return AttachWait::failed;
-        }
-        if ((watched[1].revents & POLLIN) != 0 || state.interrupted.load()) return AttachWait::interrupted;
-        if ((watched[0].revents & POLLIN) == 0) continue;
-        const int connection = ::accept(state.listener, nullptr, nullptr);
-        if (connection < 0) {
-            if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK || errno == ECONNABORTED) continue;
-            refused = "the attach endpoint stopped: " + host_message(errno);
-            return AttachWait::failed;
-        }
-        static_cast<void>(set_close_on_exec(connection));
-        static_cast<void>(set_blocking(connection, true));
-        no_broken_pipe_signal(connection);
-        std::uint64_t peer = 0U;
-        if (!peer_user(connection, peer)) {
-            static_cast<void>(close(connection));
-            refused = "a connection whose user could not be read was refused";
-            return AttachWait::refused;
-        }
-        if (!attach_peer_allowed(static_cast<std::uint64_t>(getuid()), peer)) {
-            static_cast<void>(close(connection));
-            refused = "a connection from another user was refused";
-            return AttachWait::refused;
-        }
-        const std::int64_t process = peer_process(connection);
-        if (!streams_over(connection, streams)) {
-            refused = "a connection could not be taken (no descriptor for its writer)";
-            return AttachWait::refused;
-        }
-        streams.peer_process = process;
-        return AttachWait::connected;
-    }
-}
-
-void AttachEndpoint::interrupt() noexcept {
-    State& state = *state_;
-    state.interrupted.store(true);
-    const char wake = 'w';
-    static_cast<void>(write(state.wake_write, &wake, 1U));
+    // The loop closes the listener and removes the socket.
+    if (state.listener.present()) static_cast<void>((*state.loop).close_listener(state.listener));
+    static_cast<void>(unlink(state.info_path.c_str()));
 }
 
 const std::string& AttachEndpoint::address() const noexcept {
@@ -528,76 +391,6 @@ std::vector<AttachListing> list_attach_endpoints() {
     return listings;
 }
 
-void abort_attach_connection(std::int64_t handle) noexcept {
-    if (handle >= 0) static_cast<void>(shutdown(static_cast<int>(handle), SHUT_RDWR));
-}
-
-bool peek_attach_line(const AttachStreams& streams, std::string& line, std::int64_t timeout_milliseconds) {
-    const int descriptor = static_cast<int>(streams.input.native_handle());
-    const stxlib::IntervalTime deadline =
-        stxlib::IntervalTime::now().after(stxlib::Duration::milliseconds(timeout_milliseconds));
-    std::vector<char> buffer(maximum_opening_line + 1U);
-    std::size_t seen = 0U;
-    for (;;) {
-        const stxlib::IntervalTime now = stxlib::IntervalTime::now();
-        if (deadline <= now) return false;
-        pollfd watched{};
-        watched.fd = descriptor;
-        watched.events = POLLIN;
-        const int wait = static_cast<int>(std::min<std::int64_t>(deadline.since(now).count_milliseconds() + 1, 60000));
-        const int ready = poll(&watched, 1U, seen == 0U ? wait : std::min(wait, peek_slice_milliseconds));
-        if (ready < 0) {
-            if (errno == EINTR) continue;
-            return false;
-        }
-        if (ready == 0) continue;
-        const ssize_t peeked = recv(descriptor, buffer.data(), buffer.size(), MSG_PEEK);
-        if (peeked < 0) {
-            if (errno == EINTR || errno == EAGAIN) continue;
-            return false;
-        }
-        if (peeked == 0) return false;
-        const std::string_view held(buffer.data(), static_cast<std::size_t>(peeked));
-        const std::size_t newline = held.find('\n');
-        if (newline != std::string_view::npos) {
-            line.assign(held.data(), newline);
-            if (!line.empty() && line.back() == '\r') line.pop_back();
-            return true;
-        }
-        if (held.size() > maximum_opening_line) return false;
-        // Part of a line: poll would answer at once, so wait a slice for the
-        // rest before looking again.
-        if (held.size() == seen) stxlib::sleep_for(stxlib::Duration::milliseconds(peek_slice_milliseconds));
-        seen = held.size();
-    }
-}
-
-bool connect_attach_endpoint(const std::string& address, AttachStreams& streams, std::string& error) {
-    stxlib::ignore_broken_pipes();
-    sockaddr_un socket_name{};
-    if (!socket_address(address, socket_name)) {
-        error = "the attach socket's path is too long: " + address;
-        return false;
-    }
-    const int connection = socket(AF_UNIX, SOCK_STREAM, 0);
-    if (connection < 0) {
-        error = "a socket could not be made: " + host_message(errno);
-        return false;
-    }
-    static_cast<void>(set_close_on_exec(connection));
-    no_broken_pipe_signal(connection);
-    if (connect(connection, reinterpret_cast<const sockaddr*>(&socket_name), sizeof(socket_name)) != 0) {
-        error = "the program at " + address + " could not be reached: " + host_message(errno);
-        static_cast<void>(close(connection));
-        return false;
-    }
-    if (!streams_over(connection, streams)) {
-        error = "no descriptor was left for the connection's writer";
-        return false;
-    }
-    return true;
-}
-
 
 // ---- the command folder ---------------------------------------------------------------
 
@@ -608,11 +401,8 @@ constexpr std::string_view door_base = "/tmp/";
 // C strings: the destructor removes them relative to the folder (unlinkat),
 // building no paths.
 constexpr const char* door_files[] = {"in", "out", "help", "info", "help.new", "info.new"};
-// How often a waiting reply looks for a reader of `out`.
-constexpr int door_reader_slice_milliseconds = 20;
-// How long a reader that stops reading may hold a reply's write.
-constexpr int door_write_wait_milliseconds = 5000;
-constexpr std::size_t door_read_bytes = 64U * 1024U;
+// The lines the folder holds before its writers meet backpressure.
+constexpr std::size_t door_inbox_lines = 16U;
 
 // A fresh ID: 8 hexadecimal digits from the host's entropy; empty when it
 // gives none.
@@ -628,25 +418,31 @@ std::string fresh_door_id() {
     return id;
 }
 
-// Writes all of `text` to the non-blocking `descriptor`, waiting for room
-// at most door_write_wait_milliseconds at a time; false when the reader
-// left or stalled.
-bool write_all(int descriptor, std::string_view text) noexcept {
+// Writes all of `text` to the non-blocking `descriptor`. With `wait`, a
+// full pipe waits for room or for the wake pipe `wake` (the door's stop);
+// without, it writes what the pipe takes now (exit's escalation). False
+// when the reader left, the stop came, or (without `wait`) the pipe was
+// full.
+bool write_all(int wake, int descriptor, std::string_view text, bool wait) noexcept {
     std::size_t done = 0U;
     while (done < text.size()) {
+        // stxc-wait: peer the out FIFO is non-blocking; a full one waits in the poll below
         const ssize_t wrote = write(descriptor, text.data() + done, text.size() - done);
         if (wrote > 0) {
             done += static_cast<std::size_t>(wrote);
             continue;
         }
         if (wrote < 0 && errno == EINTR) continue;
-        if (wrote < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-            pollfd watched{};
-            watched.fd = descriptor;
-            watched.events = POLLOUT;
-            const int ready = poll(&watched, 1U, door_write_wait_milliseconds);
-            if (ready > 0 && (watched.revents & POLLOUT) != 0) continue;
+        if (wait && wrote < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            std::array<pollfd, 2> watched{};
+            watched[0].fd = descriptor;
+            watched[0].events = POLLOUT;
+            watched[1].fd = wake;
+            watched[1].events = POLLIN;
+            // stxc-wait: peer a reader that stops reading holds this; the door's stop wakes it through the wake pipe
+            const int ready = poll(watched.data(), watched.size(), -1);
             if (ready < 0 && errno == EINTR) continue;
+            if (ready > 0 && watched[1].revents == 0 && (watched[0].revents & POLLOUT) != 0) continue;
         }
         return false;
     }
@@ -655,13 +451,13 @@ bool write_all(int descriptor, std::string_view text) noexcept {
 
 void drain(int descriptor) noexcept {
     char buffer[64] = {};
+    // stxc-wait: peer the wake pipe is non-blocking
     while (read(descriptor, buffer, sizeof(buffer)) > 0) {
     }
 }
 
 struct WaitingReply final {
     std::string text{};
-    stxlib::IntervalTime deadline{};
 };
 
 void door_writer_main(const stxlib::StopSignal& signal, void* argument) noexcept;
@@ -673,17 +469,20 @@ struct CommandDoor::State final {
     std::string folder{};
     std::string in_path{};
     std::string out_path{};
-    // `in`, read non-blocking, and the program's own writer that keeps it
-    // from ever reading an end.
-    int in_read{-1};
+    // `in` as a stream of the loop, and the program's own writer that keeps
+    // it from ever reading an end.
+    stxlib::io::Loop* loop{};
+    stxlib::io::StreamId in{};
     int in_hold{-1};
-    // Wake pipes: one for read_command's wait, one for the writer thread.
-    int reader_wake[2] = {-1, -1};
+    LineInbox inbox{door_inbox_lines};
+    // The writer thread's wake pipe.
     int writer_wake[2] = {-1, -1};
-    std::atomic<bool> interrupted{false};
+    // Set under mutex, read by the writer's idle wait under it.
     std::atomic<bool> stopping{false};
-    std::string buffer{};
     stxlib::Mutex mutex{};
+    stxlib::ConditionVariable changed{};
+    // Under mutex: `in`'s ended event came.
+    bool in_ended{};
     // Under mutex: the replies waiting for a reader, oldest first.
     std::deque<WaitingReply> replies{};
     stxlib::Thread writer{};
@@ -698,7 +497,12 @@ void close_descriptor(int& descriptor) noexcept {
 }
 
 bool wake_pipe(int (&ends)[2]) noexcept {
+#if defined(__linux__) || defined(__FreeBSD__)
+    // Close-on-exec from creation: no child started meanwhile inherits it.
+    if (pipe2(ends, O_CLOEXEC) != 0) return false;
+#else
     if (pipe(ends) != 0) return false;
+#endif
     for (const int end : ends) {
         static_cast<void>(set_close_on_exec(end));
         static_cast<void>(set_blocking(end, false));
@@ -706,37 +510,70 @@ bool wake_pipe(int (&ends)[2]) noexcept {
     return true;
 }
 
-// Delivers the waiting replies whenever a reader has `out` open.
+stxlib::io::Take in_message(void* context, const stxlib::io::Message& message) noexcept {
+    CommandDoor::State& state = *static_cast<CommandDoor::State*>(context);
+    if (message.oversized) return stxlib::io::Take::taken;
+    try {
+        const std::string_view line(reinterpret_cast<const char*>(message.bytes.data()), message.bytes.count());
+        return state.inbox.push(*state.loop, message.grant.stream, line) ? stxlib::io::Take::taken
+                                                                         : stxlib::io::Take::would_block;
+    } catch (...) {
+        return stxlib::io::Take::taken;
+    }
+}
+
+void in_ended(void* context, stxlib::io::StreamId, const stxlib::io::StreamEnd&) noexcept {
+    CommandDoor::State& state = *static_cast<CommandDoor::State*>(context);
+    state.inbox.end();
+    {
+        const stxlib::ScopedLock lock(state.mutex);
+        state.in_ended = true;
+    }
+    state.changed.notify_all();
+}
+
+bool in_done(const void* context) noexcept {
+    return (*static_cast<const CommandDoor::State*>(context)).in_ended;
+}
+
+bool replies_or_stopping(const void* context) noexcept {
+    const CommandDoor::State& state = *static_cast<const CommandDoor::State*>(context);
+    return state.stopping.load() || !state.replies.empty();
+}
+
+// Delivers the waiting replies whenever a reader opens `out`.
 void door_writer_main(const stxlib::StopSignal&, void* argument) noexcept {
     CommandDoor::State& state = *static_cast<CommandDoor::State*>(argument);
     for (;;) {
-        if (state.stopping.load()) return;
-        bool waiting = false;
         {
-            const stxlib::ScopedLock lock(state.mutex);
-            const stxlib::IntervalTime now = stxlib::IntervalTime::now();
-            while (!state.replies.empty() && state.replies.front().deadline <= now) state.replies.pop_front();
-            waiting = !state.replies.empty();
+            stxlib::ScopedLock lock(state.mutex);
+            // stxc-wait: worker-idle stopping is set under the mutex by the destructor before it notifies
+            state.changed.wait(lock, &replies_or_stopping, &state);
+            if (state.stopping.load()) return;
         }
-        pollfd watched{};
-        watched.fd = state.writer_wake[0];
-        watched.events = POLLIN;
-        static_cast<void>(poll(&watched, 1U, waiting ? door_reader_slice_milliseconds : -1));
+        // Waits for a reader; the destructor opens one of its own to end
+        // the wait.
+        // stxc-wait: peer a FIFO writer's open waits for a reader; the door's stop opens one
+        const int out = open(state.out_path.c_str(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
+        if (out < 0) {
+            if (errno == EINTR) continue;
+            return;
+        }
+        int held = out;
+        if (state.stopping.load() || !set_blocking(held, false)) {
+            close_descriptor(held);
+            return;
+        }
         drain(state.writer_wake[0]);
-        if (state.stopping.load()) return;
-        if (!waiting) continue;
-        // Opens only while a reader has it open (ENXIO otherwise).
-        int out = open(state.out_path.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
-        if (out < 0) continue;
         std::deque<WaitingReply> taken{};
         {
             const stxlib::ScopedLock lock(state.mutex);
             taken.swap(state.replies);
         }
         for (const WaitingReply& waiting_reply : taken) {
-            if (!write_all(out, waiting_reply.text)) break;
+            if (!write_all(state.writer_wake[0], held, waiting_reply.text, true)) break;
         }
-        close_descriptor(out);
+        close_descriptor(held);
     }
 }
 
@@ -744,9 +581,10 @@ void door_writer_main(const stxlib::StopSignal&, void* argument) noexcept {
 
 CommandDoor::CommandDoor(std::unique_ptr<State> state) noexcept : state_(std::move(state)) {}
 
-std::unique_ptr<CommandDoor> CommandDoor::open(std::string& error) {
+std::unique_ptr<CommandDoor> CommandDoor::open(stxlib::io::Loop& loop, std::string& error) {
     stxlib::ignore_broken_pipes();
     std::unique_ptr<State> state = std::make_unique<State>();
+    (*state).loop = &loop;
     for (int attempt = 0; attempt < 16 && (*state).folder.empty(); ++attempt) {
         const std::string id = fresh_door_id();
         if (id.empty()) {
@@ -782,14 +620,30 @@ std::unique_ptr<CommandDoor> CommandDoor::open(std::string& error) {
             return nullptr;
         }
     }
-    made.in_read = ::open(made.in_path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
-    if (made.in_read >= 0) made.in_hold = ::open(made.in_path.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
-    if (made.in_read < 0 || made.in_hold < 0) {
+    const int in_read = ::open(made.in_path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
+    if (in_read >= 0) made.in_hold = ::open(made.in_path.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
+    if (in_read < 0 || made.in_hold < 0) {
         error = "the pipe " + made.in_path + " could not be opened: " + host_message(errno);
+        if (in_read >= 0) static_cast<void>(close(in_read));
         return nullptr;
     }
-    if (!wake_pipe(made.reader_wake) || !wake_pipe(made.writer_wake)) {
-        error = "the command folder's wake pipes could not be made: " + host_message(errno);
+    stxlib::io::StreamOptions options = attach_stream_options();
+    options.directions = stxlib::io::Directions::receive_only;
+    stxlib::io::StreamEvents events{};
+    events.context = &made;
+    events.message = &in_message;
+    events.ended = &in_ended;
+    // The loop takes the descriptor (closing it on failure).
+    stxlib::OperationResult<stxlib::io::StreamId> adopted =
+        loop.adopt(static_cast<stxlib::i64>(in_read), stxlib::io::HandleKind::pipe, options, events);
+    if (adopted.failed()) {
+        error = "the pipe " + made.in_path + " could not be served";
+        made.in_ended = true;
+        return nullptr;
+    }
+    made.in = *adopted.value();
+    if (!wake_pipe(made.writer_wake)) {
+        error = "the command folder's wake pipe could not be made: " + host_message(errno);
         return nullptr;
     }
     (*door).write_info("");
@@ -806,30 +660,51 @@ std::unique_ptr<CommandDoor> CommandDoor::open(std::string& error) {
 CommandDoor::~CommandDoor() {
     if (!state_) return;
     State& state = *state_;
-    state.stopping.store(true);
+    {
+        const stxlib::ScopedLock lock(state.mutex);
+        state.stopping.store(true);
+    }
+    state.changed.notify_all();
+    // Stop, then join: the reader's wait, the writer's and `in`'s stream.
     interrupt();
+    if (state.in.present()) {
+        static_cast<void>((*state.loop).close(state.in, stxlib::io::CloseMode::discard));
+        (*state.loop).resume(state.in);
+        // Ended by that close: the loop delivers `in`'s ended event.
+        stxlib::ScopedLock lock(state.mutex);
+        // stxc-wait: join the close above ends `in`; the loop delivers its ended event
+        state.changed.wait(lock, &in_done, &state);
+    }
+    // A reader of our own, held until the writer is joined, so the writer's
+    // open of `out` returns (now or later) and sees the stop.
+    int own_reader = -1;
+    if (!state.out_path.empty()) {
+        own_reader = ::open(state.out_path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
+    }
     if (state.writer_wake[1] >= 0) {
         const char wake = 'w';
+        // stxc-wait: peer the wake pipe is non-blocking
         static_cast<void>(write(state.writer_wake[1], &wake, 1U));
     }
+    // stxc-wait: join stop then join: stopping, the own reader and the wake byte end the writer's waits
     if (state.writer_joinable) static_cast<void>(state.writer.join());
-    // A reader waiting on `out` gets the replies still waiting (the reply to
-    // the call that ended the program) and then its end, never a wait that
-    // outlives the folder.
+    close_descriptor(own_reader);
+    // Exit's escalation: a reader waiting on `out` gets what the pipe takes
+    // now of the replies still waiting (the reply to the call that ended
+    // the program), the rest is discarded, and it sees the end; nothing
+    // here waits on it.
     if (!state.out_path.empty()) {
         int out = ::open(state.out_path.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
         if (out >= 0) {
             const stxlib::ScopedLock lock(state.mutex);
             for (const WaitingReply& waiting : state.replies) {
-                if (!write_all(out, waiting.text)) break;
+                if (!write_all(state.writer_wake[0], out, waiting.text, false)) break;
             }
             state.replies.clear();
             close_descriptor(out);
         }
     }
-    close_descriptor(state.in_read);
     close_descriptor(state.in_hold);
-    for (int& end : state.reader_wake) close_descriptor(end);
     for (int& end : state.writer_wake) close_descriptor(end);
     if (state.folder.empty()) return;
     // Removed relative to the folder, so the destructor allocates nothing
@@ -857,57 +732,11 @@ std::string CommandDoor::send_line(std::string_view command) const {
 }
 
 DoorWait CommandDoor::read_command(std::string& line, std::int64_t timeout_milliseconds) {
-    State& state = *state_;
-    const stxlib::IntervalTime deadline = stxlib::IntervalTime::now().after(
-        stxlib::Duration::milliseconds(timeout_milliseconds < 0 ? 0 : timeout_milliseconds));
-    for (;;) {
-        const std::size_t newline = state.buffer.find('\n');
-        if (newline != std::string::npos) {
-            line.assign(state.buffer, 0U, newline);
-            state.buffer.erase(0U, newline + 1U);
-            if (!line.empty() && line.back() == '\r') line.pop_back();
-            return DoorWait::line;
-        }
-        if (state.buffer.size() > maximum_console_line) state.buffer.clear();
-        if (state.interrupted.load()) return DoorWait::interrupted;
-        const stxlib::IntervalTime now = stxlib::IntervalTime::now();
-        if (timeout_milliseconds >= 0 && deadline <= now) return DoorWait::timed_out;
-        const int wait = timeout_milliseconds < 0
-                             ? -1
-                             : static_cast<int>(std::min<std::int64_t>(deadline.since(now).count_milliseconds() + 1,
-                                                                       60000));
-        pollfd watched[2] = {};
-        watched[0].fd = state.in_read;
-        watched[0].events = POLLIN;
-        watched[1].fd = state.reader_wake[0];
-        watched[1].events = POLLIN;
-        const int ready = poll(watched, 2U, wait);
-        if (ready < 0) {
-            if (errno == EINTR) continue;
-            return DoorWait::failed;
-        }
-        if ((watched[1].revents & POLLIN) != 0 || state.interrupted.load()) return DoorWait::interrupted;
-        if ((watched[0].revents & (POLLIN | POLLHUP)) == 0) continue;
-        char chunk[4096] = {};
-        std::size_t taken = 0U;
-        for (;;) {
-            const ssize_t read_count = read(state.in_read, chunk, sizeof(chunk));
-            if (read_count < 0 && errno == EINTR) continue;
-            if (read_count <= 0) break;
-            state.buffer.append(chunk, static_cast<std::size_t>(read_count));
-            taken += static_cast<std::size_t>(read_count);
-            if (taken >= door_read_bytes) break;
-        }
-    }
+    return (*state_).inbox.pop(line, timeout_milliseconds);
 }
 
 void CommandDoor::interrupt() noexcept {
-    State& state = *state_;
-    state.interrupted.store(true);
-    if (state.reader_wake[1] >= 0) {
-        const char wake = 'w';
-        static_cast<void>(write(state.reader_wake[1], &wake, 1U));
-    }
+    (*state_).inbox.interrupt();
 }
 
 void CommandDoor::reply(std::string framed) {
@@ -916,13 +745,10 @@ void CommandDoor::reply(std::string framed) {
         const stxlib::ScopedLock lock(state.mutex);
         WaitingReply waiting{};
         waiting.text = std::move(framed);
-        waiting.deadline =
-            stxlib::IntervalTime::now().after(stxlib::Duration::milliseconds(door_reply_seconds * 1000));
         state.replies.push_back(std::move(waiting));
         while (state.replies.size() > door_reply_limit) state.replies.pop_front();
     }
-    const char wake = 'w';
-    static_cast<void>(write(state.writer_wake[1], &wake, 1U));
+    state.changed.notify_all();
 }
 
 void CommandDoor::write_help(std::string_view text) {

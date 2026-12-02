@@ -129,7 +129,7 @@ struct GUI_FORMS_API MacApplicationWindow final {
 [[nodiscard]] GUI_FORMS_API HostCapabilities macos_capabilities();
 [[nodiscard]] GUI_FORMS_API std::unique_ptr<HostServices> make_macos_host_services(
     MacHostServiceOptions options = {});
-GUI_FORMS_API int run_macos(std::unique_ptr<Window> window, MacHostOptions options = {});
+GUI_FORMS_API std::int32_t run_macos(std::unique_ptr<Window> window, MacHostOptions options = {});
 // Opens one window while the application runs: the same entry, ownership
 // and readiness rules as an initial window, after HostWindowing::admit.
 // Callable on the main thread while the run lives; afterwards it reports
@@ -153,7 +153,7 @@ struct GUI_FORMS_API MacApplicationOptions final {
     std::function<void(std::vector<std::string> paths)> open_files;
 };
 
-GUI_FORMS_API int run_macos_application(std::vector<MacApplicationWindow> windows,
+GUI_FORMS_API std::int32_t run_macos_application(std::vector<MacApplicationWindow> windows,
                           MacApplicationOptions application = {});
 
 } // namespace gui_forms::host

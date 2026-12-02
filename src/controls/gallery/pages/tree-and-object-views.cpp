@@ -14,6 +14,7 @@
 
 #include "tree-and-object-views_form.hpp"
 #include "gui_forms_lab/correspondence_view.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <array>
@@ -313,8 +314,13 @@ public:
 
     // The message view borrows messages_source_'s targets; the view may
     // outlive the page in its surface, so the page takes them back first.
+    // A destructor never throws: taking the callbacks back off the UI thread
+    // or without memory is a defect, reported and stopped at the gate.
     ~TreeAndObjectViewsPage() override {
-        if (messages_) (*messages_).set_row_callbacks(VirtualRowsCallbacks{});
+        if (messages_) {
+            VirtualRowsCallbacks none{};
+            gui_forms::detail::call_failing_fast("gallery.tree_views.end", &VirtualRowsView::set_row_callbacks, *messages_, none);
+        }
     }
 
     TreeAndObjectViewsPage(const TreeAndObjectViewsPage&) = delete;
@@ -792,7 +798,7 @@ private:
     }
 
     // Value
-    void on_view_mode_changed(const int mode) {
+    void on_view_mode_changed(const std::int32_t mode) {
         (*objects_).view_mode = mode == 0 ? ObjectViewMode::icons : ObjectViewMode::details;
         (*status_).text = std::string("ObjectView ") + (mode == 0 ? "icons" : "details") +
                             " · one ChoiceGroup bound to a Value<int>";
@@ -810,7 +816,7 @@ private:
     // messages_ borrows its targets (see the destructor).
     SeededMessages messages_source_{};
     std::shared_ptr<Label> status_;
-    Value<int> view_mode_{1};
+    Value<std::int32_t> view_mode_{1};
     // Declared after the Value its view-mode row binds, so it is released first.
     TreeAndObjectViewsDocument<TreeAndObjectViewsPage> document_{};
     ObjectDetailsSort sort_{};

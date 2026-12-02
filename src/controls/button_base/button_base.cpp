@@ -19,6 +19,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <memory>
 #include <optional>
@@ -358,7 +360,7 @@ void ButtonBase::on_image_list_changed(const ImageListChange&) {
     }
 }
 
-void ButtonBase::set_image_index(int image_index) {
+void ButtonBase::set_image_index(std::int32_t image_index) {
     require_mutable();
     if (image_index < -1) {
         throw std::out_of_range("Button image index must be -1 or nonnegative");
@@ -482,7 +484,7 @@ ImageListResolution ButtonBase::resolved_button_image(bool selected) const noexc
         : selected ? ImageVisualState::selected
                    : ImageVisualState::normal;
     result.requested_state = state;
-    result.requested_scale = window() ? (*window()).scale() : 1.0;
+    result.requested_scale = (window() != nullptr) ? (*window()).scale() : 1.0;
     if (is_stock_icon_image(image_)) {
         // A stock icon (E10) is drawn by paint_part from its vectors, at
         // the window's scale: no registry entry, no image-list state.
@@ -975,7 +977,7 @@ void ButtonBase::paint_flat_button(Painter& painter, Rect bounds, double border_
         painter.fill_rect(bounds, Color::rgba(ink.red, ink.green, ink.blue, veil));
     }
     if (border_width > 0.0) {
-        const Color edge = own_ink || authored ? ink : colours.border;
+        const Color edge = (own_ink != nullptr) || authored ? ink : colours.border;
         const double inset = border_width / 2.0;
         const Rect stroke{bounds.x + inset, bounds.y + inset,
                           std::max(0.0, bounds.width - border_width),
@@ -995,16 +997,25 @@ void ButtonBase::paint_flat_button(Painter& painter, Rect bounds, double border_
     cue.role = PartRole::focus;
     cue.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, cue);
+    // The text's ground: a flat button with no face of its own shows its
+    // parent's ground, so its content takes the ink chosen for that ground,
+    // the panel family's, not the raised button's, which a theme may tie to
+    // a coloured key top. The theme derives the panel's ink to meet the
+    // owner's contrast targets (perception.cpp, comfortable_text_on): the
+    // WCAG 4.5:1 floor; dark text on a light ground aiming at about 7:1;
+    // light text on a dark ground no brighter than #82b361; the switch
+    // between them at ground luminance 0.179.
+    const bool own_ground = own_face != nullptr || (authored && (*override_style).face_light.alpha != 0U);
+    const ControlVisualRole ink_family = own_ground ? ControlVisualRole::button : ControlVisualRole::panel;
     ButtonContentInk content_ink;
-    content_ink.family = ControlVisualRole::button;
+    content_ink.family = ink_family;
     content_ink.states = states;
-    if (own_ink || authored) content_ink.authored.set(ink);
+    if ((own_ink != nullptr) || authored) content_ink.authored.set(ink);
     // A flat button draws no face to light; its content and mark still
     // take the layer's state.
     const FaceLayer layer = face_layer();
     if (layer.state.present()) content_ink.states.insert(*layer.state.value());
-    paint_leading_mark(painter, bounds, layer.leading_mark, false, ControlVisualRole::button, content_ink.states,
-                       Point{});
+    paint_leading_mark(painter, bounds, layer.leading_mark, false, ink_family, content_ink.states, Point{});
     const std::string display = display_text();
     paint_button_content(painter, bounds, display, content_ink, Point{}, false, false);
 }

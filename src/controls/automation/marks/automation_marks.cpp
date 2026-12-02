@@ -1,14 +1,18 @@
 #include "gui_forms/automation/marks/automation_marks.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 #include "automation_marks_internal.hpp"
 
 #include "gui_forms/window.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <stxlib/threads.hpp>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 namespace gui_forms::automation {
@@ -71,10 +75,22 @@ struct MarkTable final {
     std::vector<std::string> taken_arguments{};
 };
 
+// Built once behind the fail-fast gate: running out of memory for it is a
+// defect, and the accessor is noexcept.
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldMarkTable = gui_forms::detail::ProcessStatic<MarkTable>;
+static_assert(std::is_trivially_destructible_v<HeldMarkTable>);
+
+MarkTable* make_marks() {
+    static const HeldMarkTable held{};
+    return &held.get();
+}
+
 MarkTable& marks() noexcept {
     // Never destroyed (termination releases nothing): a late call at exit
     // never meets a destroyed lock.
-    static MarkTable* const instance = new MarkTable();
+    static MarkTable* const instance = gui_forms::detail::call_failing_fast("automation.marks", &make_marks);
     return *instance;
 }
 
@@ -409,10 +425,10 @@ void keep_taken_argument(std::string_view argument) noexcept {
 
 } // namespace
 
-void take_mcp_arguments(int& argc, char** argv) noexcept {
+void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept {
     if (argv == nullptr || argc <= 1) return;
-    int write = 1;
-    int read = 1;
+    std::int32_t write = 1;
+    std::int32_t read = 1;
     while (read < argc) {
         const char* const argument = argv[read];
         const std::string_view text = argument == nullptr ? std::string_view{} : std::string_view(argument);

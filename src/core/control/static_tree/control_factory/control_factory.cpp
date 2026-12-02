@@ -1,6 +1,7 @@
 #include "gui_forms/static_tree.hpp"
 
 #include "../../../algorithm/tree_teardown.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <array>
 #include <cstddef>
@@ -83,7 +84,8 @@ Control::Ptr ControlFactory::create(std::string_view type, StableId stable_id) c
     if (found == creators_.end()) {
         throw std::out_of_range("GUI.Forms unknown static control type: " + std::string(type));
     }
-    Control::Ptr result = (*found).second(std::move(stable_id));
+    // The creator is application code, called behind the fail-fast gate.
+    Control::Ptr result = detail::call_object_failing_fast("control_factory.create", (*found).second, stable_id);
     if (!result) {
         throw std::logic_error("GUI.Forms control factory returned null");
     }

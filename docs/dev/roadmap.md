@@ -331,7 +331,7 @@ row's open remainder is named in its status.
 | Unicode text, shaping and editing | A strict UTF-8 text store with distinct position types, Unicode grapheme boundaries, STXlib's shaping over bundled faces with script fallback, bidirectional analysis, and single and multiline editing with selection, clipboard and undo | in progress: preedit on X11 remains |
 | Layout, scrolling and virtualization | Measure and arrange with Dock/Anchor, flow, table, split and responsive-track containers; scrollable containers with real scrollbars; read barriers and bounded passes; lists and trees that realize only visible rows | done: FlexPanel, GridPanel and BlockPanel pass a box and text gate against a browser layout oracle; VirtualRowsView, TreeListView and DataGridView share one row engine, with row heights indexed by STXlib's `stx_btree` (fixed-point heights); DataGridView virtual mode is tested with a million rows |
 | Basic Forms controls | Panel, GroupBox, Label, LinkLabel, Button, CheckBox, RadioButton, TextBox, ListBox, ComboBox, NumericUpDown, scroll bars, TrackBar, ProgressBar, PictureBox, ContainerControl, UserControl, Timer, ToolTip, ErrorProvider, HelpProvider, ImageList and commands, with initialization scopes, mnemonics and accept/cancel targets | done |
-| Collection, command and data controls | TreeView, ObjectView, CheckedListBox, TabControl, SplitContainer, MasterDetailView, MenuStrip, ContextMenu, CommandBar, DateTimePicker and a metadata-driven PropertyGrid; `Value<T>` and `Command` bindings with record currency and validation | in progress: DataGridView (with link and sparkline columns), ListView, StatusStrip and MessageBox are implemented; menu first-letter jumps and the DataGridView breadth (frozen columns and rows, click events, cell tooltips, hit testing) are done; MDI (with docking) is open |
+| Collection, command and data controls | TreeView, ObjectView, CheckedListBox, TabControl, SplitContainer, MasterDetailView, MenuStrip, ContextMenu, CommandBar, DateTimePicker and a metadata-driven PropertyGrid; `Value<T>` and `Command` bindings with record currency and validation | in progress: DataGridView (with link and sparkline columns), ListView, StatusStrip and MessageBox are implemented; menu first-letter jumps and the DataGridView breadth (frozen columns and rows, click events, cell tooltips, hit testing, cell mouse events, `EditingControlShowing`, the selected-cell collections) and MDI over the docking document area are done |
 | Semantic tree | A retained semantic graph with stable-ID snapshots, default adapters for stock controls, virtual children and semantic actions, independent of authored metadata | done |
 | Native accessibility on every host | Publication of the semantic tree through each platform's accessibility API, exercised by tests | done: macOS (NSAccessibility), Windows (MSAA and UI Automation) and Linux (ATK/AT-SPI) publish the tree and editable text ranges, client tests read each through its own API, and every native host advertises the capability |
 | Themes, assets and localization | Immutable theme records with named visual roles and high-contrast recipes, atomic theme replacement, layered surface materials, OKLab/OKLCH colour and a fixed bundled font set | in progress: the theme language is complete (packages, imports, user themes, effects), with the GUI.Forms theme and four familiar themes whose gate records are open; language files carry each control's translatable text and help records; the industrial theme and the GOST paint palette ship as Gallery packages; the font family registry and the embedded font pack are done |
@@ -345,6 +345,7 @@ row's open remainder is named in its status.
 | Atomic candidate raster | Replay into a private candidate raster and publish it only after every backend command succeeds, keeping the last presented raster across allocation, renderer and upload faults | in progress: an opt-in Windows transactional frame store exists; default hosts replay into the live raster |
 | Damage-preserving painting | Painting and presenting each damage rectangle instead of their bounding box | done: every host paints the rectangle set (paint contract version 2), and live frames follow one frame sequence; the gate is recorded on Windows, X11 and macOS ([`results/2026-10-25-dp-gate-macos`](https://github.com/malkuth-software/notes/tree/gui_forms/results/2026-10-25-dp-gate-macos)), where AppKit copies the union of the set over unchanged pixels, accepted by the owner; paint edges snap to whole device pixels |
 | Presentation availability record | Publishing the mandatory paint-contract version and optional host extensions (partial present, zero-copy import, presentation fences) | done: `Window::presentation_availability()` reports contract version 2 (partial present is now part of the contract), the extensions and the live paint lease; no host offers zero-copy import or fences yet |
+| Presentation shim | One contract through which every host presents and moves scrolled pixels: a copy path on every host, a direct path with fallback, host scroll, one trace order ([Presentation](../user/presentation)) | done: the copy path on macOS, X11 and Windows, host scroll on X11 and Windows with `GUI_FORMS_PRESENT=scroll`, and GUI.Forms' own window manager as the direct path's reference; the native direct paths (macOS IOSurface, X11 Present, Wayland `wl_shm`) were retired unverified after flashes on macOS, and `GUI_FORMS_PRESENT=direct` now only warns |
 | API stability (1.0) | The conditions listed under [Conditions for 1.0](#conditions-for-10) | planned |
 
 ## Done and tested
@@ -446,11 +447,18 @@ Compositor cooperation
   X11 with and without a compositing manager, and the macOS light, dark
   and reduced-transparency rows.
 
+Toolchain
+: Compiling for any target from any host: a Windows build on a Linux host,
+  Windows on arm64, a web build in CI, and macOS off a Mac once its
+  declarations have a settled source.
+  [Compile anywhere](../building/compile-anywhere.md) says where each piece
+  stands.
+
 Windows Forms controls
-: MDI with the docking work, the slow-click label edit, the remaining
-  ListView and TabControl gaps, and the DataGridView members still deferred
-  (cell mouse events, `EditingControlShowing`, the selected-cell
-  collections and others).
+: The slow-click label edit and the remaining ListView and TabControl
+  gaps. MDI (over the docking document area) and the DataGridView members
+  once deferred (cell mouse events, `EditingControlShowing`, the
+  selected-cell collections and others) are done.
 
 ## Not planned
 
@@ -466,8 +474,8 @@ hosting, device printing and obsolete Forms families.
 GUI.Forms aims to be agnostic about the display server and to target what
 already works everywhere. Today that is the X11 host: it runs on X11 desktops
 and, through XWayland, in Wayland sessions, with the same behaviour. There
-is no Wayland-native host; a Wayland shared-memory presentation path is
-built only with `GUI_FORMS_ENABLE_WAYLAND_PRESENT`. FreeBSD is a desired target; it has
+is no Wayland-native host, and the Wayland shared-memory presentation path
+written ahead of one was retired with the other direct paths. FreeBSD is a desired target; it has
 not yet been built or tested. After 1.0, once STXlib runs on FreeBSD, the
 plan is to build and test the X11 host there.
 

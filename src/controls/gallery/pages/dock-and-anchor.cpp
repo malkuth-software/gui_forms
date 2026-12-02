@@ -5,6 +5,7 @@
 #include "dock-and-anchor_form.hpp"
 
 #include <cmath>
+#include <cstddef>
 #include <string>
 
 namespace gui_forms::gallery::pages {

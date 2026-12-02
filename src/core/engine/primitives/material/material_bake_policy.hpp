@@ -113,6 +113,14 @@ struct MaterialEffortWeights final {
     // the ordered table, then to none (material_affordable_dither), and
     // only a material past the budget undithered is refused.
     std::uint32_t dither{};
+    // Per device pixel, for a rim relief (MaterialRimRelief): the dot
+    // lookup and one blend per pixel, and a quarter of one dot's
+    // preparation (its four distances to the outline, the field's power
+    // and the quantization), since the lattice has at most one dot per
+    // four device pixels, though only the dots within the band are
+    // measured. A sliced panel bakes only its reference (a nine-patch:
+    // the band at each edge and one lattice period between them).
+    std::uint32_t rim_relief{};
 };
 
 // The weights' relative sizes come from the quiet-machine measurements of
@@ -132,7 +140,10 @@ struct MaterialEffortWeights final {
 // (2026-11-12, gui_forms_engine_dither_tests --measure) the ordered table
 // cost -0.001 and the blue-noise table 0.018 ns per pixel past the
 // undithered bake, below the timing's noise, so it is the least weight, 1
-// (coordinator ruling, cp31 fold E).
+// (coordinator ruling, cp31 fold E). rim_relief is an estimate, not yet a
+// measurement: a solid layer's blend (25) plus a quarter
+// of the dithered bulge's per-dot work, rounded up; measure it with
+// --measure when the integrator next builds.
 inline constexpr MaterialEffortWeights material_effort_weights{
     .base = 90U,
     .solid = 25U,
@@ -155,6 +166,7 @@ inline constexpr MaterialEffortWeights material_effort_weights{
     .mask = 55U,
     .reflection = 70U,
     .dither = 1U,
+    .rim_relief = 60U,
 };
 
 } // namespace gui_forms::engine_primitives

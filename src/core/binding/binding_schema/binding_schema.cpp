@@ -4,9 +4,11 @@
 #include "gui_forms/binding/binding_schema/binding_schema.hpp"
 
 #include "binding_key_order.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <stxlib/optional.hpp>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <stdexcept>
 #include <string>
@@ -65,8 +67,8 @@ std::size_t BindingSchema::append(BindingColumn column) {
     }
     // Both vectors grow before either changes, so a refused allocation
     // leaves the schema as it was; the moves below do not throw.
-    columns_.reserve(columns_.size() + 1U);
-    spellings_.reserve(spellings_.size() + 1U);
+    detail::reserve_one_more(columns_);
+    detail::reserve_one_more(spellings_);
     columns_.push_back(std::move(column));
     spellings_.push_back(std::move(spelling));
     const std::size_t index = columns_.size() - 1U;
@@ -83,10 +85,10 @@ bool BindingSchema::admits(std::size_t column, const BindingValue& value) const 
     return admitted;
 }
 
-int compare_binding_keys(const BindingValue& left, const BindingValue& right) noexcept {
+std::int32_t compare_binding_keys(const BindingValue& left, const BindingValue& right) noexcept {
     const detail::BindingKeyView left_view = detail::binding_key_view(left);
     const detail::BindingKeyView right_view = detail::binding_key_view(right);
-    const int order = detail::compare_binding_key_views(left_view, right_view);
+    const std::int32_t order = detail::compare_binding_key_views(left_view, right_view);
     return order;
 }
 
@@ -113,7 +115,7 @@ bool binding_predicate_holds(const BindingPredicate& predicate, const BindingVal
         // The ordering operators compare keys below.
         break;
     }
-    const int order = compare_binding_keys(value, predicate.operand);
+    const std::int32_t order = compare_binding_keys(value, predicate.operand);
     switch (predicate.op) {
     case BindingPredicateOperator::equal:
         return order == 0;
@@ -165,7 +167,7 @@ KeyFamily family_of(BindingValueKind kind) noexcept {
 }
 
 template <typename Value>
-int three_way(const Value& left, const Value& right) noexcept {
+std::int32_t three_way(const Value& left, const Value& right) noexcept {
     if (left < right) {
         return -1;
     }
@@ -176,7 +178,7 @@ int three_way(const Value& left, const Value& right) noexcept {
 }
 
 // Two integer keys (signed or unsigned), exactly across signedness.
-int compare_integers(const BindingKeyView& left, const BindingKeyView& right) noexcept {
+std::int32_t compare_integers(const BindingKeyView& left, const BindingKeyView& right) noexcept {
     const bool left_negative = left.kind == BindingValueKind::signed_integer && left.signed_value < 0;
     const bool right_negative = right.kind == BindingValueKind::signed_integer && right.signed_value < 0;
     if (left_negative != right_negative) {
@@ -199,7 +201,7 @@ int compare_integers(const BindingKeyView& left, const BindingKeyView& right) no
 // (long double is a double on arm64 macOS). Outside [-2^63, 2^64) the double
 // lies beyond every integer key; inside, its truncated integer part converts
 // exactly, is compared as an integer, and its fraction's sign breaks a tie.
-int compare_integer_with_number(const BindingKeyView& integer, double number) noexcept {
+std::int32_t compare_integer_with_number(const BindingKeyView& integer, double number) noexcept {
     // 2^64 and -2^63, both exact as doubles.
     constexpr double above_unsigned = 18446744073709551616.0;
     constexpr double lowest_signed = -9223372036854775808.0;
@@ -219,15 +221,15 @@ int compare_integer_with_number(const BindingKeyView& integer, double number) no
         whole_key.kind = BindingValueKind::unsigned_integer;
         whole_key.unsigned_value = static_cast<std::uint64_t>(whole);
     }
-    const int order = compare_integers(integer, whole_key);
+    const std::int32_t order = compare_integers(integer, whole_key);
     if (order != 0) {
         return order;
     }
-    const int tie = fraction > 0.0 ? -1 : (fraction < 0.0 ? 1 : 0);
+    const std::int32_t tie = fraction > 0.0 ? -1 : (fraction < 0.0 ? 1 : 0);
     return tie;
 }
 
-int compare_numbers(const BindingKeyView& left, const BindingKeyView& right) noexcept {
+std::int32_t compare_numbers(const BindingKeyView& left, const BindingKeyView& right) noexcept {
     const bool left_integer = left.kind != BindingValueKind::number;
     const bool right_integer = right.kind != BindingValueKind::number;
     if (left_integer && right_integer) {
@@ -243,7 +245,7 @@ int compare_numbers(const BindingKeyView& left, const BindingKeyView& right) noe
         return compare_integer_with_number(left, right.number);
     }
     if (right_integer) {
-        const int reversed = compare_integer_with_number(right, left.number);
+        const std::int32_t reversed = compare_integer_with_number(right, left.number);
         return -reversed;
     }
     return three_way(left.number, right.number);
@@ -351,11 +353,11 @@ BindingKeyView binding_key_view(const BindingValue& value) noexcept {
     return view;
 }
 
-int compare_binding_key_views(const BindingKeyView& left, const BindingKeyView& right) noexcept {
+std::int32_t compare_binding_key_views(const BindingKeyView& left, const BindingKeyView& right) noexcept {
     const KeyFamily left_family = family_of(left.kind);
     const KeyFamily right_family = family_of(right.kind);
     if (left_family != right_family) {
-        return three_way(static_cast<int>(left_family), static_cast<int>(right_family));
+        return three_way(static_cast<std::int32_t>(left_family), static_cast<std::int32_t>(right_family));
     }
     switch (left_family) {
     case KeyFamily::null:
@@ -368,11 +370,11 @@ int compare_binding_key_views(const BindingKeyView& left, const BindingKeyView& 
         return compare_text_ignoring_case(left.text, right.text);
     default:
         // The other family orders by kind alone.
-        return three_way(static_cast<int>(left.kind), static_cast<int>(right.kind));
+        return three_way(static_cast<std::int32_t>(left.kind), static_cast<std::int32_t>(right.kind));
     }
 }
 
-int compare_text_ignoring_case(std::string_view left, std::string_view right) noexcept {
+std::int32_t compare_text_ignoring_case(std::string_view left, std::string_view right) noexcept {
     std::size_t left_offset = 0U;
     std::size_t right_offset = 0U;
     while (left_offset < left.size() && right_offset < right.size()) {

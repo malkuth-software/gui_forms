@@ -7,6 +7,8 @@
 #include "automation_internal.hpp"
 #include "../../../core/host/session/session_directory.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <vector>

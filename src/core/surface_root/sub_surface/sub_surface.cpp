@@ -2,15 +2,18 @@
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include "published_changes.hpp"
 #include "sub_surface_alerts.hpp"
 #include "sub_surface_channel.hpp"
 #include "sub_surface_tool_tips.hpp"
 #include "../../threading/start_thread.hpp"
+#include "../../threading/thread_qos.hpp"
 #include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <exception>
@@ -115,26 +118,9 @@ void SubSurface::leave_focus() {
 
 namespace {
 
-// A rectangle of device pixels, right and bottom exclusive.
-struct PixelRectangle final {
-    std::uint32_t left{};
-    std::uint32_t top{};
-    std::uint32_t right{};
-    std::uint32_t bottom{};
-
-    [[nodiscard]] bool empty() const noexcept { return right <= left || bottom <= top; }
-};
-
-[[nodiscard]] PixelRectangle unite_pixels(PixelRectangle first, PixelRectangle second) noexcept {
-    if (first.empty()) return second;
-    if (second.empty()) return first;
-    PixelRectangle result;
-    result.left = std::min(first.left, second.left);
-    result.top = std::min(first.top, second.top);
-    result.right = std::max(first.right, second.right);
-    result.bottom = std::max(first.bottom, second.bottom);
-    return result;
-}
+using detail::clip_pixels;
+using detail::PixelRectangle;
+using detail::unite_pixels;
 
 // The device pixels `logical` touches at `scale`, rounded outward and
 // clipped to a width by height surface.
@@ -225,8 +211,14 @@ private:
 };
 
 // How long a frame waits before trying again for a LiveSurface buffer when
-// the presenter holds every one (rare: three buffers by default).
+// the presenter holds every one, under display pacing (rare: three buffers by
+// default).
 constexpr std::chrono::milliseconds publish_retry_interval{4};
+// Under inventory pacing a refused buffer is the normal bound: the
+// presenter's tick or report gives one back and its presented wake turns the
+// loop. This retry only covers a buffer a reader's lease kept, which no wake
+// announces.
+constexpr std::chrono::milliseconds inventory_retry_interval{50};
 
 // The loop's wait predicate, under the channel's mutex: a stop, a
 // configuration, a wake, input or an outcome is waiting.
@@ -272,6 +264,12 @@ private:
     // Hands the parent's answers taken by wait() to the root, in order.
     void deliver_outcomes(SubSurface& root);
     void produce(SubSurface& root);
+    // Inventory pacing: paints whenever the tree is dirty and a buffer is
+    // free; with none free, the dirt waits for a buffer (WOULD_BLOCK).
+    void produce_by_inventory(SubSurface& root);
+    // Paints the root's damage into the framebuffer and adds it to what is
+    // not yet published.
+    void paint_frame(SubSurface& root);
     void publish();
     // Publishes the root's text input caret when it changed.
     void publish_caret(SubSurface& root);
@@ -305,8 +303,17 @@ private:
     // LiveSurface epoch).
     bool publish_whole_{};
     stxlib::Optional<FrameTime> retry_at_{};
-    // Publishes at most one frame per display frame: the next paint waits
-    // until the window showed the last one, or one and a half refreshes.
+    // What each recent publication changed, for buffer age: a buffer handed
+    // back gets only what it missed, never the whole frame unless its age is
+    // unknown. Cleared at each LiveSurface epoch.
+    detail::PublishedChanges published_changes_{};
+    // The parent's choice (SubSurfaceConfiguration::pacing); inventory until
+    // the first configuration says otherwise.
+    LivePacingPolicy pacing_{};
+    // Under display pacing: at most one frame per display frame, the next
+    // paint waiting until the window showed the last one, or one and a half
+    // refreshes. Under inventory pacing only its display time is used, for
+    // motion.
     LiveSurfacePacer pacer_;
     stxlib::Optional<FrameTime> pacing_wake_{};
     // The display time the frame schedule was last polled at.
@@ -324,6 +331,10 @@ void SubSurfaceLoop::thread_main(const stxlib::StopSignal& stop, void* const con
     // The channel's stop_requested ends the loop; STXlib ends the thread's
     // records after this returns.
     static_cast<void>(stop);
+    // The thread renders user interface: at the default QoS a phone's
+    // scheduler ran it on efficiency cores (about 25 ms a market board frame
+    // on an A18 Pro, design note), so it asks for the interactive class.
+    detail::raise_thread_to_user_interactive();
     run(std::unique_ptr<SubSurfaceLoop>(static_cast<SubSurfaceLoop*>(context)));
 }
 
@@ -551,6 +562,12 @@ void SubSurfaceLoop::apply(SubSurface& root, SubSurfaceConfiguration& configurat
     root.apply_size(configuration.logical_size);
     content_epoch_ = configuration.content_epoch;
     root.content_epoch_ = configuration.content_epoch;
+    if (configuration.text_measure && !text_measure_) {
+        // Measurement restarts with the provider (set_text_metrics_provider
+        // invalidates it), before this epoch's redraw-all lays out.
+        text_measure_ = std::move(configuration.text_measure);
+        root.set_text_metrics_provider(&(*text_measure_).painter());
+    }
     if (configuration.framebuffer) {
         // The producer carries its content (resize rule 5): at an unchanged
         // scale the pixels both sizes cover stay, so only what the resize
@@ -567,19 +584,27 @@ void SubSurfaceLoop::apply(SubSurface& root, SubSurfaceConfiguration& configurat
         framebuffer_ = std::move(configuration.framebuffer);
     }
     scale_ = configuration.scale;
+    const bool repaced = configuration.pacing.pacing != pacing_.pacing ||
+                         configuration.pacing.frames_in_flight != pacing_.frames_in_flight;
+    pacing_ = configuration.pacing;
+    const std::size_t buffers = live_surface_buffers_for(pacing_);
     const bool resized = configuration.pixel_width != surface_width_ ||
                          configuration.pixel_height != surface_height_ ||
-                         configuration.opaque != surface_opaque_;
+                         configuration.opaque != surface_opaque_ || repaced;
     if (resized) {
         const LiveSurfaceSnapshot current = (*surface_).snapshot();
         const bool same_description = current.description.width == configuration.pixel_width &&
                                       current.description.height == configuration.pixel_height &&
-                                      current.description.opaque == configuration.opaque;
+                                      current.description.opaque == configuration.opaque &&
+                                      current.description.pacing == pacing_.pacing &&
+                                      current.description.buffer_count == buffers;
         if (!same_description) {
             LiveSurfaceDescription description = current.description;
             description.width = configuration.pixel_width;
             description.height = configuration.pixel_height;
             description.opaque = configuration.opaque;
+            description.pacing = pacing_.pacing;
+            description.buffer_count = buffers;
             // No write lease is held between frames, so this only fails for
             // a description LiveSurface refuses; the frames then stay at the
             // old size and the copy below is clipped to it.
@@ -604,6 +629,10 @@ void SubSurfaceLoop::apply(SubSurface& root, SubSurfaceConfiguration& configurat
 
 void SubSurfaceLoop::produce(SubSurface& root) {
     if (!configured_ || !framebuffer_) return;
+    if (pacing_.pacing == LivePacing::inventory) {
+        produce_by_inventory(root);
+        return;
+    }
     // A pacing wake is for dirt that waits: once nothing does (the dirt was
     // painted or withdrawn), a wake left set would be in the past and turn
     // the loop without end.
@@ -633,20 +662,48 @@ void SubSurfaceLoop::produce(SubSurface& root) {
             ++(*channel_).statistics.deadline_wakes;
             (*channel_).statistics.missed_frames += pace.missed_frames;
         }
-        const DamageRegion taken = root.take_damage();
-        if (!taken.empty() && (*framebuffer_).begin(root.image_resources(), taken.bounds())) {
-            const stxlib::Optional<PaintReceipt> receipt = root.paint((*framebuffer_).painter(), taken.rectangles());
-            (*framebuffer_).end();
-            const PixelRectangle painted =
-                device_pixels_of(taken.bounds(), scale_, (*framebuffer_).width(), (*framebuffer_).height());
-            unpublished_ = unite_pixels(unpublished_, painted);
-            // The framebuffer is this root's screen: the paint is presented
-            // once it is there, whether or not a LiveSurface buffer is free.
-            if (receipt.present()) static_cast<void>(root.notify_presented(*receipt.value()));
-        }
+        paint_frame(root);
     }
     if (unpublished_.empty() && !publish_whole_) return;
     publish();
+}
+
+void SubSurfaceLoop::produce_by_inventory(SubSurface& root) {
+    // No pacer and no deadline: the buffers bound the work. A new epoch's
+    // frame needs no exemption either; it is painted at once when a buffer
+    // is free, and otherwise at the tick that frees one. A retry is set
+    // again below while it is still wanted; one left from dirt since
+    // withdrawn would be in the past and turn the loop without end.
+    pacing_wake_.reset();
+    retry_at_.reset();
+    if (root.needs_frame()) {
+        if ((*surface_).snapshot().free_buffers == 0U) {
+            // WOULD_BLOCK: the dirt stays. The presenter's tick or report
+            // gives a buffer back and its presented wake turns the loop; the
+            // retry covers a buffer a reader's lease kept.
+            retry_at_.set(FrameClock::now() + inventory_retry_interval);
+            const stxlib::ScopedLock lock((*channel_).mutex);
+            ++(*channel_).statistics.inventory_waits;
+            return;
+        }
+        epoch_due_ = false;
+        paint_frame(root);
+    }
+    if (unpublished_.empty() && !publish_whole_) return;
+    publish();
+}
+
+void SubSurfaceLoop::paint_frame(SubSurface& root) {
+    const DamageRegion taken = root.take_damage();
+    if (taken.empty() || !(*framebuffer_).begin(root.image_resources(), taken.bounds())) return;
+    const stxlib::Optional<PaintReceipt> receipt = root.paint((*framebuffer_).painter(), taken.rectangles());
+    (*framebuffer_).end();
+    const PixelRectangle painted =
+        device_pixels_of(taken.bounds(), scale_, (*framebuffer_).width(), (*framebuffer_).height());
+    unpublished_ = unite_pixels(unpublished_, painted);
+    // The framebuffer is this root's screen: the paint is presented once it
+    // is there, whether or not a LiveSurface buffer is free.
+    if (receipt.present()) static_cast<void>(root.notify_presented(*receipt.value()));
 }
 
 void SubSurfaceLoop::publish_caret(SubSurface& root) {
@@ -702,9 +759,11 @@ void SubSurfaceLoop::publish_semantics(SubSurface& root) {
 }
 
 void SubSurfaceLoop::publish() {
-    LiveSurfaceWriteLease lease = (*surface_).try_acquire_write(true);
+    // No preserve copy: the buffer's age says what it misses (below).
+    LiveSurfaceWriteLease lease = (*surface_).try_acquire_write(false);
     if (!lease) {
-        retry_at_.set(FrameClock::now() + publish_retry_interval);
+        const bool inventory = pacing_.pacing == LivePacing::inventory;
+        retry_at_.set(FrameClock::now() + (inventory ? inventory_retry_interval : publish_retry_interval));
         const stxlib::ScopedLock lock((*channel_).mutex);
         ++(*channel_).statistics.publish_retries;
         return;
@@ -712,22 +771,34 @@ void SubSurfaceLoop::publish() {
     retry_at_.reset();
     const std::uint32_t width = std::min(lease.width(), (*framebuffer_).width());
     const std::uint32_t height = std::min(lease.height(), (*framebuffer_).height());
-    PixelRectangle area = unpublished_;
-    if (publish_whole_) area = PixelRectangle{0U, 0U, width, height};
-    area.right = std::min(area.right, width);
-    area.bottom = std::min(area.bottom, height);
-    area.left = std::min(area.left, area.right);
-    area.top = std::min(area.top, area.bottom);
+    const PixelRectangle whole{0U, 0U, width, height};
+    const PixelRectangle area = clip_pixels(publish_whole_ ? whole : unpublished_, width, height);
+    // The pixels copied: this frame's changes and those the buffer missed
+    // since it was last current (buffer age), or the whole frame when the
+    // buffer holds none, a new epoch starts, or a missed change is no longer
+    // kept. Outside them the buffer already equals the framebuffer.
+    PixelRectangle copied = whole;
+    PixelRectangle missed{};
+    if (!publish_whole_ &&
+        published_changes_.changes_since(lease.held_generation(), lease.latest_generation(), missed)) {
+        copied = clip_pixels(unite_pixels(area, missed), width, height);
+    }
     copy_pixel_rows((*framebuffer_).pixels(), (*framebuffer_).row_bytes(), lease.pixels(),
-                    static_cast<std::size_t>(lease.row_bytes()), area);
+                    static_cast<std::size_t>(lease.row_bytes()), copied);
     const Rect damage{static_cast<double>(area.left), static_cast<double>(area.top),
                       static_cast<double>(area.right - area.left), static_cast<double>(area.bottom - area.top)};
-    static_cast<void>(lease.publish(damage, content_epoch_));
+    const std::uint64_t published = lease.publish(damage, content_epoch_);
+    // A whole frame starts a LiveSurface epoch (or follows a refused
+    // reconfigure): the changes kept from before name none of its frames.
+    if (publish_whole_) published_changes_.clear();
+    if (published != 0U) published_changes_.record(published, area);
     unpublished_ = PixelRectangle{};
     publish_whole_ = false;
     const stxlib::ScopedLock lock((*channel_).mutex);
     ++(*channel_).statistics.frames_published;
     (*channel_).statistics.published_content_epoch = content_epoch_;
+    (*channel_).statistics.pixels_copied +=
+        static_cast<std::uint64_t>(copied.right - copied.left) * static_cast<std::uint64_t>(copied.bottom - copied.top);
 }
 
 } // namespace detail
@@ -768,6 +839,9 @@ void SubSurfaceThread::configure(SubSurfaceConfiguration configuration) {
         configuration.pixel_width == 0U || configuration.pixel_height == 0U) {
         throw std::invalid_argument("GUI.Forms sub-surface configuration needs a positive size and scale");
     }
+    if (!valid_live_pacing_policy(configuration.pacing)) {
+        throw std::invalid_argument("GUI.Forms sub-surface pacing needs a defined pacing and 1 or 2 frames in flight");
+    }
     last_content_epoch_ = configuration.content_epoch;
     // A configuration replaced here is destroyed after the lock is released,
     // so its framebuffer never dies under the channel's lock.
@@ -786,6 +860,7 @@ void SubSurfaceThread::configure(SubSurfaceConfiguration configuration) {
             // configuration replaced before the loop applied it would leave
             // the loop with no framebuffer, and nothing would be produced.
             if (!configuration.framebuffer) configuration.framebuffer = std::move((*replaced).framebuffer);
+            if (!configuration.text_measure) configuration.text_measure = std::move((*replaced).text_measure);
             // An update is complete: the newer one wins, and a configuration
             // without one keeps the replaced one's.
             if ((*replaced).update) {

@@ -2,11 +2,14 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../core/application/application_state.hpp"
 #include "../../core/application/splashscreen_surface.hpp"
+#include "../../core/failure/fail_fast.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #if defined(GUI_FORMS_MCP_BUILT)
 #include "../automation/automation_run.hpp"
 #endif
 
 #include <atomic>
+#include <cstddef>
 #include <optional>
 #include <utility>
 
@@ -82,6 +85,22 @@ struct CallbackFailure final {
         stop();
     }
 };
+// A floating window's show and hide, routed to the run's floating policy
+// (VisibilityReady, behind the fail-fast gate: wrapping them can only run
+// out of memory).
+void route_to_floating_policy(const std::shared_ptr<detail::ApplicationWindowState>& state) {
+    (*state).show = detail::PolicyVisibility{state, true};
+    (*state).hide = detail::PolicyVisibility{state, false};
+}
+
+// The host's show and hide (VisibilityReady, behind the fail-fast gate:
+// moving them in can only run out of memory).
+void adopt_host_visibility(const std::shared_ptr<detail::ApplicationWindowState>& state,
+                           std::function<void()>& show, std::function<void()>& hide) {
+    (*state).show = std::move(show);
+    (*state).hide = std::move(hide);
+}
+
 struct WindowBridge final {
     std::shared_ptr<detail::ApplicationWindowState> state{};
     std::shared_ptr<CallbackFailure> failure{};
@@ -146,11 +165,10 @@ struct VisibilityReady final {
     std::shared_ptr<WindowBridge> bridge{};
     void operator()(std::function<void()> show, std::function<void()> hide) const noexcept {
         if ((*bridge).floating) {
-            (*(*bridge).state).show = detail::PolicyVisibility{(*bridge).state, true};
-            (*(*bridge).state).hide = detail::PolicyVisibility{(*bridge).state, false};
+            detail::call_failing_fast("application.floating_visibility", &route_to_floating_policy, (*bridge).state);
         } else {
-            (*(*bridge).state).show = std::move(show);
-            (*(*bridge).state).hide = std::move(hide);
+            detail::call_failing_fast("application.host_visibility", &adopt_host_visibility, (*bridge).state, show,
+                                      hide);
         }
         (*bridge).visibility_ready = true;
         (*bridge).notify();
@@ -209,7 +227,7 @@ struct Closed final {
         } catch (...) { (*(*bridge).failure).capture(); }
     }
 };
-class BridgeScope final {
+struct BridgeScope final {
 public:
     BridgeScope() = default;
     BridgeScope(const BridgeScope&) = delete;
@@ -341,6 +359,18 @@ HostServiceError runtime_entry_refusal(const ApplicationWindow& entry, const Hos
 // The run's open operation (ApplicationWindows::open_window). Refusals found
 // before the native request leave the entry unchanged; HostWindowing::admit
 // applies the same rules again in the adapter.
+// Hands the prepared entry to the host's open request by move; the relaying
+// gate passes on what the request throws to the open call's caller.
+template <typename NativeWindow>
+struct NativeOpenCall final {
+    const std::function<HostWindowAdmission(NativeWindow)>* open{};
+    NativeWindow* window{};
+
+    HostWindowAdmission operator()() const {
+        return (*open)(std::move(*window));
+    }
+};
+
 template <typename NativeWindow>
 struct RuntimeOpen final {
     // Borrowed: BridgeScope lives in Application::run's frame, which outlives
@@ -367,7 +397,8 @@ struct RuntimeOpen final {
         NativeWindow native = prepare_one<NativeWindow>(entry, *scope, failure, state);
         result.consumed = true;
         const std::shared_ptr<detail::ApplicationWindowState> window = (*(*scope).windows.back()).state;
-        const HostWindowAdmission admission = native_open(std::move(native));
+        const NativeOpenCall<NativeWindow> open{&native_open, &native};
+        const HostWindowAdmission admission = detail::call_object_relaying("application.native_open", open);
         if (!admission.status.accepted()) {
             detail::revoke_window_state(*window);
             result.status = admission.status;

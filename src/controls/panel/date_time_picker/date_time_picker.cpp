@@ -13,6 +13,7 @@
 #include <array>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <stdexcept>
@@ -172,7 +173,9 @@ void DateTimePicker::follow_host_locale() {
 }
 
 DateTimePicker::HitPart DateTimePicker::part_at(Point absolute) const noexcept {
-    const Rect bounds = absolute_bounds();
+    const stxlib::Optional<Rect> hit_bounds = hit_absolute_bounds();
+    if (hit_bounds.absent()) return HitPart::none;
+    const Rect bounds = (*hit_bounds.value());
     if (!bounds.contains(absolute)) return HitPart::none;
     // In the left-to-right layout the parts are drawn mirrored from.
     const Rect frame{0.0, 0.0, bounds.width, bounds.height};
@@ -382,7 +385,7 @@ void DateTimePicker::on_focus_changed(bool focused) {
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
-void DateTimePicker::step_days(int days) {
+void DateTimePicker::step_days(std::int32_t days) {
     if (show_check_box.read() && !checked.read()) checked = true;
     const DateTimeValue candidate = add_days(value.read(), days);
     if (!civil_in_range(candidate, minimum.read(), maximum.read())) return;

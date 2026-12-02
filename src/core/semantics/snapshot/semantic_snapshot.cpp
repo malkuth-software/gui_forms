@@ -3,6 +3,8 @@
 #include "../../json/json_text/json_text.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <sstream>
 
 namespace gui_forms {

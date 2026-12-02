@@ -10,6 +10,7 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <optional>
 #include <stdexcept>
 #include <string>

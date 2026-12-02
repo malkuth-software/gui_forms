@@ -4,6 +4,8 @@
 #include "gui_forms/components/help_provider/help_provider.hpp"
 
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::guidance_detail {
 

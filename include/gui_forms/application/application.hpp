@@ -12,6 +12,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <functional>
 #include <limits>
@@ -86,7 +87,7 @@ enum class ApplicationWindowRefusal : std::uint8_t {
 
 struct GUI_FORMS_API ApplicationResult final {
     ApplicationError error{ApplicationError::none};
-    int native_exit_code{};
+    std::int32_t native_exit_code{};
     std::size_t window_index{std::numeric_limits<std::size_t>::max()};
     std::exception_ptr callback_exception{};
     // With invalid_argument from validation: why; for below_minimum_size,

@@ -11,10 +11,13 @@
 #include "gui_forms/threading.hpp"
 #include "gui_forms/window/window.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <limits>
 #include <exception>
@@ -119,6 +122,11 @@ bool describes(const CachedPartRaster& cached, const PartRasterRequest& request)
     if (cached.target.backplane_generation != request.target.backplane_generation) return false;
     if (cached.target.backplane_margin != request.target.backplane_margin) return false;
     if (!(cached.target.backplane_origin == request.target.backplane_origin)) return false;
+    // A generator's raster is current only for the same inputs from its
+    // control (texture generators): its moving numbers, colour and content.
+    const PartGeneratorInputs none{};
+    const PartGeneratorInputs& asked = request.target.generator != nullptr ? *request.target.generator : none;
+    if (!same_generator_inputs(cached.generator, asked)) return false;
     const bool same = same_material(cached, request.target);
     return same;
 }
@@ -152,6 +160,9 @@ void keep_request(CachedPartRaster& cached, const PartRasterRequest& request, st
     cached.target.images = nullptr;
     cached.target.variants = nullptr;
     cached.target.backplane = nullptr;
+    cached.target.generator = nullptr;
+    cached.target.memo = nullptr;
+    cached.generator = request.target.generator != nullptr ? *request.target.generator : PartGeneratorInputs{};
     cached.material = std::move(material);
     cached.image_revision = image_revision;
     cached.extent = request.extent;
@@ -321,8 +332,27 @@ void EnginePartTable::unlink_control(const std::uint32_t slot) noexcept {
     unlinked.control_next = no_slot;
 }
 
-void EnginePartTable::list_raster_newest(CachedPartRaster& cached) noexcept {
+std::size_t raster_cache_budget_for(const Size client_size, const double scale) noexcept {
+    const bool sized = std::isfinite(client_size.width) && std::isfinite(client_size.height) &&
+                       client_size.width > 0.0 && client_size.height > 0.0 && std::isfinite(scale) && scale > 0.0;
+    if (!sized) return raster_cache_budget_bytes;
+    // In double: a client's device area times the multiple and the pixel
+    // size is far inside double's exact integers, and the result is clamped
+    // to the ceiling before it is converted.
+    const double device_width = std::ceil(client_size.width * scale);
+    const double device_height = std::ceil(client_size.height * scale);
+    const double wanted = device_width * device_height * static_cast<double>(part_raster_bytes_per_pixel) *
+                          static_cast<double>(raster_cache_window_multiple);
+    const double ceiling = static_cast<double>(maximum_raster_cache_budget_bytes);
+    const double floor = static_cast<double>(raster_cache_budget_bytes);
+    const double bounded = std::clamp(wanted, floor, ceiling);
+    const std::size_t budget = static_cast<std::size_t>(bounded);
+    return budget;
+}
+
+void EnginePartTable::list_raster_newest(CachedPartRaster& cached, const std::uint64_t paint_sequence) noexcept {
     if (cached.listed) unlist_raster(cached);
+    cached.listed_paint = paint_sequence;
     cached.older_raster = newest_raster_;
     cached.newer_raster = nullptr;
     if (newest_raster_ != nullptr) (*newest_raster_).newer_raster = &cached;
@@ -426,8 +456,8 @@ PartRecordAcquisition EnginePartTable::acquire(std::string_view control_id, cons
     if (!reuse) {
         // Room for the new slot, and for its entry in free_slots_ when it is
         // released, so that release_control never allocates.
-        slots_.reserve(slots_.size() + 1U);
-        free_slots_.reserve(slots_.size() + 1U);
+        detail::reserve_one_more(slots_);
+        detail::reserve_at_least(free_slots_, slots_.size() + 1U);
     }
     const std::uint32_t slot = reuse ? free_slots_.back() : static_cast<std::uint32_t>(slots_.size());
     // The control's entry (N36) first: a control's first record makes it
@@ -526,16 +556,34 @@ void EnginePartTable::drop_cached_raster(CachedPartRaster& cached) noexcept {
     cached.shared = false;
 }
 
-void EnginePartTable::make_room(const std::size_t incoming, const EnginePartRecord* const keep) noexcept {
+bool EnginePartTable::make_room(const std::size_t incoming, const EnginePartRecord* const keep,
+                                const std::uint64_t paint_sequence) noexcept {
     // N37: the least recently painted held raster, other than `keep`'s, is
     // the oldest on the recency list; of rasters painted in the same frame,
-    // the one painted first goes first, so eviction order is fixed.
+    // the one painted first goes first, so eviction order is fixed. The list
+    // is in paint order, so once the oldest candidate was painted by this
+    // paint, every raster after it was too: none may go, and the incoming
+    // raster is not kept (evicting them would make the next paint draw them
+    // again, and so on round the cycle).
     const CachedPartRaster* const kept = keep != nullptr ? (*keep).cached.get() : nullptr;
-    while (statistics_.bytes + incoming > raster_cache_budget_bytes) {
+    while (statistics_.bytes + incoming > raster_budget_) {
         CachedPartRaster* oldest = oldest_raster_;
         if (oldest != nullptr && oldest == kept) oldest = (*oldest).newer_raster;
-        if (oldest == nullptr) return;
+        if (oldest == nullptr) return false;
+        if ((*oldest).listed_paint == paint_sequence) return false;
         drop_cached_raster(*oldest);
+        statistics_.evictions = statistics_.evictions + 1U;
+    }
+    return true;
+}
+
+void EnginePartTable::set_raster_cache_budget(const std::size_t bytes) noexcept {
+    const std::size_t budget = std::clamp(bytes, raster_cache_budget_bytes, maximum_raster_cache_budget_bytes);
+    raster_budget_ = budget;
+    // A lower budget evicts at once, least recently painted first; no paint
+    // is in progress, so none is spared.
+    while (statistics_.bytes > raster_budget_ && oldest_raster_ != nullptr) {
+        drop_cached_raster(*oldest_raster_);
         statistics_.evictions = statistics_.evictions + 1U;
     }
 }
@@ -546,6 +594,13 @@ bool EnginePartTable::raster_current(const EnginePartRecord& record, const PartR
     if (cached.raster_generation != record.generation) return false;
     if (cached.raster_table_generation != raster_table_generation_) return false;
     if (awaits_pattern(cached)) return false;
+    // A shareable generator's private raster (drawn while it moved) does
+    // not answer its request for the shared raster at rest: it would keep
+    // that raster, and two identical parts at rest would hold two. Any other
+    // part's own raster still answers a shared request: a face whose scale
+    // starts to move asks for its raster as shared (form b) and stretches
+    // the one it baked at rest, baking nothing.
+    if (request.shared && !cached.shared && cached.generator.shareable) return false;
     const bool current = answers(cached, request);
     return current;
 }
@@ -670,7 +725,7 @@ void EnginePartTable::hold_backplane(const BackplaneRegion& region, const std::u
     }
     const std::size_t bytes = (*image).pixels().size();
     if (bytes > shared_bake_budget_bytes) return;
-    backplanes_.reserve(backplanes_.size() + 1U);
+    detail::reserve_one_more(backplanes_);
     // Commit: nothing below allocates.
     make_shared_room(bytes);
     backplanes_.push_back(HeldBackplane{region, image, paint_sequence});
@@ -769,7 +824,7 @@ void EnginePartTable::hold_variant(const ImageVariantRequest& asked, const std::
     // A variant larger than the whole budget is not held.
     const std::size_t bytes = (*made).pixels().size();
     if (bytes > shared_bake_budget_bytes) return;
-    image_variants_.reserve(image_variants_.size() + 1U);
+    detail::reserve_one_more(image_variants_);
     // Commit: nothing below allocates.
     make_shared_room(bytes);
     image_variants_.push_back(HeldImageVariant{asked, made, paint_sequence});
@@ -970,7 +1025,7 @@ bool EnginePartTable::generate_finish_tiles(const std::uint64_t paint_sequence) 
         for (detail::FinishTileBake& bake : batch.bakes) paint_finish_tile_bake(&bake);
     }
     // 3. Hold them in queue order.
-    finish_tiles_.reserve(finish_tiles_.size() + count);
+    detail::reserve_more(finish_tiles_, count);
     for (detail::FinishTileBake& bake : batch.bakes) {
         if (bake.written == 0U) continue;
         (*bake.raster).record_opacity();
@@ -1076,7 +1131,7 @@ std::shared_ptr<PartRaster> EnginePartTable::shared_bake(const PartRasterRequest
     keep_request(made.cached, request, std::move(material), image_revision);
     made.cached.awaited_patterns = drew_ground;
     made.last_used = paint_sequence;
-    shared_bakes_.reserve(shared_bakes_.size() + 1U);
+    detail::reserve_one_more(shared_bakes_);
     // Commit: nothing below allocates.
     make_shared_room(bytes);
     shared_bakes_.push_back(std::move(made));
@@ -1118,6 +1173,7 @@ bool EnginePartTable::bake_idle_keyframe(const ImageRegistry* images, const std:
         request.target = queued.target;
         request.extent = queued.extent;
         request.shared = true;
+        request.target.generator = &queued.generator;
         if (queued.material) {
             if (images == nullptr || (*images).snapshot().revision != queued.image_revision) continue;
             request.target.material = &*queued.material;
@@ -1143,7 +1199,8 @@ bool EnginePartTable::idle_keyframes_waiting() const noexcept {
 
 RasterOutcome EnginePartTable::draw(const PartRasterRequest& request, PrimitivePreparation& preparation,
                                     const PartRasterView& destination, const std::uint64_t paint_sequence,
-                                    const bool refresh, stxlib::Optional<std::uint64_t>& awaited) {
+                                    const bool refresh, stxlib::Optional<std::uint64_t>& awaited,
+                                    std::unique_ptr<PartGeneratorMemo>* const memo) {
     awaited.reset();
     const EnginePrimitive& primitive = *request.primitive;
     const PrimitiveSlicePlan plan = primitive.slice_plan(request.parameters, request.target, request.extent);
@@ -1170,6 +1227,7 @@ RasterOutcome EnginePartTable::draw(const PartRasterRequest& request, PrimitiveP
     awaited = lend_image_variants(request, paint_sequence, lent);
     PrimitiveTarget target = request.target;
     target.variants = &lent;
+    target.memo = memo;
     RasterOutcome outcome = primitive.rasterize(request.parameters, target, preparation, destination);
     if (outcome == RasterOutcome::stale_preparation) {
         PrimitivePreparation prepared{};
@@ -1193,7 +1251,7 @@ PartRasterResult EnginePartTable::raster_without_record(const PartRasterRequest&
     if (!storage) return PartRasterResult{nullptr, PartRasterStatus::refused};
     PrimitivePreparation preparation{};
     stxlib::Optional<std::uint64_t> awaited{};
-    const RasterOutcome outcome = draw(request, preparation, (*storage).view(), paint_sequence, false, awaited);
+    const RasterOutcome outcome = draw(request, preparation, (*storage).view(), paint_sequence, false, awaited, nullptr);
     if (outcome != RasterOutcome::painted && outcome != RasterOutcome::empty) {
         return PartRasterResult{nullptr, PartRasterStatus::refused};
     }
@@ -1210,8 +1268,12 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
     if (request.primitive == nullptr) return PartRasterResult{nullptr, PartRasterStatus::refused};
     EnginePartRecord& part = *found;
     part.last_painted = paint_sequence;
-    if (part.cached && (*part.cached).listed) list_raster_newest(*part.cached);
+    if (part.cached && (*part.cached).listed) list_raster_newest(*part.cached, paint_sequence);
     if (raster_current(part, request)) {
+        // A generator's memo outlives its control's motion only until the
+        // part is next painted at rest (part_generator.hpp).
+        const bool at_rest = request.target.generator == nullptr || !(*request.target.generator).moving;
+        if (at_rest) part.generator_memo.reset();
         statistics_.hits = statistics_.hits + 1U;
         return PartRasterResult{(*part.cached).raster, PartRasterStatus::cached};
     }
@@ -1224,7 +1286,11 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
     const bool refresh = cached.raster && cached.raster_generation != part.generation;
 
     if (request.shared) {
-        // A keyframe: the shared raster becomes the part's own, uncopied.
+        // A keyframe, or a shareable generator's raster at rest: the shared
+        // raster becomes the part's own, uncopied. A generator at rest keeps
+        // no memo.
+        const bool generator_at_rest = request.target.generator == nullptr || !(*request.target.generator).moving;
+        if (generator_at_rest) part.generator_memo.reset();
         std::optional<SurfaceMaterial> shared_material{};
         std::uint64_t shared_revision = 0U;
         if (request.target.material != nullptr) {
@@ -1258,7 +1324,7 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
     } else {
         storage = PartRaster::create(request.extent, request.target.scale);
         if (!storage) return PartRasterResult{nullptr, PartRasterStatus::refused};
-        status = bytes > raster_cache_budget_bytes ? PartRasterStatus::uncached : PartRasterStatus::new_storage;
+        status = bytes > raster_budget_ ? PartRasterStatus::uncached : PartRasterStatus::new_storage;
     }
 
     // The lent material's copy, made before anything is drawn or committed.
@@ -1272,7 +1338,8 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
     // Draw, preparing again when the record's preparation is stale.
     const PartRasterView destination = (*storage).view();
     stxlib::Optional<std::uint64_t> awaited{};
-    const RasterOutcome outcome = draw(request, part.preparation, destination, paint_sequence, refresh, awaited);
+    const RasterOutcome outcome = draw(request, part.preparation, destination, paint_sequence, refresh, awaited,
+                                       &part.generator_memo);
     if (outcome != RasterOutcome::painted && outcome != RasterOutcome::empty) {
         return PartRasterResult{nullptr, PartRasterStatus::refused};
     }
@@ -1286,13 +1353,18 @@ PartRasterResult EnginePartTable::raster_for(const PartRecordHandle handle, cons
     }
     if (status == PartRasterStatus::new_storage) {
         drop_raster(part);
-        make_room(bytes, &part);
+        // Only this paint's rasters are left to evict: this one is drawn
+        // but not kept, and they stay for the next paint.
+        if (!make_room(bytes, &part, paint_sequence)) {
+            statistics_.uncached = statistics_.uncached + 1U;
+            return PartRasterResult{storage, PartRasterStatus::uncached};
+        }
         cached.raster = storage;
         cached.shared = false;
         statistics_.bytes = statistics_.bytes + bytes;
         statistics_.rasters = statistics_.rasters + 1U;
         statistics_.storage_allocations = statistics_.storage_allocations + 1U;
-        list_raster_newest(cached);
+        list_raster_newest(cached, paint_sequence);
     } else {
         statistics_.storage_reuses = statistics_.storage_reuses + 1U;
     }

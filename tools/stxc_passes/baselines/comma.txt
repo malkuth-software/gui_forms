@@ -1,0 +1,7 @@
+# STXC D1 comma: no comma operator
+# Shrink-only verdicts (tools/stxc_passes/README.md): path<TAB>rule<TAB>source line<TAB>verdict.
+# state: recorded
+src/controls/data_grid_view/data_grid_view.cpp	stxc-comma	for (; left < middle; ++left, ++out) scratch[out] = order[left];	unreviewed: the comma operator
+src/controls/data_grid_view/data_grid_view.cpp	stxc-comma	for (; right < end; ++right, ++out) scratch[out] = order[right];	unreviewed: the comma operator
+src/core/text/composite/text_composite.cpp	stxc-comma	for (std::int64_t x = chunk_left; x < chunk_right; ++x, advance_sample(column)) {	unreviewed: the comma operator
+src/core/text/composite/text_composite.cpp	stxc-comma	for (std::int64_t x = from; x < to; ++x, advance_sample(column)) {	unreviewed: the comma operator

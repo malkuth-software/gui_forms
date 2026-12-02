@@ -1,11 +1,15 @@
 #include "../../dispatcher/state/dispatcher_state.hpp"
+#include "../../failure/fail_fast.hpp"
 
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 // Complete Window: a control's back link is still its Window (stage S1
 // moves it to the surface root with the control table).
 #include "gui_forms/window.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <stxlib/threads.hpp>
 #include <utility>
@@ -47,7 +51,9 @@ void SurfaceRoot::invoke(std::function<void()> callback) {
     }
     if (check_access()) {
         record_inline_invoke(dispatcher_state_);
-        callback();
+        // Invoke rethrows the callback's std::exception on the calling
+        // thread, as documented (relayed through the gate).
+        detail::call_object_relaying("surface_root.invoke", callback);
         return;
     }
     DispatchOperation operation = detail::post_dispatch(
@@ -69,7 +75,7 @@ void SurfaceRoot::invoke(const Control::Ptr& owner,
                 "GUI.Forms owned Invoke requires an attached live control");
         }
         record_inline_invoke(dispatcher_state_);
-        callback();
+        detail::call_object_relaying("surface_root.invoke", callback);
         return;
     }
     DispatchOperation operation = detail::post_dispatch(
@@ -113,11 +119,12 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
             // while it runs: if it enters a nested loop, that loop's turns
             // drain the queue. The wake this turn answered covered work
             // posted before it, and nothing else would wake the nested loop
-            // for that work. Asked before the pop, so a throwing wake leaves
-            // the work queued.
+            // for that work. Asked before the pop.
             if ((*dispatcher_state_).queue.size() > 1U && (*dispatcher_state_).accepting &&
                 (*dispatcher_state_).wake && !(*dispatcher_state_).wake_pending) {
-                detail::wake_host_locked(*dispatcher_state_);
+                // The drain is the host's own turn: a wake that throws here
+                // has no caller to reach, a defect stopped at the gate.
+                detail::call_failing_fast("dispatcher.drain_wake", &detail::wake_host_locked, *dispatcher_state_);
             }
             work = std::move((*dispatcher_state_).queue.front());
             (*dispatcher_state_).queue.pop_front();
@@ -193,7 +200,7 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
         result.remaining = (*dispatcher_state_).queue.size();
         if ((*dispatcher_state_).accepting && result.remaining != 0U &&
             (*dispatcher_state_).wake && !(*dispatcher_state_).wake_pending) {
-            detail::wake_host_locked(*dispatcher_state_);
+            detail::call_failing_fast("dispatcher.drain_wake", &detail::wake_host_locked, *dispatcher_state_);
         }
         result.wake_requested = (*dispatcher_state_).wake_pending;
     }

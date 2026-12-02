@@ -31,6 +31,8 @@
 #include <atomic>
 #include <climits>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <exception>
 #include <functional>
@@ -267,7 +269,7 @@ using VirtualNodeFrames = std::array<VirtualNodeFrame, maximum_virtual_semantic_
 // publishing control, before assigning any runtime ID.
 void validate_virtual_children(const Control& owner, std::vector<SemanticNode>& roots) {
     VirtualNodeFrames frames{};
-    for (int pass = 0; pass < 2; ++pass) {
+    for (std::int32_t pass = 0; pass < 2; ++pass) {
         const bool assigning = pass == 1;
         frames[0] = VirtualNodeFrame{&roots, 0U};
         std::size_t depth = 1U;
@@ -782,7 +784,7 @@ bool SurfaceRoot::dispatch_accelerator(const KeyEvent& event, bool preemptive) {
             (*accelerator).gesture().physical_key != event.physical_key ||
             (*accelerator).gesture().modifiers != event.modifiers) continue;
         Component* owner = (*accelerator).owner();
-        if (!owner || !(*owner).is_alive()) continue;
+        if ((owner == nullptr) || !(*owner).is_alive()) continue;
         if ((*accelerator).invoke()) return true;
     }
     return false;
@@ -871,6 +873,14 @@ void SurfaceRoot::close_overlay(detail::OverlayAttachment& overlay) noexcept {
         } catch (...) {
         }
     }
+    // Publishing the close is the overlay's own event (already behind its
+    // gate): a throw past it here is a defect, stopped at the gate.
+    detail::call_failing_fast("overlay.publish_closed", &SurfaceRoot::publish_overlay_closed, *this, owner, attachment);
+    --overlay_close_depth_;
+}
+
+void SurfaceRoot::publish_overlay_closed(const Control::Ptr& owner,
+                                         const std::shared_ptr<detail::OverlayAttachment>& attachment) {
     const detail::BoundMemberFunction<
         void (detail::OverlayAttachment::*)()> publish_closed(
             *attachment, &detail::OverlayAttachment::publish_closed);
@@ -880,7 +890,6 @@ void SurfaceRoot::close_overlay(detail::OverlayAttachment& overlay) noexcept {
     } else {
         publish_closed();
     }
-    --overlay_close_depth_;
 }
 
 // recursion-bound: maximum_overlay_depth; stack 160 bytes per level
@@ -966,7 +975,7 @@ bool SurfaceRoot::request_help(bool keyboard_initiated) {
     // A handler may destroy the window: nothing of it is read once its
     // lifetime says it is gone.
     const std::weak_ptr<detail::WindowLifetime> watched = lifetime_;
-    help_requested_.emit(request);
+    help_requested_.emit_delivering(request);
     if (request.handled) return true;
     // A handler that disposed the window (the C ABI's objects.dispose on a
     // window that has not run) leaves help_fallbacks_ freed: test before
@@ -2870,11 +2879,11 @@ DeferredInputSnapshot SurfaceRoot::deferred_input_snapshot() const noexcept {
 
 bool SurfaceRoot::defer_input(DeferredInput input) {
     if (gui_forms::PointerEvent* pointer = std::get_if<PointerEvent>(&input);
-        pointer && (*pointer).action == PointerAction::move &&
+        (pointer != nullptr) && (*pointer).action == PointerAction::move &&
         !deferred_inputs_.empty()) {
         if (gui_forms::PointerEvent* previous =
                 std::get_if<PointerEvent>(&deferred_inputs_.back());
-            previous && (*previous).action == PointerAction::move &&
+            (previous != nullptr) && (*previous).action == PointerAction::move &&
             (*previous).pointer_id == (*pointer).pointer_id) {
             *previous = std::move(*pointer);
             ++deferred_inputs_received_;
@@ -2883,11 +2892,11 @@ bool SurfaceRoot::defer_input(DeferredInput input) {
         }
     }
     if (gui_forms::DragEvent* drag = std::get_if<DragEvent>(&input);
-        drag && (*drag).action == DragAction::over &&
+        (drag != nullptr) && (*drag).action == DragAction::over &&
         !deferred_inputs_.empty()) {
         if (gui_forms::DragEvent* previous =
                 std::get_if<DragEvent>(&deferred_inputs_.back());
-            previous && (*previous).action == DragAction::over &&
+            (previous != nullptr) && (*previous).action == DragAction::over &&
             (*previous).session_id == (*drag).session_id) {
             *previous = std::move(*drag);
             ++deferred_inputs_received_;
@@ -3427,6 +3436,16 @@ void SurfaceRoot::detach_subtree(const Control::Ptr& control) {
 }
 
 void SurfaceRoot::dispose_subtree(const Control::Ptr& control) noexcept {
+    // Teardown from a noexcept path (Window disposal, a control's Dispose):
+    // the steps call application code (on_detached_from_window overrides)
+    // and allocate (the detached list, the damage records), so they run
+    // behind the fail-fast gate. An exception is a defect, reported and
+    // ending the process (STXC A5, class (b); allocation failure is the
+    // MEM52 deviation), never escaping a function that must not throw.
+    detail::call_failing_fast("surface_root.dispose_subtree", &SurfaceRoot::dispose_subtree_steps, *this, control);
+}
+
+void SurfaceRoot::dispose_subtree_steps(const Control::Ptr& control) {
     clear_dialog_targets_for_subtree(control);
     if (control == root_) {
         abandon_deferred_input();
@@ -3754,9 +3773,9 @@ void SurfaceRoot::mark_dirty(Control& control, Dirty requested_dirty) {
                 static_cast<void>(std::fprintf(stderr,
                                       "gui-forms-layout-dirty=%llu|control:%.*s|flags:%u\n",
                                       static_cast<unsigned long long>(sequence),
-                                      static_cast<int>(control.stable_id().value().size()),
+                                      static_cast<std::int32_t>(control.stable_id().value().size()),
                                       control.stable_id().value().data(),
-                                      static_cast<unsigned>(requested_dirty)));
+                                      static_cast<std::uint32_t>(requested_dirty)));
             }
         }
         layout_dirty_ = true;
@@ -4226,13 +4245,15 @@ void SurfaceRoot::set_invalidation_overlay(stxlib::Optional<bool> enabled) {
     sync_invalidation_overlay();
 }
 
+// The overlay is made or dropped behind the fail-fast gate: making it can
+// only run out of memory, a defect on these noexcept reads.
 bool SurfaceRoot::invalidation_overlay_enabled() noexcept {
-    sync_invalidation_overlay();
+    detail::call_failing_fast("surface_root.invalidation_overlay", &SurfaceRoot::sync_invalidation_overlay, *this);
     return invalidation_overlay_ != nullptr;
 }
 
 InvalidationOverlay* SurfaceRoot::invalidation_overlay() noexcept {
-    sync_invalidation_overlay();
+    detail::call_failing_fast("surface_root.invalidation_overlay", &SurfaceRoot::sync_invalidation_overlay, *this);
     return invalidation_overlay_.get();
 }
 
@@ -4298,7 +4319,7 @@ namespace {
 // The card's font shows letters, digits and `. - : / ( ) # , ?` only.
 using CounterLine = std::array<char, maximum_overlay_counter_characters + 1U>;
 
-std::string_view counter_text(const CounterLine& line, int written) noexcept {
+std::string_view counter_text(const CounterLine& line, std::int32_t written) noexcept {
     if (written <= 0) return std::string_view{};
     const std::size_t length = std::min(static_cast<std::size_t>(written), maximum_overlay_counter_characters);
     return std::string_view(line.data(), length);
@@ -5360,7 +5381,7 @@ void SurfaceRoot::report_layout_liveness(const Control& control, LayoutDiagnosti
     if (name.size() > static_cast<std::size_t>(INT_MAX) || id.size() > static_cast<std::size_t>(INT_MAX)) return;
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fprintf(stderr, "gui-forms: layout diagnostic %.*s: control '%.*s' (docs/user/layout.md, Retained layout)\n",
-                                   static_cast<int>(name.size()), name.data(), static_cast<int>(id.size()), id.data()));
+                                   static_cast<std::int32_t>(name.size()), name.data(), static_cast<std::int32_t>(id.size()), id.data()));
 #endif
 }
 

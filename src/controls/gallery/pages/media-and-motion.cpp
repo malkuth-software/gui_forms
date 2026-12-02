@@ -119,7 +119,7 @@ struct SliderState final {
     std::size_t shown{};
     std::size_t coming{};
     double progress{};
-    int direction{1};
+    std::int32_t direction{1};
 };
 
 class SliderPaint final {
@@ -261,7 +261,7 @@ private:
 
 // The motion step: frames of a move, and a smooth start and stop.
 constexpr std::chrono::milliseconds frame_interval{16};
-constexpr int move_frames = 18;
+constexpr std::int32_t move_frames = 18;
 
 [[nodiscard]] double ease(double amount) {
     const double clamped = std::clamp(amount, 0.0, 1.0);
@@ -327,7 +327,7 @@ private:
         return slider_frame_ > 0 ? (*slider_state_).coming : (*slider_state_).shown;
     }
 
-    void go_to_slide(std::size_t slide, int direction) {
+    void go_to_slide(std::size_t slide, std::int32_t direction) {
         SliderState& state = *slider_state_;
         if (slider_frame_ > 0) {
             // A move in progress lands first.
@@ -443,8 +443,8 @@ private:
         (*transitions).add_at(play_transition_, {354.0, 228.0, 100.0, 28.0});
     }
 
-    void on_effect_changed(int index) {
-        const int clamped = std::clamp(index, 0, 3);
+    void on_effect_changed(std::int32_t index) {
+        const std::int32_t clamped = std::clamp(index, 0, 3);
         (*transition_state_).effect = static_cast<Effect>(clamped);
         report("Effect: " + std::string(std::array<std::string_view, 4>{"crossfade", "slide", "push", "wipe"}
                                             [static_cast<std::size_t>(clamped)]));
@@ -600,7 +600,7 @@ private:
     std::shared_ptr<Button> slider_previous_;
     std::shared_ptr<Button> slider_next_;
     std::shared_ptr<Label> slider_caption_;
-    int slider_frame_{};
+    std::int32_t slider_frame_{};
 
     std::shared_ptr<ListView> thumbnails_;
 
@@ -608,7 +608,7 @@ private:
     std::shared_ptr<DrawingSurface> transition_view_;
     std::shared_ptr<ChoiceGroup> effects_;
     std::shared_ptr<Button> play_transition_;
-    int transition_frame_{};
+    std::int32_t transition_frame_{};
 
     std::shared_ptr<CarouselState> carousel_state_;
     std::shared_ptr<DrawingSurface> carousel_view_;
@@ -617,7 +617,7 @@ private:
     std::size_t carousel_front_{};
     double carousel_from_{};
     double carousel_to_{};
-    int carousel_frame_{};
+    std::int32_t carousel_frame_{};
     bool autoplay_{};
     std::int64_t autoplay_ticks_{};
 };

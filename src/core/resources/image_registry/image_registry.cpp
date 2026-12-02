@@ -2,12 +2,15 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "image_registry_access.hpp"
+#include "../bundled_images/bundled_images.hpp"
 
 #include "stx_zlib/checksum.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <new>
 #include <utility>
@@ -19,7 +22,8 @@ constexpr std::array<std::uint8_t, 8> png_signature{
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
 constexpr std::uint64_t slot_mask = 0xffffULL;
 // Generations stop below bit 47, so an id never sets the top bit: ids with
-// it set name stock icons (stock_icon_image), never a registry entry.
+// it set name stock icons (stock_icon_image) or images that ship with
+// GUI.Forms (bundled_images.hpp), never a registry entry.
 constexpr std::uint64_t maximum_generation = (1ULL << 47U) - 1ULL;
 
 constexpr std::uint32_t chunk_type(char a, char b, char c, char d) noexcept {
@@ -865,6 +869,10 @@ void ImageRegistry::clear() noexcept {
 }
 
 stxlib::Optional<ImageResourceView> ImageRegistry::find(ImageId image) const noexcept {
+    // An image that ships with GUI.Forms (`url("bundle:<name>")`) is held
+    // once for the process, not in this registry, and is found from every
+    // registry: a built-in theme naming one is compiled before any window's.
+    if (detail::is_bundled_image(image)) return detail::bundled_image_view(image);
     std::size_t slot_index = 0;
     std::uint64_t generation = 0;
     if (!split_image_id(image, slot_index, generation) || slot_index >= slots_.size()) {

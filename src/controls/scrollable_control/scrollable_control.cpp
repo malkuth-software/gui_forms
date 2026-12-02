@@ -15,6 +15,8 @@
 #include <array>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <numeric>
@@ -265,7 +267,7 @@ void ScrollableControl::arrange_scroll_viewport(Size client_size, Size measured_
     bool h = auto_scroll.read() ? false : horizontal_scroll_.visible_;
     bool v = auto_scroll.read() ? false : vertical_scroll_.visible_;
     if (auto_scroll.read()) {
-        for (int pass = 0; pass != 3; ++pass) {
+        for (std::int32_t pass = 0; pass != 3; ++pass) {
             const double available_width = std::max(
                 0.0, width - (v ? scrollbar_thickness_ : 0.0));
             const double available_height = std::max(
@@ -605,6 +607,35 @@ void ScrollableControl::glide_to(Point target) {
                                  ScrollEventType::thumb_position, false));
     static_cast<void>(glide_axis(ScrollOrientation::vertical, target.y,
                                  ScrollEventType::thumb_position, false));
+}
+
+bool ScrollableControl::place_scroll_in_arrange(Point position) {
+    require_mutable();
+    if (!std::isfinite(position.x) || !std::isfinite(position.y)) {
+        throw std::invalid_argument("scroll position must be finite");
+    }
+    const double x = std::clamp(position.x, horizontal_scroll_.minimum_,
+                                maximum_offset(ScrollOrientation::horizontal));
+    const double y = std::clamp(position.y, vertical_scroll_.minimum_,
+                                maximum_offset(ScrollOrientation::vertical));
+    const bool horizontal = std::abs(x - horizontal_scroll_.value_) > comparison_epsilon;
+    const bool vertical = std::abs(y - vertical_scroll_.value_) > comparison_epsilon;
+    if (!horizontal && !vertical) return false;
+    if (horizontal) {
+        stop_glide(ScrollOrientation::horizontal);
+        horizontal_scroll_.value_ = x;
+        scroll_position_.x = x;
+    }
+    if (vertical) {
+        stop_glide(ScrollOrientation::vertical);
+        vertical_scroll_.value_ = y;
+        scroll_position_.y = y;
+    }
+    // The content is painted by the control at the position it reads in
+    // paint, and the arrange calling this places it: no arrange is owed.
+    invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics | Dirty::accessibility);
+    on_scroll_position_changed();
+    return true;
 }
 
 Point ScrollableControl::scroll_target() const noexcept {

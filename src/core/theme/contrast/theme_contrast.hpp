@@ -134,6 +134,12 @@ struct ContrastCounts final {
 // and against the face alone for the house ring, which lies inside it.
 void measure_theme_contrast(const Theme& theme, std::vector<ContrastRow>& rows);
 
+// The colour `material`'s fills make over the opaque `ground`, averaged
+// along the face (perceptual depth's layer grounds); false, leaving `face`
+// as it was, when a fill's colour is not a function of the position (an
+// image, a procedural pattern or a finish).
+[[nodiscard]] bool material_face_colour(const SurfaceMaterial& material, Color ground, Color& face) noexcept;
+
 [[nodiscard]] ContrastCounts count_contrast_verdicts(std::span<const ContrastRow> rows) noexcept;
 
 // The two halves of one text drawn over a fill (the value bar study, section

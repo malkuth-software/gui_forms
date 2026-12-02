@@ -5,10 +5,12 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../surface_root/access/surface_schedule_access.hpp"
 #include "../../surface_root/access/surface_lifetime_access.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <stdexcept>
 #include <utility>
 
@@ -206,7 +208,8 @@ void AnimationTimer::on_tick(const std::shared_ptr<State>& shared, FrameTime now
     }
     const std::shared_ptr<const Tick> tick = state.tick;
     const std::uint64_t generation = state.generation;
-    const AnimationTickResult result = (*tick)(now);
+    // The tick is application code, called behind the fail-fast gate.
+    const AnimationTickResult result = detail::call_object_failing_fast("animation_timer.tick", *tick, now);
     if (state.generation != generation) return;
     if (result == AnimationTickResult::damaged) state.painted_since_tick = false;
 }

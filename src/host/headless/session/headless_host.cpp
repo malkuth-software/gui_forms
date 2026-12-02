@@ -1,11 +1,24 @@
 #include "headless_host.hpp"
 #include "gui_forms/detail/bound_member_function.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <sstream>
 #include <variant>
 
 namespace gui_forms::host {
+namespace {
+
+// Clears the window's wake handlers (HeadlessHost's destructor, behind the
+// fail-fast gate: on the window's thread a throw here is a defect).
+void clear_wake_handlers(Window& window) {
+    window.set_paint_wake_handler({});
+    window.set_dispatch_wake_handler({});
+}
+
+} // namespace
 HeadlessHost::HeadlessHost(Window& window)
     : window_(window.window_ref()), services_(),
       session_(window, headless_capabilities(), &services_) {
@@ -76,10 +89,7 @@ void HeadlessHost::observe_dispatch(
 
 HeadlessHost::~HeadlessHost() {
     Window* const window = window_.get();
-    if (window != nullptr) {
-        (*window).set_paint_wake_handler({});
-        (*window).set_dispatch_wake_handler({});
-    }
+    if (window != nullptr) gui_forms::detail::call_failing_fast("headless_host.release", &clear_wake_handlers, *window);
 }
 
 DispatchDrainResult HeadlessHost::pump_dispatcher(

@@ -1,10 +1,13 @@
 #include "rack_module_panel.hpp"
 
 #include "panel/panel_anatomy.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <numeric>
 #include <utility>
 
@@ -163,7 +166,10 @@ bool RackModulePanel::on_semantic_action(SemanticAction action,
                                          std::string_view value) {
     if (action == SemanticAction::decrement ||
         action == SemanticAction::increment) {
-        if (move_request) move_request(action == SemanticAction::increment);
+        // The request is the rack's (application code), called behind the
+        // fail-fast gate.
+        const bool upward = action == SemanticAction::increment;
+        if (move_request) call_object_failing_fast("rack_module_panel.move", move_request, upward);
         return true;
     }
     return Panel::on_semantic_action(action, value);

@@ -8,6 +8,7 @@
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -16,7 +17,7 @@
 
 namespace gui_forms {
 
-class NumericUpDownScrub;
+struct NumericUpDownScrub;
 
 // The scrub glow's rise as a scrub starts and its fade as it ends.
 inline constexpr FrameInterval scrub_glow_rise = std::chrono::milliseconds(120);
@@ -108,7 +109,7 @@ protected:
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;
 
 private:
-    friend class NumericUpDownScrub;
+    friend struct NumericUpDownScrub;
     friend struct detail::StateFlipAccess;
 
     struct EditorChangeCallback final {
@@ -117,7 +118,7 @@ private:
     };
     struct SpinnerStepCallback final {
         std::weak_ptr<NumericUpDown> target;
-        void operator()(int direction) const;
+        void operator()(std::int32_t direction) const;
     };
     // The glow timer's target. Observes the control.
     struct ScrubGlowTick final {
@@ -125,7 +126,7 @@ private:
         AnimationTickResult operator()(FrameTime now) const;
     };
 
-    void step(int direction);
+    void step(std::int32_t direction);
     void commit_editor_text();
     void synchronize_editor();
     [[nodiscard]] std::string formatted_value() const;

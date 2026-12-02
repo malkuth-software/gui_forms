@@ -489,6 +489,21 @@ constexpr std::string_view light_sheet = R"css(/* gui-forms: the default theme's
   shadow: #294b77;
   selection-line: #6384b2;
   focus: #1b2733;
+  reserved: active-gold role(ink-on-gold background);
+}
+
+/* Perceptual depth (owner, 2026-11-29): the relations GUI.Forms' theme
+   holds, which every package compiled onto it inherits and may restate by
+   name. A broken contrast refuses a package; the rest warn. It states no
+   depth order: its window and panel share one ground (#f4f4f5), and in
+   dark a pressed command button or menu item is lighter than at rest, so
+   `order(back, surface, raised)` and `order(rest, pressed)` would warn
+   every package about the base's own look (gui_forms_theme_check
+   --depth). */
+@relations {
+  text-on-layers: contrast(ink, every-layer, 4.5);
+  quiet-hover: near(rest, hover, 0, 0.14);
+  accent-apart: distinct(accent, reserved(active-gold), 0.03);
 }
 
 /* Plan Paint's tab stack (make_tab_theme): faces #9BB6DA at rest, #ACC6E7

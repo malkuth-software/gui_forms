@@ -15,6 +15,8 @@
 #include "gui_forms/surface_root/sub_surface/sub_surface.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -86,8 +88,9 @@ struct PlotLiveSeries final {
     PlotSeriesKind kind{PlotSeriesKind::line};
     std::string label{};
     bool hidden{};
-    std::uint32_t x_axis{};
-    std::uint32_t y_axis{};
+    // Positions among the plot's axes, read against the axis counts.
+    RequestedIndex x_axis{};
+    RequestedIndex y_axis{};
     plots::XOrder order{plots::XOrder::monotone};
     std::shared_ptr<plots::SeriesRingChannel> channel{};
     stxlib::Optional<plots::SignalProgram> signal{};
@@ -116,7 +119,7 @@ struct PlotLiveState final {
     std::weak_ptr<PlotLiveInbox> inbox{};
 };
 
-class PlotLiveUpdate final : public SubSurfaceContentUpdate {
+struct PlotLiveUpdate final : public SubSurfaceContentUpdate {
 public:
     explicit PlotLiveUpdate(PlotLiveState state) : state(std::move(state)) {}
     PlotLiveState state;

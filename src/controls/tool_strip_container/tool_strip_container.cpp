@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -355,16 +357,20 @@ void ToolStripContainer::move_to(const std::shared_ptr<ToolStrip>& strip, StripP
 
 // -- dragging strips -----------------------------------------------------------
 
+// Disposed, either side has no bounds here: an empty rectangle hits nothing.
 Rect ToolStripContainer::local_bounds_of(const Control& control) const noexcept {
-    const Rect theirs = control.absolute_bounds();
-    const Rect local = rectangle_from_window(theirs);
-    return local;
+    const stxlib::Optional<Rect> theirs = control.hit_absolute_bounds();
+    if (theirs.absent()) return {};
+    const stxlib::Optional<Rect> local = hit_rectangle_from_window((*theirs.value()));
+    if (local.absent()) return {};
+    return (*local.value());
 }
 
+// Disposed, the window point is kept as it is (nothing here is hit).
 Point ToolStripContainer::local_point(Point window_point) const noexcept {
-    const ScaleFrame mine_frame = window_frame();
-    const Point local = frame_to_inner(mine_frame, window_point);
-    return local;
+    const stxlib::Optional<Point> local = hit_point_from_window(window_point);
+    if (local.absent()) return window_point;
+    return (*local.value());
 }
 
 std::shared_ptr<ToolStrip> ToolStripContainer::grip_strip_at(Point window_point) const {
@@ -956,7 +962,7 @@ void ToolStripContainer::show_keyboard_target() {
 // `across` steps the stop through the rows (a new row, then joining that
 // row, in turn); `along` steps the position in a joined row. Both stop at
 // the ends.
-void ToolStripContainer::step_keyboard(int across, int along) {
+void ToolStripContainer::step_keyboard(std::int32_t across, std::int32_t along) {
     const std::shared_ptr<ToolStrip> dragged = drag_.strip.lock();
     if (!dragged) return;
     const std::vector<std::vector<std::shared_ptr<ToolStrip>>> rows = rows_without(drag_.key_edge, *dragged);
@@ -978,7 +984,7 @@ void ToolStripContainer::step_keyboard(int across, int along) {
 
 // The next or previous shown panel (in the order top, bottom, left, right,
 // wrapping) that admits the strip, at its first stop.
-void ToolStripContainer::step_keyboard_panel(int step) {
+void ToolStripContainer::step_keyboard_panel(std::int32_t step) {
     const std::shared_ptr<ToolStrip> dragged = drag_.strip.lock();
     if (!dragged) return;
     std::size_t index = 0U;

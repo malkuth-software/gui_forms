@@ -33,6 +33,9 @@ void add_layout_panels(const std::shared_ptr<Surface>& page,
 void add_css_layout_panels(const std::shared_ptr<Surface>& page,
                            const std::shared_ptr<PageContext>& context);
 
+// perceptual-depth: the window's theme read for depth (read_theme_depth).
+void add_perceptual_depth(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+
 // dock-and-anchor
 void add_dock_and_anchor(const std::shared_ptr<Surface>& page,
                          const std::shared_ptr<PageContext>& context);
@@ -155,6 +158,9 @@ void add_lookups_and_pickers(const std::shared_ptr<Surface>& page, const std::sh
 void add_media_and_motion(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_navigation_patterns(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_dashboard_pieces(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+// lcd-panes: the LCD pane and the LCD needle gauge in gui.material.
+void add_lcd_panes(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_authoring_pieces(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_workspaces_and_themes(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_ui_templates(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 
@@ -171,7 +177,7 @@ struct PageBuilderEntry final {
 // (demo/gallery_page_specs.hpp, which places it in the navigation) and one
 // row here; the shell refuses a page with neither a form page nor a row
 // (std::logic_error at construction).
-inline constexpr std::array<PageBuilderEntry, 45> page_builders{{
+inline constexpr std::array<PageBuilderEntry, 48> page_builders{{
     {"control-spectrum", &add_control_spectrum},
     {"ranges-and-progress", &add_ranges},
     {"containers-and-focus", &add_containers},
@@ -188,6 +194,7 @@ inline constexpr std::array<PageBuilderEntry, 45> page_builders{{
     {"dialogs-and-host-services", &add_dialogs_and_host_services},
     {"retained-layout-panels", &add_layout_panels},
     {"css-layout-panels", &add_css_layout_panels},
+    {"perceptual-depth", &add_perceptual_depth},
     {"dock-and-anchor", &add_dock_and_anchor},
     {"docking-workspace", &add_docking_workspace},
     {"docking-panels", &add_docking_panels},
@@ -215,6 +222,8 @@ inline constexpr std::array<PageBuilderEntry, 45> page_builders{{
     {"media-and-motion", &add_media_and_motion},
     {"navigation-patterns", &add_navigation_patterns},
     {"dashboard-pieces", &add_dashboard_pieces},
+    {"lcd-panes", &add_lcd_panes},
+    {"authoring-pieces", &add_authoring_pieces},
     {"workspaces-and-themes", &add_workspaces_and_themes},
     {"ui-templates", &add_ui_templates},
 }};

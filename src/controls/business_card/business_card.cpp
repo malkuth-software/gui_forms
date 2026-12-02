@@ -13,6 +13,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "../../core/failure/proven_calls.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -41,14 +42,14 @@ namespace {
 // (the header's contract), so they need no lock.
 ProgramIdentity& identity_storage() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static ProgramIdentity* const identity = new ProgramIdentity{};
-    return *identity;
+    static detail::ProcessStatic<ProgramIdentity> identity{};
+    return identity.get();
 }
 
 BusinessCardRemarkSource& remark_source_storage() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static BusinessCardRemarkSource* const source = new BusinessCardRemarkSource{};
-    return *source;
+    static detail::ProcessStatic<BusinessCardRemarkSource> source{};
+    return source.get();
 }
 
 constexpr std::string_view https_prefix = "https://";
@@ -266,8 +267,8 @@ struct ShownCards final {
 
 ShownCards& shown_cards() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static ShownCards* const cards = new ShownCards{};
-    return *cards;
+    static detail::ProcessStatic<ShownCards> cards{};
+    return cards.get();
 }
 
 // The card handlers running on this thread (the card's own input and
@@ -795,8 +796,8 @@ FrameTime BusinessCard::card_now() const noexcept {
 
 const std::string& BusinessCard::remark() const& noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const std::string* const none = new const std::string{};
-    if (remarks_.empty()) return *none;
+    static detail::ProcessStatic<std::string> none{};
+    if (remarks_.empty()) return none.get();
     return remarks_.back().text;
 }
 
@@ -810,8 +811,9 @@ Rect BusinessCard::remark_room() const noexcept {
     // (through its window frame, stage VA).
     const Rect window_room{remark_margin, remark_margin, std::max(0.0, client.width - remark_margin * 2.0),
                            std::max(0.0, client.height - remark_margin * 2.0)};
-    const Rect room = rectangle_from_window(window_room);
-    return room;
+    const stxlib::Optional<Rect> room = hit_rectangle_from_window(window_room);
+    if (room.absent()) return client_rectangle();
+    return (*room.value());
 }
 
 Insets BusinessCard::visual_outsets() const noexcept {
@@ -820,7 +822,9 @@ Insets BusinessCard::visual_outsets() const noexcept {
     const Size client = (*root).client_size();
     // The window's client area in this card's coordinates: the outsets
     // reach its edges.
-    const Rect window_area = rectangle_from_window(Rect{0.0, 0.0, client.width, client.height});
+    const stxlib::Optional<Rect> mapped = hit_rectangle_from_window(Rect{0.0, 0.0, client.width, client.height});
+    if (mapped.absent()) return Control::visual_outsets();
+    const Rect window_area = (*mapped.value());
     const Rect own = client_rectangle();
     const Insets outsets{std::max(0.0, own.x - window_area.x), std::max(0.0, own.y - window_area.y),
                          std::max(0.0, window_area.right() - own.right()),
@@ -1251,9 +1255,11 @@ stxlib::Optional<double> BusinessCard::heading_band_bottom() const noexcept {
     const SurfaceRoot* const theirs = (*band).attached_surface_root();
     if (mine == nullptr || mine != theirs) return stxlib::Optional<double>::none();
     // The band's bottom edge in this card's coordinates.
-    const double band_bottom = (*band).absolute_bounds().bottom();
-    const double bottom = point_from_window(Point{0.0, band_bottom}).y;
-    return stxlib::Optional<double>::of(bottom);
+    const stxlib::Optional<Rect> band_bounds = (*band).hit_absolute_bounds();
+    if (band_bounds.absent()) return stxlib::Optional<double>::none();
+    const stxlib::Optional<Point> bottom = hit_point_from_window(Point{0.0, (*band_bounds.value()).bottom()});
+    if (bottom.absent()) return stxlib::Optional<double>::none();
+    return stxlib::Optional<double>::of((*bottom.value()).y);
 }
 
 SemanticDescriptor BusinessCard::semantic_descriptor() const {

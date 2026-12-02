@@ -121,7 +121,7 @@ inline constexpr double band_still_tint = 0.35;
 // The flash limiter (study section 5, WCAG 2.3.1): at most this many
 // luminance transitions a second, whatever the theme or the application
 // asks: a flashing band changes colour once every half second.
-inline constexpr unsigned maximum_band_flash_transitions = 2U;
+inline constexpr std::uint32_t maximum_band_flash_transitions = 2U;
 // The same limit in cycles a second (one cycle is two transitions), for
 // flashing and cycling alike: a higher `frequency` is lowered to it.
 inline constexpr double maximum_band_frequency = 1.0;

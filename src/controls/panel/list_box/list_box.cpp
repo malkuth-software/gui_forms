@@ -17,6 +17,8 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -370,9 +372,11 @@ void ListBox::invalidate_row(std::size_t index) {
 }
 
 stxlib::Optional<std::size_t> ListBox::index_at(Point absolute) const noexcept {
-    const Rect bounds = absolute_bounds();
-    if (!bounds.contains(absolute)) return stxlib::Optional<std::size_t>::none();
-    const double local_y = point_from_window(absolute).y - well_inset;
+    const stxlib::Optional<Rect> bounds = hit_absolute_bounds();
+    if (bounds.absent() || !(*bounds.value()).contains(absolute)) return stxlib::Optional<std::size_t>::none();
+    const stxlib::Optional<Point> local = hit_point_from_window(absolute);
+    if (local.absent()) return stxlib::Optional<std::size_t>::none();
+    const double local_y = (*local.value()).y - well_inset;
     if (local_y < 0.0) return stxlib::Optional<std::size_t>::none();
     const double row_height = item_height.read() * effective_text_scale();
     const std::size_t index = top_index_ +
@@ -514,10 +518,15 @@ void ListBox::list_pointer(MouseEventArgs& arguments) {
     }
     if (arguments.action == PointerAction::wheel) {
         if (!items.read().empty() && arguments.wheel_delta.y != 0.0) {
-            const int direction = arguments.wheel_delta.y > 0.0 ? -1 : 1;
+            const std::int32_t direction = arguments.wheel_delta.y > 0.0 ? -1 : 1;
+            // The wheel stops where the last item reaches the bottom: the
+            // list never scrolls past its end, leaving empty rows below.
+            const std::size_t count = items.read().size();
+            const std::size_t visible = std::max<std::size_t>(1U, visible_row_count());
+            const std::size_t last_top = count > visible ? count - visible : 0U;
             const std::ptrdiff_t next = std::clamp<std::ptrdiff_t>(
                 static_cast<std::ptrdiff_t>(top_index_) + direction * 3,
-                0, static_cast<std::ptrdiff_t>(items.read().size() - 1U));
+                0, static_cast<std::ptrdiff_t>(std::max(last_top, std::min(top_index_, count - 1U))));
             top_index = static_cast<std::size_t>(next);
             // The pointer is where the wheel turned: the item now under it
             // is hot.

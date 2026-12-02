@@ -7,6 +7,7 @@
 #include "gui_forms/controls/check_box_values.hpp"
 #include "gui_forms/controls/check_box_capabilities.hpp"
 
+#include <cstddef>
 #include <cstdint>
 
 namespace gui_forms {

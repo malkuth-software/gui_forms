@@ -44,6 +44,14 @@ endif()
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/GUIFormsThemeCheckTargets.cmake")
     include("${CMAKE_CURRENT_LIST_DIR}/GUIFormsThemeCheckTargets.cmake")
 endif()
+# Where gui_forms_add_form and gui_forms_add_theme_check take their tools
+# from: the SDK's, or in a cross build a native build's
+# (GUI_FORMS_HOST_TOOLS_DIR; GUIFormsHostTools.cmake, gui_forms
+# cmake/HostTools.cmake). A consumer registers its own build-time tools
+# there too (gui_forms_add_host_tool).
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/GUIFormsHostTools.cmake")
+    include("${CMAKE_CURRENT_LIST_DIR}/GUIFormsHostTools.cmake")
+endif()
 include("${CMAKE_CURRENT_LIST_DIR}/GUIFormsForms.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/GUIFormsThemes.cmake")
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/GUIFormsAudioTargets.cmake")
@@ -168,6 +176,10 @@ endfunction()
 # The bundled faces' licences and attribution. Since font pack stage 4 no face file is installed:
 # the libraries read every face from the font pack compiled into them.
 set(GUIForms_FONT_DIR "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_DATADIR@/GUIForms/fonts")
+# The reference custom control's sources (examples/link_page: link_page.hpp/.cpp and
+# sample_document.hpp/.cpp). A consumer compiles them into its own tests; the devkit's app template
+# does, so the SDK is their one copy.
+set(GUIForms_REFERENCE_DIR "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_DATADIR@/GUIForms/reference/link_page")
 # Whether the producer embedded the Noto fallback faces and installed their licences (install
 # component fallback_fonts, GUI_FORMS_INSTALL_FALLBACK_FONTS). Without them the runtime falls back
 # as for any missing face.

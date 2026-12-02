@@ -1,6 +1,7 @@
 #include "text_mask_budget.hpp"
 
 #include <stxlib/threads.hpp>
+#include <cstddef>
 
 namespace gui_forms::detail {
 namespace {

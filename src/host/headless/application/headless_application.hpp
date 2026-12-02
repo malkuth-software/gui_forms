@@ -5,6 +5,7 @@
 #include "gui_forms/application.hpp"
 #include "gui_forms/host/windowing/host_windowing.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>

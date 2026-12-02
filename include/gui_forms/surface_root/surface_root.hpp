@@ -484,7 +484,9 @@ struct GUI_FORMS_API WindowCapture final {
 // `capture` encoded as a PNG with its alpha (premultiplied pixels made
 // straight), into `png`, replacing its contents; false, leaving it empty,
 // for a capture without pixels or whose pixels are fewer than its size
-// needs.
+// needs. The PNG declares the capture's scale as its density (72 x scale
+// pixels an inch, a pHYs chunk), so it opens at its real size: a 2x
+// capture shows one image pixel to one device pixel.
 [[nodiscard]] GUI_FORMS_API bool encode_window_capture_png(const WindowCapture& capture, std::vector<std::byte>& png);
 
 // The root of one retained control tree and the thread that owns it (the
@@ -1292,7 +1294,10 @@ public:
     // Raises the window's help request, as a message box's Help button or
     // F1 does: true when a handler or a provider handled it. UI thread. A
     // handler may dispose a provider, which is then not offered the
-    // request, or destroy the window, which ends the offers.
+    // request, or destroy the window, which ends the offers. A handler's
+    // std::exception passes on to the caller (show_message_box throws it once
+    // the box has closed; the C ABI's request_help returns it as a status);
+    // any other exception ends the process.
     bool request_help(bool keyboard_initiated = false);
     // Browser-style focus-visible modality: keyboard and semantic navigation
     // expose a cue; primary-pointer focus suppresses it without losing focus.
@@ -1749,6 +1754,9 @@ protected:
     // finite and positive), then stores it, opens a new surface epoch and
     // marks the whole tree. False, changing nothing, for the same scale.
     bool set_surface_scale(double scale);
+    // Sizes the part raster cache to the client's device area at the
+    // window's scale (raster_cache_budget_for); called when either changes.
+    void refresh_raster_cache_budget() noexcept;
     // The owner's teardown of the tree, on the root's thread: stops paint
     // and host wakes, tells the controls everything (popups, accelerators,
     // focus scopes, the motion clock and frame requests go; the tree is
@@ -2304,6 +2312,9 @@ private:
     // it reads each slot again by index, and a released slot answers null.
     void forget_destroyed_subtree(Control& control) noexcept;
     void dispose_subtree(const Control::Ptr& control) noexcept;
+    // dispose_subtree's steps, which call application code and allocate:
+    // dispose_subtree runs them behind the fail-fast gate.
+    void dispose_subtree_steps(const Control::Ptr& control);
     void revoke_interaction_for_subtree(const Control::Ptr& control,
                                         bool notify_focus);
     void close_focus_scopes_for_subtree(const Control::Ptr& control);
@@ -2317,6 +2328,10 @@ private:
     enum class PassiveOverlays : std::uint8_t { close, keep };
     void close_overlays_for_subtree(const Control::Ptr& control, PassiveOverlays passive) noexcept;
     void close_overlay(detail::OverlayAttachment& overlay) noexcept;
+    // close_overlay's last step, behind its fail-fast gate: the closed
+    // event through the owner's keyed change, or at once.
+    void publish_overlay_closed(const Control::Ptr& owner,
+                                const std::shared_ptr<detail::OverlayAttachment>& attachment);
     // The overlays owner sits inside: 0 in the root's tree, one more per
     // overlay; stops counting past maximum_overlay_depth.
     [[nodiscard]] std::size_t overlay_depth_of(const Control::Ptr& owner) const noexcept;
@@ -3583,11 +3598,11 @@ namespace detail {
 // moving members passes this guard; tools/layout_probe compares offsets.
 template <std::size_t Size, std::size_t Alignment>
 struct SurfaceRootLayout final {
-    static const int marker;
+    static const std::int32_t marker;
 };
 
 #if defined(__GNUC__) || defined(__clang__)
-[[gnu::used]] static const int* const surface_root_layout_marker =
+[[gnu::used]] static const std::int32_t* const surface_root_layout_marker =
     &SurfaceRootLayout<sizeof(SurfaceRoot), alignof(SurfaceRoot)>::marker;
 #endif
 

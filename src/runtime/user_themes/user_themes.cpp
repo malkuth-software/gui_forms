@@ -223,12 +223,23 @@ bool names_sheet(std::string_view value) noexcept {
     return true;
 }
 
+// Whether `value` names a theme package: a directory holding theme.json.
+bool names_package(std::string_view value) {
+    std::string manifest{};
+    std::string path(value);
+    if (!path.empty() && path.back() != '/') path.push_back('/');
+    path.append(theme_language::theme_manifest_file);
+    return files::read_named_file(path, theme_language::maximum_manifest_bytes, manifest) == files::FileOutcome::done;
+}
+
 ThemeRequest request_of(ThemeRequestSource source, std::string_view value) {
     ThemeRequest request{};
     request.source = source;
     request.value = std::string(value);
     if (value == built_in_theme_name) {
         request.kind = ThemeRequestKind::built_in;
+    } else if (names_package(value)) {
+        request.kind = ThemeRequestKind::package;
     } else if (names_sheet(value)) {
         request.kind = ThemeRequestKind::sheet;
     } else {
@@ -328,6 +339,56 @@ void apply_sheet(ApplicationResources& resources, const ThemeRequest& request, c
         return;
     }
     resources.set_user_theme(compiled.theme());
+    report.outcome = ThemeRequestOutcome::applied;
+}
+
+// A theme package requested by its directory: its manifest and every file
+// it names (the sheet, the floors, the resources) read from the directory,
+// compiled as a package and set as the program's theme, so a theme's files
+// are edited and loaded again with no build. A file that cannot be read, or
+// a package that does not compile, leaves the program's own theme.
+void apply_package(ApplicationResources& resources, const ThemeRequest& request, const ThemeLibrary& library,
+                   const ThemeCompileOptions& options, ThemeRequestReport& report) {
+    std::string folder = request.value;
+    if (!folder.empty() && folder.back() != '/') folder.push_back('/');
+    ThemePackage package{};
+    const files::FileOutcome manifest_read = files::read_named_file(
+        folder + std::string(theme_language::theme_manifest_file), theme_language::maximum_manifest_bytes,
+        package.manifest);
+    theme_language::ThemeManifest manifest{};
+    theme_language::ThemeManifestProblem problem{};
+    if (manifest_read != files::FileOutcome::done ||
+        theme_language::read_theme_manifest(package.manifest, current_engine_version, manifest, problem) !=
+            theme_language::ThemeManifestOutcome::read) {
+        report.outcome = ThemeRequestOutcome::refused;
+        report_line(report, request_text(request) + " ignored: its theme.json is unreadable or invalid (" +
+                                problem.detail + "); the program's own theme stays");
+        return;
+    }
+    std::vector<std::string> paths{manifest.sheet.path};
+    if (manifest.floor.has_value()) paths.push_back((*manifest.floor).path);
+    if (manifest.floor_dark.has_value()) paths.push_back((*manifest.floor_dark).path);
+    for (const theme_language::ThemeManifestResource& resource : manifest.resources) paths.push_back(resource.file.path);
+    for (const std::string& path : paths) {
+        ThemePackageFile file{};
+        file.path = path;
+        const files::FileOutcome read = files::read_named_file(folder + path, maximum_main_sheet_bytes, file.bytes);
+        if (read != files::FileOutcome::done) {
+            report.outcome = ThemeRequestOutcome::unreadable;
+            report_line(report, request_text(request) + " ignored: " + path + " is " + outcome_text(read) +
+                                    "; the program's own theme stays");
+            return;
+        }
+        package.files.push_back(std::move(file));
+    }
+    const ThemeCompileResult compiled = resources.compile_theme_package(package, library, options);
+    report_findings(report, compiled.diagnostics(), folder);
+    if (!compiled.succeeded()) {
+        report.outcome = ThemeRequestOutcome::refused;
+        report_line(report, request_text(request) + " ignored: the package does not compile; the program's own theme stays");
+        return;
+    }
+    resources.set_theme(compiled.theme());
     report.outcome = ThemeRequestOutcome::applied;
 }
 
@@ -555,6 +616,8 @@ ThemeRequestReport apply_theme_request(ApplicationResources& resources, const Th
     const ThemeLibrary& library = context.library != nullptr ? *context.library : no_library;
     if (request.kind == ThemeRequestKind::named) {
         apply_named(resources, request, context, library, options, report);
+    } else if (request.kind == ThemeRequestKind::package) {
+        apply_package(resources, request, library, options, report);
     } else {
         apply_sheet(resources, request, library, options, report);
     }

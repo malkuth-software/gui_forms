@@ -17,7 +17,7 @@
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
-#include "gui_forms/xml/xml_writer/xml_writer.hpp"
+#include "../../xml/xml_document/xml_document.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
@@ -27,11 +27,13 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <optional>
 #include <system_error>
 #include <span>
 #include <string>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 namespace gui_forms::control_language {
 
@@ -333,13 +335,25 @@ private:
     [[nodiscard]] std::optional<std::size_t> part_index(std::string_view name) const noexcept;
     [[nodiscard]] const PropertyDescriptor* child_descriptor(std::string_view local_id,
                                                              std::string_view property) const noexcept;
-    // Copies `element` (a form element inside <children>) into `made`
-    // with its local ID prefixed, and its `bind` elements and `self.`
-    // attributes taken out into the definition.
-    void copy_child(const XmlElement& element, XmlElement& made);
+    // A form element inside <children>, open in the children's document.
+    struct OpenChild final {
+        std::string local_id{};
+        // Its type in the definition's schema; none when the schema lacks it.
+        std::optional<std::size_t> own_type{};
+        // Its depth in the walk of <children>.
+        std::uint32_t depth{};
+    };
+    // Opens `element` (a form element inside <children>, at walk depth
+    // `depth`) in `writer`: its start tag and attributes with its local ID
+    // prefixed, its `self.` attributes taken out into the definition. Its
+    // `bind` children are compiled as the walk reaches them, and its other
+    // children are written inside it, so the children's document is written
+    // in one pass with no tree built.
+    [[nodiscard]] OpenChild open_child(stxlib::xml::NodeRef element, std::uint32_t depth,
+                                       stxlib::xml::Writer& writer);
     // One `bind` element of the child `local_id`, whose type is `own_type`
     // (none when the schema lacks it), as a CompositeChildBinding.
-    void compile_binding(const XmlElement& element, const std::string& local_id,
+    void compile_binding(stxlib::xml::NodeRef element, const std::string& local_id,
                          std::optional<std::size_t> own_type);
     void refuse(const ControlSource& where, const std::string& rule, std::string detail);
 
@@ -555,76 +569,71 @@ void DefinitionCompiler::compile_parts() {
     }
 }
 
-// recursion-bound: form_xml_maximum_depth; stack 512 bytes per level
-void DefinitionCompiler::copy_child(const XmlElement& element, XmlElement& made) {
-    const bool slot = element.name == slot_element;
+DefinitionCompiler::OpenChild DefinitionCompiler::open_child(const stxlib::xml::NodeRef element,
+                                                             const std::uint32_t depth,
+                                                             stxlib::xml::Writer& writer) {
+    const stxlib::xml::Document& document = syntax_.document();
+    const std::string_view written_name = detail::xml_name(document, element);
+    const bool slot = written_name == slot_element;
     // The slot is a container of the base type: both bases run on
     // UserControl, which scrolls.
-    made.name = slot ? std::string(slot_type) : element.name;
-    const std::string registered_type = composite_registered_name(made.name);
-    std::optional<std::size_t> own_type{};
+    const std::string made_name = slot ? std::string(slot_type) : std::string(written_name);
+    const std::string registered_type = composite_registered_name(made_name);
+    OpenChild open{};
+    open.depth = depth;
     for (std::size_t index = 0U; index < definition_.schema.types.size(); ++index) {
-        if (definition_.schema.types[index].name == registered_type) own_type = index;
+        if (definition_.schema.types[index].name == registered_type) open.own_type = index;
     }
-    std::string local_id{};
-    const XmlAttribute* identity = element.find_attribute(form_language::form_identity_attribute);
-    if (identity != nullptr && (*identity).value.starts_with("@")) local_id = (*identity).value.substr(1U);
-    if (slot) definition_.slot = local_id;
-    for (const XmlAttribute& attribute : element.attributes) {
-        if (attribute.name == form_language::form_identity_attribute) {
-            XmlAttribute renamed{};
-            renamed.name = attribute.name;
-            renamed.value = std::string(composite_child_prefix) + "." + local_id;
-            made.attributes.push_back(std::move(renamed));
+    const std::optional<std::string_view> identity =
+        detail::xml_find_attribute(document, element, form_language::form_identity_attribute);
+    if (identity.has_value() && (*identity).starts_with("@")) open.local_id = std::string((*identity).substr(1U));
+    if (slot) definition_.slot = open.local_id;
+    detail::xml_start(writer, made_name);
+    const std::size_t attribute_count = document.attribute_count(element);
+    for (std::size_t at = 0U; at < attribute_count; ++at) {
+        const std::string_view name = detail::xml_attribute_name(document, element, at);
+        const std::string_view value = detail::xml_attribute_value(document, element, at);
+        if (name == form_language::form_identity_attribute) {
+            const std::string renamed = std::string(composite_child_prefix) + "." + open.local_id;
+            detail::xml_attribute(writer, name, renamed);
             continue;
         }
-        const std::string property = composite_registered_name(attribute.name);
-        if (attribute.value.find(self_prefix) != std::string::npos) {
+        if (value.find(self_prefix) != std::string_view::npos) {
             CompositeChildExpression expression{};
-            expression.child = local_id;
-            expression.property = property;
+            expression.child = open.local_id;
+            expression.property = composite_registered_name(std::string(name));
             ControlSource where{};
             where.position = model_.source.position;
-            parse(attribute.value, expression.expression, where, "@" + local_id);
+            parse(std::string(value), expression.expression, where, "@" + open.local_id);
             definition_.child_expressions.push_back(std::move(expression));
             continue;
         }
-        made.attributes.push_back(attribute);
+        detail::xml_attribute(writer, name, value);
     }
-    for (const XmlElement& child : element.children) {
-        // A binding is the composite's to make; the children's form
-        // document holds none.
-        if (child.name == form_language::form_bind_type_name) {
-            compile_binding(child, local_id, own_type);
-            continue;
-        }
-        XmlElement copied{};
-        if (child.name == span_element) {
-            copied = child;
-        } else {
-            copy_child(child, copied);
-        }
-        made.children.push_back(std::move(copied));
-    }
+    return open;
 }
 
-void DefinitionCompiler::compile_binding(const XmlElement& element, const std::string& local_id,
+void DefinitionCompiler::compile_binding(const stxlib::xml::NodeRef element, const std::string& local_id,
                                          const std::optional<std::size_t> own_type) {
     // <bind property="..." to="self.<property>" mode?="one-way" .../>, as
     // the model checked it.
-    const XmlAttribute* const written_property = element.find_attribute(form_language::form_bind_property_attribute);
-    const XmlAttribute* const written_source = element.find_attribute(form_language::form_bind_source_attribute);
-    const XmlAttribute* const written_mode = element.find_attribute(form_language::form_bind_mode_attribute);
-    if (written_property == nullptr || written_source == nullptr) return;
-    const std::string property = composite_registered_name((*written_property).value);
-    const bool narrowed = written_mode != nullptr && (*written_mode).value == "one-way";
+    const stxlib::xml::Document& document = syntax_.document();
+    const std::optional<std::string_view> written_property =
+        detail::xml_find_attribute(document, element, form_language::form_bind_property_attribute);
+    const std::optional<std::string_view> written_source =
+        detail::xml_find_attribute(document, element, form_language::form_bind_source_attribute);
+    const std::optional<std::string_view> written_mode =
+        detail::xml_find_attribute(document, element, form_language::form_bind_mode_attribute);
+    if (!written_property.has_value() || !written_source.has_value()) return;
+    const std::string property = composite_registered_name(std::string(*written_property));
+    const bool narrowed = written_mode.has_value() && *written_mode == "one-way";
     CompositeChildBinding binding{};
     binding.child = local_id;
     binding.property = property;
     // The checker admits a base type's property too (any_property); the
     // composite reads and writes its own by index, so a name it does not
     // declare is refused, never compiled to index 0 (A-gf-core-03-F1).
-    const std::string_view source_name = (*written_source).value;
+    const std::string_view source_name = *written_source;
     const std::string_view source_property =
         source_name.starts_with(self_prefix) ? source_name.substr(self_prefix.size()) : std::string_view{};
     const std::optional<std::size_t> source_index = property_index(source_property);
@@ -646,37 +655,58 @@ void DefinitionCompiler::compile_binding(const XmlElement& element, const std::s
 }
 
 void DefinitionCompiler::compile_children() {
-    const XmlElement* written = nullptr;
-    for (const XmlElement& element : syntax_.root.children) {
-        if (element.name == "children") written = &element;
+    const stxlib::xml::Document& document = syntax_.document();
+    std::optional<stxlib::xml::NodeRef> written{};
+    for (std::optional<stxlib::xml::NodeRef> element = detail::xml_first_element(document, document.root());
+         element.has_value(); element = detail::xml_next_element(document, *element)) {
+        if (detail::xml_name(document, *element) == "children") written = *element;
     }
-    if (written == nullptr || (*written).children.empty()) return;
-    XmlElement root{};
-    root.name = std::string(slot_type);
-    XmlAttribute space{};
-    space.name = std::string(form_language::form_namespace_attribute);
-    space.value = std::string(form_language::form_namespace);
-    root.attributes.push_back(std::move(space));
-    XmlAttribute identity{};
-    identity.name = std::string(form_language::form_identity_attribute);
-    identity.value = std::string(composite_child_prefix);
-    root.attributes.push_back(std::move(identity));
-    for (const XmlElement& child : (*written).children) {
-        XmlElement copied{};
-        if (child.name == span_element) {
-            copied = child;
-        } else {
-            copy_child(child, copied);
+    if (!written.has_value() || !detail::xml_has_element_children(document, *written)) return;
+    // The children's document, written straight from the control document
+    // by one Walk (no recursion, no tree): a container of the base type
+    // around the children, each with its local ID prefixed, its bindings
+    // and `self.` attributes taken out, a span copied as written. The
+    // writer's block is the composite_children kind's (xml_document.hpp).
+    detail::XmlHeldWriter held(detail::XmlWriterKind::composite_children, XmlWriteOptions{}, XmlLimits{});
+    stxlib::xml::Writer& writer = held.writer();
+    detail::xml_start(writer, slot_type);
+    detail::xml_attribute(writer, form_language::form_namespace_attribute, form_language::form_namespace);
+    detail::xml_attribute(writer, form_language::form_identity_attribute, composite_child_prefix);
+    std::vector<OpenChild> open{};
+    stxlib::xml::Walk walk(document, *written);
+    for (stxlib::xml::WalkStep step = walk.next(); step.event != stxlib::xml::WalkEvent::finished;
+         step = walk.next()) {
+        if (step.event == stxlib::xml::WalkEvent::start_element) {
+            if (step.depth == 1U) continue;
+            const std::string_view name = detail::xml_name(document, step.node);
+            // A binding is the composite's to make; the children's form
+            // document holds none.
+            if (!open.empty() && name == form_language::form_bind_type_name) {
+                compile_binding(step.node, open.back().local_id, open.back().own_type);
+                walk.skip_content();
+            } else if (name == span_element) {
+                writer.copy(document, step.node);
+                walk.skip_content();
+            } else {
+                open.push_back(open_child(step.node, step.depth, writer));
+            }
+        } else if (step.event == stxlib::xml::WalkEvent::end_element) {
+            if (step.depth == 1U) {
+                writer.end_element();
+            } else if (!open.empty() && open.back().depth == step.depth) {
+                writer.end_element();
+                open.pop_back();
+            }
         }
-        root.children.push_back(std::move(copied));
+        // A form element's character data is not copied.
     }
-    const XmlWriteResult document = write_xml(root);
-    if (!document) {
+    const detail::XmlDocumentRead finished = held.finish();
+    if (!finished.succeeded()) {
         refuse(model_.source, model_.name, "the children's document cannot be written");
         return;
     }
     definition_.children_file = std::string(source_.file) + " <children>";
-    definition_.children_document = document.text;
+    definition_.children_document = std::string(held.output());
     theme_language::ThemeSource children_source{};
     children_source.file = definition_.children_file;
     children_source.text = definition_.children_document;
@@ -1117,7 +1147,7 @@ void CompositeLook::prepare(const Theme& theme, std::uint64_t& held) {
             const std::string line = format_theme_diagnostic(diagnostic);
             // Nowhere to report a failed write to standard error.
             static_cast<void>(std::fprintf(stderr, "%s: look refused under theme %.*s: %s\n", file_.c_str(),
-                                           static_cast<int>(theme.id().size()), theme.id().data(), line.c_str()));
+                                           static_cast<std::int32_t>(theme.id().size()), theme.id().data(), line.c_str()));
             break;
         }
     }

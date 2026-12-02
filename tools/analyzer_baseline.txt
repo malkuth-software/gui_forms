@@ -1,0 +1,24 @@
+# The analyser gate's baseline (tools/check_analyzer.py, STXC F6): findings of the path-sensitive
+# analyser (clang-analyzer-*) proved false, each with the reason. Only a finding missing here fails.
+# <path> | <check> | <line text, spaces collapsed[, #n]> | <verdict>; a TODO verdict fails.
+# Triage of the K1 audit run (~/Developer/work/audit/out/diag_analyzer.tsv, 2026-11-29): 49 GUI.Forms
+# findings. Fixed on claude/stxc-leftovers: tree_list_view DivideZero, the two NonNullParamChecker,
+# rule_set StackAddressEscape (a real dangling pointer), 13 nullability sites (macOS), five dead
+# stores (abi_events, abi_themes, help_book, raster_canvas, macos_view_drawing); stx_fontpack's moved
+# to stx. The nine FloatLoopCounter were fixed by the CERT wave (4103ecf29). The five Annex K
+# (DeprecatedOrUnsafeBufferHandling) are not a finding: the gate leaves that check out (see its text).
+# Verdict kinds: init (house style: initialise each variable explicitly; every path assigns before the
+# read), contract (a fact the analyser cannot see across a call or an Optional), library (inside a
+# standard algorithm), handoff, deliberate.
+src/abi/conformance/gf_conformance_classes.c | clang-analyzer-deadcode.DeadStores | const char* expected = "BA"; | init: every mode branch assigns expected before the compare
+src/controls/docking/dock_site/dock_site_frames.cpp | clang-analyzer-deadcode.DeadStores | DockFrameState next = state; | init: each part branch assigns next, the other returns
+src/controls/menu/context_menu/context_menu.cpp | clang-analyzer-deadcode.DeadStores | double x = right_x; | init: both direction branches assign x
+src/controls/pages/navigation_pane/navigation_pane.cpp | clang-analyzer-deadcode.DeadStores | std::size_t next = current; | init: each of the three movement branches assigns next
+src/controls/panel/rich_text_box/rich_text_box.cpp | clang-analyzer-deadcode.DeadStores | std::size_t target = row; | init: page, up and down each assign target
+src/core/metrics/metrics/metrics.cpp | clang-analyzer-deadcode.DeadStores | std::uint64_t* misses = &values_.wake_expectation_misses; | contract: the initial target is the default branch's, for a value outside the enumeration, which the analyser assumes never arrives
+src/core/docking/dock_layout/dock_layout_edits.cpp | clang-analyzer-core.NullDereference | if (frame_state == DockFrameState::minimized && (*frame).state != DockFrameState::minimized) { | contract: area_frame answers accepted only after setting frame to the value of an Optional it made present on the line before; every other return is a refusal, which the caller returns
+src/core/docking/dock_layout/dock_layout_edits.cpp | clang-analyzer-core.NullDereference | (*frame).state = frame_state; | contract: area_frame answers accepted only after setting frame to the value of an Optional it made present on the line before; every other return is a refusal, which the caller returns
+src/core/docking/dock_layout/dock_layout_edits.cpp | clang-analyzer-core.NullDereference | (*frame).icon_slot = slot; | contract: area_frame answers accepted only after setting frame to the value of an Optional it made present on the line before; every other return is a refusal, which the caller returns
+src/controls/panel/domain_up_down/domain_up_down.cpp | clang-analyzer-cplusplus.Move | const std::size_t shared = std::min(left.size(), right.size()); | library: the comparator is called by std::sort, whose insertion step holds the moved element in a temporary and compares it only with live elements
+src/surface/macos/application/macos_main_work.mm | clang-analyzer-cplusplus.NewDeleteLeaks | } | handoff: post_main_work hands the work to a GUIFormsMainWork performed on the main thread, where perform_close_on_main takes it into a unique_ptr
+tools/allocator_probe/allocator_probe.cpp | clang-analyzer-unix.MismatchedDeallocator | std::free(::operator new(48)); | deliberate: the control probe frees a toolchain operator new block with free, which works only while operator new is the toolchain's (malloc); a linked replacement would fail it, which is what the probe detects

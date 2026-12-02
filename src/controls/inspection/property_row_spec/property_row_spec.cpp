@@ -1,5 +1,6 @@
 #include "gui_forms/inspection/property_row_spec/property_row_spec.hpp"
 
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms {

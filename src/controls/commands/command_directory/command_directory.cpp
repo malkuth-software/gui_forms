@@ -1,6 +1,8 @@
 #include "command_directory.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <stxlib/threads.hpp>
 
 namespace gui_forms::detail {
@@ -15,8 +17,8 @@ struct CommandDirectory final {
 CommandDirectory& directory() noexcept {
     // Never destroyed (termination releases nothing): a late call at exit
     // never meets a destroyed lock.
-    static CommandDirectory* const instance = new CommandDirectory();
-    return *instance;
+    static ProcessStatic<CommandDirectory> instance{};
+    return instance.get();
 }
 
 } // namespace

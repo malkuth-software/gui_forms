@@ -3,6 +3,7 @@
 #include "gui_forms/inspection/property_value_converter_registry/property_value_converter_registry.hpp"
 #include "gui_forms/text.hpp"
 
+#include <cstddef>
 #include <stdexcept>
 #include <string>
 #include <string_view>

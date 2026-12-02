@@ -8,6 +8,8 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "responsive-layouts_form.hpp"
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::gallery::pages {
 
@@ -31,7 +33,7 @@ public:
         on(stage_width_.changed(), *this, &ResponsiveLayoutsPage::on_stage_width_changed);
         on(inspector_protected_.changed(), *this,
            &ResponsiveLayoutsPage::on_inspector_protected_changed);
-        for (int index = 0; index < 3; ++index) {
+        for (std::int32_t index = 0; index < 3; ++index) {
             on((*shelf_bars_[static_cast<std::size_t>(index)]).invoked(), *this,
                &ResponsiveLayoutsPage::on_shelf_command, index);
         }
@@ -136,11 +138,11 @@ private:
     }
 
     void describe_width(const double width) {
-        (*document_.gallery_responsive_width_value).text = "Stage " + std::to_string(static_cast<int>(width)) +
+        (*document_.gallery_responsive_width_value).text = "Stage " + std::to_string(static_cast<std::int32_t>(width)) +
                                   " px · minimum " +
-                                  std::to_string(static_cast<int>(stage_minimum)) +
+                                  std::to_string(static_cast<std::int32_t>(stage_minimum)) +
                                   " · maximum " +
-                                  std::to_string(static_cast<int>(stage_maximum));
+                                  std::to_string(static_cast<std::int32_t>(stage_maximum));
     }
 
     void describe_tracks() {
@@ -168,7 +170,7 @@ private:
         describe_tracks();
     }
 
-    void on_shelf_command(const int group, const CommandItem& item) {
+    void on_shelf_command(const std::int32_t group, const CommandItem& item) {
         (*document_.gallery_responsive_shelf_status).text = "Shelf · " + std::string(shelf_names[static_cast<std::size_t>(group)]) +
                                   " · " + item.label + " invoked";
     }
@@ -209,7 +211,7 @@ private:
     void on_show_detail() { (*document_.gallery_responsive_master_detail).show_detail(); }
     void on_show_master() { (*document_.gallery_responsive_master_detail).show_master(); }
 
-    void on_scroll_step(const int direction) {
+    void on_scroll_step(const std::int32_t direction) {
         static_cast<void>((*document_.gallery_responsive_scroll).scroll_by(
             {static_cast<double>(direction) * 240.0, 0.0},
             direction < 0 ? ScrollEventType::large_decrement
@@ -219,9 +221,9 @@ private:
 
     void on_scrolled(ScrollEvent& event) {
         (*document_.gallery_responsive_scroll_status).text = "Scroll · x " +
-                                   std::to_string(static_cast<int>(event.new_value)) +
+                                   std::to_string(static_cast<std::int32_t>(event.new_value)) +
                                    " of " +
-                                   std::to_string(static_cast<int>(
+                                   std::to_string(static_cast<std::int32_t>(
                                        (*document_.gallery_responsive_scroll).horizontal_scroll().maximum()));
     }
 

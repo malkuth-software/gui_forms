@@ -5,10 +5,13 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../failure/fail_fast.hpp"
 #include "../../failure/proven_calls.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -160,7 +163,11 @@ ImageAtlas::~ImageAtlas() {
     if (link_ != nullptr) (*link_).atlas = nullptr;
     const std::shared_ptr<ApplicationResources> resources = resources_.lock();
     if (resources && (*resources).check_access()) {
-        static_cast<void>((*resources).remove_image(image_));
+        // On the resources' thread, removing a registered image cannot fail:
+        // a throw here is a defect, stopped at the gate.
+        ApplicationResources& registry = *resources;
+        static_cast<void>(detail::call_failing_fast("image_atlas.release", &ApplicationResources::remove_image,
+                                                    registry, image_));
     }
 }
 

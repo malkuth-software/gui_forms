@@ -26,6 +26,7 @@
 #include <array>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -187,7 +188,7 @@ struct CycleTextScale final {
         (*window).set_text_scale(next);
         if (const std::shared_ptr<Button> strong = button.lock()) {
             (*strong).text = "Text scale " + std::to_string(
-                static_cast<int>(next * 100.0)) + "%";
+                static_cast<std::int32_t>(next * 100.0)) + "%";
         }
     }
 };

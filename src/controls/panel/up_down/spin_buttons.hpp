@@ -65,7 +65,7 @@ class SpinButtons final : public Control {
 public:
     explicit SpinButtons(StableId stable_id);
     // +1 when the upper half is pressed, -1 for the lower.
-    [[nodiscard]] Event<int>& stepped() noexcept { return stepped_; }
+    [[nodiscard]] Event<std::int32_t>& stepped() noexcept { return stepped_; }
     // The states one half shows: hot while the pointer is over it, pressed
     // while the primary button went down on it and is still down.
     [[nodiscard]] AnatomyStateSet half_states(SpinHalf half) const noexcept;
@@ -84,7 +84,7 @@ private:
     [[nodiscard]] SpinHalf half_at(Point window_position) const;
     void show(SpinHalf hot, SpinHalf pressed);
 
-    Event<int> stepped_;
+    Event<std::int32_t> stepped_;
     SpinHalf hot_{SpinHalf::none};
     SpinHalf pressed_{SpinHalf::none};
 };

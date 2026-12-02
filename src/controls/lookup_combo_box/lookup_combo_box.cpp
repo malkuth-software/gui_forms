@@ -1,4 +1,5 @@
 #include "gui_forms/controls/lookup_combo_box.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/delegate.hpp"
@@ -8,9 +9,13 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "lookup_combo_box_ic_checks.hpp"
 
+#include <stxlib/optional.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
@@ -282,9 +287,11 @@ std::string LookupComboBox::shown_text() const {
     const std::size_t* const row = found.value();
     if (row == nullptr) return {};
     const std::vector<std::string>& cells = rows_[*row].cells;
-    const std::size_t column = display_column.read();
-    if (column >= cells.size()) return {};
-    return cells[column];
+    // A column the row lacks shows nothing (RequestedIndex::within).
+    const stxlib::Optional<std::size_t> column = display_column.read().within(cells.size());
+    const std::size_t* const shown = column.value();
+    if (shown == nullptr) return {};
+    return cells[*shown];
 }
 
 void LookupComboBox::refilter() {
@@ -576,7 +583,12 @@ void LookupComboBox::release_overlay() noexcept {
     (*closing).activation.disconnect();
     (*closing).dismissal.disconnect();
     (*closing).lease.overlay_closed.disconnect();
-    if ((*closing).layer) (*(*closing).layer).clear_content();
+    // Taking the content out of the layer cannot fail on the owner's
+    // thread: a throw here is a defect, stopped at the gate.
+    if ((*closing).layer) {
+        AnchoredOverlayLayer& layer = *(*closing).layer;
+        detail::call_failing_fast("lookup_combo_box.release_overlay", &AnchoredOverlayLayer::clear_content, layer);
+    }
     (*closing).lease.overlay.disconnect();
 }
 
@@ -692,7 +704,7 @@ void LookupComboBox::written(const decltype(selected_key)&) {
     selected_key_changed_.emit(selected_key.read());
 }
 
-void LookupComboBox::prepare_write(const decltype(display_column)&, std::uint32_t&) {
+void LookupComboBox::prepare_write(const decltype(display_column)&, RequestedIndex&) {
     require_mutable();
 }
 
@@ -722,7 +734,7 @@ constexpr PropertySpec lookup_combo_box_display_column_spec{
     .description = "The column the field shows.",
     .default_value = PropertyDefault::unsigned_integer(0U),
     .effects = Dirty::paint | Dirty::semantics,
-    .range = PropertyRange::index_below("columns", 0.0),
+    .range = PropertyRange::requested_index("columns"),
     .bindable = false,
     .assignable_member = true,
 };

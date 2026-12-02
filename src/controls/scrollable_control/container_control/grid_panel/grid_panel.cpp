@@ -16,9 +16,12 @@
 #include "../out_of_flow.hpp"
 
 #include "gui_forms/binding/property_table/property_table.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -262,14 +265,14 @@ static_assert(maximum_grid_span_extent == maximum_grid_tracks, "spans end within
 
 // Never destroyed (rule 1: process termination releases none of our state):
 // both hold a std::string.
-const GridItemLayout& default_item_layout() {
-    static const GridItemLayout* const layout = new const GridItemLayout{};
-    return *layout;
+const GridItemLayout& default_item_layout() noexcept {
+    static detail::ProcessStatic<GridItemLayout> layout{};
+    return layout.get();
 }
 
-const GridPlacement& automatic_placement() {
-    static const GridPlacement* const placement = new const GridPlacement{};
-    return *placement;
+const GridPlacement& automatic_placement() noexcept {
+    static detail::ProcessStatic<GridPlacement> placement{};
+    return placement.get();
 }
 
 // Whether every placement line of `lines` is automatic: the item layout
@@ -1270,7 +1273,7 @@ void GridPanel::arrange(Rect final_bounds) {
     // viewport; lay out against it until the two settle (at most three
     // passes, as FlowLayoutPanelCompat).
     if (auto_scroll.read()) {
-        for (int pass = 0; pass < 3; ++pass) {
+        for (std::int32_t pass = 0; pass < 3; ++pass) {
             SolveRequest request{};
             request.width = GridAvailableExtent{std::max(0.0, available.width - inset.left - inset.right),
                                                 GridSizingKind::definite};

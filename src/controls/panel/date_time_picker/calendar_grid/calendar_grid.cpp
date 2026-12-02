@@ -3,6 +3,8 @@
 #include "../date_time_utilities.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::calendar_detail {
 
@@ -57,7 +59,7 @@ namespace {
 // Days from a month page's first day to the month's first day: 0 to 6.
 std::int64_t leading_days(DateTimeValue month_start, std::uint8_t first_day_of_week) noexcept {
     const std::uint8_t weekday = day_of_week(month_start);
-    const int leading = (static_cast<int>(weekday) - static_cast<int>(first_day_of_week) + 7) % 7;
+    const std::int32_t leading = (static_cast<std::int32_t>(weekday) - static_cast<std::int32_t>(first_day_of_week) + 7) % 7;
     return leading;
 }
 

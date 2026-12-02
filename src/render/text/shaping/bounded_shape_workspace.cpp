@@ -2,6 +2,7 @@
 #include "text_shape_engine.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <limits>
 #include <stdexcept>
 #include <utility>

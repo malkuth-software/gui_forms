@@ -1,4 +1,6 @@
 #include "finish_world.hpp"
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::engine_primitives {
 

@@ -83,6 +83,7 @@
 // It is demo-facing code: no host, renderer or platform type appears here.
 
 #include "gui_forms/application/user_themes/user_themes.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/host/types/host_types.hpp"
 #include "gui_forms/types.hpp"
 #include "gui_forms/window.hpp"
@@ -90,6 +91,8 @@
 #include <cerrno>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
@@ -170,11 +173,11 @@ inline bool parse_size(std::string_view text, Size& size) {
 
 // Returns nullopt after printing usage to stderr when an argument is unknown,
 // a value is missing, or a value is malformed.
-inline std::optional<ProgramOptions> parse_program_options(int argc, char** argv) {
+inline std::optional<ProgramOptions> parse_program_options(std::int32_t argc, char** argv) {
     ProgramOptions options;
     const char* program = argc > 0 && argv != nullptr ? argv[0] : "";
     std::vector<std::string_view> given{};
-    for (int index = 1; index < argc; ++index) {
+    for (std::int32_t index = 1; index < argc; ++index) {
         if (argv[index] == nullptr) {
             print_program_usage(program);
             return std::nullopt;
@@ -345,7 +348,9 @@ struct SmokeTestTick final {
             (*live).completed = true;
             (*live).presented = presented;
             (*live).occluded = (*(*live).window).occluded();
-            (*live).request_close();
+            // The host's service, called behind the fail-fast gate as every
+            // callback is.
+            gui_forms::detail::call_object_failing_fast("demo.smoke_close", (*live).request_close);
         }
     }
 };
@@ -370,8 +375,10 @@ struct SmokeTestHostReady final {
         (*state).timer = (*(*state).window).schedule_ui_timer(
             *root, interval, (*state).started + interval, SmokeTestTick{state});
         if (previous) {
-            previous(std::move(wake), std::move(request_close), std::move(show_dialog),
-                     std::move(read_clipboard_text), std::move(write_clipboard_text));
+            // The previous link, called behind the fail-fast gate as every
+            // callback is (the gate passes the services as lvalues: copied).
+            gui_forms::detail::call_object_failing_fast("demo.host_ready", previous, wake, request_close, show_dialog,
+                                                        read_clipboard_text, write_clipboard_text);
         }
     }
 };
@@ -393,7 +400,7 @@ template <class HostOptions>
 // The process exit code after the host returned: unchanged without a smoke;
 // 1 when the smoke never reached its scheduled close or closed without a
 // presented frame; the host's code otherwise, with the pass line printed on 0.
-inline int smoke_test_result(const std::shared_ptr<SmokeTest>& state, int exit_code) {
+inline std::int32_t smoke_test_result(const std::shared_ptr<SmokeTest>& state, std::int32_t exit_code) {
     if (!state) return exit_code;
     if (!(*state).completed) {
         // Nowhere to report a failed write to standard error.
@@ -407,7 +414,7 @@ inline int smoke_test_result(const std::shared_ptr<SmokeTest>& state, int exit_c
     }
     if (exit_code == 0) {
         // Nowhere to report a failed write to standard output; its reader sees the line missing.
-        static_cast<void>(std::fprintf(stdout, "%.*s\n", static_cast<int>(smoke_test_pass_line.size()),
+        static_cast<void>(std::fprintf(stdout, "%.*s\n", static_cast<std::int32_t>(smoke_test_pass_line.size()),
                                        smoke_test_pass_line.data()));
         static_cast<void>(std::fflush(stdout));
     }

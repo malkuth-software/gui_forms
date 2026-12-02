@@ -1,0 +1,11 @@
+
+unwind.o:	file format mach-o arm64
+
+SYMBOL TABLE:
+0000000000000000 l     F __TEXT,__text ltmp0
+0000000000000000 g     F __TEXT,__text __Z9safe_stopv
+0000000000000018 g     F __TEXT,__text __Z10throws_nowv
+0000000000000030 g     F __TEXT,__text __Z9may_throwv
+0000000000000034 g     F __TEXT,__text __Z7catcherv
+0000000000000058 w     F __TEXT,__text ___clang_call_terminate
+0000000000000070 l     O __TEXT,__gcc_except_tab GCC_except_table0

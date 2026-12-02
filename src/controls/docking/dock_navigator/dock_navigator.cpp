@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -104,7 +106,7 @@ bool DockNavigator::select(DockNavigatorList list, std::size_t index) {
     return true;
 }
 
-bool DockNavigator::step(int direction) {
+bool DockNavigator::step(std::int32_t direction) {
     require_mutable();
     const std::size_t count = list_entries(list_).size();
     if (count == 0U || current_.absent()) return false;

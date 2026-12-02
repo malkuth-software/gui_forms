@@ -269,6 +269,11 @@ gui_forms::Control
       **content_frame** : ``ScaleFrame``, read-only
          The frame the window applies to this control's children as the viewport owner carrying out a contain or cover (stage VA): their coordinates into this control's. The identity otherwise. Set by the window's viewport check after each layout flush.
 
+      **hit_frame** : ``stxlib::Optional<ScaleFrame>``, read-only
+         The same maps for a hit test or a placement read on a path that must not throw: none when this control is disposed (nothing hits a disposed control). A call from a thread other than the window's is a defect and fails fast at its check, as does a layout flush that throws.
+
+      **hit_absolute_bounds** : ``stxlib::Optional<Rect>``, read-only
+
       **attached_window** : ``BorrowedPointer<Window>``, read-only
          The window whose tree contains this control, or null.
 
@@ -596,6 +601,10 @@ gui_forms::Control
         - Converts a local rectangle to window coordinates.
       * - :cpp:func:`rectangle_from_window <gui_forms::Control::rectangle_from_window>`
         - Converts a rectangle in window coordinates to local coordinates.
+      * - :cpp:func:`hit_point_from_window <gui_forms::Control::hit_point_from_window>`
+        -  
+      * - :cpp:func:`hit_rectangle_from_window <gui_forms::Control::hit_rectangle_from_window>`
+        -  
       * - :cpp:func:`contains <gui_forms::Control::contains>`
         - Whether the given control is a descendant of this one.
       * - :cpp:func:`get_child_at_point <gui_forms::Control::get_child_at_point>`
@@ -656,6 +665,8 @@ gui_forms::Control
         -  
       * - :cpp:func:`invalidate <gui_forms::Control::invalidate>`
         - ``invalidate(Dirty)`` records what a change invalidated, for this control and the path to the root; the window acts on it at its next flush or paint.
+      * - :cpp:func:`invalidate_if_alive <gui_forms::Control::invalidate_if_alive>`
+        - invalidate for a path that must not throw: a disposed control has nothing to redraw, so this does nothing then.
       * - :cpp:func:`scroll_content <gui_forms::Control::scroll_content>`
         - Declares that what this control painted inside ``area`` (client coordinates) has moved by ``offset`` logical units, as a pan of its content does.
       * - :cpp:func:`invalidate_subtree <gui_forms::Control::invalidate_subtree>`
@@ -1133,6 +1144,12 @@ gui_forms::Control
 
       The frame the window applies to this control's children as the viewport owner carrying out a contain or cover (stage VA): their coordinates into this control's. The identity otherwise. Set by the window's viewport check after each layout flush.
 
+   .. cpp:function:: stxlib::Optional<ScaleFrame> hit_frame() const noexcept
+
+      The same maps for a hit test or a placement read on a path that must not throw: none when this control is disposed (nothing hits a disposed control). A call from a thread other than the window's is a defect and fails fast at its check, as does a layout flush that throws.
+
+   .. cpp:function:: stxlib::Optional<Rect> hit_absolute_bounds() const noexcept
+
    .. cpp:function:: BorrowedPointer<Window> attached_window() const noexcept
 
       The window whose tree contains this control, or null.
@@ -1593,6 +1610,10 @@ gui_forms::Control
 
       Converts a rectangle in window coordinates to local coordinates.
 
+   .. cpp:function:: stxlib::Optional<Point> hit_point_from_window(Point window_point) const noexcept
+
+   .. cpp:function:: stxlib::Optional<Rect> hit_rectangle_from_window(Rect window_rectangle) const noexcept
+
    .. cpp:function:: bool contains(const Control& candidate) const noexcept
 
       Whether the given control is a descendant of this one.
@@ -1715,6 +1736,10 @@ gui_forms::Control
       and the path to the root; the window acts on it at its next flush or
       paint. ``invalidate(Rect)`` asks for a repaint of part of the client area
       only.
+
+   .. cpp:function:: void invalidate_if_alive(Dirty dirty) noexcept
+
+      invalidate for a path that must not throw: a disposed control has nothing to redraw, so this does nothing then. A call from a thread other than the window's is a defect and fails fast at its check.
 
    .. cpp:function:: void invalidate(Rect local_damage)
 
@@ -2564,7 +2589,7 @@ gui_forms::Control
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Control``. Members declared here and by the counterpart: 260 supported, 0 deferred, 12 excluded, 324 unclassified; 239 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Control``. Members declared here and by the counterpart: 265 supported, 0 deferred, 12 excluded, 324 unclassified; 244 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -4229,6 +4254,14 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 260 supp
      - unclassified (untested)
    * - property
      - GUI.Forms-only
+     - ``hit_absolute_bounds``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``hit_frame``
+     - supported
+   * - property
+     - GUI.Forms-only
      - ``hit_test_transparent``
      - unclassified (untested)
    * - property
@@ -4581,6 +4614,14 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 260 supp
      - supported
    * - method
      - GUI.Forms-only
+     - ``hit_point_from_window``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``hit_rectangle_from_window``
+     - supported
+   * - method
+     - GUI.Forms-only
      - ``hit_test_local``
      - supported
    * - method
@@ -4590,6 +4631,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 260 supp
    * - method
      - GUI.Forms-only
      - ``invalidate_declared``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``invalidate_if_alive``
      - supported
    * - method
      - GUI.Forms-only

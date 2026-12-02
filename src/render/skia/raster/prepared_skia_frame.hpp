@@ -7,6 +7,7 @@
 #include "include/core/SkSurface.h"
 
 #include <stxlib/threads.hpp>
+#include <cstddef>
 
 namespace gui_forms::render {
 

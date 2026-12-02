@@ -9,6 +9,7 @@
 #include "timing-and-tooltips_form.hpp"
 
 #include <array>
+#include <cstdint>
 #include <stxlib/clocks.hpp>
 #include <stxlib/threads.hpp>
 #include <vector>
@@ -142,7 +143,7 @@ void TimingPage::build_worker() {
 }
 
 void TimingPage::count_in_background(BackgroundWorkerTask& task) {
-    for (int percent = 0; percent <= 100; percent += 5) {
+    for (std::int32_t percent = 0; percent <= 100; percent += 5) {
         if (task.cancellation_pending()) {
             task.set_cancelled(true);
             return;
@@ -216,7 +217,7 @@ void TimingPage::on_interval_changed(const double milliseconds) {
     const std::shared_ptr<Timer> ui_timer = timer();
     if (!ui_timer) return;
     (*ui_timer).set_interval(
-        std::chrono::milliseconds(static_cast<int>(std::round(milliseconds))));
+        std::chrono::milliseconds(static_cast<std::int32_t>(std::round(milliseconds))));
 }
 
 void add_timing_and_tooltips(const std::shared_ptr<Surface>& page,

@@ -8,6 +8,7 @@
 #include "gui_forms/window/document_area/window_document_area.hpp"
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 
@@ -39,6 +40,13 @@ class GUI_FORMS_API LiveSurfacePairingListener {
 public:
     virtual ~LiveSurfacePairingListener() = default;
     virtual void live_surface_pairing_missed(std::uint64_t content_tag) = 0;
+    // The window can make framebuffers: a painter was attached
+    // (SurfaceRoot::set_framebuffer_painter) while the control's surface was
+    // registered. A control that configured its producer before then, when
+    // create_framebuffer answered null, sends the configuration again. Told
+    // through the window's dispatcher, like the pairing notice, once per
+    // attach. Does nothing unless overridden.
+    virtual void live_surface_framebuffer_available() {}
 };
 
 // A top-level window: a SurfaceRoot (its control tree, thread and
@@ -453,6 +461,8 @@ private:
     friend struct WindowStartPositionCapability<Window>;
     friend struct WindowShowInTaskbarCapability<Window>;
     friend struct WindowMinimumSizeCapability<Window>;
+    // SurfaceRoot::set_framebuffer_painter calls notice_framebuffer_available.
+    friend class SurfaceRoot;
     // The capabilities' hooks, chosen by the cell's type.
     void prepare_write(const decltype(text)& cell, std::string& incoming);
     void written(const decltype(text)& cell);
@@ -568,6 +578,10 @@ private:
     };
     using LiveSurfaceRegistrationMap =
         std::unordered_map<std::uint64_t, LiveSurfaceRegistration>;
+    // A framebuffer painter was attached (SurfaceRoot::set_framebuffer_painter):
+    // posts LiveSurfacePairingListener::live_surface_framebuffer_available to
+    // every registration's listener.
+    void notice_framebuffer_available();
     void collect_visible_overlay_rectangles(
         const Control::Ptr& control, std::vector<Rect>& rectangles) const;
     // The window pixels an overlay attachment (a menu, a tooltip, a drop-

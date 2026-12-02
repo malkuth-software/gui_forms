@@ -3,6 +3,8 @@
 #include "gui_forms/integrity/sha256/sha256.hpp"
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "gui_forms/theme/canvas_look/canvas_look.hpp"
+#include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
+#include "gui_forms/theme/perception/theme_depth.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -13,11 +15,13 @@
 #include "../../theme_language/package/theme_header.hpp"
 #include "../../theme_language/package/theme_package.hpp"
 #include "../theme/floor_sheet.hpp"
+#include "../familiar_themes/perceptual_sheets.hpp"
 #include "../familiar_themes/windows_professional_floor.hpp"
 #include "../familiar_themes/windows_professional_sheets.hpp"
 #include "../theme/theme_access.hpp"
 #include "built_in_theme.hpp"
 #include "composite_look_compile.hpp"
+#include "content_parts_sheet.hpp"
 #include "control_inline_style.hpp"
 #include "theme_image_lease.hpp"
 #include "theme_source_record.hpp"
@@ -25,10 +29,13 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
+#include <cstdio>
 #include <memory>
 #include <optional>
 #include <stxlib/optional.hpp>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <variant>
@@ -410,10 +417,54 @@ std::span<const ControlAnatomy> closure_vocabulary(const ThemeCompileOptions& op
     return merged;
 }
 
+// A theme's relations (SheetDepth) measured against it, each broken one a
+// diagnostic placed at its declaration: a `contrast` relation's an error
+// (E420) and any other's a warning (W406). Returns whether one refuses the
+// theme. At most maximum_relation_diagnostics are reported.
+constexpr std::size_t maximum_relation_diagnostics = 32U;
+
+std::string relation_detail(const ThemeRelationRow& row) {
+    std::array<char, 96> numbers{};
+    // A diagnostic's detail: a cut one is harmless, so the count is not read.
+    static_cast<void>(std::snprintf(numbers.data(), numbers.size(), " %.3f, outside [%.3f, %.3f]", row.measured,
+                                    row.minimum, row.maximum));
+    std::string detail = row.rule + ": " + row.subject + numbers.data();
+    return detail;
+}
+
+bool report_relations(const Theme& theme, std::span<const ClosureSegment> segments,
+                      std::vector<ThemeCompileDiagnostic>& found) {
+    ThemeDepthReading reading{};
+    read_theme_depth(theme, reading);
+    bool refuses = false;
+    std::size_t reported = 0U;
+    for (const ThemeRelationRow& row : reading.relations) {
+        if (row.passed) continue;
+        const bool contrast = row.form == RelationForm::contrast;
+        refuses = refuses || contrast;
+        if (reported == maximum_relation_diagnostics) continue;
+        reported = reported + 1U;
+        ThemeDiagnostic problem{};
+        problem.code = contrast ? DiagnosticCode::relation_contrast_broken : DiagnosticCode::relation_broken;
+        problem.file = std::string(closure_file);
+        problem.position.offset = theme_language::ByteOffset{row.source_offset};
+        problem.rule = "@relations";
+        problem.property = row.rule;
+        problem.detail = relation_detail(row);
+        place(problem, segments);
+        found.push_back(public_diagnostic(problem));
+    }
+    return refuses;
+}
+
 ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roots,
                                    const theme_language::InstalledThemeIndex& index, ImageRegistry& images,
                                    ThemeImageShares& shares, const ThemeCompileOptions& options, ThemeRuleSet set,
-                                   std::string_view id, std::span<const UserIcon> icons) {
+                                   std::string_view id, std::span<const UserIcon> icons,
+                                   const ThemeDefinition* seeded_definition = nullptr,
+                                   std::string_view seeded_sheet = {}, std::uint64_t* operations = nullptr) {
+    // `operations`, where given, gains the compiler's work: the floor's
+    // evaluation and every sheet compiled (detail::compile_theme_package_counted).
     // The base's sheet as the first sheet of the cascade: GUI.Forms' own
     // theme's light sheet, or windows-professional's parts sheet (owner,
     // 2026-11-10). A pack with no manifest entries of its own, held here
@@ -425,6 +476,13 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     base_pack.manifest.sheet.path = onto_gui_forms ? "light.css" : "parts.css";
     base_pack.sheet = onto_gui_forms ? std::string(gui_forms_light_sheet())
                                      : std::string(detail::windows_professional_parts_sheet);
+    // A sheet with `@seed` is compiled again onto the theme its seed
+    // derives (perceptual depth): that theme's sheet is the base.
+    if (seeded_definition != nullptr) {
+        base_pack.manifest.name = "seed";
+        base_pack.manifest.sheet.path = "seed.css";
+        base_pack.sheet = std::string(seeded_sheet);
+    }
     std::vector<const VerifiedThemePack*> order{};
     order.push_back(&base_pack);
     std::vector<const VerifiedThemePack*> reached{};
@@ -544,13 +602,40 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
                                                   .colour_authority = onto_gui_forms && roots.empty(),
                                                   .colour_authority_end = colour_authority_end,
                                                   .effects = options.effects};
+    // A package with its own floor (runtime themes, owner 2026-11-29): its
+    // floor is evaluated into the definition the sheets compile over, as a
+    // familiar theme's is, and the closure compiled again onto it with the
+    // content parts' rules as its base sheet (the familiar build's).
+    if (seeded_definition == nullptr && !roots.empty() && (*roots.back()).manifest.floor.has_value()) {
+        const VerifiedThemePack& owner = *roots.back();
+        const std::string floor_file = owner.manifest.name + "/" + (*owner.manifest.floor).path;
+        const std::string dark_file =
+            owner.manifest.floor_dark.has_value() ? owner.manifest.name + "/" + (*owner.manifest.floor_dark).path
+                                                  : std::string{};
+        // The floor reads the host's colour hints as the sheets do, so a
+        // package that follows the accent follows it in its floor too.
+        detail::FloorTheme floor = detail::evaluate_floor_theme(owner.manifest.name, floor_file, owner.floor,
+                                                                dark_file, owner.floor_dark, nullptr,
+                                                                options.system_colours);
+        if (operations != nullptr) *operations += floor.operations;
+        if (!floor.evaluated || floor.definition == nullptr) {
+            return ThemeCompileResult::refused(std::move(floor.diagnostics));
+        }
+        ThemeCompileResult again =
+            compile_closure(roots, index, images, shares, options, set, id, icons, floor.definition.get(),
+                            std::string(detail::content_parts_sheet), operations);
+        return again;
+    }
     // The base's recipes, some 100 KB held out of line.
     std::unique_ptr<ThemeDefinition> definition(new ThemeDefinition(
-        onto_gui_forms ? gui_forms_theme_definition() : detail::windows_professional_floor_definition()));
+        seeded_definition != nullptr
+            ? *seeded_definition
+            : (onto_gui_forms ? gui_forms_theme_definition() : detail::windows_professional_floor_definition())));
     (*definition).rule_set = set;
     theme_language::ThemeCompiler compiler{};
     theme_language::ThemeDiagnosticList diagnostics{};
     const theme_language::CompileOutcome outcome = compiler.compile(input, (*definition).rules, diagnostics);
+    if (operations != nullptr) *operations += compiler.work().operations();
     std::vector<ThemeCompileDiagnostic> found{};
     for (const VerifiedThemePack* const pack : order) check_coverage(*pack, options.controls, found);
     for (const ThemeDiagnostic& diagnostic : diagnostics.records()) {
@@ -559,6 +644,26 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
         found.push_back(public_diagnostic(placed));
     }
     if (outcome != theme_language::CompileOutcome::compiled) return ThemeCompileResult::refused(std::move(found));
+    // `@seed` (perceptual depth): the theme is derived from the seed, as
+    // lodestone is, and the sheets are compiled again onto it, so that
+    // what they write stands over what the seed derives.
+    if (seeded_definition == nullptr && (*definition).rules.depth.seed.present()) {
+        const SheetSeed& written = *(*definition).rules.depth.seed.value();
+        PerceptualSeed seed{};
+        seed.accent = written.accent;
+        seed.reserved_gold = written.gold;
+        seed.elevation_step = written.elevation_step;
+        seed.reserved_hue_margin_degrees = written.gold_margin_degrees;
+        seed.follows_host = false;
+        const PerceptualThemeBuild build = build_perceptual_theme(seed);
+        if (build.build.theme == nullptr) return ThemeCompileResult::refused(std::move(found));
+        std::string base_sheet = detail::perceptual_seed_base_sheet(build.light, build.dark);
+        base_sheet.append(build.parts_sheet);
+        const ThemeDefinition& seeded = (*build.build.theme).definition();
+        ThemeCompileResult again =
+            compile_closure(roots, index, images, shares, options, set, id, icons, &seeded, base_sheet, operations);
+        return again;
+    }
     // The dark rules W402 answers for, read before placing moves the
     // offsets into each sheet: with packages, the roots' own alone (neither
     // the base's dark rules nor an imported library pack's are the
@@ -576,6 +681,9 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
             problem_of(DiagnosticCode::scheme_rules_without_variant, sheet_file(root), "color-scheme: light dark")));
     }
     if (!id.empty()) (*definition).id = std::string(id);
+    if (options.accent_seeding.derivation != ThemeAccentDerivation::none) {
+        (*definition).accent_seeding = options.accent_seeding;
+    }
     // The source the theme keeps for inline styles compiled against it
     // (P12b).
     std::shared_ptr<detail::ThemeSourceRecord> record = gui_forms::detail::make_library_shared<detail::ThemeSourceRecord>();
@@ -612,8 +720,21 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     (*record).controls.assign(vocabulary.begin(), vocabulary.end());
     (*record).requires_engine = requires_engine;
     std::shared_ptr<const detail::ThemeSourceRecord> kept(std::move(record));
-    std::shared_ptr<const Theme> theme =
-        detail::ThemeAccess::create_holding(*definition, std::move(held), std::move(kept));
+    // A definition that is not a valid theme (a package floor's recipes)
+    // refuses the package: a theme loaded at run time never stops the
+    // program.
+    std::shared_ptr<const Theme> theme{};
+    try {
+        theme = detail::ThemeAccess::create_holding(*definition, std::move(held), std::move(kept));
+    } catch (const std::invalid_argument& invalid) {
+        found.push_back(public_diagnostic(problem_of(DiagnosticCode::floor_invalid, sheet_file(root), invalid.what())));
+        return ThemeCompileResult::refused(std::move(found));
+    }
+    // Perceptual depth: a program theme is checked against its relations
+    // (ruling 4: a broken contrast refuses it, the rest warn). A layered
+    // user theme is checked under the program's theme, not alone.
+    const bool related = set == ThemeRuleSet::program && !(*definition).rules.depth.relations.empty();
+    if (related && report_relations(*theme, segments, found)) return ThemeCompileResult::refused(std::move(found));
     return ThemeCompileResult::compiled(std::move(theme), std::move(found));
 }
 
@@ -822,6 +943,30 @@ ThemeCompileResult compile_theme_package(const ThemePackage& package, const Them
     return compile_closure(roots, index, images, shares == nullptr ? unshared : *shares, options, ThemeRuleSet::program,
                            root.manifest.name, std::span<const UserIcon>{});
 }
+
+namespace detail {
+
+ThemeCompileResult compile_theme_package_counted(const ThemePackage& package, ImageRegistry& images,
+                                                 const ThemeCompileOptions& options, std::uint64_t& operations) {
+    theme_language::ThemePackageBytes bytes{};
+    bytes.manifest = package.manifest;
+    for (const ThemePackageFile& file : package.files) {
+        bytes.files.push_back(theme_language::ThemePackageEntry{file.path, file.bytes});
+    }
+    VerifiedThemePack root{};
+    ThemeDiagnostic problem{};
+    if (theme_language::verify_theme_package(bytes, current_engine_version, root, problem) !=
+        theme_language::ThemePackageOutcome::verified) {
+        return refusal(problem);
+    }
+    const theme_language::InstalledThemeIndex empty{};
+    ThemeImageShares unshared{};
+    const VerifiedThemePack* const roots[] = {&root};
+    return compile_closure(roots, empty, images, unshared, options, ThemeRuleSet::program, root.manifest.name,
+                           std::span<const UserIcon>{}, nullptr, {}, &operations);
+}
+
+} // namespace detail
 
 ThemeValidation validate_theme_packages(std::span<const ThemePackage> packages, const ThemeLibrary& library,
                                         const ThemeCompileOptions& options) {
@@ -1646,16 +1791,18 @@ std::shared_ptr<const CompiledThemeRules> detail::compile_theme_look(
 
 detail::BuiltInThemeCompilation detail::compile_built_in_theme(const ThemeDefinition& floor, std::string_view file,
                                                                std::string_view sheet,
-                                                               std::span<const ControlAnatomy> given) {
+                                                               std::span<const ControlAnatomy> given,
+                                                               const SystemColourHints& colours) {
     BuiltInThemeCompilation result{};
     std::vector<ControlAnatomy> controls_storage{};
     const std::span<const ControlAnatomy> controls = with_canvas_anatomy(given, controls_storage);
     const theme_language::ThemeSource source{.file = file, .text = sheet};
     const PrimitiveRegistry& registry = builtin_primitive_registry();
-    const theme_language::ThemeCompileInput input{.source = source,
-                                                  .registry = registry,
-                                                  .vocabulary = theme_language::SelectorVocabulary{controls},
-                                                  .colour_authority = true};
+    theme_language::ThemeCompileInput input{.source = source,
+                                            .registry = registry,
+                                            .vocabulary = theme_language::SelectorVocabulary{controls},
+                                            .colour_authority = true};
+    input.system_colours = colours;
     // The definition is some 100 KB of recipes held out of line; it is
     // copied once, onto the heap, as compile_closure's is.
     std::unique_ptr<ThemeDefinition> definition(new ThemeDefinition(floor));
@@ -1676,15 +1823,106 @@ detail::BuiltInThemeCompilation detail::compile_built_in_theme(const ThemeDefini
     (*record).controls.assign(controls.begin(), controls.end());
     (*record).requires_engine = current_engine_version;
     std::shared_ptr<const ThemeSourceRecord> kept(std::move(record));
-    result.theme = ThemeAccess::create_holding(*definition, {}, std::move(kept));
+    // A definition that is not a valid theme (a package floor's recipes) is
+    // a finding, not a stop: the caller refuses the theme.
+    try {
+        result.theme = ThemeAccess::create_holding(*definition, {}, std::move(kept));
+    } catch (const std::invalid_argument& invalid) {
+        result.diagnostics.push_back(
+            public_diagnostic(problem_of(DiagnosticCode::floor_invalid, std::string(file), invalid.what())));
+        result.theme = nullptr;
+    }
+    return result;
+}
+
+namespace {
+
+// A floor's recipe structure: its focus ring and pressed offset, over an
+// empty material (as fill_family_recipes reads it).
+ControlVisualRecipe floor_recipe_structure(const SheetStructure& structure) {
+    ControlVisualRecipe result{};
+    result.material.fills.clear();
+    result.material.border.reset();
+    result.focus_width = structure.focus_width;
+    result.dotted_focus = structure.dotted_focus;
+    result.pressed_content_offset = structure.pressed_content_offset;
+    return result;
+}
+
+} // namespace
+
+detail::FloorTheme detail::evaluate_floor_theme(std::string_view id, std::string_view file, std::string_view sheet,
+                                                std::string_view dark_file, std::string_view dark_sheet,
+                                                const SheetStructure* structure, const SystemColourHints& colours) {
+    FloorTheme result{};
+    // Some 100 KB of recipes: built on the heap. Windows-professional's
+    // structural definition supplies the structure tokens, accent ramp and
+    // overlay shadow.
+    result.definition = std::make_unique<ThemeDefinition>(windows_professional_theme_definition());
+    ThemeDefinition& definition = *result.definition;
+    definition.id = std::string(id);
+    // The structure: given, or read from the floor's own @structure (one
+    // compile of the floor for it).
+    SheetStructure chosen{};
+    if (structure != nullptr) {
+        chosen = *structure;
+    } else {
+        BuiltInThemeCompilation read =
+            compile_built_in_theme(definition, file, sheet, stock_control_anatomies(), colours);
+        result.operations += read.operations;
+        if (read.theme == nullptr) {
+            result.diagnostics = std::move(read.diagnostics);
+            return result;
+        }
+        const stxlib::Optional<SheetStructure>& declared = (*read.theme).definition().rules.structure;
+        if (declared.present()) chosen = *declared.value();
+    }
+    definition.structure.geometry.scroll_arrows = chosen.scroll_arrows;
+    definition.compatibility.face = chosen.face;
+    definition.compatibility.face_light = chosen.face_light;
+    definition.compatibility.paper = chosen.paper;
+    definition.compatibility.border = chosen.border;
+    definition.compatibility.dark_border = chosen.dark_border;
+    definition.compatibility.text = chosen.text;
+    definition.compatibility.disabled_text = chosen.disabled_text;
+    definition.compatibility.accent = chosen.accent;
+    definition.compatibility.accent_light = chosen.accent_light;
+    definition.compatibility.link = chosen.link;
+    definition.compatibility.visited_link = chosen.visited_link;
+    const ControlVisualRecipe recipe = floor_recipe_structure(chosen);
+    FloorSheetEvaluation evaluated = evaluate_floor_sheet(file, sheet, recipe, definition, colours);
+    result.diagnostics.insert(result.diagnostics.end(), evaluated.diagnostics.begin(), evaluated.diagnostics.end());
+    result.operations += evaluated.operations;
+    result.evaluated = evaluated.evaluated;
+    // Light only unless the dark floor compiles: then its ordinary and
+    // selected records become the theme's authored dark ones.
+    definition.dark_variant = ThemeDarkVariant::none;
+    definition.colour_schemes = ColourSchemeSet{.light = true, .dark = false};
+    if (!dark_sheet.empty()) {
+        const std::unique_ptr<ThemeDefinition> dark = std::make_unique<ThemeDefinition>(definition);
+        FloorSheetEvaluation dark_evaluated = evaluate_floor_sheet(dark_file, dark_sheet, recipe, *dark, colours);
+        result.diagnostics.insert(result.diagnostics.end(), dark_evaluated.diagnostics.begin(),
+                                  dark_evaluated.diagnostics.end());
+        result.operations += dark_evaluated.operations;
+        if (dark_evaluated.evaluated) {
+            for (std::size_t index = 0U; index < control_visual_role_count; ++index) {
+                definition.roles[index].dark = (*dark).roles[index].ordinary;
+                definition.roles[index].dark_selected = (*dark).roles[index].selected;
+            }
+            definition.dark_variant = ThemeDarkVariant::authored;
+            definition.colour_schemes = ColourSchemeSet{.light = true, .dark = true};
+        }
+    }
     return result;
 }
 
 detail::FloorSheetEvaluation detail::evaluate_floor_sheet(std::string_view file, std::string_view sheet,
                                                           const ControlVisualRecipe& structure,
-                                                          ThemeDefinition& definition) {
+                                                          ThemeDefinition& definition,
+                                                          const SystemColourHints& colours) {
     FloorSheetEvaluation result{};
-    BuiltInThemeCompilation compiled = compile_built_in_theme(definition, file, sheet, stock_control_anatomies());
+    BuiltInThemeCompilation compiled =
+        compile_built_in_theme(definition, file, sheet, stock_control_anatomies(), colours);
     result.diagnostics = std::move(compiled.diagnostics);
     result.operations = compiled.operations;
     if (compiled.theme == nullptr) return result;

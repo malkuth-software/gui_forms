@@ -1,6 +1,8 @@
 #include "prepared_window_input.hpp"
 #include "gui_forms/text.hpp"
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <new>
 
 namespace gui_forms::detail {

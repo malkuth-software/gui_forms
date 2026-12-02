@@ -7,6 +7,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
 #include <array>
+#include <cstddef>
 #include <new>
 #include <stdexcept>
 #include <utility>
@@ -68,7 +69,7 @@ void ToastNotification::State::require_ui(const ToastNotification& self, std::st
 bool ToastNotification::supported() const noexcept {
     HostServices* const services = current_services();
     if (services == nullptr) return false;
-    const bool result = (*services).snapshot().capabilities.supports(HostCapability::desktop_notifications);
+    const bool result = (*services).supports(HostCapability::desktop_notifications);
     return result;
 }
 

@@ -4,6 +4,7 @@
 #include "../../failure/proven_calls.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <utility>
 #include <vector>
 
@@ -90,7 +91,7 @@ bool decimal_digit(char character) noexcept {
     return digit;
 }
 
-int hex_value(char character) noexcept {
+std::int32_t hex_value(char character) noexcept {
     if (character >= '0' && character <= '9') return character - '0';
     if (character >= 'a' && character <= 'f') return character - 'a' + 10;
     if (character >= 'A' && character <= 'F') return character - 'A' + 10;
@@ -322,7 +323,7 @@ private:
         }
         std::int32_t value = 0;
         for (std::size_t index = 0U; index < 4U; ++index) {
-            const int digit = hex_value(text_[next_ + index]);
+            const std::int32_t digit = hex_value(text_[next_ + index]);
             if (digit < 0) {
                 fail_at(JsonError::invalid_escape, next_ + index);
                 return -1;

@@ -7,6 +7,7 @@
 #include <gui_forms/typography/types/typography_types.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <span>
 #include <stdexcept>
 #include <utility>

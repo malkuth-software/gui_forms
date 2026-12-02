@@ -43,7 +43,7 @@ std::uint64_t mix(std::uint64_t value) noexcept {
 }
 
 // A number in [0, 1) from 24 bits of `hash` at bit `shift`.
-double unit(std::uint64_t hash, unsigned shift) noexcept {
+double unit(std::uint64_t hash, std::uint32_t shift) noexcept {
     const double fraction = static_cast<double>((hash >> shift) & 0xffffffULL) / 16777216.0;
     return fraction;
 }
@@ -298,7 +298,7 @@ Color console_colour(ConsoleShade shade, std::uint64_t seed) noexcept {
     // [0, 1) less 1, before rounding.
     const double channels[3] = {rgb.r, rgb.g, rgb.b};
     std::uint8_t levels[3] = {};
-    for (unsigned index = 0U; index < 3U; ++index) {
+    for (std::uint32_t index = 0U; index < 3U; ++index) {
         const double dither = unit(noise, index * 16U) + unit(mix(noise + index), 8U) - 1.0;
         const double level = std::floor(channels[index] * 255.0 + 0.5 + dither);
         levels[index] = static_cast<std::uint8_t>(std::clamp(level, 0.0, 255.0));

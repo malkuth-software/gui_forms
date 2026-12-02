@@ -49,6 +49,9 @@ public:
 
     // Controls validate before committing local state, so a constraint from a
     // second bound control cannot leave the source changed after rejection.
+    // A validating handler rejects a candidate by throwing a std::exception,
+    // which reaches the caller (Event::emit_delivering); a changed handler
+    // has no such channel, and its exception ends the process.
     void validate_candidate(const T value) const {
         if (!is_alive()) throw std::logic_error("cannot validate a disposed Value");
         validate(value);
@@ -56,7 +59,7 @@ public:
         if ((*state).value == value) return;
         if ((*state).notifying) throw std::logic_error("Value observers may not recursively change the value");
         NotificationScope notification(state);
-        (*state).validating.emit(value);
+        (*state).validating.emit_delivering(value);
     }
 
     void set(const T value) {
@@ -68,7 +71,7 @@ public:
             throw std::logic_error("Value observers may not recursively change the value");
         }
         NotificationScope notification(state);
-        (*state).validating.emit(value);
+        (*state).validating.emit_delivering(value);
         if (!(*state).active) return;
         (*state).value = value;
         (*state).changed.emit(value);

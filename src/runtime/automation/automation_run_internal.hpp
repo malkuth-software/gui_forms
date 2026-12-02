@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <stxlib/io.hpp>
 #include <stxlib/threads.hpp>
 #include <string>
 #include <string_view>
@@ -198,6 +199,9 @@ private:
     [[nodiscard]] WindowDispatcher home_dispatcher() const;
     // Opens the command folder and its reader, and prints the command that
     // reaches it.
+    // Starts the attach loop; false (said, and noted for the start-up
+    // text) when it cannot start.
+    [[nodiscard]] bool start_attach_loop();
     void open_door();
     // Rewrites the command folder's info: the program, the control state
     // `state`, the socket and the pipes. The UI thread.
@@ -224,7 +228,7 @@ private:
     // Calls being driven: the run's end waits a moment for them, so a reply
     // to the call that closed the last window (disconnect) still reaches the
     // client before the transport stops.
-    std::atomic<int> driving_{0};
+    std::atomic<std::int32_t> driving_{0};
     std::uint64_t tool_generation_{};
     // UI thread: the tool generation the discovery entry last counted
     // (none yet: the maximum).
@@ -241,13 +245,18 @@ private:
     std::atomic<bool> stdio_client_seen_{false};
     std::atomic<bool> stdio_ended_{false};
     // Connections begun and not yet ended (begin_attached, end_attached).
-    std::atomic<int> connections_{0};
+    std::atomic<std::int32_t> connections_{0};
     // Under mutex_: the attached connections' transports while they serve,
     // for sync_tools.
     std::vector<McpTransport*> attached_transports_{};
     // drive's calls one at a time, whichever connection sends them: the
     // lines of every connection form one chained sequence.
     stxlib::Mutex drive_mutex_{};
+    // The attach loop (stxlib::io): the endpoint's connections and the
+    // command folder's pipes are its streams. Started before the folder and
+    // the server, stopped and joined after both (stop then join: its run
+    // closes every stream, so nothing waits on a peer).
+    std::unique_ptr<stxlib::io::LoopThread> attach_loop_{};
     std::unique_ptr<AttachServer> attach_{};
     // The command folder (attach_endpoint.hpp) and the thread that reads
     // it; the reader goes first.
@@ -262,6 +271,19 @@ private:
 
 // ---- the MCP transport (mcp_transport.cpp) ----
 
+// An attach connection that MCP serves: one stream of the attach loop,
+// both directions. The attach server owns the stream's events (every
+// connection shares the listener's); `route` is called once, from serve,
+// with the MCP server's stream events, before the server starts and
+// resumes the stream, so the attach server forwards the connection's
+// events to them from then on.
+struct McpStream final {
+    stxlib::io::Loop* loop{};
+    stxlib::io::StreamId stream{};
+    void* route_context{};
+    void (*route)(void* context, const stxlib::io::StreamEvents& events) noexcept {nullptr};
+};
+
 class McpTransport final {
 public:
     // Claims standard input and output for MCP, so nothing the program
@@ -269,11 +291,11 @@ public:
     // stx_mcp in this build, or the streams cannot be claimed). Serving
     // starts with serve.
     [[nodiscard]] static std::unique_ptr<McpTransport> claim(AutomationRun& run, std::string& error);
-    // Serves over an attach connection's streams instead (MCP 1.0.5): the
+    // Serves over an attach connection instead (MCP 1.0.5): the
     // input's end ends this session only (the program stays open, and the
     // attach server ends the core's session), and the client it names is
     // not the stdio client.
-    [[nodiscard]] static std::unique_ptr<McpTransport> over(AutomationRun& run, AttachStreams streams);
+    [[nodiscard]] static std::unique_ptr<McpTransport> over(AutomationRun& run, const McpStream& stream);
     // Serves MCP as `identity` with `instructions`, the program's note as a
     // resource (none for empty) and `specs` bound before the first message
     // is read, so a client sees them at once and no list_changed for them.
@@ -290,10 +312,11 @@ public:
     // and unbind sends the client list_changed). Nothing before serve. Any
     // thread.
     void bind_tools(const std::vector<ToolSpec>& specs);
-    // Stops serving and waits for the handler tasks.
+    // Stops serving and waits for the handler tasks. Program exit: what is
+    // queued for the client is discarded (Server::abort), never waited on.
     void stop() noexcept;
-    // Asks serving to end and returns; wait (or stop) does the rest. Any
-    // thread.
+    // Asks serving to end at once (Server::abort, discarding what is queued)
+    // and returns; wait (or stop) does the rest. Any thread.
     void request_stop() noexcept;
     // Blocks until serving ends: the input ended or failed, the output
     // failed, or request_stop. Once; the thread that served calls it.
@@ -308,24 +331,28 @@ private:
 
 // ---- the attach server (attach_server.cpp) ----
 
-// Listens on the attach endpoint (attach_endpoint.hpp) on its own thread and
-// serves each connection on a thread of its own: its first line says MCP or
-// the console, then MCP or the console runs over the connection until it
-// ends. Nothing is asked and nothing is resumed: every connection acts on
-// the program as the last one did (AutomationRun::begin_attached).
+// Listens on the attach endpoint (attach_endpoint.hpp) on the attach loop
+// and serves each connection: its first line says MCP or the console, then
+// MCP (on the loop, the MCP server's own handler tasks) or the console (a
+// thread of the connection's own, fed lines by the loop) runs until the
+// connection ends. Nothing is asked and nothing is resumed: every
+// connection acts on the program as the last one did
+// (AutomationRun::begin_attached).
 class AttachServer final {
 public:
-    // Null, with `error` set, when the endpoint cannot listen or the thread
-    // cannot start. Says the socket's path on standard error.
-    [[nodiscard]] static std::unique_ptr<AttachServer> start(AutomationRun& run, std::string& error);
-    // Stops listening, ends the connections being served, and joins the
-    // threads.
+    // Null, with `error` set, when the endpoint cannot listen. Says the
+    // endpoint's address on standard error. `loop` outlives the server.
+    [[nodiscard]] static std::unique_ptr<AttachServer> start(AutomationRun& run, stxlib::io::Loop& loop,
+                                                             std::string& error);
+    // Stops listening, ends the connections being served (closing their
+    // streams and stopping their MCP servers), then joins their threads:
+    // stop then join, each wait ended by that stop.
     ~AttachServer();
     AttachServer(const AttachServer&) = delete;
     AttachServer& operator=(const AttachServer&) = delete;
     // Rewrites the discovery entry (AttachEndpoint::publish). Any thread.
     void publish(std::size_t tools, std::string_view note);
-    // The socket's path.
+    // The endpoint's address (the socket's path, or the pipe's name).
     [[nodiscard]] std::string address() const;
 
     struct State;

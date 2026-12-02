@@ -36,7 +36,7 @@ gui_forms::LookupComboBox
          The key of the chosen row, or empty for none. A key no row has throws
          ``std::invalid_argument``.
 
-      **display_column** : ``std::uint32_t``, default ``0``
+      **display_column** : ``RequestedIndex``, default ``0``
          The column whose cell the field shows for the chosen row. A column the
          rows lack shows nothing.
 
@@ -136,7 +136,7 @@ gui_forms::LookupComboBox
       The key of the chosen row, or empty for none. A key no row has throws
       ``std::invalid_argument``.
 
-   .. cpp:member:: std::uint32_t display_column
+   .. cpp:member:: RequestedIndex display_column
 
       The column whose cell the field shows for the chosen row. A column the
       rows lack shows nothing.

@@ -337,8 +337,8 @@ private:
     void set_stop(const Target& target);
     void activate(const Target& target);
     void select_page(std::size_t position, PageSelectionCause cause);
-    bool step_buttons(int direction);
-    void move_along_tabs(const Layout& placed, int direction, bool to_end);
+    bool step_buttons(std::int32_t direction);
+    void move_along_tabs(const Layout& placed, std::int32_t direction, bool to_end);
     void begin_grip_drag(Point local);
     void continue_grip_drag(Point local);
     void refresh_content();

@@ -1,4 +1,5 @@
 #include "gui_forms/controls/dock_site.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 #include "dock_site_children.hpp"
 
 #include "dock_site_internal.hpp"
@@ -16,6 +17,8 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -174,7 +177,12 @@ void DockSite::on_dispose() noexcept {
     close_navigator();
     close_position_menu();
     root_pointer_.disconnect();
-    if (menu_) (*menu_).dispose();
+    // A part that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (menu_) {
+        Component& part = *menu_;
+        detail::call_failing_fast("dock_site.dispose", &Component::dispose, part);
+    }
     focus_token_.disconnect();
     activation_token_.disconnect();
     release_frames();
@@ -874,7 +882,10 @@ void DockSite::on_detaching_from_window(SurfaceRoot& former_window) noexcept {
     // The guest showing this drag stops too (A-gf-controls-04-F2); the
     // former window ends the capture itself.
     abandon_drag(false);
-    end_frame_gesture(true);
+    // Ending the frame gesture on detach cannot fail on the site's thread:
+    // a throw here is a defect, stopped at the gate.
+    const bool cancelled = true;
+    detail::call_failing_fast("dock_site.detach_frame_gesture", &DockSite::end_frame_gesture, *this, cancelled);
     release_frame_buttons_on_strip();
     unbind_document_area();
     focus_token_.disconnect();
@@ -2116,7 +2127,7 @@ void DockSite::collect_document_steps(std::vector<DockPanelId>& out) const {
 
 // One step along the order from the active document, wrapping: +1 is the
 // document used before it, -1 the one used longest ago.
-bool DockSite::activate_relative_document(int direction) {
+bool DockSite::activate_relative_document(std::int32_t direction) {
     if (workspace_ == nullptr) return false;
     collect_document_steps(document_steps_);
     document_stepping_ = false;
@@ -2135,7 +2146,7 @@ bool DockSite::activate_relative_document(int direction) {
 // steps on along that same order, as the navigator's rows do; releasing the
 // modifier, any other key or a press ends the run, and the document reached
 // is then the most recent.
-bool DockSite::step_document(int direction, Modifier release) {
+bool DockSite::step_document(std::int32_t direction, Modifier release) {
     if (workspace_ == nullptr) return false;
     if (!document_stepping_) {
         collect_document_steps(document_steps_);
@@ -2494,7 +2505,7 @@ std::shared_ptr<DockNavigator> DockSite::navigator() const noexcept {
     return (*shown).navigator;
 }
 
-bool DockSite::open_navigator(DockNavigatorList list, int direction, Modifier release) {
+bool DockSite::open_navigator(DockNavigatorList list, std::int32_t direction, Modifier release) {
     require_mutable();
     Window* const host = attached_window();
     if (host == nullptr || workspace_ == nullptr) return false;

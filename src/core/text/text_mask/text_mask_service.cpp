@@ -1,6 +1,8 @@
 #include "text_mask_state.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "../../threading/start_thread.hpp"
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <stxlib/threads.hpp>
 

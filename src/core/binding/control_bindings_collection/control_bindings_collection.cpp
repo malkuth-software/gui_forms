@@ -41,7 +41,7 @@ std::shared_ptr<Binding> ControlBindingsCollection::add(
 }
 
 void ControlBindingsCollection::add(std::shared_ptr<Binding> binding) {
-    if (!target_ || !(*target_).is_alive()) {
+    if ((target_ == nullptr) || !(*target_).is_alive()) {
         throw std::logic_error("GUI.Forms cannot bind a disposed Control");
     }
     if (!binding || (*binding).target() != target_) {

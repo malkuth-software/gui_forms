@@ -57,22 +57,40 @@ void require_command_text(std::string_view value, const char* field) {
 
 } // namespace
 
-#define GUI_FORMS_COMMAND_STRING_SETTER(method, member, field_name) \
-void Command::method(std::string value) {                           \
-    require_command_text(value, field_name);                        \
-    if (state_.member == value) return;                             \
-    state_.member = std::move(value);                               \
-    publish_state();                                                \
+void Command::set_description(std::string value) {
+    require_command_text(value, "description");
+    if (state_.description == value) return;
+    state_.description = std::move(value);
+    publish_state();
 }
 
-GUI_FORMS_COMMAND_STRING_SETTER(set_description, description, "description")
-GUI_FORMS_COMMAND_STRING_SETTER(set_icon_id, icon_id, "icon ID")
-GUI_FORMS_COMMAND_STRING_SETTER(set_shortcut, shortcut, "shortcut")
-GUI_FORMS_COMMAND_STRING_SETTER(set_mnemonic, mnemonic, "mnemonic")
-GUI_FORMS_COMMAND_STRING_SETTER(set_availability_reason, availability_reason,
-                                "availability reason")
+void Command::set_icon_id(std::string value) {
+    require_command_text(value, "icon ID");
+    if (state_.icon_id == value) return;
+    state_.icon_id = std::move(value);
+    publish_state();
+}
 
-#undef GUI_FORMS_COMMAND_STRING_SETTER
+void Command::set_shortcut(std::string value) {
+    require_command_text(value, "shortcut");
+    if (state_.shortcut == value) return;
+    state_.shortcut = std::move(value);
+    publish_state();
+}
+
+void Command::set_mnemonic(std::string value) {
+    require_command_text(value, "mnemonic");
+    if (state_.mnemonic == value) return;
+    state_.mnemonic = std::move(value);
+    publish_state();
+}
+
+void Command::set_availability_reason(std::string value) {
+    require_command_text(value, "availability reason");
+    if (state_.availability_reason == value) return;
+    state_.availability_reason = std::move(value);
+    publish_state();
+}
 
 void Command::set_enabled(bool enabled) {
     if (state_.enabled == enabled) return;

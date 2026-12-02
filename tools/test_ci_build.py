@@ -128,7 +128,7 @@ class InstallOnlyTests(unittest.TestCase):
     """The tree is built, installed and smoke-checked; the test cache is packed
     unless --install-only. No test of the toolkit runs here (gui_forms_tests)."""
 
-    def commands_of(self, install_only: bool, test_cache: Path | None) -> list[list[str]]:
+    def commands_of(self, install_only: bool, test_cache: Path | None, defer_gates: bool = False) -> list[list[str]]:
         commands: list[list[str]] = []
 
         def record(*arguments: object, **keywords: object) -> None:
@@ -143,7 +143,7 @@ class InstallOnlyTests(unittest.TestCase):
                     mock.patch.object(ci_build, 'check_installed_notices'), \
                     mock.patch.object(ci_build, 'check_windows_sdk_imports'):
                 ci_build.build_toolkit('linux', build, build / 'sdk', 1, install_only=install_only,
-                                       test_cache=test_cache, platform_label='linux-x64')
+                                       test_cache=test_cache, platform_label='linux-x64', defer_gates=defer_gates)
             toolkit: str = str(build / 'gui-forms')
             self.assertIn(['cmake', '--install', toolkit], commands)
         return commands
@@ -155,6 +155,18 @@ class InstallOnlyTests(unittest.TestCase):
             if len(command) > 3 and command[2].endswith('test_cache.py') and command[3] == 'pack':
                 found.append(command)
         return found
+
+    def test_the_installed_prefix_is_checked_for_build_tree_paths(self) -> None:
+        commands: list[list[str]] = self.commands_of(False, Path('cache'))
+        checks: list[int] = [index for index, command in enumerate(commands)
+                             if len(command) > 2 and command[2].endswith('check_installed_prefix.py')]
+        self.assertEqual(len(checks), 1)
+        check: list[str] = commands[checks[0]]
+        self.assertTrue(check[3].endswith('sdk'))
+        self.assertEqual(Path(check[check.index('--build-dir') + 1]).name, 'gui-forms')
+        self.assertEqual(Path(check[check.index('--source-dir') + 1]).name, 'gui_forms')
+        installs: list[int] = [index for index, command in enumerate(commands) if command[:2] == ['cmake', '--install']]
+        self.assertLess(installs[0], checks[0])
 
     def test_no_toolkit_test_runs_and_the_examples_do(self) -> None:
         commands: list[list[str]] = self.commands_of(False, Path('cache'))
@@ -191,12 +203,113 @@ class InstallOnlyTests(unittest.TestCase):
         with mock.patch.dict(ci_build.os.environ, {'GITHUB_EVENT_NAME': 'push'}):
             self.assertEqual(ci_build.cert_tidy_base(), '')
 
+    def test_the_analyzer_gate_follows_the_cert_gate_narrowed_except_daily(self) -> None:
+        with mock.patch.dict(ci_build.os.environ, {'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'push'}):
+            commands: list[list[str]] = self.commands_of(False, Path('cache'))
+        names: list[str] = [Path(command[2]).name for command in commands
+                            if len(command) > 2 and command[2].endswith(('check_cert_tidy.py', 'check_analyzer.py'))]
+        self.assertEqual(names, ['check_cert_tidy.py', 'check_analyzer.py'])
+        gates: list[list[str]] = [command for command in commands
+                                  if len(command) > 2 and command[2].endswith('check_analyzer.py')]
+        self.assertEqual(gates[0][gates[0].index('--changed-from') + 1], 'HEAD^1')
+        with mock.patch.dict(ci_build.os.environ, {'GITHUB_EVENT_NAME': 'schedule'}):
+            self.assertEqual(ci_build.analyzer_base(), '')
+        with mock.patch.dict(ci_build.os.environ, {'GITHUB_EVENT_NAME': 'merge_group'}):
+            self.assertEqual(ci_build.analyzer_base(), 'HEAD^1')
+
+    def test_deferred_gates_leave_the_build_and_run_over_the_unpacked_tree(self) -> None:
+        gate_names: tuple[str, ...] = ('check_cert_tidy.py', 'check_analyzer.py', 'stxc_passes.py')
+        with mock.patch.dict(ci_build.os.environ, {'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'pull_request'}):
+            commands: list[list[str]] = self.commands_of(False, Path('cache'), defer_gates=True)
+            self.assertEqual([command for command in commands
+                              if len(command) > 2 and command[2].endswith(gate_names)], [])
+            self.assertEqual(len(self.packs(commands)), 1)
+            gates: list[list[str]] = []
+
+            def record(*arguments: object, **keywords: object) -> None:
+                gates.append([str(argument) for argument in arguments])
+
+            with tempfile.TemporaryDirectory() as scratch:
+                build: Path = Path(scratch)
+                with self.assertRaises(SystemExit):
+                    ci_build.gates_only('linux', build, 2, 'linux-x64')
+                toolkit: Path = build / 'gui-forms'
+                toolkit.mkdir()
+                (toolkit / 'compile_commands.json').write_text('[]', encoding='utf-8')
+                (toolkit / '.ninja_deps').write_bytes(b'')
+                with self.assertRaises(SystemExit):
+                    ci_build.gates_only('macos', build, 2, 'macos-arm64')
+                with mock.patch.object(ci_build, 'run', side_effect=record):
+                    ci_build.gates_only('linux', build, 2, 'linux-x64')
+        names: list[str] = [Path(command[2]).name for command in gates
+                            if len(command) > 2 and command[2].endswith(gate_names)]
+        self.assertEqual(names, ['check_cert_tidy.py', 'check_analyzer.py', 'stxc_passes.py', 'stxc_passes.py'])
+        tidy: list[str] = next(command for command in gates if command[2].endswith('check_cert_tidy.py'))
+        self.assertEqual(tidy[tidy.index('--changed-from') + 1], 'HEAD^1')
+
+    def test_the_gate_options_refuse_the_other_trees(self) -> None:
+        options: list[str]
+        for options in (['--gates-only', '--sanitize'], ['--gates-only', '--test-cache', 'x'],
+                        ['--gates-only', '--defer-gates'], ['--defer-gates', '--high-integrity']):
+            with mock.patch.object(sys, 'argv', ['ci_build.py', *options]), mock.patch('sys.stderr'):
+                with self.assertRaises(SystemExit):
+                    ci_build.main()
+
     def test_the_test_cache_is_packed_unless_install_only(self) -> None:
         packed: list[list[str]] = self.packs(self.commands_of(False, Path('cache')))
         self.assertEqual(len(packed), 1)
         self.assertIn('linux-x64', packed[0])
         self.assertEqual(self.packs(self.commands_of(True, Path('cache'))), [])
         self.assertEqual(self.packs(self.commands_of(False, None)), [])
+
+    def test_a_compile_shard_configures_the_same_tree_and_only_compiles_its_share(self) -> None:
+        commands: list[list[str]] = []
+        configures: list[list[str]] = []
+
+        def record(*arguments: object, **keywords: object) -> None:
+            commands.append([str(argument) for argument in arguments])
+
+        def configure(toolkit: Path, command: list[str]) -> None:
+            configures.append(command)
+
+        shards: list[tuple[Path, int, int, int]] = []
+
+        def compile_shard(toolkit: Path, index: int, count: int, jobs: int) -> int:
+            shards.append((toolkit, index, count, jobs))
+            return 0
+
+        with tempfile.TemporaryDirectory() as scratch:
+            build: Path = Path(scratch)
+            with mock.patch.object(ci_build, 'run', side_effect=record), \
+                    mock.patch.object(ci_build, 'build_logged', side_effect=recorder_of_builds(commands)), \
+                    mock.patch.object(ci_build, 'configure_tree', side_effect=configure), \
+                    mock.patch.object(ci_build, 'prepare_host'), \
+                    mock.patch.object(ci_build, 'check_installed_notices'), \
+                    mock.patch.object(ci_build, 'check_windows_sdk_imports'), \
+                    mock.patch.object(ci_build, 'compile_shard_objects', side_effect=compile_shard):
+                ci_build.build_toolkit('linux', build, build / 'sdk', 3, platform_label='linux-x64',
+                                       defer_gates=True)
+                whole: list[str] = configures[-1]
+                ci_build.build_toolkit('linux', build, build / 'sdk', 3, platform_label='linux-x64',
+                                       compile_shard=(2, 2))
+                self.assertEqual(configures[-1], whole)
+                self.assertEqual(shards, [(build / 'gui-forms', 2, 2, 3)])
+                commands.clear()
+                with self.assertRaises(SystemExit):
+                    with mock.patch.object(ci_build, 'compile_shard_objects', return_value=1):
+                        ci_build.build_toolkit('linux', build, build / 'sdk', 3, platform_label='linux-x64',
+                                               compile_shard=(1, 2))
+        self.assertEqual([command for command in commands if command[:2] == ['cmake', '--install']], [])
+        self.assertEqual(self.packs(commands), [])
+
+    def test_a_compile_shard_takes_only_jobs(self) -> None:
+        options: list[str]
+        for options in (['--compile-shard', '1/2', '--test-cache', 'x'], ['--compile-shard', '1/2', '--sanitize'],
+                        ['--compile-shard', '1/2', '--defer-gates'], ['--compile-shard', '3/2'],
+                        ['--compile-shard', '1/2', '--gates-only']):
+            with mock.patch.object(sys, 'argv', ['ci_build.py', *options]), mock.patch('sys.stderr'):
+                with self.assertRaises(SystemExit):
+                    ci_build.main()
 
     def test_install_only_packs_nothing(self) -> None:
         option: list[str]
@@ -257,6 +370,29 @@ class KeepGoingBuildTests(unittest.TestCase):
             clock: dict = json.loads((Path(scratch) / ci_build.BUILD_CLOCK_NAME).read_text(encoding='utf-8'))
         self.assertGreater(clock['started_ms'], 1700000000000)
         self.assertGreaterEqual(clock['finished_ms'], clock['started_ms'])
+
+
+
+class StxcPassesTests(unittest.TestCase):
+    """The STXC passes' clang gates run once per CI run: the plain Linux x64 tree."""
+
+    def test_only_the_plain_linux_x64_tree_in_ci_runs_the_gates(self) -> None:
+        with mock.patch.dict('os.environ', {'GITHUB_ACTIONS': 'true'}):
+            self.assertTrue(ci_build.stxc_passes_wanted('linux', False, 'linux-x64'))
+            self.assertFalse(ci_build.stxc_passes_wanted('linux', True, 'linux-x64'))
+            self.assertFalse(ci_build.stxc_passes_wanted('linux', False, 'linux-arm64'))
+            self.assertFalse(ci_build.stxc_passes_wanted('macos', False, 'macos-arm64'))
+        with mock.patch.dict('os.environ', {'GITHUB_ACTIONS': ''}):
+            self.assertFalse(ci_build.stxc_passes_wanted('linux', False, 'linux-x64'))
+
+    def test_a_pull_request_checks_only_what_it_can_affect(self) -> None:
+        calls: list[tuple[object, ...]] = []
+        with mock.patch.dict('os.environ', {'GITHUB_EVENT_NAME': 'pull_request'}), \
+                mock.patch.object(ci_build, 'run', side_effect=lambda *arguments: calls.append(arguments)):
+            ci_build.check_stxc_passes(Path('/build/gui-forms'), 8)
+        self.assertEqual(calls[0][2:4], (ci_build.ROOT / 'gui_forms/tools/stxc_passes/stxc_passes.py', 'build-tool'))
+        self.assertEqual(calls[1][3:], ('check', '--build', Path('/build/gui-forms'), '--jobs', 8,
+                                        '--changed-from', 'HEAD^1'))
 
 
 if __name__ == '__main__':

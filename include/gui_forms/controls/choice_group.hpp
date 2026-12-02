@@ -9,13 +9,15 @@
 #include "gui_forms/detail/scalar_binding.hpp"
 #include "gui_forms/text/localizable/localizable_property.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <span>
 #include <vector>
 
 namespace gui_forms {
 
 struct GUI_FORMS_API ChoiceItem final {
-    int id{};
+    std::int32_t id{};
     GUI_FORMS_LOCALIZABLE(text) std::string label{};
     std::string glyph{};
     ImageId image{};
@@ -38,13 +40,13 @@ public:
     // Borrowed: the next set_items ends the views lent so far (the sanitizer
     // tree reports a later use).
     [[nodiscard]] BorrowedSpan<ChoiceItem> items() const noexcept;
-    void bind(Value<int>& selection);
+    void bind(Value<std::int32_t>& selection);
     void unbind() noexcept;
     // Raised after a change of selected_index, with the new index.
-    [[nodiscard]] Event<int>& changed() noexcept { return selected_index_changed_; }
-    [[nodiscard]] Event<int>& activated() noexcept { return activated_; }
-    [[nodiscard]] Button& item(int index) const;
-    [[nodiscard]] Control* part(std::string_view name, int index) const;
+    [[nodiscard]] Event<std::int32_t>& changed() noexcept { return selected_index_changed_; }
+    [[nodiscard]] Event<std::int32_t>& activated() noexcept { return activated_; }
+    [[nodiscard]] Button& item(std::int32_t index) const;
+    [[nodiscard]] Control* part(std::string_view name, std::int32_t index) const;
     void arrange(Rect bounds) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_key_bubble(KeyEvent& event) override;
@@ -74,13 +76,13 @@ private:
     struct ItemClick;
     struct ItemAvailability;
     void refresh_tab_stop();
-    void activate_item(int id);
-    void apply_selection(int index);
-    void validate_selection(int index) const;
-    void validate_local_selection(int index) const;
+    void activate_item(std::int32_t id);
+    void apply_selection(std::int32_t index);
+    void validate_selection(std::int32_t index) const;
+    void validate_local_selection(std::int32_t index) const;
     // validate_local_selection as a result: false when the range or a bound
     // Value refuses `index` (input paths must not throw).
-    [[nodiscard]] bool local_selection_accepted(int index) const;
+    [[nodiscard]] bool local_selection_accepted(std::int32_t index) const;
     // The bounds of the segment at `index` of `count` in a segmented group
     // of `size`, in local coordinates: shares of the track inside a small
     // inset whose edges are rounded to device pixels at the window's scale
@@ -89,12 +91,12 @@ private:
     [[nodiscard]] Rect segment_bounds(std::size_t index, std::size_t count, Size size) const noexcept;
     [[nodiscard]] Rect selection_bounds() const;
     // The selection binding's getter and setter (ScalarBinding names members).
-    [[nodiscard]] int bound_selected_index() const noexcept { return selected_index.read(); }
-    void write_bound_selected_index(int index);
-    Event<int> selected_index_changed_;
-    std::unique_ptr<detail::ScalarBinding<ChoiceGroup, int>> binding_{};
+    [[nodiscard]] std::int32_t bound_selected_index() const noexcept { return selected_index.read(); }
+    void write_bound_selected_index(std::int32_t index);
+    Event<std::int32_t> selected_index_changed_;
+    std::unique_ptr<detail::ScalarBinding<ChoiceGroup, std::int32_t>> binding_{};
     std::shared_ptr<Revision> revision_{};
-    Event<int> activated_{};
+    Event<std::int32_t> activated_{};
     bool replacing_{};
     // property_codemod begin ChoiceGroup (tools/property_families/choice_group.json; generated, do not edit)
 public:
@@ -111,7 +113,7 @@ private:
     // The capabilities' hooks, chosen by the cell's type (study section 14).
     void prepare_write(const decltype(presentation)& cell, ChoiceGroupPresentation& incoming);
     void written(const decltype(presentation)& cell);
-    void prepare_write(const decltype(selected_index)& cell, int& incoming);
+    void prepare_write(const decltype(selected_index)& cell, std::int32_t& incoming);
     void written(const decltype(selected_index)& cell);
     // property_codemod end ChoiceGroup
 };

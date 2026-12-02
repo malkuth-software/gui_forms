@@ -7,6 +7,7 @@
 #include "gui_forms/controls/label.hpp"
 #include "gui_forms/controls/panel.hpp"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -139,7 +140,7 @@ private:
 // A page label whose text wraps at word boundaries, for the notes under
 // the pages' controls.
 [[nodiscard]] inline std::shared_ptr<Label> wrapped_label(std::string id, std::string text, double size,
-                                                          int weight, std::string_view role_class) {
+                                                          std::int32_t weight, std::string_view role_class) {
     std::shared_ptr<Label> control = label(std::move(id), std::move(text), size, weight, role_class);
     (*control).text_wrapping = TextWrapping::word;
     return control;

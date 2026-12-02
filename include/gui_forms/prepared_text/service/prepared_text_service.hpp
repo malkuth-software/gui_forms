@@ -2,6 +2,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/prepared_text/layout/prepared_text_layout.hpp"
+#include <cstdint>
 
 namespace gui_forms {
 namespace detail { struct PreparedServiceState; struct PreparedSessionState; }

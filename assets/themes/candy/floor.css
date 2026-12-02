@@ -1,0 +1,208 @@
+@structure {
+  focus: dotted 1px;
+  pressed-offset: 0px 2px;
+  scroll-arrows: auto;
+  face: oklch(from var(--dye) 0.9186 0.0269 calc(h + 13.37));
+  face-light: #faf8fc;
+  paper: #ffffff;
+  border: oklch(from var(--dye) 0.5798 0.0815 calc(h + 5.33));
+  dark-border: oklch(from var(--dye) 0.4895 0.1869 h);
+  text: oklch(from var(--dye) 0.3803 0.0952 calc(h + 3.80));
+  disabled-text: oklch(from var(--dye) 0.7007 0.0687 calc(h + 10.10));
+  accent: oklch(from var(--dye) 0.4895 0.1869 h);
+  accent-light: oklch(from var(--dye) 0.9220 0.0407 calc(h + 0.25));
+  link: oklch(from var(--dye) 0.4895 0.1869 h);
+  visited-link: oklch(from var(--dye) 0.4895 0.1869 h);
+}
+
+/* The dye: the host's accent, or the theme's own where the host reports none. */
+* { --dye: env(system-accent, #6641bf); }
+
+
+/* candy: one dye washed over paper, its wells deepening toward lavender (candy_sheets.hpp). */
+
+* {
+  color: oklch(from var(--dye) 0.3803 0.0952 calc(h + 3.80));
+  muted-color: oklch(from var(--dye) 0.3803 0.0952 calc(h + 3.80));
+  glyph-color: oklch(from var(--dye) 0.3803 0.0952 calc(h + 3.80));
+  outline-color: oklch(from var(--dye) 0.4895 0.1869 h);
+  default-outline: 1px oklch(from var(--dye) 0.4895 0.1869 h);
+}
+:family(window) {
+  background: oklch(from var(--dye) 0.9692 0.0102 calc(h + 19.72));
+  border: 1px solid #ffffff00;
+  border-radius: 0;
+}
+:family(panel) {
+  background: linear-gradient(150deg, oklch(from var(--dye) 0.9411 0.0226 calc(h + 14.14)), oklch(from var(--dye) 0.9411 0.0226 calc(h + 14.14)) 35%, oklch(from var(--dye) 0.8953 0.0380 calc(h + 10.99)));
+  border: 1px solid #ffffff00;
+  border-radius: 6px;
+}
+:family(card), :family(notice) {
+  background: linear-gradient(150deg, oklch(from var(--dye) 0.9411 0.0226 calc(h + 14.14)), oklch(from var(--dye) 0.9411 0.0226 calc(h + 14.14)) 35%, oklch(from var(--dye) 0.8953 0.0380 calc(h + 10.99)));
+  border: 1px solid oklch(from var(--dye) 0.5798 0.0815 calc(h + 5.33));
+  border-radius: 6px;
+}
+:family(tool-tip) {
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid oklch(from var(--dye) 0.5798 0.0815 calc(h + 5.33));
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 #ffffffe6, 0 1px 1px #161c241a, 0 12px 26px -12px #161c2452;
+}
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(notice):state(selected), :family(tool-tip):state(selected) {
+  background: oklch(from var(--dye) 0.8485 0.0571 calc(h + 10.82));
+  color: oklch(from var(--dye) 0.3608 0.0896 calc(h + 3.07));
+  muted-color: oklch(from var(--dye) 0.3608 0.0896 calc(h + 3.07));
+  glyph-color: oklch(from var(--dye) 0.3608 0.0896 calc(h + 3.07));
+  border-color: oklch(from var(--dye) 0.4895 0.1869 h);
+}
+:family(button) {
+  background: linear-gradient(to bottom, #ffffff, #f9f9f7 50%, #eff0eb 85%, #e4e5e0);
+  border: 1px solid oklch(from var(--dye) 0.5798 0.0815 calc(h + 5.33));
+  color: oklch(from var(--dye) 0.2150 0.0428 calc(h + 3.65));
+  muted-color: oklch(from var(--dye) 0.2150 0.0428 calc(h + 3.65));
+  glyph-color: oklch(from var(--dye) 0.2150 0.0428 calc(h + 3.65));
+  border-radius: 4px;
+  keylines: #ffffff #ffffff00 #ffffff00 #ffffff;
+  box-shadow: 0 1px 1px #161c241a;
+}
+:family(button):hover, :family(command-button):hover {
+  background: linear-gradient(to bottom, #ffffff, oklch(from var(--dye) 0.9592 0.0155 calc(h + 14.96)) 50%, oklch(from var(--dye) 0.8984 0.0380 calc(h + 10.99)));
+  border: 1px solid oklch(from var(--dye) 0.5494 0.0806 calc(h + 2.73));
+  border-radius: 4px;
+  box-shadow: 0 1px 1px #161c241a;
+}
+:family(button):active, :family(button):state(selected), :family(command-button):active {
+  background: linear-gradient(to bottom, oklch(from var(--dye) 0.8984 0.0380 calc(h + 10.99)), oklch(from var(--dye) 0.8590 0.0527 calc(h + 11.06)));
+  border: 1px solid oklch(from var(--dye) 0.5798 0.0815 calc(h + 5.33));
+  keylines: none;
+  box-shadow: inset 0 1px 3px oklch(from var(--dye) 0.7983 0.0768 calc(h + 10.48) / 0.4392);
+}
+:family(accent-button) {
+  background: linear-gradient(to bottom, oklch(from var(--dye) 0.8288 0.1000 calc(h + 9.82)), oklch(from var(--dye) 0.7808 0.0998 calc(h + 9.28)) 50%, oklch(from var(--dye) 0.8791 0.0705 calc(h + 9.94)));
+  border: 1px solid oklch(from var(--dye) 0.5494 0.1002 calc(h + 2.72));
+  border-radius: 4px;
+  keylines: #ffffffa0 #ffffff00 #ffffff00 #ffffff00;
+  box-shadow: 0 1px 1px #161c241a;
+  color: oklch(from var(--dye) 0.2150 0.0428 calc(h + 3.65));
+  muted-color: oklch(from var(--dye) 0.2150 0.0428 calc(h + 3.65));
+  glyph-color: oklch(from var(--dye) 0.2150 0.0428 calc(h + 3.65));
+}
+:family(accent-button):hover {
+  border-color: oklch(from var(--dye) 0.5494 0.0806 calc(h + 2.73));
+}
+:family(accent-button):active {
+  background: oklch(from var(--dye) 0.7808 0.0998 calc(h + 9.28));
+  keylines: none;
+  box-shadow: inset 0 1px 3px oklch(from var(--dye) 0.7983 0.0768 calc(h + 10.48) / 0.4392);
+}
+:family(button):state(pending), :family(accent-button):state(pending) {
+  border-color: #8a6100;
+}
+:family(button):invalid, :family(accent-button):invalid {
+  border-color: #b00000;
+}
+:family(button):disabled, :family(accent-button):disabled {
+  background: oklch(from var(--dye) 0.9600 0.0124 calc(h + 9.83));
+  border-color: oklch(from var(--dye) 0.7714 0.0685 calc(h + 9.89));
+  keylines: none;
+  box-shadow: none;
+}
+:family(command-button) {
+  background: #ffffff00;
+  border: 1px solid #ffffff00;
+  border-radius: 4px;
+}
+:family(command-button):state(selected) {
+  background: #ffcf66;
+  color: #554829;
+  muted-color: #554829;
+  glyph-color: #554829;
+  border-color: #9a7200;
+}
+:family(editor), :family(choice) {
+  background: #ffffff;
+  border: 1px solid oklch(from var(--dye) 0.5798 0.0815 calc(h + 5.33));
+  border-radius: 3px;
+  glyph-color: oklch(from var(--dye) 0.4895 0.1869 h);
+}
+:family(choice):active {
+  background: linear-gradient(to bottom, oklch(from var(--dye) 0.9592 0.0155 calc(h + 14.96)), oklch(from var(--dye) 0.8984 0.0380 calc(h + 10.99)));
+}
+:family(progress) {
+  background: #ffffff;
+  border: 1px solid oklch(from var(--dye) 0.5798 0.0815 calc(h + 5.33));
+  border-radius: 3px;
+}
+:family(editor):hover, :family(progress):hover, :family(editor):active, :family(progress):active, :family(choice):hover {
+  border-color: oklch(from var(--dye) 0.5494 0.0806 calc(h + 2.73));
+}
+:family(choice):state(pending), :family(editor):state(pending), :family(progress):state(pending) {
+  background: #fffbe5;
+  border-color: #8a6100;
+}
+:family(choice):invalid, :family(editor):invalid, :family(progress):invalid {
+  background: #fff0f0;
+  border-color: #b00000;
+}
+:family(choice):disabled, :family(editor):disabled, :family(progress):disabled {
+  background: oklch(from var(--dye) 0.9600 0.0124 calc(h + 9.83));
+  border-color: oklch(from var(--dye) 0.7714 0.0685 calc(h + 9.89));
+}
+:family(progress):state(selected) {
+  background: linear-gradient(to bottom, oklch(from var(--dye) 0.8288 0.1000 calc(h + 9.82)), oklch(from var(--dye) 0.7808 0.0998 calc(h + 9.28)) 50%, oklch(from var(--dye) 0.8791 0.0705 calc(h + 9.94)));
+  border-color: oklch(from var(--dye) 0.5494 0.1002 calc(h + 2.72));
+  muted-color: oklch(from var(--dye) 0.2150 0.0428 calc(h + 3.65));
+}
+:family(progress):state(selected):disabled {
+  background: oklch(from var(--dye) 0.9600 0.0124 calc(h + 9.83));
+  border-color: oklch(from var(--dye) 0.7714 0.0685 calc(h + 9.89));
+}
+:family(menu-item), :family(selection) {
+  background: #ffffff00;
+  border: 1px solid #ffffff00;
+  border-radius: 3px;
+}
+:family(menu-item):hover, :family(selection):hover {
+  background: oklch(from var(--dye) 0.9300 0.0265 calc(h + 11.12));
+  border-color: oklch(from var(--dye) 0.5494 0.0806 calc(h + 2.73));
+  color: oklch(from var(--dye) 0.3803 0.0952 calc(h + 3.80));
+  muted-color: oklch(from var(--dye) 0.3803 0.0952 calc(h + 3.80));
+  glyph-color: oklch(from var(--dye) 0.3803 0.0952 calc(h + 3.80));
+}
+:family(menu-item):active, :family(menu-item):state(selected), :family(selection):active, :family(selection):state(selected) {
+  background: oklch(from var(--dye) 0.8485 0.0571 calc(h + 10.82));
+  border-color: oklch(from var(--dye) 0.4895 0.1869 h);
+  color: oklch(from var(--dye) 0.3608 0.0896 calc(h + 3.07));
+  muted-color: oklch(from var(--dye) 0.3608 0.0896 calc(h + 3.07));
+  glyph-color: oklch(from var(--dye) 0.3608 0.0896 calc(h + 3.07));
+}
+:family(menu-item):state(selected):disabled, :family(selection):state(selected):disabled {
+  background: oklch(from var(--dye) 0.9600 0.0124 calc(h + 9.83));
+  border-color: oklch(from var(--dye) 0.7714 0.0685 calc(h + 9.89));
+}
+:family(link), :family(visited-link) {
+  background: #ffffff00;
+  border: 1px solid #ffffff00;
+  border-radius: 0;
+  color: oklch(from var(--dye) 0.4895 0.1869 h);
+  glyph-color: oklch(from var(--dye) 0.4895 0.1869 h);
+}
+:family(badge) {
+  background: linear-gradient(to bottom, oklch(from var(--dye) 0.8288 0.1000 calc(h + 9.82)), oklch(from var(--dye) 0.7808 0.0998 calc(h + 9.28)) 50%, oklch(from var(--dye) 0.8791 0.0705 calc(h + 9.94)));
+  border: 1px solid oklch(from var(--dye) 0.5494 0.1002 calc(h + 2.72));
+  border-radius: 7px;
+  color: oklch(from var(--dye) 0.2150 0.0428 calc(h + 3.65));
+  muted-color: oklch(from var(--dye) 0.2150 0.0428 calc(h + 3.65));
+  glyph-color: oklch(from var(--dye) 0.2150 0.0428 calc(h + 3.65));
+}
+:family(badge):disabled {
+  background: oklch(from var(--dye) 0.9600 0.0124 calc(h + 9.83));
+  border-color: oklch(from var(--dye) 0.7714 0.0685 calc(h + 9.89));
+}
+:disabled, :state(selected):disabled {
+  color: oklch(from var(--dye) 0.7007 0.0687 calc(h + 10.10));
+  muted-color: oklch(from var(--dye) 0.7007 0.0687 calc(h + 10.10));
+  glyph-color: oklch(from var(--dye) 0.7007 0.0687 calc(h + 10.10));
+}

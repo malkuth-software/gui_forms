@@ -260,6 +260,10 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
         description.width = surface_width;
         description.height = surface_height;
         description.opaque = true;
+        // GDI or child-window drawing is published once per paint and must
+        // never be refused for a frame the presenter has not taken: latest
+        // wins (display pacing), as before inventory pacing.
+        description.pacing = LivePacing::display;
         return description;
     }
 

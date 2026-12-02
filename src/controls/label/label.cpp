@@ -12,6 +12,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <memory>
 #include <stdexcept>
@@ -247,7 +249,7 @@ Size Label::measure_intrinsic(const LayoutConstraint& constraint) {
     // the last place until it cannot. One step corrects the rounding of one
     // addition; four bound the loop.
     if (kind == AvailableExtentKind::min_content) {
-        for (int step = 0; step < 4 && measured.width - horizontal_insets < content_width_limit; ++step) {
+        for (std::int32_t step = 0; step < 4 && measured.width - horizontal_insets < content_width_limit; ++step) {
             measured.width = std::nextafter(measured.width, practical_unbounded_extent);
         }
     }

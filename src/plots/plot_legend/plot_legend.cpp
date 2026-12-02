@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 
 namespace gui_forms::plots {
 
@@ -81,20 +82,27 @@ LegendLayout layout_legend(const LegendStyle& style, Rect plot, std::span<const 
         }
     }
     layout.frame = Rect{x, y, width, height};
+    // The style's measures, read once: the entry stores are doubles like
+    // them, so through `style` every entry would reload them.
+    const double swatch = style.swatch;
+    const double swatch_gap = style.swatch_gap;
+    const double line_height = style.line_height;
+    const double entry_gap = style.entry_gap;
+    const bool vertical = style.flow == LegendFlow::vertical;
     double cursor_x = x + style.padding;
     double cursor_y = y + style.padding;
     for (std::size_t index = 0U; index < count; ++index) {
         const double label_width = std::max(0.0, label_widths[index]);
-        const double entry_width = style.swatch + style.swatch_gap + label_width;
+        const double entry_width = swatch + swatch_gap + label_width;
         LegendEntryLayout& entry = entries[index];
-        entry.bounds = Rect{cursor_x, cursor_y, entry_width, style.line_height};
-        const double swatch_top = cursor_y + (style.line_height - style.swatch) * 0.5;
-        entry.swatch = Rect{cursor_x, swatch_top, style.swatch, style.swatch};
-        entry.label = Rect{cursor_x + style.swatch + style.swatch_gap, cursor_y, label_width, style.line_height};
-        if (style.flow == LegendFlow::vertical) {
-            cursor_y = cursor_y + style.line_height + style.entry_gap;
+        entry.bounds = Rect{cursor_x, cursor_y, entry_width, line_height};
+        const double swatch_top = cursor_y + (line_height - swatch) * 0.5;
+        entry.swatch = Rect{cursor_x, swatch_top, swatch, swatch};
+        entry.label = Rect{cursor_x + swatch + swatch_gap, cursor_y, label_width, line_height};
+        if (vertical) {
+            cursor_y = cursor_y + line_height + entry_gap;
         } else {
-            cursor_x = cursor_x + entry_width + style.entry_gap * 2.0;
+            cursor_x = cursor_x + entry_width + entry_gap * 2.0;
         }
     }
     layout.entry_count = count;

@@ -9,6 +9,7 @@
 #include "gui_forms/component.hpp"
 #include "gui_forms/control/active_border/active_border.hpp"
 #include "gui_forms/control/stable_id/stable_id.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/binding_types.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
 #include "gui_forms/binding/property_type/property_type.hpp"
@@ -37,6 +38,7 @@
 #include <any>
 #include <array>
 #include <compare>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <limits>
@@ -82,7 +84,7 @@ struct HelpRequestEvent;
 namespace detail {
 class ControlInputAccess;
 class DisplayChunk;
-class KeptResolutions;
+struct KeptResolutions;
 // The control's kept cascade results (src/core/theme/theme/kept_resolutions.hpp).
 [[nodiscard]] GUI_FORMS_API KeptResolutions& kept_resolutions_of(const Control& control);
 // Whether controls keep their layouts (S5); on by default. Off, every
@@ -522,6 +524,14 @@ public:
     [[nodiscard]] Point point_from_window(Point window_point) const;
     [[nodiscard]] Rect rectangle_to_window(Rect local) const;
     [[nodiscard]] Rect rectangle_from_window(Rect window_rectangle) const;
+    // The same maps for a hit test or a placement read on a path that must
+    // not throw: none when this control is disposed (nothing hits a disposed
+    // control). A call from a thread other than the window's is a defect and
+    // fails fast at its check, as does a layout flush that throws.
+    [[nodiscard]] stxlib::Optional<ScaleFrame> hit_frame() const noexcept;
+    [[nodiscard]] stxlib::Optional<Rect> hit_absolute_bounds() const noexcept;
+    [[nodiscard]] stxlib::Optional<Point> hit_point_from_window(Point window_point) const noexcept;
+    [[nodiscard]] stxlib::Optional<Rect> hit_rectangle_from_window(Rect window_rectangle) const noexcept;
     [[nodiscard]] bool contains(const Control& candidate) const noexcept;
     [[nodiscard]] Ptr get_child_at_point(
         Point client_point,
@@ -951,6 +961,10 @@ public:
     }
     const std::shared_ptr<const PaintGroupEffect>& shown_content_effect() const&& = delete;
     void invalidate(Dirty dirty);
+    // invalidate for a path that must not throw: a disposed control has
+    // nothing to redraw, so this does nothing then. A call from a thread
+    // other than the window's is a defect and fails fast at its check.
+    void invalidate_if_alive(Dirty dirty) noexcept;
     // Marks only a local client rectangle for repaint. The retained display
     // chunk remains the authoritative complete presentation, while host
     // damage and replay stay clipped to this bounded region.
@@ -2784,9 +2798,11 @@ private:
     struct RegisteredPropertyChangeRelay final {
         std::function<void()> changed;
 
+        // Runs inside an event handler, behind the event's gate; the
+        // registration's callable is application code, gated as one.
         template <typename Value>
         void operator()(const Value&) const {
-            changed();
+            detail::call_object_failing_fast("control.property_changed", changed);
         }
     };
 

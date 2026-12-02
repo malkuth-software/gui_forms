@@ -246,7 +246,7 @@ void TreeView::prepare_write(const decltype(image_list)&, std::shared_ptr<ImageL
     if (incoming && !(*incoming).is_alive()) {
         throw std::invalid_argument("TreeView requires a live ImageList");
     }
-    if (incoming && window() && !(*incoming).belongs_to(*window())) {
+    if (incoming && (window() != nullptr) && !(*incoming).belongs_to(*window())) {
         throw std::invalid_argument("TreeView and ImageList must belong to one Window");
     }
 }
@@ -357,9 +357,11 @@ std::size_t TreeView::visible_row_count() const noexcept {
 }
 
 stxlib::Optional<std::size_t> TreeView::visible_row_at(Point absolute) const noexcept {
-    const Rect bounds = absolute_bounds();
-    const double local_y = point_from_window(absolute).y;
-    if (!bounds.contains(absolute) || local_y < 2.0) return stxlib::Optional<std::size_t>::none();
+    const stxlib::Optional<Rect> bounds = hit_absolute_bounds();
+    const stxlib::Optional<Point> local = hit_point_from_window(absolute);
+    if (bounds.absent() || local.absent()) return stxlib::Optional<std::size_t>::none();
+    const double local_y = (*local.value()).y;
+    if (!(*bounds.value()).contains(absolute) || local_y < 2.0) return stxlib::Optional<std::size_t>::none();
     const double row_height = item_height.read() * effective_text_scale();
     const std::size_t row = top_row_ + static_cast<std::size_t>(
         std::floor((local_y - 2.0) / row_height));
@@ -465,7 +467,7 @@ void TreeView::on_paint(Painter& painter, Rect damage) {
                 : selected ? ImageVisualState::selected
                 : hovered_row_ == stxlib::Optional<std::size_t>::of(row) ? ImageVisualState::hot
                                       : ImageVisualState::normal;
-            const double scale = window() ? (*window()).scale() : 1.0;
+            const double scale = (window() != nullptr) ? (*window()).scale() : 1.0;
             const ImageListResolution resolved =
                 (*image_list.read()).resolve(item.image_key, state, scale);
             const Size logical = (*image_list.read()).image_size();
@@ -559,7 +561,7 @@ void TreeView::handle_pointer(PointerEvent& event) {
         // `lifetime` keeps it alive through the press, and the row is hit
         // after the focus handlers ran.
         const Control::Ptr lifetime = shared_from_this();
-        if (window()) static_cast<void>((*window()).request_focus(lifetime));
+        if (window() != nullptr) static_cast<void>((*window()).request_focus(lifetime));
         if (!is_alive()) return;
         pressed_row_ = visible_row_at(event.position);
         pressed_click_count_ = event.click_count;
@@ -791,7 +793,7 @@ bool TreeView::on_semantic_child_action(std::string_view id,
     // (A-gf-controls-10-F6).
     const std::string identity(id);
     const Control::Ptr retained = shared_from_this();
-    if (window()) static_cast<void>((*window()).request_focus(retained));
+    if (window() != nullptr) static_cast<void>((*window()).request_focus(retained));
     if (!is_alive()) return false;
     const stxlib::Optional<std::size_t> current = item_index(identity);
     if (current.absent()) return false;

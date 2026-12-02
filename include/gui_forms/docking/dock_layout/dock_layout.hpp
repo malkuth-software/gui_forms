@@ -25,9 +25,10 @@ inline constexpr std::uint32_t dock_layout_format_version = 2;
 
 // The deepest layout document read or written: <dock_layout>, a site, a
 // node tree of at most dock_maximum_depth levels, a <panel>, and 13 levels
-// for an application's unknown fields below it. The restore walks the
-// document recursively (a node per level), so restore_xml reads with at
-// most this depth whatever DockRestoreOptions::limits allows.
+// for an application's unknown fields below it. restore_xml reads with at
+// most this depth whatever DockRestoreOptions::limits allows (its walk
+// does not recurse; the depth sizes the dock layout reader's storage and
+// writer's block in a high-integrity build).
 inline constexpr std::uint32_t dock_layout_maximum_xml_depth = 48;
 
 // The XML limits layouts are written and read with: XmlLimits' defaults

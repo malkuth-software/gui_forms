@@ -100,9 +100,14 @@ jobs:
         with:
           path: ${{ runner.temp }}/apt-archives
           key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
-          restore-keys: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+          # The broader key: a branch that changes the package set still
+          # starts from main's archive and fetches only the difference.
+          restore-keys: |
+            linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+            linux-debs-v1-toolkit-${{ runner.arch }}-
       - name: Install LLVM 22 and Ninja
         if: steps.scope.outputs.scope != 'none'
+        timeout-minutes: 20
         run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
       - name: Identify and verify LLVM release compiler
         id: compiler
@@ -175,9 +180,11 @@ jobs:
       # The salt names what a unit reads from outside the checkout and the build
       # tree: the compiler (and its system headers) and the stx package (its pin
       # and recipe).
+      # Blocking (rollup 2 control point): an F1 or F2 fails the job. From the
+      # compile-only landing of #483 (owner, 2026-11-17) to rollup 2 the step
+      # was report-only; main's last full-tree run (46370624271) had one F1,
+      # src/core/xml/xml_bridge/xml_bridge.hpp's switch, now in the compliant form.
       - name: Check the state machines
-        # Compile-only landing of #483 (owner, 2026-11-17): findings are reported, not blocking.
-        continue-on-error: true
         if: steps.scope.outputs.scope != 'none'
         shell: bash
         env:

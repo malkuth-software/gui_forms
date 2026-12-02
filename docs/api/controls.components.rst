@@ -199,7 +199,7 @@ Related types
 
    One progress report, delivered on the UI thread.
 
-   .. cpp:member:: int percent
+   .. cpp:member:: std::int32_t percent
 
    .. cpp:member:: BindingValue user_state
 
@@ -225,7 +225,7 @@ Related types
 
    .. rubric:: Methods
 
-   .. cpp:function:: void report_progress(int percent, BindingValue user_state = {})
+   .. cpp:function:: void report_progress(std::int32_t percent, BindingValue user_state = {})
 
       Posts a progress report to the UI thread, where progress_changed raises it. Throws std::logic_error when the worker does not report progress and std::out_of_range for a percentage outside 0 to 100. A report the dispatcher no longer accepts (its window closed) is dropped.
 

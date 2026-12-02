@@ -8,6 +8,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/controls/color_value_editor_capabilities.hpp"
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <stxlib/optional.hpp>

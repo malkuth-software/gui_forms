@@ -1,12 +1,14 @@
 // The attach endpoint's protocol pieces (attach_endpoint.hpp): reading a
 // connection's first line (MCP or the console), the console's commands, a
 // JSON-RPC error line for a refused initialize, the discovery entry's text,
-// and line reads and writes. Compiled into the automation
-// and into the gui-forms-attach bridge.
+// the attach loop's limits and stream options, and LineInbox. Compiled into
+// the automation and into the gui-forms-attach bridge, so it includes only
+// STXlib and the attach header.
 
 #include "attach_endpoint.hpp"
 
-#include <stxlib/casts.hpp>
+#include <stxlib/clocks.hpp>
+#include <stxlib/io.hpp>
 #include <stxlib/json.hpp>
 #include <stxlib/require.hpp>
 #include <stxlib/result.hpp>
@@ -17,8 +19,10 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace gui_forms::automation {
@@ -271,7 +275,7 @@ ConsoleCommand parse_console_command(std::string_view line) {
     return command;
 }
 
-std::string json_rpc_error_line(std::string_view id_json, int code, std::string_view message) {
+std::string json_rpc_error_line(std::string_view id_json, std::int32_t code, std::string_view message) {
     stxlib::Utf8String written{};
     stxlib::JsonWriter writer(written);
     writer.begin_object();
@@ -392,7 +396,7 @@ std::vector<ChainPart> split_console_chain(std::string_view line) {
     std::vector<ChainPart> parts{};
     std::string current{};
     char quote = '\0';
-    int depth = 0;
+    std::int32_t depth = 0;
     for (std::size_t index = 0U; index < line.size(); ++index) {
         const char next = line[index];
         if (quote != '\0') {
@@ -453,26 +457,102 @@ std::string door_reply_frame(std::string_view text, std::string_view request, bo
     return framed;
 }
 
-bool read_attach_line(stxlib::PipeReader& input, std::string& line, std::size_t maximum) {
-    line.clear();
-    while (line.size() <= maximum) {
-        stxlib::Byte byte = 0U;
-        const stxlib::OperationResult<stxlib::PipeRead> read = input.read(stxlib::MutableView<stxlib::Byte>(&byte, 1U));
-        if (read.failed()) return false;
-        if ((*read.value()).is_end()) return false;
-        if (byte == static_cast<stxlib::Byte>('\n')) {
-            if (!line.empty() && line.back() == '\r') line.pop_back();
-            return true;
-        }
-        line += static_cast<char>(byte);
-    }
-    return false;
+namespace {
+
+// The attach loop's streams: the connections, the folder's (on Windows each
+// writer and reader of a door pipe is one) and room to spare.
+constexpr std::uint32_t attach_streams = 16U;
+// The endpoint and the folder's two pipes (Windows).
+constexpr std::uint32_t attach_listeners = 4U;
+constexpr std::uint32_t attach_lanes = 8U;
+constexpr std::size_t attach_lane_bytes = 32U * 1024U;
+// Past the longest line: the framing's newline and a CR.
+constexpr std::size_t attach_window_slack = 1024U;
+
+} // namespace
+
+stxlib::io::LoopLimits attach_loop_limits() noexcept {
+    stxlib::io::LoopLimits limits{};
+    limits.streams = attach_streams;
+    limits.listeners = attach_listeners;
+    limits.lanes = attach_lanes;
+    limits.lane_bytes = attach_lane_bytes;
+    limits.receive_window_bytes = maximum_console_line + attach_window_slack;
+    return limits;
 }
 
-bool write_attach_line(stxlib::PipeWriter& output, std::string_view text) {
-    const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(text.data()), text.size());
-    const stxlib::OperationStatus written = output.write_all(bytes);
-    return written.succeeded();
+stxlib::io::StreamOptions attach_stream_options() noexcept {
+    stxlib::io::StreamOptions options{};
+    options.framing = stxlib::io::Framing::newline;
+    options.delivery = stxlib::io::Delivery::in_place;
+    options.message_limit = maximum_console_line;
+    options.oversized = stxlib::io::Oversized::skip;
+    options.close_on_peer_end = false;
+    return options;
+}
+
+bool LineInbox::push(stxlib::io::Loop& loop, stxlib::io::StreamId stream, std::string_view line) {
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        if (lines_.size() >= capacity_) {
+            loop_ = &loop;
+            bool known = false;
+            for (const stxlib::io::StreamId held : held_) {
+                if (held.slot == stream.slot && held.generation == stream.generation) known = true;
+            }
+            if (!known) held_.push_back(stream);
+            return false;
+        }
+        lines_.emplace_back(line);
+    }
+    changed_.notify_all();
+    return true;
+}
+
+void LineInbox::end() noexcept {
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        ended_ = true;
+    }
+    changed_.notify_all();
+}
+
+void LineInbox::interrupt() noexcept {
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        interrupted_ = true;
+    }
+    changed_.notify_all();
+}
+
+bool LineInbox::ready(const void* context) noexcept {
+    const LineInbox& inbox = *static_cast<const LineInbox*>(context);
+    return inbox.interrupted_ || inbox.ended_ || !inbox.lines_.empty();
+}
+
+DoorWait LineInbox::pop(std::string& line, std::int64_t timeout_milliseconds) {
+    std::vector<stxlib::io::StreamId> resumed{};
+    stxlib::io::Loop* loop = nullptr;
+    DoorWait result = DoorWait::line;
+    {
+        stxlib::ScopedLock lock(mutex_);
+        if (timeout_milliseconds < 0) {
+            changed_.wait(lock, &LineInbox::ready, this);
+        } else if (changed_.wait_for(lock, &LineInbox::ready, this,
+                                     stxlib::Duration::milliseconds(timeout_milliseconds)) ==
+                   stxlib::WaitResult::timed_out) {
+            return DoorWait::timed_out;
+        }
+        if (interrupted_) return DoorWait::interrupted;
+        if (lines_.empty()) return DoorWait::ended;
+        line = std::move(lines_.front());
+        lines_.pop_front();
+        // Room again: the streams held back go on.
+        resumed.swap(held_);
+        loop = loop_;
+    }
+    for (const stxlib::io::StreamId stream : resumed) (*loop).resume(stream);
+    return result;
 }
 
 } // namespace gui_forms::automation

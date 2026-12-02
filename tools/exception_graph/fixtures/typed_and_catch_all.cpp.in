@@ -1,0 +1,16 @@
+// A typed handler beside catch (...) in one try: the typed one's bases are
+// written, the catch-all's null type is skipped.
+// expect: K	*	1	0	Failure|...
+// expect: B	Failure	Base
+struct Base {
+    virtual ~Base() = default;
+};
+struct Failure : Base {};
+
+void run() {
+    try {
+        throw Failure{};
+    } catch (const Failure &) {
+    } catch (...) {
+    }
+}

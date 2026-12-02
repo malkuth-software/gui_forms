@@ -1,4 +1,5 @@
 #include "gui_forms/controls/page_strip.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "../../panel/details_columns.hpp"
 
 #include "gui_forms/delegate.hpp"
@@ -7,11 +8,14 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -104,7 +108,12 @@ PageStrip::~PageStrip() {
 
 void PageStrip::on_dispose() noexcept {
     close_page_list();
-    if (list_) (*list_).dispose();
+    // A list that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (list_) {
+        Component& list = *list_;
+        detail::call_failing_fast("page_strip.dispose", &Component::dispose, list);
+    }
     Control::on_dispose();
 }
 
@@ -125,7 +134,7 @@ void PageStrip::release_page_set() noexcept {
     ++settings_revision_;
     // Called from noexcept teardown too (the view's destructor, after the
     // strip may have been disposed): a disposed strip has nothing to redraw.
-    if (is_alive()) invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    invalidate_if_alive(Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
 // -- settings ------------------------------------------------------------------
@@ -1475,7 +1484,7 @@ void PageStrip::reveal(std::size_t position) {
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
-bool PageStrip::scroll_by(int direction) {
+bool PageStrip::scroll_by(std::int32_t direction) {
     const bool possible = direction < 0 ? can_scroll_backward() : can_scroll_forward();
     if (!possible) return false;
     const Layout& placed = layout();
@@ -1530,7 +1539,7 @@ std::size_t PageStrip::hidden_count() const {
     return hidden;
 }
 
-bool PageStrip::select_relative(int direction, PageSelectionCause cause) {
+bool PageStrip::select_relative(std::int32_t direction, PageSelectionCause cause) {
     require_mutable();
     if (pages_ == nullptr || (*pages_).count() == 0U || (direction != 1 && direction != -1)) return false;
     const std::size_t count = (*pages_).count();
@@ -1540,7 +1549,7 @@ bool PageStrip::select_relative(int direction, PageSelectionCause cause) {
     return chosen;
 }
 
-bool PageStrip::move_selected(int direction) {
+bool PageStrip::move_selected(std::int32_t direction) {
     require_mutable();
     if (pages_ == nullptr || (direction != 1 && direction != -1)) return false;
     const stxlib::Optional<std::size_t> held = selected_position();
@@ -1807,7 +1816,7 @@ bool PageStrip::show_insertion_mark(PagePosition gap) {
 void PageStrip::clear_insertion_mark() noexcept {
     if (insertion_gap_.absent()) return;
     insertion_gap_.reset();
-    invalidate(Dirty::paint);
+    invalidate_if_alive(Dirty::paint);
 }
 
 void PageStrip::request_context_menu(std::size_t position, Point anchor, PageContextMenuCause cause) {
@@ -1992,7 +2001,7 @@ void PageStrip::handle_pointer(PointerEvent& event) {
         if (event.wheel_delta.y == 0.0 && event.wheel_delta.x == 0.0) return;
         // A vertical turn decides when there is one; else a turn to the
         // right scrolls towards the end and to the left towards the start.
-        int direction = event.wheel_delta.y > 0.0 ? -1 : 1;
+        std::int32_t direction = event.wheel_delta.y > 0.0 ? -1 : 1;
         if (event.wheel_delta.y == 0.0) direction = event.wheel_delta.x > 0.0 ? 1 : -1;
         static_cast<void>(scroll_by(direction));
         event.handled = true;
@@ -2130,11 +2139,27 @@ void PageStrip::on_focus_changed(bool focused) {
 
 // -- mnemonics -----------------------------------------------------------------
 
+namespace {
+
+// A page's title behind the fail-fast gate: the position is below the
+// set's count, so a refusal breaks an invariant.
+struct PageTitleRead final {
+    const PageSet* pages;
+    std::size_t position;
+
+    std::string_view operator()() const {
+        return (*pages).record_at(PagePosition{position}).title;
+    }
+};
+
+} // namespace
+
 bool PageStrip::mnemonic_matches(char32_t character) const noexcept {
     if (!mnemonics_enabled.read() || pages_ == nullptr) return false;
     const std::size_t count = (*pages_).count();
     for (std::size_t position = 0; position < count; ++position) {
-        if (is_mnemonic(character, (*pages_).record_at(PagePosition{position}).title)) return true;
+        const PageTitleRead read{pages_, position};
+        if (is_mnemonic(character, detail::call_object_failing_fast("page_strip.mnemonic", read))) return true;
     }
     return false;
 }

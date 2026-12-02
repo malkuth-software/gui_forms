@@ -3,6 +3,7 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/scheduler.hpp"
 
+#include <cstdint>
 #include <functional>
 
 namespace gui_forms::detail {
@@ -19,7 +20,7 @@ enum class FrameRequestKind : std::uint8_t {
     engine_idle,
 };
 
-class ScheduledFrameRequest final : public Revocable {
+struct ScheduledFrameRequest final : public Revocable {
 public:
     ScheduledFrameRequest(FrameRequestKind request_kind,
                           Control::WeakPtr request_target,

@@ -13,6 +13,7 @@
 #include <memory>
 #include <span>
 #include <string_view>
+#include <utility>
 
 namespace gui_forms {
 
@@ -540,15 +541,19 @@ public:
     // renderer draws a copy resampled by pixel area (stxlib::conv's canon)
     // to the device size, cached by image content and size; at or above 1x
     // it draws the image directly with a linear filter.
+    void draw_image(ImageId image, Rect destination) { draw_image(image, destination, 1.0); }
     virtual void draw_image(ImageId image,
                             Rect destination,
-                            double opacity = 1.0) = 0;
+                            double opacity) = 0;
     // A live raster is a retained renderer-neutral resource whose producer may
     // publish independently of the UI dispatcher. Display lists retain the
     // resource and terminal renderers sample only its newest complete frame.
+    void draw_live_surface(std::shared_ptr<LiveSurface> surface, Rect destination) {
+        draw_live_surface(std::move(surface), destination, 1.0);
+    }
     virtual void draw_live_surface(std::shared_ptr<LiveSurface> surface,
                                    Rect destination,
-                                   double opacity = 1.0);
+                                   double opacity);
     // The part of `destination`, in the current coordinates, that
     // draw_live_surface(surface, destination, opacity) would overwrite with
     // opaque pixels if drawn now, whatever lay beneath: replay then need not
@@ -574,8 +579,11 @@ public:
     // drawn: the engine rasterizes a part for the scale it is shown at. The
     // base implementation draws nothing; the recording and Skia
     // painters override it. A null raster draws nothing.
+    void draw_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin) {
+        draw_part_raster(raster, origin, 1.0);
+    }
     virtual void draw_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin,
-                                  double opacity = 1.0);
+                                  double opacity);
     // Composites a part raster shown at another size (E7r): the raster is
     // stretched over `destination`, in logical units, whose corners the
     // painter places on the device pixels nearest them. Each device pixel
@@ -584,8 +592,11 @@ public:
     // presentational scale moves, and bakes it sharp at its size once the
     // scale rests. Otherwise as draw_part_raster; the base implementation
     // draws nothing.
+    void draw_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination) {
+        draw_part_raster_scaled(raster, destination, 1.0);
+    }
     virtual void draw_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination,
-                                         double opacity = 1.0);
+                                         double opacity);
     // Draws a valid, unfinished `material` over `bounds`
     // (paint_surface_material calls it after its checks). Painters that can
     // composite part rasters draw it as one (stage T4, owner 2026-11-07: one
@@ -609,12 +620,18 @@ public:
     // strips, texture fills, and nine-patch materials. `source` is expressed
     // in source-image pixels. Minimal painters may preserve coherence by
     // falling back to whole-image scaling; production painters override it.
+    void draw_image_region(ImageId image, Rect source, Rect destination) {
+        draw_image_region(image, source, destination, 1.0);
+    }
     virtual void draw_image_region(ImageId image, Rect source,
                                    Rect destination,
-                                   double opacity = 1.0);
+                                   double opacity);
+    void draw_image_region_sampled(ImageId image, Rect source, Rect destination, ImageSampling sampling) {
+        draw_image_region_sampled(image, source, destination, sampling, 1.0);
+    }
     virtual void draw_image_region_sampled(
         ImageId image, Rect source, Rect destination, ImageSampling sampling,
-        double opacity = 1.0);
+        double opacity);
     // One retained command regardless of repetition count. Production
     // painters realize the pattern exactly; the base implementation is a
     // bounded compatibility fallback for deliberately minimal hosts. The
@@ -623,10 +640,17 @@ public:
     // draws `tile` (one image when the tiles exceed its bound), `clamp`
     // as the tile and its stretched edges, and `mirror` as `tile` (it
     // cannot flip an image: every tile shows unflipped).
+    void fill_image_pattern(ImageId image, Size source_pixel_size, Rect destination, Size logical_tile_size) {
+        fill_image_pattern(image, source_pixel_size, destination, logical_tile_size, ImagePatternWrap::tile, 1.0);
+    }
+    void fill_image_pattern(ImageId image, Size source_pixel_size, Rect destination, Size logical_tile_size,
+                            ImagePatternWrap wrap) {
+        fill_image_pattern(image, source_pixel_size, destination, logical_tile_size, wrap, 1.0);
+    }
     virtual void fill_image_pattern(ImageId image, Size source_pixel_size,
                                     Rect destination, Size logical_tile_size,
-                                    ImagePatternWrap wrap = ImagePatternWrap::tile,
-                                    double opacity = 1.0);
+                                    ImagePatternWrap wrap,
+                                    double opacity);
 };
 
 } // namespace gui_forms

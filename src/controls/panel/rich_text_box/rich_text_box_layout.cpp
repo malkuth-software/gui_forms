@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <string>
 #include <utility>
@@ -23,17 +25,17 @@ namespace {
 constexpr std::array<double, 7> size_step_scales{
     16.0 / 24.0, 20.0 / 24.0, 1.0, 28.0 / 24.0, 36.0 / 24.0, 48.0 / 24.0, 64.0 / 24.0};
 
-[[nodiscard]] double size_step_scale(int step) noexcept {
-    const int clamped = std::clamp(step, static_cast<int>(minimum_markdown_size_step),
-                                   static_cast<int>(maximum_markdown_size_step));
+[[nodiscard]] double size_step_scale(std::int32_t step) noexcept {
+    const std::int32_t clamped = std::clamp(step, static_cast<std::int32_t>(minimum_markdown_size_step),
+                                   static_cast<std::int32_t>(maximum_markdown_size_step));
     const std::size_t index = static_cast<std::size_t>(clamped - minimum_markdown_size_step);
     return size_step_scales[index];
 }
 
 // The size step a heading level is set at: level 1 at +3 down to level 6
 // at -1.
-[[nodiscard]] int heading_size_step(std::size_t level) noexcept {
-    constexpr std::array<int, 6> steps{3, 2, 1, 0, 0, -1};
+[[nodiscard]] std::int32_t heading_size_step(std::size_t level) noexcept {
+    constexpr std::array<std::int32_t, 6> steps{3, 2, 1, 0, 0, -1};
     const std::size_t index = std::clamp<std::size_t>(level, 1U, steps.size()) - 1U;
     return steps[index];
 }
@@ -402,19 +404,24 @@ void RichTextBox::set_scroll(Point position) {
         : std::clamp(position.x, 0.0, std::max(0.0, document_width_ - viewport.width + 1.0));
 }
 
-void RichTextBox::ensure_layout() {
+bool RichTextBox::layout_current() const {
     const Rect bounds = local_bounds();
     const Size client{bounds.width, bounds.height};
     const FontSpec font = text_font((*this).font.read());
     const Window* owner = window();
     const double scale = owner == nullptr ? 1.0 : (*owner).scale();
     const TextMetricsProvider* provider = owner == nullptr ? nullptr : (*owner).text_metrics_provider();
-    if (!rows_.empty() && layout_width_ >= 0.0 && layout_revision_ == content_revision_ &&
+    const bool current = !rows_.empty() && layout_width_ >= 0.0 && layout_revision_ == content_revision_ &&
         layout_font_ == font && layout_provider_ == provider && layout_scale_ == scale &&
         layout_wrap_ == word_wrap.read() && layout_client_ == client && layout_scroll_ == auto_scroll.read() &&
-        layout_bar_ == control_bar_visible.read()) {
-        return;
-    }
+        layout_bar_ == control_bar_visible.read();
+    return current;
+}
+
+void RichTextBox::ensure_layout() {
+    if (layout_current()) return;
+    const Rect bounds = local_bounds();
+    const Size client{bounds.width, bounds.height};
     // As TextBox: lay out at the full width first, then once more at the
     // width a vertical bar leaves. The bar above the text takes part of
     // the viewport, so it counts towards the content's height.
@@ -546,28 +553,63 @@ stxlib::Optional<gui_forms::String> RichTextBox::link_at(double local_x, double 
     return stxlib::Optional<gui_forms::String>::none();
 }
 
-void RichTextBox::reveal_caret() {
+Point RichTextBox::caret_reveal_offset() const {
     const Rect viewport = text_rectangle();
     const double width = std::max(1.0, viewport.width);
     const double height = std::max(1.0, viewport.height);
     Point offset = scroll_offset();
+    const Row& row = rows_[caret_row()];
+    const double x = boundary_x(row, (*editing_).selection().caret);
+    if (row.y < offset.y) offset.y = row.y;
+    if (row.y + row.height > offset.y + height) offset.y = row.y + row.height - height;
+    if (x < offset.x) offset.x = x;
+    if (x > offset.x + width - 1.0) offset.x = x - width + 1.0;
+    return offset;
+}
+
+// At a caret move, over rows that are current: the scroll moves now and
+// asks for its own arrange, as any scroll at an event does.
+void RichTextBox::reveal_caret() {
     const bool glide = std::exchange(glide_next_reveal_, false);
-    if (reveal_pending_ && !rows_.empty()) {
-        const Row& row = rows_[caret_row()];
-        const double x = boundary_x(row, (*editing_).selection().caret);
-        if (row.y < offset.y) offset.y = row.y;
-        if (row.y + row.height > offset.y + height) offset.y = row.y + row.height - height;
-        if (x < offset.x) offset.x = x;
-        if (x > offset.x + width - 1.0) offset.x = x - width + 1.0;
-        reveal_pending_ = false;
-        // A paging key's reveal glides; with reduced motion it lands at once.
-        if (glide && auto_scroll.read()) {
-            if (word_wrap.read()) offset.x = 0.0;
-            glide_to(offset);
-            return;
-        }
+    if (!reveal_pending_ || rows_.empty()) return;
+    Point offset = caret_reveal_offset();
+    reveal_pending_ = false;
+    // A paging key's reveal glides; with reduced motion it lands at once.
+    if (glide && auto_scroll.read()) {
+        if (word_wrap.read()) offset.x = 0.0;
+        glide_to(offset);
+        return;
     }
     set_scroll(offset);
+    invalidate(Dirty::paint);
+}
+
+// From the arrange, once ensure_layout has laid the rows out (a text, font,
+// wrap or size change): the position is placed without asking for another
+// arrange, and with no glide.
+void RichTextBox::reveal_caret_in_arrange() {
+    glide_next_reveal_ = false;
+    if (!reveal_pending_ || rows_.empty()) return;
+    Point offset = caret_reveal_offset();
+    reveal_pending_ = false;
+    if (auto_scroll.read()) {
+        if (word_wrap.read()) offset.x = 0.0;
+        static_cast<void>(place_scroll_in_arrange(offset));
+        return;
+    }
+    const Point before{horizontal_offset_, vertical_offset_};
+    set_scroll(offset);
+    if (Point{horizontal_offset_, vertical_offset_} != before) invalidate(Dirty::paint);
+}
+
+void RichTextBox::reveal_after_caret_move() {
+    if (layout_current()) {
+        reveal_caret();
+        return;
+    }
+    // The rows wait for the arrange (a change that made them stale asked
+    // for it already; this request costs nothing more then).
+    invalidate(Dirty::arrange);
 }
 
 stxlib::Optional<Rect> RichTextBox::selection_band(const Row& row) const {
@@ -633,8 +675,16 @@ void RichTextBox::paint_piece(Painter& painter, const Row& row, const Piece& pie
 }
 
 Rect RichTextBox::paint_rows(Painter& painter) {
-    ensure_layout();
-    reveal_caret();
+    // Paint reads the rows and the scroll position the arrange left: it
+    // never lays out or scrolls (layout_invalidated_in_paint; the reveal is
+    // the arrange's). Rows a change left stale without an arrange are
+    // measured again at their width, which moves nothing; the viewport and
+    // the position wait for the next ensure_layout, at an event or the
+    // arrange (the client key is cleared so that it runs).
+    if (!layout_current()) {
+        rebuild_rows(layout_width_ >= 0.0 ? layout_width_ : std::max(1.0, text_rectangle().width));
+        layout_client_ = {-1.0, -1.0};
+    }
     const Rect viewport = text_rectangle();
     const Point offset = scroll_offset();
     const bool themed = !has_background_override() && !has_style_override();

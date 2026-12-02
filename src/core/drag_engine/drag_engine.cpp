@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <limits>
 #include <memory>
@@ -114,7 +116,7 @@ void append_number(double value, std::string& out) {
     double rounded = std::round(value * 64.0) / 64.0;
     if (rounded == 0.0) rounded = 0.0;
     std::array<char, 64> buffer{};
-    const int written = std::snprintf(buffer.data(), buffer.size(), "%.6f", rounded);
+    const std::int32_t written = std::snprintf(buffer.data(), buffer.size(), "%.6f", rounded);
     if (written <= 0) {
         out += "nan";
         return;
@@ -128,7 +130,7 @@ void append_number(double value, std::string& out) {
 
 void append_unsigned(std::uint64_t value, std::string& out) {
     std::array<char, 32> buffer{};
-    const int written = std::snprintf(buffer.data(), buffer.size(), "%llu", static_cast<unsigned long long>(value));
+    const std::int32_t written = std::snprintf(buffer.data(), buffer.size(), "%llu", static_cast<unsigned long long>(value));
     if (written > 0) out.append(buffer.data(), static_cast<std::size_t>(written));
 }
 

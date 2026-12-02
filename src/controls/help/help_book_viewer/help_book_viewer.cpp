@@ -1,4 +1,5 @@
 #include "gui_forms/controls/help_book_viewer.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/controls/check_box.hpp"
@@ -14,6 +15,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <optional>
 #include <stdexcept>
@@ -556,8 +559,23 @@ void HelpBookViewer::select_tab(HelpNavigationTab tab) {
     (*tabs_).selected_index = stxlib::Optional<std::size_t>::of(static_cast<std::size_t>(tab));
 }
 
+namespace {
+
+// The tab control's selection, read behind the fail-fast gate: the viewer
+// owns its tabs, so a refusal is a defect.
+struct SelectedTabRead final {
+    const TabControl* tabs;
+
+    stxlib::Optional<std::size_t> operator()() const {
+        return (*tabs).selected_index.read();
+    }
+};
+
+} // namespace
+
 HelpNavigationTab HelpBookViewer::selected_tab() const noexcept {
-    const stxlib::Optional<std::size_t> selected = (*tabs_).selected_index.read();
+    const SelectedTabRead read{tabs_.get()};
+    const stxlib::Optional<std::size_t> selected = detail::call_object_failing_fast("help_book_viewer.selected_tab", read);
     if (selected.absent() || *selected.value() > static_cast<std::size_t>(HelpNavigationTab::bookmarks)) {
         return HelpNavigationTab::contents;
     }

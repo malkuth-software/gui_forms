@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <stdexcept>
 #include <utility>
@@ -290,8 +291,11 @@ void TrackBar::on_paint(Painter& painter, Rect) {
     }
 }
 
-double TrackBar::value_from_window_point(Point point) const noexcept {
-    const Point local = point_from_window(point);
+double TrackBar::value_from_window_point(Point point, double previous) const noexcept {
+    // A disposed track bar is hit by nothing: the value stays.
+    const stxlib::Optional<Point> mapped = hit_point_from_window(point);
+    if (mapped.absent()) return previous;
+    const Point local = (*mapped.value());
     const Rect own = client_rectangle();
     double ratio = 0.0;
     if (orientation.read() == Orientation::horizontal) {
@@ -320,7 +324,7 @@ void TrackBar::on_mouse_wheel(MouseEventArgs& arguments) {
 void TrackBar::on_mouse_down(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary) {
         tracking_ = true;
-        set_value_from_input(value_from_window_point(arguments.window_position),
+        set_value_from_input(value_from_window_point(arguments.window_position, value.read()),
                              RangeAction::thumb_track);
         arguments.handled = true;
     }
@@ -329,7 +333,7 @@ void TrackBar::on_mouse_down(MouseEventArgs& arguments) {
 
 void TrackBar::on_mouse_move(MouseEventArgs& arguments) {
     if (tracking_) {
-        set_value_from_input(value_from_window_point(arguments.window_position),
+        set_value_from_input(value_from_window_point(arguments.window_position, value.read()),
                              RangeAction::thumb_track);
         arguments.handled = true;
     }
@@ -339,7 +343,7 @@ void TrackBar::on_mouse_move(MouseEventArgs& arguments) {
 void TrackBar::on_mouse_up(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary && tracking_) {
         tracking_ = false;
-        set_value_from_input(value_from_window_point(arguments.window_position),
+        set_value_from_input(value_from_window_point(arguments.window_position, value.read()),
                              RangeAction::thumb_position);
         arguments.handled = true;
     }

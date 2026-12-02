@@ -2,6 +2,8 @@
 
 #include "gui_forms/text/types/text_types.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 
 namespace gui_forms {

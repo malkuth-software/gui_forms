@@ -13,6 +13,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <string>
@@ -251,26 +252,11 @@ struct WrittenNames final {
     return true;
 }
 
-// The number of elements `element` and everything below it hold: how far a
-// skipped subtree moves the walk's position in FormSyntax::locations.
-// Walked in an explicit work list, not recursively.
-[[nodiscard]] std::uint32_t subtree_elements(const XmlElement& element) {
-    std::uint32_t count = 0U;
-    std::vector<const XmlElement*> pending{};
-    pending.push_back(&element);
-    while (!pending.empty()) {
-        const XmlElement* current = pending.back();
-        pending.pop_back();
-        ++count;
-        for (const XmlElement& child : (*current).children) pending.push_back(&child);
-    }
-    return count;
-}
-
 // Whether any of `element`'s child elements is a `bind`.
-[[nodiscard]] bool holds_bindings(const XmlElement& element) noexcept {
-    for (const XmlElement& child : element.children) {
-        if (child.name == form_bind_type_name) return true;
+[[nodiscard]] bool holds_bindings(const stxlib::xml::Document& document, const stxlib::xml::NodeRef element) noexcept {
+    for (std::optional<stxlib::xml::NodeRef> child = detail::xml_first_element(document, element); child.has_value();
+         child = detail::xml_next_element(document, *child)) {
+        if (detail::xml_name(document, *child) == form_bind_type_name) return true;
     }
     return false;
 }
@@ -301,24 +287,25 @@ public:
     void order_provided_properties(FormModel& scratch) const;
 
 private:
-    // Reads the object `element` and, in document order, its attributes and
-    // child elements. `next_element` is the element's position in
-    // FormSyntax::locations, and is left past its subtree. Objects nest at
-    // most XmlLimits::maximum_depth deep (the reader's bound), so this
-    // recursion's depth is bounded by it.
-    void read_object(const XmlElement& element, std::uint32_t& next_element, std::optional<ObjectIndex> parent,
-                     FormModel& scratch);
-    // A `span` element (position `index`) of `owner`, whose type holds spans.
-    void read_span(const XmlElement& element, std::uint32_t index, ObjectIndex owner, FormModel& scratch);
-    // A `bind` element (position `index`) of `owner`, read after the
-    // owner's attributes; `written_names` holds the registered names
-    // already written or bound on it.
-    void read_bind(const XmlElement& element, std::uint32_t index, ObjectIndex owner, WrittenNames& written_names,
-                   FormModel& scratch);
+    // Every object of the document, in document order, each before its
+    // children: a Walk over the flat document (no recursion; the depth is
+    // the reader's bound). An object's `bind` children are read with it,
+    // after its attributes; `span` and `style` children are read or
+    // reported where they stand and their content passed over.
+    void read_objects(stxlib::xml::NodeRef root, FormModel& scratch);
+    // Reads the object element `index` (a node of the document): its
+    // record, its attributes and its `bind` children. Returns its object.
+    ObjectIndex read_object(std::uint32_t index, std::optional<ObjectIndex> parent, FormModel& scratch);
+    // A `span` element (node `index`) of `owner`, whose type holds spans.
+    void read_span(std::uint32_t index, ObjectIndex owner, FormModel& scratch);
+    // A `bind` element (node `index`) of `owner`, read after the owner's
+    // attributes; `written_names` holds the registered names already
+    // written or bound on it.
+    void read_bind(std::uint32_t index, ObjectIndex owner, WrittenNames& written_names, FormModel& scratch);
     // The binding the `bind` element `index` writes for the property
     // `descriptor` of an object of `type`, or none with every defect
     // reported. `written` is the property as written.
-    [[nodiscard]] std::optional<FormBinding> read_binding(const XmlElement& element, std::uint32_t index,
+    [[nodiscard]] std::optional<FormBinding> read_binding(std::uint32_t index,
                                                           const BindAttributes& attributes,
                                                           const FormSchemaType& type,
                                                           const PropertyDescriptor& descriptor,
@@ -331,7 +318,7 @@ private:
     // The property attribute `attribute` of the element `index`, the
     // object `owner`'s; `written_names` holds the registered names already
     // written on it.
-    void read_attribute(const XmlElement& element, std::uint32_t index, std::uint32_t attribute, ObjectIndex owner,
+    void read_attribute(std::uint32_t index, std::uint32_t attribute, ObjectIndex owner,
                         WrittenNames& written_names, FormModel& scratch);
     // A declared handler `written` (an `on-` attribute the object's type
     // has no property of) with the value `value`, written at `name_offset`
@@ -383,7 +370,8 @@ private:
                    std::string_view property, std::string detail);
 
     const ThemeSource& source_;
-    const FormSyntax& syntax_;
+    // The read document (FormSyntax::document()), borrowed for the build.
+    const stxlib::xml::Document& document_;
     const FormSchema& schema_;
     const FormModelOptions& options_;
     ThemeDiagnosticList& diagnostics_;
@@ -406,20 +394,19 @@ private:
 
 ModelBuilder::ModelBuilder(const ThemeSource& source, const FormSyntax& syntax, const FormSchema& schema,
                            const FormModelOptions& options, ThemeDiagnosticList& diagnostics) noexcept
-    : source_(source), syntax_(syntax), schema_(schema), options_(options), diagnostics_(diagnostics),
+    : source_(source), document_(syntax.document()), schema_(schema), options_(options), diagnostics_(diagnostics),
       cursor_(syntax.lines, source.text), tokens_(value_buffer_.tokens), numbers_(value_buffer_.numbers) {}
 
 bool ModelBuilder::run(FormModel& scratch) {
-    const XmlElement& root = syntax_.root;
+    const stxlib::xml::NodeRef root = document_.root();
     // The root declares the vocabulary; read_object refuses an `xmlns`
     // anywhere else.
-    const XmlAttribute* declared = root.find_attribute(form_namespace_attribute);
-    if (declared == nullptr || (*declared).value != form_namespace) {
-        report(DiagnosticCode::form_xml_invalid, element_offset(0U), {}, form_namespace_attribute,
+    const std::optional<std::string_view> declared = detail::xml_find_attribute(document_, root, form_namespace_attribute);
+    if (!declared.has_value() || *declared != form_namespace) {
+        report(DiagnosticCode::form_xml_invalid, element_offset(root.index), {}, form_namespace_attribute,
                "the root declares xmlns=\"" + std::string(form_namespace) + "\"");
     }
-    std::uint32_t next_element = 0U;
-    read_object(root, next_element, std::nullopt, scratch);
+    read_objects(root, scratch);
     check_form_root(scratch);
     check_spans(scratch);
     order_provided_properties(scratch);
@@ -484,17 +471,54 @@ void ModelBuilder::check_form_root(const FormModel& scratch) {
     }
 }
 
-// recursion-bound: form_xml_maximum_depth; stack 1072 bytes per level
-void ModelBuilder::read_object(const XmlElement& element, std::uint32_t& next_element,
-                               std::optional<ObjectIndex> parent, FormModel& scratch) {
-    const std::uint32_t index = next_element;
-    ++next_element;
-    const std::size_t start = element_offset(index);
-    const std::string_view written_type = element.name;
-    // The stable ID: the `id` attribute, required.
-    const XmlAttribute* identity = element.find_attribute(form_identity_attribute);
-    const std::string stable_id = identity == nullptr ? std::string{} : (*identity).value;
+void ModelBuilder::read_objects(const stxlib::xml::NodeRef root, FormModel& scratch) {
+    // The object of each open element, by its walk depth (1 for the root):
+    // the parent of an element at depth d is the object at d - 1. Fixed
+    // storage at the reader's bound, so the walk allocates nothing.
+    std::array<ObjectIndex, form_xml_maximum_depth + 1U> objects_at{};
+    stxlib::xml::Walk walk(document_, root);
+    stxlib::xml::WalkStep step = walk.next();
+    while (step.event != stxlib::xml::WalkEvent::finished) {
+        if (step.event != stxlib::xml::WalkEvent::start_element) {
+            step = walk.next();
+            continue;
+        }
+        // The reader admitted at most form_xml_maximum_depth levels.
+        const std::uint32_t depth = step.depth;
+        const std::uint32_t index = step.node.index;
+        if (depth == 1U) {
+            objects_at[1] = read_object(index, std::nullopt, scratch);
+            step = walk.next();
+            continue;
+        }
+        const ObjectIndex owner = objects_at[depth - 1U];
+        const std::string_view name = detail::xml_name(document_, step.node);
+        if (name == form_bind_type_name) {
+            // Read with its owner, after the owner's attributes.
+            walk.skip_content();
+        } else if (name == form_span_type_name) {
+            read_span(index, owner, scratch);
+            walk.skip_content();
+        } else if (name == "style") {
+            report(DiagnosticCode::form_style_block, element_offset(index), scratch.objects[owner.value].stable_id, {},
+                   "move its rules to the project theme, on a class the object names in `classes`");
+            walk.skip_content();
+        } else {
+            objects_at[depth] = read_object(index, owner, scratch);
+        }
+        step = walk.next();
+    }
+}
 
+ObjectIndex ModelBuilder::read_object(const std::uint32_t index, std::optional<ObjectIndex> parent,
+                                      FormModel& scratch) {
+    const stxlib::xml::NodeRef element{index};
+    const std::size_t start = element_offset(index);
+    const std::string_view written_type = detail::xml_name(document_, element);
+    // The stable ID: the `id` attribute, required.
+    const std::optional<std::string_view> identity =
+        detail::xml_find_attribute(document_, element, form_identity_attribute);
+    const std::string stable_id = identity.has_value() ? std::string(*identity) : std::string{};
     std::optional<std::size_t> schema_type{};
     const std::optional<std::string> registered_type = registered_from_kebab(written_type);
     if (registered_type) {
@@ -521,7 +545,7 @@ void ModelBuilder::read_object(const XmlElement& element, std::uint32_t& next_el
             report(DiagnosticCode::form_children_not_admitted, start, stable_id, {}, parent_type.name);
         }
     }
-    if (!xml_space_only(element.text)) {
+    if (!xml_space_only(detail::xml_element_text(document_, element))) {
         report(DiagnosticCode::form_xml_invalid, start, stable_id, {}, "an object holds no text");
     }
 
@@ -538,8 +562,9 @@ void ModelBuilder::read_object(const XmlElement& element, std::uint32_t& next_el
     if (parent) scratch.objects[(*parent).value].children.push_back(self);
 
     WrittenNames written{};
-    for (std::uint32_t attribute = 0U; attribute < element.attributes.size(); ++attribute) {
-        const std::string& name = element.attributes[attribute].name;
+    const std::uint32_t attribute_count = static_cast<std::uint32_t>(document_.attribute_count(element));
+    for (std::uint32_t attribute = 0U; attribute < attribute_count; ++attribute) {
+        const std::string_view name = detail::xml_attribute_name(document_, element, attribute);
         if (name == form_identity_attribute) continue;
         if (name == form_namespace_attribute && !parent) continue;
         if (name == form_namespace_attribute || name.starts_with("xmlns:")) {
@@ -547,36 +572,23 @@ void ModelBuilder::read_object(const XmlElement& element, std::uint32_t& next_el
                    "only the root declares the namespace, and no prefix is declared");
             continue;
         }
-        read_attribute(element, index, attribute, self, written, scratch);
+        read_attribute(index, attribute, self, written, scratch);
     }
     // The bindings, after the attributes and before the children, so that
-    // the object's properties stay together; each child's position in
-    // FormSyntax::locations is counted past the subtrees before it.
-    if (holds_bindings(element)) {
-        std::uint32_t child_index = next_element;
-        for (const XmlElement& child : element.children) {
-            if (child.name == form_bind_type_name) read_bind(child, child_index, self, written, scratch);
-            child_index += subtree_elements(child);
+    // the object's properties stay together.
+    if (holds_bindings(document_, element)) {
+        for (std::optional<stxlib::xml::NodeRef> child = detail::xml_first_element(document_, element);
+             child.has_value(); child = detail::xml_next_element(document_, *child)) {
+            if (detail::xml_name(document_, *child) == form_bind_type_name) {
+                read_bind((*child).index, self, written, scratch);
+            }
         }
     }
-    for (const XmlElement& child : element.children) {
-        if (child.name == form_bind_type_name) {
-            next_element += subtree_elements(child);
-        } else if (child.name == form_span_type_name) {
-            const std::uint32_t span_index = next_element;
-            next_element += subtree_elements(child);
-            read_span(child, span_index, self, scratch);
-        } else if (child.name == "style") {
-            report(DiagnosticCode::form_style_block, element_offset(next_element), stable_id, {},
-                   "move its rules to the project theme, on a class the object names in `classes`");
-            next_element += subtree_elements(child);
-        } else {
-            read_object(child, next_element, self, scratch);
-        }
-    }
+    return self;
 }
 
-void ModelBuilder::read_span(const XmlElement& element, std::uint32_t index, ObjectIndex owner, FormModel& scratch) {
+void ModelBuilder::read_span(std::uint32_t index, ObjectIndex owner, FormModel& scratch) {
+    const stxlib::xml::NodeRef element{index};
     const std::string owner_id = scratch.objects[owner.value].stable_id;
     const std::size_t owner_type = scratch.objects[owner.value].schema_type;
     const std::size_t start = element_offset(index);
@@ -588,26 +600,28 @@ void ModelBuilder::read_span(const XmlElement& element, std::uint32_t index, Obj
         return;
     }
     bool valid = true;
-    if (!element.children.empty() || !xml_space_only(element.text)) {
+    if (detail::xml_has_element_children(document_, element) ||
+        !xml_space_only(detail::xml_element_text(document_, element))) {
         report(DiagnosticCode::form_children_not_admitted, start, owner_id, form_span_type_name,
                "a span holds only anchor, rows and columns");
         valid = false;
     }
     GridSpan span{};
     bool anchored = false;
-    for (std::uint32_t attribute = 0U; attribute < element.attributes.size(); ++attribute) {
-        const XmlAttribute& written = element.attributes[attribute];
-        const std::string& member = written.name;
+    const std::uint32_t attribute_count = static_cast<std::uint32_t>(document_.attribute_count(element));
+    for (std::uint32_t attribute = 0U; attribute < attribute_count; ++attribute) {
+        const std::string_view member = detail::xml_attribute_name(document_, element, attribute);
+        const std::string_view written_value = detail::xml_attribute_value(document_, element, attribute);
         const std::size_t name_offset = attribute_offset(index, attribute);
         if (member == "name") {
             // Lowercase letters, digits and single '-' (as a type's name);
             // empty is an anonymous span.
-            if (!written.value.empty() && !registered_from_kebab(written.value)) {
+            if (!written_value.empty() && !registered_from_kebab(written_value)) {
                 report(DiagnosticCode::form_value_invalid, value_start(index, attribute), owner_id,
                        form_span_type_name, "a span's name is lowercase letters, digits and single '-'");
                 valid = false;
             }
-            span.name = written.value;
+            span.name = std::string(written_value);
             continue;
         }
         if (member != "anchor" && member != "rows" && member != "columns") {
@@ -615,7 +629,7 @@ void ModelBuilder::read_span(const XmlElement& element, std::uint32_t index, Obj
             valid = false;
             continue;
         }
-        if (!load_value(index, attribute, written.value, owner_id, member)) {
+        if (!load_value(index, attribute, written_value, owner_id, member)) {
             valid = false;
             continue;
         }
@@ -722,11 +736,11 @@ void ModelBuilder::check_spans(const FormModel& scratch) {
     // that cell inside the span, reported once above at the placement.
 }
 
-void ModelBuilder::read_attribute(const XmlElement& element, std::uint32_t index, std::uint32_t attribute,
-                                  ObjectIndex owner, WrittenNames& written_names, FormModel& scratch) {
-    const XmlAttribute& written_attribute = element.attributes[attribute];
-    const std::string_view written = written_attribute.name;
-    const std::string_view text = written_attribute.value;
+void ModelBuilder::read_attribute(std::uint32_t index, std::uint32_t attribute, ObjectIndex owner,
+                                  WrittenNames& written_names, FormModel& scratch) {
+    const stxlib::xml::NodeRef element{index};
+    const std::string_view written = detail::xml_attribute_name(document_, element, attribute);
+    const std::string_view text = detail::xml_attribute_value(document_, element, attribute);
     const std::size_t name_offset = attribute_offset(index, attribute);
     const FormObject& object = scratch.objects[owner.value];
     const std::string stable_id = object.stable_id;
@@ -854,7 +868,7 @@ void ModelBuilder::read_attribute(const XmlElement& element, std::uint32_t index
 
 bool ModelBuilder::load_value(std::uint32_t index, std::uint32_t attribute, std::string_view text,
                               std::string_view rule, std::string_view property) {
-    const detail::XmlAttributeLocation& where = syntax_.locations.elements[index].attributes[attribute];
+    const stxlib::xml::AttributeLocation where = document_.attribute_location(stxlib::xml::NodeRef{index}, attribute);
     text_ = text;
     value_offset_ = where.value_offset;
     value_as_written_ = where.value_end - where.value_offset == text.size();
@@ -951,7 +965,7 @@ ValueReading ModelBuilder::text_collection_value(std::string_view text, const Pr
                                                  std::uint32_t index, std::uint32_t attribute) const {
     ValueReading reading{};
     const std::size_t start = value_start(index, attribute);
-    const detail::XmlAttributeLocation& where = syntax_.locations.elements[index].attributes[attribute];
+    const stxlib::xml::AttributeLocation where = document_.attribute_location(stxlib::xml::NodeRef{index}, attribute);
     const bool as_written = where.value_end - where.value_offset == text.size();
     reading.offending = static_cast<std::uint32_t>(start);
     const PropertyCollectionValue* model = nullptr;
@@ -1005,7 +1019,7 @@ ValueReading ModelBuilder::text_collection_value(std::string_view text, const Pr
 }
 
 std::size_t ModelBuilder::value_start(std::uint32_t index, std::uint32_t attribute) const noexcept {
-    const std::size_t offset = syntax_.locations.elements[index].attributes[attribute].value_offset;
+    const std::size_t offset = document_.attribute_location(stxlib::xml::NodeRef{index}, attribute).value_offset;
     return offset;
 }
 
@@ -1032,12 +1046,12 @@ void ModelBuilder::read_handler(std::string_view written, std::string_view value
 }
 
 std::size_t ModelBuilder::element_offset(std::uint32_t index) const noexcept {
-    const std::size_t offset = syntax_.locations.elements[index].start_offset;
+    const std::size_t offset = document_.location(stxlib::xml::NodeRef{index}).start_offset;
     return offset;
 }
 
 std::size_t ModelBuilder::attribute_offset(std::uint32_t index, std::uint32_t attribute) const noexcept {
-    const std::size_t offset = syntax_.locations.elements[index].attributes[attribute].name_offset;
+    const std::size_t offset = document_.attribute_location(stxlib::xml::NodeRef{index}, attribute).name_offset;
     return offset;
 }
 
@@ -1074,8 +1088,9 @@ std::optional<std::uint32_t> ModelBuilder::span_number(const ValueTokens& value,
     return whole;
 }
 
-void ModelBuilder::read_bind(const XmlElement& element, std::uint32_t index, ObjectIndex owner,
-                             WrittenNames& written_names, FormModel& scratch) {
+void ModelBuilder::read_bind(std::uint32_t index, ObjectIndex owner, WrittenNames& written_names,
+                             FormModel& scratch) {
+    const stxlib::xml::NodeRef element{index};
     const FormObject& object = scratch.objects[owner.value];
     const std::string stable_id = object.stable_id;
     const std::size_t start = element_offset(index);
@@ -1084,15 +1099,17 @@ void ModelBuilder::read_bind(const XmlElement& element, std::uint32_t index, Obj
     if (object.schema_type >= schema_.types.size()) return;
     const FormSchemaType& type = schema_.types[object.schema_type];
     bool valid = true;
-    if (!element.children.empty() || !xml_space_only(element.text)) {
+    if (detail::xml_has_element_children(document_, element) ||
+        !xml_space_only(detail::xml_element_text(document_, element))) {
         report(DiagnosticCode::form_children_not_admitted, start, stable_id, form_bind_type_name,
                "a bind holds no elements and no text");
         valid = false;
     }
     // The attributes by name; XML refuses one written twice.
     BindAttributes attributes{};
-    for (std::uint32_t attribute = 0U; attribute < element.attributes.size(); ++attribute) {
-        const std::string& name = element.attributes[attribute].name;
+    const std::uint32_t attribute_count = static_cast<std::uint32_t>(document_.attribute_count(element));
+    for (std::uint32_t attribute = 0U; attribute < attribute_count; ++attribute) {
+        const std::string_view name = detail::xml_attribute_name(document_, element, attribute);
         if (name == form_bind_property_attribute) {
             attributes.property = attribute;
         } else if (name == form_bind_source_attribute) {
@@ -1119,7 +1136,7 @@ void ModelBuilder::read_bind(const XmlElement& element, std::uint32_t index, Obj
         return;
     }
     const std::uint32_t property_attribute = *attributes.property;
-    const std::string_view written = element.attributes[property_attribute].value;
+    const std::string_view written = detail::xml_attribute_value(document_, element, property_attribute);
     const std::size_t property_offset = value_start(index, property_attribute);
     // The property, which the object's own type lists: a property the
     // parent provides, and the form's window properties, are not bound.
@@ -1179,7 +1196,7 @@ void ModelBuilder::read_bind(const XmlElement& element, std::uint32_t index, Obj
         return;
     }
     std::optional<FormBinding> binding =
-        read_binding(element, index, attributes, type, descriptor, stable_id, written);
+        read_binding(index, attributes, type, descriptor, stable_id, written);
     if (!binding || !valid) return;
     (*binding).element = index;
     FormProperty record{};
@@ -1192,11 +1209,11 @@ void ModelBuilder::read_bind(const XmlElement& element, std::uint32_t index, Obj
     scratch.properties.push_back(std::move(record));
 }
 
-std::optional<FormBinding> ModelBuilder::read_binding(const XmlElement& element, std::uint32_t index,
-                                                      const BindAttributes& attributes, const FormSchemaType& type,
+std::optional<FormBinding> ModelBuilder::read_binding(std::uint32_t index, const BindAttributes& attributes, const FormSchemaType& type,
                                                       const PropertyDescriptor& descriptor,
                                                       const std::string_view stable_id,
                                                       const std::string_view written) {
+    const stxlib::xml::NodeRef element{index};
     FormBinding binding{};
     binding.direction = descriptor.binding_direction;
     const std::size_t start = element_offset(index);
@@ -1205,24 +1222,24 @@ std::optional<FormBinding> ModelBuilder::read_binding(const XmlElement& element,
                "a bind names its source: to=\"<member>\"");
         return std::nullopt;
     }
-    const std::string& source = element.attributes[*attributes.source].value;
+    const std::string_view source = detail::xml_attribute_value(document_, element, *attributes.source);
     if (!cpp_identifier(source)) {
         report(DiagnosticCode::form_binding_invalid, value_start(index, *attributes.source), stable_id, written,
                "the binding's source is one C++ identifier");
         return std::nullopt;
     }
-    binding.source = source;
+    binding.source = std::string(source);
     if (attributes.field) {
-        const std::string& field = element.attributes[*attributes.field].value;
+        const std::string_view field = detail::xml_attribute_value(document_, element, *attributes.field);
         if (field.empty()) {
             report(DiagnosticCode::form_binding_invalid, value_start(index, *attributes.field), stable_id, written,
                    "the binding's field is empty");
             return std::nullopt;
         }
-        binding.field = field;
+        binding.field = std::string(field);
     }
     if (attributes.mode) {
-        const std::string& mode = element.attributes[*attributes.mode].value;
+        const std::string_view mode = detail::xml_attribute_value(document_, element, *attributes.mode);
         const std::size_t mode_offset = value_start(index, *attributes.mode);
         if (mode == "one-way") {
             binding.direction = PropertyBindingDirection::one_way;
@@ -1239,7 +1256,7 @@ std::optional<FormBinding> ModelBuilder::read_binding(const XmlElement& element,
         }
     }
     if (attributes.update) {
-        const std::string& update = element.attributes[*attributes.update].value;
+        const std::string_view update = detail::xml_attribute_value(document_, element, *attributes.update);
         const std::size_t update_offset = value_start(index, *attributes.update);
         if (update == "on-change") {
             binding.trigger = FormUpdateTrigger::on_change;
@@ -1624,6 +1641,9 @@ FormModelOutcome build_form_model(const theme_language::ThemeSource& source, con
 FormModelOutcome build_form_model(const theme_language::ThemeSource& source, const FormSyntax& syntax,
                                   const FormSchema& schema, const FormModelOptions& options, FormModel& model,
                                   theme_language::ThemeDiagnosticList& diagnostics) {
+    // A syntax that holds no document (never read, refused or released)
+    // builds nothing.
+    if (!syntax.read()) return FormModelOutcome::refused;
     FormModel scratch{};
     ModelBuilder builder(source, syntax, schema, options, diagnostics);
     if (!builder.run(scratch)) return FormModelOutcome::refused;
@@ -1644,6 +1664,9 @@ FormModelOutcome read_form_model(const theme_language::ThemeSource& source, Form
                                  theme_language::ThemeDiagnosticList& diagnostics) {
     if (read_form_syntax(source, syntax, diagnostics) != FormSyntaxOutcome::read) return FormModelOutcome::refused;
     const FormModelOutcome outcome = build_form_model(source, syntax, schema, options, model, diagnostics);
+    // The model holds what it needs; the document goes, so the next form
+    // read finds the storage free (FormSyntax).
+    syntax.release();
     return outcome;
 }
 

@@ -245,7 +245,7 @@ void ToolTipBubble::set_baked(std::shared_ptr<const PartRaster> raster, ToolTipB
 void ToolTipBubble::set_shadow(const bool cast) noexcept {
     if (shadow_ == cast) return;
     shadow_ = cast;
-    invalidate(Dirty::layout | Dirty::paint);
+    invalidate_if_alive(Dirty::layout | Dirty::paint);
 }
 
 Insets ToolTipBubble::visual_outsets() const noexcept {

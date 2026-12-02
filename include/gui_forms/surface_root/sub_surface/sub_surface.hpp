@@ -84,6 +84,11 @@ struct GUI_FORMS_API SubSurfaceConfiguration final {
     std::uint32_t pixel_height{};
     // Every pixel the sub-surface publishes has alpha 255.
     bool opaque{};
+    // How the sub-surface's frames are paced (LivePacingPolicy): inventory
+    // by default, display for a latency-critical, input-heavy region. A
+    // change reconfigures the LiveSurface (its buffer count follows
+    // frames_in_flight). SubSurfaceThread::configure refuses an invalid one.
+    LivePacingPolicy pacing{};
     // The environment (design note sections 3 and 6): the parent's
     // application theme, an immutable snapshot shared, never mutated, across
     // the threads (null keeps the one in force), and the parent's
@@ -97,6 +102,11 @@ struct GUI_FORMS_API SubSurfaceConfiguration final {
     // thread, which alone uses and destroys it. Null keeps the previous
     // framebuffer; a sub-surface without one lays out but publishes nothing.
     std::unique_ptr<PaintFramebuffer> framebuffer{};
+    // A text-measuring framebuffer for a sub-surface started without one
+    // (its parent had no framebuffer painter yet; SubSurfaceThread's
+    // text_measure), made and handed over like `framebuffer`. Taken only
+    // while the sub-surface has none; null keeps the one in force.
+    std::unique_ptr<PaintFramebuffer> text_measure{};
     // The content's update for this epoch (SubSurfaceContentUpdate), or
     // null. A configuration that replaces an unapplied one without an
     // update of its own takes over the replaced one's.
@@ -292,15 +302,23 @@ struct GUI_FORMS_API SubSurfaceStatistics final {
     // Paints whose frame waited because every LiveSurface buffer was held;
     // the damage is published with the next frame.
     std::uint64_t publish_retries{};
+    // Inventory pacing (LivePacing::inventory): turns that found the tree
+    // dirty and no LiveSurface buffer free, so the frame waited for the
+    // window's tick to give one back (WOULD_BLOCK) instead of painting.
+    std::uint64_t inventory_waits{};
+    // Device pixels copied from the framebuffer into LiveSurface buffers:
+    // each frame's changes plus what its buffer missed since it was last
+    // current (buffer age), or whole frames where that is unknown.
+    std::uint64_t pixels_copied{};
     // The content epoch of the newest published frame.
     std::uint64_t published_content_epoch{};
     // Turns of the loop: each wake by a configuration, a post, a paint wake
     // or a due frame request. An idle sub-surface does not turn (no
     // perpetual redraw loop).
     std::uint64_t loop_turns{};
-    // Pacing (design note section 8): frames rendered because the window
-    // did not show the previous one within one and a half refreshes, and
-    // the refreshes those waits missed. Frames shown are in the
+    // Display pacing (design note section 8): frames rendered because the
+    // window did not show the previous one within one and a half refreshes,
+    // and the refreshes those waits missed. Frames shown are in the
     // LiveSurface's presentation record.
     std::uint64_t deadline_wakes{};
     std::uint64_t missed_frames{};

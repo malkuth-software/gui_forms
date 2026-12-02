@@ -13,10 +13,15 @@
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "../../resources/bundled_images/bundled_images.hpp"
+#include "gui_forms/theme/perception/perception.hpp"
+#include "gui_forms/types/paint_recipes/paint_recipes.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <stxlib/optional.hpp>
 #include <utility>
@@ -275,8 +280,8 @@ constexpr std::array<ExpressionFunctionName, 15> expression_functions{{
 // CSS functions outside the language (E405): the other colour spaces, the
 // other math functions, and the functions that read outside the sheet.
 // `env()` is admitted for the host's colour hints alone (colour_from_env).
-constexpr std::array<std::string_view, 36> refused_functions{{
-    "hwb",   "lab",       "lch",     "oklab",   "oklch",   "color",      "light-dark", "device-cmyk",
+constexpr std::array<std::string_view, 35> refused_functions{{
+    "hwb",   "lab",       "lch",     "oklab",   "color",      "light-dark", "device-cmyk",
     "round", "mod",       "rem",     "sin",     "cos",     "tan",        "asin",       "acos",
     "atan",  "atan2",     "pow",     "sqrt",    "hypot",   "log",        "exp",        "abs",
     "sign",  "calc-size", "attr",    "if",      "image",   "image-set",  "cross-fade",
@@ -303,7 +308,7 @@ constexpr std::array<std::string_view, 36> refused_functions{{
 
 // -- colour arithmetic ----------------------------------------------------------
 
-[[nodiscard]] int hex_digit(char character) noexcept {
+[[nodiscard]] std::int32_t hex_digit(char character) noexcept {
     if (character >= '0' && character <= '9') return character - '0';
     if (character >= 'a' && character <= 'f') return character - 'a' + 10;
     if (character >= 'A' && character <= 'F') return character - 'A' + 10;
@@ -315,7 +320,7 @@ constexpr std::array<std::string_view, 36> refused_functions{{
 [[nodiscard]] std::optional<Color> hex_colour(std::string_view digits) noexcept {
     const std::size_t count = digits.size();
     if (count != 3U && count != 4U && count != 6U && count != 8U) return std::nullopt;
-    std::array<int, 8> values{};
+    std::array<std::int32_t, 8> values{};
     for (std::size_t index = 0U; index < count; ++index) {
         values[index] = hex_digit(digits[index]);
         if (values[index] < 0) return std::nullopt;
@@ -325,8 +330,8 @@ constexpr std::array<std::string_view, 36> refused_functions{{
     const std::size_t channel_count = short_form ? count : count / 2U;
     for (std::size_t channel = 0U; channel < channel_count; ++channel) {
         // A short form's digit d stands for dd.
-        const int high = short_form ? values[channel] : values[channel * 2U];
-        const int low = short_form ? values[channel] : values[channel * 2U + 1U];
+        const std::int32_t high = short_form ? values[channel] : values[channel * 2U];
+        const std::int32_t low = short_form ? values[channel] : values[channel * 2U + 1U];
         channels[channel] = static_cast<std::uint8_t>(high * 16 + low);
     }
     const Color colour = Color::rgba(channels[0], channels[1], channels[2], channels[3]);
@@ -393,7 +398,7 @@ struct Pending final {
 };
 
 // Groups bind loosest, so popping operators stops at the nearest group.
-[[nodiscard]] int precedence(PendingKind kind) noexcept {
+[[nodiscard]] std::int32_t precedence(PendingKind kind) noexcept {
     if (kind == PendingKind::multiply || kind == PendingKind::divide) return 2;
     if (kind == PendingKind::add || kind == PendingKind::subtract) return 1;
     return 0;
@@ -412,9 +417,10 @@ struct NumberRead final {
 };
 
 // The direct children of a function component, by index. The longest
-// admitted argument list is color-mix()'s nine.
+// admitted argument list is contrast-hold()'s: a colour, a ratio and up to
+// six grounds, with their commas.
 struct ChildList final {
-    std::array<std::uint32_t, 9> index{};
+    std::array<std::uint32_t, 16> index{};
     std::size_t count{};
 };
 
@@ -464,6 +470,18 @@ private:
     [[nodiscard]] bool colour_from_hsl(std::uint32_t function);
     [[nodiscard]] bool colour_from_mix(std::uint32_t function);
     [[nodiscard]] bool colour_from_role(std::uint32_t function);
+    // `oklch(<l> <c> <h> [/ <alpha>])`, or relative to a colour:
+    // `oklch(from <colour> <l> <c> <h> [/ <alpha>])`, each channel a number
+    // (lightness also a percentage), or the source's own `l`, `c`, `h` or
+    // `alpha` (runtime themes, owner 2026-11-29).
+    [[nodiscard]] bool colour_from_oklch_function(std::uint32_t function);
+    // `contrast-hold(<colour>, <ratio>, <ground>, ...)`: the colour moved in
+    // lightness, away from the grounds, until it holds `ratio` against each.
+    [[nodiscard]] bool colour_from_contrast_hold(std::uint32_t function);
+    [[nodiscard]] bool colour_from_text_on(std::uint32_t function);
+    // Inside a relative oklch() whose source colour is read, the value of
+    // channel keyword `name` (l, c, h or alpha); false elsewhere.
+    [[nodiscard]] bool relative_channel(std::string_view name, double& channel) const;
     // `env(system-accent, <colour>)` or `env(system-highlight, <colour>)`
     // (T4 theme variants): the host's hint where the context gives one,
     // else the fallback colour, which is required.
@@ -666,6 +684,26 @@ bool ValuePass::read_resource(std::size_t at) {
     if (!written.empty() && written[0] == '#') {
         return push_fragment(token, stream_[argument].token, written.substr(1U), close);
     }
+    // `bundle:<name>`: an image that ships with GUI.Forms itself
+    // (bundled_images.hpp), for every theme, a built-in one included. The
+    // component keeps the scheme in its text, which no resource name of a
+    // manifest can hold (a ':' is not admitted in one), so the lowering
+    // tells the two apart.
+    constexpr std::string_view bundle_scheme = "bundle:";
+    if (written.substr(0U, bundle_scheme.size()) == bundle_scheme) {
+        const std::string_view bundled = written.substr(bundle_scheme.size());
+        if (bundled.empty() || gui_forms::detail::find_bundled_image(bundled) == nullptr) {
+            report(DiagnosticCode::resource_unknown, stream_[argument].token, clipped_theme_detail(written));
+            return false;
+        }
+        ValueComponent component{};
+        component.kind = ValueComponentKind::resource;
+        component.text = written;
+        component.token = token;
+        push_component(component);
+        next_ = close + 1U;
+        return true;
+    }
     constexpr std::string_view scheme = "resource:";
     if (written.substr(0U, scheme.size()) != scheme) {
         report(DiagnosticCode::value_form_not_admitted, stream_[argument].token, clipped_theme_detail(written));
@@ -713,6 +751,9 @@ bool ValuePass::close_function() {
     if (equals_ascii_folded(name, "rgb") || equals_ascii_folded(name, "rgba")) return colour_from_rgb(function);
     if (equals_ascii_folded(name, "hsl") || equals_ascii_folded(name, "hsla")) return colour_from_hsl(function);
     if (equals_ascii_folded(name, "color-mix")) return colour_from_mix(function);
+    if (equals_ascii_folded(name, "oklch")) return colour_from_oklch_function(function);
+    if (equals_ascii_folded(name, "contrast-hold")) return colour_from_contrast_hold(function);
+    if (equals_ascii_folded(name, "text-on")) return colour_from_text_on(function);
     if (equals_ascii_folded(name, "role")) return colour_from_role(function);
     if (equals_ascii_folded(name, "env")) return colour_from_env(function);
     return true;
@@ -926,7 +967,8 @@ bool ValuePass::colour_from_mix(std::uint32_t function) {
         report(DiagnosticCode::value_syntax, token, "color-mix(in srgb, a, b)");
         return false;
     }
-    if (!equals_ascii_folded(space.text, "srgb")) {
+    const bool in_oklab = equals_ascii_folded(space.text, "oklab");
+    if (!equals_ascii_folded(space.text, "srgb") && !in_oklab) {
         report(DiagnosticCode::value_form_not_admitted, space.token, clipped_theme_detail(space.text));
         return false;
     }
@@ -986,7 +1028,13 @@ bool ValuePass::colour_from_mix(std::uint32_t function) {
         mixed[channel] = channel_byte(premultiplied / alpha);
     }
     const double scaled_alpha = alpha * alpha_scale;
-    const Color colour = Color::rgba(mixed[0], mixed[1], mixed[2], channel_byte(scaled_alpha * 255.0));
+    Color colour = Color::rgba(mixed[0], mixed[1], mixed[2], channel_byte(scaled_alpha * 255.0));
+    // In OKLab the channels mix perceptually (mix_in_oklab), by the second
+    // colour's share; the alpha as in sRGB.
+    if (in_oklab) {
+        const Color perceptual = gui_forms::mix_in_oklab(first.colour, second.colour, second_weight);
+        colour = Color::rgba(perceptual.red, perceptual.green, perceptual.blue, colour.alpha);
+    }
     replace_with_colour(function, colour);
     // A mix of roles keeps its first role (EC4); a literal in it makes the
     // mix a literal.
@@ -1108,6 +1156,196 @@ bool ValuePass::colour_from_env(std::uint32_t function) {
     return true;
 }
 
+bool ValuePass::colour_from_oklch_function(std::uint32_t function) {
+    const std::uint32_t token = value_.components[function].token;
+    ChildList children{};
+    if (!children_of(function, children)) return false;
+    std::size_t at = 0U;
+    // The source colour, for the relative form.
+    bool relative = false;
+    OklchColour source{};
+    double source_alpha = 1.0;
+    // A colour derived from a role keeps the role (EC4), as a mix of roles
+    // does: forced high contrast replaces it by what the role means.
+    ColourOrigin source_origin{};
+    if (children.count > 0U) {
+        const ValueComponent& first = value_.components[children.index[0]];
+        if (first.kind == ValueComponentKind::keyword && equals_ascii_folded(first.text, "from")) {
+            if (children.count < 2U) {
+                report(DiagnosticCode::value_syntax, token, "oklch(from <colour> l c h)");
+                return false;
+            }
+            const ValueComponent& written = value_.components[children.index[1]];
+            std::optional<Color> colour{};
+            if (written.kind == ValueComponentKind::colour) colour = written.colour;
+            if (written.kind == ValueComponentKind::keyword) colour = named_colour(written.text);
+            if (!colour) {
+                report(DiagnosticCode::value_wrong_kind, written.token, "oklch(from <colour> ...)");
+                return false;
+            }
+            if (written.kind == ValueComponentKind::colour) source_origin = written.origin;
+            source = gui_forms::oklch_of(*colour);
+            source_alpha = static_cast<double>((*colour).alpha) / 255.0;
+            relative = true;
+            at = 2U;
+        }
+    }
+    // Three channels, then optionally `/ alpha`.
+    std::array<double, 4> channels{0.0, 0.0, 0.0, 1.0};
+    std::size_t count = 0U;
+    bool after_slash = false;
+    for (; at < children.count; ++at) {
+        const ValueComponent& written = value_.components[children.index[at]];
+        if (written.kind == ValueComponentKind::slash) {
+            if (count != 3U || after_slash) {
+                report(DiagnosticCode::value_syntax, written.token, "oklch(l c h / alpha)");
+                return false;
+            }
+            after_slash = true;
+            continue;
+        }
+        const std::size_t slot = after_slash ? 3U : count;
+        if ((!after_slash && count >= 3U) || (after_slash && slot != 3U)) {
+            report(DiagnosticCode::value_syntax, written.token, "oklch(l c h / alpha)");
+            return false;
+        }
+        double value = 0.0;
+        if (written.kind == ValueComponentKind::keyword && relative) {
+            if (equals_ascii_folded(written.text, "l")) {
+                value = source.lightness;
+            } else if (equals_ascii_folded(written.text, "c")) {
+                value = source.chroma;
+            } else if (equals_ascii_folded(written.text, "h")) {
+                value = source.hue_degrees;
+            } else if (equals_ascii_folded(written.text, "alpha")) {
+                value = source_alpha;
+            } else {
+                report(DiagnosticCode::keyword_unknown, written.token, clipped_theme_detail(written.text));
+                return false;
+            }
+        } else if (written.kind == ValueComponentKind::number &&
+                   (written.unit == ValueUnit::none || written.unit == ValueUnit::percent ||
+                    written.unit == ValueUnit::degrees)) {
+            value = written.number;
+            // A percentage: lightness and alpha from 0 to 1, chroma of 0.4.
+            if (written.unit == ValueUnit::percent) value = slot == 1U ? value / 100.0 * 0.4 : value / 100.0;
+        } else {
+            report(DiagnosticCode::value_wrong_kind, written.token, "a number, a percentage or l, c, h, alpha");
+            return false;
+        }
+        channels[slot] = value;
+        if (!after_slash) ++count;
+    }
+    if (count != 3U) {
+        report(DiagnosticCode::value_syntax, token, relative ? "oklch(from <colour> l c h)" : "oklch(l c h)");
+        return false;
+    }
+    OklchColour made{};
+    made.lightness = std::clamp(channels[0], 0.0, 1.0);
+    made.chroma = std::max(0.0, channels[1]);
+    made.hue_degrees = std::fmod(std::fmod(channels[2], 360.0) + 360.0, 360.0);
+    Color colour = gui_forms::colour_from_oklch(made);
+    colour.alpha = channel_byte(std::clamp(channels[3], 0.0, 1.0) * 255.0);
+    replace_with_colour(function, colour);
+    if (source_origin.source == ColourSource::role) value_.components.back().origin = source_origin;
+    return true;
+}
+
+bool ValuePass::colour_from_contrast_hold(std::uint32_t function) {
+    const std::uint32_t token = value_.components[function].token;
+    ChildList children{};
+    if (!children_of(function, children)) return false;
+    // colour , ratio , ground [, ground]...
+    bool shaped = children.count >= 5U && children.count % 2U == 1U;
+    for (std::size_t at = 1U; shaped && at < children.count; at += 2U) {
+        shaped = value_.components[children.index[at]].kind == ValueComponentKind::comma;
+    }
+    std::array<Color, 8> colours{};
+    std::size_t colour_count = 0U;
+    double ratio = 0.0;
+    // The held colour keeps its role (EC4); the grounds only move it.
+    ColourOrigin held_origin{};
+    for (std::size_t at = 0U; shaped && at < children.count; at += 2U) {
+        const ValueComponent& written = value_.components[children.index[at]];
+        if (at == 2U) {
+            shaped = written.kind == ValueComponentKind::number && written.unit == ValueUnit::none &&
+                     written.number >= 1.0 && written.number <= 21.0;
+            ratio = written.number;
+            continue;
+        }
+        std::optional<Color> colour{};
+        if (written.kind == ValueComponentKind::colour) colour = written.colour;
+        if (written.kind == ValueComponentKind::keyword) colour = named_colour(written.text);
+        shaped = colour.has_value() && colour_count < colours.size();
+        if (shaped && at == 0U && written.kind == ValueComponentKind::colour) held_origin = written.origin;
+        if (shaped) {
+            colours[colour_count] = *colour;
+            ++colour_count;
+        }
+    }
+    if (!shaped || colour_count < 2U) {
+        report(DiagnosticCode::value_syntax, token, "contrast-hold(<colour>, <ratio from 1 to 21>, <ground>, ...)");
+        return false;
+    }
+    // Away from the grounds: darker where the colour is darker than the
+    // first ground, lighter where it is lighter. Two passes over the grounds,
+    // so a later move cannot leave an earlier ground short (the grounds lie
+    // on one side of the colour, and each step moves it away from all).
+    Color held = colours[0];
+    const bool darken = gui_forms::perceived_lightness(held) <= gui_forms::perceived_lightness(colours[1]);
+    for (std::int32_t pass = 0; pass < 2; ++pass) {
+        for (std::size_t ground = 1U; ground < colour_count; ++ground) {
+            held = gui_forms::with_contrast(held, colours[ground], ratio, darken);
+        }
+    }
+    replace_with_colour(function, held);
+    if (held_origin.source == ColourSource::role) value_.components.back().origin = held_origin;
+    return true;
+}
+
+// text-on(<ground> [, <ratio>]) (owner 2026-11-29, the polarity rule
+// enforced where a theme writes text over a ground of its own, such as a
+// key's cap): the text colour the ground takes. A ground brighter than the
+// polarity luminance (where dark and light text reach the same contrast,
+// 0.179) takes dark text, a darker one light text; the text is the ground's
+// own hue at a third of its chroma, moved in lightness until it holds
+// `ratio` (4.5 where none is written) against the ground.
+bool ValuePass::colour_from_text_on(std::uint32_t function) {
+    const std::uint32_t token = value_.components[function].token;
+    ChildList children{};
+    if (!children_of(function, children)) return false;
+    bool shaped = children.count == 1U || children.count == 3U;
+    std::optional<Color> ground{};
+    double ratio = 4.5;
+    if (shaped) {
+        const ValueComponent& written = value_.components[children.index[0]];
+        if (written.kind == ValueComponentKind::colour) ground = written.colour;
+        if (written.kind == ValueComponentKind::keyword) ground = named_colour(written.text);
+        shaped = ground.has_value();
+    }
+    if (shaped && children.count == 3U) {
+        const ValueComponent& separator = value_.components[children.index[1]];
+        const ValueComponent& number = value_.components[children.index[2]];
+        shaped = separator.kind == ValueComponentKind::comma && number.kind == ValueComponentKind::number &&
+                 number.unit == ValueUnit::none && number.number >= 1.0 && number.number <= 21.0;
+        ratio = number.number;
+    }
+    if (!shaped) {
+        report(DiagnosticCode::value_syntax, token, "text-on(<ground> [, <ratio from 1 to 21>])");
+        return false;
+    }
+    // The ground's relative luminance, from its contrast with black.
+    const double luminance = gui_forms::wcag_contrast_ratio(*ground, Color::rgba(0, 0, 0)) * 0.05 - 0.05;
+    const bool dark_text = luminance > 0.179;
+    OklchColour ink = gui_forms::oklch_of(*ground);
+    ink.chroma = ink.chroma / 3.0;
+    Color text = gui_forms::colour_from_oklch(ink);
+    text.alpha = 255U;
+    text = gui_forms::with_contrast(text, *ground, ratio, dark_text);
+    replace_with_colour(function, text);
+    return true;
+}
+
 void ValuePass::replace_with_colour(std::uint32_t function, Color colour) {
     const std::uint32_t token = value_.components[function].token;
     value_.components.resize(function);
@@ -1186,8 +1424,50 @@ bool ValuePass::read_operand(std::size_t& index, bool& expect_operand) {
         report(code, item.token, clipped_theme_detail(text_of(index)));
         return false;
     }
+    // Inside a relative colour (`oklch(from <colour> ...)`), the source's
+    // channel keywords are numbers: `calc(h + 9)` turns the hue (CSS relative
+    // colour syntax; runtime themes, owner 2026-11-29).
+    if (kind == TokenKind::ident) {
+        double channel = 0.0;
+        if (relative_channel(text_of(index), channel)) {
+            push_operand(ExpressionInstruction::number(channel), ValueUnit::none, true);
+            ++index;
+            expect_operand = false;
+            return true;
+        }
+    }
     report(DiagnosticCode::value_syntax, item.token, "expected a number");
     return false;
+}
+
+bool ValuePass::relative_channel(std::string_view name, double& channel) const {
+    if (depth_ == 0U) return false;
+    const std::uint32_t function = open_[depth_ - 1U];
+    const ValueComponent& open = value_.components[function];
+    if (!equals_ascii_folded(open.text, "oklch")) return false;
+    // Its children so far: `from`, then the source colour.
+    const std::size_t from = static_cast<std::size_t>(function) + 1U;
+    if (from + 1U >= value_.components.size()) return false;
+    const ValueComponent& keyword = value_.components[from];
+    if (keyword.kind != ValueComponentKind::keyword || !equals_ascii_folded(keyword.text, "from")) return false;
+    const ValueComponent& written = value_.components[keyword.subtree_end];
+    std::optional<Color> colour{};
+    if (written.kind == ValueComponentKind::colour) colour = written.colour;
+    if (written.kind == ValueComponentKind::keyword) colour = named_colour(written.text);
+    if (!colour) return false;
+    const OklchColour source = gui_forms::oklch_of(*colour);
+    if (equals_ascii_folded(name, "l")) {
+        channel = source.lightness;
+    } else if (equals_ascii_folded(name, "c")) {
+        channel = source.chroma;
+    } else if (equals_ascii_folded(name, "h")) {
+        channel = source.hue_degrees;
+    } else if (equals_ascii_folded(name, "alpha")) {
+        channel = static_cast<double>((*colour).alpha) / 255.0;
+    } else {
+        return false;
+    }
+    return true;
 }
 
 bool ValuePass::read_operator(std::size_t& index, bool& expect_operand) {

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <memory>
 #include <stdexcept>
@@ -334,7 +335,7 @@ void PlotSeriesItem::written(const decltype(hidden)&) {
     notify_plot();
 }
 
-void PlotSeriesItem::prepare_write(const decltype(x_axis)&, std::uint32_t&) {
+void PlotSeriesItem::prepare_write(const decltype(x_axis)&, RequestedIndex&) {
     require_mutable();
 }
 
@@ -342,7 +343,7 @@ void PlotSeriesItem::written(const decltype(x_axis)&) {
     notify_plot();
 }
 
-void PlotSeriesItem::prepare_write(const decltype(y_axis)&, std::uint32_t&) {
+void PlotSeriesItem::prepare_write(const decltype(y_axis)&, RequestedIndex&) {
     require_mutable();
 }
 
@@ -406,7 +407,7 @@ constexpr PropertySpec plot_series_item_x_axis_spec{
     .description = "The horizontal axis's position.",
     .default_value = PropertyDefault::unsigned_integer(0U),
     .effects = Dirty::paint | Dirty::semantics,
-    .range = PropertyRange::index_below("x_axes", 0.0),
+    .range = PropertyRange::requested_index("x_axes"),
     .bindable = false,
     .assignable_member = true,
 };
@@ -418,7 +419,7 @@ constexpr PropertySpec plot_series_item_y_axis_spec{
     .description = "The vertical axis's position.",
     .default_value = PropertyDefault::unsigned_integer(0U),
     .effects = Dirty::paint | Dirty::semantics,
-    .range = PropertyRange::index_below("y_axes", 0.0),
+    .range = PropertyRange::requested_index("y_axes"),
     .bindable = false,
     .assignable_member = true,
 };

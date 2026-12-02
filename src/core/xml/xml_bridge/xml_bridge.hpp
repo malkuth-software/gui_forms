@@ -90,23 +90,26 @@ inline void throw_unrepresented_xml_error(const stxlib::xml::Error error) {
     case stxlib::xml::Error::missing_root_element: return XmlError::missing_root_element;
     case stxlib::xml::Error::content_after_root: return XmlError::content_after_root;
     case stxlib::xml::Error::mixed_content: return XmlError::mixed_content;
-    case stxlib::xml::Error::out_of_memory: break;
-    case stxlib::xml::Error::writer_misuse: break;
-    case stxlib::xml::Error::entity_refused: break;
-    case stxlib::xml::Error::expansion_limit_exceeded: break;
-    case stxlib::xml::Error::storage_not_ready: break;
-    case stxlib::xml::Error::node_storage_exceeded: break;
-    case stxlib::xml::Error::attribute_storage_exceeded: break;
-    case stxlib::xml::Error::arena_storage_exceeded: break;
-    case stxlib::xml::Error::entity_storage_exceeded: break;
-    case stxlib::xml::Error::output_storage_exceeded: break;
-    case stxlib::xml::Error::generation_exhausted: break;
+    // out_of_memory and writer_misuse are thrown before this is called;
+    // entity_refused and expansion_limit_exceeded come only from lenient
+    // reads, which the adapters never make; the storage errors come only from
+    // bounded reads and writes, which public_xml_error (xml_document.hpp)
+    // maps first. Each case leaves, so the switch keeps the compliant form
+    // (house style section 2: every enumerator listed, every case leaves).
+    case stxlib::xml::Error::out_of_memory:
+    case stxlib::xml::Error::writer_misuse:
+    case stxlib::xml::Error::entity_refused:
+    case stxlib::xml::Error::expansion_limit_exceeded:
+    case stxlib::xml::Error::storage_not_ready:
+    case stxlib::xml::Error::node_storage_exceeded:
+    case stxlib::xml::Error::attribute_storage_exceeded:
+    case stxlib::xml::Error::arena_storage_exceeded:
+    case stxlib::xml::Error::entity_storage_exceeded:
+    case stxlib::xml::Error::output_storage_exceeded:
+    case stxlib::xml::Error::generation_exhausted: return XmlError::syntax_error;
     }
-    // The fallback: out_of_memory and writer_misuse are thrown before this
-    // is called; entity_refused and expansion_limit_exceeded come only from
-    // lenient reads, and the storage errors only from the bounded Storage
-    // and Writer, neither of which the adapters use; an unknown value is a
-    // malformed input to the adapter.
+    // The one fallback: a value outside the enumeration is a malformed input
+    // to the adapter.
     return XmlError::syntax_error;
 }
 

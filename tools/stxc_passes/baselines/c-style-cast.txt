@@ -1,0 +1,5 @@
+# STXC D1 c-style-cast: no C-style casts: the named cast says which conversion is meant
+# Shrink-only verdicts (tools/stxc_passes/README.md): path<TAB>rule<TAB>source line<TAB>verdict.
+# state: recorded
+src/controls/scrollable_control/container_control/command_overflow_panel/command_overflow_panel.cpp	google-readability-casting	snapshot.overflow_actuator_visible = needs_actuator && bool(actuator);	unreviewed: C-style casts are discouraged; use static_cast/const_cast/reinterpret_cast
+src/core/text/text_mask/text_mask_storage.cpp	google-readability-casting	bool TextMaskLease::has_value() const noexcept { const bool valid = bool(storage_); return valid; }	unreviewed: C-style casts are discouraged; use static_cast/const_cast/reinterpret_cast

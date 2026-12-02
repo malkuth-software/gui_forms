@@ -10,6 +10,7 @@
 #include "dates-and-calendar_form.hpp"
 
 #include <array>
+#include <cstdint>
 #include <vector>
 
 namespace gui_forms::gallery::pages {
@@ -41,9 +42,9 @@ public:
 
 private:
     static constexpr DateTimeValue specimen{2026, 8U, 5U, 14U, 7U, 9U, 125U};
-    static constexpr int command_previous = 1;
-    static constexpr int command_next = 2;
-    static constexpr int command_open = 3;
+    static constexpr std::int32_t command_previous = 1;
+    static constexpr std::int32_t command_next = 2;
+    static constexpr std::int32_t command_open = 3;
 
     void mount_document(const std::shared_ptr<Surface>& body) {
         // The document's root is a declared boundary only: its children move

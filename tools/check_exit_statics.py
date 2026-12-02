@@ -16,6 +16,10 @@ either never destroyed (a `* const` pointer to an object made with `new`),
 or of a type the source shows is trivially destructible: a scalar, a
 `std::atomic`, a C record of the ABI (`gf_*`, `gd_*`), or a type named in a
 `static_assert(std::is_trivially_destructible_v<Type>)` in the same file.
+A gui_forms::detail::ProcessStatic (include/gui_forms/detail/
+process_static.hpp), named or through a `using` alias of it in the same
+file, is never destroyed: it builds its object in its own storage and is
+itself trivially destructible (check_globals.py reads it as `held`).
 A Windows scalar or handle (`DWORD`, `LONG`, `HWND`, ...) and GLib's
 `GType` count as scalars. A `static` with a parenthesised list is read as
 a function declaration and skipped.
@@ -64,6 +68,8 @@ TRIVIAL_TYPE: re.Pattern[str] = re.compile(
     r'|BOOL|BYTE|WORD|DWORD|UINT|LONG|ULONG|LONG_PTR|ULONG_PTR|H[A-Z]+|GType)$')
 ASSERTED: re.Pattern[str] = re.compile(
     r'static_assert\s*\(\s*std\s*::\s*is_trivially_destructible_v\s*<\s*(?P<type>[\w:]+)\s*>')
+HELD: re.Pattern[str] = re.compile(r'^(?:const\s+)?(?:(?:gui_forms::)?detail::)?ProcessStatic\s*<')
+HELD_ALIAS: re.Pattern[str] = re.compile(r'\busing\s+(\w+)\s*=\s*(?:(?:gui_forms::)?detail::)?ProcessStatic\s*<')
 CONSTEXPR: re.Pattern[str] = re.compile(r'^\s*static\s+(?:inline\s+)?(?:constexpr|constinit|thread_local)\b')
 
 
@@ -100,6 +106,8 @@ def never_destroyed(type_text: str, init: str) -> bool:
 
 def trivially_destructible(type_text: str, asserted: set[str]) -> bool:
     bare: str = re.sub(r'\s+', ' ', type_text.strip())
+    if HELD.match(bare) is not None:
+        return True
     if TRIVIAL_TYPE.match(bare) is not None:
         return True
     if re.search(r'\*(?: ?const)?$', bare) is not None:
@@ -125,6 +133,8 @@ def check_exit_statics(path: Path, text: str, index: destructor_index.TypeIndex 
         index = destructor_index.TypeIndex()
         index.add(path, text)
     asserted: set[str] = set()
+    for alias in HELD_ALIAS.findall(text):
+        asserted.add(alias)
     for match in ASSERTED.finditer(text):
         asserted.add(match.group('type'))
         asserted.add(match.group('type').split('::')[-1])

@@ -14,6 +14,7 @@
 #include "gui_forms/controls/ribbon.hpp"
 #include "gui_forms/controls/tool_strip.hpp"
 #include "gui_forms/docking.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -24,6 +25,7 @@
 #include <stxlib/optional.hpp>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -154,10 +156,13 @@ private:
 
 // Every workspace's contents. Never destroyed, like the registry, so no
 // control is released by a static destructor at exit. UI thread only.
+using HeldContents = gui_forms::detail::ProcessStatic<std::vector<std::unique_ptr<WorkspaceContents>>>;
+static_assert(std::is_trivially_destructible_v<HeldContents>);
+
 std::vector<std::unique_ptr<WorkspaceContents>>& all_contents() noexcept {
-    static std::vector<std::unique_ptr<WorkspaceContents>>* const instance =
-        new std::vector<std::unique_ptr<WorkspaceContents>>();
-    return *instance;
+    // Built in place (an empty vector allocates nothing), never destroyed.
+    static const HeldContents held{};
+    return held.get();
 }
 
 // Whether held belongs to a workspace that has gone (the prune predicate).

@@ -3,8 +3,9 @@
 
     check_cert_tidy.py --build BUILD_DIR [--jobs N] [--clang-tidy PATH]
                        [--changed-from REF [--ninja PATH]]
+                       [--shard K/N --report FILE]
 
-Runs clang-tidy with two checks over every first-party translation unit of a
+Runs clang-tidy with three checks over every first-party translation unit of a
 built tree's compilation database (BUILD_DIR/compile_commands.json; configure
 with -DCMAKE_EXPORT_COMPILE_COMMANDS=ON and build first, so generated headers
 exist), and fails on any finding:
@@ -16,6 +17,12 @@ exist), and fails on any finding:
   (fprintf, fflush, snprintf, fclose and the rest of the CERT ERR33-C table).
   A result discarded on purpose is static_cast<void>(...) ((void) in C),
   with the reason beside it.
+- bugprone-exception-escape: an exception that can leave a function that
+  must not throw: a noexcept function, a destructor, a move constructor or
+  assignment, swap, or main (CERT DCL57-CPP, ERR55-CPP; STXC-CPP-1, audit
+  A5 / G-EXC-3). A precondition that rules the throw out is asserted
+  through a non-throwing helper (src/core/failure/proven_calls.hpp), never
+  left implicit. The check runs with its defaults.
 
 First-party means a source under include, src, demo, examples, lab or tools
 of this checkout, and not under third_party; headers are reported from the
@@ -32,9 +39,15 @@ tree without ninja's dependency records, checks every unit; a change that
 reaches no unit checks none and passes. Without --changed-from (a push to
 main) every unit is checked.
 
-tools/ci_build.py runs it after the Linux x64 build. Exit status: 0 clean,
-1 findings, 2 the gate could not run (no database, no tidy, a unit that
-did not parse, or git unable to compare with REF).
+With --shard K/N --report FILE it checks only shard K of N of the selected
+units (tools/stxc_passes/gate_shards.py: a deterministic partition balanced
+by each unit's dependency count) and writes the shard's report instead of judging:
+tools/collect_source_gates.py joins the N reports and fails on any finding
+or unchecked unit. native.yml runs it so, after the Linux x64 build.
+
+Exit status: 0 clean (with --report: the report is written), 1 findings,
+2 the gate could not run (no database, no tidy, a unit that did not parse,
+or git unable to compare with REF).
 """
 from __future__ import annotations
 
@@ -49,8 +62,12 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'stxc_passes'))
+import gate_shards  # noqa: E402
+
 ROOT: Path = Path(__file__).resolve().parent.parent
-CHECKS: tuple[str, ...] = ('cert-err33-c', 'cert-err58-cpp')
+CHECKS: tuple[str, ...] = ('cert-err33-c', 'cert-err58-cpp', 'bugprone-exception-escape')
 FIRST_PARTY: tuple[str, ...] = ('include', 'src', 'demo', 'examples', 'lab', 'tools')
 SOURCE_SUFFIXES: frozenset[str] = frozenset(('.c', '.cc', '.cpp', '.cxx', '.m', '.mm'))
 # Changed paths that can change every unit's findings: the whole pass runs.
@@ -264,7 +281,19 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--changed-from', dest='changed_from', default='',
                         help='check only the units changed since the merge base with this ref')
     parser.add_argument('--ninja', default='ninja', help='the ninja whose dependency records name the includers')
+    parser.add_argument('--shard', default='', help='K/N: check only shard K of N of the selected units')
+    parser.add_argument('--report', type=Path, default=None,
+                        help='with --shard: write the shard\'s report here (tools/stxc_passes/gate_shards.py) '
+                             'instead of judging')
     arguments: argparse.Namespace = parser.parse_args(argv)
+    shard: tuple[int, int] | None = None
+    if arguments.shard or arguments.report:
+        if not (arguments.shard and arguments.report):
+            parser.error('--shard and --report go together')
+        try:
+            shard = gate_shards.parse_shard(arguments.shard)
+        except ValueError as error:
+            parser.error(str(error))
     root: Path = arguments.root.resolve()
     database_path: Path = arguments.build / 'compile_commands.json'
     if not database_path.is_file():
@@ -292,6 +321,11 @@ def main(argv: list[str]) -> int:
                                 ninja_dependencies(arguments.ninja, arguments.build.resolve()))
         print(f'check_cert_tidy: {len(changed)} path(s) changed since {arguments.changed_from}; '
               f'{len(chosen)} of {every} unit(s) affected')
+    affected: list[Path] = chosen
+    if shard is not None:
+        chosen = gate_shards.shard_by_cost(affected, shard[0], shard[1],
+                                           gate_shards.unit_costs(database, arguments.build, arguments.ninja))
+        print(f'check_cert_tidy: shard {shard[0]}/{shard[1]}: {len(chosen)} of {len(affected)} unit(s)')
     findings: set[tuple[str, int, int, str, str]] = set()
     broken: list[tuple[Path, str]] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, arguments.jobs)) as pool:
@@ -312,6 +346,13 @@ def main(argv: list[str]) -> int:
         print(f'check_cert_tidy: clang-tidy failed on {path}:\n{output}', file=sys.stderr)
     print(f'check_cert_tidy: {len(chosen)} unit(s), checks {", ".join(CHECKS)}; '
           f'{len(findings)} finding(s), {len(broken)} unit(s) not checked')
+    if shard is not None and arguments.report is not None:
+        gate_shards.write_report(arguments.report, 'tidy', shard, len(affected) == every,
+                                 [gate_shards.relative(unit, root) for unit in affected],
+                                 [gate_shards.relative(unit, root) for unit in chosen],
+                                 [gate_shards.relative(path, root) for path, _ in broken],
+                                 [list(each) for each in sorted(findings)])
+        return 2 if broken else 0
     if broken:
         return 2
     return 1 if findings else 0

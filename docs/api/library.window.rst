@@ -1427,6 +1427,10 @@ Related types
 
    .. cpp:function:: virtual void live_surface_pairing_missed(std::uint64_t content_tag) = 0
 
+   .. cpp:function:: virtual void live_surface_framebuffer_available()
+
+      The window can make framebuffers: a painter was attached (SurfaceRoot::set_framebuffer_painter) while the control's surface was registered. A control that configured its producer before then, when create_framebuffer answered null, sends the configuration again. Told through the window's dispatcher, like the pairing notice, once per attach. Does nothing unless overridden.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: LiveSurfacePresentation final
@@ -3817,6 +3821,12 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
+``#include <gui_forms/diagnostics/fail_fast/fail_fast.hpp>`` (:src:`source <include/gui_forms/diagnostics/fail_fast/fail_fast.hpp>`)
+
+.. cpp:function:: void fail_fast(stxlib::Operation site, std::string_view message) noexcept
+
+.. cpp:namespace:: gui_forms
+
 ``#include <gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp>`` (:src:`source <include/gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp>`)
 
 .. cpp:function:: InvalidationOutlineStyle invalidation_outline_style(InvalidationCause cause) noexcept
@@ -4029,7 +4039,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool encode_window_capture_png(const WindowCapture& capture, std::vector<std::byte>& png)
 
-   ``capture`` encoded as a PNG with its alpha (premultiplied pixels made straight), into ``png``, replacing its contents; false, leaving it empty, for a capture without pixels or whose pixels are fewer than its size needs.
+   ``capture`` encoded as a PNG with its alpha (premultiplied pixels made straight), into ``png``, replacing its contents; false, leaving it empty, for a capture without pixels or whose pixels are fewer than its size needs. The PNG declares the capture's scale as its density (72 x scale pixels an inch, a pHYs chunk), so it opens at its real size: a 2x capture shows one image pixel to one device pixel.
 
 .. cpp:var:: constexpr std::size_t maximum_deferred_inputs
 
@@ -4111,7 +4121,7 @@ Functions, constants and aliases
 
    Value: ``0.35``.
 
-.. cpp:var:: constexpr unsigned maximum_band_flash_transitions
+.. cpp:var:: constexpr std::uint32_t maximum_band_flash_transitions
 
    The flash limiter (study section 5, WCAG 2.3.1): at most this many luminance transitions a second, whatever the theme or the application asks: a flashing band changes colour once every half second. Value: ``2U``.
 

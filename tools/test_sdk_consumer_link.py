@@ -2,6 +2,7 @@
 from __future__ import annotations
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -31,6 +32,24 @@ class SdkConsumerLinkTests(unittest.TestCase):
         self.assertEqual(link.unchecked_features(False, True), ['TextMasks'])
         self.assertEqual(link.unchecked_features(False, False), ['TextMasks', 'CAbi'])
         self.assertEqual(link.SKIPPED_FEATURES, 77)
+
+    def test_directory_build_builds_one_directory(self) -> None:
+        tree: Path = Path('/tree')
+        self.assertEqual(link.directory_build_command(tree, 'sdk_consumer', 'Ninja', 2, ''),
+                         ['cmake', '--build', '/tree', '--target', 'sdk_consumer/all', '--parallel', '2'])
+        self.assertEqual(link.directory_build_command(tree, 'sdk_consumer', 'Unix Makefiles', 3, ''),
+                         ['cmake', '--build', '/tree/sdk_consumer', '--parallel', '3'])
+        self.assertEqual(link.directory_build_command(tree, 'sdk_consumer', 'Visual Studio 17 2022', 0, 'Release'),
+                         ['cmake', '--build', '/tree', '--parallel', '1', '--config', 'Release'])
+
+    def test_cache_value_reads_the_generator(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            tree: Path = Path(directory)
+            (tree / 'CMakeCache.txt').write_text('# comment\nCMAKE_GENERATOR:INTERNAL=Ninja\n', encoding='utf-8')
+            self.assertEqual(link.cache_value(tree, 'CMAKE_GENERATOR'), 'Ninja')
+            self.assertEqual(link.cache_value(tree, 'CMAKE_BUILD_TYPE'), '')
+            with self.assertRaises(RuntimeError):
+                link.cache_value(tree / 'missing', 'CMAKE_GENERATOR')
 
     def test_consumer_sources_exist(self) -> None:
         self.assertTrue(link.DEFAULT_FACE.is_file())

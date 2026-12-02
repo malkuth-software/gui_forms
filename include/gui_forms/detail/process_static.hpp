@@ -1,0 +1,83 @@
+#pragma once
+
+// An object built once for the process, in static storage, and never
+// destroyed (rule 1: process termination releases none of our state;
+// tools/check_exit_statics.py). It replaces the leaked singleton
+// `static T* const x = new T(...)`: the object lives in the static's own
+// storage, not on the heap, so there is no allocation to leak and no raw
+// `new` (STXC E3, tools/check_stxc_smells.py raw_new).
+//
+// Declare it as a function-local static; the language builds it once, on
+// the first call, and every other thread waits for that first build (C++11
+// [stmt.dcl]), so no lock of our own is needed. If the build throws, the
+// static is not built and the next call tries again.
+//
+//     const Store& store() {
+//         static const HeldStore held{make_store, StoreSeed{}};
+//         return held.get();
+//     }
+//
+// It is built either by T's default constructor or by a function returning
+// T, called with the arguments that follow it. The function's result is
+// built in place (guaranteed copy elision): T needs no copy or move
+// constructor, and nothing is built twice.
+//
+// Both constructors are noexcept exactly when building T is, so a
+// noexcept accessor holds one only when nothing in the build throws: the
+// exception call-graph gate (G-EXC-1) sees a throwing build as an
+// exception leaving the accessor. Nothing is allocated for the holder
+// itself, so the old form's std::bad_alloc on first use is gone too.
+//
+// ProcessStatic is the one helper for this; check_globals.py accepts a
+// static whose type is a ProcessStatic (kind `held`): the holder is built
+// once, by the language's thread-safe local-static initialization, and
+// never changes or is destroyed after, so there is no initialization race
+// and no static-destruction order hazard. The held object's own state is
+// its type's to keep safe (its locks, GUARDED_BY members and the thread
+// rules), as it was for the `T* const` pointer this replaces.
+//
+// ProcessStatic itself is trivially destructible (its storage is bytes and
+// a pointer), so leaving the static at exit runs no code; T's destructor is
+// never called. A file declaring one names its alias in a
+// `static_assert(std::is_trivially_destructible_v<Alias>)`, which is how
+// tools/check_exit_statics.py reads a static as never destroying anything.
+
+#include <array>
+#include <cstddef>
+#include <new>
+#include <type_traits>
+#include <utility>
+
+namespace gui_forms::detail {
+
+template <typename T>
+class ProcessStatic final {
+public:
+    // T, value-initialized.
+    ProcessStatic() noexcept(std::is_nothrow_default_constructible_v<T>)
+        : object_(::new (static_cast<void*>(storage_.data())) T()) {}
+
+    // make(arguments...), built in place.
+    template <typename Make, typename... Arguments>
+    explicit ProcessStatic(Make&& make, Arguments&&... arguments) noexcept(
+        noexcept(std::forward<Make>(make)(std::forward<Arguments>(arguments)...)))
+        : object_(::new (static_cast<void*>(storage_.data()))
+                      T(std::forward<Make>(make)(std::forward<Arguments>(arguments)...))) {
+        static_assert(std::is_same_v<std::remove_cv_t<std::invoke_result_t<Make, Arguments...>>, std::remove_cv_t<T>>,
+                      "the build returns the held type itself, so it is built in place");
+    }
+
+    ProcessStatic(const ProcessStatic&) = delete;
+    ProcessStatic& operator=(const ProcessStatic&) = delete;
+    ProcessStatic(ProcessStatic&&) = delete;
+    ProcessStatic& operator=(ProcessStatic&&) = delete;
+
+    // The object; valid for the rest of the process.
+    [[nodiscard]] T& get() const noexcept { return *object_; }
+
+private:
+    alignas(T) std::array<std::byte, sizeof(T)> storage_{};
+    T* const object_;
+};
+
+} // namespace gui_forms::detail

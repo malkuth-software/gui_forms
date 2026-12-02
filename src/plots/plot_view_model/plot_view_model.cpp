@@ -3,6 +3,7 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 namespace gui_forms::plots {
 

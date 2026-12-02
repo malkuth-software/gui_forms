@@ -179,11 +179,19 @@ endfunction()
 # down. It checks the toolkit's own directories and skips the host-surface
 # zones, which the house rule exempts, and the vendored Skia (the same ones
 # tools/cast_zones.toml names).
+#
+# This build's only ($<BUILD_INTERFACE:>), like every plugin option here: a
+# directory's options become each target's own, and the install export
+# copies the module target's own options, private ones included, into
+# IMPORTED_CXX_MODULES_COMPILE_OPTIONS (cmake/Module.cmake). Exported, they
+# made every consumer's compile of the installed gui_forms.cppm load the
+# plugin from this build tree, which fails wherever that tree is gone
+# (gui_forms_tests#12; tools/check_installed_prefix.py now fails the install).
 function(_gui_forms_check_casts plugin_path prefix)
     _gui_forms_cast_pass_flags(_gf_flags "${plugin_path}" "${prefix}" ROOT "${_GUI_FORMS_PLUGIN_SOURCE_DIR}"
         DIRECTORIES src include lab demo examples file_manager_demoboard
         SKIPPED src/surface src/host/linux src/abi src/render/skia/skia)
-    add_compile_options("$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:${_gf_flags}>")
+    add_compile_options("$<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:${_gf_flags}>>")
     # Every compile loads the plugin, which the build may be rebuilding
     # (BUILD_ALWAYS below): once the directory is read, each target that
     # compiles waits for it.
@@ -219,7 +227,21 @@ if(GUI_FORMS_LOCALIZABLE_PLUGIN)
         get_filename_component(_gf_llvm_root "${_gf_compiler_dir}/.." ABSOLUTE)
     endif()
     set(_gf_plugin_dir "${CMAKE_CURRENT_BINARY_DIR}/localizable_plugin")
-    set(_gf_plugin_path "${_gf_plugin_dir}/gui_forms_localizable${CMAKE_SHARED_MODULE_SUFFIX}")
+    # The plugin is a module of the host's compiler, built by a host project
+    # (no toolchain file is passed to it): a cross build names it with the
+    # host's module suffix, not the target's (.dll for Windows), and gives it
+    # the host's macOS settings.
+    set(_gf_plugin_suffix "${CMAKE_SHARED_MODULE_SUFFIX}")
+    set(_gf_plugin_host_apple ${APPLE})
+    if(CMAKE_CROSSCOMPILING)
+        if(CMAKE_HOST_WIN32)
+            set(_gf_plugin_suffix ".dll")
+        else()
+            set(_gf_plugin_suffix ".so")
+        endif()
+        set(_gf_plugin_host_apple ${CMAKE_HOST_APPLE})
+    endif()
+    set(_gf_plugin_path "${_gf_plugin_dir}/gui_forms_localizable${_gf_plugin_suffix}")
     set(_gf_plugin_arguments
         "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
         "-DGUI_FORMS_LLVM_ROOT=${_gf_llvm_root}"
@@ -240,6 +262,9 @@ if(GUI_FORMS_LOCALIZABLE_PLUGIN)
             "-DCMAKE_OSX_SYSROOT=${CMAKE_OSX_SYSROOT}"
             "-DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}"
             "-DCMAKE_OSX_ARCHITECTURES=${CMAKE_HOST_SYSTEM_PROCESSOR}")
+    elseif(_gf_plugin_host_apple)
+        # A cross build on a Mac: the host project finds the SDK itself.
+        list(APPEND _gf_plugin_arguments "-DCMAKE_OSX_ARCHITECTURES=${CMAKE_HOST_SYSTEM_PROCESSOR}")
     endif()
     # A probe that succeeded is not repeated while its inputs stay the same;
     # a failed one is repeated at every configure, so installing the package
@@ -333,7 +358,8 @@ function(gui_forms_compile_with_localizable_plugin target)
         set_property(SOURCE ${_gf_sources} TARGET_DIRECTORY ${target} APPEND PROPERTY COMPILE_OPTIONS ${_gf_flags})
     else()
         get_target_property(_gf_sources ${target} SOURCES)
-        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:${_gf_flags}>")
+        # This build's only: never exported (_gui_forms_check_casts above).
+        target_compile_options(${target} PRIVATE "$<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:${_gf_flags}>>")
     endif()
     # The compiler loads the plugin: a new plugin recompiles the sources.
     set_property(SOURCE ${_gf_sources} TARGET_DIRECTORY ${target} APPEND PROPERTY
@@ -352,7 +378,7 @@ function(gui_forms_compile_with_cast_pass target)
     get_property(_gf_prefix GLOBAL PROPERTY GUI_FORMS_CLANG_DRIVER_PREFIX)
     _gui_forms_cast_pass_flags(_gf_flags "${_gf_plugin_path}" "${_gf_prefix}" ROOT "${_gf_ROOT}"
                                DIRECTORIES ${_gf_DIRECTORIES})
-    target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:${_gf_flags}>")
+    target_compile_options(${target} PRIVATE "$<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:${_gf_flags}>>")
     get_target_property(_gf_sources ${target} SOURCES)
     set_property(SOURCE ${_gf_sources} TARGET_DIRECTORY ${target} APPEND PROPERTY
                  OBJECT_DEPENDS "${_gf_plugin_path}")

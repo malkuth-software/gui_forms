@@ -19,19 +19,19 @@
       classes="heading page-title"
       bounds="24 18 620 34"/>
   <label id="gallery.input-and-rules.lead"
-      text="Every mouse event the window raises on the target, in order, and the rules that run before the target's subscribers."
+      text="Every mouse, touch, pen and gesture event the window raises on the target, newest first, and the rules that run before the target's subscribers."
       classes="muted body"
       text-wrapping="word"
       vertical-alignment="start"
       bounds="26 52 920 24"/>
 
   <scaled-group-box id="gallery.input.target-group"
-      text="Mouse events · press, click, double-click, wheel, hover, right-click"
+      text="Pointer events · mouse, touch, pen, gestures"
       classes="paper group-caption"
       design-size="450 300"
       bounds="24 92 450 300">
     <label id="gallery.input.target.caption"
-        text="Each event the target raises is logged, in order."
+        text="Each event the target raises is logged with its source, pointer and time since the last."
         classes="muted body"
         text-wrapping="word"
         vertical-alignment="start"
@@ -43,14 +43,20 @@
     <button id="gallery.input.press"
         text="Click me"
         visual-style="command"
-        bounds="22 202 260 32">
+        bounds="22 202 160 32">
       <bind property="command" to="press_"/>
     </button>
     <button id="gallery.input.clear"
         text="Clear the log"
         visual-style="command"
-        bounds="296 202 132 32">
+        bounds="192 202 116 32">
       <bind property="command" to="clear_"/>
+    </button>
+    <button id="gallery.input.copy"
+        text="Copy the log"
+        visual-style="command"
+        bounds="318 202 110 32">
+      <bind property="command" to="copy_log_"/>
     </button>
     <check-box id="gallery.input.log-moves"
         text="Log MouseMove and MouseWheel too"
@@ -96,13 +102,25 @@
   </scaled-group-box>
 
   <scaled-group-box id="gallery.input.log-group"
-      text="Event log · newest last"
+      text="Event log · newest first"
       classes="paper group-caption"
       design-size="460 548"
       bounds="494 92 460 548">
     <list-box id="gallery.input.log"
-        accessible-name="Mouse event log"
-        bounds="16 36 428 464"/>
+        accessible-name="Pointer event log"
+        bounds="16 36 428 300"/>
+    <label id="gallery.input.counters"
+        text="No events yet"
+        classes="body"
+        text-wrapping="word"
+        vertical-alignment="start"
+        bounds="16 344 428 64"/>
+    <label id="gallery.input.checklist"
+        text="Try on a touch screen: tap · double tap · press and hold (the context menu) · one-finger drag · two-finger pan (a wheel with phases) · pinch (magnify) · with a pen: hover, tap, barrel button. Rotate and three-finger taps are not reported for touch on any host yet."
+        classes="muted body"
+        text-wrapping="word"
+        vertical-alignment="start"
+        bounds="16 414 428 88"/>
     <label id="gallery.input.log-count"
         text="No events yet"
         classes="muted body"

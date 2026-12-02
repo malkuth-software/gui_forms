@@ -7,6 +7,7 @@
 
 #include <stxlib/optional.hpp>
 #include <array>
+#include <cstddef>
 #include <stdexcept>
 #include <utility>
 

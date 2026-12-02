@@ -147,6 +147,44 @@ returns whether any control handled it.
 The core has no key route of its own for context requests. A host whose
 platform offers no keyboard request sends none.
 
+## Touch and pen
+
+A touch screen or a pen reaches controls as the same pointer, wheel, gesture
+and context events as the mouse, decided by one set of rules every host
+feeds (`src/host/touch/touch_contact_rules.hpp`), so a control behaves the
+same on every platform:
+
+| What the finger or pen does | What the window receives |
+|---|---|
+| A tap | The primary button pressed and released at the first point of contact (a click). A second tap within the double-click time and distance has a click count of 2 |
+| A press that moves past the drag distance | The primary button pressed at the first point of contact, then moves: a drag. After a tap it is a double press (select, then drag) |
+| A press held still for the hold time (800 ms) | A pointer context request at the contact; nothing more until the finger lifts |
+| Two fingers moving together | A precise wheel (pixels, with phases began, changed and ended): a two-finger pan |
+| Two fingers spreading or closing | A magnify gesture in a window that asks for gestures, otherwise Ctrl+wheel lines |
+| A pen's barrel button held as the tip touches | The secondary button, at once |
+| A pen hovering | Moves with no button |
+
+The press of a single contact waits until the contact moves, lifts or is
+held, so a hold never leaves a pressed button behind. Each contact is its
+own pointer: `pointer_id` has the contact's identity, and
+`pointer_source(pointer_id)` tells mouse, touch and pen apart. A third
+finger, or a second finger while the first is dragging, is ignored. Touch
+sizes the drag and double-tap distances at twice the system's mouse values.
+The records carry no pressure or contact size.
+
+Hosts: Windows reads `WM_POINTERDOWN`, `WM_POINTERUPDATE`, `WM_POINTERUP` and
+`WM_POINTERCAPTURECHANGED` for touch and pen itself, so Windows no longer
+promotes them to mouse messages, and turns off its own press-and-hold and
+flicks for the window. A mouse message Windows still marks as promoted from
+touch is dropped. The mouse and a precision touchpad keep their own paths.
+The Linux X11 host selects XInput 2.2 touch events (`XI_TouchBegin`,
+`XI_TouchUpdate`, `XI_TouchEnd`) on each window where the server and the
+build have them, so the server no longer turns a touch into pointer events
+for the window; elsewhere a touch is the server's pointer emulation. There
+is no Wayland host yet. macOS has no touch screens: a trackpad's pinch,
+rotate, smart zoom and two-finger scroll (with phases and momentum) arrive
+as gestures and precise wheels, as before.
+
 ## What each host offers
 
 | | Windows | macOS | Linux (X11) | Headless |
@@ -154,7 +192,7 @@ platform offers no keyboard request sends none.
 | Click count | 2 from `WM_*BUTTONDBLCLK` (`CS_DBLCLKS`), otherwise 1; a third press counts 1 | `NSEvent.clickCount` (1, 2, 3 and more) | **emulated**: counted by the host from each press's time and position, against `Net/DoubleClickTime` and `Net/DoubleClickDistance` (2 pixels when the desktop offers none) | the count in the `PointerEvent` |
 | Double-click time | `GetDoubleClickTime` | `NSEvent.doubleClickInterval` | XSETTINGS `Net/DoubleClickTime`, or the 400 ms default | 500 ms |
 | `MouseHover` | the platform's `WM_MOUSEHOVER`, using its hover time and rectangle | the window's timer, 400 ms by default | the window's timer, 400 ms by default | the window's timer |
-| Pointer context request | `WM_CONTEXTMENU`, after the right button's release | `menuForEvent:` (the right button's press, or Control-click) | **emulated**: the right button's press, reported after the press itself | `dispatch_context_request` |
+| Pointer context request | `WM_CONTEXTMENU`, after the right button's release; a touch or pen held still | `menuForEvent:` (the right button's press, or Control-click) | **emulated**: the right button's press, reported after the press itself | `dispatch_context_request` |
 | Keyboard context request | `WM_CONTEXTMENU` (Shift+F10, the Menu key) | the accessibility show-menu action only (VoiceOver VO+Shift+M) | **emulated**: the Menu key or Shift+F10, when no control handled the key | `dispatch_context_request` |
 
 The X11 protocol has no click count and no context-menu event, so the Linux

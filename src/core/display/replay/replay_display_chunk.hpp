@@ -3,6 +3,7 @@
 #include "../chunk/display_chunk.hpp"
 
 #include <array>
+#include <cstdint>
 
 namespace gui_forms::detail {
 

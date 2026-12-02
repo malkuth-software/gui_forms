@@ -430,7 +430,7 @@ gf_status themes_publish_value_body(gf_utf8_view name, double value) {
         if (state.published_count() >= maximum_published_values) {
             return fail(GF_STATUS_LIMIT_EXCEEDED, publish_value_slot, "the library publishes at most 256 names");
         }
-        input = &state.add_published(text, value);
+        static_cast<void>(state.add_published(text, value)); // the new entry needs nothing more
     } else {
         (*input).value = value;
         (*input).present = true;

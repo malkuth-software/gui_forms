@@ -267,6 +267,10 @@ private:
         std::vector<VisualRun> runs{};
     };
     void ensure_multiline_layout();
+    // Whether the multiline rows and the scroll viewport are laid out for
+    // the current text, decorations, font, scale, client size and scroll
+    // setting (ensure_multiline_layout has nothing to do).
+    [[nodiscard]] bool multiline_layout_current() const;
     void rebuild_multiline_rows(double width);
     // Fill the lines and graphemes of a host's text layout query (A-T1);
     // the multiline form needs current visual rows. The editing engine adds
@@ -280,7 +284,15 @@ private:
     void paint_selection_band(Painter& painter, Rect band) const;
     void paint_caret(Painter& painter, Rect caret) const;
     [[nodiscard]] Rect paint_multiline(Painter& painter);
+    // Showing the caret (reveal_pending_), never from paint, which reads the
+    // scroll position: reveal_multiline_caret at a caret move over current
+    // rows, reveal_multiline_caret_in_arrange from the arrange that lays
+    // them out, and reveal_multiline_after_caret_move choosing between them.
     void reveal_multiline_caret();
+    void reveal_multiline_caret_in_arrange();
+    void reveal_multiline_after_caret_move();
+    // The scroll position that shows the caret in the current rows.
+    [[nodiscard]] Point multiline_caret_reveal_offset() const;
     [[nodiscard]] std::size_t caret_line() const;
     [[nodiscard]] Utf8Offset multiline_position_at(double x, double y);
     [[nodiscard]] Utf8Offset position_in_line(std::size_t line, double x) const;

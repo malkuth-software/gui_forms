@@ -4,9 +4,13 @@
 
 #include "gui_forms/engine/part_raster/part_raster.hpp"
 #include "gui_forms/types/painter/painter.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
 #include <limits>
 #include <span>
 
@@ -98,10 +102,16 @@ EffectCanvas::EffectCanvas(Painter& painter, Size part, Insets outsets, double s
 }
 
 EffectCanvas::~EffectCanvas() {
-    // Leaves the painter's save depth as the canvas found it.
-    while (painter_saves_ > 0U) {
-        painter_.restore();
-        painter_saves_ = painter_saves_ - 1U;
+    // Leaves the painter's save depth as the canvas found it. A destructor
+    // must not throw: a painter that fails to restore leaves the frame's
+    // painter state broken, a defect reported here (STXC A5, class (b)).
+    try {
+        while (painter_saves_ > 0U) {
+            painter_.restore();
+            painter_saves_ = painter_saves_ - 1U;
+        }
+    } catch (const std::exception& error) {
+        detail::fail_fast("effect_canvas.end", error.what());
     }
 }
 
@@ -133,30 +143,30 @@ void EffectCanvas::refuse() noexcept {
     meter_.refused = meter_.refused + 1U;
 }
 
-void EffectCanvas::fill_rect(Rect rect, Color color) noexcept {
+void EffectCanvas::fill_rect(Rect rect, Color color) {
     if (!charge(rect, rect.area(), 1U)) return;
     painter_.fill_rect(rect, color);
 }
 
-void EffectCanvas::fill_rounded_rect(Rect rect, double radius, Color color) noexcept {
+void EffectCanvas::fill_rounded_rect(Rect rect, double radius, Color color) {
     if (!std::isfinite(radius) || !charge(rect, rect.area(), 2U)) return;
     painter_.fill_rounded_rect(rect, std::max(0.0, radius), color);
 }
 
-void EffectCanvas::fill_circle(Point center, double radius, Color color) noexcept {
+void EffectCanvas::fill_circle(Point center, double radius, Color color) {
     const Rect box{center.x - radius, center.y - radius, radius * 2.0, radius * 2.0};
     if (!finite_point(center) || !(radius > 0.0) || !charge(box, box.area(), 2U)) return;
     painter_.fill_rounded_rect(box, radius, color);
 }
 
-void EffectCanvas::stroke_rect(Rect rect, Color color, double width) noexcept {
+void EffectCanvas::stroke_rect(Rect rect, Color color, double width) {
     const double perimeter = 2.0 * (std::abs(rect.width) + std::abs(rect.height));
     const Rect bounds{rect.x - width * 0.5, rect.y - width * 0.5, rect.width + width, rect.height + width};
     if (!(width > 0.0) || !charge(bounds, perimeter * width, 2U)) return;
     painter_.stroke_rect(rect, color, width);
 }
 
-void EffectCanvas::stroke_circle(Point center, double radius, Color color, double width) noexcept {
+void EffectCanvas::stroke_circle(Point center, double radius, Color color, double width) {
     constexpr double tau = 6.28318530717958647692;
     const double outer = radius + width * 0.5;
     const Rect bounds{center.x - outer, center.y - outer, outer * 2.0, outer * 2.0};
@@ -168,7 +178,7 @@ void EffectCanvas::stroke_circle(Point center, double radius, Color color, doubl
     painter_.stroke_rounded_rect(box, radius, color, width);
 }
 
-void EffectCanvas::stroke_line(Point from, Point to, Color color, double width) noexcept {
+void EffectCanvas::stroke_line(Point from, Point to, Color color, double width) {
     const double half = width * 0.5;
     const Rect bounds{std::min(from.x, to.x) - half, std::min(from.y, to.y) - half,
                       std::abs(to.x - from.x) + width, std::abs(to.y - from.y) + width};
@@ -181,7 +191,7 @@ void EffectCanvas::stroke_line(Point from, Point to, Color color, double width) 
 }
 
 void EffectCanvas::fill_linear_gradient(Rect rect, Point start, Point end, const EffectGradient& gradient,
-                                        bool repeat) noexcept {
+                                        bool repeat) {
     const std::span<const GradientStop> stops = live_stops(gradient);
     if (stops.empty() || !finite_point(start) || !finite_point(end) || !charge(rect, rect.area(), 3U)) return;
     if (repeat) {
@@ -191,7 +201,7 @@ void EffectCanvas::fill_linear_gradient(Rect rect, Point start, Point end, const
     painter_.fill_linear_gradient(rect, start, end, stops);
 }
 
-void EffectCanvas::fill_radial_gradient(Rect rect, Point center, Size radii, const EffectGradient& gradient) noexcept {
+void EffectCanvas::fill_radial_gradient(Rect rect, Point center, Size radii, const EffectGradient& gradient) {
     const std::span<const GradientStop> stops = live_stops(gradient);
     if (stops.empty() || !finite_point(center) || !(radii.width > 0.0) || !(radii.height > 0.0) ||
         !charge(rect, rect.area(), 4U)) {
@@ -200,7 +210,7 @@ void EffectCanvas::fill_radial_gradient(Rect rect, Point center, Size radii, con
     painter_.fill_radial_gradient(rect, center, radii, stops);
 }
 
-void EffectCanvas::soft_dot(Point center, double radius, Color color) noexcept {
+void EffectCanvas::soft_dot(Point center, double radius, Color color) {
     const Rect box{center.x - radius, center.y - radius, radius * 2.0, radius * 2.0};
     if (!finite_point(center) || !(radius > 0.0) || !charge(box, box.area(), 4U)) return;
     const std::array<GradientStop, 3> stops{{
@@ -211,7 +221,7 @@ void EffectCanvas::soft_dot(Point center, double radius, Color color) noexcept {
     painter_.fill_radial_gradient(box, center, {radius, radius}, stops);
 }
 
-void EffectCanvas::streak(Point head, Point tail, double width, Color color) noexcept {
+void EffectCanvas::streak(Point head, Point tail, double width, Color color) {
     const Rect bounds{std::min(head.x, tail.x) - width, std::min(head.y, tail.y) - width,
                       std::abs(head.x - tail.x) + width * 2.0, std::abs(head.y - tail.y) + width * 2.0};
     const double length = stxlib::math::hypot(head.x - tail.x, head.y - tail.y);
@@ -226,7 +236,7 @@ void EffectCanvas::streak(Point head, Point tail, double width, Color color) noe
     painter_.fill_radial_gradient(dot, head, {width, width}, stops);
 }
 
-void EffectCanvas::stroke_polyline(const EffectPoints& points, const StrokeStyle& style) noexcept {
+void EffectCanvas::stroke_polyline(const EffectPoints& points, const StrokeStyle& style) {
     const std::span<const Point> live = live_batch(points, 2U);
     if (live.empty() || !valid_stroke_style(style)) {
         refuse();
@@ -239,7 +249,7 @@ void EffectCanvas::stroke_polyline(const EffectPoints& points, const StrokeStyle
     painter_.stroke_polyline(live, style);
 }
 
-void EffectCanvas::fill_polygon(const EffectPoints& points, Color color, PolygonFillRule rule) noexcept {
+void EffectCanvas::fill_polygon(const EffectPoints& points, Color color, PolygonFillRule rule) {
     const std::span<const Point> live = live_batch(points, 3U);
     const bool known_rule = rule == PolygonFillRule::nonzero || rule == PolygonFillRule::even_odd;
     if (live.empty() || !known_rule) {
@@ -251,7 +261,7 @@ void EffectCanvas::fill_polygon(const EffectPoints& points, Color color, Polygon
     painter_.fill_polygon(live, color, rule);
 }
 
-void EffectCanvas::fill_band(const EffectPoints& upper, const EffectPoints& lower, Color color) noexcept {
+void EffectCanvas::fill_band(const EffectPoints& upper, const EffectPoints& lower, Color color) {
     const std::span<const Point> top = live_batch(upper, 2U);
     const std::span<const Point> bottom = live_batch(lower, 2U);
     if (top.empty() || top.size() != bottom.size()) {
@@ -263,7 +273,7 @@ void EffectCanvas::fill_band(const EffectPoints& upper, const EffectPoints& lowe
     painter_.fill_band(top, bottom, color);
 }
 
-void EffectCanvas::fill_rects(const EffectRects& rects, Color color) noexcept {
+void EffectCanvas::fill_rects(const EffectRects& rects, Color color) {
     const std::span<const Rect> live = live_batch(rects, 1U);
     if (live.empty()) {
         refuse();
@@ -279,7 +289,7 @@ void EffectCanvas::fill_rects(const EffectRects& rects, Color color) noexcept {
     painter_.fill_rects(live, color);
 }
 
-void EffectCanvas::stroke_segments(const EffectSegments& segments, const StrokeStyle& style) noexcept {
+void EffectCanvas::stroke_segments(const EffectSegments& segments, const StrokeStyle& style) {
     const std::span<const PaintSegment> live = live_batch(segments, 1U);
     if (live.empty() || !valid_stroke_style(style)) {
         refuse();
@@ -299,7 +309,7 @@ void EffectCanvas::stroke_segments(const EffectSegments& segments, const StrokeS
     painter_.stroke_segments(live, style);
 }
 
-void EffectCanvas::draw_markers(const EffectPoints& centers, const MarkerStyle& style) noexcept {
+void EffectCanvas::draw_markers(const EffectPoints& centers, const MarkerStyle& style) {
     const std::span<const Point> live = live_batch(centers, 1U);
     if (live.empty() || !valid_marker_style(style)) {
         refuse();
@@ -312,7 +322,7 @@ void EffectCanvas::draw_markers(const EffectPoints& centers, const MarkerStyle& 
 }
 
 void EffectCanvas::fill_conic_gradient(Rect rect, Point center, double start_degrees,
-                                       const EffectGradient& gradient) noexcept {
+                                       const EffectGradient& gradient) {
     const std::span<const GradientStop> stops = live_stops(gradient);
     if (stops.empty() || !finite_point(center) || !std::isfinite(start_degrees)) {
         refuse();
@@ -322,7 +332,7 @@ void EffectCanvas::fill_conic_gradient(Rect rect, Point center, double start_deg
     painter_.fill_conic_gradient(rect, center, start_degrees, stops);
 }
 
-void EffectCanvas::fill_checker(Rect rect, const CheckerPattern& pattern) noexcept {
+void EffectCanvas::fill_checker(Rect rect, const CheckerPattern& pattern) {
     const bool cell = std::isfinite(pattern.cell) && pattern.cell > 0.0 && finite_point(pattern.anchor);
     if (!cell) {
         refuse();
@@ -342,7 +352,7 @@ void EffectCanvas::save() noexcept {
     depth_ = depth_ + 1U;
 }
 
-void EffectCanvas::restore() noexcept {
+void EffectCanvas::restore() {
     if (depth_ == 0U) return;
     if (levels_[depth_].painter_saved) {
         painter_.restore();
@@ -351,7 +361,7 @@ void EffectCanvas::restore() noexcept {
     depth_ = depth_ - 1U;
 }
 
-void EffectCanvas::clip_rect(Rect rect) noexcept {
+void EffectCanvas::clip_rect(Rect rect) {
     if (!rect.finite()) return;
     Level& level = levels_[depth_];
     level.clip = Rect::intersection(level.clip, to_part(rect));
@@ -365,7 +375,7 @@ void EffectCanvas::clip_rect(Rect rect) noexcept {
     painter_.clip_rect(rect);
 }
 
-void EffectCanvas::clip_rounded_rect(Rect rect, double radius) noexcept {
+void EffectCanvas::clip_rounded_rect(Rect rect, double radius) {
     if (!rect.finite() || !std::isfinite(radius)) return;
     Level& level = levels_[depth_];
     level.clip = Rect::intersection(level.clip, to_part(rect));
@@ -388,7 +398,7 @@ void EffectCanvas::clip_rounded_rect(Rect rect, double radius) noexcept {
     painter_.clip_rounded_rect_corners(rect, radii);
 }
 
-void EffectCanvas::clip_part_shape() noexcept {
+void EffectCanvas::clip_part_shape() {
     Level& level = levels_[depth_];
     const Rect part{0.0, 0.0, part_.width, part_.height};
     level.clip = Rect::intersection(level.clip, part);
@@ -408,7 +418,7 @@ void EffectCanvas::clip_part_shape() noexcept {
     painter_.clip_rounded_rect_corners(box, radii);
 }
 
-void EffectCanvas::draw_backdrop(Rect rect, double opacity) noexcept {
+void EffectCanvas::draw_backdrop(Rect rect, double opacity) {
     const bool lent = backdrop_ != nullptr && *backdrop_ != nullptr;
     if (!lent || !std::isfinite(opacity)) {
         meter_.calls = meter_.calls + 1U;
@@ -426,7 +436,7 @@ void EffectCanvas::draw_backdrop(Rect rect, double opacity) noexcept {
     painter_.restore();
 }
 
-void EffectCanvas::translate(Point offset) noexcept {
+void EffectCanvas::translate(Point offset) {
     if (!finite_point(offset)) return;
     Level& level = levels_[depth_];
     if (!level.painter_saved) {

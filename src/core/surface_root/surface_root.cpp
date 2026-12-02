@@ -12,6 +12,8 @@
 #include "../window/tool_tips/tool_tip_presenter.hpp"
 #include "../window/interaction/interaction_state.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <stxlib/threads.hpp>
@@ -25,7 +27,7 @@ namespace gui_forms {
 // for this library's layout; an explicit specialization would come after the
 // header's own use of the marker has instantiated it.
 template <std::size_t Size, std::size_t Alignment>
-const int detail::SurfaceRootLayout<Size, Alignment>::marker = 1;
+const std::int32_t detail::SurfaceRootLayout<Size, Alignment>::marker = 1;
 template struct detail::SurfaceRootLayout<sizeof(SurfaceRoot), alignof(SurfaceRoot)>;
 
 SurfaceRoot::SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationResources> resources)
@@ -37,6 +39,8 @@ SurfaceRoot::SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<Ap
       lifetime_(gui_forms::detail::make_library_shared<detail::WindowLifetime>()) {
     // A theme with no light variant shows GUI.Forms' own light theme.
     if (resources_) theme_ = scheme_theme((*resources_).theme_ptr());
+    // The part raster cache is sized for the client area it starts with.
+    refresh_raster_cache_budget();
 }
 
 Window* WindowRef::get() const noexcept {

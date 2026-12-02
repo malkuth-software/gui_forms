@@ -25,6 +25,8 @@
 #include <exception>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <span>
 #include <stdexcept>
@@ -240,6 +242,28 @@ bool valid_material_keyline(const MaterialKeyline& keyline) noexcept {
            std::isfinite(keyline.width) && keyline.width > 0.0 &&
            keyline.width <= 16.0 && std::isfinite(keyline.inset) &&
            keyline.inset >= 0.0 && keyline.inset <= 4096.0;
+}
+
+// A keyline of a box with corners of `radius`: the rounded ring at its
+// inset, clipped to its edge's half of the box.
+void paint_rounded_keyline(Painter& painter, Rect bounds, double radius, const MaterialKeyline& keyline) {
+    const double offset = keyline.inset + keyline.width * 0.5;
+    if (offset * 2.0 > std::min(bounds.width, bounds.height)) return;
+    const double half_width = bounds.width * 0.5;
+    const double half_height = bounds.height * 0.5;
+    Rect half = bounds;
+    switch (keyline.edge) {
+    case MaterialEdge::top: half = Rect{bounds.x, bounds.y, bounds.width, half_height}; break;
+    case MaterialEdge::right: half = Rect{bounds.x + half_width, bounds.y, half_width, bounds.height}; break;
+    case MaterialEdge::bottom: half = Rect{bounds.x, bounds.y + half_height, bounds.width, half_height}; break;
+    case MaterialEdge::left: half = Rect{bounds.x, bounds.y, half_width, bounds.height}; break;
+    default: return;
+    }
+    const Rect ring{bounds.x + offset, bounds.y + offset, bounds.width - offset * 2.0, bounds.height - offset * 2.0};
+    painter.save();
+    painter.clip_rect(half);
+    painter.stroke_rounded_rect(ring, std::max(0.0, radius - offset), keyline.color, keyline.width);
+    painter.restore();
 }
 
 void paint_material_keyline(Painter& painter, Rect bounds,
@@ -1509,8 +1533,43 @@ bool valid_surface_material(const SurfaceMaterial& material) noexcept {
     if (static_cast<std::uint8_t>(material.dither) > static_cast<std::uint8_t>(MaterialDither::blue_noise)) {
         return false;
     }
+    if (!std::isfinite(material.stucco) || material.stucco < 0.0 || material.stucco > SurfaceMaterial::maximum_stucco) {
+        return false;
+    }
     if (!valid_material_transform(material.transform)) return false;
     if (material.clip_path && !valid_material_clip_path(*material.clip_path)) return false;
+    if (material.rim_relief.has_value()) {
+        // A band above 0 up to the widest, a strength from 0 to 1, a known
+        // mode (MaterialRimRelief).
+        const MaterialRimRelief& relief = *material.rim_relief;
+        const bool band = std::isfinite(relief.band) && relief.band > 0.0 &&
+                          relief.band <= SurfaceMaterial::maximum_rim_band;
+        const bool strength = std::isfinite(relief.strength) && relief.strength >= 0.0 && relief.strength <= 1.0;
+        const bool mode =
+            static_cast<std::uint8_t>(relief.mode) <= static_cast<std::uint8_t>(MaterialRimReliefMode::raised);
+        if (!band || !strength || !mode) return false;
+    }
+    if (material.overlay.has_value()) {
+        // An image (a nonzero id, a whole pixel size up to 32768 on a side),
+        // a scale as an image fill's, from 1/8 to 8, an anchor in [0, 1] and
+        // an offset within 4096 units, and a known blend (MaterialOverlay).
+        const MaterialOverlay& overlay = *material.overlay;
+        const Size pixels = overlay.image_pixel_size;
+        const bool image = overlay.image.value != 0U && finite(pixels) && pixels.width > 0.0 &&
+                           pixels.height > 0.0 && std::floor(pixels.width) == pixels.width &&
+                           std::floor(pixels.height) == pixels.height && pixels.width <= 32768.0 &&
+                           pixels.height <= 32768.0;
+        const bool scale = std::isfinite(overlay.image_scale) && overlay.image_scale >= 0.125 &&
+                           overlay.image_scale <= 8.0;
+        const Point anchor = overlay.image_anchor;
+        const Point offset = overlay.image_offset;
+        const bool anchored = finite(anchor) && anchor.x >= 0.0 && anchor.x <= 1.0 && anchor.y >= 0.0 &&
+                              anchor.y <= 1.0;
+        const bool offset_bounded = finite(offset) && std::abs(offset.x) <= 4096.0 && std::abs(offset.y) <= 4096.0;
+        const bool blend =
+            static_cast<std::uint8_t>(overlay.blend) <= static_cast<std::uint8_t>(material_blend_mode_last);
+        if (!image || !scale || !anchored || !offset_bounded || !blend) return false;
+    }
     return true;
 }
 
@@ -1581,21 +1640,11 @@ void paint_material_layers(Painter& painter, Rect bounds, const SurfaceMaterial&
             std::max(0.0, material.corner_radius - inset),
             (*material.border.value()).color, (*material.border.value()).width);
     }
+    // Lit edges first, then the shadowed bottom and right, which cover
+    // the corners they share, as a Windows bevel draws.
     if (material.border_edges.top.present()) {
         const MaterialBorder& border = (*material.border_edges.top.value());
         const double y = bounds.y + border.width * 0.5;
-        painter.draw_line({bounds.x, y}, {bounds.x + bounds.width, y},
-                          border.color, border.width);
-    }
-    if (material.border_edges.right.present()) {
-        const MaterialBorder& border = (*material.border_edges.right.value());
-        const double x = bounds.x + bounds.width - border.width * 0.5;
-        painter.draw_line({x, bounds.y}, {x, bounds.y + bounds.height},
-                          border.color, border.width);
-    }
-    if (material.border_edges.bottom.present()) {
-        const MaterialBorder& border = (*material.border_edges.bottom.value());
-        const double y = bounds.y + bounds.height - border.width * 0.5;
         painter.draw_line({bounds.x, y}, {bounds.x + bounds.width, y},
                           border.color, border.width);
     }
@@ -1605,15 +1654,33 @@ void paint_material_layers(Painter& painter, Rect bounds, const SurfaceMaterial&
         painter.draw_line({x, bounds.y}, {x, bounds.y + bounds.height},
                           border.color, border.width);
     }
-    if (!material.keylines.empty() && material.corner_radius > 0.0) {
-        painter.save();
-        painter.clip_rounded_rect(bounds, material.corner_radius);
+    if (material.border_edges.bottom.present()) {
+        const MaterialBorder& border = (*material.border_edges.bottom.value());
+        const double y = bounds.y + bounds.height - border.width * 0.5;
+        painter.draw_line({bounds.x, y}, {bounds.x + bounds.width, y},
+                          border.color, border.width);
     }
-    for (const MaterialKeyline& keyline : material.keylines) {
-        paint_material_keyline(painter, bounds, keyline);
+    if (material.border_edges.right.present()) {
+        const MaterialBorder& border = (*material.border_edges.right.value());
+        const double x = bounds.x + bounds.width - border.width * 0.5;
+        painter.draw_line({x, bounds.y}, {x, bounds.y + bounds.height},
+                          border.color, border.width);
     }
-    if (!material.keylines.empty() && material.corner_radius > 0.0) {
-        painter.restore();
+    // Keylines, lit edges first. On a rounded box each is the inset rounded
+    // ring clipped to its edge's half, so it follows the corners and meets
+    // its neighbours (as the engine's bake draws them, split at the corner);
+    // on a square box a straight line.
+    constexpr std::array<MaterialEdge, 4> lit_first{MaterialEdge::top, MaterialEdge::left, MaterialEdge::bottom,
+                                                    MaterialEdge::right};
+    for (const MaterialEdge edge : lit_first) {
+        for (const MaterialKeyline& keyline : material.keylines) {
+            if (keyline.edge != edge) continue;
+            if (material.corner_radius > 0.0) {
+                paint_rounded_keyline(painter, bounds, material.corner_radius, keyline);
+            } else {
+                paint_material_keyline(painter, bounds, keyline);
+            }
+        }
     }
     // Over glows last, clipped to the face.
     for (const MaterialGlow& glow : material.glows) {
@@ -1706,6 +1773,14 @@ stxlib::Optional<double> surface_material_resize_band(const SurfaceMaterial& mat
     // A dithered material's pixels follow the dither's pattern all along
     // the face, not only near its edges.
     if (material.dither != MaterialDither::none) return stxlib::Optional<double>::none();
+    // So does a stuccoed gradient's.
+    if (material.stucco > 0.0) return stxlib::Optional<double>::none();
+    // A rim relief's lattice is anchored at the box's top-left corner, so
+    // its dots along the far edges move with the size.
+    if (material.rim_relief.has_value()) return stxlib::Optional<double>::none();
+    // An overlay image is placed in the box's room, so it moves with the
+    // size wherever it lies.
+    if (material.overlay.has_value()) return stxlib::Optional<double>::none();
     if (material.corner_radii.present()) return stxlib::Optional<double>::none();
     if (!material.shadows.empty() || !material.glows.empty() || !material.keylines.empty()) return stxlib::Optional<double>::none();
     if (!material.border_edges.empty()) return stxlib::Optional<double>::none();
@@ -1879,6 +1954,15 @@ void forced_material_fields(const std::array<const MaterialDeclaration*, materia
         case MaterialField::filter_blur:
         case MaterialField::finish:
         case MaterialField::gradient_dither:
+        case MaterialField::gradient_stucco:
+        // A rim relief is ornament, not an edge the pass must keep: the
+        // high-contrast face is drawn flat.
+        case MaterialField::rim_relief:
+        case MaterialField::rim_shade:
+        case MaterialField::rim_light:
+        // An overlay image is ornament too (candy's window light): the
+        // high-contrast face draws none.
+        case MaterialField::overlay_image:
         case MaterialField::mask:
         case MaterialField::mask_modes:
         case MaterialField::mask_composites:
@@ -2436,6 +2520,23 @@ void fill_family_recipes(const CompiledThemeRules& rules, ControlVisualRole role
             target = std::move(value);
         }
     }
+}
+
+ControlVisualRecipe resolve_family_recipe(const Theme& theme, ControlVisualRole role, ControlVisualContext context) {
+    const ControlVisualRecipe& floor = theme.resolve(role, context);
+    if (context.high_contrast) return floor;
+    CompiledThemeRules::PartFacts facts{};
+    facts.family = control_visual_role_name(role);
+    facts.states = visual_context_states(context);
+    facts.media.dark_scheme = context.dark;
+    const CompiledThemeRules& rules = theme.engine().rules();
+    const CompiledThemeRules::Resolution resolution = rules.resolve(facts);
+    const CompiledThemeRules::RecipeResolution fields = rules.resolve_recipe_fields(facts);
+    ControlVisualRecipe value = floor;
+    const Size unit_box{1.0, 1.0};
+    assemble_material(floor.material, resolution.materials, unit_box, value.material);
+    apply_recipe_fields(fields, value);
+    return value;
 }
 
 } // namespace detail

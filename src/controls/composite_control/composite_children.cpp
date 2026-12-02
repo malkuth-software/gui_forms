@@ -15,6 +15,7 @@
 #include "gui_forms/controls/button_base.hpp"
 
 #include <stxlib/optional.hpp>
+#include <cstddef>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -315,6 +316,8 @@ CompositeLoadResult load_composite_definition(const std::string_view file, const
         result.definition =
             control_language::compile_composite_definition(source, syntax, model, std::move(schema), diagnostics);
     }
+    // The control reader's storage is free for the next composite.
+    syntax.release();
     // One line per diagnostic, as the compilers print them.
     result.diagnostics.reserve(diagnostics.records().size());
     for (const theme_language::ThemeDiagnostic& record : diagnostics.records()) {

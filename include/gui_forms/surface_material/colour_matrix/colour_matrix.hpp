@@ -210,7 +210,7 @@ public:
     void reset() noexcept;
 
     friend bool operator==(const MaterialColourFilter& left, const MaterialColourFilter& right) noexcept {
-        if (!left.stages_ || !right.stages_) return !left.stages_ && !right.stages_;
+        if ((left.stages_ == nullptr) || (right.stages_ == nullptr)) return (left.stages_ == nullptr) && (right.stages_ == nullptr);
         return *left.stages_ == *right.stages_;
     }
 

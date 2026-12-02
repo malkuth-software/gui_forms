@@ -15,6 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_exception_edges  # noqa: E402
 import exception_scan  # noqa: E402
 
+ROOT: Path = Path(__file__).resolve().parent.parent
+
 EDGES = '''
 [exclude]
 paths = ["third_party/**"]
@@ -36,6 +38,11 @@ kind = "thread"
 path = "src/abi/**"
 function = ".*"
 signature = '\\bGF_CALL\\b'
+kind = "c_abi"
+
+[[boundary]]
+path = "src/abi/registry.hpp"
+function = "call_slot"
 kind = "c_abi"
 
 [[exempt]]
@@ -266,6 +273,180 @@ class GraphTests(unittest.TestCase):
             ('post', 'a std::function call outside a handler that catches everything '
                      '(std::function dispatch is an edge)'),
         })
+
+    def test_the_fail_fast_gate_is_a_declared_boundary(self) -> None:
+        # call_failing_fast takes its target by name and calls it behind a
+        # catch-everything gate: the repository's toml declares it, so a
+        # name passed to it (G) is not followed as a call by the caller.
+        config = check_exception_edges.load_config(ROOT / 'tools' / 'exception_edges.toml')
+        for name in ('gui_forms::detail::call_failing_fast', 'call_failing_fast'):
+            self.assertIsNotNone(check_exception_edges.function_matches(
+                config.boundaries, 'src/core/failure/fail_fast.hpp', name))
+        self.assertIsNone(check_exception_edges.function_matches(
+            config.boundaries, 'src/core/failure/fail_fast.hpp', 'gui_forms::detail::call_object_failing_fast'))
+
+    def test_a_rethrow_in_catch_all_passes_on_what_reached_it(self) -> None:
+        # cleanup's catch (...) handler rethrows (^1): what reached region 1,
+        # ParseError, not any type. nested's inner region catches
+        # std::exception first, so only the bare int-like Stop reaches the
+        # outer catch (...) and is rethrown.
+        facts(self.facts, '1', [
+            'N\tc:@F@paint\t0\tsrc/b.cpp\t1\tpaint',
+            'T\tc:@F@paint\t0\tParseError',
+            'B\tParseError\tstd::runtime_error',
+            'N\tc:@F@cleanup\t1\tsrc/b.cpp\t20\tcleanup',
+            'K\tc:@F@cleanup\t1\t0\t...',
+            'C\tc:@F@cleanup\t1\tc:@F@paint',
+            'T\tc:@F@cleanup\t0\t^1',
+            'N\tc:@F@stop\t0\tsrc/b.cpp\t30\tstop',
+            'T\tc:@F@stop\t0\tStop',
+            'N\tc:@F@nested\t1\tsrc/b.cpp\t40\tnested',
+            'K\tc:@F@nested\t1\t0\t...',
+            'K\tc:@F@nested\t2\t1\tstd::exception',
+            'C\tc:@F@nested\t2\tc:@F@paint',
+            'C\tc:@F@nested\t2\tc:@F@stop',
+            'T\tc:@F@nested\t0\t^1',
+        ])
+        found = {(name, detail.split(': ', 1)[1]) for _, name, detail in self.findings()}
+        self.assertEqual(found, {
+            ('cleanup', 'ParseError may leave this noexcept function'),
+            ('nested', 'Stop may leave this noexcept function'),
+        })
+
+    def test_a_table_entry_is_called_where_the_pointer_is_called(self) -> None:
+        # The table holder (a *_property_entries getter) names the setter in a
+        # constant initializer (P): no call from it. A noexcept function that
+        # calls through a pointer of that signature (X) reaches the setter;
+        # one calling through another signature does not.
+        facts(self.facts, '1', [
+            'N\tc:@F@set_width\t0\tsrc/a.cpp\t3\tset_width',
+            'T\tc:@F@set_width\t0\tstd::__1::length_error',
+            'N\tc:@F@entries\t1\tsrc/a.cpp\t9\tbutton_property_entries',
+            'P\tc:@F@set_width\tvoid (Control &, int)',
+        ])
+        facts(self.facts, '2', [
+            'N\tc:@F@apply\t1\tsrc/b.cpp\t5\tapply_entry',
+            'C\tc:@F@apply\t0\tc:@F@entries',
+            'X\tc:@F@apply\t0\tvoid (Control &, int)',
+            'N\tc:@F@other\t1\tsrc/b.cpp\t20\tapply_other',
+            'X\tc:@F@other\t0\tvoid (Control &, double)',
+        ])
+        found = self.findings()
+        self.assertEqual([(path, name) for path, name, _ in found], [('src/b.cpp', 'apply_entry')])
+        self.assertIn('std::length_error may leave this noexcept function', found[0][2])
+
+    def test_a_name_passed_to_a_boundary_is_called_there(self) -> None:
+        # A GF_CALL slot hands its body to call_slot (a declared boundary,
+        # which calls it behind catch (...)): the body's throw does not reach
+        # the slot. The same body passed to an ordinary function (G with a
+        # callee that is no boundary) is a name taken, followed as a call.
+        source = self.facts / 'src' / 'abi'
+        source.mkdir(parents=True)
+        (source / 't.cpp').write_text(
+            'gf_status GF_CALL controls_close(gf_object o) noexcept { return call_slot(slot, body, o); }\n'
+            'gf_status GF_CALL controls_open(gf_object o) noexcept { return call_plain(slot, body, o); }\n'
+            'gf_status body(gf_object o) { return inner(o); }\n')
+        facts(self.facts, '1', [
+            'N\tc:@F@body\t0\tsrc/abi/t.cpp\t3\tgui_forms::abi1::body',
+            'T\tc:@F@body\t0\tstd::__1::bad_alloc',
+            'N\tc:@F@call_slot<body>\t1\tsrc/abi/registry.hpp\t40\tgui_forms::abi1::call_slot',
+            'K\tc:@F@call_slot<body>\t1\t0\t...',
+            'X\tc:@F@call_slot<body>\t1\tint (unsigned long long)',
+            'N\tc:@F@call_plain<body>\t0\tsrc/abi/other.hpp\t9\tgui_forms::abi1::call_plain',
+            'N\tc:@F@close\t1\tsrc/abi/t.cpp\t1\tgui_forms::abi1::controls_close',
+            'C\tc:@F@close\t0\tc:@F@call_slot<body>',
+            'G\tc:@F@close\t0\tc:@F@body\tc:@F@call_slot<body>',
+            'N\tc:@F@open\t1\tsrc/abi/t.cpp\t2\tgui_forms::abi1::controls_open',
+            'C\tc:@F@open\t0\tc:@F@call_plain<body>',
+            'G\tc:@F@open\t0\tc:@F@body\tc:@F@call_plain<body>',
+        ])
+        found = check_exception_edges.graph_findings(check_exception_edges.read_facts(self.facts), self.config,
+                                                     self.facts)
+        self.assertEqual([(path, name) for path, name, _ in found],
+                         [('src/abi/t.cpp', 'gui_forms::abi1::controls_open')])
+        self.assertIn('std::bad_alloc may leave this c_abi edge', found[0][2])
+
+    def test_a_relayed_std_function_call_is_behind_its_boundary(self) -> None:
+        # A named function object holding a std::function (application.cpp's
+        # NativeOpenCall) is handed (H) to a gate declared as a boundary
+        # (call_slot here, call_object_relaying in the repository): its
+        # std::function call is made inside the gate's handler, so it is no
+        # finding. The same call operator handed to an ordinary function is
+        # still a std::function call outside a catch-all.
+        facts(self.facts, '1', [
+            'N\tc:@S@Open@F@operator()#1\t0\tsrc/a.cpp\t5\tOpen::operator()',
+            'I\tc:@S@Open@F@operator()#1\t0\tstd_function',
+            'N\tc:@S@Kept@F@operator()#1\t0\tsrc/a.cpp\t15\tKept::operator()',
+            'I\tc:@S@Kept@F@operator()#1\t0\tstd_function',
+            'N\tc:@F@call_slot<Open>\t0\tsrc/abi/registry.hpp\t40\tgui_forms::abi1::call_slot',
+            'N\tc:@F@keep\t0\tsrc/a.cpp\t30\tkeep',
+            'N\tc:@F@open\t0\tsrc/a.cpp\t20\topen',
+            'C\tc:@F@open\t0\tc:@F@call_slot<Open>',
+            'H\tc:@F@open\t0\tc:@S@Open@F@operator()#1\tc:@F@call_slot<Open>',
+            'N\tc:@F@kept\t0\tsrc/a.cpp\t25\tkept',
+            'C\tc:@F@kept\t0\tc:@F@keep',
+            'H\tc:@F@kept\t0\tc:@S@Kept@F@operator()#1\tc:@F@keep',
+        ])
+        found = self.findings()
+        self.assertEqual([(path, name) for path, name, _ in found], [('src/a.cpp', 'Kept::operator()')])
+        self.assertIn('std::function call outside a handler', found[0][2])
+
+    def test_a_unique_callback_call_is_an_edge_of_its_own(self) -> None:
+        # STXlib's UniqueCallback (stxlib/unique_callback.hpp) dispatches as
+        # std::function does: its call site must be inside a catch-all or a
+        # declared edge, and the finding names the callable it went through.
+        facts(self.facts, '1', [
+            'N\tc:@F@post_owned\t0\tsrc/b.cpp\t40\tpost_owned',
+            'I\tc:@F@post_owned\t0\tunique_callback',
+            'N\tc:@F@guarded_post_owned\t0\tsrc/b.cpp\t50\tguarded_post_owned',
+            'K\tc:@F@guarded_post_owned\t1\t0\t...',
+            'I\tc:@F@guarded_post_owned\t1\tunique_callback',
+            'N\tc:@F@post\t0\tsrc/b.cpp\t60\tpost',
+            'I\tc:@F@post\t0\tstd_function',
+        ])
+        found = {(name, detail.split(': ', 1)[1]) for _, name, detail in self.findings()}
+        self.assertEqual(found, {
+            ('post_owned', 'a UniqueCallback call outside a handler that catches everything '
+                           '(UniqueCallback dispatch is an edge)'),
+            ('post', 'a std::function call outside a handler that catches everything '
+                     '(std::function dispatch is an edge)'),
+        })
+
+    def test_a_relayed_unique_callback_call_is_behind_its_boundary(self) -> None:
+        # A named function object holding a UniqueCallback, handed (H) to a
+        # declared boundary, calls it inside the boundary's handler: no
+        # finding, as for std::function.
+        facts(self.facts, '1', [
+            'N\tc:@S@Open@F@operator()#1\t0\tsrc/a.cpp\t5\tOpen::operator()',
+            'I\tc:@S@Open@F@operator()#1\t0\tunique_callback',
+            'N\tc:@F@call_slot<Open>\t0\tsrc/abi/registry.hpp\t40\tgui_forms::abi1::call_slot',
+            'N\tc:@F@open\t0\tsrc/a.cpp\t20\topen',
+            'C\tc:@F@open\t0\tc:@F@call_slot<Open>',
+            'H\tc:@F@open\t0\tc:@S@Open@F@operator()#1\tc:@F@call_slot<Open>',
+        ])
+        self.assertEqual(self.findings(), [])
+
+    def test_the_public_gates_are_declared_boundaries(self) -> None:
+        # call_object_failing_fast, call_object_delivering and
+        # call_object_relaying call their callable object inside catch (...).
+        config = check_exception_edges.load_config(ROOT / 'tools' / 'exception_edges.toml')
+        for name in ('call_object_failing_fast', 'call_object_delivering', 'gui_forms::detail::call_object_relaying'):
+            self.assertIsNotNone(check_exception_edges.function_matches(
+                config.boundaries, 'include/gui_forms/detail/fail_fast_gate.hpp', name))
+        self.assertIsNone(check_exception_edges.function_matches(
+            config.boundaries, 'include/gui_forms/detail/fail_fast_gate.hpp', 'rethrow_delivered'))
+
+    def test_a_boundary_unknown_to_the_facts_is_no_boundary(self) -> None:
+        # A G fact whose callee no unit defines cannot be judged: the name is
+        # followed as taken by the function passing it.
+        facts(self.facts, '1', [
+            'N\tc:@F@body\t0\tsrc/a.cpp\t3\tbody',
+            'T\tc:@F@body\t0\tstd::__1::bad_alloc',
+            'N\tc:@F@close\t1\tsrc/a.cpp\t9\tclose',
+            'G\tc:@F@close\t0\tc:@F@body\tc:@F@call_slot<body>',
+        ])
+        found = self.findings()
+        self.assertEqual([(path, name) for path, name, _ in found], [('src/a.cpp', 'close')])
 
     def test_units_share_header_functions_once(self) -> None:
         line = 'N\tc:@F@inline_helper\t1\tinclude/h.hpp\t2\tinline_helper'

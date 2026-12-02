@@ -1,4 +1,5 @@
 #include "gui_forms/controls/ribbon_gallery.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include "../scrollable_control/scrolling_utilities.hpp"
 
@@ -11,6 +12,8 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <optional>
 #include <stdexcept>
@@ -90,9 +93,17 @@ void RibbonGallery::on_dispose() noexcept {
     command_value_.disconnect();
     command_state_.disconnect();
     more_open_changed_.disconnect();
-    if (more_gallery_) (*more_gallery_).dispose();
+    // A part that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (more_gallery_) {
+        Component& part = *more_gallery_;
+        detail::call_failing_fast("ribbon_gallery.dispose", &Component::dispose, part);
+    }
     release_layer_content();
-    if (layer_) (*layer_).dispose();
+    if (layer_) {
+        Component& part = *layer_;
+        detail::call_failing_fast("ribbon_gallery.dispose", &Component::dispose, part);
+    }
     // The layer's content was this gallery: dropping the layer ends the
     // pair even if its content could not be cleared above.
     layer_.reset();

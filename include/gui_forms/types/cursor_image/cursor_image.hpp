@@ -1,14 +1,15 @@
 #pragma once
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
+#include <cstdint>
 #include <memory>
 #include <vector>
 
 namespace gui_forms {
 // Top-down, straight-alpha sRGB. No native handles or platform byte ordering.
 struct GUI_FORMS_API CursorImage final {
-    int width{};
-    int height{};
+    std::int32_t width{};
+    std::int32_t height{};
     double scale{1.0};
     std::vector<Color> rgba;
 };
@@ -23,8 +24,8 @@ public:
     const std::vector<CursorImage>& images() const&& = delete;
     [[nodiscard]] const CursorImage& select(double device_scale) const noexcept;
     [[nodiscard]] CursorImage rasterize(double device_scale) const;
-    [[nodiscard]] int hotspot_x(const CursorImage& image) const noexcept;
-    [[nodiscard]] int hotspot_y(const CursorImage& image) const noexcept;
+    [[nodiscard]] std::int32_t hotspot_x(const CursorImage& image) const noexcept;
+    [[nodiscard]] std::int32_t hotspot_y(const CursorImage& image) const noexcept;
     [[nodiscard]] double normalized_x() const noexcept { return hotspot_x_; }
     [[nodiscard]] double normalized_y() const noexcept { return hotspot_y_; }
 private:

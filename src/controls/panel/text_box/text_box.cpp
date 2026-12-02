@@ -18,6 +18,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <vector>
 #include <optional>
 #include <stdexcept>
@@ -335,6 +337,7 @@ void TextBox::set_selection(TextSelection selection, bool reveal_caret) {
             reset_caret_blink();
         }
         caret_upstream_ = upstream;
+        if (reveal_caret) reveal_multiline_after_caret_move();
         invalidate(Dirty::paint);
         return;
     }
@@ -343,15 +346,42 @@ void TextBox::set_selection(TextSelection selection, bool reveal_caret) {
         reset_caret_blink();
     }
     caret_upstream_ = upstream;
+    if (reveal_caret) reveal_multiline_after_caret_move();
     invalidate(Dirty::paint | Dirty::semantics);
     publish_change(selection_changed_, (*editing_).selection());
 }
+
+namespace {
+
+// Store reads behind the fail-fast gate: the offsets come from the box's
+// own editing state (a caret, a selection end, a count clamped to the
+// store), so a refusal breaks an invariant.
+struct GraphemeIndexRead final {
+    const TextStore* store;
+    Utf8Offset offset;
+
+    GraphemeIndex operator()() const {
+        return (*store).grapheme_index(offset);
+    }
+};
+
+struct Utf8OffsetRead final {
+    const TextStore* store;
+    GraphemeIndex index;
+
+    Utf8Offset operator()() const {
+        return (*store).utf8_offset(index);
+    }
+};
+
+} // namespace
 
 double TextBox::boundary_x(Utf8Offset offset) const noexcept {
     if (layout_positions_.empty() ||
         layout_positions_.size() != layout_offsets_.size() ||
         layout_text_scale_ != effective_text_scale()) {
-        const GraphemeIndex index = (*editing_).store().grapheme_index(offset);
+        const GraphemeIndexRead read{&(*editing_).store(), offset};
+        const GraphemeIndex index = detail::call_object_failing_fast("text_box.boundary_x", read);
         const FontSpec content_font = text_font(font.read());
         const double grapheme_count = static_cast<double>(index.value());
         const double position = grapheme_count * content_font.size * 0.55;
@@ -654,29 +684,65 @@ Utf8Offset TextBox::multiline_position_at(double x, double y) {
     return position;
 }
 
-void TextBox::reveal_multiline_caret() {
+Point TextBox::multiline_caret_reveal_offset() const {
     const Rect viewport = multiline_text_rectangle();
     const double width = std::max(1.0, viewport.width);
     const double height = std::max(1.0, viewport.height);
     Point offset = scroll_offset();
+    const std::size_t row = caret_line();
+    const double x = multiline_boundary_x(row, (*editing_).selection().caret);
+    const double y = static_cast<double>(row) * line_height_;
+    if (y < offset.y) offset.y = y;
+    if (y + line_height_ > offset.y + height) offset.y = y + line_height_ - height;
+    if (x < offset.x) offset.x = x;
+    if (x > offset.x + width - 1.0) offset.x = x - width + 1.0;
+    return offset;
+}
+
+// At a caret move, over rows that are current: the scroll moves now and
+// asks for its own arrange, as any scroll at an event does.
+void TextBox::reveal_multiline_caret() {
     const bool glide = std::exchange(glide_next_reveal_, false);
-    if (reveal_pending_) {
-        const std::size_t row = caret_line();
-        const double x = multiline_boundary_x(row, (*editing_).selection().caret);
-        const double y = static_cast<double>(row) * line_height_;
-        if (y < offset.y) offset.y = y;
-        if (y + line_height_ > offset.y + height) offset.y = y + line_height_ - height;
-        if (x < offset.x) offset.x = x;
-        if (x > offset.x + width - 1.0) offset.x = x - width + 1.0;
-        reveal_pending_ = false;
-        // A paging key's reveal glides; with reduced motion it lands at once.
-        if (glide && auto_scroll.read()) {
-            if (word_wrap.read()) offset.x = 0.0;
-            glide_to(offset);
-            return;
-        }
+    if (!reveal_pending_ || visual_lines_.empty()) return;
+    Point offset = multiline_caret_reveal_offset();
+    reveal_pending_ = false;
+    // A paging key's reveal glides; with reduced motion it lands at once.
+    if (glide && auto_scroll.read()) {
+        if (word_wrap.read()) offset.x = 0.0;
+        glide_to(offset);
+        return;
     }
     set_multiline_scroll(offset);
+    invalidate(Dirty::paint);
+}
+
+// From the arrange, once ensure_multiline_layout has laid the rows out (a
+// text, decoration, font, wrap or size change): the position is placed
+// without asking for another arrange, and with no glide.
+void TextBox::reveal_multiline_caret_in_arrange() {
+    glide_next_reveal_ = false;
+    if (!reveal_pending_ || visual_lines_.empty()) return;
+    Point offset = multiline_caret_reveal_offset();
+    reveal_pending_ = false;
+    if (auto_scroll.read()) {
+        if (word_wrap.read()) offset.x = 0.0;
+        static_cast<void>(place_scroll_in_arrange(offset));
+        return;
+    }
+    const Point before{horizontal_offset_, vertical_offset_};
+    set_multiline_scroll(offset);
+    if (Point{horizontal_offset_, vertical_offset_} != before) invalidate(Dirty::paint);
+}
+
+void TextBox::reveal_multiline_after_caret_move() {
+    if (!multiline.read()) return;
+    if (multiline_layout_current()) {
+        reveal_multiline_caret();
+        return;
+    }
+    // The rows wait for the arrange (a change that made them stale asked
+    // for it already; this request costs nothing more then).
+    invalidate(Dirty::arrange);
 }
 
 AnatomyStateSet TextBox::text_states() const {
@@ -726,8 +792,17 @@ void TextBox::paint_caret(Painter& painter, Rect caret) const {
 }
 
 Rect TextBox::paint_multiline(Painter& painter) {
-    ensure_multiline_layout();
-    reveal_multiline_caret();
+    // Paint reads the rows and the scroll position the arrange left: it
+    // never lays out or scrolls (layout_invalidated_in_paint; the reveal is
+    // the arrange's). Rows a change left stale without an arrange are
+    // measured again at their width, which moves nothing; the viewport and
+    // the position wait for the next ensure_multiline_layout, at an event or
+    // the arrange (the client key is cleared so that it runs).
+    if (!multiline_layout_current()) {
+        rebuild_multiline_rows(multiline_width_ >= 0.0 ? multiline_width_
+                                                       : std::max(1.0, multiline_text_rectangle().width));
+        multiline_client_size_ = {-1.0, -1.0};
+    }
     const Rect viewport = multiline_text_rectangle();
     const double width = viewport.width;
     const double height = viewport.height;
@@ -833,8 +908,8 @@ Utf8Offset TextBox::position_at(double local_x) const noexcept {
             static_cast<std::size_t>(std::lround(content_x /
                                                   (content_font.size * 0.55))),
             (*editing_).store().grapheme_count().value());
-        const GraphemeIndex index(grapheme);
-        const Utf8Offset position = (*editing_).store().utf8_offset(index);
+        const Utf8OffsetRead read{&(*editing_).store(), GraphemeIndex(grapheme)};
+        const Utf8Offset position = detail::call_object_failing_fast("text_box.position_at", read);
         return position;
     }
     const std::size_t index = detail::lower_bound_index(
@@ -1212,10 +1287,12 @@ void TextBox::handle_key(KeyEvent& event) {
             next = position_in_line(target, goal);
             next_upstream_ = next.value() == visual_lines_[target].offsets.back();
         }
-        set_selection(extend ? TextSelection{(*editing_).selection().anchor, next} : TextSelection{next, next});
-        if (!home_end) preferred_x_ = goal;
+        // Taken by the reveal the selection makes.
         glide_next_reveal_ = event.physical_key == PhysicalKey::page_up ||
                              event.physical_key == PhysicalKey::page_down;
+        set_selection(extend ? TextSelection{(*editing_).selection().anchor, next} : TextSelection{next, next});
+        glide_next_reveal_ = false;
+        if (!home_end) preferred_x_ = goal;
         event.handled = true;
         return;
     }
@@ -1337,6 +1414,7 @@ void TextBox::on_focus_changed(bool focused) {
     (*editing_).end_composition();
     if (focused_) {
         reset_caret_blink();
+        reveal_multiline_after_caret_move();
     } else {
         caret_frame_.disconnect();
         caret_visible_ = false;

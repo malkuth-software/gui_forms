@@ -51,7 +51,7 @@ class SurfaceRoot;
 namespace detail {
 struct RuleEntry;
 class RuleAnchor;
-class RuleTap;
+struct RuleTap;
 } // namespace detail
 
 // Why add() refused a rule. A refusal changes nothing.
@@ -161,7 +161,7 @@ public:
 
 private:
     friend class detail::RuleAnchor;
-    friend class detail::RuleTap;
+    friend struct detail::RuleTap;
     friend class RuleToken;
 
     // Marks an evaluation under way, so that removals wait for its end.

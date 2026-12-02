@@ -22,6 +22,7 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string>
@@ -57,7 +58,7 @@ namespace {
 // The lower-case ASCII letter of a letter key (the physical keys a to z
 // are contiguous in the usage table).
 [[nodiscard]] char letter_of(std::uint32_t key) noexcept {
-    const char letter = static_cast<char>('a' + static_cast<int>(key - PhysicalKey::a));
+    const char letter = static_cast<char>('a' + static_cast<std::int32_t>(key - PhysicalKey::a));
     return letter;
 }
 

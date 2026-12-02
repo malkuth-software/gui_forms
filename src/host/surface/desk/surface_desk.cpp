@@ -4,15 +4,17 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::host::surface_detail {
 namespace {
 
 // The bands of the stacking order, back to front.
-constexpr int primary_band = 0;
-constexpr int window_band = 1;
-constexpr int popup_band = 2;
-constexpr int splash_band = 3;
+constexpr std::int32_t primary_band = 0;
+constexpr std::int32_t window_band = 1;
+constexpr std::int32_t popup_band = 2;
+constexpr std::int32_t splash_band = 3;
 
 bool finite_point(Point point) noexcept {
     const bool finite = std::isfinite(point.x) && std::isfinite(point.y);
@@ -186,14 +188,14 @@ bool SurfaceDesk::can_maximize(const Layer& entry) noexcept {
     return allowed;
 }
 
-int SurfaceDesk::band(const Layer& entry) noexcept {
+std::int32_t SurfaceDesk::band(const Layer& entry) noexcept {
     if (entry.kind == HostWindowKind::primary) return primary_band;
     if (entry.kind != HostWindowKind::popup) return window_band;
     if (host_transient_is_splash(entry.transient)) return splash_band;
     return popup_band;
 }
 
-std::size_t SurfaceDesk::band_end(int band_index) const noexcept {
+std::size_t SurfaceDesk::band_end(std::int32_t band_index) const noexcept {
     // order_ is sorted by band, so the first layer of a higher band ends it.
     std::size_t index = 0U;
     while (index < order_.size()) {
@@ -436,7 +438,7 @@ bool SurfaceDesk::owned_by(HostWindowId window, HostWindowId ancestor) const noe
 void SurfaceDesk::raise(HostWindowId window) {
     const Layer* entry = layer(window);
     if (entry == nullptr || (*entry).kind == HostWindowKind::primary) return;
-    const int raised_band = band(*entry);
+    const std::int32_t raised_band = band(*entry);
     // The family: the window, then the layers of its band it owns, in their
     // stacking order.
     family_.clear();

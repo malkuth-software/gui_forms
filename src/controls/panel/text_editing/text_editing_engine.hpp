@@ -6,6 +6,7 @@
 
 #include <stxlib/optional.hpp>
 #include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <optional>
 #include <string>

@@ -4,6 +4,7 @@
 #include "gui_forms/types/geometry/geometry.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
 

@@ -19,6 +19,7 @@
 // that hosts it; it holds no reference to anything else.
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/engine/effect/effect.hpp"
 #include "gui_forms/engine/effect_canvas/effect_canvas.hpp"
 #include "gui_forms/engine/types/engine_types.hpp"
@@ -75,11 +76,27 @@ void setup(void* state, const void* view, const EffectSetup& setup) noexcept {
     effect.setup(*static_cast<const View*>(view), setup);
 }
 
+// One frame of an effect, the target of run's fail-fast gate.
+template <typename Effect, typename View>
+struct EffectRun final {
+    Effect* effect;
+    const View* view;
+    const EffectFrame* frame;
+    EffectCanvas* canvas;
+
+    void operator()() const {
+        (*effect).run(*view, *frame, *canvas);
+    }
+};
+
+// An effect's frame runs behind the fail-fast gate: the canvas meters what
+// it draws and refuses nothing by throwing, so a throw (an effect's own
+// allocation running out) is a defect.
 template <typename Effect>
 void run(void* state, const void* view, const EffectFrame& frame, EffectCanvas& canvas) noexcept {
     using View = EffectView<typename Effect::parent_type>;
-    Effect& effect = *static_cast<Effect*>(state);
-    effect.run(*static_cast<const View*>(view), frame, canvas);
+    const EffectRun<Effect, View> call{static_cast<Effect*>(state), static_cast<const View*>(view), &frame, &canvas};
+    detail::call_object_failing_fast("effect.run", call);
 }
 
 // Releases an EffectInstance's state storage, `size` bytes allocated at

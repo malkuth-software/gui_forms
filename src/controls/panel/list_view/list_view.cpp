@@ -20,9 +20,11 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <numeric>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <unordered_set>
@@ -623,12 +625,20 @@ bool ListView::select_range(std::size_t anchor, std::size_t index, bool keep_exi
                                            : (already != length || selected_count_ != length);
         if (!changed) return false;
         if (!keep_existing) static_cast<void>(select_none());
+        // The flags and the shown order through local spans and the count
+        // in a local: a byte store may alias anything, so through the
+        // members every position would reload both vectors' data and the
+        // count.
+        const std::span<std::uint8_t> flags(selected_);
+        const std::span<const std::size_t> order(display_order_);
+        std::size_t added = 0U;
         for (std::size_t position = first; position <= last; ++position) {
-            std::uint8_t& flag = selected_[index_at(placed, position)];
+            std::uint8_t& flag = flags[order[position]];
             if (flag != 0U) continue;
             flag = 1U;
-            ++selected_count_;
+            ++added;
         }
+        selected_count_ += added;
         return true;
     }
     const std::size_t first = std::min(anchor, index);
@@ -1334,7 +1344,7 @@ ListView::Layout ListView::layout_for(Rect client) const {
     bool vertical = false;
     bool horizontal = false;
     Rect area{};
-    for (int pass = 0; pass < 3; ++pass) {
+    for (std::int32_t pass = 0; pass < 3; ++pass) {
         const double bar_width = vertical ? scroll_bar_extent : 0.0;
         const double bar_height = horizontal ? scroll_bar_extent : 0.0;
         area = {content.x, content.y + header_height, std::max(0.0, content.width - bar_width),
@@ -2209,7 +2219,7 @@ bool ListView::show_insertion_mark(ListViewInsertionMark mark) {
 void ListView::clear_insertion_mark() noexcept {
     if (insertion_mark_.absent()) return;
     insertion_mark_.reset();
-    invalidate(Dirty::paint);
+    invalidate_if_alive(Dirty::paint);
 }
 
 stxlib::Optional<ListViewInsertionMark> ListView::insertion_mark_at(Point window_point) const {

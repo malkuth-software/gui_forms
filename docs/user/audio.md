@@ -116,12 +116,14 @@ Accuracy
   audio and 1.9e-6 for synthetic high-amplitude stress input.
 
 Speed
-: Its inverse MDCT uses the BODFT transform from the BFFT library, compiled
-  privately into the decoder. On a Windows 11 x64 virtual machine (AMD EPYC
-  9354 guest, Clang 22.1.8), decoding each ten-second file from memory, 21
-  runs after three warm-ups, the median total time is 14.2 ms stereo and
-  37.6 ms six-channel, against 17.0 ms and 43.4 ms for libvorbis on the same
-  machine. That is one machine and two synthetic files, not a general speed
+: Its inverse MDCT runs on STXlib's shifted real FFT (`stxlib::fft` in
+  `Mode::shifted`, whose kernel came from the BFFT library the decoder
+  compiled privately until 2026-12-01). The timings here were taken with that
+  BFFT copy; the STXlib transform has not been timed in the decoder yet. On
+  a Windows 11 x64 virtual machine (AMD EPYC 9354 guest, Clang 22.1.8),
+  decoding each ten-second file from memory, 21 runs after three warm-ups,
+  the median total time is 14.2 ms stereo and 37.6 ms six-channel, against
+  17.0 ms and 43.4 ms for libvorbis on the same machine. That is one machine and two synthetic files, not a general speed
   result. No timing of this transform on ARM has been recorded; an earlier
   arm64 measurement, before it was adopted, had stx 24 % (stereo) and 35 %
   (six-channel) slower than libvorbis. stb_vorbis is faster than stx on the
@@ -129,9 +131,14 @@ Speed
   before the transform change, and 10.5 ms on the Windows machine in an
   earlier session.
 
-The decoder bounds its memory (128 MiB by default) and per-packet work,
-reports its exact allocations, and returns status values instead of throwing
-once constructed.
+The decoder bounds its memory and per-packet work, reports its exact
+allocations, and returns status values instead of throwing once constructed.
+The memory bound counts the shifted FFT plans too: STXlib allocates them, so
+the decoder asks STXlib for their exact bytes before making them and charges
+those bytes to the bound (2026-12-01). The default bound is 128 MiB plus the
+bytes of the plans the largest legal stream needs, computed on the running
+machine, and a caller-supplied codec arena's cap rises by the same bytes,
+since the plans do not come from the arena.
 
 ## Status
 

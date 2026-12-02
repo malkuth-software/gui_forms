@@ -6,6 +6,7 @@
 #include "gui_forms/live_surface/wake_connection/live_surface_wake_connection.hpp"
 #include "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp"
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 
@@ -18,6 +19,16 @@ struct LiveSurfaceState;
 // Renderer-neutral latest-frame surface. It retains no window, input target,
 // application callback, or presentation queue. A producer publishes complete
 // candidates; terminal painters acquire only the newest immutable candidate.
+//
+// Each buffer is always free, being written, granted (published, waiting for
+// the presenter's tick) or presenting. The producer reserves a free buffer
+// (try_acquire_write) and grants it (publish); the presenter's tick
+// (acquire_for_presentation) takes the newest grant and retires the older
+// ones, and its report (notify_presented) retires what it showed before.
+// Under inventory pacing (LiveSurfaceDescription::pacing, the default) a
+// grant waits for that tick, so the producer is refused, not blocked, once
+// buffer_count - 1 frames are ahead of the screen; under display pacing, or
+// before any presenter took a frame, a newer grant retires an untaken one.
 class GUI_FORMS_API LiveSurface final : public std::enable_shared_from_this<LiveSurface> {
 public:
     static std::shared_ptr<LiveSurface> create(
@@ -36,12 +47,15 @@ public:
     [[nodiscard]] LiveSurfaceWriteLease try_acquire_write(
         bool preserve_published_contents = false) noexcept;
     [[nodiscard]] LiveSurfaceFrame acquire_latest() const noexcept;
-    // For the window presenter only. Acquires the newest frame and, in the
-    // same step, takes and clears the invalid region published since this
-    // presenter's previous call, as BeginPaint takes the update region; the
-    // frame's damage() is that region. The first call, a call after
-    // reconfigure, and a call from a different presenter receive the whole
-    // surface. acquire_latest() never consumes the region.
+    // For the window presenter only, once per present tick. Acquires the
+    // newest frame and, in the same step, takes and clears the invalid
+    // region published since this presenter's previous call, as BeginPaint
+    // takes the update region; the frame's damage() is that region. The
+    // first call, a call after reconfigure, and a call from a different
+    // presenter receive the whole surface. The tick retires every older
+    // frame (skipped or shown before) and, when that gives a buffer back,
+    // calls the presented wakes, as a report does. acquire_latest() never
+    // consumes the region or changes an owner.
     [[nodiscard]] LiveSurfaceFrame acquire_for_presentation(const void* presenter) noexcept;
     [[nodiscard]] LiveSurfaceSnapshot snapshot() const noexcept;
     [[nodiscard]] LiveSurfaceWakeConnection connect_presentation_wake(
@@ -54,8 +68,9 @@ public:
     // surface and calls each presented wake, on the presenter's thread.
     void notify_presented(std::uint64_t generation, LiveDisplayTiming timing) noexcept;
     [[nodiscard]] LivePresentationRecord presentation_record() const noexcept;
-    // A wake called after each notify_presented, on the presenter's thread;
-    // like a presentation wake, it may only signal.
+    // A wake called after each notify_presented and after a presenter's
+    // tick that gave a buffer back, on the presenter's thread; like a
+    // presentation wake, it may only signal.
     [[nodiscard]] LiveSurfaceWakeConnection connect_presented_wake(
         std::function<void()> wake);
 

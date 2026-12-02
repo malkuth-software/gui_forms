@@ -8,13 +8,13 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 2534 | 3 | 370 | 4137 | 2650 |
+| 2553 | 3 | 370 | 4144 | 2676 |
 
 ## GUI.Forms types
 
 | Type | Windows Forms | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|---|---|
-| `Control` | `Control` | 260 | 0 | 12 | 324 | 239 |
+| `Control` | `Control` | 265 | 0 | 12 | 324 | 244 |
 | `Component` | `Component` | 11 | 0 | 0 | 9 | 11 |
 | `ButtonBase` | `ButtonBase` | 18 | 0 | 0 | 37 | 22 |
 | `Button` | `Button` | 8 | 0 | 0 | 8 | 9 |
@@ -128,6 +128,8 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `FontDialog` | `FontDialog` | 16 | 0 | 0 | 19 | 15 |
 | `TaskDialog` | `TaskDialog` | 22 | 0 | 0 | 4 | 22 |
 | `ThreadExceptionDialog` | `ThreadExceptionDialog` | 7 | 0 | 0 | 2 | 3 |
+| `LcdGauge` | GUI.Forms-only | 5 | 0 | 0 | 3 | 8 |
+| `LcdPane` | GUI.Forms-only | 8 | 0 | 0 | 4 | 12 |
 | `SevenSegmentDisplay` | GUI.Forms-only | 3 | 0 | 0 | 4 | 7 |
 | `GaugeBase` | GUI.Forms-only | 4 | 0 | 0 | 5 | 9 |
 | `LinearGauge` | GUI.Forms-only | 0 | 0 | 0 | 0 | 0 |
@@ -150,7 +152,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `RasterCanvas` | GUI.Forms-only | 8 | 0 | 0 | 2 | 10 |
 | `NodeCanvas` | GUI.Forms-only | 55 | 0 | 0 | 14 | 69 |
 | `LiveSurface` | GUI.Forms-only | 10 | 0 | 0 | 0 | 10 |
-| `SubSurfaceHost` | GUI.Forms-only | 14 | 0 | 0 | 1 | 15 |
+| `SubSurfaceHost` | GUI.Forms-only | 15 | 0 | 0 | 1 | 16 |
 | `ContentSurface` | GUI.Forms-only | 18 | 0 | 0 | 2 | 20 |
 | `ContentTextEditor` | GUI.Forms-only | 26 | 0 | 0 | 2 | 28 |
 | `MetricsView` | GUI.Forms-only | 1 | 0 | 0 | 0 | 1 |
@@ -318,5 +320,5 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `no-entry` | 497 |
 | `review` | 13 |
 | `unmatched` | 1587 |
-| `untested` | 965 |
+| `untested` | 972 |
 | `w-open` | 5 |

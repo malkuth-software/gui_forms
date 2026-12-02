@@ -2,6 +2,7 @@
 // link is implemented with the source, in binding_source.cpp.
 
 #include "gui_forms/binding/binding_provider/binding_provider.hpp"
+#include <cstddef>
 
 namespace gui_forms {
 

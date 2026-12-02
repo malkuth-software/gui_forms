@@ -1,4 +1,5 @@
 #include "gui_forms/controls/ribbon_color_picker.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include "ribbon_color_palette.hpp"
 
@@ -13,6 +14,8 @@
 #include <stxlib/optional.hpp>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <limits>
 #include <stdexcept>
@@ -69,8 +72,8 @@ Rect inset_by(Rect well, double frame) noexcept {
 std::string color_name(Color color) {
     std::array<char, 8> text{};
     // The buffer fits the longest text this format writes.
-    static_cast<void>(std::snprintf(text.data(), text.size(), "#%02X%02X%02X", static_cast<unsigned int>(color.red),
-                                    static_cast<unsigned int>(color.green), static_cast<unsigned int>(color.blue)));
+    static_cast<void>(std::snprintf(text.data(), text.size(), "#%02X%02X%02X", static_cast<std::uint32_t>(color.red),
+                                    static_cast<std::uint32_t>(color.green), static_cast<std::uint32_t>(color.blue)));
     return std::string(text.data());
 }
 
@@ -93,7 +96,12 @@ void RibbonColorPicker::on_dispose() noexcept {
     command_value_.disconnect();
     command_state_.disconnect();
     if (palette_overlay_) (*palette_overlay_).detach();
-    if (layer_) (*layer_).dispose();
+    // A part that cannot be disposed (wrong thread, no memory) is a defect,
+    // reported and stopped at the gate.
+    if (layer_) {
+        Component& part = *layer_;
+        detail::call_failing_fast("ribbon_color_picker.dispose", &Component::dispose, part);
+    }
 }
 
 // -- model ---------------------------------------------------------------------

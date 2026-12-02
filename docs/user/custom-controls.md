@@ -203,6 +203,7 @@ build/link-page/link_page
 ```
 
 The headless test, `tests/link_page_example_tests.cpp` in the tests
-repository, runs the four checks above over 2,000 paragraphs. Programs made
-from the template harness's app template get the same control under
-`reference/` and the same checks in their own tests.
+repository, runs the four checks above over 2,000 paragraphs. The SDK
+installs the control's sources at `share/GUIForms/reference/link_page`
+(`GUIForms_REFERENCE_DIR`); programs made from the devkit's app template
+compile them from there and run the same checks in their own tests.

@@ -1,12 +1,19 @@
 #pragma once
 
 // A located read of the bounded XML subset (xml_types.hpp), for readers that
-// report against the text and edit it in place: the form documents' front
-// end and editor (src/core/form_language/form_xml). Internal. The subset and
+// report against the text and edit it in place and want the XmlElement
+// tree. Internal. GUI.Forms' own front ends (form_xml, control_model) read
+// the flat document instead (src/core/xml/xml_document); this adapter
+// builds the located tree only for a caller that asks. The subset and
 // every limit are read_xml's; this only records where each element and
-// attribute was written.
+// attribute was written. Not declared in a high-integrity build, whose
+// readers read only into fixed storage (src/core/xml/xml_document): a call
+// is a compile error there, as read_xml's is.
 
+#include "gui_forms/build_profile/build_profile.hpp"
 #include "gui_forms/xml/types/xml_types.hpp"
+
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
 
 #include <cstddef>
 #include <string_view>
@@ -56,3 +63,5 @@ struct XmlLocations final {
                                              XmlLocations& locations);
 
 } // namespace gui_forms::detail
+
+#endif

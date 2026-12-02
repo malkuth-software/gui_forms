@@ -7,6 +7,7 @@
 #include "gui_forms/controls/breadcrumb_trail_capabilities.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <span>
 #include <string>

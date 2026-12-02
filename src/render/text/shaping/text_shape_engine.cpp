@@ -5,6 +5,7 @@
 #include "../textlayout/text_analysis.hpp"
 #include "../../../core/text/unicode/unicode_grapheme.hpp"
 #include "../../../core/types/restrict/restrict.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -24,6 +25,7 @@
 #include <cmath>
 #include <exception>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <limits>
 #include <new>
@@ -360,7 +362,7 @@ private:
 
 } // namespace
 
-class TextShapeEngine::Impl final {
+struct TextShapeEngine::Impl final {
 public:
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
     TextLayoutDiagnostics diagnostics{};
@@ -458,9 +460,9 @@ public:
 
         // Fallback faces drawn for the font's language (set_face_language) come before the
         // other fallback faces.
-        [[nodiscard]] int tier(const Face& face) const noexcept {
+        [[nodiscard]] std::int32_t tier(const Face& face) const noexcept {
             const stxlib::Optional<std::size_t> position = font_family_position(order, family_of(face));
-            if (position.present()) return static_cast<int>((*position.value())) - static_cast<int>(order.families.size());
+            if (position.present()) return static_cast<std::int32_t>((*position.value())) - static_cast<std::int32_t>(order.families.size());
             if (face.named_family.value != 0U) return 4;
             if (face.role && *face.role == font.role) return 0;
             if (face.role && *face.role == FontRole::content) return 1;
@@ -471,8 +473,8 @@ public:
 
         [[nodiscard]] bool operator()(const Face* left,
                                       const Face* right) const noexcept {
-            const int left_tier = tier(*left);
-            const int right_tier = tier(*right);
+            const std::int32_t left_tier = tier(*left);
+            const std::int32_t right_tier = tier(*right);
             if (left_tier != right_tier) {
                 const bool preferred = left_tier < right_tier;
                 return preferred;
@@ -712,7 +714,7 @@ public:
     // that cannot be opened is not loaded again; a throwing loader is kept for a retry.
     [[nodiscard]] bool open_lazy(Face& face) {
         ++face_revision;
-        LazyFaceBytes loaded = face.loader();
+        LazyFaceBytes loaded = gui_forms::detail::call_object_relaying("text_shape.lazy_face", face.loader);
         gui_forms::detail::TypefaceBorrow typeface{};
         if (loaded.owner && !loaded.bytes.empty() && loaded.bytes.size() <= maximum_face_bytes) {
             typeface = open_typeface(loaded.bytes, loaded.owner, 0U);
@@ -1369,7 +1371,7 @@ std::unique_ptr<BoundedShapedText> TextShapeEngine::shape_bounded(
     (*impl_).diagnostics = TextLayoutDiagnostics{};
 #endif
     if (limits.input_bytes == 0 || limits.runs == 0 || limits.glyphs == 0 ||
-        utf8.size() > limits.input_bytes || utf8.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        utf8.size() > limits.input_bytes || utf8.size() > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
         throw std::length_error("Bounded shaping input capacity exceeded");
     }
     if (!valid_font_spec(font)) throw std::invalid_argument("Invalid bounded shaping font");
@@ -1579,7 +1581,7 @@ TextExtent TextShapeEngine::shape_in_workspace(const std::string_view utf8, cons
     workspace.forget_shaping();
     // Checks, before anything is shaped.
     if (workspace.engine_ != (*impl_).identity || utf8.size() > workspace.capacity_ || !valid_font_spec(font) ||
-        utf8.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        utf8.size() > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
         return refused_extent();
     }
     const Utf8ValidationResult validation = validate_utf8(utf8);

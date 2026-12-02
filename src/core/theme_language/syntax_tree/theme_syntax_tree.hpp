@@ -69,6 +69,16 @@ enum class SyntaxNodeKind : std::uint8_t {
     // names, its declarations `color-matrix` and `component-transfer`.
     // Content: the id.
     filter_rule,
+    // `@relations { <name>: <form>(<terms>); ... }` (perceptual depth,
+    // owner 2026-11-29): the relations a theme is checked against when it
+    // compiles. Content: the empty prelude.
+    relations_rule,
+    // `@seed { accent: <colour>; ... }` (perceptual depth): the colour the
+    // theme's layers and states are derived from. Content: the empty
+    // prelude.
+    seed_rule,
+    // `@structure { ... }`: a floor's structure (SheetStructure).
+    structure_rule,
 };
 
 [[nodiscard]] std::string_view syntax_node_kind_name(SyntaxNodeKind kind) noexcept;

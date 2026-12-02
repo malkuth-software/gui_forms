@@ -135,7 +135,7 @@
 
 namespace gui_forms {
 // A composite control's compiled definition (control_language).
-class CompositeDefinition;
+struct CompositeDefinition;
 } // namespace gui_forms
 
 namespace gui_forms::form_language {
@@ -394,8 +394,8 @@ struct FormObject final {
     std::optional<ObjectIndex> parent{};
     // In document order, which is child order (owner decision FD-2).
     std::vector<ObjectIndex> children{};
-    // Its element's position in FormSyntax::locations (document order of
-    // the start tags), and where its start tag begins.
+    // Its element's node in FormSyntax::document() (document order of the
+    // start tags; FormSyntax), and where its start tag begins.
     std::uint32_t element{};
     theme_language::SourcePosition position{};
 };
@@ -419,7 +419,7 @@ struct FormBinding final {
     PropertyBindingDirection direction{PropertyBindingDirection::one_way};
     // When a two-way field binding writes back; on_validate unless written.
     FormUpdateTrigger trigger{FormUpdateTrigger::on_validate};
-    // Its `bind` element's position in FormSyntax::locations.
+    // Its `bind` element's node in FormSyntax::document().
     std::uint32_t element{};
 };
 
@@ -428,7 +428,7 @@ struct FormProperty final {
     FormPropertyProvider provider{FormPropertyProvider::object_type};
     // The property's position in its provider's list (see provider).
     std::size_t schema_property{};
-    // Where it is written (FormSyntax::locations). A set property: its
+    // Where it is written (FormSyntax::document()). A set property: its
     // attribute's position among its object's element's attributes, and
     // where the attribute's name begins. A bound property: the position of
     // the `property` attribute among its `bind` element's attributes
@@ -467,7 +467,7 @@ struct FormHandler final {
 struct FormSpan final {
     ObjectIndex owner{};
     GridSpan span{};
-    // Its `span` element's position in FormSyntax::locations, and where its
+    // Its `span` element's node in FormSyntax::document(), and where its
     // start tag begins.
     std::uint32_t element{};
     theme_language::SourcePosition position{};

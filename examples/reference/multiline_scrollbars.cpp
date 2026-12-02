@@ -1,5 +1,7 @@
 #include "multiline_scrollbars_form.hpp"   // generated from forms/multiline_scrollbars.form
 
+#include <gui_forms/application.hpp>
+
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -10,8 +12,8 @@ void require(const bool condition, const char* const message) {
     if (!condition) throw std::runtime_error(message);
 }
 
-void document_viewport() {
-    reference::ViewerWindow window{};   // binds nothing, so it takes no model
+void document_viewport(gui_forms::Application& application) {
+    reference::ViewerWindow window(application);   // binds nothing, so it takes no model
     gui_forms::TextBox& editor = *window.viewer_document;
     std::string source{};
     for (unsigned int row = 0; row < 80; ++row) {
@@ -44,7 +46,10 @@ void document_viewport() {
 
 int main() {
     try {
-        document_viewport();
+        // The program's application first: the window joins it.
+        gui_forms::ApplicationCreateResult created = gui_forms::Application::create(gui_forms::ApplicationConfig{});
+        if (!created) return 1;
+        document_viewport(*created.application);
         std::cout << "installed multiline scrollbar contract passed\n";
         return 0;
     } catch (const std::exception& error) {

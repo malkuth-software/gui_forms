@@ -62,7 +62,7 @@ gui_forms::LiveSurface
       * - :cpp:func:`notify_presented <gui_forms::LiveSurface::notify_presented>`
         - Presentation feedback (stage S2, design note sections 7 and 8).
       * - :cpp:func:`connect_presented_wake <gui_forms::LiveSurface::connect_presented_wake>`
-        - A wake called after each notify_presented, on the presenter's thread; like a presentation wake, it may only signal.
+        - A wake called after each notify_presented and after a presenter's tick that gave a buffer back, on the presenter's thread; like a presentation wake, it may only signal.
 
    .. seealso::
 
@@ -234,7 +234,7 @@ gui_forms::LiveSurface
 
    .. cpp:function:: LiveSurfaceWakeConnection connect_presented_wake(std::function<void()> wake)
 
-      A wake called after each notify_presented, on the presenter's thread; like a presentation wake, it may only signal.
+      A wake called after each notify_presented and after a presenter's tick that gave a buffer back, on the presenter's thread; like a presentation wake, it may only signal.
 
 .. rubric:: Windows Forms correspondence
 

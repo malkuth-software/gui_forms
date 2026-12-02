@@ -25,6 +25,7 @@
 // reason goes to stderr), 2 for a usage error or no raster.
 
 #include "gui_forms/application.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/capture/offscreen_raster/offscreen_raster.hpp"
 #include "gui_forms/controls/stock_specimens.hpp"
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
@@ -35,6 +36,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -92,16 +94,16 @@ void print_usage() {
 }
 
 // The value after `argv[index]`, or null when there is none.
-const char* option_value(int argc, char** argv, int index) {
-    const int next = index + 1;
+const char* option_value(std::int32_t argc, char** argv, std::int32_t index) {
+    const std::int32_t next = index + 1;
     if (next >= argc) return nullptr;
     return argv[next];
 }
 
 // Parses the command line; none (after printing usage) when it is refused.
-std::optional<CaptureOptions> parse_options(int argc, char** argv) {
+std::optional<CaptureOptions> parse_options(std::int32_t argc, char** argv) {
     CaptureOptions options{};
-    for (int index = 1; index < argc; index = index + 2) {
+    for (std::int32_t index = 1; index < argc; index = index + 2) {
         const std::string_view name(argv[index]);
         const char* const value = option_value(argc, argv, index);
         if (value == nullptr) {
@@ -227,7 +229,7 @@ bool capture_specimen(const StockSpecimen& row, OffscreenRaster& raster, const C
     const std::unique_ptr<PaintFramebuffer> framebuffer = window.create_framebuffer(window.client_size(), options.scale);
     if (framebuffer == nullptr) {
         // Nowhere to report a failed write to standard error.
-        static_cast<void>(std::fprintf(stderr, "%.*s: the raster made no framebuffer\n", static_cast<int>(row.control_id.size()),
+        static_cast<void>(std::fprintf(stderr, "%.*s: the raster made no framebuffer\n", static_cast<std::int32_t>(row.control_id.size()),
                                        row.control_id.data()));
         return false;
     }
@@ -243,7 +245,7 @@ bool capture_specimen(const StockSpecimen& row, OffscreenRaster& raster, const C
     if (engine_work_waiting(window)) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "%.*s: patterns or finish tiles still waiting after %zu frames\n",
-                                       static_cast<int>(row.control_id.size()), row.control_id.data(), frame));
+                                       static_cast<std::int32_t>(row.control_id.size()), row.control_id.data(), frame));
     }
     OffscreenCaptureOptions capture_options{};
     capture_options.scale = options.scale;
@@ -256,10 +258,10 @@ bool capture_specimen(const StockSpecimen& row, OffscreenRaster& raster, const C
     bool saved = false;
     if (!capture.has_value()) {
         // Nowhere to report a failed write to standard error.
-        static_cast<void>(std::fprintf(stderr, "%.*s: the capture was refused\n", static_cast<int>(row.control_id.size()),
+        static_cast<void>(std::fprintf(stderr, "%.*s: the capture was refused\n", static_cast<std::int32_t>(row.control_id.size()),
                                        row.control_id.data()));
     } else if (!gui_forms::encode_window_capture_png(*capture, png)) {
-        static_cast<void>(std::fprintf(stderr, "%.*s: the PNG encoding was refused\n", static_cast<int>(row.control_id.size()),
+        static_cast<void>(std::fprintf(stderr, "%.*s: the PNG encoding was refused\n", static_cast<std::int32_t>(row.control_id.size()),
                                        row.control_id.data()));
     } else if (!write_file(path, png)) {
         static_cast<void>(std::fprintf(stderr, "cannot write %s\n", path.string().c_str()));
@@ -279,7 +281,7 @@ std::unique_ptr<Application> create_preview_application() {
     return application;
 }
 
-int run(const CaptureOptions& options) {
+std::int32_t run(const CaptureOptions& options) {
     if (!gui_forms::platform::create_directories(options.out)) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "cannot make %s\n", options.out.string().c_str()));
@@ -315,7 +317,7 @@ int run(const CaptureOptions& options) {
             saved = capture_specimen(row, *raster, options, path);
         } catch (const std::exception& error) {
             // Nowhere to report a failed write to standard error.
-            static_cast<void>(std::fprintf(stderr, "%.*s: %s\n", static_cast<int>(row.control_id.size()), row.control_id.data(),
+            static_cast<void>(std::fprintf(stderr, "%.*s: %s\n", static_cast<std::int32_t>(row.control_id.size()), row.control_id.data(),
                                            error.what()));
         }
         print_saved_line(row.control_id, saved, path);
@@ -325,7 +327,7 @@ int run(const CaptureOptions& options) {
         static_cast<void>(std::fprintf(stderr, "an --only id names no row of the stock specimen catalogue\n"));
         failed = failed + 1U;
     }
-    const int exit_code = failed == 0U ? 0 : 1;
+    const std::int32_t exit_code = failed == 0U ? 0 : 1;
     return exit_code;
 }
 
@@ -333,13 +335,19 @@ int run(const CaptureOptions& options) {
 
 namespace {
 
-// The program, run by main.
-int run_program(int argc, char** argv) {
-    const std::optional<CaptureOptions> options = parse_options(argc, argv);
-    if (!options) return 2;
-    const int exit_code = run(*options);
-    return exit_code;
-}
+// The program, relayed by main: a std::exception it throws reaches main's
+// handler; anything else is a defect and fails fast.
+struct ProgramRun final {
+    std::int32_t argc;
+    char** argv;
+
+    std::int32_t operator()() const {
+        const std::optional<CaptureOptions> options = parse_options(argc, argv);
+        if (!options) return 2;
+        const std::int32_t exit_code = run(*options);
+        return exit_code;
+    }
+};
 
 } // namespace
 
@@ -348,7 +356,8 @@ int run_program(int argc, char** argv) {
 // std::terminate (STXC A5).
 int main(int argc, char** argv) {
     try {
-        return run_program(argc, argv);
+        const ProgramRun program{argc, argv};
+        return gui_forms::detail::call_object_relaying("preview_capture.main", program);
     } catch (const std::exception& error) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "preview_capture: %s\n", error.what()));

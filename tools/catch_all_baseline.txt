@@ -220,7 +220,6 @@ src/core/binding/value/binding_value.cpp parse_number 1
 src/core/binding/value/binding_value.cpp valid_property_value_tree 1
 src/core/control/control/control.cpp Control::attach_child 2
 src/core/control/control/control.cpp Control::restore_to_previous_parent 1
-src/core/dispatcher/state/post_dispatch.cpp wake_host_locked 1
 src/core/drag_engine/drag_engine.cpp DragEngine::client_gone 1
 src/core/drag_engine/drag_tracker.cpp DragTrackerSession::abandon 1
 src/core/drag_engine/drag_tracker.cpp DragTrackerSession::detaching 1
@@ -234,7 +233,6 @@ src/core/host/frame_capture/frame_capture.cpp write_file 1
 src/core/host/services/host_services.cpp HostServices::play_sound_cue 1
 src/core/host/services/host_services.cpp HostServices::show_dialog 3
 src/core/host/windowing/host_windowing.cpp HostWindowing::window_created 2
-src/core/pages/page_set/page_set.cpp PageSetBatch::~PageSetBatch 1
 src/core/resources/fonts/bundled_font_set.cpp make_decode_pool 1
 src/core/resources/image_atlas/image_atlas.cpp ImageAtlas::ImageAtlas 1
 src/core/resources/image_atlas/image_atlas.cpp ImageAtlas::apply_pending_fills 1

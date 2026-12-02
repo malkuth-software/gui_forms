@@ -75,12 +75,12 @@ gui_forms::ChoiceGroup
 
    :Events:
 
-      **changed** : ``Event<int>``
+      **changed** : ``Event<std::int32_t>``
          Raised after :cpp:member:`selected_index <gui_forms::ChoiceGroup::selected_index>` changes, by input, by the setter, by the
          bound :cpp:class:`Value <gui_forms::Value>`, or by :cpp:func:`set_items <gui_forms::ChoiceGroup::set_items>` clearing an index that no longer
          exists. It carries the new index.
 
-      **activated** : ``Event<int>``
+      **activated** : ``Event<std::int32_t>``
          Raised when the user chooses an item: by a click, Space or Enter on it,
          its mnemonic, an arrow key, or ``perform_click`` on its button. It
          carries the item's index and comes after the :cpp:func:`changed <gui_forms::ChoiceGroup::changed>` the choice
@@ -240,13 +240,13 @@ gui_forms::ChoiceGroup
 
    .. rubric:: Events
 
-   .. cpp:function:: Event<int>& changed() noexcept
+   .. cpp:function:: Event<std::int32_t>& changed() noexcept
 
       Raised after :cpp:member:`selected_index <gui_forms::ChoiceGroup::selected_index>` changes, by input, by the setter, by the
       bound :cpp:class:`Value <gui_forms::Value>`, or by :cpp:func:`set_items <gui_forms::ChoiceGroup::set_items>` clearing an index that no longer
       exists. It carries the new index.
 
-   .. cpp:function:: Event<int>& activated() noexcept
+   .. cpp:function:: Event<std::int32_t>& activated() noexcept
 
       Raised when the user chooses an item: by a click, Space or Enter on it,
       its mnemonic, an arrow key, or ``perform_click`` on its button. It
@@ -257,7 +257,7 @@ gui_forms::ChoiceGroup
 
    .. rubric:: Methods
 
-   .. cpp:function:: void bind(Value<int>& selection)
+   .. cpp:function:: void bind(Value<std::int32_t>& selection)
 
       Keeps :cpp:member:`selected_index <gui_forms::ChoiceGroup::selected_index>` and an application ``Value<int>`` in step. The
       value wins when the binding starts, so it must already be -1 or a valid
@@ -272,14 +272,14 @@ gui_forms::ChoiceGroup
 
       Ends the binding. The group keeps its current selection.
 
-   .. cpp:function:: Button& item(int index) const
+   .. cpp:function:: Button& item(std::int32_t index) const
 
       The :cpp:class:`Button <gui_forms::Button>` of the item at an index, for visual recipes, typography
       and content layout. An index outside the items throws
       ``std::out_of_range``. Change the selection through the group, not
       through the button's selected flag.
 
-   .. cpp:function:: Control* part(std::string_view name, int index) const
+   .. cpp:function:: Control* part(std::string_view name, std::int32_t index) const
 
       ``part("item", index)`` returns the same control as :cpp:func:`item <gui_forms::ChoiceGroup::item>`; any other
       part name returns a null pointer.

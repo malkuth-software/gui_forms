@@ -66,6 +66,10 @@ struct VerifiedThemePack final {
     // The SHA-256 of the manifest's bytes.
     Sha256Digest identity{};
     std::string sheet{};
+    // The floor sheets' text (manifest.floor, manifest.floor_dark), empty
+    // where the manifest names none.
+    std::string floor{};
+    std::string floor_dark{};
     // The resources' bytes, at the positions of manifest.resources.
     std::vector<std::string> resources{};
     // The sheet's `@import`s, in order.

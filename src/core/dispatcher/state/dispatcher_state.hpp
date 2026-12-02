@@ -3,6 +3,8 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/dispatcher.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <functional>
 #include <stxlib/atomic_word.hpp>

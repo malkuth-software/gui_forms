@@ -60,7 +60,7 @@ struct Plot3DSceneState;
 enum class Plot3DProjection : std::uint8_t { perspective, orthographic };
 
 // How a surface is made from its grid:
-// - conv: the CONV surface through the nodes (stx_conv), tessellated
+// - conv: the CONV surface through the nodes (stxlib::conv::Surface), tessellated
 //   adaptively, so a coarse grid draws smooth and picking lands on the
 //   interpolant exactly;
 // - linear: the grid's cells as they stand, two triangles each, smooth

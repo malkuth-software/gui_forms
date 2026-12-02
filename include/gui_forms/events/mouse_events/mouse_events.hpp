@@ -32,13 +32,16 @@ namespace gui_forms {
 // (the owner's input order, rule 3); elsewhere it is ignored. The rest
 // have no WinForms counterpart: what the pointer did (action; enter and
 // leave reach no MouseEventArgs), the host's pointer identity (pointer_id;
-// one for the mouse), the route phase the raiser runs in (phase; target
+// one for the mouse, a touch or pen contact's own identity otherwise:
+// pointer_source tells which), the route phase the raiser runs in (phase; target
 // for the raisers), what wheel_delta counts (wheel_unit) and the event's
 // place in a scroll gesture (wheel_phase). timestamp_nanoseconds is when
 // the host took the event (PointerEvent: FrameClock nanoseconds, monotonic,
 // the same clock on every host), so a fling's speed is measured between
-// events and not by when a handler runs. The hosts
-// report no touch or pen data yet, so the record carries none.
+// events and not by when a handler runs. A touch or pen contact arrives as
+// the primary button (a tap, a drag past the slop), a context request (a
+// hold) or a wheel or gesture (two fingers); the record carries no
+// pressure or contact size.
 struct GUI_FORMS_API MouseEventArgs final {
     PointerButton button{PointerButton::none};
     std::uint32_t clicks{};

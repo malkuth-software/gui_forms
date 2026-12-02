@@ -270,7 +270,7 @@ struct CompositeFocusDefinition final {
 // The definition. Its members are filled once by
 // compile_composite_definition and read only afterwards, by any number of
 // instances on any UI thread (nothing in it changes after compiling).
-class CompositeDefinition final {
+struct CompositeDefinition final {
 public:
     CompositeDefinition() = default;
     CompositeDefinition(const CompositeDefinition&) = delete;

@@ -18,9 +18,12 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/drag_engine/drag_engine.hpp"
 #include "../../../core/failure/proven_calls.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms {
@@ -70,7 +73,7 @@ private:
 // firing's payload and offers it to the rule set. A member does not touch
 // the tap after offering, since the tap may be dropped once the evaluation
 // ends.
-class RuleTap final {
+struct RuleTap final {
 public:
     RuleTap(RuleSet& rules, const RuleTrigger& trigger) noexcept
         : rules_(&rules), kind_(trigger.kind), control_(trigger.control), command_(trigger.command),
@@ -197,7 +200,10 @@ private:
         }
     }
 
-    [[nodiscard]] Delegate<> plain_delegate() noexcept {
+    // Not noexcept: it names fire_plain, which throws, and a name taken is a
+    // call as the exception graph reads it (G-EXC-1). Its callers subscribe,
+    // which throws anyway.
+    [[nodiscard]] Delegate<> plain_delegate() {
         const Delegate<> forward = Delegate<>::bind<RuleTap, &RuleTap::fire_plain>(*this);
         return forward;
     }
@@ -497,7 +503,7 @@ RuleAddResult RuleSet::add(const Rule& rule) {
     // slot is reserved, the record copied, the anchor registered (a weak
     // registration left behind by a throw observes a dead anchor) and the
     // tap connected.
-    entries_.reserve(entries_.size() + 1U);
+    gui_forms::detail::reserve_one_more(entries_);
     std::shared_ptr<detail::RuleEntry> entry = gui_forms::detail::make_library_shared<detail::RuleEntry>();
     (*entry).rules = this;
     (*entry).order = next_order_;
@@ -533,7 +539,7 @@ detail::RuleTap* RuleSet::acquire_tap(const RuleTrigger& trigger) {
         ++(*tap).users;
         return tap.get();
     }
-    taps_.reserve(taps_.size() + 1U);
+    gui_forms::detail::reserve_one_more(taps_);
     std::unique_ptr<detail::RuleTap> made = std::make_unique<detail::RuleTap>(*this, trigger);
     (*made).connect();
     (*made).users = 1U;
@@ -760,6 +766,9 @@ bool RuleSet::offer(const detail::RuleTap* tap, RuleFiring& firing) {
             break;
         }
     }
+    // The snapshot lives in this call's state: the caller's firing must not
+    // keep it (STXC F6, a pointer to this frame escaping into the caller).
+    firing.state = nullptr;
     if (offered) ++statistics_.occurrences;
     if (consumed) ++statistics_.consumed;
     return consumed;

@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "generated_by": "harness/ic_record_run.py",
+  "record": "each check holds while its declaration and sources hash as recorded and every run ended as expected; harness/ic_declarations.py merges it into the obligation then, and only then",
+  "checks": [
+    {
+      "id": "gui_forms.detail.livesurfaceslot.handoff_weak_memory",
+      "declaration": "src/core/live_surface/slots/live_surface_slots.ic.toml",
+      "declaration_sha256": "779c16e34f96599a250012427d2e0ef8db509433081fda957eb845f9936b15aa",
+      "sources": {
+        "proofs/genmc/gui_forms_live_surface_slots.c": "2d2c295f02bcb6c0b7ce8d031846954436b18d28fb1cbc239110d7b9bb25c533",
+        "src/core/live_surface/slots/live_surface_slots.hpp": "73bced714a4adb0c67eaad9b5e2e899b795958ef506793747c1c824a59b8f4a8",
+        "src/core/live_surface/surface/live_surface.cpp": "d03b5497812eb300ab31ab05e74be22e54efa9d108c1d0a9bc83a8de141ec5de",
+        "src/core/live_surface/write_lease/live_surface_write_lease.cpp": "a4d738e1cf7f674b425483439366efa56f195673b64fac585587777617c64ad2"
+      },
+      "level": "model-checked",
+      "tool": "GenMC",
+      "method": "GenMC (RC11) over proofs/genmc/gui_forms_live_surface_slots.c: three scenarios pass, three broken variants fail.",
+      "premises": [
+        "the model's steps are the code's (each names the member of live_surface_slots.hpp, live_surface.cpp or live_surface_write_lease.cpp it copies)",
+        "three buffers, four frames and three ticks show every ordering of the producer's and the presenter's operations on one surface",
+        "GenMC explores every execution RC11 allows for the model's bounded loops; the model has no assume and no wait (a refused reservation drops its frame)"
+      ],
+      "recorded": "2026-12-02",
+      "runs": [
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_live_surface_slots.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "Total wall-clock time: 0.51s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=2 proofs/genmc/gui_forms_live_surface_slots.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "Total wall-clock time: 0.35s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_live_surface_slots.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "Total wall-clock time: 0.59s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_RETIRE_LATEST proofs/genmc/gui_forms_live_surface_slots.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Total wall-clock time: 0.02s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_IGNORE_LEASE proofs/genmc/gui_forms_live_surface_slots.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Total wall-clock time: 0.02s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_NO_FENCE proofs/genmc/gui_forms_live_surface_slots.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Total wall-clock time: 0.02s"
+        }
+      ]
+    }
+  ]
+}

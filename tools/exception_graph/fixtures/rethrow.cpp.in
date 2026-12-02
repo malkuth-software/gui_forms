@@ -1,0 +1,25 @@
+// A bare `throw;` in a catch (...) handler rethrows what reached that try's
+// handlers: the tool writes ^R (R the try region), not "...", and the gate
+// passes on those types. In a typed handler it rethrows the caught type.
+// expect: T	c:@F@cleanup#	0	^1
+// expect: T	c:@F@typed#	0	Failure
+// expect-none: T	c:@F@cleanup#	0	...
+struct Failure {};
+
+void raise() { throw Failure{}; }
+
+void cleanup() {
+    try {
+        raise();
+    } catch (...) {
+        throw;
+    }
+}
+
+void typed() {
+    try {
+        raise();
+    } catch (const Failure &) {
+        throw;
+    }
+}

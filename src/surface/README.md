@@ -6,7 +6,7 @@ moves into STXlib as its surface. Moving it changes no behaviour.
 
 | Folder | Platform APIs |
 | --- | --- |
-| `macos/` | AppKit, CoreGraphics, CoreText, IOSurface |
+| `macos/` | AppKit, CoreGraphics, CoreText |
 | `windows/` | Win32, COM, UIA, MSAA, DWM, GDI |
 | `linux/` | Xlib, xcb, XInput2, Xrandr, Present, Wayland, GIO (AT-SPI) |
 | `posix/` | `mmap`, sockets, child processes (hosted content, sealed font pages) |

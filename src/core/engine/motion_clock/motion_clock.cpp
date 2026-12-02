@@ -10,7 +10,10 @@
 #include "../../surface_root/access/surface_schedule_access.hpp"
 #include "../../surface_root/access/surface_engine_access.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <optional>
 #include <stdexcept>
@@ -93,7 +96,7 @@ std::size_t MotionClock::ambient_place() {
     for (std::size_t index = 0; index < ambient_.size(); ++index) {
         if (!ambient_[index].live && !ambient_[index].parked) free = index;
     }
-    if (free == ambient_.size()) ambient_.reserve(ambient_.size() + 1U);
+    if (free == ambient_.size()) detail::reserve_one_more(ambient_);
     if (!request_.connected()) request_ = detail::SurfaceScheduleAccess::request_motion_frames(*window_, now() + motion_frame_interval);
     if (free == ambient_.size()) ambient_.emplace_back();
     return free;
@@ -432,7 +435,10 @@ void MotionClock::release_owner(const Control& owner) noexcept {
 }
 
 void MotionClock::cancel() noexcept {
-    stop_ambient(false);
+    // Stopping the ambient request without a repaint cannot fail: a throw
+    // here is a defect, stopped at the gate.
+    const bool repaint = false;
+    detail::call_failing_fast("motion_clock.cancel", &MotionClock::stop_ambient, *this, repaint);
     for (std::size_t index = 0; index < slots_.size(); ++index) {
         Record& record = slots_[index];
         if (!record.live) continue;

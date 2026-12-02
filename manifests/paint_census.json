@@ -73,8 +73,8 @@
       "calls": 46
     },
     "demo": {
-      "files": 6,
-      "calls": 34
+      "files": 7,
+      "calls": 77
     },
     "effect": {
       "files": 4,
@@ -101,6 +101,10 @@
     "drawing_surface/drawing_surface.cpp": {
       "category": "exempt",
       "calls": 1
+    },
+    "gallery/pages/authoring-pieces.cpp": {
+      "category": "demo",
+      "calls": 43
     },
     "gallery/pages/dashboard-pieces.cpp": {
       "category": "demo",

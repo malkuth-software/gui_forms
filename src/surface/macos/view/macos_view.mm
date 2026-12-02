@@ -349,14 +349,19 @@ void link_view_categories() noexcept {
         _presentColorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
         _wakeSource = dispatch_source_create(
             DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
-        // The source owns its context; its finalizer deletes it.
-        WeakViewWork* const wakeWork = new WeakViewWork{self};
-        dispatch_set_context(_wakeSource, wakeWork);
-        dispatch_set_finalizer_f(_wakeSource, &release_weak_view_work);
-        dispatch_source_set_event_handler_f(_wakeSource, &scheduled_wake_fired);
-        dispatch_resume(_wakeSource);
-        dispatch_source_set_timer(_wakeSource, DISPATCH_TIME_FOREVER,
-                                  DISPATCH_TIME_FOREVER, 0);
+        // dispatch_source_create answers NULL when it cannot make the
+        // source; the view then runs without the wake timer, as every other
+        // use of _wakeSource allows (STXC F6).
+        if (_wakeSource != nil) {
+            // The source owns its context; its finalizer deletes it.
+            WeakViewWork* const wakeWork = new WeakViewWork{self};
+            dispatch_set_context(_wakeSource, wakeWork);
+            dispatch_set_finalizer_f(_wakeSource, &release_weak_view_work);
+            dispatch_source_set_event_handler_f(_wakeSource, &scheduled_wake_fired);
+            dispatch_resume(_wakeSource);
+            dispatch_source_set_timer(_wakeSource, DISPATCH_TIME_FOREVER,
+                                      DISPATCH_TIME_FOREVER, 0);
+        }
         (*_model).set_dispatch_wake_handler(DrainPostedWorkWake(self));
         (*_model).set_paint_wake_handler(CollectDamageWake(self));
         // A frame request made outside this view's own wakes (a Timer
@@ -810,10 +815,7 @@ void link_view_categories() noexcept {
         dispatch_source_cancel(_wakeSource);
         _wakeSource = nil;
     }
-    // The shim goes first: its direct path, giving its surfaces back, must
-    // not message a view being deallocated.
-    if (_directPath != nullptr) (*_directPath).detach_view();
-    _directPath = nullptr;
+    // The shim goes first: it borrows the copy path.
     _presenter.reset();
     _copyPath.reset();
     if (_presentColorSpace != nullptr) {
@@ -880,11 +882,12 @@ void link_view_categories() noexcept {
     }
     const NSTrackingAreaOptions options = NSTrackingMouseEnteredAndExited |
         NSTrackingMouseMoved | NSTrackingCursorUpdate | NSTrackingActiveInKeyWindow | NSTrackingInVisibleRect;
-    _trackingArea = [[NSTrackingArea alloc] initWithRect:NSZeroRect
-                                                 options:options
-                                                   owner:self
-                                                userInfo:nil];
-    [self addTrackingArea:_trackingArea];
+    NSTrackingArea* const area = [[NSTrackingArea alloc] initWithRect:NSZeroRect
+                                                              options:options
+                                                                owner:self
+                                                             userInfo:nil];
+    _trackingArea = area;
+    if (area != nil) [self addTrackingArea:area];
     [super updateTrackingAreas];
 }
 

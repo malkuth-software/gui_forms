@@ -1,0 +1,241 @@
+{
+  "schema": 1,
+  "component": "gui_forms::detail::LiveSurfaceSlot",
+  "generated_by": "tools/ic_declarations.py",
+  "declaration": {
+    "path": "src/core/live_surface/slots/live_surface_slots.ic.toml",
+    "sha256": "779c16e34f96599a250012427d2e0ef8db509433081fda957eb845f9936b15aa"
+  },
+  "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
+  "obligations": [
+    {
+      "id": "gui_forms.detail.livesurfaceslot.reserve.moves",
+      "kind": "transition",
+      "statement": "reserve succeeding in free leaves the object in writing.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.reserve.outside.writing",
+      "kind": "typestate-refusal",
+      "statement": "reserve in writing: returns LiveSlotStep::violation, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.reserve.outside.granted",
+      "kind": "typestate-refusal",
+      "statement": "reserve in granted: returns LiveSlotStep::violation, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.reserve.outside.presenting",
+      "kind": "typestate-refusal",
+      "statement": "reserve in presenting: returns LiveSlotStep::violation, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.abandon.moves",
+      "kind": "transition",
+      "statement": "abandon succeeding in writing leaves the object in free.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.abandon.outside.free",
+      "kind": "typestate-refusal",
+      "statement": "abandon in free: returns LiveSlotStep::violation, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.abandon.outside.granted",
+      "kind": "typestate-refusal",
+      "statement": "abandon in granted: returns LiveSlotStep::violation, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.abandon.outside.presenting",
+      "kind": "typestate-refusal",
+      "statement": "abandon in presenting: returns LiveSlotStep::violation, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.grant.moves",
+      "kind": "transition",
+      "statement": "grant succeeding in writing leaves the object in granted.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.grant.outside.free",
+      "kind": "typestate-refusal",
+      "statement": "grant in free: returns LiveSlotStep::violation, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.grant.outside.granted",
+      "kind": "typestate-refusal",
+      "statement": "grant in granted: returns LiveSlotStep::violation, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.grant.outside.presenting",
+      "kind": "typestate-refusal",
+      "statement": "grant in presenting: returns LiveSlotStep::violation, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.take.moves",
+      "kind": "transition",
+      "statement": "take succeeding in granted leaves the object in presenting.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.take.outside.free",
+      "kind": "typestate-refusal",
+      "statement": "take in free: returns LiveSlotStep::violation, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.take.outside.writing",
+      "kind": "typestate-refusal",
+      "statement": "take in writing: returns LiveSlotStep::violation, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.take.outside.presenting",
+      "kind": "typestate-refusal",
+      "statement": "take in presenting: returns LiveSlotStep::violation, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.retire.moves",
+      "kind": "transition",
+      "statement": "retire succeeding in granted, presenting leaves the object in free.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.retire.outside.free",
+      "kind": "typestate-refusal",
+      "statement": "retire in free: returns LiveSlotStep::ignored, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.retire.outside.writing",
+      "kind": "typestate-refusal",
+      "statement": "retire in writing: returns LiveSlotStep::ignored, changing nothing observable.",
+      "level": "none",
+      "tool": null,
+      "premises": [],
+      "status": "open"
+    },
+    {
+      "id": "gui_forms.detail.livesurfaceslot.handoff_weak_memory",
+      "kind": "stated",
+      "statement": "Under every execution the C11 memory model allows, with the surface's mutex as the one synchronisation, a producer never writes a buffer the presenter is reading (granted or presenting, or leased by a frame), the presenter reads only pixels its producer finished before the grant, a late retirement of an older frame never frees a newer one, and the latest frame is never retired while it is the newest.",
+      "level": "model-checked",
+      "tool": "GenMC",
+      "premises": [
+        "the model's steps are the code's (each names the member of live_surface_slots.hpp, live_surface.cpp or live_surface_write_lease.cpp it copies)",
+        "three buffers, four frames and three ticks show every ordering of the producer's and the presenter's operations on one surface",
+        "GenMC explores every execution RC11 allows for the model's bounded loops; the model has no assume and no wait (a refused reservation drops its frame)"
+      ],
+      "status": "discharged",
+      "method": "GenMC (RC11) over proofs/genmc/gui_forms_live_surface_slots.c: three scenarios pass, three broken variants fail.",
+      "proved_against": {
+        "proofs/genmc/gui_forms_live_surface_slots.c": "2d2c295f02bcb6c0b7ce8d031846954436b18d28fb1cbc239110d7b9bb25c533",
+        "src/core/live_surface/slots/live_surface_slots.hpp": "73bced714a4adb0c67eaad9b5e2e899b795958ef506793747c1c824a59b8f4a8",
+        "src/core/live_surface/surface/live_surface.cpp": "d03b5497812eb300ab31ab05e74be22e54efa9d108c1d0a9bc83a8de141ec5de",
+        "src/core/live_surface/write_lease/live_surface_write_lease.cpp": "a4d738e1cf7f674b425483439366efa56f195673b64fac585587777617c64ad2"
+      },
+      "runs": [
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_live_surface_slots.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "Total wall-clock time: 0.51s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=2 proofs/genmc/gui_forms_live_surface_slots.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "Total wall-clock time: 0.35s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_live_surface_slots.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "Total wall-clock time: 0.59s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_RETIRE_LATEST proofs/genmc/gui_forms_live_surface_slots.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Total wall-clock time: 0.02s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_IGNORE_LEASE proofs/genmc/gui_forms_live_surface_slots.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Total wall-clock time: 0.02s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_NO_FENCE proofs/genmc/gui_forms_live_surface_slots.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Total wall-clock time: 0.02s"
+        }
+      ]
+    }
+  ]
+}

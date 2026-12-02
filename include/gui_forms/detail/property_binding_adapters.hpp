@@ -162,7 +162,10 @@ public:
     explicit PropertyChangeRelay(std::function<void()> changed)
         : changed_(std::move(changed)) {}
 
-    void operator()(EventArguments...) const { changed_(); }
+    // The callable is the binding's (application code), called behind the
+    // fail-fast gate: an exception leaving it is reported and ends the
+    // process (gui_forms/detail/fail_fast_gate.hpp).
+    void operator()(EventArguments...) const { call_object_failing_fast("binding.changed", changed_); }
 
 private:
     std::function<void()> changed_;

@@ -12,10 +12,13 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "tool_strip_ic_checks.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
@@ -139,7 +142,12 @@ ToolStrip::~ToolStrip() {
 
 void ToolStrip::on_dispose() noexcept {
     close_drop_down();
-    if (overlay_) (*overlay_).dispose();
+    // An overlay that cannot be disposed (wrong thread, no memory) is a
+    // defect, reported and stopped at the gate.
+    if (overlay_) {
+        Component& overlay = *overlay_;
+        detail::call_failing_fast("tool_strip.dispose", &Component::dispose, overlay);
+    }
 }
 
 // -- items -----------------------------------------------------------------
@@ -864,7 +872,7 @@ std::string ToolStrip::focused_item_id() const {
     return items_[*hot].stable_id;
 }
 
-stxlib::Optional<std::size_t> ToolStrip::next_interactive(std::size_t start, int direction) const {
+stxlib::Optional<std::size_t> ToolStrip::next_interactive(std::size_t start, std::int32_t direction) const {
     const Layout placed = layout();
     const std::ptrdiff_t count = static_cast<std::ptrdiff_t>(items_.size());
     if (count == 0) return stxlib::Optional<std::size_t>::none();
@@ -1055,7 +1063,7 @@ bool ToolStrip::show_drop_down(std::string_view item_id, MenuOpenMode mode) {
     const std::string opened_id(item_id);
     const stxlib::Optional<std::size_t> found_index = index_of(opened_id);
     const std::size_t* const index = found_index.value();
-    if (index == nullptr || !has_menu(items_[*index].kind) || !item_interactive(*index) || !attached_window()) {
+    if (index == nullptr || !has_menu(items_[*index].kind) || !item_interactive(*index) || (attached_window() == nullptr)) {
         return false;
     }
     // A merge may have left the menu empty, or holding only empty submenus.
@@ -1123,7 +1131,7 @@ bool ToolStrip::show_overflow(MenuOpenMode mode) {
         throw std::invalid_argument("ToolStrip opening mode is invalid");
     }
     const Layout placed = layout();
-    if (placed.overflow_button.empty() || !attached_window()) return false;
+    if (placed.overflow_button.empty() || (attached_window() == nullptr)) return false;
     for (std::size_t index = 0; index < items_.size(); ++index) {
         if (!placed.overflowed[index] || items_[index].command ||
             items_[index].kind != ToolStripItemKind::button) continue;

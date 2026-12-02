@@ -10,10 +10,13 @@
 
 #include "gui_forms/controls/button_base.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <algorithm>
 #include <optional>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -46,9 +49,13 @@ struct LoadedComposites final {
     std::uint64_t last_identity = 0U;
 };
 
+using HeldComposites = gui_forms::detail::ProcessStatic<LoadedComposites>;
+static_assert(std::is_trivially_destructible_v<HeldComposites>);
+
 LoadedComposites& loaded_composites() noexcept {
-    static LoadedComposites* const instance = new LoadedComposites();
-    return *instance;
+    // Built in place (empty, so nothing is allocated), never destroyed.
+    static const HeldComposites held{};
+    return held.get();
 }
 
 // Whether a loaded entry has an identity (find_if's predicate).
@@ -136,7 +143,7 @@ std::uint64_t record_loaded_composite(const std::shared_ptr<const CompositeDefin
         }
         (*entry).event_payloads.push_back(std::move(payload));
     }
-    loads.listed.reserve(loads.listed.size() + 1U);
+    gui_forms::detail::reserve_one_more(loads.listed);
     // Nothing below throws: the identity is given only once the entry is in.
     const std::uint64_t identity = loads.last_identity + 1U;
     (*entry).identity = identity;

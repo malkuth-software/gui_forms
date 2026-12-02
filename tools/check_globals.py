@@ -7,12 +7,23 @@ be one of:
   atomic       its type is an atomic (std::atomic, std::atomic_ref'd
                storage does not count; stxlib's atomic words do);
   sync         its type is itself a synchronisation object (Mutex,
-               RecursiveMutex, ConditionVariable, OnceFlag), which is the
-               lock, not the data;
+               RecursiveMutex, ConditionVariable, OnceFlag, or GUI.Forms'
+               XmlStorageHold, a capability whose storage is GUARDED_BY
+               it: src/core/xml/xml_document), which is the lock, not the
+               data;
   thread       thread_local, and trivially destructible: a scalar, pointer
                or array of them, or a type a static_assert in the same file
                proves trivially destructible (__is_trivially_destructible
                or std::is_trivially_destructible_v naming the type);
+  held         a gui_forms::detail::ProcessStatic (GUI.Forms:
+               include/gui_forms/detail/process_static.hpp), named or through
+               a `using` alias of it in the same file: built once in place by
+               the language's thread-safe local-static initialization, never
+               reassigned and never destroyed (trivially destructible), so
+               there is no initialization race and no static-destruction
+               order hazard. The held object's own state is its type's to
+               keep safe, as it was for the `static T* const x = new T()`
+               pointer it replaces, which this gate read as a constant;
   guarded      marked with a thread-safety GUARDED_BY (or PT_GUARDED_BY),
                which Clang's analysis then checks (STXC F1);
   before       written only before threads start: constinit, with the
@@ -56,7 +67,9 @@ import sys
 
 SOURCE_SUFFIXES = {'.cpp', '.hpp', '.h', '.cc', '.inc', '.mm'}
 ATOMIC = re.compile(r'\b(?:std::)?atomic\b|\bAtomic[A-Z]\w*|\bAtomicWord\b|\batomic_flag\b')
-SYNC = re.compile(r'\b(?:stxlib::)?(?:Mutex|RecursiveMutex|ConditionVariable|OnceFlag)\b')
+SYNC = re.compile(r'\b(?:stxlib::)?(?:Mutex|RecursiveMutex|ConditionVariable|OnceFlag|XmlStorageHold)\b')
+HELD = re.compile(r'\b(?:(?:gui_forms::)?detail::)?ProcessStatic\s*<')
+HELD_ALIAS = re.compile(r'\busing\s+(\w+)\s*=\s*(?:(?:gui_forms::)?detail::)?ProcessStatic\s*<')
 GUARDED = re.compile(r'\b\w*(?:PT_)?GUARDED_BY\s*\(')
 SCALAR = re.compile(r'^(?:(?:unsigned|signed|const|volatile|static|thread_local|constinit|inline|long|short)\s+)*'
                     r'(?:bool|char|char8_t|char16_t|char32_t|wchar_t|int|long|short|unsigned|float|double|'
@@ -75,7 +88,7 @@ class Global:
     line: int
     name: str
     text: str
-    kind: str  # atomic, sync, thread, guarded, before, or '' (a finding)
+    kind: str  # atomic, sync, held, thread, guarded, before, or '' (a finding)
 
 
 def strip(text: str) -> str:
@@ -218,6 +231,12 @@ def classify(statement: str, name: str, lines_above: str, file_text: str) -> str
         return 'atomic'
     if SYNC.search(head):
         return 'sync'
+    if not re.search(r'\bthread_local\b', head):
+        if HELD.search(head):
+            return 'held'
+        for alias in HELD_ALIAS.findall(file_text):
+            if re.search(r'\b' + re.escape(alias) + r'\b', head):
+                return 'held'
     if re.search(r'\bthread_local\b', head):
         bare = re.sub(r'\b(?:static|thread_local|constinit|inline)\b', ' ', head).strip()
         if '*' in bare or SCALAR.match(bare):

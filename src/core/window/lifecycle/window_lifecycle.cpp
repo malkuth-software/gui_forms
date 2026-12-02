@@ -5,6 +5,7 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../failure/fail_fast.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
 #include "../../drag_engine/drag_engine.hpp"
 #include "../../scheduler/request/scheduled_frame_request.hpp"
@@ -15,6 +16,7 @@
 #include "../tool_tips/tool_tip_presenter.hpp"
 #include "../toasts/toast_presenter.hpp"
 #include "../../resources/stock_icons/stock_icon_cache.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -194,9 +196,10 @@ void SurfaceRoot::release_tree() noexcept {
         (*request).disconnect();
     }
     frame_requests_.clear();
-    if (root_) {
-        detach_subtree(root_);
-    }
+    // Detaching the tree on its own thread is the controls' notifications,
+    // each behind its gate: a throw past them here is a defect, stopped at
+    // the gate.
+    if (root_) detail::call_failing_fast("surface_root.release_tree", &SurfaceRoot::detach_subtree, *this, root_);
     shutdown_dispatcher();
 }
 
@@ -244,6 +247,7 @@ bool SurfaceRoot::resize_surface(Size client_size) {
     // apart from the client area's edges.
     const Rect old_slot = root_slot();
     client_size_ = client_size;
+    refresh_raster_cache_budget();
     const Rect new_slot = root_slot();
     const bool width_changed = old_slot.width != new_slot.width;
     const bool height_changed = old_slot.height != new_slot.height;
@@ -415,6 +419,7 @@ bool SurfaceRoot::set_surface_scale(double scale) {
         return false;
     }
     scale_ = scale;
+    refresh_raster_cache_budget();
     // A resolution media query may give the window another backdrop.
     lower_theme_backdrop_chain();
     // The band is snapped to whole device pixels of the new scale.
@@ -427,6 +432,10 @@ bool SurfaceRoot::set_surface_scale(double scale) {
         }
     }
     return true;
+}
+
+void SurfaceRoot::refresh_raster_cache_budget() noexcept {
+    engine_parts_.set_raster_cache_budget(raster_cache_budget_for(client_size_, scale_));
 }
 
 bool valid_pointer_settings(const PointerSettings& settings) noexcept {
@@ -594,7 +603,7 @@ void SurfaceRoot::apply_presentation(PresentationSettings settings) {
 }
 
 const Theme& SurfaceRoot::application_theme() const noexcept {
-    if (!resources_) return *default_theme();
+    if (!resources_) return *detail::call_failing_fast("surface_root.default_theme", &default_theme);
     const Theme& chosen = (*resources_).theme();
     return chosen;
 }
@@ -757,16 +766,40 @@ namespace {
 
 // The PC convention, read by a window holding no table and joined to no
 // application. Made once; never changed.
-const KeyBindings& pc_key_bindings() {
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldPcKeyBindings = gui_forms::detail::ProcessStatic<const KeyBindings>;
+static_assert(std::is_trivially_destructible_v<HeldPcKeyBindings>);
+
+const KeyBindings* make_pc_key_bindings() {
+    static const HeldPcKeyBindings held{};
+    return &held.get();
+}
+
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldNoKeyBindings = gui_forms::detail::ProcessStatic<const std::shared_ptr<KeyBindings>>;
+static_assert(std::is_trivially_destructible_v<HeldNoKeyBindings>);
+
+const std::shared_ptr<KeyBindings>* make_no_key_bindings() {
+    static const HeldNoKeyBindings held{};
+    return &held.get();
+}
+
+// Built once behind the fail-fast gate: the getters reading them are
+// noexcept, and running out of memory here is a defect.
+const KeyBindings& pc_key_bindings() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const KeyBindings* const convention = new const KeyBindings{};
+    static const KeyBindings* const convention =
+        detail::call_failing_fast("surface_root.pc_key_bindings", &make_pc_key_bindings);
     return *convention;
 }
 
 // The null table key_bindings() names for a window reading the convention.
-const std::shared_ptr<KeyBindings>& no_key_bindings() {
+const std::shared_ptr<KeyBindings>& no_key_bindings() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
-    static const std::shared_ptr<KeyBindings>* const none = new const std::shared_ptr<KeyBindings>{};
+    static const std::shared_ptr<KeyBindings>* const none =
+        detail::call_failing_fast("surface_root.no_key_bindings", &make_no_key_bindings);
     return *none;
 }
 

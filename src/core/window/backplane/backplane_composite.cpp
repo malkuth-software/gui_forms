@@ -69,6 +69,10 @@ void composite_raster(const PartRaster& raster, Rect placed, Rect clip, double o
     const std::uint32_t weight = static_cast<std::uint32_t>(std::floor(alpha * 255.0 + 0.5));
     if (weight == 0U) return;
     const std::span<const std::uint8_t> pixels = raster.pixels();
+    // The image's storage and row stride, read once: the byte stores below
+    // may alias the view, so read through it every lane would load them again.
+    const std::span<std::uint8_t> image_pixels = image.pixels;
+    const std::size_t image_row_bytes = image.row_bytes;
     const double across = static_cast<double>(source.width) / width;
     const double down = static_cast<double>(source.height) / height;
     for (std::int64_t row = row_start; row < row_end; ++row) {
@@ -76,7 +80,7 @@ void composite_raster(const PartRaster& raster, Rect placed, Rect clip, double o
         const std::size_t from_row = static_cast<std::size_t>(
             std::clamp(source_y, 0.0, static_cast<double>(source.height - 1U)));
         const std::size_t read_row = from_row * raster.row_bytes();
-        const std::size_t write_row = static_cast<std::size_t>(row) * image.row_bytes;
+        const std::size_t write_row = static_cast<std::size_t>(row) * image_row_bytes;
         for (std::int64_t column = column_start; column < column_end; ++column) {
             const double source_x = std::floor((static_cast<double>(column) + 0.5 - left) * across);
             const std::size_t from_column = static_cast<std::size_t>(
@@ -87,8 +91,8 @@ void composite_raster(const PartRaster& raster, Rect placed, Rect clip, double o
             const std::uint32_t keep = 255U - source_alpha;
             for (std::size_t lane = 0U; lane < 4U; ++lane) {
                 const std::uint32_t over = scaled_channel(pixels[read + lane], weight);
-                const std::uint32_t under = scaled_channel(image.pixels[write + lane], keep);
-                image.pixels[write + lane] = static_cast<std::uint8_t>(std::min(over + under, 255U));
+                const std::uint32_t under = scaled_channel(image_pixels[write + lane], keep);
+                image_pixels[write + lane] = static_cast<std::uint8_t>(std::min(over + under, 255U));
             }
         }
     }

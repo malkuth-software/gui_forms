@@ -16,8 +16,9 @@
 # fallback faces (font-pack-without-fallback.manifest) and the install their
 # licences. No face file is installed: only the licences and attribution.
 #
-# A cross build cannot run the tool it compiles, so it names a host-built one
-# in GUI_FORMS_FONTPACK_TOOL.
+# A cross build runs the host's tool (cmake/HostTools.cmake: stx_fontpack
+# from GUI_FORMS_HOST_TOOLS_DIR); the pack's format is little-endian
+# throughout, so the host writes the bytes the target reads.
 #
 # Needs: GUI_FORMS_BUNDLED_FONT_MANIFEST, GUI_FORMS_INSTALL_FALLBACK_FONTS and
 # GUI_FORMS_FALLBACK_FONT_FILES (CMakeLists.txt), and the stx package's stx_fontpack::tool
@@ -27,15 +28,9 @@
 option(GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY
        "Development builds only: read the bundled faces from GUI_FORMS_FONT_DIR or else this checkout's assets/fonts before the embedded pack"
        OFF)
-set(GUI_FORMS_FONTPACK_TOOL "" CACHE FILEPATH
-    "A host-built stx_fontpack tool to run in place of the stx package's (cross builds)")
-if(GUI_FORMS_FONTPACK_TOOL)
-    set(_gf_fontpack_tool ${GUI_FORMS_FONTPACK_TOOL})
-else()
-    # The stx package's tool (cmake/Stx.cmake); an imported executable in
-    # COMMAND and DEPENDS runs its file.
-    set(_gf_fontpack_tool stx_fontpack::tool)
-endif()
+# The stx package's tool (cmake/Stx.cmake), or the host's in a cross build;
+# an imported executable in COMMAND and DEPENDS runs its file.
+gui_forms_host_tool_for(_gf_fontpack_tool stx_fontpack::tool)
 
 set(_gf_font_source ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts)
 if(GUI_FORMS_INSTALL_FALLBACK_FONTS)

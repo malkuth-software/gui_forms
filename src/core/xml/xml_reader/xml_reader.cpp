@@ -4,9 +4,15 @@
 // stxlib::xml's strict mode; this file only converts its flat document into
 // GUI.Forms' public XmlElement tree (and, for the located read, its
 // recorded offsets into XmlLocations), so the public types stay the
-// standard ones the interface reflects.
+// standard ones the interface reflects. GUI.Forms' own readers read the
+// flat document directly (src/core/xml/xml_document); the located tree is
+// built only for a caller that asks for it. Not compiled in a
+// high-integrity build, which reads XML only into fixed storage
+// (xml_reader.hpp, xml_located_reader.hpp).
 
 #include "gui_forms/xml/xml_reader/xml_reader.hpp"
+
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
 
 #include "../xml_bridge/xml_bridge.hpp"
 #include "xml_located_reader.hpp"
@@ -153,3 +159,5 @@ XmlReadResult read_xml_located(std::string_view utf8, const XmlLimits& limits, X
 } // namespace detail
 
 } // namespace gui_forms
+
+#endif

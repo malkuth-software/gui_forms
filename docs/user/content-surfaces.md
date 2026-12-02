@@ -126,8 +126,14 @@ The program connects with `HostedClient::connect()`, then loops:
    releases, input and stop.
 
 `pump` returns false when the application asks the program to stop or goes
-away. The client library is `gui_forms_hosted_client`. It links the
-protocol and nothing of the interface. The SDK installs it on macOS,
+away. Going away includes the application ending abnormally: the channel
+ends, `pump` returns false, later sends return false (no signal is
+raised), and the client's destructor returns once the channel has ended.
+The program then leaves its loop like any other, so its destructors and
+closing code run and its own connections close in order
+(`gui_forms_hosted_client_goodbye_tests`). The client library is
+`gui_forms_hosted_client`. It links the protocol and nothing of the
+interface. The SDK installs it on macOS,
 Linux and Windows as the `HostedClient` component:
 
 ```cmake
@@ -190,6 +196,13 @@ slot while the application copies the other. Messages travel through a
 socket pair (a named pipe on Windows). Every integer on the wire is little-endian and written byte by
 byte, so the two ends need not share a compiler. The protocol is in
 `hosted_protocol.hpp`.
+
+On macOS and Linux the program's exit is an event of the application's
+I/O loop (a pidfd on Linux, or a `SIGCHLD` handler where the kernel has
+none and the application has not set its own; kqueue on macOS), and the
+library then reaps the process with a single `waitpid`; it never polls for
+the exit. Where the loop cannot watch the process (the poll backend
+without a pidfd), the stop grace or the reap bound ends the wait instead.
 
 `examples/content_boundary/hosted_crash.cpp` starts `crashing_program`,
 which shows frames and then crashes. The surface reports the crash, the
@@ -279,9 +292,11 @@ Win32 primitives in place of the POSIX ones:
    (the application's, or the NUL device where it has none). The arguments are quoted by the C
    runtime's rules, so the program's `argv` holds them unchanged.
 3. **The channel.** A one-instance, local-only named pipe in byte mode,
-   opened with `FILE_FLAG_OVERLAPPED` at both ends. The application's
-   sends never block: one overlapped write is in flight, and whole
-   messages queue behind it, never interleaved. Above 1 MiB of backlog,
+   opened with `FILE_FLAG_OVERLAPPED` at both ends. Each end is a stream
+   of an STXlib io loop, which serves the pipe through its completion
+   port: the application's hosted programs share one loop, and the
+   program runs its own. The application's sends never block: the loop's
+   lanes take them, and whole messages queue behind, never interleaved. Above 1 MiB of backlog,
    key downs, text and pointer events other than releases are dropped and
    counted; key ups, pointer releases and focus are not. A backlog past
    8 MiB means the program stopped reading, and ends it as `failed`.
@@ -299,10 +314,17 @@ Win32 primitives in place of the POSIX ones:
    `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, so it ends with the application
    even when the application crashes, and with
    `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`, so a crash ends the
-   process at once, without an error dialog.
-7. **The worker loop.** The content worker waits with
-   `WaitForMultipleObjects` on the channel's read, the process, a stop
-   event and a write in flight. It validates every message as the POSIX
+   process at once, without an error dialog. The job is associated with
+   the io loop's completion port while the program is still suspended
+   (`JOBOBJECT_ASSOCIATE_COMPLETION_PORT`), so the program's exit arrives
+   on that port as the job's message.
+7. **The worker loop.** The content worker waits on the channel, with no
+   tick: bytes arriving, its end, lanes freeing for a backlog, a stop
+   request, a new requested size or scale, or the program's exit (the
+   job's message) end the wait, and only the start timeout and, after an
+   exit, the stop grace bound it. Windows does not promise every job
+   message, so the exit is a prompt to look at the process; the channel's
+   end and the stop grace still end the session without it. It validates every message as the POSIX
    loop does: hello first and once, within the start timeout; frames
    against their slot; semantic text as UTF-8 within the limit. It copies
    each frame out of the region and then sends `release` for the slot,
@@ -327,9 +349,9 @@ Win32 primitives in place of the POSIX ones:
     keeps the region), stops its channel from being inherited by the
     program's own children, and sends hello. `channel_descriptor()` is -1
     on Windows; `channel_handle()` gives the channel's `HANDLE` value
-    instead, for a program with its own wait loop. The handle is
-    overlapped, so every `ReadFile` and `WriteFile` on it passes an
-    `OVERLAPPED`. `gui_forms_hosted_client` is built and installed on
+    instead, for tests that write bytes outside the protocol. The client's
+    own io loop serves the handle through its completion port, so such a
+    `WriteFile` passes an `OVERLAPPED` whose event has its low bit set. `gui_forms_hosted_client` is built and installed on
     Windows too, and `tests/hosted_client_consumer` runs there.
 12. **The tests.** gui_forms_tests' `tests/hosted_content_tests.cpp` runs
     every case on Windows with `tests/hosted_child.cpp`: frames, input order, crash,

@@ -105,6 +105,8 @@
     {"anchored_overlay_layer", "Dialogs and overlays", Size{340.0, 210.0}, "Anchored overlay layer", &make_anchored_overlay_layer, nullptr, ""},
     {"font_dialog", "Dialogs and overlays", Size{380.0, 260.0}, "Font dialog", &make_plain<FontDialog>, nullptr, ""},
     {"task_dialog", "Dialogs and overlays", Size{380.0, 220.0}, "Task dialog", &make_task_dialog, nullptr, ""},
+    {"lcd_gauge", "Information display", Size{140.0, 83.0}, "Lcd gauge", &make_ranged<LcdGauge>, nullptr, "under a theme that dresses no LCD (the catalogue's own) it is drawn plainly: its face and its value"},
+    {"lcd_pane", "Information display", Size{224.0, 64.0}, "CH 14  -62 dBm", &make_text<LcdPane>, nullptr, ""},
     {"seven_segment_display", "Information display", Size{160.0, 48.0}, "12:45", &make_text<SevenSegmentDisplay>, nullptr, ""},
     {"gauge_base", "Information display", Size{224.0, 64.0}, "Gauge base", &make_gauge_base, nullptr, "the gauges' base paints no face of its own"},
     {"linear_gauge", "Information display", Size{224.0, 64.0}, "Linear gauge", &make_ranged<LinearGauge>, nullptr, ""},

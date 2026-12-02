@@ -23,6 +23,8 @@
 #                no object styles nothing.
 #   CHECK        also compile the package at build time
 #                (gui_forms_add_theme_check, below, with its defaults).
+#   LIBRARY      with CHECK, the package directories its `@import`s name
+#                (gui_forms_add_theme_check's LIBRARY).
 # The build also fails when the manifest's sha256 is not the sheet's.
 #
 # Early theme validation (owner request 2026-11-09): a theme compiled at
@@ -31,7 +33,8 @@
 #
 #   gui_forms_add_theme_check(my_app themes/base themes/my_app
 #                             [BASE gui-forms|windows-professional]
-#                             [WARNINGS_AS_ERRORS])
+#                             [WARNINGS_AS_ERRORS]
+#                             [LIBRARY themes/palette ...])
 #
 # runs GUIForms::theme_check (built or installed with
 # GUI_FORMS_BUILD_FORM_COMPILER) on the package directories, one cascade in
@@ -39,7 +42,11 @@
 # them: onto BASE (gui-forms when omitted), with the stock control types
 # and the built-in effects. <target> builds after the check, which reruns
 # when a package's files change. Warnings are printed and pass unless
-# WARNINGS_AS_ERRORS. A test checks a package with
+# WARNINGS_AS_ERRORS. LIBRARY names the packages an `@import` may name, as
+# ApplicationThemeConfig::library holds them at run time: installed for the
+# check, and compiled only where imported, never as part of the cascade
+# (theme_check --library). An import that no LIBRARY package supplies is
+# refused (E603 import_not_installed). A test checks a package with
 # gui_forms::validate_theme_packages instead.
 
 if(COMMAND gui_forms_add_theme)
@@ -47,12 +54,18 @@ if(COMMAND gui_forms_add_theme)
 endif()
 
 function(gui_forms_add_theme_check target)
-    cmake_parse_arguments(PARSE_ARGV 1 CHECK "WARNINGS_AS_ERRORS" "BASE" "")
+    cmake_parse_arguments(PARSE_ARGV 1 CHECK "WARNINGS_AS_ERRORS" "BASE" "LIBRARY")
     set(directories ${CHECK_UNPARSED_ARGUMENTS})
     if(NOT directories)
         message(FATAL_ERROR "gui_forms_add_theme_check: name at least one package directory")
     endif()
-    if(NOT TARGET GUIForms::theme_check)
+    # A cross build of GUI.Forms runs the host's theme check
+    # (cmake/HostTools.cmake, GUI_FORMS_HOST_TOOLS_DIR).
+    set(theme_check GUIForms::theme_check)
+    if(COMMAND gui_forms_host_tool_for)
+        gui_forms_host_tool_for(theme_check GUIForms::theme_check)
+    endif()
+    if(NOT TARGET ${theme_check})
         message(FATAL_ERROR "gui_forms_add_theme_check: GUIForms::theme_check is not available "
                             "(build or install GUI.Forms with GUI_FORMS_BUILD_FORM_COMPILER)")
     endif()
@@ -69,6 +82,12 @@ function(gui_forms_add_theme_check target)
     set(packages "")
     set(depends "")
     set(name "")
+    foreach(directory IN LISTS CHECK_LIBRARY)
+        get_filename_component(package "${directory}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+        file(GLOB_RECURSE files CONFIGURE_DEPENDS "${package}/*")
+        list(APPEND arguments --library "${package}")
+        list(APPEND depends ${files})
+    endforeach()
     foreach(directory IN LISTS directories)
         get_filename_component(package "${directory}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
         file(GLOB_RECURSE files CONFIGURE_DEPENDS "${package}/*")
@@ -82,8 +101,8 @@ function(gui_forms_add_theme_check target)
     add_custom_command(
         OUTPUT "${stamp}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/gui_forms_themes"
-        COMMAND GUIForms::theme_check ${arguments} --stamp "${stamp}" ${packages}
-        DEPENDS ${depends} "$<TARGET_FILE:GUIForms::theme_check>"
+        COMMAND ${theme_check} ${arguments} --stamp "${stamp}" ${packages}
+        DEPENDS ${depends} "$<TARGET_FILE:${theme_check}>"
         COMMENT "Checking the theme ${directories}"
         VERBATIM)
     # The stamp is a source of the target, so the check runs before it
@@ -92,9 +111,12 @@ function(gui_forms_add_theme_check target)
 endfunction()
 
 function(gui_forms_add_theme target directory)
-    cmake_parse_arguments(PARSE_ARGV 2 THEME "CHECK" "FUNCTION;NAMESPACE" "FORMS")
+    cmake_parse_arguments(PARSE_ARGV 2 THEME "CHECK" "FUNCTION;NAMESPACE" "FORMS;LIBRARY")
     if(THEME_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "gui_forms_add_theme: unknown arguments ${THEME_UNPARSED_ARGUMENTS}")
+    endif()
+    if(THEME_LIBRARY AND NOT THEME_CHECK)
+        message(FATAL_ERROR "gui_forms_add_theme: LIBRARY is for CHECK")
     endif()
     if(NOT THEME_FUNCTION MATCHES "^[A-Za-z_][A-Za-z0-9_]*$")
         message(FATAL_ERROR "gui_forms_add_theme: FUNCTION must be one C++ identifier")
@@ -125,6 +147,15 @@ function(gui_forms_add_theme target directory)
     target_sources(${target} PRIVATE "${output}")
     target_include_directories(${target} PRIVATE "${output_directory}")
     if(THEME_CHECK)
-        gui_forms_add_theme_check(${target} "${package}")
+        set(library "")
+        foreach(directory IN LISTS THEME_LIBRARY)
+            get_filename_component(absolute "${directory}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+            list(APPEND library "${absolute}")
+        endforeach()
+        if(library)
+            gui_forms_add_theme_check(${target} "${package}" LIBRARY ${library})
+        else()
+            gui_forms_add_theme_check(${target} "${package}")
+        endif()
     endif()
 endfunction()

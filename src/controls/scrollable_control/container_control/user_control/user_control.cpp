@@ -22,11 +22,20 @@ UserControl::UserControl(StableId stable_id)
     viewport_fit = panel_viewport_fit;
 }
 
+// Load's handlers run inside the attachment: a std::exception one throws
+// (the lifecycle guard's refusal it let out, for one) reaches the call that
+// attached the control, which takes the attachment back. Inside
+// BeginInit/EndInit the event is kept for end_init, which has no such
+// channel; a handler's exception there fails fast (publish_change).
 void UserControl::on_attached_to_window() {
     attached_ = true;
     if (!loaded_) {
         loaded_ = true;
-        publish_change(loaded_event_);
+        if (initializing()) {
+            publish_change(loaded_event_);
+        } else {
+            loaded_event_.emit_delivering();
+        }
     }
 }
 

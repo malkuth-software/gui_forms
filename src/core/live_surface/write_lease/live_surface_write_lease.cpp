@@ -1,8 +1,11 @@
 #include "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp"
 
 #include "../buffer/live_surface_buffer.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <stxlib/threads.hpp>
 #include <utility>
 #include <vector>
@@ -12,16 +15,17 @@ namespace gui_forms {
 LiveSurfaceWriteLease::LiveSurfaceWriteLease(
     std::shared_ptr<detail::LiveSurfaceState> state,
     std::shared_ptr<detail::LiveSurfaceBuffer> buffer, std::size_t slot,
-    std::uint64_t epoch) noexcept
+    std::uint64_t epoch, std::uint64_t held_generation, std::uint64_t latest_generation) noexcept
     : state_(std::move(state)), buffer_(std::move(buffer)), slot_(slot),
-      epoch_(epoch) {}
+      epoch_(epoch), held_generation_(held_generation), latest_generation_(latest_generation) {}
 
 LiveSurfaceWriteLease::~LiveSurfaceWriteLease() { abandon(); }
 
 LiveSurfaceWriteLease::LiveSurfaceWriteLease(
     LiveSurfaceWriteLease&& other) noexcept
     : state_(std::move(other.state_)), buffer_(std::move(other.buffer_)),
-      slot_(other.slot_), epoch_(other.epoch_) {}
+      slot_(other.slot_), epoch_(other.epoch_), held_generation_(other.held_generation_),
+      latest_generation_(other.latest_generation_) {}
 
 LiveSurfaceWriteLease& LiveSurfaceWriteLease::operator=(
     LiveSurfaceWriteLease&& other) noexcept {
@@ -31,6 +35,8 @@ LiveSurfaceWriteLease& LiveSurfaceWriteLease::operator=(
         buffer_ = std::move(other.buffer_);
         slot_ = other.slot_;
         epoch_ = other.epoch_;
+        held_generation_ = other.held_generation_;
+        latest_generation_ = other.latest_generation_;
     }
     return *this;
 }
@@ -60,7 +66,7 @@ std::uint64_t LiveSurfaceWriteLease::publish(Rect damage, const std::uint64_t co
     std::uint64_t published{};
     {
         const stxlib::ScopedLock lock((*state_).mutex);
-        if ((*state_).epoch != epoch_ || (*state_).writing_slot != slot_ ||
+        if ((*state_).epoch != epoch_ || (*state_).slots.writing() != slot_ ||
             slot_ >= (*state_).buffers.size() ||
             (*state_).buffers[slot_].get() != buffer_.get()) {
             (*buffer_).lender.invalidate();
@@ -71,8 +77,15 @@ std::uint64_t LiveSurfaceWriteLease::publish(Rect damage, const std::uint64_t co
         const Rect bounds = detail::full_live_surface_damage((*buffer_).description);
         if (damage.empty()) damage = bounds;
         damage = Rect::intersection(damage, bounds);
-        (*state_).published_slot = slot_;
-        (*state_).writing_slot = (*state_).buffers.size();
+        // Granted as the latest frame. Under display pacing, or with no
+        // presenter yet, the previous latest is retired now (latest wins, as
+        // before inventory pacing); under inventory pacing it stays for the
+        // presenter's next tick or report, which bounds the producer to the
+        // buffers. The region holds its damage either way.
+        const std::uint64_t next = (*state_).generation + 1U;
+        const bool retire_previous =
+            (*state_).description.pacing == LivePacing::display || (*state_).presenter == nullptr;
+        (*state_).skipped_frames += (*state_).slots.grant(next, retire_previous);
         (*state_).carried.reset();
         (*state_).content_tag = content_tag;
         (*state_).damage = damage.empty() ? bounds : damage;
@@ -92,8 +105,9 @@ std::uint64_t LiveSurfaceWriteLease::publish(Rect damage, const std::uint64_t co
             !(*wake).callback) {
             continue;
         }
-        // A wake is housekeeping, no-throw by construction (LiveSurface).
-        (*wake).callback();
+        // A wake is housekeeping, no-throw by construction (LiveSurface):
+        // one that throws is a defect, reported and stopped at the gate.
+        detail::call_object_failing_fast("live_surface.wake", (*wake).callback);
     }
     return published;
 }
@@ -102,9 +116,7 @@ void LiveSurfaceWriteLease::abandon() noexcept {
     if (buffer_) (*buffer_).lender.invalidate();
     if (state_) {
         const stxlib::ScopedLock lock((*state_).mutex);
-        if ((*state_).epoch == epoch_ && (*state_).writing_slot == slot_) {
-            (*state_).writing_slot = (*state_).buffers.size();
-        }
+        if ((*state_).epoch == epoch_ && (*state_).slots.writing() == slot_) (*state_).slots.abandon();
     }
     state_.reset();
     buffer_.reset();

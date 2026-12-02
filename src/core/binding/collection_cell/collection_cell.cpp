@@ -1,6 +1,8 @@
 #include "gui_forms/binding/collection_cell/collection_cell.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 
 namespace gui_forms {

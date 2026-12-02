@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <numeric>
 #include <stdexcept>
@@ -437,7 +439,7 @@ void FlowLayoutPanelCompat::arrange(Rect final_bounds) {
     Size available = client;
     // A vertical bar can cause another wrapped row. Re-measure against the
     // viewport until the two scrollbar decisions settle (at most three passes).
-    for (int pass = 0; pass < 3; ++pass) {
+    for (std::int32_t pass = 0; pass < 3; ++pass) {
         Size content = layout_children(available, false);
         if (!is_alive()) return;
         const Size extra = auto_scroll_margin.read();

@@ -345,6 +345,10 @@ private:
 
     // Layout (rich_text_box_layout.cpp).
     void ensure_layout();
+    // Whether the rows and the scroll viewport are laid out for the current
+    // content, font, width, scale, client size and settings (ensure_layout
+    // has nothing to do).
+    [[nodiscard]] bool layout_current() const;
     void rebuild_rows(double width);
     // Lays out one source line; the cursors walk the blocks and spans.
     void layout_line(std::size_t line, double width, std::size_t& block_cursor, std::size_t& span_cursor,
@@ -359,7 +363,15 @@ private:
     [[nodiscard]] double bar_height() const noexcept;
     [[nodiscard]] Rect text_rectangle() const noexcept;
     void set_scroll(Point position);
+    // Showing the caret (reveal_pending_), never from paint, which reads the
+    // scroll position: reveal_caret at a caret move over current rows,
+    // reveal_caret_in_arrange from the arrange that lays them out, and
+    // reveal_after_caret_move choosing between them.
     void reveal_caret();
+    void reveal_caret_in_arrange();
+    void reveal_after_caret_move();
+    // The scroll position that shows the caret in the current rows.
+    [[nodiscard]] Point caret_reveal_offset() const;
     [[nodiscard]] double document_height() const noexcept;
     [[nodiscard]] std::size_t caret_row() const;
     [[nodiscard]] std::size_t row_at_y(double y) const;

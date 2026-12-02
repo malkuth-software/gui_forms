@@ -69,6 +69,7 @@
 
 #include <stxlib/error.hpp>
 #include <stxlib/fail_fast.hpp>
+#include <stxlib/gate.hpp>
 #include <stxlib/memory.hpp>
 
 #include <cstddef>
@@ -135,6 +136,39 @@ constexpr std::size_t default_alignment = __STDCPP_DEFAULT_NEW_ALIGNMENT__;
 #endif
 }
 
+// The new-handler's call. Its contract ([new.handler]): make storage
+// available, throw std::bad_alloc, or end the program. A std::bad_alloc is
+// its refusal, kept here for the caller (the throwing forms then throw, the
+// nothrow forms return null); anything else leaving it breaks the contract
+// and reaches STXlib's gate around this call, which reports it and ends the
+// process. The handler is a function pointer the program installed, so
+// without the gate every allocation would be read as throwing whatever any
+// function of its signature throws (tools/check_exception_edges.py).
+struct NewHandlerCall final {
+    std::new_handler handler;
+    bool* refused;
+
+    void operator()() const {
+#if defined(__cpp_exceptions)
+        try {
+            handler();
+        } catch (const std::bad_alloc&) {
+            *refused = true;
+        }
+#else
+        handler();
+#endif
+    }
+};
+
+// Calls the installed new-handler; false when it refused.
+[[nodiscard]] bool run_new_handler(const std::new_handler handler) noexcept {
+    bool refused = false;
+    const NewHandlerCall call{handler, &refused};
+    stxlib::invoke_callback("gf.program_allocator.new_handler", call);
+    return !refused;
+}
+
 // The throwing forms: retry after each new-handler call until a block comes
 // back or no handler is installed. After the module's teardown began a
 // refusal is served by the teardown reserve (or fails fast), never thrown.
@@ -146,10 +180,9 @@ constexpr std::size_t default_alignment = __STDCPP_DEFAULT_NEW_ALIGNMENT__;
             return block;
         }
         const std::new_handler handler = std::get_new_handler();
-        if (handler == nullptr) {
+        if (handler == nullptr || !run_new_handler(handler)) {
             report_exhaustion();
         }
-        handler();
         block = stxlib::memory::allocate(size, alignment);
     }
     return block;
@@ -165,18 +198,9 @@ constexpr std::size_t default_alignment = __STDCPP_DEFAULT_NEW_ALIGNMENT__;
             return block;
         }
         const std::new_handler handler = std::get_new_handler();
-        if (handler == nullptr) {
+        if (handler == nullptr || !run_new_handler(handler)) {
             return nullptr;
         }
-#if defined(__cpp_exceptions)
-        try {
-            handler();
-        } catch (const std::bad_alloc&) {
-            return nullptr;
-        }
-#else
-        handler();
-#endif
         block = stxlib::memory::allocate(size, alignment);
     }
     return block;

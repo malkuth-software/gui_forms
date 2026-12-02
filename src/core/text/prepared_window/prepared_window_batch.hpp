@@ -2,6 +2,8 @@
 #include "prepared_window_input.hpp"
 
 #include <stxlib/threads.hpp>
+#include <cstddef>
+#include <cstdint>
 
 namespace gui_forms::detail {
 // Private admission state, confined to the recorded executor for desire and

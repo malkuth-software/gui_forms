@@ -14,6 +14,7 @@
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -23,6 +24,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <unordered_map>
 #include <utility>
 
@@ -257,13 +259,16 @@ struct AnchoredSession final {
 };
 
 // The open anchored overlays, by their content's identity.
-std::unordered_map<gf_object, std::shared_ptr<AnchoredSession>>& anchored_overlays() {
+using AnchoredSessions = std::unordered_map<gf_object, std::shared_ptr<AnchoredSession>>;
+using HeldAnchoredSessions = gui_forms::detail::ProcessStatic<AnchoredSessions>;
+static_assert(std::is_trivially_destructible_v<HeldAnchoredSessions>);
+
+AnchoredSessions& anchored_overlays() noexcept {
     // Never destroyed (termination releases none of our state, rule 1;
     // A-gf-abi-03-F2): no client callback or control is released by a static
-    // destructor at exit.
-    static std::unordered_map<gf_object, std::shared_ptr<AnchoredSession>>* const sessions =
-        new std::unordered_map<gf_object, std::shared_ptr<AnchoredSession>>();
-    return *sessions;
+    // destructor at exit. Built in place; an empty map allocates nothing.
+    static const HeldAnchoredSessions held{};
+    return held.get();
 }
 
 // Sends one event to the session's callback with the content as sender.

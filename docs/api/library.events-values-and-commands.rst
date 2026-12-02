@@ -241,7 +241,7 @@ Related types
 
    ``#include <gui_forms/event/delegate/delegate.hpp>`` (:src:`source <include/gui_forms/event/delegate/delegate.hpp>`)
 
-   A Delegate binds invocation only. It neither owns nor extends the lifetime of its target; Event subscription and Component revocation remain separate. Binding stores one object/context pointer and one compile-time-selected thunk.
+   A Delegate binds invocation only. It neither owns nor extends the lifetime of its target; Event subscription and Component revocation remain separate. Binding stores one object/context pointer and one compile-time-selected thunk. The target is application code: the thunk calls it behind the fail-fast gate (gui_forms/detail/fail_fast_gate.hpp, site "delegate.callback"), so an exception leaving it is reported and ends the process instead of unwinding into the library frame that invoked the delegate (STXC A5, class (b)). Invoking a delegate therefore never throws, and allocates nothing. Where the caller's contract gives an exception a channel (a BackgroundWorker's work, a binding's format or parse handler, a Value's validating handler), the caller invokes through call_delivering instead, and a std::exception from the target comes back to it to deliver there.
 
 
    .. rubric:: Construction
@@ -255,7 +255,13 @@ Related types
 
    .. cpp:function:: template <typename Object, void (Object::*Method)(Arguments...) const> static constexpr Delegate bind(const Object& object) noexcept
 
-   .. cpp:type:: Thunk = void (*)(void*, Arguments...)
+   .. cpp:function:: void call_delivering(std::exception_ptr& delivered, Arguments... arguments) const noexcept
+
+      As operator(), but a std::exception the target throws is kept in ``delivered`` (passed empty) for the caller to deliver through its contract's channel; any other exception still fails fast.
+
+   .. cpp:type:: Thunk = void (*)(void*, std::exception_ptr*, Arguments...) noexcept
+
+      The thunk's second parameter is null for a plain call, or where a delivering call keeps a std::exception from the target.
 
 .. cpp:namespace:: gui_forms
 
@@ -373,9 +379,9 @@ Related types
 
    .. cpp:member:: const Value<bool>* flag
 
-   .. cpp:member:: const Value<int>* number
+   .. cpp:member:: const Value<std::int32_t>* number
 
-   .. cpp:member:: int expected
+   .. cpp:member:: std::int32_t expected
 
    .. cpp:member:: Component* anchor
 
@@ -932,9 +938,9 @@ Functions, constants and aliases
 
 .. cpp:function:: RuleCondition not_true(Value<bool>& flag)
 
-.. cpp:function:: RuleCondition equals(Value<int>& number, int expected)
+.. cpp:function:: RuleCondition equals(Value<std::int32_t>& number, std::int32_t expected)
 
-.. cpp:function:: RuleCondition not_equals(Value<int>& number, int expected)
+.. cpp:function:: RuleCondition not_equals(Value<std::int32_t>& number, std::int32_t expected)
 
 .. cpp:namespace:: gui_forms::builtin
 

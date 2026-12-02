@@ -16,6 +16,11 @@ lld); every header and library comes from what this tool builds:
             the inputs skips a build whose inputs match (CI restores <out>
             from a cache). Prints the three settings the toolchain reads;
             --github-env appends them to $GITHUB_ENV.
+  key       prints the digest of the stamp a build would write (the
+            STXlib commit stx pins, the LLVM source and the recipe files),
+            as key=<digest> to $GITHUB_OUTPUT with --github-output: CI's
+            cache key, so a move of stx that keeps its STXlib commit reuses
+            the runtime instead of rebuilding it.
   evidence  for a configured and built tree: the compiler's #include
             search list (clang -v), which must hold libc++'s, clang's
             resource, STXlib's C library and Windows API directories and
@@ -27,6 +32,9 @@ lld); every header and library comes from what this tool builds:
 
 On a host other than Windows the build is a cross build (CMAKE_SYSTEM_NAME
 Windows through wrapper toolchain files), for checking the target on a Mac.
+The wrappers name clang and clang++ from PATH and lld-link as cache entries
+(GUI_FORMS_LLD_LINK, else beside clang, else Homebrew's lld@22 keg, else
+PATH), so the cross build needs nothing but llvm@22 on PATH.
 """
 from __future__ import annotations
 
@@ -84,6 +92,23 @@ def stamp_of(stxlib_commit: str) -> dict[str, str]:
     return stamp
 
 
+def stamp_digest(stamp: dict[str, str]) -> str:
+    """The cache key's digest of a stamp: what the runtime depends on, and nothing else."""
+    digest: str = hashlib.sha256(json.dumps(stamp, sort_keys=True).encode('utf-8')).hexdigest()
+    return digest
+
+
+def command_key(arguments: argparse.Namespace) -> None:
+    commit: str
+    _, commit = stxlib_pin()
+    digest: str = stamp_digest(stamp_of(commit))
+    print(f'own runtime key: STXlib {commit[:7]}, LLVM {LLVM_VERSION}: {digest}', flush=True)
+    github_output: str = os.environ.get('GITHUB_OUTPUT', '')
+    if arguments.github_output and github_output:
+        with open(github_output, 'a', encoding='utf-8') as output:
+            output.write(f'key={digest}\n')
+
+
 def fetch_stxlib(repository: str, commit: str, destination: Path) -> None:
     if not (destination / '.git').is_dir():
         destination.mkdir(parents=True, exist_ok=True)
@@ -121,10 +146,72 @@ def fetch_llvm_source(work: Path) -> Path:
     return source
 
 
-def cross_toolchain(path: Path, real: Path) -> Path:
-    """A toolchain file that names the Windows target system, then reads real."""
-    path.write_text('set(CMAKE_SYSTEM_NAME Windows)\nset(CMAKE_SYSTEM_PROCESSOR AMD64)\n'
-                    f'include("{real.as_posix()}")\n', encoding='utf-8')
+def lld_link_candidates(clang: Path) -> list[Path]:
+    """Where lld-link may be, in the toolchain files' order
+    (cmake/llvm22-windows-msvc.cmake, STXlib's tools/windows_libcxx/
+    toolchain.cmake): clang's bin directory, the same after its links are
+    followed, Homebrew's lld@22 keg beside llvm@22 (<prefix>/opt/llvm@22/bin
+    -> <prefix>/opt/lld@22/bin, and <prefix>/Cellar/llvm@22/<version>/bin ->
+    <prefix>/opt/lld@22/bin; Homebrew ships lld as its own formula since
+    LLVM 22). PATH comes after these."""
+    bin_directory: Path = clang.parent
+    real_bin: Path = clang.resolve().parent
+    candidates: list[Path] = [bin_directory / 'lld-link', real_bin / 'lld-link',
+                              bin_directory.parent.parent / 'lld@22/bin/lld-link']
+    if len(real_bin.parents) >= 4:
+        candidates.append(real_bin.parents[3] / 'opt/lld@22/bin/lld-link')
+    return candidates
+
+
+def windows_tools() -> dict[str, Path]:
+    """clang, clang++ and lld-link for a cross build, as far as this host has
+    them: clang and clang++ from PATH, lld-link from GUI_FORMS_LLD_LINK, else
+    lld_link_candidates, else PATH. A tool not found is left out, and the
+    toolchain file's own search reports it."""
+    tools: dict[str, Path] = {}
+    name: str
+    for name in ('clang', 'clang++'):
+        found: str | None = shutil.which(name)
+        if found is not None:
+            tools[name] = Path(found).absolute()
+    given: str = os.environ.get('GUI_FORMS_LLD_LINK', '')
+    if given:
+        tools['lld-link'] = Path(given)
+        return tools
+    candidate: Path
+    for candidate in lld_link_candidates(tools['clang']) if 'clang' in tools else []:
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            tools['lld-link'] = candidate
+            return tools
+    on_path: str | None = shutil.which('lld-link')
+    if on_path is not None:
+        tools['lld-link'] = Path(on_path).absolute()
+    return tools
+
+
+# The cache names each toolchain file gives its tools: GUI.Forms'
+# cmake/llvm22-windows-msvc.cmake (_gf) and STXlib's tools/windows_libcxx/
+# toolchain.cmake (_stx).
+TOOL_ENTRIES: dict[str, tuple[str, str]] = {'clang': ('clang', 'LLVM C driver'),
+                                            'clang++': ('clangxx', 'LLVM C++ driver'),
+                                            'lld-link': ('lld_link', 'LLVM COFF linker')}
+
+
+def cross_toolchain(path: Path, real: Path, prefix: str, tools: dict[str, Path] | None = None) -> Path:
+    """A toolchain file that names the Windows target system and this host's
+    tools, then reads real. The tools are cache entries set here (prefix:
+    '_gf' or '_stx'), not -D options: every try_compile project rereads this
+    file with a fresh cache, and build_libcxx.sh passes no -D of ours. A -D
+    given on the command line still wins (no FORCE)."""
+    if tools is None:
+        tools = windows_tools()
+    lines: list[str] = ['set(CMAKE_SYSTEM_NAME Windows)', 'set(CMAKE_SYSTEM_PROCESSOR AMD64)']
+    tool: str
+    for tool, (suffix, description) in TOOL_ENTRIES.items():
+        if tool in tools:
+            lines.append(f'set({prefix}_{suffix} "{tools[tool].as_posix()}" CACHE FILEPATH "{description}")')
+    lines.append(f'include("{real.as_posix()}")')
+    path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
     return path
 
 
@@ -135,7 +222,7 @@ def build_libcxx(stxlib: Path, llvm_source: Path, out: Path, jobs: int) -> Path:
     if platform.system() != 'Windows':
         # The script names its own toolchain file; the cross copy names a
         # wrapper of it and keeps the STXlib root it would compute.
-        cross: Path = cross_toolchain(out / 'libcxx-cross.cmake', tools / 'toolchain.cmake')
+        cross: Path = cross_toolchain(out / 'libcxx-cross.cmake', tools / 'toolchain.cmake', '_stx')
         text: str = script.read_text(encoding='utf-8')
         text = text.replace('-DCMAKE_TOOLCHAIN_FILE="$here/toolchain.cmake"',
                             f'-DCMAKE_TOOLCHAIN_FILE="{cross.as_posix()}"')
@@ -157,7 +244,7 @@ def build_own_runtime(stxlib: Path, libcxx: Path, out: Path) -> Path:
     tree: Path = out / 'own-runtime'
     toolchain: Path = ROOT / 'cmake/llvm22-windows-msvc.cmake'
     if platform.system() != 'Windows':
-        toolchain = cross_toolchain(out / 'gui-forms-cross.cmake', toolchain)
+        toolchain = cross_toolchain(out / 'gui-forms-cross.cmake', toolchain, '_gf')
     shutil.rmtree(tree, ignore_errors=True)
     run('cmake', '-S', stxlib / 'src/hosted/windows/own_runtime', '-B', tree, '-G', 'Ninja',
         '-DCMAKE_BUILD_TYPE=Release', f'-DCMAKE_TOOLCHAIN_FILE={toolchain.as_posix()}',
@@ -344,12 +431,16 @@ def main() -> None:
     build.add_argument('--out', type=Path, required=True)
     build.add_argument('--jobs', type=int, default=os.cpu_count() or 4)
     build.add_argument('--github-env', action='store_true', help='append the settings to $GITHUB_ENV')
+    key: argparse.ArgumentParser = commands.add_parser('key', help="print the digest of a build's stamp")
+    key.add_argument('--github-output', action='store_true', help='append key=<digest> to $GITHUB_OUTPUT')
     evidence: argparse.ArgumentParser = commands.add_parser('evidence', help='prove a tree used the own runtime')
     evidence.add_argument('--build', type=Path, required=True, help='a configured and built tree')
     evidence.add_argument('--dlls', type=Path, help='a folder whose DLLs\' and programs\' imports are checked')
     arguments: argparse.Namespace = parser.parse_args()
     if arguments.command == 'build':
         command_build(arguments)
+    elif arguments.command == 'key':
+        command_key(arguments)
     else:
         command_evidence(arguments)
 

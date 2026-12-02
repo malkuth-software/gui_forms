@@ -1,10 +1,15 @@
 #include "automation_tools.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
 #include "../../../core/json/json_reader/json_reader.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <exception>
+#include <type_traits>
 #include <stxlib/threads.hpp>
 
 namespace gui_forms::automation {
@@ -270,10 +275,27 @@ std::uint64_t ToolRegistry::generation() const {
     return generation;
 }
 
+namespace {
+
+// Built once behind the fail-fast gate: running out of memory for it is a
+// defect, and the accessor is noexcept.
+// Built in place on the first call and never destroyed (process_static.hpp);
+// the caller's gate covers the build, where only memory can fail.
+using HeldToolRegistry = gui_forms::detail::ProcessStatic<ToolRegistry>;
+static_assert(std::is_trivially_destructible_v<HeldToolRegistry>);
+
+ToolRegistry* make_tool_registry() {
+    static const HeldToolRegistry held{};
+    return &held.get();
+}
+
+} // namespace
+
 ToolRegistry& model_tool_registry() noexcept {
     // Never destroyed: a program's tools stay registered through exit, and a
     // late unregister never meets a destroyed lock.
-    static ToolRegistry* const registry = new ToolRegistry();
+    static ToolRegistry* const registry =
+        gui_forms::detail::call_failing_fast("automation.tool_registry", &make_tool_registry);
     return *registry;
 }
 
@@ -335,19 +357,48 @@ ToolReply finished_reply(ModelToolReplyState& state) {
     return succeeded;
 }
 
-ToolReply call_tool_handler(const ToolEntry& entry, const ModelToolCall& call) {
-    ModelToolReplyState state{};
-    try {
-        ModelToolReply reply(state);
-        entry.handler(entry.context, call, reply);
-    } catch (const std::exception& failure) {
-        ToolReply failed = ToolReply::failure(ToolError::internal, entry.spec.name + " failed: " + failure.what());
-        return failed;
-    } catch (...) {
-        ToolReply failed = ToolReply::failure(ToolError::internal, entry.spec.name + " failed");
-        return failed;
+namespace {
+
+// A tool's handler, relayed: a std::exception it throws reaches the call's
+// error reply (the protocol's channel for that request); anything else is
+// a defect and fails fast.
+struct ToolHandlerRun final {
+    const ToolEntry* entry;
+    const ModelToolCall* call;
+    ModelToolReply* reply;
+
+    void operator()() const {
+        (*entry).handler((*entry).context, *call, *reply);
     }
-    ToolReply reply = finished_reply(state);
+};
+
+// One tool call, behind the fail-fast gate: past the relayed handler, only
+// building the reply is left, and running out of memory there is a defect.
+struct ToolCallTurn final {
+    const ToolEntry* entry;
+    const ModelToolCall* call;
+
+    ToolReply operator()() const {
+        ModelToolReplyState state{};
+        try {
+            ModelToolReply reply(state);
+            const ToolHandlerRun run{entry, call, &reply};
+            gui_forms::detail::call_object_relaying("automation.tool_handler", run);
+        } catch (const std::exception& failure) {
+            ToolReply failed =
+                ToolReply::failure(ToolError::internal, (*entry).spec.name + " failed: " + failure.what());
+            return failed;
+        }
+        ToolReply finished = finished_reply(state);
+        return finished;
+    }
+};
+
+} // namespace
+
+ToolReply call_tool_handler(const ToolEntry& entry, const ModelToolCall& call) {
+    const ToolCallTurn turn{&entry, &call};
+    ToolReply reply = gui_forms::detail::call_object_failing_fast("automation.tool_call", turn);
     return reply;
 }
 
@@ -360,19 +411,48 @@ bool ModelInspectText::append(const char* utf8, std::size_t bytes) {
     return true;
 }
 
-std::string call_inspect_section(const InspectSectionEntry& entry, const InspectRequest& request) {
-    ModelInspectTextState state{};
-    try {
-        ModelInspectText text(state);
-        entry.handler(entry.context, request, text);
-    } catch (const std::exception& failure) {
-        state.text += "(the section failed: ";
-        state.text += failure.what();
-        state.text += ")\n";
-    } catch (...) {
-        state.text += "(the section failed)\n";
+namespace {
+
+// An inspect section's handler, relayed: a std::exception it throws is
+// written into the section's text (its reply); anything else is a defect
+// and fails fast.
+struct InspectHandlerRun final {
+    const InspectSectionEntry* entry;
+    const InspectRequest* request;
+    ModelInspectText* text;
+
+    void operator()() const {
+        (*entry).handler((*entry).context, *request, *text);
     }
-    std::string text = std::move(state.text);
+};
+
+// One section, behind the fail-fast gate: past the relayed handler, only
+// writing the text is left, and running out of memory there is a defect.
+struct InspectTurn final {
+    const InspectSectionEntry* entry;
+    const InspectRequest* request;
+
+    std::string operator()() const {
+        ModelInspectTextState state{};
+        try {
+            ModelInspectText text(state);
+            const InspectHandlerRun run{entry, request, &text};
+            gui_forms::detail::call_object_relaying("automation.inspect_section", run);
+        } catch (const std::exception& failure) {
+            state.text += "(the section failed: ";
+            state.text += failure.what();
+            state.text += ")\n";
+        }
+        std::string written = std::move(state.text);
+        return written;
+    }
+};
+
+} // namespace
+
+std::string call_inspect_section(const InspectSectionEntry& entry, const InspectRequest& request) {
+    const InspectTurn turn{&entry, &request};
+    std::string text = gui_forms::detail::call_object_failing_fast("automation.inspect_section_call", turn);
     return text;
 }
 

@@ -1,5 +1,6 @@
 #include "gui_forms/engine/types/engine_types.hpp"
 
+#include <cstddef>
 #include <limits>
 
 namespace gui_forms {

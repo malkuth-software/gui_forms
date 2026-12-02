@@ -17,7 +17,11 @@
 
 #include "gui_forms/allocation/statistics/allocation_statistics.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/storage_growth.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <stxlib/error.hpp>
 #include <stxlib/result.hpp>
@@ -50,8 +54,8 @@ struct TypefaceTable final {
 
 [[nodiscard]] TypefaceTable& typeface_table() noexcept {
     // Never destroyed (rule 1), so it has no static destructor.
-    static TypefaceTable* const table = new TypefaceTable{};
-    return *table;
+    static ProcessStatic<TypefaceTable> table{};
+    return table.get();
 }
 
 // Whether the object holding `entry`'s typeface is gone.
@@ -208,7 +212,7 @@ TypefaceBorrow program_typeface(const std::span<const std::byte> bytes, std::sha
     if (opened.failed()) return result;
     stxlib::Shared<stxlib::glyphs::Typeface> typeface = std::move(opened).take_value();
     // Room for the entry first, so that a failure leaves the table as it was.
-    table.entries.reserve(table.entries.size() + 1U);
+    detail::reserve_one_more(table.entries);
     // An unregistered typeface holds the bytes' owner itself and is shared by
     // the executors that draw it, so it is its own keeper.
     std::shared_ptr<const ProgramTypeface> created =

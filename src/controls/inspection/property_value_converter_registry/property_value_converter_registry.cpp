@@ -1,10 +1,12 @@
 #include "gui_forms/inspection/property_value_converter_registry/property_value_converter_registry.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/controls/color_value_editor.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../property_service_utilities.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -24,7 +26,7 @@ namespace {
 std::string format_invariant_value(const BindingValue& value,
                                    const PropertyDescriptor&) {
     const bool* boolean = std::get_if<bool>(&value);
-    return boolean ? std::string(*boolean ? "True" : "False")
+    return (boolean != nullptr) ? std::string(*boolean ? "True" : "False")
                    : binding_value_to_string(value);
 }
 
@@ -38,7 +40,7 @@ std::string format_invariant_value_with_context(
     const BindingValue& value, const PropertyDescriptor& descriptor,
     const PropertyConversionContext& context) {
     const bool* boolean = std::get_if<bool>(&value);
-    if (boolean) return std::string(*boolean ? "True" : "False");
+    if (boolean != nullptr) return std::string(*boolean ? "True" : "False");
     std::string formatted = binding_value_to_string(value);
     return descriptor.kind == BindingValueKind::signed_integer ||
             descriptor.kind == BindingValueKind::unsigned_integer ||
@@ -66,7 +68,7 @@ std::optional<BindingValue> parse_invariant_value_with_context(
 std::string format_color_hex(const BindingValue& value,
                              const PropertyDescriptor&) {
     const Color* color = std::get_if<Color>(&value);
-    return color ? ColorValueEditor::format_value(*color) : std::string{};
+    return (color != nullptr) ? ColorValueEditor::format_value(*color) : std::string{};
 }
 
 std::optional<BindingValue> parse_color_hex(
@@ -131,9 +133,15 @@ stxlib::Optional<gui_forms::String> PropertyValueConverterRegistry::converter_fo
 
 const PropertyValueConverter* PropertyValueConverterRegistry::find(
     std::string_view name) const noexcept {
-    if (name.empty() || !validate_utf8(name).valid()) return nullptr;
-    const ConverterMap::const_iterator found =
-        converters_.find(canonical_binding_name(name));
+    // A blank name names no converter (canonical_binding_name refuses it).
+    if (name.empty() || !validate_utf8(name).valid() ||
+        name.find_first_not_of(" \t\r\n") == std::string_view::npos) {
+        return nullptr;
+    }
+    // Spelling the canonical key can only run out of memory: a defect,
+    // stopped at the gate.
+    const std::string key = detail::call_failing_fast("converter_registry.find", &canonical_binding_name, name);
+    const ConverterMap::const_iterator found = converters_.find(key);
     return found == converters_.end() ? nullptr : &(*found).second;
 }
 
@@ -146,10 +154,13 @@ std::string PropertyValueConverterRegistry::format(
         if (mapped.present()) service = (*mapped.value());
     }
     const PropertyValueConverter* converter = find(service);
-    std::string result = converter
+    // A converter is application code, called behind the fail-fast gate.
+    std::string result = (converter != nullptr)
         ? ((*converter).format_with_context
-               ? (*converter).format_with_context(value, descriptor, context_)
-               : (*converter).format(value, descriptor))
+               ? detail::call_object_failing_fast("property_converter.format", (*converter).format_with_context,
+                                                  value, descriptor, context_)
+               : detail::call_object_failing_fast("property_converter.format", (*converter).format, value,
+                                                  descriptor))
         : binding_value_to_string(value);
     if (result.size() > 64U * 1024U || !validate_utf8(result).valid()) {
         throw std::invalid_argument(
@@ -176,10 +187,12 @@ std::optional<BindingValue> PropertyValueConverterRegistry::parse(
         if (mapped.present()) service = (*mapped.value());
     }
     const PropertyValueConverter* converter = find(service);
-    if (!converter) return {};
+    if (converter == nullptr) return {};
+    // A converter is application code, called behind the fail-fast gate.
     const std::optional<BindingValue> result = (*converter).parse_with_context
-        ? (*converter).parse_with_context(text, current, descriptor, context_)
-        : (*converter).parse(text, current, descriptor);
+        ? detail::call_object_failing_fast("property_converter.parse", (*converter).parse_with_context, text, current,
+                                           descriptor, context_)
+        : detail::call_object_failing_fast("property_converter.parse", (*converter).parse, text, current, descriptor);
     const std::optional<BindingValue> converted = result
         ? convert_property_value(*result, descriptor)
         : std::optional<BindingValue>{};

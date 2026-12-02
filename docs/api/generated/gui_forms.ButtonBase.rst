@@ -115,7 +115,7 @@ gui_forms::ButtonBase
          shows the list's hot, pressed, selected and disabled variants as its state
          changes.
 
-      **image_index** : ``int``, default ``-1``
+      **image_index** : ``std::int32_t``, default ``-1``
          Index into :cpp:func:`image_list <gui_forms::ButtonBase::image_list>`, or -1 for none. Setting it clears :cpp:member:`image <gui_forms::ButtonBase::image>` and
          :cpp:func:`image_key <gui_forms::ButtonBase::image_key>`. Values below -1, or past the end of the list, throw
          ``std::out_of_range``.
@@ -378,13 +378,13 @@ gui_forms::ButtonBase
 
       Sets :cpp:func:`image_list <gui_forms::ButtonBase::image_list>`; see the property's description above.
 
-   .. cpp:function:: int image_index() const noexcept
+   .. cpp:function:: std::int32_t image_index() const noexcept
 
       Index into :cpp:func:`image_list <gui_forms::ButtonBase::image_list>`, or -1 for none. Setting it clears :cpp:member:`image <gui_forms::ButtonBase::image>` and
       :cpp:func:`image_key <gui_forms::ButtonBase::image_key>`. Values below -1, or past the end of the list, throw
       ``std::out_of_range``.
 
-   .. cpp:function:: void set_image_index(int image_index)
+   .. cpp:function:: void set_image_index(std::int32_t image_index)
 
       Sets :cpp:func:`image_index <gui_forms::ButtonBase::image_index>`; see the property's description above.
 

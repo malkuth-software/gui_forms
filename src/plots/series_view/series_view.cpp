@@ -1,6 +1,7 @@
 #include "gui_forms/plots/series_view/series_view.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <cstdint>
 #include <utility>
 
 namespace gui_forms::plots {

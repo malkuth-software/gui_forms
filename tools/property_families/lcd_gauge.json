@@ -1,0 +1,84 @@
+{
+  "family": "LcdGauge",
+  "step": "lcd1",
+  "declaring": "LcdGauge",
+  "header": "include/gui_forms/controls/lcd_gauge.hpp",
+  "source": "src/controls/instruments/lcd/lcd_gauge.cpp",
+  "capabilities_header": "include/gui_forms/controls/lcd_gauge_capabilities.hpp",
+  "base": "GaugeBase",
+  "shared": [],
+  "includes": [
+    "gui_forms/controls/lcd_values.hpp",
+    "gui_forms/drawing/color/color.hpp"
+  ],
+  "properties": [
+    {
+      "name": "backlight",
+      "capability": "LcdGaugeBacklight",
+      "value": "LcdBacklight",
+      "initial": "LcdBacklight::off",
+      "comment": "How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second). Under reduced motion a blink or a flash is steadily lit and timed goes dark without a fade. The lamp is never brighter than the theme's ceiling.",
+      "getter": "backlight",
+      "setter": "set_backlight",
+      "clear": null,
+      "field": "backlight_",
+      "event": null,
+      "on_changed": false,
+      "localizable": null,
+      "table": {
+        "kind": "enumeration",
+        "category": "Appearance",
+        "description": "How the lamp behaves: off, on, timed, slow blink or flash.",
+        "default": "BindingValue{PropertyEnumValue{\"lcd_backlight\", \"off\", 0}}",
+        "effects": "Dirty::paint",
+        "subtree": false,
+        "bindable": true,
+        "browsable": true,
+        "nullable": false,
+        "enumeration": "lcd_detail::lcd_backlight_enum()",
+        "reset": null,
+        "registry": false
+      },
+      "hooks": "hand",
+      "hand": [
+        "written restarts the lamp's clock at the new mode (LcdGauge::restart_lamp) besides the paint invalidation"
+      ],
+      "sample": "LcdBacklight::on"
+    },
+    {
+      "name": "lamp_color",
+      "capability": "LcdGaugeLampColor",
+      "value": "stxlib::Optional<Color>",
+      "initial": null,
+      "comment": "The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.",
+      "getter": "lamp_color",
+      "setter": "set_lamp_color",
+      "clear": null,
+      "field": "lamp_color_",
+      "event": null,
+      "on_changed": false,
+      "localizable": null,
+      "table": {
+        "kind": "color",
+        "category": "Appearance",
+        "description": "The colour the lamp lights in.",
+        "default": "BindingValue{}",
+        "effects": "Dirty::paint",
+        "subtree": false,
+        "bindable": true,
+        "browsable": true,
+        "nullable": true,
+        "enumeration": null,
+        "reset": null,
+        "registry": false
+      },
+      "hooks": "generated",
+      "hand": [],
+      "sample": "stxlib::Optional<Color>::of(Color::rgba(153, 230, 107))"
+    }
+  ],
+  "test": {
+    "type": "LcdGauge",
+    "include": "gui_forms/controls/lcd_gauge.hpp"
+  }
+}

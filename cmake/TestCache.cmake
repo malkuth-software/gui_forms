@@ -92,7 +92,10 @@ function(gui_forms_describe_test_cache)
                               # Windows: the own runtime the toolchain file reads
                               # (cmake/llvm22-windows-msvc-own.cmake).
                               GUI_FORMS_MSVC_RUNTIME GUI_FORMS_OWN_RUNTIME_SOURCE GUI_FORMS_OWN_RUNTIME_PREFIX
-                              GUI_FORMS_LIBCXX_PREFIX GUI_FORMS_LINK_MAP)
+                              GUI_FORMS_LIBCXX_PREFIX GUI_FORMS_LINK_MAP
+                              # A cross build: the native build whose tools the
+                              # tests' generators run too (cmake/HostTools.cmake).
+                              GUI_FORMS_HOST_TOOLS_DIR)
         _gui_forms_test_cache_quote("${${variable}}" quoted)
         string(APPEND description "set(GF_TC_SETTING_${variable} ${quoted})\n")
     endforeach()
@@ -178,7 +181,9 @@ function(gui_forms_describe_test_cache)
     set(foreign_targets "")
     _gui_forms_test_cache_imported("${CMAKE_SOURCE_DIR}" imported_targets)
     foreach(target IN LISTS imported_targets)
-        if(target MATCHES "^(stx|stxlib|Threads::)" OR target IN_LIST foreign_targets)
+        # GUIFormsHost:: names a cross build's host tools (cmake/HostTools.cmake),
+        # programs of another build that no consumer links.
+        if(target MATCHES "^(stx|stxlib|Threads::|GUIFormsHost::)" OR target IN_LIST foreign_targets)
             continue()
         endif()
         get_target_property(type ${target} TYPE)

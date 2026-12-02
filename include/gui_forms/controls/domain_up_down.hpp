@@ -7,6 +7,7 @@
 #include "gui_forms/controls/domain_up_down_capabilities.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <span>
 #include <string>
@@ -107,7 +108,7 @@ private:
     };
     struct SpinnerStepCallback final {
         std::weak_ptr<DomainUpDown> target;
-        void operator()(int direction) const;
+        void operator()(std::int32_t direction) const;
     };
 
     // The editor's edit filter: refuses every edit while read-only and looks

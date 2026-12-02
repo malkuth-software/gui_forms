@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../../core/failure/proven_calls.hpp"
+
 #include <charconv>
 #include <cmath>
 #include <cstddef>
@@ -15,7 +17,7 @@
 // the one place that owns number text; std::to_string, printf and default
 // streams follow a locale the program may set.
 //
-// Parsing: std::stod and std::stoll follow LC_NUMERIC, std::stod and std::stoll follow LC_NUMERIC,
+// Parsing: std::stod and std::stoll follow LC_NUMERIC,
 // which an embedding application may change, and throw on ordinary bad input;
 // these read the C-locale form with std::from_chars and report failure with a
 // result instead.
@@ -29,7 +31,10 @@ namespace gui_forms::number_text {
 [[nodiscard]] inline std::string_view without_leading_blanks(std::string_view text) noexcept {
     std::size_t first = 0U;
     while (first < text.size() && (text[first] == ' ' || text[first] == '\t')) ++first;
-    return text.substr(first);
+    // remove_prefix, not substr: first never passes size(), and substr's
+    // out_of_range path would make this noexcept function a throw site.
+    text.remove_prefix(first);
+    return text;
 }
 
 // Reads a finite decimal number. `value` is written only on success.
@@ -62,7 +67,8 @@ namespace gui_forms::number_text {
                                    text[first] == '\v' || text[first] == '\f' || text[first] == '\r')) {
         ++first;
     }
-    std::string_view rest = text.substr(first);
+    std::string_view rest = text;
+    rest.remove_prefix(first);  // first never passes size(); substr would add a throw site
     // from_chars accepts '-' but not '+'; a '+' followed by another sign reads nothing.
     if (!rest.empty() && rest.front() == '+') {
         rest.remove_prefix(1U);
@@ -103,7 +109,7 @@ namespace gui_forms::number_text {
 // (..., std::chars_format::fixed, 0). Appends nothing when the text would not
 // fit 64 bytes, which no general form and no fixed form of a value below 1e40
 // reaches.
-inline void append_number_text(std::string& out, double value, std::chars_format format, int precision) {
+inline void append_number_text(std::string& out, double value, std::chars_format format, std::int32_t precision) {
     std::array<char, 64> text{};
     char* const first = text.data();
     char* const last = first + text.size();
