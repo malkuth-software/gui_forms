@@ -601,13 +601,18 @@ void draw_bake(const PrimitiveParameterBlock& parameters, const DecodedKey& key,
         const std::uint8_t* const turned_bytes = turned_pixels.data();
         const std::span<std::uint8_t> destination_pixels = destination.pixels;
         const std::size_t destination_row_bytes = destination.row_bytes;
-        for (std::int64_t row = 0; row < box.height; ++row) {
-            const std::size_t to_row = static_cast<std::size_t>(box.y + row) * destination_row_bytes;
-            for (std::int64_t column = 0; column < box.width; ++column) {
+        // The box's place, read once for the same reason.
+        const std::int64_t box_x = box.x;
+        const std::int64_t box_y = box.y;
+        const std::int64_t box_width = box.width;
+        const std::int64_t box_height = box.height;
+        for (std::int64_t row = 0; row < box_height; ++row) {
+            const std::size_t to_row = static_cast<std::size_t>(box_y + row) * destination_row_bytes;
+            for (std::int64_t column = 0; column < box_width; ++column) {
                 // The turned raster's column is this row; its row, this column.
                 const std::size_t from = static_cast<std::size_t>(column) * row_bytes +
                                          static_cast<std::size_t>(row) * part_raster_bytes_per_pixel;
-                const std::size_t to = to_row + static_cast<std::size_t>(box.x + column) * part_raster_bytes_per_pixel;
+                const std::size_t to = to_row + static_cast<std::size_t>(box_x + column) * part_raster_bytes_per_pixel;
                 for (std::size_t lane = 0U; lane < part_raster_bytes_per_pixel; ++lane) {
                     destination_pixels[to + lane] = turned_bytes[from + lane];
                 }
@@ -815,6 +820,21 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
         std::vector<double> lattice_low{};
         std::vector<double> lattice_high{};
         std::vector<double> noise(span);
+        // The fixed tables' and both rasters' storage and strides, read once:
+        // the double and byte stores below may alias the vectors and views,
+        // so read through them every cell and pixel would load them again.
+        const std::int64_t* const cell_of = cells.data();
+        const double* const fraction_of = fractions.data();
+        double* const noise_at = noise.data();
+        const Color* const shades = table.data();
+        const std::span<std::uint8_t> destination_pixels = destination.pixels;
+        const std::size_t destination_row_bytes = destination.row_bytes;
+        std::span<const std::uint8_t> light_pixels{};
+        std::size_t light_row_bytes = 0U;
+        if (lamp_light != nullptr) {
+            light_pixels = (*lamp_light).pixels;
+            light_row_bytes = (*lamp_light).row_bytes;
+        }
         for (std::int64_t row = first_row; row < last_row; ++row) {
             const double y = static_cast<double>(row) + 0.5;
             std::fill(noise.begin(), noise.end(), 0.0);
@@ -823,38 +843,41 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
                 const double whole = std::floor(position);
                 const std::int64_t cell_row = static_cast<std::int64_t>(whole);
                 const double wy = cap_smooth(position - whole);
-                const std::int64_t first_cell = cells[octave * span];
-                const std::int64_t count = cells[octave * span + span - 1U] - first_cell + 2;
+                const std::int64_t first_cell = cell_of[octave * span];
+                const std::int64_t count = cell_of[octave * span + span - 1U] - first_cell + 2;
                 lattice_low.resize(static_cast<std::size_t>(count));
                 lattice_high.resize(static_cast<std::size_t>(count));
+                // Read after the resizes, which may move them.
+                double* const low = lattice_low.data();
+                double* const high = lattice_high.data();
+                const std::uint32_t octave_key = octaves[octave].key;
+                const double octave_weight = octaves[octave].weight;
                 for (std::int64_t cell = 0; cell < count; ++cell) {
-                    lattice_low[static_cast<std::size_t>(cell)] =
-                        cap_lattice(octaves[octave].key, first_cell + cell, cell_row);
-                    lattice_high[static_cast<std::size_t>(cell)] =
-                        cap_lattice(octaves[octave].key, first_cell + cell, cell_row + 1);
+                    low[static_cast<std::size_t>(cell)] = cap_lattice(octave_key, first_cell + cell, cell_row);
+                    high[static_cast<std::size_t>(cell)] = cap_lattice(octave_key, first_cell + cell, cell_row + 1);
                 }
                 for (std::size_t index = 0U; index < span; ++index) {
-                    const std::size_t at = static_cast<std::size_t>(cells[octave * span + index] - first_cell);
-                    const double wx = fractions[octave * span + index];
-                    const double upper = lattice_low[at] + (lattice_low[at + 1U] - lattice_low[at]) * wx;
-                    const double lower = lattice_high[at] + (lattice_high[at + 1U] - lattice_high[at]) * wx;
-                    noise[index] += octaves[octave].weight * (upper + (lower - upper) * wy);
+                    const std::size_t at = static_cast<std::size_t>(cell_of[octave * span + index] - first_cell);
+                    const double wx = fraction_of[octave * span + index];
+                    const double upper = low[at] + (low[at + 1U] - low[at]) * wx;
+                    const double lower = high[at] + (high[at + 1U] - high[at]) * wx;
+                    noise_at[index] += octave_weight * (upper + (lower - upper) * wy);
                 }
             }
             const double v = std::clamp((y - top) / (bottom - top), 0.0, 1.0);
             const double band = cap_band(v, shade, band_strength);
             const double gloss_v = (y - gloss_top) / (gloss_bottom - gloss_top);
             const double gloss_fall = gloss_v < 0.0 || gloss_v > 1.0 ? 0.0 : std::pow(1.0 - gloss_v, 1.6);
-            const std::size_t row_start = static_cast<std::size_t>(row) * destination.row_bytes;
+            const std::size_t row_start = static_cast<std::size_t>(row) * destination_row_bytes;
             for (std::size_t index = 0U; index < span; ++index) {
                 const std::int64_t column = first_column + static_cast<std::int64_t>(index);
                 const double x = static_cast<double>(column) + 0.5;
                 const double coverage = rounded_coverage(x, y, left, top, right, bottom, radius);
                 if (!(coverage > 0.0)) continue;
-                const double offset = std::clamp(band + swing * noise[index], -cap_reach, cap_reach);
+                const double offset = std::clamp(band + swing * noise_at[index], -cap_reach, cap_reach);
                 const std::size_t step = static_cast<std::size_t>(
                     std::floor((offset + cap_reach) / (2.0 * cap_reach) * static_cast<double>(cap_steps - 1U) + 0.5));
-                const Color shade = table[std::min(step, cap_steps - 1U)];
+                const Color shade = shades[std::min(step, cap_steps - 1U)];
                 double gloss = 0.0;
                 if (gloss_fall > 0.0 && gloss_strength > 0.0 && gloss_reach > 0.0) {
                     const double inside =
@@ -868,22 +891,22 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
                 const std::size_t light_at =
                     lamp_light == nullptr
                         ? 0U
-                        : static_cast<std::size_t>(row) * (*lamp_light).row_bytes +
+                        : static_cast<std::size_t>(row) * light_row_bytes +
                               static_cast<std::size_t>(column) * part_raster_bytes_per_pixel;
                 for (std::size_t lane = 0U; lane < 3U; ++lane) {
                     double glossed = rgb[lane] + (255.0 - rgb[lane]) * gloss;
                     // The lamp's light through the cap, screened: light only adds.
                     if (lamp_light != nullptr) {
-                        const double light = through * static_cast<double>((*lamp_light).pixels[light_at + lane]);
+                        const double light = through * static_cast<double>(light_pixels[light_at + lane]);
                         glossed = glossed + light - glossed * light / 255.0;
                     }
-                    const double under = static_cast<double>(destination.pixels[at + lane]);
+                    const double under = static_cast<double>(destination_pixels[at + lane]);
                     const double mixed = under + (glossed - under) * coverage;
-                    destination.pixels[at + lane] = static_cast<std::uint8_t>(std::clamp(std::floor(mixed + 0.5), 0.0, 255.0));
+                    destination_pixels[at + lane] = static_cast<std::uint8_t>(std::clamp(std::floor(mixed + 0.5), 0.0, 255.0));
                 }
-                const double under_alpha = static_cast<double>(destination.pixels[at + 3U]);
+                const double under_alpha = static_cast<double>(destination_pixels[at + 3U]);
                 const double alpha = under_alpha + (255.0 - under_alpha) * coverage;
-                destination.pixels[at + 3U] = static_cast<std::uint8_t>(std::clamp(std::floor(alpha + 0.5), 0.0, 255.0));
+                destination_pixels[at + 3U] = static_cast<std::uint8_t>(std::clamp(std::floor(alpha + 0.5), 0.0, 255.0));
             }
         }
     } catch (const std::exception&) {
