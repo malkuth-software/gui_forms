@@ -578,11 +578,16 @@ std::shared_ptr<const PartRaster> EffectInstance::sample_backdrop(Painter& paint
     // alias anything, so read through the work's vector every element would
     // load its storage pointer again.
     const std::uint32_t* const blurred = work.first.data();
+    // The raster's storage and stride as values too: the view came back
+    // through memory the call could keep, so the byte stores may alias it
+    // and every element would load them from the stack again.
+    std::uint8_t* const backdrop_pixels = destination.pixels.data();
+    const std::size_t backdrop_row_bytes = destination.row_bytes;
     for (std::size_t row = 0U; row < extent.height; ++row) {
         const std::size_t read = row * stride;
-        const std::size_t write = row * destination.row_bytes;
+        const std::size_t write = row * backdrop_row_bytes;
         for (std::size_t element = 0U; element < shown; ++element) {
-            destination.pixels[write + element] = static_cast<std::uint8_t>(blurred[read + element]);
+            backdrop_pixels[write + element] = static_cast<std::uint8_t>(blurred[read + element]);
         }
     }
     backdrop_key_.set(key);
