@@ -185,6 +185,10 @@ public:
         if (host_ == nullptr) return;
         (*host_).notice_pairing_missed(content_tag);
     }
+    void live_surface_framebuffer_available() override {
+        if (host_ == nullptr) return;
+        (*host_).notice_framebuffer_available();
+    }
     void stopped(const SubSurfaceStopped& stopped) {
         if (host_ == nullptr) return;
         (*host_).notice_stopped(stopped);
@@ -280,6 +284,15 @@ void SubSurfaceHost::notice_stopped(const SubSurfaceStopped& stopped) {
 
 void SubSurfaceHost::notice_pairing_missed(std::uint64_t epoch) {
     pairing_missed_.emit(epoch);
+}
+
+void SubSurfaceHost::notice_framebuffer_available() {
+    if (!thread_ || (!framebuffer_missing_ && !text_measure_missing_)) return;
+    // Sent like an environment change: same size, a new epoch, and the
+    // framebuffers configure_region makes for what is missing. A window
+    // still without a painter sends nothing until this notice.
+    environment_changed_ = true;
+    configure_region();
 }
 
 void SubSurfaceHost::set_content(std::unique_ptr<SubSurfaceContent> content, bool opaque) {
@@ -955,6 +968,9 @@ void SubSurfaceHost::configure_region() {
         std::shared_ptr<LiveSurface> surface = LiveSurface::create(description);
         if (!surface) return;
         std::unique_ptr<PaintFramebuffer> text_measure = (*window).create_framebuffer(Size{1.0, 1.0}, scale);
+        // Null while the window has no painter; a later configuration
+        // carries one (notice_framebuffer_available).
+        const bool text_measure_missing = !text_measure;
         const std::shared_ptr<ApplicationResources> start_resources = (*window).resources();
         // The parent's user theme: layered, it is layered there too; replacing,
         // it is theme_ptr() already.
@@ -972,6 +988,8 @@ void SubSurfaceHost::configure_region() {
         // would never add (it starts only while thread_ is null).
         try {
             surface_ = std::move(surface);
+            text_measure_missing_ = text_measure_missing;
+            framebuffer_missing_ = false;
             key_return_ = gui_forms::detail::make_library_shared<KeyReturn>(*this);
             (*thread_).set_key_return((*window).dispatcher(), key_return_);
             request_target_ = gui_forms::detail::make_library_shared<RequestTarget>(*this);
@@ -1007,11 +1025,19 @@ void SubSurfaceHost::configure_region() {
     configuration.pixel_width = pixel_width;
     configuration.pixel_height = pixel_height;
     configuration.opaque = opaque_;
-    // A framebuffer only for a new device size: an environment change
-    // repaints into the one the sub-surface has.
+    // A framebuffer only for a new device size, or when the last one asked
+    // for could not be made (the window had no painter yet): an environment
+    // change repaints into the one the sub-surface has.
     const bool resized = pixel_width != pixel_width_ || pixel_height != pixel_height_ || scale != configured_scale_ ||
                          logical != configured_logical_;
-    if (resized) configuration.framebuffer = (*window).create_framebuffer(logical, scale);
+    if (resized || framebuffer_missing_) {
+        configuration.framebuffer = (*window).create_framebuffer(logical, scale);
+        framebuffer_missing_ = !configuration.framebuffer;
+    }
+    if (text_measure_missing_) {
+        configuration.text_measure = (*window).create_framebuffer(Size{1.0, 1.0}, scale);
+        text_measure_missing_ = !configuration.text_measure;
+    }
     const std::shared_ptr<ApplicationResources> resources = (*window).resources();
     configuration.theme = (*resources).theme_ptr();
     configuration.presentation = (*window).presentation_settings();
@@ -1036,6 +1062,8 @@ void SubSurfaceHost::configure_region() {
 
 void SubSurfaceHost::stop_thread() noexcept {
     if (!thread_) return;
+    text_measure_missing_ = false;
+    framebuffer_missing_ = false;
     // A start that threw part-way (an allocation, or a dispatcher refused
     // by a set_* call, after thread_ was assigned) leaves the later helpers
     // null, so each is tested before it is revoked (A-gf-core-12-F3).

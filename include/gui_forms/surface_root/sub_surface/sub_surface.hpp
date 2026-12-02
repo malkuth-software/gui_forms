@@ -97,6 +97,11 @@ struct GUI_FORMS_API SubSurfaceConfiguration final {
     // thread, which alone uses and destroys it. Null keeps the previous
     // framebuffer; a sub-surface without one lays out but publishes nothing.
     std::unique_ptr<PaintFramebuffer> framebuffer{};
+    // A text-measuring framebuffer for a sub-surface started without one
+    // (its parent had no framebuffer painter yet; SubSurfaceThread's
+    // text_measure), made and handed over like `framebuffer`. Taken only
+    // while the sub-surface has none; null keeps the one in force.
+    std::unique_ptr<PaintFramebuffer> text_measure{};
     // The content's update for this epoch (SubSurfaceContentUpdate), or
     // null. A configuration that replaces an unapplied one without an
     // update of its own takes over the replaced one's.

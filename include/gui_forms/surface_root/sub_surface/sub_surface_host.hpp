@@ -301,6 +301,9 @@ private:
     void notice_thread_ended();
     void notice_stopped(const SubSurfaceStopped& stopped);
     void notice_pairing_missed(std::uint64_t epoch);
+    // The window can make framebuffers now (Notices): sends the configuration
+    // again when the last one, or the start, went out without one.
+    void notice_framebuffer_available();
 
     // Tells the sub-surface whether it has keyboard focus: the host is the
     // window's focused control in an active window. `entry` is where focus
@@ -366,6 +369,12 @@ private:
     bool environment_changed_{};
     // A redraw-all not yet sent, and its update (redraw_all).
     bool redraw_requested_{};
+    // The window had no framebuffer painter when the running thread was
+    // started (no text-measuring framebuffer) or last given a device size
+    // (no framebuffer): the window's framebuffer notice sends the
+    // configuration again with what was missing.
+    bool text_measure_missing_{};
+    bool framebuffer_missing_{};
     std::unique_ptr<SubSurfaceContentUpdate> pending_update_{};
     SubscriptionToken theme_subscription_{};
     SubscriptionToken presentation_subscription_{};

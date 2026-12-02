@@ -1427,6 +1427,10 @@ Related types
 
    .. cpp:function:: virtual void live_surface_pairing_missed(std::uint64_t content_tag) = 0
 
+   .. cpp:function:: virtual void live_surface_framebuffer_available()
+
+      The window can make framebuffers: a painter was attached (SurfaceRoot::set_framebuffer_painter) while the control's surface was registered. A control that configured its producer before then, when create_framebuffer answered null, sends the configuration again. Told through the window's dispatcher, like the pairing notice, once per attach. Does nothing unless overridden.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: LiveSurfacePresentation final
