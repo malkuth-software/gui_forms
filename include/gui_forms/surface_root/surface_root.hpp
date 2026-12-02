@@ -2595,6 +2595,33 @@ private:
     void summarize_subtree_paint(Control& control) const noexcept;
     // `control`'s child viewport in window coordinates.
     [[nodiscard]] Rect absolute_child_viewport_of(const Control& control) const;
+    // Records `control`'s chunk for `plane` afresh, as paint_recursive does
+    // before replaying it: into its retained chunk, clearing its paint dirt
+    // and counting it (chunks_rebuilt, consumed_invalidations), or, when
+    // `transient`, into `transient_chunk` alone. False when a callback
+    // detached or moved the control.
+    [[nodiscard]] bool record_display_chunk(const Control::Ptr& control, Control* retained_parent,
+                                            const ScaleFrame& local_frame, PaintPlane plane, Rect logical_bounds,
+                                            bool transient, bool invalidated,
+                                            std::shared_ptr<const detail::DisplayChunk>& transient_chunk,
+                                            std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt);
+    // Records ahead, before a frame decides its covers (owner, 2026-12-02:
+    // a control repainting every frame covers in that frame, exactly):
+    // every chunk paint_recursive would rebuild for `plane` in
+    // `window_damage` under `control` is recorded now, nothing replayed.
+    void record_ahead_recursive(const Control::Ptr& control, const ScaleFrame& parent_frame, Rect window_damage,
+                                PaintPlane plane, std::uint64_t& consumed_invalidations,
+                                std::uint64_t& chunks_rebuilt);
+    // record_ahead_recursive from the root over every plane of each painted
+    // rectangle (plane_paint_bounds); the recorded controls are listed in
+    // recorded_ahead_.
+    void record_ahead(std::span<const Rect> painted, bool explicit_request, std::uint64_t& consumed_invalidations,
+                      std::uint64_t& chunks_rebuilt);
+    // Whether `control` was recorded ahead in this frame and not replayed
+    // since; marks it replayed. A chunk recorded ahead was counted as
+    // rebuilt, so its first replay is not counted as a reuse.
+    [[nodiscard]] bool forget_recorded_ahead(const Control& control) noexcept;
+    void clear_recorded_ahead() noexcept;
     void paint_recursive(const Control::Ptr& control,
                          const ScaleFrame& parent_frame,
                          Painter& painter,
@@ -2897,9 +2924,10 @@ private:
     // covered): a control's recording turns them on (RecordingPainter::
     // set_automatic_cover) unless its theme declares it clear. A cover is
     // taken only from a current chunk, as an explicit one is
-    // (find_paint_cover): a control repainting covers from its next frame.
-    // Off only for the tests and the benchmark that compare against painting
-    // without them (SurfaceTreeAccess).
+    // (find_paint_cover); a pass records every dirty chunk it paints before
+    // deciding (record_ahead), so a control repainting this frame covers
+    // with this frame's recording. Off only for the tests and the benchmark
+    // that compare against painting without them (SurfaceTreeAccess).
     bool automatic_covers_{true};
     // The backplane material's kernel raster (one rasteriser, stage T4),
     // kept from paint to paint: the window bakes it once for its material,
@@ -3429,6 +3457,11 @@ private:
     PaintControlCheckpointList paint_checkpoints_{};
     bool paint_checkpointing_{};
     std::vector<Rect> painted_rectangles_{};
+    // The controls the pass recorded ahead (record_ahead), sorted by
+    // address for lookup only (never dereferenced), and whether each has
+    // been replayed since; cleared, keeping capacity, by every pass.
+    std::vector<const Control*> recorded_ahead_{};
+    std::vector<std::uint8_t> recorded_ahead_replayed_{};
     bool inline_with_theme_reported_{};
     std::uint64_t content_revision_{1U};
     std::uint64_t rendered_revision_{};
