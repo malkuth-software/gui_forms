@@ -188,9 +188,7 @@ void RecordingPainter::fill_rounded_rect(Rect rect, double radius, Color color) 
     command.scalar = radius;
     commands_.push_back(std::move(command));
     // Its straight parts: the cross the corners leave whole.
-    const double corner = std::isfinite(radius) ? std::max(radius, 0.0) : rect.width + rect.height;
-    note_opaque_fill(Rect{rect.x + corner, rect.y, rect.width - 2.0 * corner, rect.height}, color);
-    note_opaque_fill(Rect{rect.x, rect.y + corner, rect.width, rect.height - 2.0 * corner}, color);
+    note_rounded_cross(rect, std::isfinite(radius) ? std::max(radius, 0.0) : rect.width + rect.height, color);
 }
 
 void RecordingPainter::stroke_rect(Rect rect, Color color, double width) {
@@ -531,9 +529,7 @@ void RecordingPainter::fill_rounded_rect_corners(Rect rect, PaintCornerRadii rad
     // Its straight parts, by the largest corner: the cross every corner
     // leaves whole.
     const double largest = std::max({radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left, 0.0});
-    const double corner = std::isfinite(largest) ? largest : rect.width + rect.height;
-    note_opaque_fill(Rect{rect.x + corner, rect.y, rect.width - 2.0 * corner, rect.height}, color);
-    note_opaque_fill(Rect{rect.x, rect.y + corner, rect.width, rect.height - 2.0 * corner}, color);
+    note_rounded_cross(rect, std::isfinite(largest) ? largest : rect.width + rect.height, color);
 }
 
 void RecordingPainter::stroke_rounded_rect_corners(Rect rect, PaintCornerRadii radii, Color color, double width) {
@@ -945,18 +941,14 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     const bool explicit_holds = cover && (*cover).contains(logical_bounds);
     if (!explicit_holds && automatic_cover_holds(logical_bounds, seamed)) {
         cover = logical_bounds;
+        // A rounded fill's arcs are antialiased where the chunk lies: its
+        // cross is opaque on screen only at a device-aligned placement.
+        if (rounded_fill_noted_) seamed = true;
     } else {
         seamed = false;
     }
     return gui_forms::detail::make_library_shared<const DisplayChunk>(generation, plane, logical_bounds,
                                                 std::move(commands_), cover, seamed);
-}
-
-void RecordingPainter::drop_commands_after(const std::size_t count) {
-    if (count > commands_.size()) {
-        throw std::logic_error("GUI.Forms display recording dropped commands it never recorded");
-    }
-    commands_.erase(commands_.begin() + static_cast<std::ptrdiff_t>(count), commands_.end());
 }
 
 void RecordingPainter::note_opaque_fill(const Rect rect, const Color color) {
@@ -971,6 +963,28 @@ void RecordingPainter::note_opaque_fill(const Rect rect, const Color color) {
         return;
     }
     opaque_fills_.push_back(rect);
+}
+
+void RecordingPainter::note_rounded_cross(const Rect rect, const double corner, const Color color) {
+    if (!automatic_cover_ || automatic_cover_refused_ || color.alpha != 255U) return;
+    // The renderer snaps a rounded fill's bounds to device pixels but keeps
+    // its corners antialiased, in device pixels of the corner radius: the
+    // cross is whole pixels only when its bounds and the corner are whole
+    // device pixels of the recording's scale. Otherwise the pixels where an
+    // arc meets a straight edge are partly covered, and nothing is noted.
+    const double scale = raster_scale_ ? (*raster_scale_).value : 0.0;
+    if (!rect.finite() || !std::isfinite(corner) || !whole_device_pixel(rect.left(), scale) ||
+        !whole_device_pixel(rect.top(), scale) || !whole_device_pixel(rect.right(), scale) ||
+        !whole_device_pixel(rect.bottom(), scale) || !whole_device_pixel(corner, scale)) {
+        return;
+    }
+    const std::size_t before = opaque_fills_.size();
+    const std::optional<Rect> largest = largest_opaque_fill_;
+    note_opaque_fill(Rect{rect.x + corner, rect.y, rect.width - 2.0 * corner, rect.height}, color);
+    note_opaque_fill(Rect{rect.x, rect.y + corner, rect.width, rect.height - 2.0 * corner}, color);
+    if (opaque_fills_.size() != before || largest_opaque_fill_ != largest || opaque_fills_overflowed_) {
+        rounded_fill_noted_ = true;
+    }
 }
 
 bool RecordingPainter::automatic_cover_holds(const Rect bounds, bool& seamed) const {

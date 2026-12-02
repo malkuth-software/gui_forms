@@ -5708,8 +5708,7 @@ void SurfaceRoot::clear_paint_dirty_subtree(const Control::Ptr& control) noexcep
 // (control.hpp), within its stack budget of 4 KiB per level.
 // recursion-bound: maximum_control_tree_depth; stack 240 bytes per level
 bool SurfaceRoot::find_paint_cover(const Control::Ptr& control, const ScaleFrame& parent_frame, const Rect damage,
-                              const PaintPlane plane, const bool speculative,
-                              std::vector<Control::Ptr>& path) const {
+                              const PaintPlane plane, std::vector<Control::Ptr>& path) const {
     if (!(*control).is_alive() || (*control).surface_root_ != this || !(*control).visible.read() ||
         (*control).layout_collapsed_) {
         return false;
@@ -5733,23 +5732,20 @@ bool SurfaceRoot::find_paint_cover(const Control::Ptr& control, const ScaleFrame
                 continue;
             }
             const std::size_t depth = path.size();
-            if (find_paint_cover(child, origin, damage, plane, speculative, path)) {
+            if (find_paint_cover(child, origin, damage, plane, path)) {
                 path.insert(path.begin() + static_cast<std::ptrdiff_t>(depth), control);
                 return true;
             }
         }
     }
     // Only a current chunk, recorded at this frame's scale: one
-    // paint_recursive replays without rebuilding. Speculatively, also one
-    // its control marked for repaint, at the cover it had: the paint records
-    // it again first, and its caller checks the new chunk's cover after.
+    // paint_recursive replays without rebuilding.
     const Rect arranged = (*control).committed_arranged_bounds();
     const Rect logical_bounds{0.0, 0.0, arranged.width, arranged.height};
     const std::shared_ptr<const detail::DisplayChunk>& chunk = (*control).display_chunk_;
-    const bool repaint = has_dirty((*control).dirty_, Dirty::paint);
-    if (repaint && !(speculative && automatic_covers_)) return false;
-    if ((*control).paint_plane_ != plane || !chunk || (*chunk).plane() != plane ||
-        (*chunk).logical_bounds() != logical_bounds || (*control).recorded_frame_scale_ != local_frame.scale) {
+    if ((*control).paint_plane_ != plane || has_dirty((*control).dirty_, Dirty::paint) || !chunk ||
+        (*chunk).plane() != plane || (*chunk).logical_bounds() != logical_bounds ||
+        (*control).recorded_frame_scale_ != local_frame.scale) {
         return false;
     }
     const std::optional<Rect> cover = (*chunk).opaque_cover();

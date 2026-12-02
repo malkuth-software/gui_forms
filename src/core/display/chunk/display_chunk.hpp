@@ -53,7 +53,8 @@ public:
     // none.
     [[nodiscard]] std::optional<Rect> opaque_cover() const noexcept { return opaque_cover_; }
     // Whether the cover is opaque fills tiling it, which meet at seams on
-    // whole device pixels of the recording's scale (RecordingPainter::
+    // whole device pixels of the recording's scale, or leans on a rounded
+    // fill's cross, whose arcs are antialiased (RecordingPainter::
     // automatic covers): it is opaque on screen only where the chunk's
     // origin lies on a whole device pixel too.
     [[nodiscard]] bool opaque_cover_seamed() const noexcept { return opaque_cover_seamed_; }

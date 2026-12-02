@@ -196,8 +196,9 @@ public:
     // Automatic covers (owner, 2026-12-01: do not paint what is covered).
     // When on, the opaque fills drawn at the recording's top level (no
     // save, clip, translation or group open; fill_rect, fill_rects and the
-    // straight parts of fill_rounded_rect and fill_rounded_rect_corners, at
-    // alpha 255) count toward a cover: at finish, if one of them holds the
+    // straight parts of fill_rounded_rect and fill_rounded_rect_corners,
+    // whose bounds and corner are whole device pixels, at alpha 255) count
+    // toward a cover: at finish, if one of them holds the
     // whole of the chunk's bounds, or the first
     // maximum_automatic_cover_fills of them tile it (every point of the
     // bounds inside one of them, and where two meet without one holding
@@ -210,14 +211,6 @@ public:
     // (SurfaceRoot, unless the theme declares the control clear).
     static constexpr std::size_t maximum_automatic_cover_fills = 16U;
     void set_automatic_cover(bool automatic) noexcept { automatic_cover_ = automatic; }
-
-    // The commands recorded so far, and dropping those recorded after the
-    // first `count`: a frame's candidate takes back what it drew from a
-    // cover its control no longer has (SurfaceRoot::paint). Only commands
-    // that left the saves, groups and origin as they were at `count` may be
-    // dropped; throws std::logic_error when `count` is past the end.
-    [[nodiscard]] std::size_t command_count() const noexcept { return commands_.size(); }
-    void drop_commands_after(std::size_t count);
 
     // Lets this recording keep the renderer caches of `previous`, the chunk
     // it replaces: the k-th horizontal text command recorded takes the cache
@@ -272,8 +265,14 @@ private:
     std::optional<Rect> largest_opaque_fill_{};
     bool opaque_fills_overflowed_{};
     std::vector<Rect> opaque_fills_;
+    // Whether a rounded fill's cross was noted: its arcs need a
+    // device-aligned placement (DisplayChunk::opaque_cover_seamed).
+    bool rounded_fill_noted_{};
     // Notes an opaque fill of `rect` in `color` toward the automatic cover.
     void note_opaque_fill(Rect rect, Color color);
+    // Notes the straight cross of a rounded fill of `rect` whose largest
+    // corner is `corner`, when it is whole device pixels (note_opaque_fill).
+    void note_rounded_cross(Rect rect, double corner, Color color);
     // The automatic cover of `bounds` the noted fills give, and whether it
     // has seams (DisplayChunk::opaque_cover_seamed).
     [[nodiscard]] bool automatic_cover_holds(Rect bounds, bool& seamed) const;

@@ -249,7 +249,13 @@ void Panel::on_paint(Painter& painter, Rect) {
     } else if (rule_face_material(assembled)) {
         opaque = surface_material_opaque(assembled);
     } else if (!face_selected_by_rule()) {
-        opaque = surface_material_opaque(effective_theme().resolve(visual_role.read(), visual_context()).material);
+        // The material of the face paint_panel drew: a sunken border draws
+        // the editor's well and a raised one the button's face (face_part),
+        // not the panel's own role, and a rounded well leaves its corners
+        // to what lies beneath (a FlagsValueEditor reported a cover its
+        // rounded well did not give).
+        const ControlVisualRole drawn = face_part(bounds).family;
+        opaque = surface_material_opaque(effective_theme().resolve(drawn, visual_context()).material);
     }
     // A panel its theme declares clear draws its face from the theme's
     // transparent background and covers nothing; an overridden face is the
