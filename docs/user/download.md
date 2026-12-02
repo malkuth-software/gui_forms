@@ -106,3 +106,17 @@ Clone the devkit and run its bootstrap:
 [Pocket Reference and the demonstrators](get-started.md#pocket-reference-and-the-demonstrators)
 gives the command for each platform. The build fetches the prebuilt SDK, so
 GUI.Forms itself is not compiled.
+
+## Programs built with GUI.Forms
+
+- [Plan Paint](https://github.com/malkuth-software/plan-paint): a paint
+  program with the Windows 7 and 10 Paint ribbon.
+- [PlaySuite](https://github.com/malkuth-software/games): a collection of
+  games in one application, each game a folder.
+- [SwiftEdit](https://github.com/malkuth-software/swiftedit): a plain-text
+  editor with traditional menus and its own dialogs.
+- [Pocket Library](https://github.com/falseywinchnet/books): a reading
+  room of 746 books, built on the same shell as PlaySuite.
+- [gui_forms_devkit](https://github.com/malkuth-software/gui_forms_devkit):
+  the Gallery, Explore, Correspondence and the demonstrators. The GUI.Forms
+  repository keeps the Gallery model ({src}`demo/`), which the SDK installs.

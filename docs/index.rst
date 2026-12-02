@@ -25,6 +25,9 @@ GUI.Forms documentation
 `Issue Tracker <https://github.com/malkuth-software/gui_forms/issues>`_ |
 `Releases <https://github.com/malkuth-software/gui_forms/releases>`_
 
+**Why GUI.Forms**:
+:doc:`The design in brief <user/why-gui-forms>`
+
 **What's new**:
 :doc:`Unreleased (1.0) <release/unreleased>` |
 :doc:`0.5, the ABI and API seal <release/0.5>` |
