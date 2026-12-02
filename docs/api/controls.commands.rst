@@ -441,7 +441,7 @@ Related types
 
    ``#include <gui_forms/controls/command_bar.hpp>`` (:src:`source <include/gui_forms/controls/command_bar.hpp>`)
 
-   .. cpp:member:: int id
+   .. cpp:member:: std::int32_t id
 
    .. cpp:member:: std::string label
 

@@ -197,7 +197,7 @@ gui_forms::DockNavigator
 
       Makes a row current; false for an index past the list's end.
 
-   .. cpp:function:: bool step(int direction)
+   .. cpp:function:: bool step(std::int32_t direction)
 
       Moves the current row forward or back within its list, wrapping; false
       when the list is empty.

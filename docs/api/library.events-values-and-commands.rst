@@ -379,9 +379,9 @@ Related types
 
    .. cpp:member:: const Value<bool>* flag
 
-   .. cpp:member:: const Value<int>* number
+   .. cpp:member:: const Value<std::int32_t>* number
 
-   .. cpp:member:: int expected
+   .. cpp:member:: std::int32_t expected
 
    .. cpp:member:: Component* anchor
 
@@ -938,9 +938,9 @@ Functions, constants and aliases
 
 .. cpp:function:: RuleCondition not_true(Value<bool>& flag)
 
-.. cpp:function:: RuleCondition equals(Value<int>& number, int expected)
+.. cpp:function:: RuleCondition equals(Value<std::int32_t>& number, std::int32_t expected)
 
-.. cpp:function:: RuleCondition not_equals(Value<int>& number, int expected)
+.. cpp:function:: RuleCondition not_equals(Value<std::int32_t>& number, std::int32_t expected)
 
 .. cpp:namespace:: gui_forms::builtin
 

@@ -580,12 +580,12 @@ gui_forms::PageStrip
 
       Closes the page list.
 
-   .. cpp:function:: bool select_relative(int direction, PageSelectionCause cause)
+   .. cpp:function:: bool select_relative(std::int32_t direction, PageSelectionCause cause)
 
       Selects the next (+1) or previous (-1) page, wrapping, and raises
       :cpp:func:`page_invoked <gui_forms::PageStrip::page_invoked>`.
 
-   .. cpp:function:: bool move_selected(int direction)
+   .. cpp:function:: bool move_selected(std::int32_t direction)
 
       Moves the selected page one place later (+1) or earlier (-1) within its
       group, the pinned pages or the ordinary ones; false at the group's end.

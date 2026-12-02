@@ -198,13 +198,13 @@ gui_forms::CommandBar
 
    .. rubric:: Methods
 
-   .. cpp:function:: Button& item(int index) const
+   .. cpp:function:: Button& item(std::int32_t index) const
 
       The button for the item at an index, for styling: visual style, font,
       images, recipes and so on. The reference lasts until the next
       :cpp:func:`set_items <gui_forms::CommandBar::set_items>`. An index outside the list throws ``std::out_of_range``.
 
-   .. cpp:function:: Control* part(std::string_view name, int index) const
+   .. cpp:function:: Control* part(std::string_view name, std::int32_t index) const
 
       The named part ``"item"`` at an index, which is ``item(index)``; any other
       name returns null.

@@ -9,7 +9,7 @@ gui_forms::MarkdownDocument
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: MarkdownDocument final
+.. cpp:struct:: MarkdownDocument final
 
    ``#include <gui_forms/text/markdown/markdown.hpp>`` (:src:`source <include/gui_forms/text/markdown/markdown.hpp>`)
 

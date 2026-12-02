@@ -1899,7 +1899,7 @@ Types
 
    .. cpp:function:: bool connected() const noexcept
 
-   .. cpp:function:: int channel_descriptor() const noexcept
+   .. cpp:function:: std::int32_t channel_descriptor() const noexcept
 
       The channel's descriptor, for tests that write bytes outside the protocol; -1 once closed, and always on Windows, which has channel_handle() instead. The client's io loop reads and writes it, so a program neither reads it nor waits on it; write() on it goes between the client's own sends.
 
@@ -4464,11 +4464,11 @@ Functions, constants and aliases
 
    Value: ``maximum_content_frame_bytes``.
 
-.. cpp:var:: constexpr int hosted_channel_descriptor
+.. cpp:var:: constexpr std::int32_t hosted_channel_descriptor
 
    The descriptors and environment the parent gives the child. The channel and the frame region are inherited at these descriptor numbers on POSIX; the environment names them as well, with the slot shape. On Windows the two are inherited handles, and the channel and frames variables hold their values in decimal. Value: ``3``.
 
-.. cpp:var:: constexpr int hosted_frames_descriptor
+.. cpp:var:: constexpr std::int32_t hosted_frames_descriptor
 
    Value: ``4``.
 
