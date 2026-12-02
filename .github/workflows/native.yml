@@ -624,6 +624,59 @@ jobs:
       contents: write
       actions: read
 
+  # A pull request's source gates over the Linux x64 tree native-linux-x64's
+  # build job built (tools/ci_build.py --gates-only): the CERT clang-tidy gate, the
+  # analyser and the STXC passes, which read the compilation database,
+  # the generated headers and ninja's dependency records (the change
+  # selection), never an object. Their own job, so neither job nears the
+  # 30-minute budget on a cold pull request (gui_forms #501: 49 minutes in
+  # one step). Not named native (...): see native-platform.yml's outputs.
+  # A push and a merge group run the gates in the build job.
+  source-gates-linux-x64:
+    name: source-gates (linux-x64)
+    needs: native-linux-x64
+    if: needs.native-linux-x64.outputs.gates-tree == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    env:
+      CC: clang
+      CXX: clang++
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The pull request's merge commit and its base (HEAD^1), as the build job.
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+          fetch-depth: 2
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # LLVM 22's clang-tidy and development packages (the STXC passes'
+      # stxc_rewrite), from the build job's package cache.
+      - name: Name the Linux package cache
+        id: linux-image
+        run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/apt-archives
+          key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
+          restore-keys: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+      - name: Install Linux dependencies
+        run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
+      - uses: actions/download-artifact@v4
+        with:
+          name: gui-forms-gates-tree-linux-x64
+          path: ${{ runner.temp }}/gates-tree
+      - name: Unpack the build job's tree
+        run: tar --zstd -xf "$RUNNER_TEMP/gates-tree/gates-tree.tar.zst"
+      - name: Run the source gates
+        run: python gui_forms/tools/ci_build.py --gates-only --jobs 4
+
   native-linux-arm64:
     name: native (ubuntu-24.04-arm, linux-arm64, bash)
     needs: [house-style, changes]

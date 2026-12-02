@@ -16,6 +16,11 @@ lld); every header and library comes from what this tool builds:
             the inputs skips a build whose inputs match (CI restores <out>
             from a cache). Prints the three settings the toolchain reads;
             --github-env appends them to $GITHUB_ENV.
+  key       prints the digest of the stamp a build would write (the
+            STXlib commit stx pins, the LLVM source and the recipe files),
+            as key=<digest> to $GITHUB_OUTPUT with --github-output: CI's
+            cache key, so a move of stx that keeps its STXlib commit reuses
+            the runtime instead of rebuilding it.
   evidence  for a configured and built tree: the compiler's #include
             search list (clang -v), which must hold libc++'s, clang's
             resource, STXlib's C library and Windows API directories and
@@ -85,6 +90,23 @@ def stamp_of(stxlib_commit: str) -> dict[str, str]:
     for name in STAMP_INPUTS:
         stamp[name] = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
     return stamp
+
+
+def stamp_digest(stamp: dict[str, str]) -> str:
+    """The cache key's digest of a stamp: what the runtime depends on, and nothing else."""
+    digest: str = hashlib.sha256(json.dumps(stamp, sort_keys=True).encode('utf-8')).hexdigest()
+    return digest
+
+
+def command_key(arguments: argparse.Namespace) -> None:
+    commit: str
+    _, commit = stxlib_pin()
+    digest: str = stamp_digest(stamp_of(commit))
+    print(f'own runtime key: STXlib {commit[:7]}, LLVM {LLVM_VERSION}: {digest}', flush=True)
+    github_output: str = os.environ.get('GITHUB_OUTPUT', '')
+    if arguments.github_output and github_output:
+        with open(github_output, 'a', encoding='utf-8') as output:
+            output.write(f'key={digest}\n')
 
 
 def fetch_stxlib(repository: str, commit: str, destination: Path) -> None:
@@ -409,12 +431,16 @@ def main() -> None:
     build.add_argument('--out', type=Path, required=True)
     build.add_argument('--jobs', type=int, default=os.cpu_count() or 4)
     build.add_argument('--github-env', action='store_true', help='append the settings to $GITHUB_ENV')
+    key: argparse.ArgumentParser = commands.add_parser('key', help="print the digest of a build's stamp")
+    key.add_argument('--github-output', action='store_true', help='append key=<digest> to $GITHUB_OUTPUT')
     evidence: argparse.ArgumentParser = commands.add_parser('evidence', help='prove a tree used the own runtime')
     evidence.add_argument('--build', type=Path, required=True, help='a configured and built tree')
     evidence.add_argument('--dlls', type=Path, help='a folder whose DLLs\' and programs\' imports are checked')
     arguments: argparse.Namespace = parser.parse_args()
     if arguments.command == 'build':
         command_build(arguments)
+    elif arguments.command == 'key':
+        command_key(arguments)
     else:
         command_evidence(arguments)
 

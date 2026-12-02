@@ -293,9 +293,36 @@ def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int
     run(consumer / ('subdirectory_consumer_probe' + suffix))
 
 
+def run_gates(toolkit: Path, jobs: int, tidy: bool, stxc: bool) -> None:
+    """The source gates over a built tree's compilation database: the CERT
+    clang-tidy gate and the analyser (tidy), the STXC passes (stxc)."""
+    if tidy:
+        check_cert_tidy(toolkit, jobs)
+        check_analyzer(toolkit, jobs)
+    if stxc:
+        check_stxc_passes(toolkit, jobs)
+
+
+def gates_only(host: str, build: Path, jobs: int, platform_label: str) -> None:
+    """Runs the source gates (run_gates) over a tree another job built:
+    native-platform.yml's static-gates job, which unpacks the build job's
+    tree without its objects at the same path. The gates read only the
+    compilation database, the generated headers and ninja's dependency
+    records (a pull request's change selection), never an object."""
+    toolkit: Path = build / 'gui-forms'
+    if not (toolkit / 'compile_commands.json').is_file() or not (toolkit / '.ninja_deps').is_file():
+        raise SystemExit(f'ci_build.py --gates-only: {toolkit} holds no built tree (compile_commands.json and '
+                         '.ninja_deps); unpack the build job\'s tree there first')
+    tidy: bool = cert_tidy_wanted(host, False, platform_label)
+    stxc: bool = stxc_passes_wanted(host, False, platform_label)
+    if not tidy and not stxc:
+        raise SystemExit(f'ci_build.py --gates-only: {platform_label} runs no source gate here')
+    run_gates(toolkit, jobs, tidy, stxc)
+
+
 def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
                   sanitize: bool = False, debug_info: str = 'lines', install_only: bool = False,
-                  test_cache: Path | None = None, platform_label: str = '') -> None:
+                  test_cache: Path | None = None, platform_label: str = '', defer_gates: bool = False) -> None:
     """Build the tree, install it into sdk, check the install, and pack the test cache.
 
     The tree is configured for the test cache (GUI_FORMS_TEST_CACHE, with
@@ -308,7 +335,9 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     DLLs' imports), and the installed reference examples are built against
     it and run: the toolkit's smoke check. install_only stops there (a
     consumer's smoke build at a pin). test_cache, a directory, receives the
-    packed cache (tools/test_cache.py pack, as platform_label).
+    packed cache (tools/test_cache.py pack, as platform_label). defer_gates
+    leaves the source gates (run_gates) to another job, which runs them with
+    gates_only over this tree; the compilation database is still written.
     """
     toolkit: Path = build / ('gui-forms-sanitize' if sanitize else 'gui-forms')
     build_record_path(toolkit).unlink(missing_ok=True)
@@ -389,11 +418,11 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     build_logged(toolkit, sanitize, '--parallel', str(jobs))
     write_build_record(toolkit, BUILT_EVERYTHING, 'the whole tree')
     check_allocator_probes(toolkit, host)
-    if tidy:
-        check_cert_tidy(toolkit, jobs)
-        check_analyzer(toolkit, jobs)
-    if stxc:
-        check_stxc_passes(toolkit, jobs)
+    if defer_gates and (tidy or stxc):
+        print('ci_build.py: the source gates (CERT tidy, analyser, STXC passes) run in their own job '
+              '(--gates-only)', flush=True)
+    else:
+        run_gates(toolkit, jobs, tidy, stxc)
     os.environ['GUI_FORMS_FONT_DIR'] = str(ROOT / 'gui_forms/assets/fonts')
     if not sanitize:
         # Windows: the installed DLLs and programs drop their COFF symbol
@@ -487,6 +516,12 @@ def main() -> None:
                              'gui-forms-high-integrity')
     parser.add_argument('--allow-clipboard-text', action='store_true',
                         help='with --high-integrity, keep the clipboard text allowance')
+    parser.add_argument('--defer-gates', action='store_true',
+                        help='leave the source gates (CERT tidy, analyser, STXC passes) to a later '
+                             '--gates-only run over this tree')
+    parser.add_argument('--gates-only', action='store_true',
+                        help='build nothing: run the source gates over the tree a --defer-gates build left '
+                             'at the usual path')
     args: argparse.Namespace = parser.parse_args()
     if args.jobs < 1:
         parser.error('--jobs must be positive')
@@ -499,6 +534,11 @@ def main() -> None:
         parser.error('--allow-clipboard-text is an allowance of --high-integrity')
     if args.debug_info and not args.sanitize:
         parser.error('--debug-info applies to the sanitized build only')
+    if args.gates_only and (args.sanitize or args.install_only or args.high_integrity or args.test_cache
+                            or args.defer_gates):
+        parser.error('--gates-only builds nothing; it takes only --jobs')
+    if args.defer_gates and (args.sanitize or args.high_integrity):
+        parser.error('--defer-gates applies to the plain tree, the only one the source gates read')
     debug_info: str = 'lines'
     try:
         debug_info = debug_info_mode(args.debug_info, dict(os.environ))
@@ -522,9 +562,12 @@ def main() -> None:
     if args.high_integrity:
         build_high_integrity(host, build, args.jobs, args.allow_clipboard_text, test_cache, platform_label)
         return
+    if args.gates_only:
+        gates_only(host, build, args.jobs, platform_label)
+        return
     build_toolkit(host, build, build / 'gui-forms-sdk', args.jobs,
                   args.sanitize, debug_info, args.install_only,
-                  test_cache, platform_label)
+                  test_cache, platform_label, args.defer_gates)
 
 
 if __name__ == '__main__':

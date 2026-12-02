@@ -95,5 +95,27 @@ class CrossToolchainTests(unittest.TestCase):
             self.assertEqual(own_runtime.windows_tools()['lld-link'], on_path)
 
 
+class CacheKeyTests(unittest.TestCase):
+    """The cache key is the build stamp's digest: the STXlib commit, not stx's."""
+
+    def test_the_key_follows_the_stxlib_commit_and_the_recipe(self) -> None:
+        first: str = own_runtime.stamp_digest(own_runtime.stamp_of('a' * 40))
+        self.assertEqual(first, own_runtime.stamp_digest(own_runtime.stamp_of('a' * 40)))
+        self.assertNotEqual(first, own_runtime.stamp_digest(own_runtime.stamp_of('b' * 40)))
+        stamp: dict[str, str] = own_runtime.stamp_of('a' * 40)
+        stamp['tools/own_runtime.py'] = '0' * 64
+        self.assertNotEqual(first, own_runtime.stamp_digest(stamp))
+
+    def test_the_key_command_writes_the_github_output(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            output: Path = Path(scratch) / 'output'
+            output.write_text('', encoding='utf-8')
+            with mock.patch.object(own_runtime, 'stxlib_pin', return_value=('malkuth-software/stxlib', 'c' * 40)), \
+                    mock.patch.dict(os.environ, {'GITHUB_OUTPUT': str(output)}), mock.patch('builtins.print'):
+                own_runtime.command_key(mock.Mock(github_output=True))
+            expected: str = own_runtime.stamp_digest(own_runtime.stamp_of('c' * 40))
+            self.assertEqual(output.read_text(encoding='utf-8'), f'key={expected}\n')
+
+
 if __name__ == '__main__':
     unittest.main()
