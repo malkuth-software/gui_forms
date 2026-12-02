@@ -202,6 +202,24 @@ class DeploymentShardWiringTests(unittest.TestCase):
         self.assertIn("if: steps.cold.outputs.cold == 'true'", self.shards)
 
 
+class DeploymentShardSaveTests(unittest.TestCase):
+    """A pull request whose deployment shards compiled keeps its own objects.
+
+    The shards compile only on a cold cache and hand their objects to the
+    deployment job, which then hits; so its "mostly missed" measure never
+    saved the pull request's entry, and gui_forms #501's macOS shards
+    compiled again on every push (2fc2eccf9: 655 hits, 212 misses, no save)."""
+
+    def test_the_pull_request_save_follows_the_shards_too(self) -> None:
+        deployment: str = job_text((WORKFLOWS / 'release.yml').read_text(encoding='utf-8'), 'deployment')
+        self.assertIn("id: shard-objects", deployment)
+        self.assertIn('echo "added=$added" >> "$GITHUB_OUTPUT"', deployment)
+        condition: str = ("github.event_name == 'pull_request' && (steps.hits.outputs.mostly-missed == 'true' || "
+                          "(steps.shard-objects.outputs.added != '' && steps.shard-objects.outputs.added != '0'))")
+        self.assertEqual(deployment.count(condition), 2)
+        self.assertIn('-pr${{ github.event.pull_request.number }}-${{ github.sha }}', deployment)
+
+
 class WindowsDeploymentShardWiringTests(unittest.TestCase):
     """The Windows deployment shards compile what release.yml's deployment job would."""
 

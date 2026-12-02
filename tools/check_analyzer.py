@@ -3,6 +3,7 @@
 
     check_analyzer.py --build BUILD_DIR [--jobs N] [--clang-tidy PATH]
                       [--changed-from REF [--ninja PATH]] [--baseline FILE] [--list]
+                      [--shard K/N --report FILE]
 
 Runs clang-tidy with the clang-analyzer checks the audit runs (CHECKS) over
 the first-party translation units of a built tree's compilation database,
@@ -26,6 +27,11 @@ Left out of CHECKS, with the reason:
   (tools/check_cert_tidy.py). Its five audit findings were all fprintf with
   a literal format in src/abi/conformance.
 
+With --shard K/N --report FILE it analyses only shard K of N of the
+selected units (tools/gate_shards.py) and writes the shard's raw findings
+instead of judging: the keys number repeated lines across a whole file, so
+tools/collect_source_gates.py keys and judges the joined findings.
+
 tools/ci_build.py runs it after the CERT gate on the plain Linux x64 tree:
 a pull request, a merge group and a push to main check the units their
 change can affect (HEAD^1); the daily scheduled run checks every unit. The
@@ -45,6 +51,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_cert_tidy as tidy_gate  # noqa: E402
+import gate_shards  # noqa: E402
 
 ROOT: Path = tidy_gate.ROOT
 BASELINE: Path = ROOT / 'tools' / 'analyzer_baseline.txt'
@@ -151,7 +158,18 @@ def main(argv: list[str]) -> int:
                         help='check only the units changed since the merge base with this ref')
     parser.add_argument('--ninja', default='ninja', help='the ninja whose dependency records name the includers')
     parser.add_argument('--list', action='store_true', help='print every finding with its verdict')
+    parser.add_argument('--shard', default='', help='K/N: analyse only shard K of N of the selected units')
+    parser.add_argument('--report', type=Path, default=None,
+                        help='with --shard: write the shard\'s findings here (tools/gate_shards.py) instead of judging')
     arguments: argparse.Namespace = parser.parse_args(argv)
+    shard: tuple[int, int] | None = None
+    if arguments.shard or arguments.report:
+        if not (arguments.shard and arguments.report):
+            parser.error('--shard and --report go together')
+        try:
+            shard = gate_shards.parse_shard(arguments.shard)
+        except ValueError as error:
+            parser.error(str(error))
     root: Path = arguments.root.resolve()
     baseline_path: Path = arguments.baseline or root / 'tools' / 'analyzer_baseline.txt'
     database_path: Path = arguments.build / 'compile_commands.json'
@@ -182,6 +200,11 @@ def main(argv: list[str]) -> int:
                                                                            arguments.build.resolve()))
         print(f'check_analyzer: {len(changed)} path(s) changed since {arguments.changed_from}; '
               f'{len(chosen)} of {every} unit(s) affected')
+    affected: list[Path] = chosen
+    if shard is not None:
+        chosen = gate_shards.shard_by_cost(affected, shard[0], shard[1],
+                                           gate_shards.unit_costs(database, arguments.build, arguments.ninja))
+        print(f'check_analyzer: shard {shard[0]}/{shard[1]}: {len(chosen)} of {len(affected)} unit(s)')
     findings: set[Finding] = set()
     broken: list[tuple[Path, str]] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, arguments.jobs)) as pool:
@@ -193,10 +216,28 @@ def main(argv: list[str]) -> int:
             # A unit that did not parse is no proof of anything.
             if status != 0 and not found:
                 broken.append((path, output))
+    if shard is not None and arguments.report is not None:
+        for path, output in broken:
+            print(f'check_analyzer: clang-tidy failed on {path}:\n{output}', file=sys.stderr)
+        print(f'check_analyzer: {len(chosen)} unit(s); {len(findings)} finding(s) reported for judging, '
+              f'{len(broken)} unit(s) not checked')
+        gate_shards.write_report(arguments.report, 'analyzer', shard, len(affected) == every,
+                                 [gate_shards.relative(unit, root) for unit in affected],
+                                 [gate_shards.relative(unit, root) for unit in chosen],
+                                 [gate_shards.relative(path, root) for path, _ in broken],
+                                 [list(each) for each in sorted(findings)])
+        return 2 if broken else 0
+    return report_judgement(findings, broken, baseline_path, root, len(chosen), len(chosen) == every,
+                            arguments.list)
+
+
+def report_judgement(findings: set[Finding], broken: list[tuple[Path, str]], baseline_path: Path, root: Path,
+                     checked: int, every_unit: bool, listing: bool = False) -> int:
+    """Judges findings against the baseline, prints the verdicts, and returns the exit status."""
     baseline: dict[tuple[str, str, str], str] = read_baseline(baseline_path)
     found_keyed: list[tuple[Finding, str]] = keyed(findings, root)
-    failing, stale = judge(found_keyed, baseline, len(chosen) == every)
-    if arguments.list:
+    failing, stale = judge(found_keyed, baseline, every_unit)
+    if listing:
         for finding, key in found_keyed:
             verdict = baseline.get((finding[0], finding[3], key), '-')
             print(f'{finding[0]}:{finding[1]}: [{finding[3]}] {key} => {verdict}')
@@ -207,7 +248,7 @@ def main(argv: list[str]) -> int:
         print(f'check_analyzer: stale baseline line (fails nothing): {path_text} | {check} | {key}')
     for path, output in broken:
         print(f'check_analyzer: clang-tidy failed on {path}:\n{output}', file=sys.stderr)
-    print(f'check_analyzer: {len(chosen)} unit(s); {len(findings)} finding(s), {len(failing)} new, '
+    print(f'check_analyzer: {checked} unit(s); {len(findings)} finding(s), {len(failing)} new, '
           f'{len(stale)} stale, {len(broken)} unit(s) not checked')
     if broken:
         return 2
