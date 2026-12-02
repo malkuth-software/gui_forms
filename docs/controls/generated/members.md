@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 2552 | 3 | 370 | 4144 | 2675 |
+| 2553 | 3 | 370 | 4144 | 2676 |
 
 ## GUI.Forms types
 
@@ -152,7 +152,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `RasterCanvas` | GUI.Forms-only | 8 | 0 | 0 | 2 | 10 |
 | `NodeCanvas` | GUI.Forms-only | 55 | 0 | 0 | 14 | 69 |
 | `LiveSurface` | GUI.Forms-only | 10 | 0 | 0 | 0 | 10 |
-| `SubSurfaceHost` | GUI.Forms-only | 14 | 0 | 0 | 1 | 15 |
+| `SubSurfaceHost` | GUI.Forms-only | 15 | 0 | 0 | 1 | 16 |
 | `ContentSurface` | GUI.Forms-only | 18 | 0 | 0 | 2 | 20 |
 | `ContentTextEditor` | GUI.Forms-only | 26 | 0 | 0 | 2 | 28 |
 | `MetricsView` | GUI.Forms-only | 1 | 0 | 0 | 0 | 1 |
