@@ -275,9 +275,12 @@ template <FinishKind Kind>
 void fill_row(std::vector<FinishSample>& row, std::int64_t y, std::int64_t x0, std::int64_t count, FinishRect surface,
               double k, double s) noexcept {
     const double down = static_cast<double>(y - surface.y);
+    // The row's storage, read once: through the vector each sample's store
+    // would load its storage pointer again.
+    FinishSample* const samples = row.data();
     for (std::int64_t i = 0; i <= count; ++i) {
         const double across = static_cast<double>(x0 + i - surface.x);
-        row[static_cast<std::size_t>(i)] = evaluate<Kind>(across, down, k, s);
+        samples[static_cast<std::size_t>(i)] = evaluate<Kind>(across, down, k, s);
     }
 }
 
