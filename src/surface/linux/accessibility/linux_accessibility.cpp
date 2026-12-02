@@ -1607,8 +1607,11 @@ LinuxAccessibility::LinuxAccessibility(Display* display, ::Window native, Window
     g_signal_emit_by_name(application_root, "children-changed::add", frame.index, impl.frame, nullptr);
     // No snapshot yet: the first client query publishes the tree.
 }
+// detach can fail (it keeps retired objects, and calls AT-SPI and GLib):
+// behind the fail-fast gate, so nothing escapes the destructor; a failure
+// there is a defect, reported and stopped (there is no caller to deliver it to).
 LinuxAccessibility::~LinuxAccessibility() {
-    detach();
+    gui_forms::detail::call_failing_fast("linux.atk.destroy", &LinuxAccessibility::detach, *this);
 }
 void LinuxAccessibility::set_scale(double scale) {
     if (!std::isfinite(scale) || scale <= 0.0) return;

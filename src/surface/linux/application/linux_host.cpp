@@ -1100,7 +1100,13 @@ Runtime::Runtime() {
   query_x11_monitors(*this, monitors);
   device_monitors = std::move(monitors.monitors);
 }
+// The teardown can fail (closing a window runs its close path): behind the
+// fail-fast gate, so nothing escapes the destructor; a failure there is a
+// defect, reported and stopped (there is no caller to deliver it to).
 Runtime::~Runtime() {
+  gui_forms::detail::call_failing_fast("linux.runtime.destroy", &Runtime::close_down, *this);
+}
+void Runtime::close_down() {
   // Restored before the wake pipe closes, so the handler never writes to a
   // closed (or reused) descriptor.
   if (terminate_installed)

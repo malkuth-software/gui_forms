@@ -32,6 +32,8 @@ import sys
 import time
 
 import harness_link  # noqa: F401  (puts the harness's tools on sys.path)
+from ci_compile_shard import compile_shard as compile_shard_objects
+from ci_compile_shard import parse_shard
 from ci_build_steps import (BUILT_EVERYTHING, BUILT_NOTHING, BUILT_SELECTED, DEBUG_INFO_FLAGS,  # noqa: F401
                             DEBUG_INFO_VARIABLE, SANITIZER_FLAGS, SANITIZER_LINK_FLAGS, build_record_path,
                             configure_tree, debug_info_mode, run, sanitizer_options, write_build_record)
@@ -322,7 +324,8 @@ def gates_only(host: str, build: Path, jobs: int, platform_label: str) -> None:
 
 def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
                   sanitize: bool = False, debug_info: str = 'lines', install_only: bool = False,
-                  test_cache: Path | None = None, platform_label: str = '', defer_gates: bool = False) -> None:
+                  test_cache: Path | None = None, platform_label: str = '', defer_gates: bool = False,
+                  compile_shard: tuple[int, int] | None = None) -> None:
     """Build the tree, install it into sdk, check the install, and pack the test cache.
 
     The tree is configured for the test cache (GUI_FORMS_TEST_CACHE, with
@@ -338,6 +341,10 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     packed cache (tools/test_cache.py pack, as platform_label). defer_gates
     leaves the source gates (run_gates) to another job, which runs them with
     gates_only over this tree; the compilation database is still written.
+    compile_shard, (K, N), configures the same tree and then compiles only
+    shard K of N of the build-time tools' objects (tools/ci_compile_shard.py)
+    into the compiler cache, for native.yml's compile-shards job: nothing is
+    linked, installed or packed, and a failed compile raises.
     """
     toolkit: Path = build / ('gui-forms-sanitize' if sanitize else 'gui-forms')
     build_record_path(toolkit).unlink(missing_ok=True)
@@ -415,6 +422,12 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
         *toolkit_options(ROOT / 'gui_forms', sdk, True), *options]
     configure_tree(toolkit, configure)
     report_stx_package(toolkit, os.environ.get('GUI_FORMS_STX_PACKAGE_RESTORED', '') == 'true')
+    if compile_shard is not None:
+        status: int = compile_shard_objects(toolkit, compile_shard[0], compile_shard[1], jobs)
+        if status != 0:
+            raise SystemExit(f'ci_build.py --compile-shard: ninja exited {status}; the objects that compiled '
+                             'are in the compiler cache')
+        return
     build_logged(toolkit, sanitize, '--parallel', str(jobs))
     write_build_record(toolkit, BUILT_EVERYTHING, 'the whole tree')
     check_allocator_probes(toolkit, host)
@@ -522,6 +535,9 @@ def main() -> None:
     parser.add_argument('--gates-only', action='store_true',
                         help='build nothing: run the source gates over the tree a --defer-gates build left '
                              'at the usual path')
+    parser.add_argument('--compile-shard', default='',
+                        help='K/N: configure the plain tree as the build job does, then compile only shard K of '
+                             'N of the build-time tools\' objects into the compiler cache (tools/ci_compile_shard.py)')
     args: argparse.Namespace = parser.parse_args()
     if args.jobs < 1:
         parser.error('--jobs must be positive')
@@ -539,6 +555,15 @@ def main() -> None:
         parser.error('--gates-only builds nothing; it takes only --jobs')
     if args.defer_gates and (args.sanitize or args.high_integrity):
         parser.error('--defer-gates applies to the plain tree, the only one the source gates read')
+    compile_shard: tuple[int, int] | None = None
+    if args.compile_shard:
+        if (args.sanitize or args.install_only or args.high_integrity or args.test_cache or args.defer_gates
+                or args.gates_only):
+            parser.error('--compile-shard compiles part of the plain tree and packs nothing; it takes only --jobs')
+        try:
+            compile_shard = parse_shard(args.compile_shard)
+        except ValueError as error:
+            parser.error(str(error))
     debug_info: str = 'lines'
     try:
         debug_info = debug_info_mode(args.debug_info, dict(os.environ))
@@ -567,7 +592,7 @@ def main() -> None:
         return
     build_toolkit(host, build, build / 'gui-forms-sdk', args.jobs,
                   args.sanitize, debug_info, args.install_only,
-                  test_cache, platform_label, args.defer_gates)
+                  test_cache, platform_label, args.defer_gates, compile_shard)
 
 
 if __name__ == '__main__':

@@ -67,6 +67,15 @@ bool resource_blank(char character) noexcept {
   return blank;
 }
 
+// The `count` characters of `text` from `first`, which the caller keeps
+// inside `text` (first <= size, count <= size - first). Unlike substr, it
+// has no out_of_range to throw, so the noexcept parsers here cannot let one
+// escape (CERT tidy bugprone-exception-escape).
+std::string_view slice(std::string_view text, std::size_t first, std::size_t count) noexcept {
+  const std::string_view part(text.data() + first, count);
+  return part;
+}
+
 // `line` without its leading and trailing blanks.
 std::string_view trim_blanks(std::string_view line) noexcept {
   std::size_t first = 0U;
@@ -75,7 +84,7 @@ std::string_view trim_blanks(std::string_view line) noexcept {
   std::size_t last = line.size();
   while (last > first && resource_blank(line[last - 1U]))
     --last;
-  const std::string_view trimmed = line.substr(first, last - first);
+  const std::string_view trimmed = slice(line, first, last - first);
   return trimmed;
 }
 
@@ -239,17 +248,17 @@ std::optional<double> resource_database_dpi(std::string_view resources) noexcept
     std::size_t end = resources.find('\n', start);
     if (end == std::string_view::npos)
       end = resources.size();
-    const std::string_view line = trim_blanks(resources.substr(start, end - start));
+    const std::string_view line = trim_blanks(slice(resources, start, end - start));
     start = end + 1U;
     if (line.empty() || line.front() == '!')
       continue;
     const std::size_t colon = line.find(':');
     if (colon == std::string_view::npos)
       continue;
-    const std::string_view name = trim_blanks(line.substr(0U, colon));
+    const std::string_view name = trim_blanks(slice(line, 0U, colon));
     if (name != wanted)
       continue;
-    const std::string_view value = trim_blanks(line.substr(colon + 1U));
+    const std::string_view value = trim_blanks(slice(line, colon + 1U, line.size() - colon - 1U));
     // An unusable entry still replaces an earlier one: the database holds
     // the newest value, and that value is not a density.
     last = usable_dpi(parse_decimal(value));

@@ -724,6 +724,10 @@ class Runtime final {
 public:
   Runtime();
   ~Runtime();
+  // The destructor's work (signal handlers restored, windows closed, the
+  // display and the wake pipe released), which it runs behind the fail-fast
+  // gate. Only the destructor calls it.
+  void close_down();
   // Windows without an identity (retained dialogs, tests) are not part of
   // the windowing table.
   std::shared_ptr<NativeWindow> add(LinuxApplicationWindow entry,

@@ -220,6 +220,7 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_ci_docs_only.py
           python3 -B -m unittest discover -s tools -p test_ci_main_coverage.py
           python3 -B -m unittest discover -s tools -p test_ninja_phases.py
+          python3 -B -m unittest discover -s tools -p test_ci_compile_shard.py
           python3 -B -m unittest discover -s tools -p test_profile_cache.py
           # The shim: the harness's lifetime rules, then GUI.Forms' member-view
           # rule, the termination rule for statics in src/ (exit-releases-nothing) and the
@@ -607,15 +608,155 @@ jobs:
       contents: write
       actions: read
 
+  # A cold Linux x64 build is about 151 minutes of compile work, 38 on the
+  # runner's four cores (gui_forms #501, job 143451295569: 45m30s with 20 %
+  # hits after an STXlib bump), over the 30-minute budget. About 100 of those
+  # minutes are the objects the build-time tools link (core, controls,
+  # drawing), which need no generated header. On a pull request two jobs
+  # configure the same tree (tools/ci_build.py --compile-shard, the same
+  # options, paths and compiler) and each compiles half of those objects
+  # into its compiler cache (tools/ci_compile_shard.py); native-linux-x64
+  # adds both caches to its own (native-platform.yml shard_caches) and
+  # compiles only the rest. Expected cold: a shard about 19 minutes (setup
+  # 3, configure with the stx package 3, compiles 12.5, packing 1), then the
+  # build job about 22 (setup and configure 4, the other 50 minutes of
+  # compiles 13, examples and packing 5). Warm, a shard is about 5 minutes
+  # of hits, which the build job then waits for. A shard is only a head
+  # start: continue-on-error, and a shard that failed or never ran costs the
+  # build job hits, never a wrong object (ccache entries are content-addressed).
+  # Not named native (...): template_harness ci_reuse.py takes exactly one
+  # such job per platform. Pushes, merge groups, the schedule and dispatches
+  # restore validated caches or measure cold builds, and run no shards.
+  compile-shards-linux-x64:
+    name: compile-shard (linux-x64, ${{ matrix.shard }}/2)
+    needs: [house-style, changes]
+    if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    permissions:
+      contents: read
+      actions: read
+    # As native-platform.yml's build job, so the compile commands and with
+    # them the cache keys are the same.
+    env:
+      GUI_FORMS_RUNNER: ubuntu-24.04
+      OBJCXX: clang++
+      CC: clang
+      CXX: clang++
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CMAKE_OBJCXX_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # The toolchain steps of native-platform.yml's build job, Linux only.
+      - name: Name the Linux package cache
+        id: linux-image
+        run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/apt-archives
+          key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
+          restore-keys: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+      - name: Install Linux dependencies
+        run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
+      - name: Identify and verify LLVM release compiler
+        id: compiler
+        run: python template_harness/harness/compiler_identity.py
+      - name: Select the Linux runtime prefix
+        id: linux-runtime
+        run: |
+          directory="$(python template_harness/harness/linux_runtime_manifest.py --directory-name)"
+          echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/$directory" >> "$GITHUB_ENV"
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .build/toolchain/${{ steps.linux-runtime.outputs.directory }}
+          key: gui-linux-runtimes-v1-${{ steps.linux-runtime.outputs.directory }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_linux_runtimes.py', 'template_harness/harness/linux_runtime_manifest.py', 'template_harness/harness/macos_runtime_manifest.py') }}
+      - name: Build the static Linux runtimes
+        run: |
+          if [ ! -f "$GUI_FORMS_LLVM_RUNTIME/runtime-manifest.json" ]; then
+            python template_harness/harness/build_linux_runtimes.py --work "$RUNNER_TEMP/llvm-runtimes" --prefix "$GUI_FORMS_LLVM_RUNTIME" --jobs 4
+          fi
+          python template_harness/harness/linux_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
+      - name: Configure compiler cache
+        run: |
+          echo "CCACHE_DIR=$PWD/.ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$PWD" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+          echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
+          echo "GUI_FORMS_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      # The build job's families, restored only: the pull request's last
+      # objects first, then main's. On a warm push the shard is all hits.
+      - uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: gui-objects-v2-linux-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
+          restore-keys: |
+            gui-objects-v2-linux-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
+            gui-objects-v2-linux-x64-${{ steps.compiler.outputs.identity }}-
+      # The build job's stx package key (native-platform.yml, the non-Windows
+      # inputs). Shard 1 saves a package it built, so the build job restores
+      # it instead of building it a third time.
+      - uses: actions/cache/restore@v4
+        id: stx-package
+        with:
+          path: .ci/stx-package
+          key: gui-stx-package-v1-linux-x64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+      - name: Compile this shard of the build-time tools' objects
+        env:
+          GUI_FORMS_STX_PACKAGE_DIR: ${{ github.workspace }}/.ci/stx-package
+          GUI_FORMS_STX_PACKAGE_RESTORED: ${{ steps.stx-package.outputs.cache-hit }}
+        run: |
+          ccache --zero-stats
+          python gui_forms/tools/ci_build.py --jobs 4 --compile-shard "${{ matrix.shard }}/2"
+          ccache --show-stats
+      # This shard's working set only (hits and new entries), after a failed
+      # compile too: ccache stores no failed compile.
+      - name: Pack the shard's compiler cache
+        if: ${{ !cancelled() }}
+        run: |
+          python template_harness/harness/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
+          mkdir -p .ci
+          tar -cf ".ci/shard-objects-${{ matrix.shard }}.tar" .ccache
+          ls -l ".ci/shard-objects-${{ matrix.shard }}.tar"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: gui-forms-shard-objects-linux-x64-${{ matrix.shard }}
+          path: .ci/shard-objects-${{ matrix.shard }}.tar
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+      - uses: actions/cache/save@v4
+        if: matrix.shard == 1 && steps.stx-package.outputs.cache-primary-key != '' && steps.stx-package.outputs.cache-hit != 'true' && hashFiles('.ci/stx-package/gui-forms-stx-package.stamp') != ''
+        with:
+          path: .ci/stx-package
+          key: ${{ steps.stx-package.outputs.cache-primary-key }}
+
   native-linux-x64:
     name: native (ubuntu-24.04, linux-x64, bash)
-    needs: [house-style, changes]
-    if: needs.house-style.outputs.due != 'false'
+    # After the shards whatever their result (they only save work); the
+    # house-style and changes results as the implicit success() asked before.
+    needs: [house-style, changes, compile-shards-linux-x64]
+    if: ${{ !cancelled() && needs.house-style.result == 'success' && needs.changes.result == 'success' && needs.house-style.outputs.due != 'false' }}
     uses: ./.github/workflows/native-platform.yml
     with:
       runner: ubuntu-24.04
       platform: linux-x64
       shell: bash
+      shard_caches: ${{ github.event_name == 'pull_request' && needs.changes.outputs.docs_only != 'true' }}
       force_validation: ${{ inputs.force_validation == true || inputs.cold_build == true || github.event_name == 'schedule' }}
       cold_build: ${{ inputs.cold_build == true }}
       package_windows_toolchain: ${{ inputs.package_windows_toolchain == true }}
