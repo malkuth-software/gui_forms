@@ -40,8 +40,10 @@ command-line choice (`-target arm64-apple-macos14`,
 `x86_64-pc-windows-msvc`, `aarch64-linux-gnu`), not a different compiler.
 
 The move to LLVM 23 is planned for later, after the current refactoring
-and before a long-term-support release. The linker fix below is not in LLVM
-23.1.7, so the move will still carry it.
+and before a long-term-support release. LLVM 23.1.7 already has one of the
+linker changes below (the unwind entries for functions without a symbol);
+the other five, the unwind fix among them, are not in it, so the move will
+still carry them.
 
 ## lld everywhere
 
@@ -54,12 +56,26 @@ link-time optimisation on for its own release build.
 
 ### The patched macOS linker
 
-On macOS, every link runs a patched `ld64.lld`: LLVM 22.1.8's, with the
-upstream fix from
-[llvm/llvm-project PR #225055](https://github.com/llvm/llvm-project/pull/225055).
+On macOS, every link runs a patched `ld64.lld`: LLVM 22.1.8's, with six
+upstream changes that are not in LLVM 22.1.8:
 
-The reason is a rule the Mach-O format never writes down. The unwinder
-that finds a function's unwind information during a C++ exception expects
+- the unwind fix,
+  [llvm/llvm-project PR #225055](https://github.com/llvm/llvm-project/pull/225055)
+  (below);
+- three checks on chained fixups
+  ([#233911](https://github.com/llvm/llvm-project/pull/233911),
+  [#234006](https://github.com/llvm/llvm-project/pull/234006) and
+  [#233895](https://github.com/llvm/llvm-project/pull/233895));
+- unwind entries for functions without a symbol
+  ([#180009](https://github.com/llvm/llvm-project/pull/180009));
+- alt entries that coincide with the next atom kept with their own atom
+  ([#224466](https://github.com/llvm/llvm-project/pull/224466)).
+
+An upstream change to the ThinLTO vectorizers is left out, because it
+changes generated code.
+
+The unwind fix is why the patched linker exists. It concerns a rule the
+Mach-O format never writes down. The unwinder that finds a function's unwind information during a C++ exception expects
 each function offset in `__unwind_info` to appear once. Apple's own linker
 meets that expectation by never writing an entry for a code section of
 size zero. lld 22.1.8 did write one: a "no unwind info" entry at the same
@@ -76,8 +92,8 @@ and verified by the harness, with no fallback to another linker. macOS CI
 also checks every linked binary and fails one whose `__unwind_info` lists a
 function twice, whatever linker made it. template_harness's
 [The patched macOS linker](https://github.com/malkuth-software/template_harness/blob/main/docs/patched-linker.md)
-gives the details. The patch goes away once a pinned LLVM release carries
-the fix.
+gives the details. The patched build goes away once a pinned LLVM release carries
+these fixes.
 
 ## The runtimes
 
