@@ -106,11 +106,13 @@ PremultipliedPixel premultiplied(Color colour) noexcept {
     return pixel;
 }
 
-void write_pixel(const PartRasterView& destination, std::size_t offset, PremultipliedPixel pixel) noexcept {
-    destination.pixels[offset] = pixel.blue;
-    destination.pixels[offset + 1U] = pixel.green;
-    destination.pixels[offset + 2U] = pixel.red;
-    destination.pixels[offset + 3U] = pixel.alpha;
+// Writes `pixel` as BGRA8 at `target`, the first of its four bytes in a
+// destination's pixels.
+void write_pixel(std::uint8_t* const target, PremultipliedPixel pixel) noexcept {
+    target[0] = pixel.blue;
+    target[1] = pixel.green;
+    target[2] = pixel.red;
+    target[3] = pixel.alpha;
 }
 
 // Every pixel of every row transparent; padding is left alone.
@@ -723,7 +725,7 @@ void BulgePrimitive::fill(const PrimitiveParameterBlock& parameters, const Primi
             const PremultipliedPixel pixel{quantize_unit(sample.red), quantize_unit(sample.green),
                                            quantize_unit(sample.blue), quantize_unit(sample.alpha)};
             const std::size_t offset = row_start + static_cast<std::size_t>(column) * part_raster_bytes_per_pixel;
-            write_pixel(destination, offset, pixel);
+            write_pixel(destination.pixels.data() + offset, pixel);
         }
     }
 }
@@ -802,6 +804,11 @@ void DitheredBulgePrimitive::fill(const PrimitiveParameterBlock& parameters, con
     const ToneExtremes extremes{prepared[prepared_positive_extreme], prepared[prepared_negative_extreme],
                                 prepared[prepared_crown_extreme]};
     const DitherLattice lattice = dither_lattice(target);
+    // The destination's pixels and row stride, read once: the dots' byte
+    // stores may alias the view, so read through it every pixel would load
+    // both again.
+    std::uint8_t* const pixels = destination.pixels.data();
+    const std::size_t row_bytes = destination.row_bytes;
 
     for (std::size_t j = 0U; j < lattice.rows; ++j) {
         const DotSpan rows = dot_span(lattice, j, row_limit);
@@ -825,11 +832,11 @@ void DitheredBulgePrimitive::fill(const PrimitiveParameterBlock& parameters, con
                 continue;
             }
             for (std::uint32_t row = rows.first; row < rows.end; ++row) {
-                const std::size_t row_start = static_cast<std::size_t>(row) * destination.row_bytes;
+                const std::size_t row_start = static_cast<std::size_t>(row) * row_bytes;
                 for (std::uint32_t column = columns.first; column < columns.end; ++column) {
                     const std::size_t offset =
                         row_start + static_cast<std::size_t>(column) * part_raster_bytes_per_pixel;
-                    write_pixel(destination, offset, choice.pixel);
+                    write_pixel(pixels + offset, choice.pixel);
                 }
             }
         }

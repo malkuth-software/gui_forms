@@ -462,14 +462,21 @@ std::uint8_t screen_channel(std::uint8_t light, std::uint8_t under) noexcept {
 void lay_over(const PartRasterView& layer, const PartRasterView& destination) noexcept {
     const std::size_t width = destination.extent.width;
     const std::size_t height = destination.extent.height;
+    // Both views' storage and row strides, read once: the byte stores below
+    // may alias the views, so read through them every lane would load them
+    // again.
+    const std::span<const std::uint8_t> layer_pixels = layer.pixels;
+    const std::span<std::uint8_t> destination_pixels = destination.pixels;
+    const std::size_t layer_row_bytes = layer.row_bytes;
+    const std::size_t destination_row_bytes = destination.row_bytes;
     for (std::size_t row = 0U; row < height; ++row) {
-        const std::size_t layer_row = row * layer.row_bytes;
-        const std::size_t destination_row = row * destination.row_bytes;
+        const std::size_t layer_row = row * layer_row_bytes;
+        const std::size_t destination_row = row * destination_row_bytes;
         for (std::size_t column = 0U; column < width; ++column) {
             const std::size_t from = layer_row + column * part_raster_bytes_per_pixel;
             const std::size_t to = destination_row + column * part_raster_bytes_per_pixel;
             for (std::size_t lane = 0U; lane < part_raster_bytes_per_pixel; ++lane) {
-                destination.pixels[to + lane] = screen_channel(layer.pixels[from + lane], destination.pixels[to + lane]);
+                destination_pixels[to + lane] = screen_channel(layer_pixels[from + lane], destination_pixels[to + lane]);
             }
         }
     }
@@ -481,17 +488,24 @@ void lay_over(const PartRasterView& layer, const PartRasterView& destination) no
 void lay_inset(const PartRasterView& layer, const PartRasterView& destination) noexcept {
     const std::size_t width = destination.extent.width;
     const std::size_t height = destination.extent.height;
+    // Both views' storage and row strides, read once: the byte stores below
+    // may alias the views, so read through them every lane would load them
+    // again.
+    const std::span<const std::uint8_t> layer_pixels = layer.pixels;
+    const std::span<std::uint8_t> destination_pixels = destination.pixels;
+    const std::size_t layer_row_bytes = layer.row_bytes;
+    const std::size_t destination_row_bytes = destination.row_bytes;
     for (std::size_t row = 0U; row < height; ++row) {
-        const std::size_t layer_row = row * layer.row_bytes;
-        const std::size_t destination_row = row * destination.row_bytes;
+        const std::size_t layer_row = row * layer_row_bytes;
+        const std::size_t destination_row = row * destination_row_bytes;
         for (std::size_t column = 0U; column < width; ++column) {
             const std::size_t from = layer_row + column * part_raster_bytes_per_pixel;
             const std::size_t to = destination_row + column * part_raster_bytes_per_pixel;
-            const std::uint32_t keep = 255U - layer.pixels[from + 3U];
+            const std::uint32_t keep = 255U - layer_pixels[from + 3U];
             for (std::size_t lane = 0U; lane < part_raster_bytes_per_pixel; ++lane) {
-                const std::uint32_t under = (static_cast<std::uint32_t>(destination.pixels[to + lane]) * keep + 127U) / 255U;
-                const std::uint32_t sum = static_cast<std::uint32_t>(layer.pixels[from + lane]) + under;
-                destination.pixels[to + lane] = static_cast<std::uint8_t>(std::min<std::uint32_t>(sum, 255U));
+                const std::uint32_t under = (static_cast<std::uint32_t>(destination_pixels[to + lane]) * keep + 127U) / 255U;
+                const std::uint32_t sum = static_cast<std::uint32_t>(layer_pixels[from + lane]) + under;
+                destination_pixels[to + lane] = static_cast<std::uint8_t>(std::min<std::uint32_t>(sum, 255U));
             }
         }
     }
@@ -581,15 +595,21 @@ void draw_bake(const PrimitiveParameterBlock& parameters, const DecodedKey& key,
                                   row_bytes};
         const engine_light::LightPlaneRect turned_box{0, 0, box.height, box.width};
         composite_bake(parameters, key, turned_box, view);
+        // Both storages and the destination's row stride, read once: the
+        // byte stores below may alias the view and the vector, so read
+        // through them every lane would load them again.
+        const std::uint8_t* const turned_bytes = turned_pixels.data();
+        const std::span<std::uint8_t> destination_pixels = destination.pixels;
+        const std::size_t destination_row_bytes = destination.row_bytes;
         for (std::int64_t row = 0; row < box.height; ++row) {
-            const std::size_t to_row = static_cast<std::size_t>(box.y + row) * destination.row_bytes;
+            const std::size_t to_row = static_cast<std::size_t>(box.y + row) * destination_row_bytes;
             for (std::int64_t column = 0; column < box.width; ++column) {
                 // The turned raster's column is this row; its row, this column.
                 const std::size_t from = static_cast<std::size_t>(column) * row_bytes +
                                          static_cast<std::size_t>(row) * part_raster_bytes_per_pixel;
                 const std::size_t to = to_row + static_cast<std::size_t>(box.x + column) * part_raster_bytes_per_pixel;
                 for (std::size_t lane = 0U; lane < part_raster_bytes_per_pixel; ++lane) {
-                    destination.pixels[to + lane] = turned_pixels[from + lane];
+                    destination_pixels[to + lane] = turned_bytes[from + lane];
                 }
             }
         }

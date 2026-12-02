@@ -365,39 +365,52 @@ SpatialQueryResult SpatialIndex::query(const WorldRect& area, SpatialQueryMode m
     // The cells the area covers, clamped: an entry beyond the built box was
     // listed in the edge cells, so clamping the query meets it there.
     const CellRange range = range_of(area);
+    // The stamp and the tables, read once, and the visits counted here and
+    // added once: the mark stores are std::uint32_t, as the stamp is, so
+    // read through `this` every visited entry would load them again.
+    const std::uint32_t stamp = stamp_;
+    const std::uint32_t* const cell_start = cell_start_.data();
+    const std::uint32_t* const cell_entries = cell_entries_.data();
+    const EntryPlacement* const placements = placements_.data();
+    const WorldRect* const entries = entries_.data();
+    std::uint32_t* const marks = marks_.data();
+    std::uint64_t cells_visited = 0U;
+    std::uint64_t entries_visited = 0U;
     for (std::uint32_t row = range.first_row; row <= range.last_row; ++row) {
         const std::size_t row_start = static_cast<std::size_t>(row) * columns_;
         for (std::uint32_t column = range.first_column; column <= range.last_column; ++column) {
             const std::size_t cell_index = row_start + column;
-            const std::uint32_t first = cell_start_[cell_index];
-            const std::uint32_t end = cell_start_[cell_index + 1U];
-            ++statistics_.cells_visited;
+            const std::uint32_t first = cell_start[cell_index];
+            const std::uint32_t end = cell_start[cell_index + 1U];
+            ++cells_visited;
             for (std::uint32_t at = first; at < end; ++at) {
-                const std::uint32_t id = cell_entries_[at];
-                ++statistics_.entries_visited;
+                const std::uint32_t id = cell_entries[at];
+                ++entries_visited;
                 // A displaced or removed entry is still listed here; only
                 // its own list (or nothing) answers for it, so it is skipped
                 // before it is marked.
-                if (placements_[id].placement != Placement::cells) continue;
-                if (marks_[id] == stamp_) continue;
-                marks_[id] = stamp_;
-                if (matches(area, entries_[id], mode)) emit(id, out, result);
+                if (placements[id].placement != Placement::cells) continue;
+                if (marks[id] == stamp) continue;
+                marks[id] = stamp;
+                if (matches(area, entries[id], mode)) emit(id, out, result);
             }
         }
     }
     for (const std::uint32_t id : oversize_) {
-        ++statistics_.entries_visited;
-        if (placements_[id].placement != Placement::oversize || marks_[id] == stamp_) continue;
-        marks_[id] = stamp_;
-        if (matches(area, entries_[id], mode)) emit(id, out, result);
+        ++entries_visited;
+        if (placements[id].placement != Placement::oversize || marks[id] == stamp) continue;
+        marks[id] = stamp;
+        if (matches(area, entries[id], mode)) emit(id, out, result);
     }
     // Displaced entries were skipped in the cells and are never oversize.
     for (const std::uint32_t id : displaced_) {
-        ++statistics_.entries_visited;
-        if (marks_[id] == stamp_) continue;
-        marks_[id] = stamp_;
-        if (matches(area, entries_[id], mode)) emit(id, out, result);
+        ++entries_visited;
+        if (marks[id] == stamp) continue;
+        marks[id] = stamp;
+        if (matches(area, entries[id], mode)) emit(id, out, result);
     }
+    statistics_.cells_visited = statistics_.cells_visited + cells_visited;
+    statistics_.entries_visited = statistics_.entries_visited + entries_visited;
     return result;
 }
 

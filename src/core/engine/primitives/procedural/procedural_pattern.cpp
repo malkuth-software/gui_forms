@@ -152,6 +152,28 @@ void prepare_axes(OctaveSet& set, std::uint32_t width, std::uint32_t height, Pro
     scratch.lattice_rows.resize(lattice_values);
 }
 
+// The scratch's octave tables, read once after prepare_axes sizes them:
+// the pixel stores are bytes, which may alias anything, so read through the
+// vectors every lookup would load their storage pointers again. Valid until
+// the scratch is resized.
+struct OctaveTables final {
+    const std::uint32_t* across_cells{};
+    const std::uint32_t* across_weights{};
+    const std::uint32_t* down_cells{};
+    const std::uint32_t* down_weights{};
+    std::uint32_t* lattice_rows{};
+};
+
+OctaveTables octave_tables(ProceduralScratch& scratch) noexcept {
+    OctaveTables tables{};
+    tables.across_cells = scratch.across_cells.data();
+    tables.across_weights = scratch.across_weights.data();
+    tables.down_cells = scratch.down_cells.data();
+    tables.down_weights = scratch.down_weights.data();
+    tables.lattice_rows = scratch.lattice_rows.data();
+    return tables;
+}
+
 // The next cell along an axis of `count` cells, wrapping.
 std::uint32_t next_cell(std::uint32_t cell, std::uint32_t count) noexcept {
     const std::uint32_t next = cell + 1U == count ? 0U : cell + 1U;
@@ -163,17 +185,17 @@ std::uint32_t next_cell(std::uint32_t cell, std::uint32_t count) noexcept {
 // at every cell across. An octave whose cell row is the one held already
 // is left as it is, so each value is hashed once per cell row, not once
 // per pixel.
-void prepare_row(OctaveSet& set, ProceduralScratch& scratch, std::uint32_t height, std::uint32_t y) noexcept {
+void prepare_row(OctaveSet& set, const OctaveTables tables, std::uint32_t height, std::uint32_t y) noexcept {
     for (std::size_t index = 0U; index < set.count; ++index) {
         const Octave& octave = set.octaves[index];
-        const std::uint32_t top = scratch.down_cells[index * height + y];
+        const std::uint32_t top = tables.down_cells[index * height + y];
         if (set.rows_for[index] && *set.rows_for[index] == top) continue;
         const std::uint32_t bottom = next_cell(top, octave.down);
         const std::size_t upper = set.row_offsets[index];
         const std::size_t lower = upper + octave.across;
         for (std::uint32_t cell = 0U; cell < octave.across; ++cell) {
-            scratch.lattice_rows[upper + cell] = lattice(octave.key, cell, top);
-            scratch.lattice_rows[lower + cell] = lattice(octave.key, cell, bottom);
+            tables.lattice_rows[upper + cell] = lattice(octave.key, cell, top);
+            tables.lattice_rows[lower + cell] = lattice(octave.key, cell, bottom);
         }
         set.rows_for[index] = top;
     }
@@ -182,31 +204,31 @@ void prepare_row(OctaveSet& set, ProceduralScratch& scratch, std::uint32_t heigh
 // Octave `index`'s value at pixel (x, y) of a `width` × `height` tile,
 // after prepare_row for row y: the four lattice values around the pixel
 // blended by its smoothed fractions, in [0, 65535].
-std::uint64_t octave_value(const OctaveSet& set, std::size_t index, const ProceduralScratch& scratch,
+std::uint64_t octave_value(const OctaveSet& set, std::size_t index, const OctaveTables tables,
                            std::uint32_t width, std::uint32_t height, std::uint32_t x, std::uint32_t y) noexcept {
     const Octave& octave = set.octaves[index];
     const std::size_t column = index * width + x;
-    const std::uint32_t left = scratch.across_cells[column];
+    const std::uint32_t left = tables.across_cells[column];
     const std::uint32_t right = next_cell(left, octave.across);
-    const std::uint64_t sx = scratch.across_weights[column];
-    const std::uint64_t sy = scratch.down_weights[index * height + y];
+    const std::uint64_t sx = tables.across_weights[column];
+    const std::uint64_t sy = tables.down_weights[index * height + y];
     const std::size_t upper = set.row_offsets[index];
     const std::size_t lower = upper + octave.across;
-    const std::uint64_t above = (std::uint64_t{scratch.lattice_rows[upper + left]} * (fixed_one - sx) +
-                                 std::uint64_t{scratch.lattice_rows[upper + right]} * sx) >> 16U;
-    const std::uint64_t below = (std::uint64_t{scratch.lattice_rows[lower + left]} * (fixed_one - sx) +
-                                 std::uint64_t{scratch.lattice_rows[lower + right]} * sx) >> 16U;
+    const std::uint64_t above = (std::uint64_t{tables.lattice_rows[upper + left]} * (fixed_one - sx) +
+                                 std::uint64_t{tables.lattice_rows[upper + right]} * sx) >> 16U;
+    const std::uint64_t below = (std::uint64_t{tables.lattice_rows[lower + left]} * (fixed_one - sx) +
+                                 std::uint64_t{tables.lattice_rows[lower + right]} * sx) >> 16U;
     const std::uint64_t value = (above * (fixed_one - sy) + below * sy) >> 16U;
     return value;
 }
 
 // The octaves' weighted sum at pixel (x, y), in [0, 65535], after
 // prepare_row for row y.
-std::uint32_t noise_sum(const OctaveSet& set, const ProceduralScratch& scratch, std::uint32_t width,
+std::uint32_t noise_sum(const OctaveSet& set, const OctaveTables tables, std::uint32_t width,
                         std::uint32_t height, std::uint32_t x, std::uint32_t y) noexcept {
     std::uint64_t sum = 0U;
     for (std::size_t index = 0U; index < set.count; ++index) {
-        const std::uint64_t value = octave_value(set, index, scratch, width, height, x, y);
+        const std::uint64_t value = octave_value(set, index, tables, width, height, x, y);
         sum = sum + value * set.octaves[index].weight;
     }
     const std::uint32_t mean = static_cast<std::uint32_t>(sum / set.total_weight);
@@ -271,10 +293,25 @@ std::int64_t centred(std::uint32_t sum) noexcept {
     return signed_sum;
 }
 
-std::uint8_t* pixel_at(const PartRasterView& destination, std::uint32_t x, std::uint32_t y) noexcept {
+// The destination's pixels and row stride, read once before a pattern's
+// pixel loop: the byte stores may alias the view, so read through it every
+// pixel would load both again.
+struct PixelRows final {
+    std::uint8_t* pixels{};
+    std::size_t row_bytes{};
+};
+
+PixelRows pixel_rows(const PartRasterView& destination) noexcept {
+    PixelRows rows{};
+    rows.pixels = destination.pixels.data();
+    rows.row_bytes = destination.row_bytes;
+    return rows;
+}
+
+std::uint8_t* pixel_at(const PixelRows rows, std::uint32_t x, std::uint32_t y) noexcept {
     const std::size_t offset =
-        static_cast<std::size_t>(y) * destination.row_bytes + static_cast<std::size_t>(x) * part_raster_bytes_per_pixel;
-    std::uint8_t* const pixel = destination.pixels.data() + offset;
+        static_cast<std::size_t>(y) * rows.row_bytes + static_cast<std::size_t>(x) * part_raster_bytes_per_pixel;
+    std::uint8_t* const pixel = rows.pixels + offset;
     return pixel;
 }
 
@@ -304,12 +341,14 @@ PatternInputs inputs_of(const ProceduralFill& fill, const PartRasterView& destin
 void generate_centred_noise(OctaveSet& set, const PatternInputs& inputs, const PartRasterView& destination,
                             ProceduralScratch& scratch) {
     prepare_axes(set, inputs.width, inputs.height, scratch);
+    const OctaveTables tables = octave_tables(scratch);
+    const PixelRows raster = pixel_rows(destination);
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
-        prepare_row(set, scratch, inputs.height, y);
+        prepare_row(set, tables, inputs.height, y);
         for (std::uint32_t x = 0U; x < inputs.width; ++x) {
-            const std::uint32_t sum = noise_sum(set, scratch, inputs.width, inputs.height, x, y);
+            const std::uint32_t sum = noise_sum(set, tables, inputs.width, inputs.height, x, y);
             const std::int32_t weight = scaled_weight(centred(sum), inputs.strength);
-            store_channels(pixel_at(destination, x, y), mix_channels(inputs.ground, inputs.figure, weight));
+            store_channels(pixel_at(raster, x, y), mix_channels(inputs.ground, inputs.figure, weight));
         }
     }
 }
@@ -348,19 +387,21 @@ void generate_wood_grain(const ProceduralFill& fill, const PatternInputs& inputs
     add_octave(set, make_octave(fill, 0U, 32.0, 16.0, 1U));
     add_octave(set, make_octave(fill, 1U, 16.0, 0.5, 1U));
     prepare_axes(set, inputs.width, inputs.height, scratch);
+    const OctaveTables tables = octave_tables(scratch);
+    const PixelRows raster = pixel_rows(destination);
     const std::uint64_t rings = cells_across(fill.tile, 4.0);
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
         const std::uint64_t along = centre_position(y, inputs.height, 1U);
-        prepare_row(set, scratch, inputs.height, y);
+        prepare_row(set, tables, inputs.height, y);
         for (std::uint32_t x = 0U; x < inputs.width; ++x) {
-            const std::uint64_t displaced = octave_value(set, 0U, scratch, inputs.width, inputs.height, x, y);
+            const std::uint64_t displaced = octave_value(set, 0U, tables, inputs.width, inputs.height, x, y);
             const std::uint64_t phase = (along * rings + displaced * 3U / 2U) & fraction_mask;
             const std::uint64_t squared = (phase * phase) >> 16U;
             const std::uint64_t ring = (squared * squared) >> 16U;
-            const std::uint64_t streak = octave_value(set, 1U, scratch, inputs.width, inputs.height, x, y);
+            const std::uint64_t streak = octave_value(set, 1U, tables, inputs.width, inputs.height, x, y);
             const std::int64_t grain = static_cast<std::int64_t>((ring * 3U + streak) / 4U);
             const std::int32_t weight = scaled_weight(grain, inputs.strength);
-            store_channels(pixel_at(destination, x, y), mix_channels(inputs.ground, inputs.figure, weight));
+            store_channels(pixel_at(raster, x, y), mix_channels(inputs.ground, inputs.figure, weight));
         }
     }
 }
@@ -419,10 +460,14 @@ void generate_paper_fibre(const ProceduralFill& fill, const PatternInputs& input
     const double device_unit = static_cast<double>(fixed_one) / (fill.tile * scale);
     const std::int64_t half_width =
         std::max<std::int64_t>(static_cast<std::int64_t>(std::max(0.45 * unit, 0.75 * device_unit) + 0.5), 1);
+    // Read once, as the octave tables: the fibres are fixed from here on.
+    const std::uint32_t* const fibres = scratch.fibres.data();
+    const OctaveTables tables = octave_tables(scratch);
+    const PixelRows raster = pixel_rows(destination);
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
         const std::uint32_t py = static_cast<std::uint32_t>(centre_position(y, inputs.height, 1U));
         const std::uint32_t cell_y = static_cast<std::uint32_t>((std::uint64_t{py} * grid) >> 16U);
-        prepare_row(set, scratch, inputs.height, y);
+        prepare_row(set, tables, inputs.height, y);
         for (std::uint32_t x = 0U; x < inputs.width; ++x) {
             const std::uint32_t px = static_cast<std::uint32_t>(centre_position(x, inputs.width, 1U));
             const std::uint32_t cell_x = static_cast<std::uint32_t>((std::uint64_t{px} * grid) >> 16U);
@@ -432,24 +477,24 @@ void generate_paper_fibre(const ProceduralFill& fill, const PatternInputs& input
                 for (std::uint32_t step_x = 0U; step_x < 3U; ++step_x) {
                     const std::uint32_t near_x = (cell_x + grid + step_x - 1U) % grid;
                     const std::size_t at = (std::size_t{near_y} * grid + near_x) * 4U;
-                    const std::array<std::int32_t, 2>& direction = fibre_directions[scratch.fibres[at + 2U]];
-                    const std::int64_t dx = wrapped_delta(px, scratch.fibres[at]);
-                    const std::int64_t dy = wrapped_delta(py, scratch.fibres[at + 1U]);
+                    const std::array<std::int32_t, 2>& direction = fibre_directions[fibres[at + 2U]];
+                    const std::int64_t dx = wrapped_delta(px, fibres[at]);
+                    const std::int64_t dy = wrapped_delta(py, fibres[at + 1U]);
                     const std::int64_t along = (dx * direction[0] + dy * direction[1]) >> 14;
                     const std::int64_t across = (dy * direction[0] - dx * direction[1]) >> 14;
                     const std::int64_t distance = across < 0 ? -across : across;
                     const std::int64_t reach = along < 0 ? -along : along;
                     if (reach >= half_length || distance >= half_width) continue;
-                    const std::int64_t tone = scratch.fibres[at + 3U];
+                    const std::int64_t tone = fibres[at + 3U];
                     const std::int64_t weight = ((half_width - distance) * 65536 / half_width) * tone >> 16;
                     fibre = std::max(fibre, weight);
                 }
             }
-            const std::uint32_t sum = noise_sum(set, scratch, inputs.width, inputs.height, x, y);
+            const std::uint32_t sum = noise_sum(set, tables, inputs.width, inputs.height, x, y);
             const std::int64_t formation = centred(sum) / 2;
             const std::int64_t combined = std::clamp<std::int64_t>(formation + fibre, -65536, 65536);
             const std::int32_t weight = scaled_weight(combined, inputs.strength);
-            store_channels(pixel_at(destination, x, y), mix_channels(inputs.ground, inputs.figure, weight));
+            store_channels(pixel_at(raster, x, y), mix_channels(inputs.ground, inputs.figure, weight));
         }
     }
 }
@@ -460,9 +505,10 @@ void generate_pinstripe(const PatternInputs& inputs, double scale, const PartRas
     const std::uint32_t line = static_cast<std::uint32_t>(keyline_width(scale));
     const std::uint32_t rows = std::min(line, inputs.height / 2U);
     const Channels stripe = mix_channels(inputs.ground, inputs.figure, inputs.strength);
+    const PixelRows raster = pixel_rows(destination);
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
         const Channels& colour = y < rows ? stripe : inputs.ground;
-        for (std::uint32_t x = 0U; x < inputs.width; ++x) store_channels(pixel_at(destination, x, y), colour);
+        for (std::uint32_t x = 0U; x < inputs.width; ++x) store_channels(pixel_at(raster, x, y), colour);
     }
 }
 
@@ -471,6 +517,7 @@ void generate_pinstripe(const PatternInputs& inputs, double scale, const PartRas
 // figure. An odd side gives the first half the smaller share.
 void generate_checker(const PatternInputs& inputs, const PartRasterView& destination) {
     const Channels square = mix_channels(inputs.ground, inputs.figure, inputs.strength);
+    const PixelRows raster = pixel_rows(destination);
     const std::uint32_t half_across = inputs.width / 2U;
     const std::uint32_t half_down = inputs.height / 2U;
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
@@ -478,7 +525,7 @@ void generate_checker(const PatternInputs& inputs, const PartRasterView& destina
         for (std::uint32_t x = 0U; x < inputs.width; ++x) {
             const bool right = x >= half_across;
             const Channels& colour = lower == right ? inputs.ground : square;
-            store_channels(pixel_at(destination, x, y), colour);
+            store_channels(pixel_at(raster, x, y), colour);
         }
     }
 }
@@ -487,6 +534,7 @@ void generate_checker(const PatternInputs& inputs, const PartRasterView& destina
 // 8x / width and 8y / height floor to it; a marked square is the figure.
 void generate_hatch(const ProceduralFill& fill, const PatternInputs& inputs, const PartRasterView& destination) {
     const Channels line = mix_channels(inputs.ground, inputs.figure, inputs.strength);
+    const PixelRows raster = pixel_rows(destination);
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
         const std::uint32_t row = static_cast<std::uint32_t>((std::uint64_t{y} * hatch_cell_squares) / inputs.height);
         for (std::uint32_t x = 0U; x < inputs.width; ++x) {
@@ -494,7 +542,7 @@ void generate_hatch(const ProceduralFill& fill, const PatternInputs& inputs, con
                 static_cast<std::uint32_t>((std::uint64_t{x} * hatch_cell_squares) / inputs.width);
             const bool marked = hatch_square_marked(fill.hatch_style, column, row);
             const Channels& colour = marked ? line : inputs.ground;
-            store_channels(pixel_at(destination, x, y), colour);
+            store_channels(pixel_at(raster, x, y), colour);
         }
     }
 }
@@ -682,24 +730,28 @@ void generate_carbon_fibre(const ProceduralFill& fill, const PatternInputs& inpu
         const std::uint32_t fraction = static_cast<std::uint32_t>(centre_position(y, inputs.height, tows) & fraction_mask);
         terms[layout.row_fibre + y] = static_cast<std::int32_t>(carbon_fibre_index(fraction));
     }
+    // Read once: the terms are fixed from here on, and the pixel stores are
+    // bytes, which may alias the vector.
+    const std::int32_t* const weave = terms.data();
+    const PixelRows raster = pixel_rows(destination);
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
         const std::uint32_t row_tow = static_cast<std::uint32_t>(centre_position(y, inputs.height, tows) >> 16U);
-        const std::int64_t lit_row = (carbon_across_level * terms[layout.row_across + y]) >> 16;
-        const std::int64_t row_streak = terms[layout.row_streak + y];
+        const std::int64_t lit_row = (carbon_across_level * weave[layout.row_across + y]) >> 16;
+        const std::int64_t row_streak = weave[layout.row_streak + y];
         for (std::uint32_t column_tow = 0U; column_tow < tows; ++column_tow) {
             const std::uint32_t phase = (column_tow + row_tow) & 3U;
-            const std::uint32_t start = static_cast<std::uint32_t>(terms[layout.column_runs + column_tow]);
-            const std::uint32_t end = static_cast<std::uint32_t>(terms[layout.column_runs + column_tow + 1U]);
-            const std::int64_t crossing = terms[layout.crossings + std::size_t{row_tow} * tows + column_tow];
+            const std::uint32_t start = static_cast<std::uint32_t>(weave[layout.column_runs + column_tow]);
+            const std::uint32_t end = static_cast<std::uint32_t>(weave[layout.column_runs + column_tow + 1U]);
+            const std::int64_t crossing = weave[layout.crossings + std::size_t{row_tow} * tows + column_tow];
             if (phase < 2U) {
                 // The tow down the tile floats over, in tow `phase` of its float.
-                const std::int64_t along = terms[layout.row_along + std::size_t{phase} * inputs.height + y];
+                const std::int64_t along = weave[layout.row_along + std::size_t{phase} * inputs.height + y];
                 for (std::uint32_t x = start; x < end; ++x) {
-                    const std::int64_t shade = (terms[layout.column_across + x] * along) >> 16;
+                    const std::int64_t shade = (weave[layout.column_across + x] * along) >> 16;
                     const std::int64_t weight =
-                        ((carbon_down_level * shade) >> 16) + terms[layout.column_streak + x] + crossing;
+                        ((carbon_down_level * shade) >> 16) + weave[layout.column_streak + x] + crossing;
                     const std::int32_t scaled = scaled_weight(weight, inputs.strength);
-                    store_channels(pixel_at(destination, x, y), mix_channels(inputs.ground, inputs.figure, scaled));
+                    store_channels(pixel_at(raster, x, y), mix_channels(inputs.ground, inputs.figure, scaled));
                 }
                 continue;
             }
@@ -708,14 +760,14 @@ void generate_carbon_fibre(const ProceduralFill& fill, const PatternInputs& inpu
             // decided once per row and crossing: a level the float's profile
             // along it shapes.
             const std::size_t along_column = layout.column_along + std::size_t{phase - 2U} * inputs.width;
-            const std::int32_t glinting = terms[layout.glints + std::size_t{row_tow} * tows + column_tow];
-            const std::int64_t glint = glinting == terms[layout.row_fibre + y] ? carbon_glint_level : 0;
+            const std::int32_t glinting = weave[layout.glints + std::size_t{row_tow} * tows + column_tow];
+            const std::int64_t glint = glinting == weave[layout.row_fibre + y] ? carbon_glint_level : 0;
             for (std::uint32_t x = start; x < end; ++x) {
-                const std::int64_t shade = (lit_row * terms[along_column + x]) >> 16;
-                const std::int64_t sparkle = (glint * terms[along_column + x]) >> 16;
+                const std::int64_t shade = (lit_row * weave[along_column + x]) >> 16;
+                const std::int64_t sparkle = (glint * weave[along_column + x]) >> 16;
                 const std::int64_t weight = shade + row_streak + crossing + sparkle;
                 const std::int32_t scaled = scaled_weight(weight, inputs.strength);
-                store_channels(pixel_at(destination, x, y), mix_channels(inputs.ground, inputs.figure, scaled));
+                store_channels(pixel_at(raster, x, y), mix_channels(inputs.ground, inputs.figure, scaled));
             }
         }
     }
@@ -784,6 +836,10 @@ void generate_fresco(const ProceduralFill& fill, const PatternInputs& inputs, co
     const Channels bloom_colour = channels_of(fill.bloom);
     // The blooms' peak weight: their alpha times the strength.
     const std::int64_t peak = static_cast<std::int64_t>(fill.bloom.alpha) * inputs.strength / 255;
+    // Read once, as the octave tables: the terms are fixed from here on.
+    const std::uint32_t* const across_terms = scratch.across_weights.data();
+    const std::uint32_t* const down_terms = scratch.down_weights.data();
+    const PixelRows raster = pixel_rows(destination);
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
         const std::uint64_t along = centre_position(y, inputs.height, 1U);
         Channels row{};
@@ -796,22 +852,23 @@ void generate_fresco(const ProceduralFill& fill, const PatternInputs& inputs, co
             Channels colour = row;
             for (std::size_t index = 0U; index < fresco_blooms; ++index) {
                 const std::uint32_t q =
-                    scratch.across_weights[index * inputs.width + x] + scratch.down_weights[index * inputs.height + y];
+                    across_terms[index * inputs.width + x] + down_terms[index * inputs.height + y];
                 if (q >= fixed_one) continue;
                 const std::int64_t inside = fixed_one - q;
                 const std::int64_t falloff = (inside * inside) >> 16;
                 const std::int32_t weight = static_cast<std::int32_t>((falloff * peak) >> 16);
                 colour = mix_channels(colour, bloom_colour, weight);
             }
-            store_channels(pixel_at(destination, x, y), colour);
+            store_channels(pixel_at(raster, x, y), colour);
         }
     }
 }
 
 // Every pixel of `destination` in the ground colour.
 void fill_ground(const PatternInputs& inputs, const PartRasterView& destination) noexcept {
+    const PixelRows raster = pixel_rows(destination);
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
-        for (std::uint32_t x = 0U; x < inputs.width; ++x) store_channels(pixel_at(destination, x, y), inputs.ground);
+        for (std::uint32_t x = 0U; x < inputs.width; ++x) store_channels(pixel_at(raster, x, y), inputs.ground);
     }
 }
 
