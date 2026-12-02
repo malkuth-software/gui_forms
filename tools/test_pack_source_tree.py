@@ -28,8 +28,20 @@ class PackSourceTreeTests(unittest.TestCase):
             data: bytes
             for relative, data in {**kept, **dropped}.items():
                 (tree / relative).write_bytes(data)
-            found: list[Path] = pack_source_tree.members([tree], [tree / 'stx-package-build'])
+            found: list[Path] = pack_source_tree.members([tree], [tree / 'stx-package-build'], [])
             self.assertEqual(sorted(path.relative_to(tree).as_posix() for path in found), sorted(kept))
+
+    def test_a_kept_plugin_goes_in(self) -> None:
+        with tempfile.TemporaryDirectory() as name:
+            tree: Path = Path(name) / 'tree'
+            (tree / 'localizable_plugin').mkdir(parents=True)
+            plugin: Path = tree / 'localizable_plugin' / 'gui_forms_localizable.so'
+            plugin.write_bytes(b'\x7fELF\x02\x01')
+            (tree / 'other.so').write_bytes(b'\x7fELF\x02\x01')
+            (tree / 'compile_commands.json').write_bytes(b'[]')
+            found: list[Path] = pack_source_tree.members([tree], [], [plugin])
+            self.assertEqual(sorted(path.relative_to(tree).as_posix() for path in found),
+                             ['compile_commands.json', 'localizable_plugin/gui_forms_localizable.so'])
 
 
 if __name__ == '__main__':

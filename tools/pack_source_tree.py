@@ -10,10 +10,12 @@ working directory, unpacked at the same place) into one zstd tar, leaving
 out every object, archive, shared library and program: files with those
 suffixes, and files that start with an ELF, Mach-O or PE header whatever
 their name (a Linux program has no suffix). --exclude-dir leaves out a
-directory (a package's own build tree).
+directory (a package's own build tree). --keep keeps one built file a gate
+loads (the localizable-literal Clang plugin, which the compilation database's
+-fplugin names, so clang-tidy cannot parse a unit without it).
 
 Usage:
-  python3 -B tools/pack_source_tree.py --out TREE.tar.zst [--exclude-dir DIR]... PATH...
+  python3 -B tools/pack_source_tree.py --out TREE.tar.zst [--exclude-dir DIR]... [--keep FILE]... PATH...
 """
 from __future__ import annotations
 
@@ -43,14 +45,16 @@ def built(path: Path) -> bool:
     return any(head.startswith(magic) for magic in BINARY_MAGIC)
 
 
-def members(paths: list[Path], excluded: list[Path]) -> list[Path]:
-    """The files under paths to pack, in walk order, without built files or excluded directories."""
+def members(paths: list[Path], excluded: list[Path], kept: list[Path]) -> list[Path]:
+    """The files under paths to pack, in walk order, without built files (other than kept ones) or excluded
+    directories."""
     skipped: set[Path] = {directory.resolve() for directory in excluded}
+    keep: set[Path] = {file.resolve() for file in kept}
     found: list[Path] = []
     path: Path
     for path in paths:
         if path.is_file() or path.is_symlink():
-            if not built(path):
+            if not built(path) or path.resolve() in keep:
                 found.append(path)
             continue
         directory: str
@@ -61,7 +65,7 @@ def members(paths: list[Path], excluded: list[Path]) -> list[Path]:
             name: str
             for name in sorted(files):
                 member: Path = Path(directory) / name
-                if member.is_symlink() or not built(member):
+                if member.is_symlink() or not built(member) or member.resolve() in keep:
                     found.append(member)
     return found
 
@@ -71,13 +75,15 @@ def main() -> int:
                                                               formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--out', required=True, type=Path, help='the .tar.zst to write')
     parser.add_argument('--exclude-dir', action='append', default=[], type=Path, help='a directory to leave out')
+    parser.add_argument('--keep', action='append', default=[], type=Path,
+                        help='a built file under the paths to pack anyway (a plugin a gate loads)')
     parser.add_argument('paths', nargs='+', type=Path, help='files and directories, relative to the working directory')
     arguments: argparse.Namespace = parser.parse_args()
-    missing: list[str] = [str(path) for path in arguments.paths if not path.exists()]
+    missing: list[str] = [str(path) for path in [*arguments.paths, *arguments.keep] if not path.exists()]
     if missing:
         print('pack_source_tree: no such path: ' + ', '.join(missing), file=sys.stderr)
         return 2
-    found: list[Path] = members(arguments.paths, arguments.exclude_dir)
+    found: list[Path] = members(arguments.paths, arguments.exclude_dir, arguments.keep)
     with tempfile.NamedTemporaryFile('wb', suffix='.list', delete=False) as listing:
         listing.write(b''.join(os.fsencode(str(member)) + b'\0' for member in found))
     try:
