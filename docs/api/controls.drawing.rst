@@ -1615,6 +1615,10 @@ Related types
 
       Every pixel the sub-surface publishes has alpha 255.
 
+   .. cpp:member:: LivePacingPolicy pacing
+
+      How the sub-surface's frames are paced (LivePacingPolicy): inventory by default, display for a latency-critical, input-heavy region. A change reconfigures the LiveSurface (its buffer count follows frames_in_flight). SubSurfaceThread::configure refuses an invalid one.
+
    .. cpp:member:: std::shared_ptr<const Theme> theme
 
       The environment (design note sections 3 and 6): the parent's application theme, an immutable snapshot shared, never mutated, across the threads (null keeps the one in force), and the parent's presentation settings (text scale, colour scheme, reduced motion and the rest), applied before the theme so the theme is shown in the new scheme.
@@ -1914,6 +1918,14 @@ Related types
 
       Paints whose frame waited because every LiveSurface buffer was held; the damage is published with the next frame.
 
+   .. cpp:member:: std::uint64_t inventory_waits
+
+      Inventory pacing (LivePacing::inventory): turns that found the tree dirty and no LiveSurface buffer free, so the frame waited for the window's tick to give one back (WOULD_BLOCK) instead of painting.
+
+   .. cpp:member:: std::uint64_t pixels_copied
+
+      Device pixels copied from the framebuffer into LiveSurface buffers: each frame's changes plus what its buffer missed since it was last current (buffer age), or whole frames where that is unknown.
+
    .. cpp:member:: std::uint64_t published_content_epoch
 
       The content epoch of the newest published frame.
@@ -1924,7 +1936,7 @@ Related types
 
    .. cpp:member:: std::uint64_t deadline_wakes
 
-      Pacing (design note section 8): frames rendered because the window did not show the previous one within one and a half refreshes, and the refreshes those waits missed. Frames shown are in the LiveSurface's presentation record.
+      Display pacing (design note section 8): frames rendered because the window did not show the previous one within one and a half refreshes, and the refreshes those waits missed. Frames shown are in the LiveSurface's presentation record.
 
    .. cpp:member:: std::uint64_t missed_frames
 

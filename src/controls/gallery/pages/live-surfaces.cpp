@@ -284,7 +284,7 @@ void LiveSurfacesPage::paint_band(LiveSurfaceWriteLease& lease,
 void LiveSurfacesPage::publish_frame() {
     LiveSurfaceWriteLease lease = (*surface_).try_acquire_write(!needs_full_frame_);
     if (!lease) {
-        refresh_status("Frame dropped · every buffer is held by a reader", {});
+        refresh_status("Frame dropped · no buffer is free until the window takes a frame", {});
         return;
     }
     constexpr std::array<Color, 4> palette{accent, green, orange, violet};

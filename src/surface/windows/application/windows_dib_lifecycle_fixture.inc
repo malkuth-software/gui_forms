@@ -131,8 +131,11 @@ struct DibHostFixture final {
         request_paint(state);
         request_paint(state);
 
+        // Display pacing: the rotations below publish twice past the frame
+        // the host presented, which inventory pacing would refuse until the
+        // host's next tick; this fixture checks the read lease, not pacing.
         std::shared_ptr<LiveSurface> surface = LiveSurface::create({.width = 4U, .height = 4U, .pixel_format = format,
-            .buffer_count = 2U, .opaque = true});
+            .buffer_count = 2U, .opaque = true, .pacing = LivePacing::display});
         require(static_cast<bool>(surface), "live surface allocation");
         LiveSurfaceWriteLease write = (*surface).try_acquire_write();
         require(static_cast<bool>(write), "live write lease");

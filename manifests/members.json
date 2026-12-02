@@ -4715,7 +4715,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "connect_presented_wake", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/live_surface_pacer_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "create", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/abi/custom/gf_abi_custom_paint.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "notify_presented", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/live_surface_pacer_tests.cpp"},
-      {"kind": "method", "winforms": null, "gui_forms": "reconfigure", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/live_surface_tests.cpp"},
+      {"kind": "method", "winforms": null, "gui_forms": "reconfigure", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/live_surface_slots_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "try_acquire_write", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/borrowed_view_tests.cpp"}
     ]},
     {"type": "SubSurfaceHost", "winforms": null, "gui_forms_base": "Control", "status": "supported", "basis": "test", "evidence": "tests/data_grid_view_cells_tests.cpp", "members": [
@@ -4724,6 +4724,7 @@
       {"kind": "property", "winforms": null, "gui_forms": "failure", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/sub_surface_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "live_surface", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/data_grid_view_cells_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "opaque", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/sub_surface_tests.cpp"},
+      {"kind": "property", "winforms": null, "gui_forms": "pacing", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/sub_surface_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "publishes_semantics", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/data_grid_view_cells_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "returned_keys_discarded", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/sub_surface_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "started", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/data_grid_view_cells_tests.cpp"},

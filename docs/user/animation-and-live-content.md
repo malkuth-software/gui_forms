@@ -12,11 +12,53 @@ machinery underneath; this page is the how-to.
 |---|---|---|
 | Parts of a window move now and then: a spinner, a progress sweep, a hover fade | An `AnimationTimer` in a retained control | The window's UI thread |
 | A region that changes continuously, or work that should not load the window's thread: a ticker, a live board, a busy chart | A `SubSurfaceHost` with a control tree of its own | The sub-surface's own thread |
-| Pixels your code writes itself: a decoder, a waveform, a game view | A `LiveSurface`, paced by a `LiveSurfacePacer` | Your producer thread |
+| Pixels your code writes itself: a decoder, a waveform, a game view | A `LiveSurface` | Your producer thread |
 
 All three follow the same rule: change what changed, damage only that, and
 let the window decide when to paint. Nothing redraws every frame by itself,
 and a window with nothing moving holds no wake.
+
+## Choose a pacing
+
+A sub-surface or a live surface produces frames on its own thread, and the
+window shows the newest at each refresh. The pacing decides when the
+producer may start its next frame. Choose it per surface: on a
+`SubSurfaceHost` with `set_pacing(LivePacingPolicy)`, on a `LiveSurface`
+with `LiveSurfaceDescription::pacing`.
+
+| Pacing | The producer starts a frame | Use it for |
+|---|---|---|
+| `LivePacing::inventory` (the default) | Whenever a buffer is free | Animation, video, live boards, anything that should render as soon as it can |
+| `LivePacing::display` | Once the window has shown its last frame | Latency-critical, input-heavy regions: a text editor, a canvas under the pen |
+
+**Inventory pacing** bounds the work by the surface's buffers, not by the
+display. The producer paints whenever it has something to paint and a buffer
+is free. When none is free, it is refused (an empty write lease) and waits;
+the window's next refresh takes the newest frame and gives the older buffers
+back. With `frames_in_flight` 2 (three buffers, the default) the producer
+runs up to two frames ahead of the screen; with 1 (two buffers), one ahead.
+A frame that takes longer than a refresh to paint lowers the rate to what
+painting costs: a 25 ms frame on a 60 Hz display shows about 40 frames a
+second.
+
+**Display pacing** keeps one frame in flight. The producer starts its next
+frame only once the window has shown the last one (or after one and a half
+refreshes, if the window stalls), and a newer frame replaces one the window
+has not taken. Input reaches the screen in the fewest refreshes. The cost
+is the rate: once a frame takes longer than a refresh, the producer waits a
+whole refresh for each one, and the rate halves (the same 25 ms frame shows
+30 frames a second).
+
+Both show the frame the window took at its refresh; neither drops what was
+damaged. A frame the window skipped has its damage folded into the next
+one it shows. `LiveSurfaceSnapshot::skipped_frames` counts frames that were
+published but never shown, and `SubSurfaceStatistics::inventory_waits`
+counts the times a sub-surface waited for a buffer.
+
+Sub-surface threads ask the system to schedule them as interactive work
+(user-interactive QoS on macOS, above-normal priority outside power
+throttling on Windows), as the window's own thread is, so a busy machine
+does not move them to slower cores.
 
 ## Damage only what changed
 
@@ -97,10 +139,13 @@ The pattern:
 4. In each tick, step the model and invalidate what changed, as above.
 
 The sub-surface paints and publishes only when its tree is dirty: a tick
-that changed nothing produces no frame. It paces its frames to what the
-window shows, at most one per display frame. Each published frame carries
-the bounding box of what was painted since the last one, which is the part
-the window composes again.
+that changed nothing produces no frame. Under inventory pacing, the default,
+it paints whenever its tree is dirty and a buffer is free; under display
+pacing, at most one frame per display frame (see
+[Choose a pacing](#choose-a-pacing)). Each published frame carries the
+bounding box of what was painted since the last one, which is the part the
+window composes again. Into each buffer it copies only that, plus what the
+buffer missed since it last held the newest frame.
 
 ### Talking to a sub-surface
 
@@ -136,16 +181,25 @@ When your code produces the pixels itself, use a `LiveSurface`
    `Window::queue_live_surface_presentation(control, surface)` when the
    control is attached to its window. The window then presents new frames
    without repainting the control.
-3. On your producer thread, loop:
-   - wait with `LiveSurfacePacer::wait_for_frame(stop)`; it returns when
-     the window has shown your last frame (or after one and a half
-     refreshes if it has not), never on a fixed sleep;
-   - take a buffer with `try_acquire_write(true)`, which keeps the last
-     published pixels; if it fails because every buffer is held, drop the
-     frame;
+3. On your producer thread, loop. Under inventory pacing (the default):
+   - take a buffer with `try_acquire_write()`. When it fails, no buffer is
+     free: wait for the window to give one back. Connect a wake with
+     `LiveSurface::connect_presented_wake`; it is called after each refresh
+     that showed the surface or freed a buffer;
+   - bring the buffer up to date. `held_generation()` names the frame it
+     holds (0 for none) and `latest_generation()` the newest published. If
+     you keep the rectangle each publication changed, copy only those
+     published after `held_generation()`; otherwise take the buffer with
+     `try_acquire_write(true)`, which copies the whole newest frame first;
    - write the changed pixels and call `publish(damage)` with the changed
      rectangle, in the surface's pixels. Every pixel outside the damage must
      equal the previous frame.
+
+   Under display pacing, wait first with `LiveSurfacePacer::wait_for_frame(stop)`:
+   it returns when the window has shown your last frame (or after one and a
+   half refreshes if it has not), never on a fixed sleep. A producer whose
+   motion depends on time uses the pacer's `display_time(now)` under either
+   pacing: the display time its frame will be shown at.
 4. With nothing to produce, call `idle()` on the pacer; any thread wakes it
    with `arm()`. To stop, request the stop token and join the producer from
    the UI thread.

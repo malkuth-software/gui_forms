@@ -781,6 +781,7 @@ __ZGVZN9gui_forms16LayoutDiagnostic*
 __ZGVZN9gui_forms16LengthPercentage*
 __ZGVZN9gui_forms16LibraryAllocated*
 __ZGVZN9gui_forms16LinearLightLevel*
+__ZGVZN9gui_forms16LivePacingPolicy*
 __ZGVZN9gui_forms16LivePacingResult*
 __ZGVZN9gui_forms16LiveSurfaceFrame*
 __ZGVZN9gui_forms16LiveSurfacePacer*
@@ -2593,6 +2594,7 @@ __ZGVZNK9gui_forms16LayoutDiagnostic*
 __ZGVZNK9gui_forms16LengthPercentage*
 __ZGVZNK9gui_forms16LibraryAllocated*
 __ZGVZNK9gui_forms16LinearLightLevel*
+__ZGVZNK9gui_forms16LivePacingPolicy*
 __ZGVZNK9gui_forms16LivePacingResult*
 __ZGVZNK9gui_forms16LiveSurfaceFrame*
 __ZGVZNK9gui_forms16LiveSurfacePacer*
@@ -4781,6 +4783,7 @@ __ZN9gui_forms16LayoutDiagnostic*
 __ZN9gui_forms16LengthPercentage*
 __ZN9gui_forms16LibraryAllocated*
 __ZN9gui_forms16LinearLightLevel*
+__ZN9gui_forms16LivePacingPolicy*
 __ZN9gui_forms16LivePacingResult*
 __ZN9gui_forms16LiveSurfaceFrame*
 __ZN9gui_forms16LiveSurfacePacer*
@@ -6404,6 +6407,8 @@ __ZN9gui_forms24host_transient_kind_nameB*
 __ZN9gui_forms24host_transient_kind_nameE*
 __ZN9gui_forms24hosted_message_kind_nameB*
 __ZN9gui_forms24hosted_message_kind_nameE*
+__ZN9gui_forms24live_surface_buffers_forB*
+__ZN9gui_forms24live_surface_buffers_forE*
 __ZN9gui_forms24make_property_collectionB*
 __ZN9gui_forms24make_property_collectionE*
 __ZN9gui_forms24material_fields_read_boxB*
@@ -6426,6 +6431,8 @@ __ZN9gui_forms24rule_condition_kind_nameB*
 __ZN9gui_forms24rule_condition_kind_nameE*
 __ZN9gui_forms24transformed_paint_boundsB*
 __ZN9gui_forms24transformed_paint_boundsE*
+__ZN9gui_forms24valid_live_pacing_policyB*
+__ZN9gui_forms24valid_live_pacing_policyE*
 __ZN9gui_forms24valid_paint_group_effectB*
 __ZN9gui_forms24valid_paint_group_effectE*
 __ZN9gui_forms24validate_control_anatomyB*
@@ -8171,6 +8178,7 @@ __ZNK[RO]9gui_forms16LayoutDiagnostic*
 __ZNK[RO]9gui_forms16LengthPercentage*
 __ZNK[RO]9gui_forms16LibraryAllocated*
 __ZNK[RO]9gui_forms16LinearLightLevel*
+__ZNK[RO]9gui_forms16LivePacingPolicy*
 __ZNK[RO]9gui_forms16LivePacingResult*
 __ZNK[RO]9gui_forms16LiveSurfaceFrame*
 __ZNK[RO]9gui_forms16LiveSurfacePacer*
@@ -9983,6 +9991,7 @@ __ZN[KRO]9gui_forms16LayoutDiagnostic*
 __ZN[KRO]9gui_forms16LengthPercentage*
 __ZN[KRO]9gui_forms16LibraryAllocated*
 __ZN[KRO]9gui_forms16LinearLightLevel*
+__ZN[KRO]9gui_forms16LivePacingPolicy*
 __ZN[KRO]9gui_forms16LivePacingResult*
 __ZN[KRO]9gui_forms16LiveSurfaceFrame*
 __ZN[KRO]9gui_forms16LiveSurfacePacer*
@@ -11795,6 +11804,7 @@ __ZT[VIST]N9gui_forms16LayoutDiagnostic*E
 __ZT[VIST]N9gui_forms16LengthPercentage*E
 __ZT[VIST]N9gui_forms16LibraryAllocated*E
 __ZT[VIST]N9gui_forms16LinearLightLevel*E
+__ZT[VIST]N9gui_forms16LivePacingPolicy*E
 __ZT[VIST]N9gui_forms16LivePacingResult*E
 __ZT[VIST]N9gui_forms16LiveSurfaceFrame*E
 __ZT[VIST]N9gui_forms16LiveSurfacePacer*E
@@ -13607,6 +13617,7 @@ __ZT[hvc]*9gui_forms16LayoutDiagnostic*
 __ZT[hvc]*9gui_forms16LengthPercentage*
 __ZT[hvc]*9gui_forms16LibraryAllocated*
 __ZT[hvc]*9gui_forms16LinearLightLevel*
+__ZT[hvc]*9gui_forms16LivePacingPolicy*
 __ZT[hvc]*9gui_forms16LivePacingResult*
 __ZT[hvc]*9gui_forms16LiveSurfaceFrame*
 __ZT[hvc]*9gui_forms16LiveSurfacePacer*
@@ -15419,6 +15430,7 @@ __ZZN9gui_forms16LayoutDiagnostic*
 __ZZN9gui_forms16LengthPercentage*
 __ZZN9gui_forms16LibraryAllocated*
 __ZZN9gui_forms16LinearLightLevel*
+__ZZN9gui_forms16LivePacingPolicy*
 __ZZN9gui_forms16LivePacingResult*
 __ZZN9gui_forms16LiveSurfaceFrame*
 __ZZN9gui_forms16LiveSurfacePacer*
@@ -17231,6 +17243,7 @@ __ZZNK9gui_forms16LayoutDiagnostic*
 __ZZNK9gui_forms16LengthPercentage*
 __ZZNK9gui_forms16LibraryAllocated*
 __ZZNK9gui_forms16LinearLightLevel*
+__ZZNK9gui_forms16LivePacingPolicy*
 __ZZNK9gui_forms16LivePacingResult*
 __ZZNK9gui_forms16LiveSurfaceFrame*
 __ZZNK9gui_forms16LiveSurfacePacer*

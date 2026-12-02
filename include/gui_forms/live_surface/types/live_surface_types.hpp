@@ -24,6 +24,45 @@ inline constexpr std::size_t default_live_surface_buffer_count = 3U;
 inline constexpr std::size_t minimum_live_surface_buffer_count = 2U;
 inline constexpr std::size_t maximum_live_surface_buffer_count = 8U;
 
+// How a surface's producer is paced (docs/user/animation-and-live-content.md,
+// "Choose a pacing"). Inventory is the default, for animation, video and
+// every producer that renders as soon as it can (the owner's ruling,
+// 2026-12-01).
+enum class LivePacing : std::uint8_t {
+    // Bounded by the buffers: the producer renders whenever a buffer is
+    // free and is refused (an empty write lease: WOULD_BLOCK) when none is.
+    // Frames the presenter has not taken stay granted until its next tick,
+    // which takes the newest and retires the older ones, so the producer is
+    // never more than buffer_count - 1 frames ahead of the screen. Its rate
+    // is its own paint rate up to the display's: a frame that costs more
+    // than a refresh lowers it to that cost, not to half the display rate.
+    inventory,
+    // Bounded by the display: one frame in flight. The producer renders its
+    // next frame once the presenter showed the last (LiveSurfacePacer), and
+    // a new publication replaces a frame the presenter has not taken
+    // (latest wins). For surfaces where input-to-photon latency matters
+    // most: a text editor, a drawing canvas under the pen.
+    display,
+};
+
+inline constexpr std::uint32_t default_live_frames_in_flight = 2U;
+inline constexpr std::uint32_t maximum_live_frames_in_flight = 2U;
+
+// A producer's pacing and, under inventory pacing, how many frames it may
+// have in flight beyond the one on the screen: 1 (two buffers) or 2 (three
+// buffers, the default). Display pacing always keeps one in flight.
+struct GUI_FORMS_API LivePacingPolicy final {
+    LivePacing pacing{LivePacing::inventory};
+    std::uint32_t frames_in_flight{default_live_frames_in_flight};
+};
+
+// True for a defined pacing with frames_in_flight 1 or 2.
+[[nodiscard]] GUI_FORMS_API bool valid_live_pacing_policy(LivePacingPolicy policy) noexcept;
+// The LiveSurface buffer count for `policy`: frames_in_flight + 1 under
+// inventory pacing, default_live_surface_buffer_count under display pacing.
+// Precondition: valid_live_pacing_policy(policy).
+[[nodiscard]] GUI_FORMS_API std::size_t live_surface_buffers_for(LivePacingPolicy policy) noexcept;
+
 // Who produces a surface's frames, for diagnostics (the invalidation
 // overlay names a frame's presentation by it): a program's producer or a
 // sub-surface, or a compatibility paint endpoint presenting external
@@ -42,6 +81,12 @@ struct GUI_FORMS_API LiveSurfaceDescription final {
     // instead of blend, and need not paint what lies under it.
     bool opaque{};
     LiveSurfaceOrigin origin{LiveSurfaceOrigin::producer};
+    // What happens to a frame the presenter has not taken when a newer one
+    // is published (LivePacing): inventory keeps it granted until the
+    // presenter's next tick, display retires it at once. A surface no
+    // presenter has taken a frame from (acquire_for_presentation) retires it
+    // at once under either: nothing would ever take it.
+    LivePacing pacing{LivePacing::inventory};
 };
 
 struct GUI_FORMS_API LiveSurfaceSnapshot final {
@@ -63,6 +108,15 @@ struct GUI_FORMS_API LiveSurfaceSnapshot final {
     // The content tag of the frame acquire_latest() returns (the carried
     // frame's while carries_previous_frame); zero when there is none.
     std::uint64_t content_tag{};
+    // Frames published but never taken by the presenter: retired at a
+    // newer publication (display pacing, or no presenter) or at the
+    // presenter's tick that took a newer one (inventory pacing). Their
+    // damage is folded into the presenter's region, so nothing is lost.
+    std::uint64_t skipped_frames{};
+    // Frames granted and not yet taken by the presenter, now.
+    std::uint32_t granted_frames{};
+    // Buffers a producer could take now: free, and leased to no reader.
+    std::uint32_t free_buffers{};
 };
 
 // Where a host's present tick takes its phase from (threaded sub-surfaces
