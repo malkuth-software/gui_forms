@@ -930,6 +930,10 @@ namespace {
 class DeferredSelectionInput final {
 public:
   explicit DeferredSelectionInput(Display *display) : display_(display) {}
+  DeferredSelectionInput(const DeferredSelectionInput &) = delete;
+  DeferredSelectionInput &operator=(const DeferredSelectionInput &) = delete;
+  DeferredSelectionInput(DeferredSelectionInput &&) = delete;
+  DeferredSelectionInput &operator=(DeferredSelectionInput &&) = delete;
   ~DeferredSelectionInput() {
     // Reinsert backwards because XPutBackEvent prepends to the event queue.
     for (std::size_t index = events.size(); index > 0; --index)
@@ -996,7 +1000,8 @@ std::vector<std::byte> Runtime::read_selection(NativeWindow &window,
           return {};
         Atom type{};
         int format{};
-        unsigned long count{}, remaining{};
+        unsigned long count{};
+        unsigned long remaining{};
         unsigned char *data = nullptr;
         const int status = XGetWindowProperty(
             display, window.xid, property, 0,

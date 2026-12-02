@@ -35,6 +35,8 @@ public:
   ~X11CompositorWatch();
   X11CompositorWatch(const X11CompositorWatch &) = delete;
   X11CompositorWatch &operator=(const X11CompositorWatch &) = delete;
+  X11CompositorWatch(X11CompositorWatch &&) = delete;
+  X11CompositorWatch &operator=(X11CompositorWatch &&) = delete;
 
   // True when `event` is an XFixes notification about the selection.
   [[nodiscard]] bool selection_event(const XEvent &event) const noexcept;

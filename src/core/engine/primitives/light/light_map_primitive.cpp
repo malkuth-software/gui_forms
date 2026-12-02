@@ -781,10 +781,10 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
         const OklchColour base = oklch_of(colour);
         std::vector<Color> table(cap_steps);
         for (std::size_t step = 0U; step < cap_steps; ++step) {
-            OklchColour shade = base;
+            OklchColour toned = base;
             const double offset = cap_reach * (2.0 * static_cast<double>(step) / static_cast<double>(cap_steps - 1U) - 1.0);
-            shade.lightness = std::clamp(base.lightness + offset, 0.0, 1.0);
-            table[step] = colour_from_oklch(shade);
+            toned.lightness = std::clamp(base.lightness + offset, 0.0, 1.0);
+            table[step] = colour_from_oklch(toned);
         }
         // The cloud: five octaves of value noise, cells from 28 logical
         // units halving, each weighing 0.55 of the last, keyed by the cap's
@@ -877,7 +877,7 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
                 const double offset = std::clamp(band + swing * noise_at[index], -cap_reach, cap_reach);
                 const std::size_t step = static_cast<std::size_t>(
                     std::floor((offset + cap_reach) / (2.0 * cap_reach) * static_cast<double>(cap_steps - 1U) + 0.5));
-                const Color shade = shades[std::min(step, cap_steps - 1U)];
+                const Color stepped = shades[std::min(step, cap_steps - 1U)];
                 double gloss = 0.0;
                 if (gloss_fall > 0.0 && gloss_strength > 0.0 && gloss_reach > 0.0) {
                     const double inside =
@@ -885,8 +885,8 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
                     gloss = inside * (0.10 + 0.50 * gloss_fall) * gloss_strength / 0.6;
                     gloss = std::clamp(gloss, 0.0, 1.0);
                 }
-                const std::array<double, 3> rgb{static_cast<double>(shade.blue), static_cast<double>(shade.green),
-                                                static_cast<double>(shade.red)};
+                const std::array<double, 3> rgb{static_cast<double>(stepped.blue), static_cast<double>(stepped.green),
+                                                static_cast<double>(stepped.red)};
                 const std::size_t at = row_start + static_cast<std::size_t>(column) * part_raster_bytes_per_pixel;
                 const std::size_t light_at =
                     lamp_light == nullptr
