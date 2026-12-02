@@ -212799,7 +212799,7 @@
       "kind": "struct",
       "header": "gui_forms/live_surface/types/live_surface_types.hpp",
       "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-      "line": 85,
+      "line": 139,
       "declaration": "struct GUI_FORMS_API LiveDisplayTiming final",
       "comment": "",
       "access": "public",
@@ -212817,7 +212817,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 87,
+          "line": 141,
           "page": "gui-forms-livedisplaytiming-refresh-period-frameinterval-ff688fdebe.html"
         },
         {
@@ -212832,7 +212832,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 89,
+          "line": 143,
           "page": "gui-forms-livedisplaytiming-last-vblank-frametime-7ca722be93.html"
         },
         {
@@ -212847,11 +212847,58 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 90,
+          "line": 144,
           "page": "gui-forms-livedisplaytiming-source-livetimingsource-d22810678b.html"
         }
       ],
       "page": "gui-forms-livedisplaytiming-ad1b0c4a86.html",
+      "enclosing_type": null
+    },
+    {
+      "id": "gui_forms::LivePacing",
+      "name": "LivePacing",
+      "namespace": "gui_forms",
+      "kind": "enum",
+      "header": "gui_forms/live_surface/types/live_surface_types.hpp",
+      "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
+      "line": 31,
+      "declaration": "enum class LivePacing : std::uint8_t",
+      "comment": "",
+      "access": "public",
+      "bases": [],
+      "members": [
+        {
+          "id": "gui_forms::LivePacing::inventory|gui_forms::LivePacing",
+          "name": "inventory",
+          "type": "gui_forms::LivePacing",
+          "namespace": "gui_forms::LivePacing",
+          "kind": "EnumConstantDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "inventory",
+          "comment": "",
+          "header": "gui_forms/live_surface/types/live_surface_types.hpp",
+          "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
+          "line": 39,
+          "page": "gui-forms-livepacing-inventory-gui-forms-livepacing-6f6d0d0cd9.html"
+        },
+        {
+          "id": "gui_forms::LivePacing::display|gui_forms::LivePacing",
+          "name": "display",
+          "type": "gui_forms::LivePacing",
+          "namespace": "gui_forms::LivePacing",
+          "kind": "EnumConstantDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "display",
+          "comment": "",
+          "header": "gui_forms/live_surface/types/live_surface_types.hpp",
+          "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
+          "line": 45,
+          "page": "gui-forms-livepacing-display-gui-forms-livepacing-c57a837227.html"
+        }
+      ],
+      "page": "gui-forms-livepacing-06f3b34fb5.html",
       "enclosing_type": null
     },
     {
@@ -212932,6 +212979,53 @@
       "enclosing_type": null
     },
     {
+      "id": "gui_forms::LivePacingPolicy",
+      "name": "LivePacingPolicy",
+      "namespace": "gui_forms",
+      "kind": "struct",
+      "header": "gui_forms/live_surface/types/live_surface_types.hpp",
+      "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
+      "line": 54,
+      "declaration": "struct GUI_FORMS_API LivePacingPolicy final",
+      "comment": "",
+      "access": "public",
+      "bases": [],
+      "members": [
+        {
+          "id": "gui_forms::LivePacingPolicy::pacing|LivePacing",
+          "name": "pacing",
+          "type": "LivePacing",
+          "namespace": "gui_forms::LivePacingPolicy",
+          "kind": "FieldDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "LivePacing pacing{LivePacing::inventory}",
+          "comment": "",
+          "header": "gui_forms/live_surface/types/live_surface_types.hpp",
+          "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
+          "line": 55,
+          "page": "gui-forms-livepacingpolicy-pacing-livepacing-f6c5f7507f.html"
+        },
+        {
+          "id": "gui_forms::LivePacingPolicy::frames_in_flight|std::uint32_t",
+          "name": "frames_in_flight",
+          "type": "std::uint32_t",
+          "namespace": "gui_forms::LivePacingPolicy",
+          "kind": "FieldDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "std::uint32_t frames_in_flight{default_live_frames_in_flight}",
+          "comment": "",
+          "header": "gui_forms/live_surface/types/live_surface_types.hpp",
+          "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
+          "line": 56,
+          "page": "gui-forms-livepacingpolicy-frames-in-flight-std-uint32-t-963b26367c.html"
+        }
+      ],
+      "page": "gui-forms-livepacingpolicy-9909165e9f.html",
+      "enclosing_type": null
+    },
+    {
       "id": "gui_forms::LivePacingResult",
       "name": "LivePacingResult",
       "namespace": "gui_forms",
@@ -212971,7 +213065,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 37,
+          "line": 39,
           "page": "gui-forms-livepacingresult-frame-time-frametime-d849b20f1d.html"
         },
         {
@@ -212986,7 +213080,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 39,
+          "line": 41,
           "page": "gui-forms-livepacingresult-wake-at-frametime-c318bdcc27.html"
         },
         {
@@ -213001,7 +213095,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 40,
+          "line": 42,
           "page": "gui-forms-livepacingresult-presented-generation-std-uint64-t-f2d91221fe.html"
         },
         {
@@ -213016,7 +213110,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 43,
+          "line": 45,
           "page": "gui-forms-livepacingresult-missed-frames-std-uint64-t-1211449ecf.html"
         }
       ],
@@ -213030,7 +213124,7 @@
       "kind": "struct",
       "header": "gui_forms/live_surface/types/live_surface_types.hpp",
       "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-      "line": 95,
+      "line": 149,
       "declaration": "struct GUI_FORMS_API LivePresentationRecord final",
       "comment": "",
       "access": "public",
@@ -213048,7 +213142,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 96,
+          "line": 150,
           "page": "gui-forms-livepresentationrecord-timing-livedisplaytiming-02a4be79a8.html"
         },
         {
@@ -213063,7 +213157,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 98,
+          "line": 152,
           "page": "gui-forms-livepresentationrecord-presented-generation-std-uint64-t-de690c6473.html"
         },
         {
@@ -213078,7 +213172,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 100,
+          "line": 154,
           "page": "gui-forms-livepresentationrecord-presents-std-uint64-t-410ada243f.html"
         }
       ],
@@ -213092,7 +213186,7 @@
       "kind": "class",
       "header": "gui_forms/live_surface/surface/live_surface.hpp",
       "source": "include/gui_forms/live_surface/surface/live_surface.hpp",
-      "line": 22,
+      "line": 32,
       "declaration": "class GUI_FORMS_API LiveSurface final : public std::enable_shared_from_this<LiveSurface>",
       "comment": "",
       "access": "public",
@@ -213118,7 +213212,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/surface/live_surface.hpp",
           "source": "include/gui_forms/live_surface/surface/live_surface.hpp",
-          "line": 24,
+          "line": 34,
           "page": "gui-forms-livesurface-create-std-shared-ptr-livesurface-livesurfacedescription-42ba9c34bd.html"
         },
         {
@@ -213133,7 +213227,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/surface/live_surface.hpp",
           "source": "include/gui_forms/live_surface/surface/live_surface.hpp",
-          "line": 27,
+          "line": 37,
           "page": "gui-forms-livesurface-livesurface-void-f7c6f45f12.html"
         },
         {
@@ -213154,7 +213248,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/surface/live_surface.hpp",
           "source": "include/gui_forms/live_surface/surface/live_surface.hpp",
-          "line": 28,
+          "line": 38,
           "page": "gui-forms-livesurface-livesurface-void-const-livesurface-7e3bb7741a.html"
         },
         {
@@ -213175,7 +213269,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/surface/live_surface.hpp",
           "source": "include/gui_forms/live_surface/surface/live_surface.hpp",
-          "line": 29,
+          "line": 39,
           "page": "gui-forms-livesurface-operator-livesurface-const-livesurface-3dfb124463.html"
         },
         {
@@ -213196,7 +213290,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/surface/live_surface.hpp",
           "source": "include/gui_forms/live_surface/surface/live_surface.hpp",
-          "line": 36,
+          "line": 46,
           "page": "gui-forms-livesurface-reconfigure-bool-livesurfacedescription-0603b2cb9f.html"
         },
         {
@@ -213217,7 +213311,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/surface/live_surface.hpp",
           "source": "include/gui_forms/live_surface/surface/live_surface.hpp",
-          "line": 37,
+          "line": 47,
           "page": "gui-forms-livesurface-try-acquire-write-livesurfacewritelease-bool-noexcept-3cd05794cf.html"
         },
         {
@@ -213232,7 +213326,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/surface/live_surface.hpp",
           "source": "include/gui_forms/live_surface/surface/live_surface.hpp",
-          "line": 39,
+          "line": 49,
           "page": "gui-forms-livesurface-acquire-latest-livesurfaceframe-const-noexcept-d2f0fdcea9.html"
         },
         {
@@ -213253,7 +213347,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/surface/live_surface.hpp",
           "source": "include/gui_forms/live_surface/surface/live_surface.hpp",
-          "line": 46,
+          "line": 59,
           "page": "gui-forms-livesurface-acquire-for-presentation-livesurfaceframe-const-void-noexcept-1996ff842b.html"
         },
         {
@@ -213268,7 +213362,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/surface/live_surface.hpp",
           "source": "include/gui_forms/live_surface/surface/live_surface.hpp",
-          "line": 47,
+          "line": 60,
           "page": "gui-forms-livesurface-snapshot-livesurfacesnapshot-const-noexcept-d907c9f46b.html"
         },
         {
@@ -213289,7 +213383,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/surface/live_surface.hpp",
           "source": "include/gui_forms/live_surface/surface/live_surface.hpp",
-          "line": 48,
+          "line": 61,
           "page": "gui-forms-livesurface-connect-presentation-wake-livesurfacewakeconnection-std-function-void-3a396f08c5.html"
         },
         {
@@ -213315,7 +213409,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/surface/live_surface.hpp",
           "source": "include/gui_forms/live_surface/surface/live_surface.hpp",
-          "line": 56,
+          "line": 69,
           "page": "gui-forms-livesurface-notify-presented-void-std-uint64-t-livedisplaytiming-noexcept-6cb345e376.html"
         },
         {
@@ -213330,7 +213424,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/surface/live_surface.hpp",
           "source": "include/gui_forms/live_surface/surface/live_surface.hpp",
-          "line": 57,
+          "line": 70,
           "page": "gui-forms-livesurface-presentation-record-livepresentationrecord-const-noexcept-d3e303b216.html"
         },
         {
@@ -213351,7 +213445,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/surface/live_surface.hpp",
           "source": "include/gui_forms/live_surface/surface/live_surface.hpp",
-          "line": 60,
+          "line": 74,
           "page": "gui-forms-livesurface-connect-presented-wake-livesurfacewakeconnection-std-function-void-69c4d19b2e.html"
         }
       ],
@@ -213365,7 +213459,7 @@
       "kind": "struct",
       "header": "gui_forms/live_surface/types/live_surface_types.hpp",
       "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-      "line": 33,
+      "line": 72,
       "declaration": "struct GUI_FORMS_API LiveSurfaceDescription final",
       "comment": "",
       "access": "public",
@@ -213383,7 +213477,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 34,
+          "line": 73,
           "page": "gui-forms-livesurfacedescription-width-std-uint32-t-a60d7375c1.html"
         },
         {
@@ -213398,7 +213492,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 35,
+          "line": 74,
           "page": "gui-forms-livesurfacedescription-height-std-uint32-t-2be567695c.html"
         },
         {
@@ -213413,7 +213507,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 36,
+          "line": 75,
           "page": "gui-forms-livesurfacedescription-pixel-format-livesurfacepixelformat-1d7ff200ae.html"
         },
         {
@@ -213428,7 +213522,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 40,
+          "line": 79,
           "page": "gui-forms-livesurfacedescription-buffer-count-std-size-t-dcd701767b.html"
         },
         {
@@ -213443,7 +213537,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 43,
+          "line": 82,
           "page": "gui-forms-livesurfacedescription-opaque-bool-e7a30b70ca.html"
         },
         {
@@ -213458,8 +213552,23 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 44,
+          "line": 83,
           "page": "gui-forms-livesurfacedescription-origin-livesurfaceorigin-2959102a02.html"
+        },
+        {
+          "id": "gui_forms::LiveSurfaceDescription::pacing|LivePacing",
+          "name": "pacing",
+          "type": "LivePacing",
+          "namespace": "gui_forms::LiveSurfaceDescription",
+          "kind": "FieldDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "LivePacing pacing{LivePacing::inventory}",
+          "comment": "",
+          "header": "gui_forms/live_surface/types/live_surface_types.hpp",
+          "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
+          "line": 89,
+          "page": "gui-forms-livesurfacedescription-pacing-livepacing-1de6e045b8.html"
         }
       ],
       "page": "gui-forms-livesurfacedescription-4057909c9e.html",
@@ -213753,7 +213862,7 @@
       "kind": "enum",
       "header": "gui_forms/live_surface/types/live_surface_types.hpp",
       "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-      "line": 31,
+      "line": 70,
       "declaration": "enum class LiveSurfaceOrigin : std::uint8_t",
       "comment": "",
       "access": "public",
@@ -213771,7 +213880,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 31,
+          "line": 70,
           "page": "gui-forms-livesurfaceorigin-producer-gui-forms-livesurfaceorigin-28e9c1eee1.html"
         },
         {
@@ -213786,7 +213895,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 31,
+          "line": 70,
           "page": "gui-forms-livesurfaceorigin-compatibility-paint-gui-forms-livesurfaceorigin-fc3d76d7ab.html"
         }
       ],
@@ -213800,7 +213909,7 @@
       "kind": "class",
       "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
       "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-      "line": 62,
+      "line": 64,
       "declaration": "class GUI_FORMS_API LiveSurfacePacer final",
       "comment": "",
       "access": "public",
@@ -213818,7 +213927,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 64,
+          "line": 66,
           "page": "gui-forms-livesurfacepacer-livesurfacepacer-void-5ebfe0be46.html"
         },
         {
@@ -213839,7 +213948,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 65,
+          "line": 67,
           "page": "gui-forms-livesurfacepacer-livesurfacepacer-void-std-shared-ptr-livesurface-noexcept-0397451a5d.html"
         },
         {
@@ -213860,7 +213969,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 66,
+          "line": 68,
           "page": "gui-forms-livesurfacepacer-livesurfacepacer-void-const-livesurfacepacer-0387eeb966.html"
         },
         {
@@ -213881,7 +213990,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 67,
+          "line": 69,
           "page": "gui-forms-livesurfacepacer-operator-livesurfacepacer-const-livesurfacepacer-a5db037206.html"
         },
         {
@@ -213902,7 +214011,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 74,
+          "line": 76,
           "page": "gui-forms-livesurfacepacer-plan-livepacingresult-frametime-f5e3f39371.html"
         },
         {
@@ -213923,7 +214032,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 79,
+          "line": 82,
           "page": "gui-forms-livesurfacepacer-display-time-frametime-frametime-const-33ff1adab2.html"
         },
         {
@@ -213944,7 +214053,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 83,
+          "line": 86,
           "page": "gui-forms-livesurfacepacer-wait-for-frame-livepacingresult-const-stxlib-stoptoken-58c8d56a5e.html"
         },
         {
@@ -213959,7 +214068,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 87,
+          "line": 90,
           "page": "gui-forms-livesurfacepacer-idle-void-noexcept-9f4b924b71.html"
         },
         {
@@ -213974,7 +214083,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 88,
+          "line": 91,
           "page": "gui-forms-livesurfacepacer-arm-void-noexcept-49c5b9008a.html"
         },
         {
@@ -213989,7 +214098,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
           "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-          "line": 89,
+          "line": 92,
           "page": "gui-forms-livesurfacepacer-is-idle-bool-const-noexcept-ab5bfeba39.html"
         }
       ],
@@ -214210,7 +214319,7 @@
       "kind": "struct",
       "header": "gui_forms/live_surface/types/live_surface_types.hpp",
       "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-      "line": 47,
+      "line": 92,
       "declaration": "struct GUI_FORMS_API LiveSurfaceSnapshot final",
       "comment": "",
       "access": "public",
@@ -214228,7 +214337,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 48,
+          "line": 93,
           "page": "gui-forms-livesurfacesnapshot-description-livesurfacedescription-33786d5652.html"
         },
         {
@@ -214243,7 +214352,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 49,
+          "line": 94,
           "page": "gui-forms-livesurfacesnapshot-epoch-std-uint64-t-be064492a3.html"
         },
         {
@@ -214258,7 +214367,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 50,
+          "line": 95,
           "page": "gui-forms-livesurfacesnapshot-published-generation-std-uint64-t-e54b197db1.html"
         },
         {
@@ -214273,7 +214382,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 51,
+          "line": 96,
           "page": "gui-forms-livesurfacesnapshot-publishes-std-uint64-t-8dec49593d.html"
         },
         {
@@ -214288,7 +214397,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 52,
+          "line": 97,
           "page": "gui-forms-livesurfacesnapshot-dropped-acquires-std-uint64-t-f4cda92d56.html"
         },
         {
@@ -214303,7 +214412,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 53,
+          "line": 98,
           "page": "gui-forms-livesurfacesnapshot-read-acquires-std-uint64-t-18e9c49904.html"
         },
         {
@@ -214318,7 +214427,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 56,
+          "line": 101,
           "page": "gui-forms-livesurfacesnapshot-last-read-generation-std-uint64-t-e5d599562d.html"
         },
         {
@@ -214333,7 +214442,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 57,
+          "line": 102,
           "page": "gui-forms-livesurfacesnapshot-write-active-bool-b7a9d78e79.html"
         },
         {
@@ -214348,7 +214457,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 58,
+          "line": 103,
           "page": "gui-forms-livesurfacesnapshot-has-frame-bool-72aba796f3.html"
         },
         {
@@ -214363,7 +214472,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 62,
+          "line": 107,
           "page": "gui-forms-livesurfacesnapshot-carries-previous-frame-bool-7d73ed3361.html"
         },
         {
@@ -214378,8 +214487,53 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 65,
+          "line": 110,
           "page": "gui-forms-livesurfacesnapshot-content-tag-std-uint64-t-03246694c3.html"
+        },
+        {
+          "id": "gui_forms::LiveSurfaceSnapshot::skipped_frames|std::uint64_t",
+          "name": "skipped_frames",
+          "type": "std::uint64_t",
+          "namespace": "gui_forms::LiveSurfaceSnapshot",
+          "kind": "FieldDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "std::uint64_t skipped_frames{}",
+          "comment": "",
+          "header": "gui_forms/live_surface/types/live_surface_types.hpp",
+          "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
+          "line": 115,
+          "page": "gui-forms-livesurfacesnapshot-skipped-frames-std-uint64-t-38eca04b0d.html"
+        },
+        {
+          "id": "gui_forms::LiveSurfaceSnapshot::granted_frames|std::uint32_t",
+          "name": "granted_frames",
+          "type": "std::uint32_t",
+          "namespace": "gui_forms::LiveSurfaceSnapshot",
+          "kind": "FieldDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "std::uint32_t granted_frames{}",
+          "comment": "",
+          "header": "gui_forms/live_surface/types/live_surface_types.hpp",
+          "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
+          "line": 117,
+          "page": "gui-forms-livesurfacesnapshot-granted-frames-std-uint32-t-b6b948f8b3.html"
+        },
+        {
+          "id": "gui_forms::LiveSurfaceSnapshot::free_buffers|std::uint32_t",
+          "name": "free_buffers",
+          "type": "std::uint32_t",
+          "namespace": "gui_forms::LiveSurfaceSnapshot",
+          "kind": "FieldDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "std::uint32_t free_buffers{}",
+          "comment": "",
+          "header": "gui_forms/live_surface/types/live_surface_types.hpp",
+          "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
+          "line": 119,
+          "page": "gui-forms-livesurfacesnapshot-free-buffers-std-uint32-t-2437b7a095.html"
         }
       ],
       "page": "gui-forms-livesurfacesnapshot-118c408254.html",
@@ -214553,7 +214707,7 @@
       "kind": "class",
       "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
       "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
-      "line": 24,
+      "line": 27,
       "declaration": "class GUI_FORMS_API LiveSurfaceWriteLease final",
       "comment": "",
       "access": "public",
@@ -214571,7 +214725,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
           "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
-          "line": 26,
+          "line": 29,
           "page": "gui-forms-livesurfacewritelease-livesurfacewritelease-void-7299947862.html"
         },
         {
@@ -214586,7 +214740,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
           "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
-          "line": 27,
+          "line": 30,
           "page": "gui-forms-livesurfacewritelease-livesurfacewritelease-void-819a557e57.html"
         },
         {
@@ -214607,7 +214761,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
           "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
-          "line": 28,
+          "line": 31,
           "page": "gui-forms-livesurfacewritelease-livesurfacewritelease-void-livesurfacewritelease-noexcept-5b33a46592.html"
         },
         {
@@ -214628,7 +214782,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
           "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
-          "line": 29,
+          "line": 32,
           "page": "gui-forms-livesurfacewritelease-operator-livesurfacewritelease-livesurfacewritelease-noexcept-e0d6a88e67.html"
         },
         {
@@ -214649,7 +214803,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
           "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
-          "line": 30,
+          "line": 33,
           "page": "gui-forms-livesurfacewritelease-livesurfacewritelease-void-const-livesurfacewritelease-b1d0bf0be7.html"
         },
         {
@@ -214670,7 +214824,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
           "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
-          "line": 31,
+          "line": 34,
           "page": "gui-forms-livesurfacewritelease-operator-livesurfacewritelease-const-livesurfacewritelease-84f95835c8.html"
         },
         {
@@ -214685,7 +214839,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
           "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
-          "line": 36,
+          "line": 39,
           "page": "gui-forms-livesurfacewritelease-width-std-uint32-t-const-noexcept-e976a6f78a.html"
         },
         {
@@ -214700,7 +214854,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
           "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
-          "line": 37,
+          "line": 40,
           "page": "gui-forms-livesurfacewritelease-height-std-uint32-t-const-noexcept-5d2c875181.html"
         },
         {
@@ -214715,7 +214869,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
           "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
-          "line": 38,
+          "line": 41,
           "page": "gui-forms-livesurfacewritelease-row-bytes-std-uint64-t-const-noexcept-370717efe0.html"
         },
         {
@@ -214730,7 +214884,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
           "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
-          "line": 41,
+          "line": 44,
           "page": "gui-forms-livesurfacewritelease-pixels-borrowedmutablespan-std-byte-noexcept-fe88ea3ec3.html"
         },
         {
@@ -214756,8 +214910,38 @@
           "comment": "",
           "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
           "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
-          "line": 48,
+          "line": 51,
           "page": "gui-forms-livesurfacewritelease-publish-std-uint64-t-rect-std-uint64-t-96241a56f3.html"
+        },
+        {
+          "id": "gui_forms::LiveSurfaceWriteLease::held_generation|std::uint64_t () const noexcept",
+          "name": "held_generation",
+          "type": "std::uint64_t () const noexcept",
+          "namespace": "gui_forms::LiveSurfaceWriteLease",
+          "kind": "CXXMethodDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "[[nodiscard]] std::uint64_t held_generation() const noexcept",
+          "comment": "",
+          "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
+          "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
+          "line": 60,
+          "page": "gui-forms-livesurfacewritelease-held-generation-std-uint64-t-const-noexcept-b908da58c1.html"
+        },
+        {
+          "id": "gui_forms::LiveSurfaceWriteLease::latest_generation|std::uint64_t () const noexcept",
+          "name": "latest_generation",
+          "type": "std::uint64_t () const noexcept",
+          "namespace": "gui_forms::LiveSurfaceWriteLease",
+          "kind": "CXXMethodDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "[[nodiscard]] std::uint64_t latest_generation() const noexcept",
+          "comment": "",
+          "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
+          "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
+          "line": 61,
+          "page": "gui-forms-livesurfacewritelease-latest-generation-std-uint64-t-const-noexcept-d72367fb9f.html"
         },
         {
           "id": "gui_forms::LiveSurfaceWriteLease::abandon|void () noexcept",
@@ -214771,7 +214955,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
           "source": "include/gui_forms/live_surface/write_lease/live_surface_write_lease.hpp",
-          "line": 49,
+          "line": 62,
           "page": "gui-forms-livesurfacewritelease-abandon-void-noexcept-1b0f422360.html"
         }
       ],
@@ -214785,7 +214969,7 @@
       "kind": "enum",
       "header": "gui_forms/live_surface/types/live_surface_types.hpp",
       "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-      "line": 70,
+      "line": 124,
       "declaration": "enum class LiveTimingSource : std::uint8_t",
       "comment": "",
       "access": "public",
@@ -214803,7 +214987,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 72,
+          "line": 126,
           "page": "gui-forms-livetimingsource-none-gui-forms-livetimingsource-bc4091fb36.html"
         },
         {
@@ -214818,7 +215002,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 76,
+          "line": 130,
           "page": "gui-forms-livetimingsource-display-phased-gui-forms-livetimingsource-f9e23ef884.html"
         },
         {
@@ -214833,7 +215017,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 78,
+          "line": 132,
           "page": "gui-forms-livetimingsource-phased-timer-gui-forms-livetimingsource-0ea984a6e0.html"
         },
         {
@@ -214848,7 +215032,7 @@
           "comment": "",
           "header": "gui_forms/live_surface/types/live_surface_types.hpp",
           "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
-          "line": 80,
+          "line": 134,
           "page": "gui-forms-livetimingsource-fallback-gui-forms-livetimingsource-135eae6bac.html"
         }
       ],
@@ -358840,7 +359024,7 @@
       "kind": "class",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 345,
+      "line": 358,
       "declaration": "class GUI_FORMS_API SubSurface final : public SurfaceRoot",
       "comment": "",
       "access": "public",
@@ -358871,7 +359055,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 350,
+          "line": 363,
           "page": "gui-forms-subsurface-subsurface-void-control-ptr-std-shared-ptr-applicationresources-d30ab72598.html"
         },
         {
@@ -358886,7 +359070,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 351,
+          "line": 364,
           "page": "gui-forms-subsurface-subsurface-void-e66a1c857d.html"
         },
         {
@@ -358907,7 +359091,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 352,
+          "line": 365,
           "page": "gui-forms-subsurface-subsurface-void-const-subsurface-6b1d933044.html"
         },
         {
@@ -358928,7 +359112,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 353,
+          "line": 366,
           "page": "gui-forms-subsurface-operator-subsurface-const-subsurface-fda5950436.html"
         },
         {
@@ -358949,7 +359133,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 357,
+          "line": 370,
           "page": "gui-forms-subsurface-apply-size-void-size-119aac8107.html"
         },
         {
@@ -358970,7 +359154,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 358,
+          "line": 371,
           "page": "gui-forms-subsurface-apply-scale-void-double-2ce4cccf8c.html"
         },
         {
@@ -358991,7 +359175,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 362,
+          "line": 375,
           "page": "gui-forms-subsurface-enter-focus-void-subsurfacefocusentry-79766244f2.html"
         },
         {
@@ -359006,7 +359190,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 366,
+          "line": 379,
           "page": "gui-forms-subsurface-leave-focus-void-f617f52ef6.html"
         }
       ],
@@ -359117,6 +359301,21 @@
           "page": "gui-forms-subsurfaceconfiguration-opaque-bool-19dbb294d1.html"
         },
         {
+          "id": "gui_forms::SubSurfaceConfiguration::pacing|LivePacingPolicy",
+          "name": "pacing",
+          "type": "LivePacingPolicy",
+          "namespace": "gui_forms::SubSurfaceConfiguration",
+          "kind": "FieldDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "LivePacingPolicy pacing{}",
+          "comment": "",
+          "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
+          "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
+          "line": 91,
+          "page": "gui-forms-subsurfaceconfiguration-pacing-livepacingpolicy-64d81c0b4f.html"
+        },
+        {
           "id": "gui_forms::SubSurfaceConfiguration::theme|std::shared_ptr<const Theme>",
           "name": "theme",
           "type": "std::shared_ptr<const Theme>",
@@ -359128,7 +359327,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 93,
+          "line": 98,
           "page": "gui-forms-subsurfaceconfiguration-theme-std-shared-ptr-const-theme-50bf1d0e0c.html"
         },
         {
@@ -359143,7 +359342,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 94,
+          "line": 99,
           "page": "gui-forms-subsurfaceconfiguration-presentation-presentationsettings-166666e628.html"
         },
         {
@@ -359158,7 +359357,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 99,
+          "line": 104,
           "page": "gui-forms-subsurfaceconfiguration-framebuffer-std-unique-ptr-paintframebuffer-190ba27e08.html"
         },
         {
@@ -359173,7 +359372,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 104,
+          "line": 109,
           "page": "gui-forms-subsurfaceconfiguration-text-measure-std-unique-ptr-paintframebuffer-92690120e1.html"
         },
         {
@@ -359188,7 +359387,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 108,
+          "line": 113,
           "page": "gui-forms-subsurfaceconfiguration-update-std-unique-ptr-subsurfacecontentupdate-cf6d724910.html"
         }
       ],
@@ -359323,7 +359522,7 @@
       "kind": "class",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 264,
+      "line": 269,
       "declaration": "class GUI_FORMS_API SubSurfaceEndListener",
       "comment": "",
       "access": "public",
@@ -359341,7 +359540,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 266,
+          "line": 271,
           "page": "gui-forms-subsurfaceendlistener-subsurfaceendlistener-void-0017eb37dd.html"
         },
         {
@@ -359356,7 +359555,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 267,
+          "line": 272,
           "page": "gui-forms-subsurfaceendlistener-sub-surface-ended-void-3dee596f54.html"
         }
       ],
@@ -359370,7 +359569,7 @@
       "kind": "enum",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 113,
+      "line": 118,
       "declaration": "enum class SubSurfaceFocusEntry : std::uint8_t",
       "comment": "",
       "access": "public",
@@ -359388,7 +359587,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 116,
+          "line": 121,
           "page": "gui-forms-subsurfacefocusentry-restore-gui-forms-subsurfacefocusentry-67ba8399a1.html"
         },
         {
@@ -359403,7 +359602,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 118,
+          "line": 123,
           "page": "gui-forms-subsurfacefocusentry-first-gui-forms-subsurfacefocusentry-1d9364a757.html"
         },
         {
@@ -359418,7 +359617,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 120,
+          "line": 125,
           "page": "gui-forms-subsurfacefocusentry-last-gui-forms-subsurfacefocusentry-5cf8adca9b.html"
         }
       ],
@@ -359580,6 +359779,42 @@
           "page": "gui-forms-subsurfacehost-opaque-bool-const-noexcept-bb850880e7.html"
         },
         {
+          "id": "gui_forms::SubSurfaceHost::set_pacing|void (LivePacingPolicy)",
+          "name": "set_pacing",
+          "type": "void (LivePacingPolicy)",
+          "namespace": "gui_forms::SubSurfaceHost",
+          "kind": "CXXMethodDecl",
+          "access": "public",
+          "parameters": [
+            {
+              "name": "pacing",
+              "type": "LivePacingPolicy",
+              "declaration": "LivePacingPolicy pacing"
+            }
+          ],
+          "declaration": "void set_pacing(LivePacingPolicy pacing)",
+          "comment": "",
+          "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
+          "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
+          "line": 145,
+          "page": "gui-forms-subsurfacehost-set-pacing-void-livepacingpolicy-969fea1acd.html"
+        },
+        {
+          "id": "gui_forms::SubSurfaceHost::pacing|LivePacingPolicy () const noexcept",
+          "name": "pacing",
+          "type": "LivePacingPolicy () const noexcept",
+          "namespace": "gui_forms::SubSurfaceHost",
+          "kind": "CXXMethodDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "[[nodiscard]] LivePacingPolicy pacing() const noexcept",
+          "comment": "",
+          "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
+          "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
+          "line": 146,
+          "page": "gui-forms-subsurfacehost-pacing-livepacingpolicy-const-noexcept-9e0349e97d.html"
+        },
+        {
           "id": "gui_forms::SubSurfaceHost::redraw_all|std::uint64_t (std::unique_ptr<SubSurfaceContentUpdate>)",
           "name": "redraw_all",
           "type": "std::uint64_t (std::unique_ptr<SubSurfaceContentUpdate>)",
@@ -359597,7 +359832,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 143,
+          "line": 156,
           "page": "gui-forms-subsurfacehost-redraw-all-std-uint64-t-std-unique-ptr-subsurfacecontentupdate-d9c6c781a7.html"
         },
         {
@@ -359612,7 +359847,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 145,
+          "line": 158,
           "page": "gui-forms-subsurfacehost-started-bool-const-noexcept-94f2ba8d91.html"
         },
         {
@@ -359627,7 +359862,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 147,
+          "line": 160,
           "page": "gui-forms-subsurfacehost-state-subsurfacestate-const-c01ebbe679.html"
         },
         {
@@ -359642,7 +359877,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 150,
+          "line": 163,
           "page": "gui-forms-subsurfacehost-failure-std-string-const-285c191180.html"
         },
         {
@@ -359657,7 +359892,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 151,
+          "line": 164,
           "page": "gui-forms-subsurfacehost-statistics-subsurfacestatistics-const-316042afbd.html"
         },
         {
@@ -359672,7 +359907,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 154,
+          "line": 167,
           "page": "gui-forms-subsurfacehost-dispatcher-windowdispatcher-const-86e20326f4.html"
         },
         {
@@ -359687,7 +359922,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 157,
+          "line": 170,
           "page": "gui-forms-subsurfacehost-content-epoch-std-uint64-t-const-noexcept-a555498c8c.html"
         },
         {
@@ -359702,7 +359937,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 159,
+          "line": 172,
           "page": "gui-forms-subsurfacehost-live-surface-std-shared-ptr-livesurface-const-noexcept-312d7573c1.html"
         },
         {
@@ -359717,7 +359952,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 162,
+          "line": 175,
           "page": "gui-forms-subsurfacehost-returned-keys-discarded-std-uint64-t-const-noexcept-01fde4c69b.html"
         },
         {
@@ -359732,7 +359967,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 163,
+          "line": 176,
           "page": "gui-forms-subsurfacehost-request-statistics-const-subsurfacerequeststatistics-const-noexcept-6ceeea9dc0.html"
         },
         {
@@ -359747,7 +359982,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 169,
+          "line": 182,
           "page": "gui-forms-subsurfacehost-tool-tip-items-std-vector-semanticnode-const-1c9fd493a3.html"
         },
         {
@@ -359762,7 +359997,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 172,
+          "line": 185,
           "page": "gui-forms-subsurfacehost-stopped-event-const-subsurfacestopped-noexcept-2a04744514.html"
         },
         {
@@ -359777,7 +360012,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 176,
+          "line": 189,
           "page": "gui-forms-subsurfacehost-pairing-missed-event-std-uint64-t-noexcept-7c1c0d08da.html"
         },
         {
@@ -359798,7 +360033,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 177,
+          "line": 190,
           "page": "gui-forms-subsurfacehost-append-interactions-void-std-vector-interactiondeclaration-const-e9fc4e5299.html"
         },
         {
@@ -359819,7 +360054,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 183,
+          "line": 196,
           "page": "gui-forms-subsurfacehost-arrange-void-rect-84f6189ea8.html"
         },
         {
@@ -359845,7 +360080,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 186,
+          "line": 199,
           "page": "gui-forms-subsurfacehost-on-paint-void-painter-rect-1693b85fb0.html"
         },
         {
@@ -359860,7 +360095,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 199,
+          "line": 212,
           "page": "gui-forms-subsurfacehost-applied-viewport-scale-stxlib-optional-double-const-noexcept-c08a284c18.html"
         },
         {
@@ -359875,7 +360110,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 201,
+          "line": 214,
           "page": "gui-forms-subsurfacehost-scales-design-space-bool-const-noexcept-4b5e05215d.html"
         },
         {
@@ -359890,7 +360125,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 203,
+          "line": 216,
           "page": "gui-forms-subsurfacehost-shows-media-content-bool-const-noexcept-7ed3aa8d71.html"
         },
         {
@@ -359905,7 +360140,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 204,
+          "line": 217,
           "page": "gui-forms-subsurfacehost-anatomy-const-controlanatomy-const-noexcept-6aaeb89b0e.html"
         },
         {
@@ -359920,7 +360155,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 209,
+          "line": 222,
           "page": "gui-forms-subsurfacehost-semantic-descriptor-semanticdescriptor-const-621dd0e3e2.html"
         },
         {
@@ -359935,7 +360170,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 213,
+          "line": 226,
           "page": "gui-forms-subsurfacehost-semantic-virtual-children-std-vector-semanticnode-const-103a2db486.html"
         },
         {
@@ -359966,7 +360201,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 218,
+          "line": 231,
           "page": "gui-forms-subsurfacehost-on-semantic-child-action-bool-std-string-view-semanticaction-std-string-view-a2b6aade71.html"
         },
         {
@@ -359981,7 +360216,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 236,
+          "line": 249,
           "page": "gui-forms-subsurfacehost-parts-parts-const-aa68795089.html"
         },
         {
@@ -359996,7 +360231,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 237,
+          "line": 250,
           "page": "gui-forms-subsurfacehost-states-states-const-731ad28517.html"
         },
         {
@@ -360017,7 +360252,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 240,
+          "line": 253,
           "page": "gui-forms-subsurfacehost-publish-part-geometry-void-std-span-partgeometry-const-aeb5ac049e.html"
         },
         {
@@ -360032,7 +360267,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 241,
+          "line": 254,
           "page": "gui-forms-subsurfacehost-on-attached-to-window-void-2baf41a166.html"
         },
         {
@@ -360053,7 +360288,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 242,
+          "line": 255,
           "page": "gui-forms-subsurfacehost-on-detaching-from-window-void-surfaceroot-noexcept-337fb28849.html"
         },
         {
@@ -360074,7 +360309,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 247,
+          "line": 260,
           "page": "gui-forms-subsurfacehost-on-mouse-down-void-mouseeventargs-31e011d7a9.html"
         },
         {
@@ -360095,7 +360330,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 248,
+          "line": 261,
           "page": "gui-forms-subsurfacehost-on-mouse-up-void-mouseeventargs-c7caad1dfe.html"
         },
         {
@@ -360116,7 +360351,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 249,
+          "line": 262,
           "page": "gui-forms-subsurfacehost-on-mouse-move-void-mouseeventargs-8fa9d84f6a.html"
         },
         {
@@ -360137,7 +360372,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 250,
+          "line": 263,
           "page": "gui-forms-subsurfacehost-on-mouse-wheel-void-mouseeventargs-ec12a19ac1.html"
         },
         {
@@ -360152,7 +360387,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 251,
+          "line": 264,
           "page": "gui-forms-subsurfacehost-on-mouse-leave-void-8ab8e1bb3e.html"
         },
         {
@@ -360173,7 +360408,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 253,
+          "line": 266,
           "page": "gui-forms-subsurfacehost-on-key-down-void-keyeventargs-563562b796.html"
         },
         {
@@ -360194,7 +360429,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 254,
+          "line": 267,
           "page": "gui-forms-subsurfacehost-on-key-up-void-keyeventargs-ac7dc66259.html"
         },
         {
@@ -360215,7 +360450,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 255,
+          "line": 268,
           "page": "gui-forms-subsurfacehost-on-text-input-void-textinputevent-6f3cb60d01.html"
         },
         {
@@ -360236,7 +360471,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 256,
+          "line": 269,
           "page": "gui-forms-subsurfacehost-on-focus-changed-void-bool-f1f69bd64c.html"
         },
         {
@@ -360251,7 +360486,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 258,
+          "line": 271,
           "page": "gui-forms-subsurfacehost-text-input-caret-stxlib-optional-rect-const-b2201e0cdc.html"
         }
       ],
@@ -360265,7 +360500,7 @@
       "kind": "struct",
       "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-      "line": 224,
+      "line": 237,
       "declaration": "struct GUI_FORMS_API Parts final",
       "comment": "",
       "access": "public",
@@ -360283,7 +360518,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 225,
+          "line": 238,
           "page": "gui-forms-subsurfacehost-parts-region-partgeometry-46522b9673.html"
         },
         {
@@ -360298,7 +360533,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 226,
+          "line": 239,
           "page": "gui-forms-subsurfacehost-parts-content-partgeometry-ef862da284.html"
         },
         {
@@ -360313,7 +360548,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 227,
+          "line": 240,
           "page": "gui-forms-subsurfacehost-parts-focus-partgeometry-ed16a57209.html"
         }
       ],
@@ -360327,7 +360562,7 @@
       "kind": "struct",
       "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-      "line": 229,
+      "line": 242,
       "declaration": "struct GUI_FORMS_API States final",
       "comment": "",
       "access": "public",
@@ -360345,7 +360580,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 230,
+          "line": 243,
           "page": "gui-forms-subsurfacehost-states-normal-bool-cb19e6a8e8.html"
         },
         {
@@ -360360,7 +360595,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 231,
+          "line": 244,
           "page": "gui-forms-subsurfacehost-states-enabled-bool-7c0f4a7910.html"
         },
         {
@@ -360375,7 +360610,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 232,
+          "line": 245,
           "page": "gui-forms-subsurfacehost-states-disabled-bool-eccd6d7076.html"
         },
         {
@@ -360390,7 +360625,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 233,
+          "line": 246,
           "page": "gui-forms-subsurfacehost-states-focused-bool-019ec06d99.html"
         },
         {
@@ -360405,7 +360640,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp",
-          "line": 234,
+          "line": 247,
           "page": "gui-forms-subsurfacehost-states-focus-visible-bool-97dac7068a.html"
         }
       ],
@@ -360419,7 +360654,7 @@
       "kind": "struct",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 155,
+      "line": 160,
       "declaration": "struct GUI_FORMS_API SubSurfaceInput final",
       "comment": "",
       "access": "public",
@@ -360437,7 +360672,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 156,
+          "line": 161,
           "page": "gui-forms-subsurfaceinput-kind-subsurfaceinputkind-3ac5b27d2d.html"
         },
         {
@@ -360452,7 +360687,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 157,
+          "line": 162,
           "page": "gui-forms-subsurfaceinput-pointer-pointerevent-128abb10d3.html"
         },
         {
@@ -360467,7 +360702,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 158,
+          "line": 163,
           "page": "gui-forms-subsurfaceinput-key-keyevent-293361b46a.html"
         },
         {
@@ -360482,7 +360717,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 159,
+          "line": 164,
           "page": "gui-forms-subsurfaceinput-text-textinputevent-b851bdf5b1.html"
         },
         {
@@ -360497,7 +360732,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 160,
+          "line": 165,
           "page": "gui-forms-subsurfaceinput-focus-entry-subsurfacefocusentry-8e1d2691f2.html"
         },
         {
@@ -360512,7 +360747,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 161,
+          "line": 166,
           "page": "gui-forms-subsurfaceinput-semantic-subsurfacesemanticaction-a535a6977b.html"
         }
       ],
@@ -360526,7 +360761,7 @@
       "kind": "enum",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 123,
+      "line": 128,
       "declaration": "enum class SubSurfaceInputKind : std::uint8_t",
       "comment": "",
       "access": "public",
@@ -360544,7 +360779,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 124,
+          "line": 129,
           "page": "gui-forms-subsurfaceinputkind-pointer-gui-forms-subsurfaceinputkind-ae80d43d1f.html"
         },
         {
@@ -360559,7 +360794,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 125,
+          "line": 130,
           "page": "gui-forms-subsurfaceinputkind-key-gui-forms-subsurfaceinputkind-19b4560da0.html"
         },
         {
@@ -360574,7 +360809,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 126,
+          "line": 131,
           "page": "gui-forms-subsurfaceinputkind-text-gui-forms-subsurfaceinputkind-5a23025704.html"
         },
         {
@@ -360589,7 +360824,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 129,
+          "line": 134,
           "page": "gui-forms-subsurfaceinputkind-focus-enter-gui-forms-subsurfaceinputkind-3ddcb7f1a7.html"
         },
         {
@@ -360604,7 +360839,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 132,
+          "line": 137,
           "page": "gui-forms-subsurfaceinputkind-focus-leave-gui-forms-subsurfaceinputkind-a929c9a943.html"
         },
         {
@@ -360619,7 +360854,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 136,
+          "line": 141,
           "page": "gui-forms-subsurfaceinputkind-semantic-action-gui-forms-subsurfaceinputkind-55514635b1.html"
         }
       ],
@@ -360633,7 +360868,7 @@
       "kind": "class",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 171,
+      "line": 176,
       "declaration": "class GUI_FORMS_API SubSurfaceKeyReturn",
       "comment": "",
       "access": "public",
@@ -360651,7 +360886,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 173,
+          "line": 178,
           "page": "gui-forms-subsurfacekeyreturn-subsurfacekeyreturn-void-9cfc990965.html"
         },
         {
@@ -360677,7 +360912,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 174,
+          "line": 179,
           "page": "gui-forms-subsurfacekeyreturn-return-unhandled-key-void-const-keyevent-std-uint64-t-5eeffa8889.html"
         }
       ],
@@ -360691,7 +360926,7 @@
       "kind": "struct",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 205,
+      "line": 210,
       "declaration": "struct GUI_FORMS_API SubSurfaceRequest final",
       "comment": "",
       "access": "public",
@@ -360709,7 +360944,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 207,
+          "line": 212,
           "page": "gui-forms-subsurfacerequest-id-std-uint64-t-57979961a4.html"
         },
         {
@@ -360724,7 +360959,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 208,
+          "line": 213,
           "page": "gui-forms-subsurfacerequest-kind-subsurfacerequestkind-a1baab6e4a.html"
         },
         {
@@ -360739,7 +360974,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 211,
+          "line": 216,
           "page": "gui-forms-subsurfacerequest-content-epoch-std-uint64-t-9c2d29eb7c.html"
         },
         {
@@ -360754,7 +360989,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 216,
+          "line": 221,
           "page": "gui-forms-subsurfacerequest-input-sequence-std-uint64-t-a5739f7f80.html"
         },
         {
@@ -360769,7 +361004,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 218,
+          "line": 223,
           "page": "gui-forms-subsurfacerequest-anchor-rect-0f76c131b9.html"
         },
         {
@@ -360784,7 +361019,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 219,
+          "line": 224,
           "page": "gui-forms-subsurfacerequest-text-std-string-e78f64c983.html"
         },
         {
@@ -360799,7 +361034,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 221,
+          "line": 226,
           "page": "gui-forms-subsurfacerequest-description-std-string-d719987757.html"
         },
         {
@@ -360814,7 +361049,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 225,
+          "line": 230,
           "page": "gui-forms-subsurfacerequest-caption-std-string-f6b5f3e1fc.html"
         },
         {
@@ -360829,7 +361064,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 226,
+          "line": 231,
           "page": "gui-forms-subsurfacerequest-buttons-hostmessagebuttons-352e253714.html"
         },
         {
@@ -360844,7 +361079,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 227,
+          "line": 232,
           "page": "gui-forms-subsurfacerequest-icon-hostmessageicon-a75083abce.html"
         },
         {
@@ -360859,7 +361094,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 228,
+          "line": 233,
           "page": "gui-forms-subsurfacerequest-default-choice-hostdialogchoice-304b43d450.html"
         },
         {
@@ -360874,7 +361109,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 229,
+          "line": 234,
           "page": "gui-forms-subsurfacerequest-origin-subsurfacetooltiporigin-d742433e96.html"
         },
         {
@@ -360889,7 +361124,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 233,
+          "line": 238,
           "page": "gui-forms-subsurfacerequest-duration-stxlib-optional-std-chrono-milliseconds-347a85285e.html"
         }
       ],
@@ -360903,7 +361138,7 @@
       "kind": "enum",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 181,
+      "line": 186,
       "declaration": "enum class SubSurfaceRequestKind : std::uint8_t",
       "comment": "",
       "access": "public",
@@ -360921,7 +361156,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 182,
+          "line": 187,
           "page": "gui-forms-subsurfacerequestkind-tool-tip-gui-forms-subsurfacerequestkind-4b58b990d6.html"
         },
         {
@@ -360936,7 +361171,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 185,
+          "line": 190,
           "page": "gui-forms-subsurfacerequestkind-alert-gui-forms-subsurfacerequestkind-2dcaced30b.html"
         }
       ],
@@ -361072,7 +361307,7 @@
       "kind": "class",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 240,
+      "line": 245,
       "declaration": "class GUI_FORMS_API SubSurfaceRequestTarget",
       "comment": "",
       "access": "public",
@@ -361090,7 +361325,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 242,
+          "line": 247,
           "page": "gui-forms-subsurfacerequesttarget-subsurfacerequesttarget-void-46d97b90d4.html"
         },
         {
@@ -361111,7 +361346,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 243,
+          "line": 248,
           "page": "gui-forms-subsurfacerequesttarget-receive-request-void-const-subsurfacerequest-b4010e1c7e.html"
         },
         {
@@ -361132,7 +361367,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 244,
+          "line": 249,
           "page": "gui-forms-subsurfacerequesttarget-receive-revoke-void-std-uint64-t-a330d11633.html"
         }
       ],
@@ -361146,7 +361381,7 @@
       "kind": "struct",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 145,
+      "line": 150,
       "declaration": "struct GUI_FORMS_API SubSurfaceSemanticAction final",
       "comment": "",
       "access": "public",
@@ -361164,7 +361399,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 146,
+          "line": 151,
           "page": "gui-forms-subsurfacesemanticaction-control-runtimeid-4d7d7dd16e.html"
         },
         {
@@ -361179,7 +361414,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 147,
+          "line": 152,
           "page": "gui-forms-subsurfacesemanticaction-virtual-child-std-string-258205dc92.html"
         },
         {
@@ -361194,7 +361429,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 148,
+          "line": 153,
           "page": "gui-forms-subsurfacesemanticaction-action-semanticaction-558362fe87.html"
         },
         {
@@ -361209,7 +361444,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 149,
+          "line": 154,
           "page": "gui-forms-subsurfacesemanticaction-value-std-string-41d141ef63.html"
         }
       ],
@@ -361223,7 +361458,7 @@
       "kind": "class",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 252,
+      "line": 257,
       "declaration": "class GUI_FORMS_API SubSurfaceSemanticsListener",
       "comment": "",
       "access": "public",
@@ -361241,7 +361476,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 254,
+          "line": 259,
           "page": "gui-forms-subsurfacesemanticslistener-subsurfacesemanticslistener-void-631780e01c.html"
         },
         {
@@ -361256,7 +361491,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 255,
+          "line": 260,
           "page": "gui-forms-subsurfacesemanticslistener-sub-surface-semantics-changed-void-0ca5ad3d14.html"
         }
       ],
@@ -361270,7 +361505,7 @@
       "kind": "enum",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 271,
+      "line": 276,
       "declaration": "enum class SubSurfaceState : std::uint8_t",
       "comment": "",
       "access": "public",
@@ -361288,7 +361523,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 273,
+          "line": 278,
           "page": "gui-forms-subsurfacestate-starting-gui-forms-subsurfacestate-d061a2eeae.html"
         },
         {
@@ -361303,7 +361538,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 275,
+          "line": 280,
           "page": "gui-forms-subsurfacestate-running-gui-forms-subsurfacestate-7e2c875634.html"
         },
         {
@@ -361318,7 +361553,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 277,
+          "line": 282,
           "page": "gui-forms-subsurfacestate-stopped-gui-forms-subsurfacestate-3a5c692d26.html"
         },
         {
@@ -361333,7 +361568,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 279,
+          "line": 284,
           "page": "gui-forms-subsurfacestate-failed-gui-forms-subsurfacestate-9566a79ae4.html"
         }
       ],
@@ -361347,7 +361582,7 @@
       "kind": "struct",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 284,
+      "line": 289,
       "declaration": "struct GUI_FORMS_API SubSurfaceStatistics final",
       "comment": "",
       "access": "public",
@@ -361365,7 +361600,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 285,
+          "line": 290,
           "page": "gui-forms-subsurfacestatistics-configurations-received-std-uint64-t-043d358bbe.html"
         },
         {
@@ -361380,7 +361615,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 288,
+          "line": 293,
           "page": "gui-forms-subsurfacestatistics-configurations-coalesced-std-uint64-t-2e3548420e.html"
         },
         {
@@ -361395,7 +361630,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 289,
+          "line": 294,
           "page": "gui-forms-subsurfacestatistics-configurations-applied-std-uint64-t-f1bbc0483c.html"
         },
         {
@@ -361410,7 +361645,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 292,
+          "line": 297,
           "page": "gui-forms-subsurfacestatistics-updates-applied-std-uint64-t-08d6a5fa4f.html"
         },
         {
@@ -361425,7 +361660,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 293,
+          "line": 298,
           "page": "gui-forms-subsurfacestatistics-updates-coalesced-std-uint64-t-e533b57b52.html"
         },
         {
@@ -361440,7 +361675,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 295,
+          "line": 300,
           "page": "gui-forms-subsurfacestatistics-surface-reconfigures-std-uint64-t-45ab9944ff.html"
         },
         {
@@ -361455,7 +361690,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 296,
+          "line": 301,
           "page": "gui-forms-subsurfacestatistics-frames-published-std-uint64-t-905f75b4ec.html"
         },
         {
@@ -361470,8 +361705,38 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 299,
+          "line": 304,
           "page": "gui-forms-subsurfacestatistics-publish-retries-std-uint64-t-0177a99bc2.html"
+        },
+        {
+          "id": "gui_forms::SubSurfaceStatistics::inventory_waits|std::uint64_t",
+          "name": "inventory_waits",
+          "type": "std::uint64_t",
+          "namespace": "gui_forms::SubSurfaceStatistics",
+          "kind": "FieldDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "std::uint64_t inventory_waits{}",
+          "comment": "",
+          "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
+          "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
+          "line": 308,
+          "page": "gui-forms-subsurfacestatistics-inventory-waits-std-uint64-t-1079ce5c50.html"
+        },
+        {
+          "id": "gui_forms::SubSurfaceStatistics::pixels_copied|std::uint64_t",
+          "name": "pixels_copied",
+          "type": "std::uint64_t",
+          "namespace": "gui_forms::SubSurfaceStatistics",
+          "kind": "FieldDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "std::uint64_t pixels_copied{}",
+          "comment": "",
+          "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
+          "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
+          "line": 312,
+          "page": "gui-forms-subsurfacestatistics-pixels-copied-std-uint64-t-4ce1883ed6.html"
         },
         {
           "id": "gui_forms::SubSurfaceStatistics::published_content_epoch|std::uint64_t",
@@ -361485,7 +361750,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 301,
+          "line": 314,
           "page": "gui-forms-subsurfacestatistics-published-content-epoch-std-uint64-t-2f218cf316.html"
         },
         {
@@ -361500,7 +361765,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 305,
+          "line": 318,
           "page": "gui-forms-subsurfacestatistics-loop-turns-std-uint64-t-6847119040.html"
         },
         {
@@ -361515,7 +361780,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 310,
+          "line": 323,
           "page": "gui-forms-subsurfacestatistics-deadline-wakes-std-uint64-t-a486bf49dc.html"
         },
         {
@@ -361530,7 +361795,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 311,
+          "line": 324,
           "page": "gui-forms-subsurfacestatistics-missed-frames-std-uint64-t-345b559df2.html"
         },
         {
@@ -361545,7 +361810,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 319,
+          "line": 332,
           "page": "gui-forms-subsurfacestatistics-inputs-received-std-uint64-t-e86140ccdc.html"
         },
         {
@@ -361560,7 +361825,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 320,
+          "line": 333,
           "page": "gui-forms-subsurfacestatistics-inputs-dispatched-std-uint64-t-606288cf53.html"
         },
         {
@@ -361575,7 +361840,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 321,
+          "line": 334,
           "page": "gui-forms-subsurfacestatistics-inputs-coalesced-std-uint64-t-9751707d5c.html"
         },
         {
@@ -361590,7 +361855,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 322,
+          "line": 335,
           "page": "gui-forms-subsurfacestatistics-inputs-rejected-std-uint64-t-8924a8d56f.html"
         },
         {
@@ -361605,7 +361870,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 323,
+          "line": 336,
           "page": "gui-forms-subsurfacestatistics-last-input-sequence-std-uint64-t-702ddf76a2.html"
         },
         {
@@ -361620,7 +361885,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 324,
+          "line": 337,
           "page": "gui-forms-subsurfacestatistics-keys-returned-std-uint64-t-b7aaf14899.html"
         },
         {
@@ -361635,7 +361900,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 328,
+          "line": 341,
           "page": "gui-forms-subsurfacestatistics-requests-posted-std-uint64-t-7f165f9542.html"
         },
         {
@@ -361650,7 +361915,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 329,
+          "line": 342,
           "page": "gui-forms-subsurfacestatistics-requests-revoked-std-uint64-t-dfbdca00a4.html"
         },
         {
@@ -361665,7 +361930,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 330,
+          "line": 343,
           "page": "gui-forms-subsurfacestatistics-outcomes-received-std-uint64-t-54768a539c.html"
         },
         {
@@ -361680,7 +361945,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 331,
+          "line": 344,
           "page": "gui-forms-subsurfacestatistics-outcomes-stale-std-uint64-t-496eca5b10.html"
         },
         {
@@ -361695,7 +361960,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 336,
+          "line": 349,
           "page": "gui-forms-subsurfacestatistics-semantic-snapshots-published-std-uint64-t-d84ae88a87.html"
         },
         {
@@ -361710,7 +361975,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 337,
+          "line": 350,
           "page": "gui-forms-subsurfacestatistics-semantic-actions-performed-std-uint64-t-3674d080e1.html"
         },
         {
@@ -361725,7 +361990,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 338,
+          "line": 351,
           "page": "gui-forms-subsurfacestatistics-semantic-actions-refused-std-uint64-t-4fc61cbbd3.html"
         }
       ],
@@ -361786,7 +362051,7 @@
       "kind": "class",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 390,
+      "line": 403,
       "declaration": "class GUI_FORMS_API SubSurfaceThread final",
       "comment": "",
       "access": "public",
@@ -361830,7 +362095,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 408,
+          "line": 421,
           "page": "gui-forms-subsurfacethread-subsurfacethread-void-std-unique-ptr-subsurfacecontent-std-shared-ptr-livesurface-s-d0fb309d40.html"
         },
         {
@@ -361845,7 +362110,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 419,
+          "line": 432,
           "page": "gui-forms-subsurfacethread-subsurfacethread-void-c48f4f2b70.html"
         },
         {
@@ -361866,7 +362131,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 420,
+          "line": 433,
           "page": "gui-forms-subsurfacethread-subsurfacethread-void-const-subsurfacethread-1e5df8f998.html"
         },
         {
@@ -361887,7 +362152,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 421,
+          "line": 434,
           "page": "gui-forms-subsurfacethread-operator-subsurfacethread-const-subsurfacethread-95eb01d068.html"
         },
         {
@@ -361908,7 +362173,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 427,
+          "line": 440,
           "page": "gui-forms-subsurfacethread-configure-void-subsurfaceconfiguration-2f442651cf.html"
         },
         {
@@ -361929,7 +362194,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 435,
+          "line": 448,
           "page": "gui-forms-subsurfacethread-post-input-std-uint64-t-const-subsurfaceinput-7dfa91e61b.html"
         },
         {
@@ -361955,7 +362220,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 439,
+          "line": 452,
           "page": "gui-forms-subsurfacethread-set-key-return-void-windowdispatcher-std-weak-ptr-subsurfacekeyreturn-876e56fd25.html"
         },
         {
@@ -361981,7 +362246,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 443,
+          "line": 456,
           "page": "gui-forms-subsurfacethread-set-request-target-void-windowdispatcher-std-weak-ptr-subsurfacerequesttarget-f204c46733.html"
         },
         {
@@ -362002,7 +362267,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 448,
+          "line": 461,
           "page": "gui-forms-subsurfacethread-post-request-outcome-void-const-surfacerequestoutcome-3d108cd7d0.html"
         },
         {
@@ -362028,7 +362293,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 451,
+          "line": 464,
           "page": "gui-forms-subsurfacethread-set-semantics-listener-void-windowdispatcher-std-weak-ptr-subsurfacesemanticslisten-32423d0a65.html"
         },
         {
@@ -362043,7 +362308,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 461,
+          "line": 474,
           "page": "gui-forms-subsurfacethread-take-semantics-std-shared-ptr-const-semanticsnapshot-0c09a1347c.html"
         },
         {
@@ -362069,7 +362334,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 466,
+          "line": 479,
           "page": "gui-forms-subsurfacethread-set-end-listener-void-windowdispatcher-std-weak-ptr-subsurfaceendlistener-5c4537879b.html"
         },
         {
@@ -362084,7 +362349,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 471,
+          "line": 484,
           "page": "gui-forms-subsurfacethread-stop-void-noexcept-2b3e55faf5.html"
         },
         {
@@ -362099,7 +362364,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 476,
+          "line": 489,
           "page": "gui-forms-subsurfacethread-dispatcher-windowdispatcher-const-304982261f.html"
         },
         {
@@ -362114,7 +362379,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 477,
+          "line": 490,
           "page": "gui-forms-subsurfacethread-state-subsurfacestate-const-c3ff617cd2.html"
         },
         {
@@ -362129,7 +362394,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 479,
+          "line": 492,
           "page": "gui-forms-subsurfacethread-failure-std-string-const-6ae610635c.html"
         },
         {
@@ -362144,7 +362409,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 480,
+          "line": 493,
           "page": "gui-forms-subsurfacethread-statistics-subsurfacestatistics-const-c1fd9b2c11.html"
         },
         {
@@ -362159,7 +362424,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 485,
+          "line": 498,
           "page": "gui-forms-subsurfacethread-text-input-caret-stxlib-optional-rect-const-ddb5d88e69.html"
         }
       ],
@@ -362173,7 +362438,7 @@
       "kind": "enum",
       "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
       "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-      "line": 189,
+      "line": 194,
       "declaration": "enum class SubSurfaceToolTipOrigin : std::uint8_t",
       "comment": "",
       "access": "public",
@@ -362191,7 +362456,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 191,
+          "line": 196,
           "page": "gui-forms-subsurfacetooltiporigin-pointer-gui-forms-subsurfacetooltiporigin-611cf4b6f2.html"
         },
         {
@@ -362206,7 +362471,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 193,
+          "line": 198,
           "page": "gui-forms-subsurfacetooltiporigin-keyboard-gui-forms-subsurfacetooltiporigin-64d1ffc96f.html"
         },
         {
@@ -362221,7 +362486,7 @@
           "comment": "",
           "header": "gui_forms/surface_root/sub_surface/sub_surface.hpp",
           "source": "include/gui_forms/surface_root/sub_surface/sub_surface.hpp",
-          "line": 195,
+          "line": 200,
           "page": "gui-forms-subsurfacetooltiporigin-program-gui-forms-subsurfacetooltiporigin-7532d2921e.html"
         }
       ],
@@ -478761,9 +479026,9 @@
       "page": "gui-forms-host-make-macos-host-services-std-unique-ptr-hostservices-machostserviceoptions-b892f13616.html"
     },
     {
-      "id": "gui_forms::host::run_linux_application|int (std::vector<LinuxApplicationWindow>, LinuxApplicationOptions)",
+      "id": "gui_forms::host::run_linux_application|std::int32_t (std::vector<LinuxApplicationWindow>, LinuxApplicationOptions)",
       "name": "run_linux_application",
-      "type": "int (std::vector<LinuxApplicationWindow>, LinuxApplicationOptions)",
+      "type": "std::int32_t (std::vector<LinuxApplicationWindow>, LinuxApplicationOptions)",
       "namespace": "gui_forms::host",
       "kind": "FunctionDecl",
       "access": "public",
@@ -478779,17 +479044,17 @@
           "declaration": "LinuxApplicationOptions application = {}"
         }
       ],
-      "declaration": "ng a newly shown window stays unmapped waiting for its first // frame, painted into the raster and copied on the first Expose // (ApplicationWindowOptions::first_frame_show_ceiling; FirstFrameShowGate). // Zero maps at once. A popup is never gated. std::chrono::milliseconds first_frame_show_ceiling{gui_forms::first_frame_show_ceiling}; bool hide_on_close{}; bool minimizable{true}; std::function<void(std::function<void()> show, std::function<void()> hide)> visibility_ready; std::function<void(std::function<void()> toggle)> full_screen_ready; // Published on the host UI thread during initialization. The returned title // operation borrows its UTF-8 input only through the call; empty is allowed, // NUL/malformed UTF-8/>65536 bytes are invalid_argument. Invoke on the host // UI thread; wrong-thread calls are refused before native mutable access. // Copies do not own the host/window and may be discarded after run returns. // Calls on the UI thread after native lifetime ends return after_shutdown. // Adapter/conversion exceptions become backend_failure; accepted means the // native request was submitted, not that title pixels were presented. std::function<void(std::function<HostServiceStatus(std::string_view)>)> title_ready; // Published on the host UI thread during initialization, like title_ready. // The operation asks for a native client size in logical units; see // ApplicationWindowHandle::request_client_size. Sizes below minimum_size // are invalid_argument; full screen, maximized and minimized windows are // unsupported. The new size arrives through the host's resize event. std::function<void(std::function<HostServiceStatus(Size)>)> client_size_ready; std::function<void(HostCloseRequest &)> close_request; std::function<void( std::function<void()> wake, std::function<void()> request_close, std::function<HostDialogResult(const HostDialogRequest &)> show_dialog, std::function<HostClipboardTextResult()> read_clipboard_text, std::function<HostServiceStatus(std::string_view)> write_clipboard_text)> host_ready; std::function<void()> dispatch_pending; std::function<void()> closed; }; struct GUI_FORMS_API LinuxApplicationWindow final { std::string stable_id; std::string owner_id; std::unique_ptr<Window> model; LinuxHostOptions options; bool tool_window{}; // See ApplicationWindow::outside_modality. bool outside_modality{}; // See ApplicationWindow::floating. HostWindowFloating floating{HostWindowFloating::none}; // A native popup window (ApplicationWindow::popup); none for every // other kind. stxlib::Optional<HostPopupPlacement> popup{}; }; // Opens one window while the application runs: the same entry, ownership // and readiness rules as an initial window, after HostWindowing::admit. // Callable on the UI thread while the run lives; afterwards it reports // after_shutdown. The window's host_ready and ready callbacks run before it // returns. using LinuxOpenWindow = std::function<HostWindowAdmission(LinuxApplicationWindow)>; struct GUI_FORMS_API LinuxApplicationOptions final { // Published once on the UI thread before the first window is created. // `windowing` lives until windowing_ended has been called. std::function<void(HostWindowing &windowing, LinuxOpenWindow open)> windowing_ready; // Published once on the UI thread when the event loop ends (or the run // fails), before the windowing is shut down and released. std::function<void()> windowing_ended; }; [[nodiscard]] GUI_FORMS_API HostCapabilities linux_capabilities(); // The host never changes the process locale; that belongs to the program. // Input methods named by the environment (XMODIFIERS: ibus, fcitx) and the // locale's compose sequences follow the process LC_CTYPE when the host opens // its X input method, so a program that wants them calls // std::setlocale(LC_CTYPE, \"\") before run_linux or run_linux_application. // In the C locale each key still delivers its own UTF-8 text. GUI_FORMS_API int run_linux(std::unique_ptr<Window> window, LinuxHostOptions options = {}); GUI_FORMS_API int run_linux_application(std::vector<LinuxApplicationWindow> windows, LinuxApplicationOptions application = {})",
+      "declaration": "ng a newly shown window stays unmapped waiting for its first // frame, painted into the raster and copied on the first Expose // (ApplicationWindowOptions::first_frame_show_ceiling; FirstFrameShowGate). // Zero maps at once. A popup is never gated. std::chrono::milliseconds first_frame_show_ceiling{gui_forms::first_frame_show_ceiling}; bool hide_on_close{}; bool minimizable{true}; std::function<void(std::function<void()> show, std::function<void()> hide)> visibility_ready; std::function<void(std::function<void()> toggle)> full_screen_ready; // Published on the host UI thread during initialization. The returned title // operation borrows its UTF-8 input only through the call; empty is allowed, // NUL/malformed UTF-8/>65536 bytes are invalid_argument. Invoke on the host // UI thread; wrong-thread calls are refused before native mutable access. // Copies do not own the host/window and may be discarded after run returns. // Calls on the UI thread after native lifetime ends return after_shutdown. // Adapter/conversion exceptions become backend_failure; accepted means the // native request was submitted, not that title pixels were presented. std::function<void(std::function<HostServiceStatus(std::string_view)>)> title_ready; // Published on the host UI thread during initialization, like title_ready. // The operation asks for a native client size in logical units; see // ApplicationWindowHandle::request_client_size. Sizes below minimum_size // are invalid_argument; full screen, maximized and minimized windows are // unsupported. The new size arrives through the host's resize event. std::function<void(std::function<HostServiceStatus(Size)>)> client_size_ready; std::function<void(HostCloseRequest &)> close_request; std::function<void( std::function<void()> wake, std::function<void()> request_close, std::function<HostDialogResult(const HostDialogRequest &)> show_dialog, std::function<HostClipboardTextResult()> read_clipboard_text, std::function<HostServiceStatus(std::string_view)> write_clipboard_text)> host_ready; std::function<void()> dispatch_pending; std::function<void()> closed; }; struct GUI_FORMS_API LinuxApplicationWindow final { std::string stable_id; std::string owner_id; std::unique_ptr<Window> model; LinuxHostOptions options; bool tool_window{}; // See ApplicationWindow::outside_modality. bool outside_modality{}; // See ApplicationWindow::floating. HostWindowFloating floating{HostWindowFloating::none}; // A native popup window (ApplicationWindow::popup); none for every // other kind. stxlib::Optional<HostPopupPlacement> popup{}; }; // Opens one window while the application runs: the same entry, ownership // and readiness rules as an initial window, after HostWindowing::admit. // Callable on the UI thread while the run lives; afterwards it reports // after_shutdown. The window's host_ready and ready callbacks run before it // returns. using LinuxOpenWindow = std::function<HostWindowAdmission(LinuxApplicationWindow)>; struct GUI_FORMS_API LinuxApplicationOptions final { // Published once on the UI thread before the first window is created. // `windowing` lives until windowing_ended has been called. std::function<void(HostWindowing &windowing, LinuxOpenWindow open)> windowing_ready; // Published once on the UI thread when the event loop ends (or the run // fails), before the windowing is shut down and released. std::function<void()> windowing_ended; }; [[nodiscard]] GUI_FORMS_API HostCapabilities linux_capabilities(); // The host never changes the process locale; that belongs to the program. // Input methods named by the environment (XMODIFIERS: ibus, fcitx) and the // locale's compose sequences follow the process LC_CTYPE when the host opens // its X input method, so a program that wants them calls // std::setlocale(LC_CTYPE, \"\") before run_linux or run_linux_application. // In the C locale each key still delivers its own UTF-8 text. GUI_FORMS_API std::int32_t run_linux(std::unique_ptr<Window> window, LinuxHostOptions options = {}); GUI_FORMS_API std::int32_t run_linux_application(std::vector<LinuxApplicationWindow> windows, LinuxApplicationOptions application = {})",
       "comment": "",
       "header": "gui_forms/platform/linux_host.hpp",
       "source": "include/gui_forms/platform/linux_host.hpp",
       "line": 119,
-      "page": "gui-forms-host-run-linux-application-int-std-vector-linuxapplicationwindow-linuxapplicationoptions-5dc54c96e5.html"
+      "page": "gui-forms-host-run-linux-application-std-int32-t-std-vector-linuxapplicationwindow-linuxapplicationoptions-7c08710562.html"
     },
     {
-      "id": "gui_forms::host::run_linux|int (std::unique_ptr<Window>, LinuxHostOptions)",
+      "id": "gui_forms::host::run_linux|std::int32_t (std::unique_ptr<Window>, LinuxHostOptions)",
       "name": "run_linux",
-      "type": "int (std::unique_ptr<Window>, LinuxHostOptions)",
+      "type": "std::int32_t (std::unique_ptr<Window>, LinuxHostOptions)",
       "namespace": "gui_forms::host",
       "kind": "FunctionDecl",
       "access": "public",
@@ -478805,12 +479070,12 @@
           "declaration": "LinuxHostOptions options = {}"
         }
       ],
-      "declaration": "ng a newly shown window stays unmapped waiting for its first // frame, painted into the raster and copied on the first Expose // (ApplicationWindowOptions::first_frame_show_ceiling; FirstFrameShowGate). // Zero maps at once. A popup is never gated. std::chrono::milliseconds first_frame_show_ceiling{gui_forms::first_frame_show_ceiling}; bool hide_on_close{}; bool minimizable{true}; std::function<void(std::function<void()> show, std::function<void()> hide)> visibility_ready; std::function<void(std::function<void()> toggle)> full_screen_ready; // Published on the host UI thread during initialization. The returned title // operation borrows its UTF-8 input only through the call; empty is allowed, // NUL/malformed UTF-8/>65536 bytes are invalid_argument. Invoke on the host // UI thread; wrong-thread calls are refused before native mutable access. // Copies do not own the host/window and may be discarded after run returns. // Calls on the UI thread after native lifetime ends return after_shutdown. // Adapter/conversion exceptions become backend_failure; accepted means the // native request was submitted, not that title pixels were presented. std::function<void(std::function<HostServiceStatus(std::string_view)>)> title_ready; // Published on the host UI thread during initialization, like title_ready. // The operation asks for a native client size in logical units; see // ApplicationWindowHandle::request_client_size. Sizes below minimum_size // are invalid_argument; full screen, maximized and minimized windows are // unsupported. The new size arrives through the host's resize event. std::function<void(std::function<HostServiceStatus(Size)>)> client_size_ready; std::function<void(HostCloseRequest &)> close_request; std::function<void( std::function<void()> wake, std::function<void()> request_close, std::function<HostDialogResult(const HostDialogRequest &)> show_dialog, std::function<HostClipboardTextResult()> read_clipboard_text, std::function<HostServiceStatus(std::string_view)> write_clipboard_text)> host_ready; std::function<void()> dispatch_pending; std::function<void()> closed; }; struct GUI_FORMS_API LinuxApplicationWindow final { std::string stable_id; std::string owner_id; std::unique_ptr<Window> model; LinuxHostOptions options; bool tool_window{}; // See ApplicationWindow::outside_modality. bool outside_modality{}; // See ApplicationWindow::floating. HostWindowFloating floating{HostWindowFloating::none}; // A native popup window (ApplicationWindow::popup); none for every // other kind. stxlib::Optional<HostPopupPlacement> popup{}; }; // Opens one window while the application runs: the same entry, ownership // and readiness rules as an initial window, after HostWindowing::admit. // Callable on the UI thread while the run lives; afterwards it reports // after_shutdown. The window's host_ready and ready callbacks run before it // returns. using LinuxOpenWindow = std::function<HostWindowAdmission(LinuxApplicationWindow)>; struct GUI_FORMS_API LinuxApplicationOptions final { // Published once on the UI thread before the first window is created. // `windowing` lives until windowing_ended has been called. std::function<void(HostWindowing &windowing, LinuxOpenWindow open)> windowing_ready; // Published once on the UI thread when the event loop ends (or the run // fails), before the windowing is shut down and released. std::function<void()> windowing_ended; }; [[nodiscard]] GUI_FORMS_API HostCapabilities linux_capabilities(); // The host never changes the process locale; that belongs to the program. // Input methods named by the environment (XMODIFIERS: ibus, fcitx) and the // locale's compose sequences follow the process LC_CTYPE when the host opens // its X input method, so a program that wants them calls // std::setlocale(LC_CTYPE, \"\") before run_linux or run_linux_application. // In the C locale each key still delivers its own UTF-8 text. GUI_FORMS_API int run_linux(std::unique_ptr<Window> window, LinuxHostOptions options = {})",
+      "declaration": "ng a newly shown window stays unmapped waiting for its first // frame, painted into the raster and copied on the first Expose // (ApplicationWindowOptions::first_frame_show_ceiling; FirstFrameShowGate). // Zero maps at once. A popup is never gated. std::chrono::milliseconds first_frame_show_ceiling{gui_forms::first_frame_show_ceiling}; bool hide_on_close{}; bool minimizable{true}; std::function<void(std::function<void()> show, std::function<void()> hide)> visibility_ready; std::function<void(std::function<void()> toggle)> full_screen_ready; // Published on the host UI thread during initialization. The returned title // operation borrows its UTF-8 input only through the call; empty is allowed, // NUL/malformed UTF-8/>65536 bytes are invalid_argument. Invoke on the host // UI thread; wrong-thread calls are refused before native mutable access. // Copies do not own the host/window and may be discarded after run returns. // Calls on the UI thread after native lifetime ends return after_shutdown. // Adapter/conversion exceptions become backend_failure; accepted means the // native request was submitted, not that title pixels were presented. std::function<void(std::function<HostServiceStatus(std::string_view)>)> title_ready; // Published on the host UI thread during initialization, like title_ready. // The operation asks for a native client size in logical units; see // ApplicationWindowHandle::request_client_size. Sizes below minimum_size // are invalid_argument; full screen, maximized and minimized windows are // unsupported. The new size arrives through the host's resize event. std::function<void(std::function<HostServiceStatus(Size)>)> client_size_ready; std::function<void(HostCloseRequest &)> close_request; std::function<void( std::function<void()> wake, std::function<void()> request_close, std::function<HostDialogResult(const HostDialogRequest &)> show_dialog, std::function<HostClipboardTextResult()> read_clipboard_text, std::function<HostServiceStatus(std::string_view)> write_clipboard_text)> host_ready; std::function<void()> dispatch_pending; std::function<void()> closed; }; struct GUI_FORMS_API LinuxApplicationWindow final { std::string stable_id; std::string owner_id; std::unique_ptr<Window> model; LinuxHostOptions options; bool tool_window{}; // See ApplicationWindow::outside_modality. bool outside_modality{}; // See ApplicationWindow::floating. HostWindowFloating floating{HostWindowFloating::none}; // A native popup window (ApplicationWindow::popup); none for every // other kind. stxlib::Optional<HostPopupPlacement> popup{}; }; // Opens one window while the application runs: the same entry, ownership // and readiness rules as an initial window, after HostWindowing::admit. // Callable on the UI thread while the run lives; afterwards it reports // after_shutdown. The window's host_ready and ready callbacks run before it // returns. using LinuxOpenWindow = std::function<HostWindowAdmission(LinuxApplicationWindow)>; struct GUI_FORMS_API LinuxApplicationOptions final { // Published once on the UI thread before the first window is created. // `windowing` lives until windowing_ended has been called. std::function<void(HostWindowing &windowing, LinuxOpenWindow open)> windowing_ready; // Published once on the UI thread when the event loop ends (or the run // fails), before the windowing is shut down and released. std::function<void()> windowing_ended; }; [[nodiscard]] GUI_FORMS_API HostCapabilities linux_capabilities(); // The host never changes the process locale; that belongs to the program. // Input methods named by the environment (XMODIFIERS: ibus, fcitx) and the // locale's compose sequences follow the process LC_CTYPE when the host opens // its X input method, so a program that wants them calls // std::setlocale(LC_CTYPE, \"\") before run_linux or run_linux_application. // In the C locale each key still delivers its own UTF-8 text. GUI_FORMS_API std::int32_t run_linux(std::unique_ptr<Window> window, LinuxHostOptions options = {})",
       "comment": "",
       "header": "gui_forms/platform/linux_host.hpp",
       "source": "include/gui_forms/platform/linux_host.hpp",
       "line": 118,
-      "page": "gui-forms-host-run-linux-int-std-unique-ptr-window-linuxhostoptions-1654716204.html"
+      "page": "gui-forms-host-run-linux-std-int32-t-std-unique-ptr-window-linuxhostoptions-a7b821c86e.html"
     },
     {
       "id": "gui_forms::host::run_macos_application|std::int32_t (std::vector<MacApplicationWindow>, MacApplicationOptions)",
@@ -480736,12 +481001,33 @@
           "declaration": "FrameTime now"
         }
       ],
-      "declaration": "presenter did not show. std::uint64_t missed_frames{}; }; // The live display timing a presenter reports for a window that holds // `timing` (SurfaceRoot::display_timing), at `now`: the display's own timing // as display_phased, a measured, nominal or fixed rate as phased_timer, each // with its period and the latest presentation at or before `now` as the // vertical blank; nothing (source none: the pacer's 60 Hz fallback, frames // for the time they are made) for assumed timing. Hosts report it with each // presentation (LiveSurface::notify_presented), so a producer paces to the // same frame source as the window's own motion. [[nodiscard]] GUI_FORMS_API LiveDisplayTiming live_display_timing(const DisplayTiming& timing, FrameTime now) noexcept",
+      "declaration": "le. FrameTime wake_at{}; std::uint64_t presented_generation{}; // Whole refreshes the producer waited past the first, for `deadline`: // the frames the presenter did not show. std::uint64_t missed_frames{}; }; // The live display timing a presenter reports for a window that holds // `timing` (SurfaceRoot::display_timing), at `now`: the display's own timing // as display_phased, a measured, nominal or fixed rate as phased_timer, each // with its period and the latest presentation at or before `now` as the // vertical blank; nothing (source none: the pacer's 60 Hz fallback, frames // for the time they are made) for assumed timing. Hosts report it with each // presentation (LiveSurface::notify_presented), so a producer paces to the // same frame source as the window's own motion. [[nodiscard]] GUI_FORMS_API LiveDisplayTiming live_display_timing(const DisplayTiming& timing, FrameTime now) noexcept",
       "comment": "",
       "header": "gui_forms/live_surface/pacer/live_surface_pacer.hpp",
       "source": "include/gui_forms/live_surface/pacer/live_surface_pacer.hpp",
-      "line": 54,
+      "line": 56,
       "page": "gui-forms-live-display-timing-livedisplaytiming-const-displaytiming-frametime-noexcept-dadeb33ede.html"
+    },
+    {
+      "id": "gui_forms::live_surface_buffers_for|std::size_t (LivePacingPolicy) noexcept",
+      "name": "live_surface_buffers_for",
+      "type": "std::size_t (LivePacingPolicy) noexcept",
+      "namespace": "gui_forms",
+      "kind": "FunctionDecl",
+      "access": "public",
+      "parameters": [
+        {
+          "name": "policy",
+          "type": "LivePacingPolicy",
+          "declaration": "LivePacingPolicy policy"
+        }
+      ],
+      "declaration": "1 frames ahead of the screen. Its rate // is its own paint rate up to the display's: a frame that costs more // than a refresh lowers it to that cost, not to half the display rate. inventory, // Bounded by the display: one frame in flight. The producer renders its // next frame once the presenter showed the last (LiveSurfacePacer), and // a new publication replaces a frame the presenter has not taken // (latest wins). For surfaces where input-to-photon latency matters // most: a text editor, a drawing canvas under the pen. display, }; inline constexpr std::uint32_t default_live_frames_in_flight = 2U; inline constexpr std::uint32_t maximum_live_frames_in_flight = 2U; // A producer's pacing and, under inventory pacing, how many frames it may // have in flight beyond the one on the screen: 1 (two buffers) or 2 (three // buffers, the default). Display pacing always keeps one in flight. struct GUI_FORMS_API LivePacingPolicy final { LivePacing pacing{LivePacing::inventory}; std::uint32_t frames_in_flight{default_live_frames_in_flight}; }; // True for a defined pacing with frames_in_flight 1 or 2. [[nodiscard]] GUI_FORMS_API bool valid_live_pacing_policy(LivePacingPolicy policy) noexcept; // The LiveSurface buffer count for `policy`: frames_in_flight + 1 under // inventory pacing, default_live_surface_buffer_count under display pacing. // Precondition: valid_live_pacing_policy(policy). [[nodiscard]] GUI_FORMS_API std::size_t live_surface_buffers_for(LivePacingPolicy policy) noexcept",
+      "comment": "",
+      "header": "gui_forms/live_surface/types/live_surface_types.hpp",
+      "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
+      "line": 64,
+      "page": "gui-forms-live-surface-buffers-for-std-size-t-livepacingpolicy-noexcept-f00bf923b4.html"
     },
     {
       "id": "gui_forms::load_app_font_family|AppFontLoad (std::string_view, std::span<const AppFontFace>)",
@@ -506508,6 +506794,27 @@
       "page": "gui-forms-valid-layout-constraint-bool-const-layoutconstraint-noexcept-793f312d0b.html"
     },
     {
+      "id": "gui_forms::valid_live_pacing_policy|bool (LivePacingPolicy) noexcept",
+      "name": "valid_live_pacing_policy",
+      "type": "bool (LivePacingPolicy) noexcept",
+      "namespace": "gui_forms",
+      "kind": "FunctionDecl",
+      "access": "public",
+      "parameters": [
+        {
+          "name": "policy",
+          "type": "LivePacingPolicy",
+          "declaration": "LivePacingPolicy policy"
+        }
+      ],
+      "declaration": "1 frames ahead of the screen. Its rate // is its own paint rate up to the display's: a frame that costs more // than a refresh lowers it to that cost, not to half the display rate. inventory, // Bounded by the display: one frame in flight. The producer renders its // next frame once the presenter showed the last (LiveSurfacePacer), and // a new publication replaces a frame the presenter has not taken // (latest wins). For surfaces where input-to-photon latency matters // most: a text editor, a drawing canvas under the pen. display, }; inline constexpr std::uint32_t default_live_frames_in_flight = 2U; inline constexpr std::uint32_t maximum_live_frames_in_flight = 2U; // A producer's pacing and, under inventory pacing, how many frames it may // have in flight beyond the one on the screen: 1 (two buffers) or 2 (three // buffers, the default). Display pacing always keeps one in flight. struct GUI_FORMS_API LivePacingPolicy final { LivePacing pacing{LivePacing::inventory}; std::uint32_t frames_in_flight{default_live_frames_in_flight}; }; // True for a defined pacing with frames_in_flight 1 or 2. [[nodiscard]] GUI_FORMS_API bool valid_live_pacing_policy(LivePacingPolicy policy) noexcept",
+      "comment": "",
+      "header": "gui_forms/live_surface/types/live_surface_types.hpp",
+      "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
+      "line": 60,
+      "page": "gui-forms-valid-live-pacing-policy-bool-livepacingpolicy-noexcept-905a12f4b8.html"
+    },
+    {
       "id": "gui_forms::valid_marker_style|bool (const MarkerStyle &) noexcept",
       "name": "valid_marker_style",
       "type": "bool (const MarkerStyle &) noexcept",
@@ -509938,6 +510245,21 @@
       "source": "include/gui_forms/window/presentation/input_settings.hpp",
       "line": 32,
       "page": "gui-forms-default-hover-size-const-double-a98b90413e.html"
+    },
+    {
+      "id": "gui_forms::default_live_frames_in_flight|const std::uint32_t",
+      "name": "default_live_frames_in_flight",
+      "type": "const std::uint32_t",
+      "namespace": "gui_forms",
+      "kind": "VarDecl",
+      "access": "public",
+      "parameters": [],
+      "declaration": "inline constexpr std::uint32_t default_live_frames_in_flight = 2U",
+      "comment": "",
+      "header": "gui_forms/live_surface/types/live_surface_types.hpp",
+      "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
+      "line": 48,
+      "page": "gui-forms-default-live-frames-in-flight-const-std-uint32-t-801ba454e4.html"
     },
     {
       "id": "gui_forms::default_live_surface_buffer_count|const std::size_t",
@@ -513898,6 +514220,21 @@
       "source": "include/gui_forms/types/linear_light/linear_light.hpp",
       "line": 125,
       "page": "gui-forms-maximum-linear-light-stops-const-std-size-t-6f536f6ccc.html"
+    },
+    {
+      "id": "gui_forms::maximum_live_frames_in_flight|const std::uint32_t",
+      "name": "maximum_live_frames_in_flight",
+      "type": "const std::uint32_t",
+      "namespace": "gui_forms",
+      "kind": "VarDecl",
+      "access": "public",
+      "parameters": [],
+      "declaration": "inline constexpr std::uint32_t maximum_live_frames_in_flight = 2U",
+      "comment": "",
+      "header": "gui_forms/live_surface/types/live_surface_types.hpp",
+      "source": "include/gui_forms/live_surface/types/live_surface_types.hpp",
+      "line": 49,
+      "page": "gui-forms-maximum-live-frames-in-flight-const-std-uint32-t-ab1f1f11a8.html"
     },
     {
       "id": "gui_forms::maximum_live_surface_buffer_count|const std::size_t",
