@@ -3013,6 +3013,20 @@ include(cmake/ApplicationPackage.cmake)
 include(cmake/CAbi.cmake)
 
 install(FILES cmake/llvm22.cmake cmake/llvm22-check-linker.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
+# The installed toolchain file links macOS consumers with the patched
+# ld64.lld template_harness pins (cmake/llvm22.cmake): the SDK carries the
+# harness's pinned_lld.py and toolchain.lock beside it, since a consumer has
+# no harness checkout. Taken from the harness this build used.
+if(APPLE)
+    cmake_path(GET CMAKE_CURRENT_SOURCE_DIR PARENT_PATH _gf_install_workspace)
+    set(_gf_install_harness "${_gf_install_workspace}/template_harness/harness")
+    if(NOT EXISTS "${_gf_install_harness}/pinned_lld.py" OR NOT EXISTS "${_gf_install_harness}/toolchain.lock")
+        message(FATAL_ERROR "The macOS SDK carries template_harness's pinned_lld.py and toolchain.lock, and "
+                            "${_gf_install_harness} lacks them (template_harness 649870b9 or later)")
+    endif()
+    install(FILES "${_gf_install_harness}/pinned_lld.py" "${_gf_install_harness}/toolchain.lock"
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms/pinned_lld)
+endif()
 # The SDK carries the stx prefix it was built with whole (libraries, headers,
 # package configs, and the licences and provenance under share/licenses/<package>),
 # so GUIFormsConfig's find_dependency calls find the packages beside GUI.Forms.

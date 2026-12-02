@@ -118,7 +118,10 @@ jobs:
       # The forwarding shims at the old tool paths, on every run.
       - name: Check the shims that reach the harness
         if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true'
-        run: python3 -B -m unittest discover -s tools -p test_harness_shims.py
+        run: |
+          python3 -B -m unittest discover -s tools -p test_harness_shims.py
+          # The pinned, patched macOS linker's wiring (cmake/llvm22.cmake, the SDK, CI).
+          python3 -B -m unittest discover -s tools -p test_pinned_macos_linker.py
       - name: Check scanner fixtures and corrected authoring scope
         if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true'
         run: |

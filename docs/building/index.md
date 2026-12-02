@@ -340,9 +340,18 @@ Release links prune what a program does not reach: sources are compiled
 with `-ffunction-sections -fdata-sections` and linked with `--gc-sections`
 (`-dead_strip` on macOS). Every platform links with lld of the pinned LLVM
 release, named by path: `lld-link` on Windows, `ld64.lld` on macOS and
-`ld.lld` on Linux (`cmake/llvm22.cmake` finds it beside clang or, on macOS,
-in Homebrew's `lld@22` keg; `GUI_FORMS_LLD` names another), and the
-configure stops, naming the linker, when a link would run anything else.
+`ld.lld` on Linux (`cmake/llvm22.cmake` finds it beside clang;
+`GUI_FORMS_LLD` names another). On macOS it is the patched `ld64.lld`
+template_harness pins (LLVM 22.1.8 with llvm/llvm-project PR #225055,
+against duplicate `__unwind_info` entries that abort exceptions;
+template_harness `docs/patched-linker.md`): the harness's `pinned_lld.py`
+downloads it once from its public release, checks its SHA-256 and caches it
+under `<workspace>/.toolchain/lld/`, with no fallback to Homebrew's
+`lld@22`; `GUI_FORMS_LLD_OVERRIDE` names a local build, which must match
+the pin unless `HARNESS_LLD_UNPINNED=1`. The configure stops, naming the
+linker, when a link would run anything else, and macOS CI fails a build
+whose `__unwind_info` lists a function twice
+(`check_unwind_unique.py`).
 `GUI_FORMS_LTO` (default off) adds link-time optimisation; the SDK leaves
 it off, so its archives hold machine code rather than LLVM bitcode. gui_forms_devkit's `programs/tools/package_programs.py` strips the shipped binaries. On macOS
 the C++ runtime is linked statically when the pinned runtime tree carries

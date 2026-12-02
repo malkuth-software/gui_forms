@@ -136,10 +136,9 @@ jobs:
         env:
           HOMEBREW_NO_INSTALL_CLEANUP: '1'
           HOMEBREW_NO_AUTO_UPDATE: '1'
-        # lld@22: ld64.lld of the same release, which cmake/llvm22.cmake finds
-        # in its keg beside llvm@22's and links with by path (not on PATH).
+        # No lld@22: macOS links run the pinned, patched ld64.lld (below).
         run: |
-          brew install cmake ninja ccache llvm@22 lld@22
+          brew install cmake ninja ccache llvm@22
           echo "$(brew --prefix llvm@22)/bin" >> "$GITHUB_PATH"
       # The Ubuntu mirror is sometimes slow (7-11 minutes for 30 MB), so the
       # downloaded Ubuntu packages are kept in an Actions cache, refreshed once
@@ -196,6 +195,28 @@ jobs:
             gui-forms-toolchain-windows-x64.json
           compression-level: 0
           retention-days: 30
+      # The patched ld64.lld (template_harness harness/toolchain.lock;
+      # docs/patched-linker.md there): an Actions cache keyed by the asset's
+      # SHA-256, then pinned_lld.py, which downloads it from the public
+      # release on a miss and checks it either way. cmake/llvm22.cmake finds
+      # it in the same directory (<workspace>/.toolchain/lld/<sha256>).
+      - name: Name the pinned macOS linker
+        id: pinned-lld
+        if: steps.promotion.outputs.reused != 'true' && runner.os == 'macOS'
+        env:
+          HARNESS_WORKSPACE: ${{ github.workspace }}
+        run: python3 template_harness/harness/pinned_lld.py ci-outputs >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: steps.promotion.outputs.reused != 'true' && runner.os == 'macOS'
+        with:
+          path: ${{ steps.pinned-lld.outputs.directory }}
+          key: gui-pinned-lld-${{ steps.pinned-lld.outputs.sha256 }}
+      - name: Fetch and verify the pinned macOS linker
+        if: steps.promotion.outputs.reused != 'true' && runner.os == 'macOS'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HARNESS_WORKSPACE: ${{ github.workspace }}
+        run: python3 template_harness/harness/pinned_lld.py path
       - name: Select macOS 14 runtime prefix
         if: steps.promotion.outputs.reused != 'true' && (runner.os == 'macOS')
         run: echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/llvm-22.1.8-macos14" >> "$GITHUB_ENV"
@@ -462,6 +483,12 @@ jobs:
       # job log and on the run's summary page, never a gate. Its slowest
       # edges and quiet stretches name what a silent build was running; the
       # evidence artifact keeps the .ninja_log itself.
+      # Every linked Mach-O must list each function offset once in its
+      # __unwind_info (template_harness harness/check_unwind_unique.py); also
+      # after a failed build, whose aborts it may explain.
+      - name: Check the macOS unwind tables
+        if: ${{ !cancelled() && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true' && runner.os == 'macOS' }}
+        run: python3 template_harness/harness/check_unwind_unique.py .build/native-${{ inputs.platform }}
       - name: Report the build's phases
         if: always() && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true'
         run: python gui_forms/tools/ninja_phases.py .build/native-${{ inputs.platform }}/gui-forms --title "native-${{ inputs.platform }} build" --out "$GITHUB_STEP_SUMMARY" ${{ inputs.platform == 'windows-x64' && '--samples .ci/windows-resources.tsv' || '' }}

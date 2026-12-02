@@ -201,6 +201,11 @@ def network_inputs(root: Path) -> list[dict[str, Any]]:
                      "/llvm-project-" + VERSION + ".src.tar.xz",
          "sha256": SOURCE_SHA256,
          "note": "only to build the macOS 14 libc++ runtime once (GUI_FORMS_LLVM_RUNTIME)"},
+        {"name": "patched-ld64-lld", "platforms": ["macos-arm64"],
+         "fetched_by": "template_harness harness/pinned_lld.py, from cmake/llvm22.cmake (the commit harness.lock pins)",
+         "upstream": "the release harness/toolchain.lock [lld] names (malkuth-software/toolchain-cache, public)",
+         "sha256": "harness/toolchain.lock [lld] sha256",
+         "note": "LLVM 22.1.8's ld64.lld with llvm/llvm-project PR #225055; downloaded once and cached"},
     ]
 
 

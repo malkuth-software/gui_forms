@@ -143,7 +143,7 @@ class SourceArchiveTests(unittest.TestCase):
         for source in record["network_inputs"]:
             network.append(source["name"])
         # stx (with stx_skia and the third-party sources) is vendored, so nothing else is downloaded.
-        self.assertEqual(network, ["llvm-runtimes-source"])
+        self.assertEqual(network, ["llvm-runtimes-source", "patched-ld64-lld"])
         self.assertTrue(record["prebuilt_inputs"])
 
     def test_the_archive_is_reproducible(self) -> None:
