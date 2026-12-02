@@ -342,8 +342,11 @@ std::size_t paint_rows(const FinishFill& fill, double scale, FinishRect surface,
     fill_row<Kind>(*top, area.y, area.x, count, surface, k, s);
     for (std::int64_t y = area.y; y < area.y + area.height; ++y) {
         fill_row<Kind>(*bottom, y + 1, area.x, count, surface, k, s);
-        const std::vector<FinishSample>& upper = *top;
-        const std::vector<FinishSample>& lower = *bottom;
+        // The rows' storage, read once: the pixel stores below are bytes,
+        // which may alias anything, so through the vectors each sample read
+        // would load their storage pointers again.
+        const FinishSample* const upper = (*top).data();
+        const FinishSample* const lower = (*bottom).data();
         const std::size_t row_start = static_cast<std::size_t>(y) * destination.row_bytes;
         std::uint8_t* pixel =
             destination.pixels.data() + row_start + static_cast<std::size_t>(area.x) * part_raster_bytes_per_pixel;
