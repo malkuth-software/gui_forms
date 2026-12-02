@@ -5942,10 +5942,15 @@ void SurfaceRoot::record_ahead_recursive(const Control::Ptr& control, const Scal
     if ((*control).paint_plane_ == plane && !paint_intersection.empty()) {
         const Rect logical_bounds{0.0, 0.0, arranged.width, arranged.height};
         const bool invalidated = has_dirty((*control).dirty_, Dirty::paint);
-        const bool rebuild = invalidated || !(*control).display_chunk_ ||
-                             (*(*control).display_chunk_).plane() != plane ||
-                             (*(*control).display_chunk_).logical_bounds() != logical_bounds ||
-                             (*control).recorded_frame_scale_ != local_frame.scale;
+        // Recorded once a frame: a control already recorded for an earlier
+        // rectangle or plane is not recorded again, though its own callback
+        // marked it again (paint_recursive keeps the same rule).
+        const bool already = std::find(recorded_ahead_.begin(), recorded_ahead_.end(), control.get()) !=
+                             recorded_ahead_.end();
+        const bool rebuild = !already && (invalidated || !(*control).display_chunk_ ||
+                                          (*(*control).display_chunk_).plane() != plane ||
+                                          (*(*control).display_chunk_).logical_bounds() != logical_bounds ||
+                                          (*control).recorded_frame_scale_ != local_frame.scale);
         if (rebuild) {
             std::shared_ptr<const detail::DisplayChunk> unused{};
             if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, false,
@@ -5997,12 +6002,13 @@ void SurfaceRoot::record_ahead(const std::span<const Rect> painted, const bool e
     recorded_ahead_replayed_.assign(recorded_ahead_.size(), 0U);
 }
 
-bool SurfaceRoot::forget_recorded_ahead(const Control& control) noexcept {
+bool SurfaceRoot::forget_recorded_ahead(const Control& control, bool& first_replay) noexcept {
+    first_replay = false;
     const std::vector<const Control*>::iterator found =
         std::lower_bound(recorded_ahead_.begin(), recorded_ahead_.end(), &control, std::less<const Control*>{});
     if (found == recorded_ahead_.end() || *found != &control) return false;
     const std::size_t index = static_cast<std::size_t>(found - recorded_ahead_.begin());
-    if (recorded_ahead_replayed_[index] != 0U) return false;
+    first_replay = recorded_ahead_replayed_[index] == 0U;
     recorded_ahead_replayed_[index] = 1U;
     return true;
 }
@@ -6091,15 +6097,23 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
         const bool transient = transient_recording_scale_ > 0.0;
         std::shared_ptr<const detail::DisplayChunk> transient_chunk{};
         const bool invalidated = !transient && has_dirty((*control).dirty_, Dirty::paint);
-        const bool rebuild = transient || invalidated || !(*control).display_chunk_ ||
-                             (*(*control).display_chunk_).plane() != plane ||
-                             (*(*control).display_chunk_).logical_bounds() != logical_bounds ||
-                             (*control).recorded_frame_scale_ != local_frame.scale;
+        // Recorded ahead in this frame (record_ahead): its callbacks ran
+        // once this frame and are not run again, as a control's ran at most
+        // once a frame before; a handler that changed its content then
+        // (a list view's items, a tab strip) ended that paint, and the dirt
+        // it left is painted by the next frame. Its chunk of this frame is
+        // replayed, and it was counted as rebuilt.
+        bool first_replay = false;
+        const bool recorded_ahead = !transient && forget_recorded_ahead(*control, first_replay);
+        const bool replayable = (*control).display_chunk_ != nullptr &&
+                                (*(*control).display_chunk_).plane() == plane;
+        const bool rebuild =
+            recorded_ahead ? !replayable
+                           : transient || invalidated || !(*control).display_chunk_ ||
+                                 (*(*control).display_chunk_).plane() != plane ||
+                                 (*(*control).display_chunk_).logical_bounds() != logical_bounds ||
+                                 (*control).recorded_frame_scale_ != local_frame.scale;
         if (rebuild) {
-            // Recorded again here when this frame's recordings before the
-            // paint (record_ahead) did not reach it, or a callback since
-            // marked it again.
-            static_cast<void>(forget_recorded_ahead(*control));
             if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, transient,
                                       invalidated, transient_chunk, consumed_invalidations, chunks_rebuilt)) {
                 if (grouped) {
@@ -6108,7 +6122,7 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
                 }
                 return;
             }
-        } else if (!forget_recorded_ahead(*control)) {
+        } else if (!recorded_ahead || !first_replay) {
             // A chunk recorded ahead for this frame was counted as rebuilt
             // then; its first replay is not a reuse.
             ++chunks_reused;
