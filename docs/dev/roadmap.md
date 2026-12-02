@@ -447,6 +447,13 @@ Compositor cooperation
   X11 with and without a compositing manager, and the macOS light, dark
   and reduced-transparency rows.
 
+Toolchain
+: Compiling for any target from any host: a Windows build on a Linux host,
+  Windows on arm64, a web build in CI, and macOS off a Mac once its
+  declarations have a settled source.
+  [Compile anywhere](../building/compile-anywhere.md) says where each piece
+  stands.
+
 Windows Forms controls
 : The slow-click label edit and the remaining ListView and TabControl
   gaps. MDI (over the docking document area) and the DataGridView members

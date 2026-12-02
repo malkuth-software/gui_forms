@@ -10,6 +10,8 @@ an application: apps build against the prebuilt SDK the devkit fetches. See
 covers the full build: options, dependencies, the test cache the tests build
 against, the demonstration programs, Windows build constraints and the
 compiler cache that CI publishes.
+[Compile anywhere](compile-anywhere.md) describes the goal of building for
+any target from any host, and where each piece of it stands.
 All commands run from the repository root.
 
 ## Standard native build
@@ -489,4 +491,5 @@ breaks a boundary fails there before it reaches review.
 fast-builds
 reusing-ci-caches
 template-harness
+compile-anywhere
 ```
