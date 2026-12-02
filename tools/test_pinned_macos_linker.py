@@ -4,8 +4,11 @@ The pin, the download and its checks are template_harness's (harness/pinned_lld.
 test_pinned_lld.py); these checks hold GUI.Forms' side of it in place:
   L1  cmake/llvm22.cmake runs pinned_lld.py on a macOS host outside try_compile, from the
       installed SDK's pinned_lld/ or the template_harness checkout beside this one, stops
-      the configure when it fails, refuses GUI_FORMS_LLD in the environment there, passes
-      GUI_FORMS_LLD_OVERRIDE as --override, and no longer looks in Homebrew's lld@22 keg;
+      the configure when it fails, by default with no environment variable; refuses
+      GUI_FORMS_LLD and HARNESS_LLD in the environment there, passes GUI_FORMS_LLD_OVERRIDE
+      or HARNESS_LLD_OVERRIDE as --override, and no longer looks in Homebrew's lld@22 keg;
+      off macOS, HARNESS_LLD in the environment names ld.lld when GUI_FORMS_LLD is not given;
+  L5  the release check accepts the pinned build's vendor prefix ("gf1 LLD 22.1.8");
   L2  the SDK installs pinned_lld.py and toolchain.lock beside the toolchain file on macOS;
   L3  the macOS CI jobs install no lld@22, cache the linker by its SHA-256, and run the
       unwind gate (check_unwind_unique.py) on what they linked;
@@ -30,9 +33,34 @@ class ToolchainTests(unittest.TestCase):
         self.assertIn('"${_gf_workspace}/template_harness/harness/pinned_lld.py"', TOOLCHAIN)
         self.assertIn('execute_process(COMMAND "${_gf_python}" ${_gf_pinned_lld_command}', TOOLCHAIN)
         self.assertIn('could not provide it', TOOLCHAIN)
-        self.assertIn('if(DEFINED ENV{GUI_FORMS_LLD})', TOOLCHAIN)
+        self.assertIn('foreach(_gf_lld_variable GUI_FORMS_LLD HARNESS_LLD)', TOOLCHAIN)
+        self.assertIn('foreach(_gf_lld_variable GUI_FORMS_LLD_OVERRIDE HARNESS_LLD_OVERRIDE)', TOOLCHAIN)
         self.assertIn('list(APPEND _gf_pinned_lld_command --override "${_gf_lld_override}")', TOOLCHAIN)
         self.assertNotIn('lld@22/bin', TOOLCHAIN)
+
+    def test_l1_the_pin_applies_by_default(self) -> None:
+        # The macOS branch is entered on the host alone: no variable decides whether the pin applies.
+        darwin: int = TOOLCHAIN.index('if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT _gf_in_try_compile)')
+        branch: str = TOOLCHAIN[darwin:TOOLCHAIN.index('\nelseif(', darwin)]
+        self.assertIn('file(TO_CMAKE_PATH "${_gf_pinned_lld_path}" GUI_FORMS_LLD)', branch)
+        self.assertNotIn('ENV{GUI_FORMS_LLD})\n    file(', branch)
+        self.assertIn('elseif(NOT GUI_FORMS_LLD AND NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND '
+                      'DEFINED ENV{HARNESS_LLD})', TOOLCHAIN)
+
+    def test_l5_the_release_check_takes_a_vendor_prefix(self) -> None:
+        found: re.Match[str] | None = re.search(r'string\(REGEX MATCH "(LLD [^"]+)" _gf_matched '
+                                                r'"\$\{_gf_lld_version_text\}"\)', TOOLCHAIN)
+        self.assertIsNotNone(found)
+        assert found is not None
+        # CMake's regular expression, unanchored, reads the same in Python for this pattern.
+        pattern: str = found.group(1).replace('\\\\', '\\')
+        text: str
+        for text in ('gf1 LLD 22.1.8\n', 'LLD 22.1.8 (compatible with GNU linkers)\n', 'Homebrew LLD 22.1.8\n'):
+            with self.subTest(text=text):
+                matched: re.Match[str] | None = re.search(pattern, text)
+                self.assertIsNotNone(matched)
+                assert matched is not None
+                self.assertEqual(matched.group(1), '22.1.8')
 
 
 class InstallTests(unittest.TestCase):

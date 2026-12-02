@@ -3022,7 +3022,7 @@ if(APPLE)
     set(_gf_install_harness "${_gf_install_workspace}/template_harness/harness")
     if(NOT EXISTS "${_gf_install_harness}/pinned_lld.py" OR NOT EXISTS "${_gf_install_harness}/toolchain.lock")
         message(FATAL_ERROR "The macOS SDK carries template_harness's pinned_lld.py and toolchain.lock, and "
-                            "${_gf_install_harness} lacks them (template_harness 0164b10e or later)")
+                            "${_gf_install_harness} lacks them (template_harness 649870b9 or later)")
     endif()
     install(FILES "${_gf_install_harness}/pinned_lld.py" "${_gf_install_harness}/toolchain.lock"
             DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms/pinned_lld)

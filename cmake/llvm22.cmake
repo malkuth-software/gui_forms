@@ -22,7 +22,9 @@ set(CMAKE_OBJCXX_COMPILER "${_gf_clangxx}" CACHE FILEPATH "LLVM Objective-C++ dr
 # On Linux, ld.lld is looked for beside clang, also through clang's symbolic
 # link (apt.llvm.org's lld-22 in /usr/lib/llvm-22/bin, Alpine's lld22 in
 # /usr/lib/llvm22/bin); GUI_FORMS_LLD (cache or environment) names another,
-# whose release must be clang's.
+# whose release must be clang's, and so does the harness's HARNESS_LLD in the
+# environment when GUI_FORMS_LLD is not given (the harness's toolchain file
+# reads that name).
 #
 # On macOS it is the patched ld64.lld template_harness pins in
 # harness/toolchain.lock (LLVM 22.1.8 with llvm/llvm-project PR #225055,
@@ -33,10 +35,15 @@ set(CMAKE_OBJCXX_COMPILER "${_gf_clangxx}" CACHE FILEPATH "LLVM Objective-C++ dr
 # beside this file in an installed SDK (pinned_lld/, copied from the harness
 # at install), else in the template_harness checkout beside this one
 # (<workspace>/template_harness, as tools/harness_link.py finds it).
-# GUI_FORMS_LLD in the environment is refused on macOS; a local build goes
-# in GUI_FORMS_LLD_OVERRIDE (cache or environment; HARNESS_LLD_OVERRIDE in
-# the environment works too) and must match the pin, unless
-# HARNESS_LLD_UNPINNED=1, which accepts it with a warning.
+# This is the default on every macOS configure and needs no environment
+# variable (the pinned release is lld-22.1.8-gf1, whose --version prints
+# "gf1 LLD 22.1.8": the release check below reads the "LLD <release>" after
+# any vendor). GUI_FORMS_LLD and HARNESS_LLD in the environment are refused
+# on macOS, so a stale setting cannot look as if it chose the linker; a
+# GUI_FORMS_LLD in the cache is replaced by the pinned path. A local build
+# goes in GUI_FORMS_LLD_OVERRIDE or HARNESS_LLD_OVERRIDE (cache or
+# environment) and must match the pin, unless HARNESS_LLD_UNPINNED=1, which
+# accepts it with a warning.
 #
 # Link maps: lld-link's /lldmap on Windows (GUI_FORMS_LINK_MAP,
 # cmake/llvm22-windows-msvc-own.cmake); here the same evidence is
@@ -48,11 +55,14 @@ else()
 endif()
 get_property(_gf_in_try_compile GLOBAL PROPERTY IN_TRY_COMPILE)
 if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT _gf_in_try_compile)
-    if(DEFINED ENV{GUI_FORMS_LLD})
-        message(FATAL_ERROR "GUI_FORMS_LLD is set in the environment ($ENV{GUI_FORMS_LLD}); macOS links run the "
-                            "pinned, patched ld64.lld (template_harness docs/patched-linker.md). Set "
-                            "GUI_FORMS_LLD_OVERRIDE to a local build of it instead")
-    endif()
+    foreach(_gf_lld_variable GUI_FORMS_LLD HARNESS_LLD)
+        if(DEFINED ENV{${_gf_lld_variable}})
+            message(FATAL_ERROR "${_gf_lld_variable} is set in the environment ($ENV{${_gf_lld_variable}}); macOS "
+                                "links run the pinned, patched ld64.lld by default, with no variable (template_harness "
+                                "docs/patched-linker.md). Unset it, or set GUI_FORMS_LLD_OVERRIDE to a local build "
+                                "of the pinned linker")
+        endif()
+    endforeach()
     set(_gf_pinned_lld_tool "${CMAKE_CURRENT_LIST_DIR}/pinned_lld/pinned_lld.py")
     set(_gf_pinned_lld_cache "")
     if(NOT EXISTS "${_gf_pinned_lld_tool}")
@@ -67,13 +77,19 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT _gf_in_try_compile)
     if(NOT EXISTS "${_gf_pinned_lld_tool}")
         message(FATAL_ERROR "GUI.Forms links macOS programs with the patched ld64.lld template_harness pins, "
                             "and found no harness/pinned_lld.py to provide it: put template_harness beside this "
-                            "checkout at a commit with it (0164b10e or later; `python3 template_harness/harness/"
+                            "checkout at a commit with it (649870b9 or later; `python3 template_harness/harness/"
                             "lock.py --lock gui_forms/harness.lock checkout template_harness`)")
     endif()
-    set(_gf_lld_override "${GUI_FORMS_LLD_OVERRIDE}")
-    if(NOT _gf_lld_override AND DEFINED ENV{GUI_FORMS_LLD_OVERRIDE})
-        set(_gf_lld_override "$ENV{GUI_FORMS_LLD_OVERRIDE}")
-    endif()
+    # GUI.Forms' name first, then the harness's; the cache before the
+    # environment. pinned_lld.py also reads HARNESS_LLD_OVERRIDE itself.
+    set(_gf_lld_override "")
+    foreach(_gf_lld_variable GUI_FORMS_LLD_OVERRIDE HARNESS_LLD_OVERRIDE)
+        if(NOT _gf_lld_override AND ${_gf_lld_variable})
+            set(_gf_lld_override "${${_gf_lld_variable}}")
+        elseif(NOT _gf_lld_override AND DEFINED ENV{${_gf_lld_variable}})
+            set(_gf_lld_override "$ENV{${_gf_lld_variable}}")
+        endif()
+    endforeach()
     set(_gf_pinned_lld_command "${_gf_pinned_lld_tool}" path ${_gf_pinned_lld_cache})
     if(_gf_lld_override)
         list(APPEND _gf_pinned_lld_command --override "${_gf_lld_override}")
@@ -93,6 +109,8 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT _gf_in_try_compile)
     file(TO_CMAKE_PATH "${_gf_pinned_lld_path}" GUI_FORMS_LLD)
 elseif(NOT GUI_FORMS_LLD AND DEFINED ENV{GUI_FORMS_LLD})
     file(TO_CMAKE_PATH "$ENV{GUI_FORMS_LLD}" GUI_FORMS_LLD)
+elseif(NOT GUI_FORMS_LLD AND NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND DEFINED ENV{HARNESS_LLD})
+    file(TO_CMAKE_PATH "$ENV{HARNESS_LLD}" GUI_FORMS_LLD)
 endif()
 if(NOT GUI_FORMS_LLD)
     get_filename_component(_gf_llvm_bin "${_gf_clang}" DIRECTORY)
