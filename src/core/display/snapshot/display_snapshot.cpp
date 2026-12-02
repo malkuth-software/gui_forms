@@ -104,7 +104,7 @@ DisplaySnapshotResult make_display_snapshot(const DisplayChunk& chunk, const Siz
         commands.push_back(std::move(copy));
     }
     DisplayChunk owned(chunk.generation(), chunk.plane(), chunk.logical_bounds(), std::move(commands),
-                       chunk.opaque_cover());
+                       chunk.opaque_cover(), chunk.opaque_cover_seamed());
     result.snapshot = gui_forms::detail::make_library_shared<const DisplaySnapshot>(std::move(owned), logical_size, scale, *extent);
     result.refusal = DisplaySnapshotRefusal::none;
     return result;

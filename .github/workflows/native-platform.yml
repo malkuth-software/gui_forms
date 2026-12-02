@@ -554,9 +554,16 @@ jobs:
         id: gates-tree
         if: steps.build.outcome == 'success' && inputs.platform == 'linux-x64'
         run: |
+          # The localizable-literal plugin stays: the compilation database's
+          # -fplugin loads it, so clang-tidy parses no unit without it.
+          plugin=.build/native-linux-x64/gui-forms/localizable_plugin/gui_forms_localizable.so
+          keep=(); [ -f "$plugin" ] && keep=(--keep "$plugin")
+          # miniaudio lives in the checkout (third_party/miniaudio, restored
+          # from the dependency cache), which the gate jobs check out without.
+          extra=(); [ -d gui_forms/third_party/miniaudio ] && extra=(gui_forms/third_party/miniaudio)
           python gui_forms/tools/pack_source_tree.py --out "$RUNNER_TEMP/gates-tree.tar.zst" \
-            --exclude-dir .build/native-linux-x64/gui-forms/stx-package-build \
-            .build/native-linux-x64/gui-forms .ci/stx-package ".build/toolchain/$(basename "$GUI_FORMS_LLVM_RUNTIME")"
+            --exclude-dir .build/native-linux-x64/gui-forms/stx-package-build "${keep[@]}" \
+            .build/native-linux-x64/gui-forms .ci/stx-package ".build/toolchain/$(basename "$GUI_FORMS_LLVM_RUNTIME")" "${extra[@]}"
           echo "packed=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: steps.gates-tree.outputs.packed == 'true'

@@ -5750,8 +5750,13 @@ bool SurfaceRoot::find_paint_cover(const Control::Ptr& control, const ScaleFrame
     }
     const std::optional<Rect> cover = (*chunk).opaque_cover();
     if (!cover) return false;
+    const Rect window_cover = frame_to_outer(local_frame, *cover);
+    // Fills that tile the cover meet on whole device pixels of the chunk's
+    // own coordinates: opaque on screen only where those lie on whole
+    // device pixels of the window.
+    if ((*chunk).opaque_cover_seamed() && !device_aligned_rect(window_cover, scale_)) return false;
     // It paints nothing outside its visual bounds, which hold its bounds.
-    const Rect covered = Rect::intersection(frame_to_outer(local_frame, *cover), bounds);
+    const Rect covered = Rect::intersection(window_cover, bounds);
     if (covered.empty() || !cover_spans(covered, damage, scale_, client_size_)) return false;
     path.push_back(control);
     return true;
@@ -5822,6 +5827,195 @@ void SurfaceRoot::summarize_subtree_paint(Control& control) const noexcept {
         paint_summary |= (*child).subtree_dirty_ & Dirty::paint;
     }
     control.subtree_dirty_ = without_dirty(control.subtree_dirty_, Dirty::paint) | paint_summary;
+}
+
+// Records `control`'s display chunk for `plane` afresh (its on_paint_background,
+// owner decorations, on_paint and on_paint_overlay into a RecordingPainter
+// at the frame's scale): into the control's retained chunk, clearing its
+// paint dirt and counting it, or, when `transient`, into `transient_chunk`
+// alone. False when a callback detached or moved the control, which the
+// caller then stops painting.
+bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* const retained_parent,
+                                       const ScaleFrame& local_frame, const PaintPlane plane,
+                                       const Rect logical_bounds, const bool transient, const bool invalidated,
+                                       std::shared_ptr<const detail::DisplayChunk>& transient_chunk,
+                                       std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
+    if (!transient) {
+        if (paint_checkpointing_) paint_checkpoints_.push_back({control, (*control).display_chunk_});
+        (*control).clear_dirty(Dirty::paint);
+    }
+    const double surface_scale = transient ? transient_recording_scale_ : scale();
+    const double recording_scale = surface_scale * local_frame.scale;
+    detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{recording_scale});
+    if (!transient) recorder.inherit_caches((*control).display_chunk_);
+    // Opaque fills over the whole control cover what lies beneath,
+    // unless its theme declares it clear (automatic covers).
+    recorder.set_automatic_cover(automatic_covers_ && !(*control).declares_clarity());
+    recorder.refuse_stale_images(image_resources());
+    // Declared after the recorder it names, so it is destroyed
+    // first and the mark never outlives it.
+    const RecordingMark mark{recording_control_, recording_painter_, recording_control_,
+                             recording_painter_};
+    recording_control_ = control.get();
+    recording_painter_ = &recorder;
+    // The text this control's parts lend (lend_paint_text) is valid
+    // until the recording below ends; a part record kept longer
+    // fails at its next read in the checked build.
+    const detail::PaintScope paint_scope;
+    PaintEventArgs background{recorder, logical_bounds};
+    (*control).on_paint_background(background);
+    if (!(*control).is_alive() || (*control).surface_root_ != this ||
+        (*control).parent_.lock().get() != retained_parent) {
+        return false;
+    }
+    (*control).paint_owned_decorations(
+        recorder, logical_bounds,
+        OwnerDecorationLayer::before_content);
+    (*control).on_paint(recorder, logical_bounds);
+    if (!(*control).is_alive() || (*control).surface_root_ != this ||
+        (*control).parent_.lock().get() != retained_parent) {
+        return false;
+    }
+    (*control).on_paint_overlay(recorder, logical_bounds);
+    if (!(*control).is_alive() || (*control).surface_root_ != this ||
+        (*control).parent_.lock().get() != retained_parent) {
+        return false;
+    }
+    (*control).paint_owned_decorations(
+        recorder, logical_bounds,
+        OwnerDecorationLayer::after_content);
+    (*control).paint_active_border(recorder);
+    if (transient) {
+        // Shown by this capture alone; the generation is not
+        // advanced, as the capture's own recording does not.
+        transient_chunk = recorder.finish(display_generation_, plane, logical_bounds);
+    } else {
+        const bool had_chunk = (*control).display_chunk_ != nullptr;
+        (*control).display_chunk_ = recorder.finish(++display_generation_, plane,
+                                                  logical_bounds);
+        (*control).recorded_frame_scale_ = local_frame.scale;
+        note_display_chunk_change(*control, had_chunk);
+        ++chunks_rebuilt;
+        consumed_invalidations += invalidated ? 1U : 0U;
+    }
+    if (recorder.group_refusals() > 0U) metrics_.record_paint_group_refusals(recorder.group_refusals());
+    if (recorder.stale_image_draws() > 0U) {
+        metrics_.record_stale_image_refusals("draw", recorder.first_stale_image().value,
+                                             recorder.stale_image_draws());
+    }
+    return true;
+}
+
+// Recurses once per control level: bounded by maximum_control_tree_depth
+// (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 512 bytes per level
+void SurfaceRoot::record_ahead_recursive(const Control::Ptr& control, const ScaleFrame& parent_frame,
+                                         Rect window_damage, const PaintPlane plane,
+                                         std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
+    // The controls paint_recursive(control, ..., window_damage, plane) would
+    // reach and record, culled the same way; nothing is replayed here.
+    if (!(*control).is_alive() || (*control).surface_root_ != this || !(*control).visible.read() ||
+        (*control).layout_collapsed_) {
+        return;
+    }
+    Control* const retained_parent = (*control).parent_.lock().get();
+    const Rect bounds = placed_bounds(*control, parent_frame);
+    const ScaleFrame local_frame = local_frame_at(*control, parent_frame);
+    const Rect arranged = (*control).committed_arranged_bounds();
+    const Insets current_outsets = (*control).effective_visual_outsets();
+    if (!(*control).is_alive() || (*control).surface_root_ != this ||
+        (*control).parent_.lock().get() != retained_parent) {
+        return;
+    }
+    const Rect visual_bounds = visual_bounds_at(bounds, outsets_at_scale(current_outsets, local_frame.scale));
+    const std::shared_ptr<const PaintGroupEffect> content_effect =
+        (*control).paint_plane_ == plane ? painted_content_effect(*control) : nullptr;
+    const double effect_reach = content_effect ? paint_group_effect_reach(*content_effect) : 0.0;
+    if (effect_reach > 0.0) {
+        window_damage = Rect{window_damage.x - effect_reach, window_damage.y - effect_reach,
+                             window_damage.width + 2.0 * effect_reach, window_damage.height + 2.0 * effect_reach};
+    }
+    const Rect paint_intersection = Rect::intersection(visual_bounds, window_damage);
+    const Rect child_viewport = frame_to_outer(local_frame, (*control).child_viewport_rectangle());
+    const Rect child_intersection = Rect::intersection(child_viewport, window_damage);
+    if (paint_intersection.empty() && child_intersection.empty()) return;
+    if ((*control).paint_plane_ == plane && !paint_intersection.empty()) {
+        const Rect logical_bounds{0.0, 0.0, arranged.width, arranged.height};
+        const bool invalidated = has_dirty((*control).dirty_, Dirty::paint);
+        // Recorded once a frame: a control already recorded for an earlier
+        // rectangle or plane is not recorded again, though its own callback
+        // marked it again (paint_recursive keeps the same rule).
+        const bool already = std::find(recorded_ahead_.begin(), recorded_ahead_.end(), control.get()) !=
+                             recorded_ahead_.end();
+        const bool rebuild = !already && (invalidated || !(*control).display_chunk_ ||
+                                          (*(*control).display_chunk_).plane() != plane ||
+                                          (*(*control).display_chunk_).logical_bounds() != logical_bounds ||
+                                          (*control).recorded_frame_scale_ != local_frame.scale);
+        if (rebuild) {
+            std::shared_ptr<const detail::DisplayChunk> unused{};
+            if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, false,
+                                      invalidated, unused, consumed_invalidations, chunks_rebuilt)) {
+                return;
+            }
+            recorded_ahead_.push_back(control.get());
+        }
+    }
+    if (child_intersection.empty()) {
+        summarize_subtree_paint(*control);
+        return;
+    }
+    const ScaleFrame origin = children_frame_at(*control, local_frame);
+    std::uint64_t revision = (*control).children_revision_;
+    const std::uint64_t walk_start = revision;
+    for (std::size_t position = 0U; position < (*control).children_.size();) {
+        const Control::Ptr child = (*control).children_[position];
+        if (child && (*child).is_alive() && (*child).parent_.lock().get() == control.get() &&
+            (*child).surface_root_ == this && (*child).added_at_revision_ <= walk_start) {
+            record_ahead_recursive(child, origin, child_intersection, plane, consumed_invalidations, chunks_rebuilt);
+        }
+        position = next_child_position(*control, child.get(), position, revision);
+    }
+    // The subtree's paint summary follows the dirt the recordings cleared,
+    // as paint_recursive keeps it, also where a cover then skips the replay.
+    if (!(*control).is_alive() || (*control).surface_root_ != this ||
+        (*control).parent_.lock().get() != retained_parent) {
+        return;
+    }
+    summarize_subtree_paint(*control);
+}
+
+void SurfaceRoot::record_ahead(const std::span<const Rect> painted, const bool explicit_request,
+                               std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
+    recorded_ahead_.clear();
+    recorded_ahead_replayed_.clear();
+    for (std::size_t index = 0; index < paint_plane_count; ++index) {
+        for (const Rect rectangle : painted) {
+            const Rect plane_bounds = plane_paint_bounds(index, rectangle, explicit_request);
+            if (plane_bounds.empty() || !(*root_).is_alive()) continue;
+            record_ahead_recursive(root_, parent_frame_of(*root_), plane_bounds, static_cast<PaintPlane>(index),
+                                   consumed_invalidations, chunks_rebuilt);
+        }
+    }
+    // std::less: a total order over pointers, which `<` does not promise.
+    std::sort(recorded_ahead_.begin(), recorded_ahead_.end(), std::less<const Control*>{});
+    recorded_ahead_.erase(std::unique(recorded_ahead_.begin(), recorded_ahead_.end()), recorded_ahead_.end());
+    recorded_ahead_replayed_.assign(recorded_ahead_.size(), 0U);
+}
+
+bool SurfaceRoot::forget_recorded_ahead(const Control& control, bool& first_replay) noexcept {
+    first_replay = false;
+    const std::vector<const Control*>::iterator found =
+        std::lower_bound(recorded_ahead_.begin(), recorded_ahead_.end(), &control, std::less<const Control*>{});
+    if (found == recorded_ahead_.end() || *found != &control) return false;
+    const std::size_t index = static_cast<std::size_t>(found - recorded_ahead_.begin());
+    first_replay = recorded_ahead_replayed_[index] == 0U;
+    recorded_ahead_replayed_[index] = 1U;
+    return true;
+}
+
+void SurfaceRoot::clear_recorded_ahead() noexcept {
+    recorded_ahead_.clear();
+    recorded_ahead_replayed_.clear();
 }
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
@@ -5903,84 +6097,34 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
         const bool transient = transient_recording_scale_ > 0.0;
         std::shared_ptr<const detail::DisplayChunk> transient_chunk{};
         const bool invalidated = !transient && has_dirty((*control).dirty_, Dirty::paint);
-        const bool rebuild = transient || invalidated || !(*control).display_chunk_ ||
-                             (*(*control).display_chunk_).plane() != plane ||
-                             (*(*control).display_chunk_).logical_bounds() != logical_bounds ||
-                             (*control).recorded_frame_scale_ != local_frame.scale;
+        // Recorded ahead in this frame (record_ahead): its callbacks ran
+        // once this frame and are not run again, as a control's ran at most
+        // once a frame before; a handler that changed its content then
+        // (a list view's items, a tab strip) ended that paint, and the dirt
+        // it left is painted by the next frame. Its chunk of this frame is
+        // replayed, and it was counted as rebuilt.
+        bool first_replay = false;
+        const bool recorded_ahead = !transient && forget_recorded_ahead(*control, first_replay);
+        const bool replayable = (*control).display_chunk_ != nullptr &&
+                                (*(*control).display_chunk_).plane() == plane;
+        const bool rebuild =
+            recorded_ahead ? !replayable
+                           : transient || invalidated || !(*control).display_chunk_ ||
+                                 (*(*control).display_chunk_).plane() != plane ||
+                                 (*(*control).display_chunk_).logical_bounds() != logical_bounds ||
+                                 (*control).recorded_frame_scale_ != local_frame.scale;
         if (rebuild) {
-            if (!transient) {
-                if (paint_checkpointing_) paint_checkpoints_.push_back({control, (*control).display_chunk_});
-                (*control).clear_dirty(Dirty::paint);
-            }
-            const double surface_scale = transient ? transient_recording_scale_ : scale();
-            const double recording_scale = surface_scale * local_frame.scale;
-            detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{recording_scale});
-            if (!transient) recorder.inherit_caches((*control).display_chunk_);
-            recorder.refuse_stale_images(image_resources());
-            // Declared after the recorder it names, so it is destroyed
-            // first and the mark never outlives it.
-            const RecordingMark mark{recording_control_, recording_painter_, recording_control_,
-                                     recording_painter_};
-            recording_control_ = control.get();
-            recording_painter_ = &recorder;
-            // The text this control's parts lend (lend_paint_text) is valid
-            // until the recording below ends; a part record kept longer
-            // fails at its next read in the checked build.
-            const detail::PaintScope paint_scope;
-            PaintEventArgs background{recorder, logical_bounds};
-            (*control).on_paint_background(background);
-            if (!(*control).is_alive() || (*control).surface_root_ != this ||
-                (*control).parent_.lock().get() != retained_parent) {
+            if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, transient,
+                                      invalidated, transient_chunk, consumed_invalidations, chunks_rebuilt)) {
                 if (grouped) {
                     painter.end_group();
                     painter.restore();
                 }
                 return;
             }
-            (*control).paint_owned_decorations(
-                recorder, logical_bounds,
-                OwnerDecorationLayer::before_content);
-            (*control).on_paint(recorder, logical_bounds);
-            if (!(*control).is_alive() || (*control).surface_root_ != this ||
-                (*control).parent_.lock().get() != retained_parent) {
-                if (grouped) {
-                    painter.end_group();
-                    painter.restore();
-                }
-                return;
-            }
-            (*control).on_paint_overlay(recorder, logical_bounds);
-            if (!(*control).is_alive() || (*control).surface_root_ != this ||
-                (*control).parent_.lock().get() != retained_parent) {
-                if (grouped) {
-                    painter.end_group();
-                    painter.restore();
-                }
-                return;
-            }
-            (*control).paint_owned_decorations(
-                recorder, logical_bounds,
-                OwnerDecorationLayer::after_content);
-            (*control).paint_active_border(recorder);
-            if (transient) {
-                // Shown by this capture alone; the generation is not
-                // advanced, as the capture's own recording does not.
-                transient_chunk = recorder.finish(display_generation_, plane, logical_bounds);
-            } else {
-                const bool had_chunk = (*control).display_chunk_ != nullptr;
-                (*control).display_chunk_ = recorder.finish(++display_generation_, plane,
-                                                          logical_bounds);
-                (*control).recorded_frame_scale_ = local_frame.scale;
-                note_display_chunk_change(*control, had_chunk);
-                ++chunks_rebuilt;
-                consumed_invalidations += invalidated ? 1U : 0U;
-            }
-            if (recorder.group_refusals() > 0U) metrics_.record_paint_group_refusals(recorder.group_refusals());
-            if (recorder.stale_image_draws() > 0U) {
-                metrics_.record_stale_image_refusals("draw", recorder.first_stale_image().value,
-                                                     recorder.stale_image_draws());
-            }
-        } else {
+        } else if (!recorded_ahead || !first_replay) {
+            // A chunk recorded ahead for this frame was counted as rebuilt
+            // then; its first replay is not a reuse.
             ++chunks_reused;
         }
 
