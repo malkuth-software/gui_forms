@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Tests for tools/ci_compile_shard.py: the shards of the build-time tools' objects."""
 from __future__ import annotations
+import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -147,6 +151,101 @@ class ShardWiringTests(unittest.TestCase):
         self.assertIn('name: gui-forms-shard-objects-linux-x64-${{ matrix.shard }}', self.shards)
         self.assertIn('pattern: gui-forms-shard-objects-${{ inputs.platform }}-*', self.build)
         self.assertIn('continue-on-error: true', self.shards)
+
+
+class DeploymentShardWiringTests(unittest.TestCase):
+    """The macOS deployment shards compile what release.yml's deployment job would."""
+
+    def setUp(self) -> None:
+        self.shards: str = job_text((WORKFLOWS / 'native.yml').read_text(encoding='utf-8'),
+                                    'deployment-shards-macos-arm64')
+        deployment: str = job_text((WORKFLOWS / 'release.yml').read_text(encoding='utf-8'), 'deployment')
+        # The deployment job is a matrix job; the shards are its macOS entry.
+        self.deployment: str = deployment.replace('${{ matrix.platform }}', 'macos-arm64')
+
+    def test_the_compiler_environment_is_the_deployment_jobs(self) -> None:
+        name: str
+        for name in ('BUILD_DIR', 'OBJCXX', 'CC', 'CXX', 'CMAKE_C_COMPILER_LAUNCHER', 'CMAKE_CXX_COMPILER_LAUNCHER',
+                     'CMAKE_OBJCXX_COMPILER_LAUNCHER'):
+            line: re.Pattern[str] = re.compile(r'^\s+' + name + r':\s*(\S+)\s*$', re.MULTILINE)
+            shard_value: re.Match[str] | None = line.search(self.shards)
+            deployment_value: re.Match[str] | None = line.search(self.deployment)
+            self.assertIsNotNone(shard_value, name)
+            self.assertIsNotNone(deployment_value, name)
+            self.assertEqual(shard_value.group(1), deployment_value.group(1), name)
+
+    def test_the_compiler_cache_settings_are_the_deployment_jobs(self) -> None:
+        setting: str
+        for setting in ('CCACHE_COMPILERCHECK=content', 'CCACHE_SLOPPINESS=pch_defines,time_macros,locale',
+                        'CCACHE_MAXSIZE=500M', 'run: python gui_forms/tools/compiler_identity.py',
+                        'brew install cmake ninja ccache llvm@22'):
+            self.assertIn(setting, self.shards)
+            self.assertIn(setting, self.deployment)
+
+    def test_the_keys_are_the_deployment_jobs(self) -> None:
+        package: re.Match[str] | None = re.search(r'key: (gui-stx-package-v1-macos-arm64-.* }})\s*$',
+                                                  self.deployment, re.MULTILINE)
+        self.assertIsNotNone(package)
+        self.assertEqual(self.shards.count('key: ' + package.group(1)), 2)
+        family: str = 'gui-deployment-objects-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-'
+        self.assertIn('\n            ' + family + '\n', self.deployment)
+        self.assertEqual(self.shards.count('\n            ' + family + '\n'), 2)
+        self.assertIn('lookup-only: true', self.shards)
+
+    def test_both_configure_with_the_shared_script_and_hand_over_the_caches(self) -> None:
+        self.assertIn('run: bash gui_forms/tools/configure_deployment.sh "${{ matrix.host }}"', self.deployment)
+        self.assertIn('run: bash gui_forms/tools/configure_deployment.sh MACOS', self.shards)
+        self.assertNotIn('cmake -S gui_forms', self.deployment)
+        self.assertIn('name: gui-forms-deployment-shard-objects-macos-arm64-${{ matrix.shard }}', self.shards)
+        self.assertIn('pattern: gui-forms-deployment-shard-objects-macos-arm64-*', self.deployment)
+        self.assertIn('continue-on-error: true', self.shards)
+        self.assertIn("if: steps.cold.outputs.cold == 'true'", self.shards)
+
+
+class ConfigureDeploymentTests(unittest.TestCase):
+    """tools/configure_deployment.sh passes the deployment options, with the host's switches."""
+
+    def configure(self, host: str) -> tuple[int, str]:
+        bash: str | None = shutil.which('bash')
+        if bash is None:
+            self.skipTest('no bash on PATH')
+        with tempfile.TemporaryDirectory() as directory:
+            root: Path = Path(directory)
+            tools: Path = root / 'bin'
+            tools.mkdir()
+            record: Path = root / 'cmake-arguments.txt'
+            (tools / 'cmake').write_text('#!/bin/sh\nprintf \'%s\\n\' "$@" > "' + record.as_posix() + '"\n',
+                                         encoding='utf-8')
+            (tools / 'python').write_text('#!/bin/sh\necho -DCMAKE_TOOLCHAIN_FILE=toolchain.cmake\n', encoding='utf-8')
+            os.chmod(tools / 'cmake', 0o755)
+            os.chmod(tools / 'python', 0o755)
+            environment: dict[str, str] = dict(os.environ)
+            environment['PATH'] = str(tools) + os.pathsep + environment.get('PATH', '')
+            environment['BUILD_DIR'] = 'tree'
+            script: Path = Path(__file__).resolve().parent / 'configure_deployment.sh'
+            completed: subprocess.CompletedProcess[str] = subprocess.run(
+                [bash, str(script), host], cwd=root, env=environment, capture_output=True, text=True,
+                encoding='utf-8', check=False)
+            arguments: str = record.read_text(encoding='utf-8') if record.is_file() else ''
+        return completed.returncode, arguments
+
+    def test_the_deployment_options_and_the_host_switches(self) -> None:
+        status: int
+        arguments: str
+        status, arguments = self.configure('MACOS')
+        self.assertEqual(status, 0)
+        lines: list[str] = arguments.splitlines()
+        expected: str
+        for expected in ('-DGUI_FORMS_REFERENCE_ARITHMETIC=OFF', '-DGUI_FORMS_TEST_CACHE=ON',
+                         '-DCMAKE_POSITION_INDEPENDENT_CODE=ON', '-DGUI_FORMS_ENABLE_SKIA=ON',
+                         '-DGUI_FORMS_ENABLE_MACOS_HOST=ON', '-DGUI_FORMS_ENABLE_WINDOWS_HOST=OFF',
+                         '-DGUI_FORMS_ENABLE_LINUX_HOST=OFF', '-DCMAKE_TOOLCHAIN_FILE=toolchain.cmake',
+                         '-DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx'):
+            self.assertIn(expected, lines)
+        self.assertEqual(lines[lines.index('-B') + 1], 'tree')
+        status, arguments = self.configure('LINUX')
+        self.assertIn('-DGUI_FORMS_ENABLE_LINUX_HOST=ON', arguments.splitlines())
+        self.assertNotEqual(self.configure('BEOS')[0], 0)
 
 
 if __name__ == '__main__':

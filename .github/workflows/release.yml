@@ -33,6 +33,10 @@ on:
         description: Build only this platform, and leave publishing to the caller
         type: string
         default: ''
+      shard_caches:
+        description: Add the compiler caches native.yml's deployment compile shards left (tools/ci_compile_shard.py)
+        type: boolean
+        default: false
     outputs:
       version:
         value: ${{ jobs.prepare.outputs.version }}
@@ -454,6 +458,30 @@ jobs:
           tar -xzf .ci/native-cache/gui-forms-cache-${{ matrix.platform }}.tar.gz .ccache
           tar -xzf .ci/native-cache/gui-forms-cache-${{ matrix.platform }}.tar.gz -O cache-manifest.json > .ci/native-manifest.json
           rm -rf .ci/native-cache
+      # The deployment compile shards of this run (native.yml, run only when
+      # this tree's deployment cache was cold): each configured this same tree
+      # (tools/configure_deployment.sh) and compiled a share of the build-time
+      # tools' objects into its compiler cache. Their entries are added as the
+      # native job's are above; the build then hits for them. A shard that
+      # failed, found the cache warm or did not run leaves no artifact, which
+      # costs nothing here.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: steps.decide.outputs.skip != 'true' && inputs.shard_caches
+        continue-on-error: true
+        with:
+          pattern: gui-forms-deployment-shard-objects-${{ matrix.platform }}-*
+          path: .ci/shard-objects
+          merge-multiple: true
+      - name: Add the deployment compile shards' objects to the compiler cache
+        if: steps.decide.outputs.skip != 'true' && inputs.shard_caches
+        run: |
+          mkdir -p .ccache
+          for archive in .ci/shard-objects/deployment-shard-objects-*.tar; do
+            [ -f "$archive" ] || continue
+            tar -xf "$archive" .ccache
+            echo "added $archive"
+          done
+          rm -rf .ci/shard-objects
       # --- build, as tools/ci_build.py configures it, with the shipped arithmetic ---
       # The CPU renderer (stx_skia) and the text stack come from the stx package
       # (cmake/Stx.cmake), restored from the cache the platform's native job
@@ -477,27 +505,11 @@ jobs:
         with:
           path: .ci/stx-package
           key: gui-stx-package-v1-${{ matrix.platform }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+      # tools/configure_deployment.sh: the options, shared with native.yml's
+      # deployment compile shards, whose compile commands must match these.
       - name: Configure the deployment tree
         if: steps.decide.outputs.skip != 'true'
-        run: |
-          # A deployment build: GUI_FORMS_REFERENCE_ARITHMETIC=OFF, so what ships
-          # contracts floating point as the compiler chooses (owner, 2026-11-16).
-          # ci_build.py's reference trees turn it on.
-          renderer="-DGUI_FORMS_ENABLE_SKIA=ON"
-          miniaudio="$BUILD_DIR/_deps/gui_forms_miniaudio-src"
-          if [ -f "$miniaudio/miniaudio.h" ]; then renderer="$renderer -DFETCHCONTENT_SOURCE_DIR_GUI_FORMS_MINIAUDIO=$PWD/$miniaudio"; fi
-          # The host's toolchain (tools/toolkit_configure.py toolchain_options):
-          # cmake/llvm22.cmake, or on Windows the own-runtime MSVC target.
-          toolchain=$(python gui_forms/tools/toolkit_configure.py toolchain)
-          cmake -S gui_forms -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_LIBDIR=lib \
-            $toolchain -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-            -DGUI_FORMS_ENABLE_MACOS_HOST=$([ "${{ matrix.host }}" = MACOS ] && echo ON || echo OFF) \
-            -DGUI_FORMS_ENABLE_WINDOWS_HOST=$([ "${{ matrix.host }}" = WINDOWS ] && echo ON || echo OFF) \
-            -DGUI_FORMS_ENABLE_LINUX_HOST=$([ "${{ matrix.host }}" = LINUX ] && echo ON || echo OFF) \
-            $renderer \
-            -DGUI_FORMS_TEST_CACHE=ON -DGUI_FORMS_REFERENCE_ARITHMETIC=OFF \
-            -DGUI_FORMS_BUILD_AUDIO=ON -DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx \
-            -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package"
+        run: bash gui_forms/tools/configure_deployment.sh "${{ matrix.host }}"
       - name: Build the deployment tree
         if: steps.decide.outputs.skip != 'true'
         id: compile
