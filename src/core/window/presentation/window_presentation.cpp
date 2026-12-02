@@ -495,6 +495,7 @@ std::unique_ptr<PaintFramebuffer> SurfaceRoot::create_framebuffer(const Size log
 // ancestor chains are summarised.
 void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
     paint_checkpointing_ = false;
+    clear_recorded_ahead();
     for (PaintControlCheckpointList::reverse_iterator checkpoint = paint_checkpoints_.rbegin();
          checkpoint != paint_checkpoints_.rend(); ++checkpoint) {
         const Control::Ptr& control = (*checkpoint).control;
@@ -1031,6 +1032,18 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         // instead of blending over them. An opaque window draws exactly as
         // before, so its presented bytes are unchanged.
         const bool starts_clear = backdrop_grant_.granted != WindowBackdrop::opaque;
+        // Every chunk this frame paints is recorded first, nothing replayed
+        // (recording is not rasterising), so that the covers below are
+        // decided from this frame's recordings: explicit reports made while
+        // recording and the automatic rule on the new commands (owner,
+        // 2026-12-02). A control repainting every frame covers in that frame;
+        // a cover its new recording no longer gives is simply none. A capture
+        // at another scale records transient chunks as it paints instead.
+        if (transient_recording_scale_ <= 0.0) {
+            record_ahead(painted, explicit_request, consumed_invalidations, chunks_rebuilt);
+        } else {
+            clear_recorded_ahead();
+        }
         // The opaque cover hint (owner, 2026-10-28). Where a control's
         // current display chunk leaves a whole painted rectangle opaque in a
         // plane that paints all of it, the backplane and the earlier planes
@@ -1139,6 +1152,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     }
 
     // The pass is complete: the checkpoints release their controls.
+    clear_recorded_ahead();
     paint_checkpoints_.clear();
     paint_checkpointing_ = false;
     in_paint_ = false;
