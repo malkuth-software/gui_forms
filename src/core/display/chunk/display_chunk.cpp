@@ -105,11 +105,9 @@ DisplayChunk::DisplayChunk(std::uint64_t generation,
                            PaintPlane plane,
                            Rect logical_bounds,
                            DisplayCommandList commands,
-                           std::optional<Rect> opaque_cover,
-                           bool opaque_cover_seamed)
+                           std::optional<Rect> opaque_cover)
     : generation_(generation), plane_(plane), logical_bounds_(logical_bounds),
-      commands_(std::move(commands)), opaque_cover_(opaque_cover),
-      opaque_cover_seamed_(opaque_cover && opaque_cover_seamed), occluder_(find_occluder(commands_)) {}
+      commands_(std::move(commands)), opaque_cover_(opaque_cover), occluder_(find_occluder(commands_)) {}
 
 DisplayChunkInfo DisplayChunk::info() const noexcept {
     return {generation_, plane_, logical_bounds_, commands_.size()};

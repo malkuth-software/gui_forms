@@ -6,10 +6,9 @@
 // and tooltip-text notices; the containing-block registrations; the opaque
 // cover note; the thread check and the lifecycle-notification guard; and the
 // focus moves a command activation makes; and whether the root has seen a
-// pointer event (Control::pointer_location); and, for the tests and the
-// cover benchmark, the automatic opaque cover switch.
+// pointer event (Control::pointer_location).
 //
-// Holder: Control (the cover switch: tests and benchmarks).
+// Holder: Control.
 //
 // Stale use: a control reaches its root only through its own surface_root_,
 // which the root sets at attach and clears at detach (or forgets in
@@ -97,12 +96,6 @@ public:
     static void note_opaque_cover(SurfaceRoot& root, const Control& control, const Painter& painter,
                                   Rect local) noexcept {
         root.note_opaque_cover(control, painter, local);
-    }
-    // Automatic opaque covers on or off (SurfaceRoot::automatic_covers_):
-    // for the tests and the benchmark that compare a paint with and without
-    // them. Chunks recorded before keep the covers they were recorded with.
-    static void set_automatic_covers(SurfaceRoot& root, bool automatic) noexcept {
-        root.automatic_covers_ = automatic;
     }
     static void list_layout_deferred(SurfaceRoot& root, Control& control) noexcept {
         root.list_layout_deferred(control);

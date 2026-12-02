@@ -3,7 +3,6 @@
 #include "../../text/prepared/prepared_storage.hpp"
 #include "../../engine/primitives/material/material_raster.hpp"
 #include "../../theme/theme/material_layers.hpp"
-#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -42,14 +41,6 @@ bool same_cached_drawing(const DisplayCommand& previous, const DisplayCommand& r
         return same;
     }
     return false;
-}
-
-// Whether `value` logical units is a whole number of device pixels at
-// `scale` (none when the scale is not known).
-bool whole_device_pixel(const double value, const double scale) noexcept {
-    if (!(scale > 0.0) || !std::isfinite(scale)) return false;
-    const double device = value * scale;
-    return std::isfinite(device) && std::abs(device - std::round(device)) <= 1.0e-6;
 }
 
 } // namespace
@@ -159,10 +150,6 @@ void RecordingPainter::clip_rounded_rect(Rect rect, double radius) {
     command.rect = rect;
     command.scalar = radius;
     commands_.push_back(std::move(command));
-    // Its straight parts: the cross the corners leave whole.
-    const double corner = std::isfinite(radius) ? std::max(radius, 0.0) : rect.width + rect.height;
-    note_opaque_fill(Rect{rect.x + corner, rect.y, rect.width - 2.0 * corner, rect.height}, color);
-    note_opaque_fill(Rect{rect.x, rect.y + corner, rect.width, rect.height - 2.0 * corner}, color);
 }
 
 void RecordingPainter::clip_rounded_rect_corners(Rect rect, PaintCornerRadii radii) {
@@ -181,7 +168,6 @@ void RecordingPainter::fill_rect(Rect rect, Color color) {
     command.rect = rect;
     command.color = color;
     commands_.push_back(std::move(command));
-    note_opaque_fill(rect, color);
 }
 
 void RecordingPainter::fill_rounded_rect(Rect rect, double radius, Color color) {
@@ -449,7 +435,6 @@ void RecordingPainter::fill_rects(std::span<const Rect> rects, Color color) {
     command.color = color;
     command.marks = std::move(marks);
     commands_.push_back(std::move(command));
-    for (const Rect rect : rects) note_opaque_fill(rect, color);
 }
 
 void RecordingPainter::fill_rects_each(std::span<const Rect> rects, std::span<const Color> colors) {
@@ -528,12 +513,6 @@ void RecordingPainter::fill_rounded_rect_corners(Rect rect, PaintCornerRadii rad
     command.second = Point{radii.bottom_right, radii.bottom_left};
     command.color = color;
     commands_.push_back(std::move(command));
-    // Its straight parts, by the largest corner: the cross every corner
-    // leaves whole.
-    const double largest = std::max({radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left, 0.0});
-    const double corner = std::isfinite(largest) ? largest : rect.width + rect.height;
-    note_opaque_fill(Rect{rect.x + corner, rect.y, rect.width - 2.0 * corner, rect.height}, color);
-    note_opaque_fill(Rect{rect.x, rect.y + corner, rect.width, rect.height - 2.0 * corner}, color);
 }
 
 void RecordingPainter::stroke_rounded_rect_corners(Rect rect, PaintCornerRadii radii, Color color, double width) {
@@ -822,10 +801,7 @@ void RecordingPainter::fill_image_pattern(
 void RecordingPainter::begin_group(const PaintGroup& group) {
     // A copy group replaces what lies beneath it, transparent included; an
     // effect may make what it covers translucent.
-    if (group.composite == PaintGroupComposite::copy || group.effect) {
-        opaque_cover_.reset();
-        automatic_cover_refused_ = true;
-    }
+    if (group.composite == PaintGroupComposite::copy || group.effect) opaque_cover_.reset();
     OpenGroup opened{};
     opened.save_depth = save_depth_;
     if (group_depth_ >= maximum_paint_group_depth) {
@@ -940,107 +916,8 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     if (!open_groups_.empty()) {
         throw std::logic_error("GUI.Forms display chunk leaves a paint group open");
     }
-    std::optional<Rect> cover = opaque_cover_;
-    bool seamed = false;
-    const bool explicit_holds = cover && (*cover).contains(logical_bounds);
-    if (!explicit_holds && automatic_cover_holds(logical_bounds, seamed)) {
-        cover = logical_bounds;
-    } else {
-        seamed = false;
-    }
     return gui_forms::detail::make_library_shared<const DisplayChunk>(generation, plane, logical_bounds,
-                                                std::move(commands_), cover, seamed);
-}
-
-void RecordingPainter::drop_commands_after(const std::size_t count) {
-    if (count > commands_.size()) {
-        throw std::logic_error("GUI.Forms display recording dropped commands it never recorded");
-    }
-    commands_.erase(commands_.begin() + static_cast<std::ptrdiff_t>(count), commands_.end());
-}
-
-void RecordingPainter::note_opaque_fill(const Rect rect, const Color color) {
-    if (!automatic_cover_ || automatic_cover_refused_ || color.alpha != 255U) return;
-    const bool top_level = save_depth_ == 0U && open_groups_.empty() && !clipped_ && origin_ == Point{};
-    if (!top_level || !rect.finite() || rect.empty()) return;
-    if (!largest_opaque_fill_ || rect.area() > (*largest_opaque_fill_).area()) largest_opaque_fill_ = rect;
-    if (opaque_fills_overflowed_) return;
-    if (opaque_fills_.size() >= maximum_automatic_cover_fills) {
-        opaque_fills_overflowed_ = true;
-        opaque_fills_.clear();
-        return;
-    }
-    opaque_fills_.push_back(rect);
-}
-
-bool RecordingPainter::automatic_cover_holds(const Rect bounds, bool& seamed) const {
-    seamed = false;
-    if (!automatic_cover_ || automatic_cover_refused_ || !largest_opaque_fill_) return false;
-    if (!bounds.finite() || bounds.empty()) return false;
-    if ((*largest_opaque_fill_).contains(bounds)) return true;
-    if (opaque_fills_overflowed_ || opaque_fills_.empty()) return false;
-    // The grid every fill's edges cut the bounds into: each cell lies wholly
-    // inside or wholly outside each fill.
-    std::vector<double> xs{bounds.left(), bounds.right()};
-    std::vector<double> ys{bounds.top(), bounds.bottom()};
-    xs.reserve(2U + 2U * opaque_fills_.size());
-    ys.reserve(2U + 2U * opaque_fills_.size());
-    for (const Rect fill : opaque_fills_) {
-        if (fill.left() > bounds.left() && fill.left() < bounds.right()) xs.push_back(fill.left());
-        if (fill.right() > bounds.left() && fill.right() < bounds.right()) xs.push_back(fill.right());
-        if (fill.top() > bounds.top() && fill.top() < bounds.bottom()) ys.push_back(fill.top());
-        if (fill.bottom() > bounds.top() && fill.bottom() < bounds.bottom()) ys.push_back(fill.bottom());
-    }
-    std::sort(xs.begin(), xs.end());
-    std::sort(ys.begin(), ys.end());
-    xs.erase(std::unique(xs.begin(), xs.end()), xs.end());
-    ys.erase(std::unique(ys.begin(), ys.end()), ys.end());
-    const std::size_t columns = xs.size() - 1U;
-    const std::size_t rows = ys.size() - 1U;
-    const std::size_t none = opaque_fills_.size();
-    // Each cell's first holding fill; a cell no fill holds is no cover.
-    std::vector<std::size_t> holder(columns * rows, none);
-    for (std::size_t row = 0U; row < rows; ++row) {
-        for (std::size_t column = 0U; column < columns; ++column) {
-            const double centre_x = (xs[column] + xs[column + 1U]) * 0.5;
-            const double centre_y = (ys[row] + ys[row + 1U]) * 0.5;
-            for (std::size_t index = 0U; index < none; ++index) {
-                const Rect fill = opaque_fills_[index];
-                if (centre_x > fill.left() && centre_x < fill.right() && centre_y > fill.top() &&
-                    centre_y < fill.bottom()) {
-                    holder[row * columns + column] = index;
-                    break;
-                }
-            }
-            if (holder[row * columns + column] == none) return false;
-        }
-    }
-    // Where two neighbouring cells lie in different fills and no one fill
-    // holds both, two antialiased edges meet: opaque only when the seam lies
-    // on a whole device pixel of the recording's scale.
-    const double scale = raster_scale_ ? (*raster_scale_).value : 0.0;
-    for (std::size_t row = 0U; row < rows; ++row) {
-        for (std::size_t column = 0U; column < columns; ++column) {
-            const Rect here = opaque_fills_[holder[row * columns + column]];
-            if (column + 1U < columns) {
-                const Rect right = opaque_fills_[holder[row * columns + column + 1U]];
-                const bool joined = here.right() > xs[column + 1U] || right.left() < xs[column + 1U];
-                if (!joined) {
-                    if (!whole_device_pixel(xs[column + 1U], scale)) return false;
-                    seamed = true;
-                }
-            }
-            if (row + 1U < rows) {
-                const Rect below = opaque_fills_[holder[(row + 1U) * columns + column]];
-                const bool joined = here.bottom() > ys[row + 1U] || below.top() < ys[row + 1U];
-                if (!joined) {
-                    if (!whole_device_pixel(ys[row + 1U], scale)) return false;
-                    seamed = true;
-                }
-            }
-        }
-    }
-    return true;
+                                                std::move(commands_), opaque_cover_);
 }
 
 void RecordingPainter::mark_opaque_cover(const Rect rect) noexcept {

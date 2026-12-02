@@ -2560,37 +2560,23 @@ private:
     void paint_backplane_material(detail::RecordingPainter& candidate, Rect window_bounds,
                                   const SurfaceMaterial& backplane);
     // The last plane in which a control covers the whole of `rectangle`
-    // (find_paint_cover, speculative: a chunk about to be recorded again is
-    // taken at its last cover; `path` its scratch), or paint_plane_count.
+    // (find_paint_cover, `path` its scratch), or paint_plane_count.
     [[nodiscard]] std::size_t covering_plane(Rect rectangle, bool explicit_request,
                                              std::vector<Control::Ptr>& path) const;
-    // Paints what lies beneath plane `index` in one painted rectangle: the
-    // backplane, then each earlier plane (paint_plane_rectangle).
-    void paint_beneath_rectangle(detail::RecordingPainter& candidate, std::size_t index, Rect rectangle,
-                                 bool explicit_request, const SurfaceMaterial& backplane, bool starts_clear,
-                                 std::vector<Control::Ptr>& path, std::uint64_t& visited_nodes,
-                                 std::uint64_t& painted_controls, std::uint64_t& consumed_invalidations,
-                                 std::uint64_t& chunks_rebuilt, std::uint64_t& chunks_reused,
-                                 std::uint64_t& commands_replayed);
     // Paints plane `index` of one painted rectangle (plane_paint_bounds),
-    // from the control that covers it there when one does (find_paint_cover,
-    // `speculative` as it says); `path` is scratch.
+    // from the control that covers it there when one does; `path` is
+    // scratch.
     void paint_plane_rectangle(Painter& candidate, std::size_t index, Rect rectangle, bool explicit_request,
-                               bool speculative, std::vector<Control::Ptr>& path, std::uint64_t& visited_nodes,
+                               std::vector<Control::Ptr>& path, std::uint64_t& visited_nodes,
                                std::uint64_t& painted_controls, std::uint64_t& consumed_invalidations,
                                std::uint64_t& chunks_rebuilt, std::uint64_t& chunks_reused,
                                std::uint64_t& commands_replayed);
     // The control painted last in `plane` whose current display chunk
     // leaves every device pixel of `damage` opaque (its opaque cover hint),
     // looking in `control`'s subtree as paint_recursive(control) paints it.
-    // When there is one, appends the path to it, `control` first. When
-    // `speculative` (and automatic covers are on), a chunk whose control is
-    // marked for repaint counts with the cover it had: the paint records it
-    // again before replaying it, and the caller checks the cover again then
-    // (paint_rectangles_in_frame), painting what lies beneath after all if
-    // it is gone.
+    // When there is one, appends the path to it, `control` first.
     [[nodiscard]] bool find_paint_cover(const Control::Ptr& control, const ScaleFrame& parent_frame, Rect damage,
-                                        PaintPlane plane, bool speculative, std::vector<Control::Ptr>& path) const;
+                                        PaintPlane plane, std::vector<Control::Ptr>& path) const;
     // Paints `damage` in `plane` as paint_recursive(path.front()) would,
     // from path.back() on: what it paints before path.back() lies beneath
     // that control's opaque cover (find_paint_cover).
@@ -2907,13 +2893,6 @@ private:
     // same; released when the painter changes.
     std::unique_ptr<PaintFramebuffer> backplane_framebuffer_{};
     double backplane_framebuffer_scale_{};
-    // Automatic opaque covers (owner, 2026-12-01: do not paint what is
-    // covered): a control's recording turns them on (RecordingPainter::
-    // set_automatic_cover) unless its theme declares it clear, and a cover
-    // may be taken speculatively from a chunk about to be recorded again
-    // (find_paint_cover). Off only for the tests and the benchmark that
-    // compare against painting without them (SurfaceTreeAccess).
-    bool automatic_covers_{true};
     // The backplane material's kernel raster (one rasteriser, stage T4),
     // kept from paint to paint: the window bakes it once for its material,
     // client size and scale, and every painted rectangle composites it

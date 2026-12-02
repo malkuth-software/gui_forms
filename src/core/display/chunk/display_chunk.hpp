@@ -38,7 +38,7 @@ class DisplayChunk final {
 public:
     DisplayChunk(std::uint64_t generation, PaintPlane plane,
                  Rect logical_bounds, DisplayCommandList commands,
-                 std::optional<Rect> opaque_cover = std::nullopt, bool opaque_cover_seamed = false);
+                 std::optional<Rect> opaque_cover = std::nullopt);
 
     [[nodiscard]] DisplayChunkInfo info() const noexcept;
     [[nodiscard]] std::uint64_t generation() const noexcept { return generation_; }
@@ -52,11 +52,6 @@ public:
     // opaque whatever lay beneath (RecordingPainter::mark_opaque_cover), or
     // none.
     [[nodiscard]] std::optional<Rect> opaque_cover() const noexcept { return opaque_cover_; }
-    // Whether the cover is opaque fills tiling it, which meet at seams on
-    // whole device pixels of the recording's scale (RecordingPainter::
-    // automatic covers): it is opaque on screen only where the chunk's
-    // origin lies on a whole device pixel too.
-    [[nodiscard]] bool opaque_cover_seamed() const noexcept { return opaque_cover_seamed_; }
     // Found once, when the chunk is made.
     [[nodiscard]] const std::optional<DisplayOccluder>& occluder() const noexcept { return occluder_; }
 
@@ -66,7 +61,6 @@ private:
     Rect logical_bounds_{};
     DisplayCommandList commands_;
     std::optional<Rect> opaque_cover_;
-    bool opaque_cover_seamed_{};
     std::optional<DisplayOccluder> occluder_;
 };
 

@@ -193,32 +193,6 @@ public:
     // kept.
     void mark_opaque_cover(Rect rect) noexcept;
 
-    // Automatic covers (owner, 2026-12-01: do not paint what is covered).
-    // When on, the opaque fills drawn at the recording's top level (no
-    // save, clip, translation or group open; fill_rect, fill_rects and the
-    // straight parts of fill_rounded_rect and fill_rounded_rect_corners, at
-    // alpha 255) count toward a cover: at finish, if one of them holds the
-    // whole of the chunk's bounds, or the first
-    // maximum_automatic_cover_fills of them tile it (every point of the
-    // bounds inside one of them, and where two meet without one holding
-    // both, the seam on a whole device pixel of the recording's scale), the
-    // chunk is opaque over its bounds, as if mark_opaque_cover had been
-    // called. Anything uncertain gives no cover: a tiling of more fills
-    // than that, a translucent colour, a fill inside any scope, or a copy or
-    // effect group, which may make what lies beneath show (begin_group).
-    // Off by default: a control's recording is the one that turns it on
-    // (SurfaceRoot, unless the theme declares the control clear).
-    static constexpr std::size_t maximum_automatic_cover_fills = 16U;
-    void set_automatic_cover(bool automatic) noexcept { automatic_cover_ = automatic; }
-
-    // The commands recorded so far, and dropping those recorded after the
-    // first `count`: a frame's candidate takes back what it drew from a
-    // cover its control no longer has (SurfaceRoot::paint). Only commands
-    // that left the saves, groups and origin as they were at `count` may be
-    // dropped; throws std::logic_error when `count` is past the end.
-    [[nodiscard]] std::size_t command_count() const noexcept { return commands_.size(); }
-    void drop_commands_after(std::size_t count);
-
     // Lets this recording keep the renderer caches of `previous`, the chunk
     // it replaces: the k-th horizontal text command recorded takes the cache
     // of the previous chunk's k-th horizontal text command when both draw
@@ -263,20 +237,6 @@ private:
     // A clip outside any save, which stays in force to the end.
     bool clipped_{};
     std::optional<Rect> opaque_cover_;
-    // Automatic covers (set_automatic_cover): whether they are on; whether
-    // a group since may show what is beneath (none then); the largest opaque
-    // fill drawn at the top level; and the first such fills, for a tiling,
-    // unless there were more than the limit.
-    bool automatic_cover_{};
-    bool automatic_cover_refused_{};
-    std::optional<Rect> largest_opaque_fill_{};
-    bool opaque_fills_overflowed_{};
-    std::vector<Rect> opaque_fills_;
-    // Notes an opaque fill of `rect` in `color` toward the automatic cover.
-    void note_opaque_fill(Rect rect, Color color);
-    // The automatic cover of `bounds` the noted fills give, and whether it
-    // has seams (DisplayChunk::opaque_cover_seamed).
-    [[nodiscard]] bool automatic_cover_holds(Rect bounds, bool& seamed) const;
     // Each open paint or transform group's kind, the save depth at its
     // beginning and the origin before it, innermost last; `group_depth_`
     // and `transform_depth_` count the recorded (not refused) ones.
