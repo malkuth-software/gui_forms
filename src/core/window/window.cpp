@@ -5708,7 +5708,8 @@ void SurfaceRoot::clear_paint_dirty_subtree(const Control::Ptr& control) noexcep
 // (control.hpp), within its stack budget of 4 KiB per level.
 // recursion-bound: maximum_control_tree_depth; stack 240 bytes per level
 bool SurfaceRoot::find_paint_cover(const Control::Ptr& control, const ScaleFrame& parent_frame, const Rect damage,
-                              const PaintPlane plane, std::vector<Control::Ptr>& path) const {
+                              const PaintPlane plane, const bool speculative,
+                              std::vector<Control::Ptr>& path) const {
     if (!(*control).is_alive() || (*control).surface_root_ != this || !(*control).visible.read() ||
         (*control).layout_collapsed_) {
         return false;
@@ -5732,26 +5733,34 @@ bool SurfaceRoot::find_paint_cover(const Control::Ptr& control, const ScaleFrame
                 continue;
             }
             const std::size_t depth = path.size();
-            if (find_paint_cover(child, origin, damage, plane, path)) {
+            if (find_paint_cover(child, origin, damage, plane, speculative, path)) {
                 path.insert(path.begin() + static_cast<std::ptrdiff_t>(depth), control);
                 return true;
             }
         }
     }
     // Only a current chunk, recorded at this frame's scale: one
-    // paint_recursive replays without rebuilding.
+    // paint_recursive replays without rebuilding. Speculatively, also one
+    // its control marked for repaint, at the cover it had: the paint records
+    // it again first, and its caller checks the new chunk's cover after.
     const Rect arranged = (*control).committed_arranged_bounds();
     const Rect logical_bounds{0.0, 0.0, arranged.width, arranged.height};
     const std::shared_ptr<const detail::DisplayChunk>& chunk = (*control).display_chunk_;
-    if ((*control).paint_plane_ != plane || has_dirty((*control).dirty_, Dirty::paint) || !chunk ||
-        (*chunk).plane() != plane || (*chunk).logical_bounds() != logical_bounds ||
-        (*control).recorded_frame_scale_ != local_frame.scale) {
+    const bool repaint = has_dirty((*control).dirty_, Dirty::paint);
+    if (repaint && !(speculative && automatic_covers_)) return false;
+    if ((*control).paint_plane_ != plane || !chunk || (*chunk).plane() != plane ||
+        (*chunk).logical_bounds() != logical_bounds || (*control).recorded_frame_scale_ != local_frame.scale) {
         return false;
     }
     const std::optional<Rect> cover = (*chunk).opaque_cover();
     if (!cover) return false;
+    const Rect window_cover = frame_to_outer(local_frame, *cover);
+    // Fills that tile the cover meet on whole device pixels of the chunk's
+    // own coordinates: opaque on screen only where those lie on whole
+    // device pixels of the window.
+    if ((*chunk).opaque_cover_seamed() && !device_aligned_rect(window_cover, scale_)) return false;
     // It paints nothing outside its visual bounds, which hold its bounds.
-    const Rect covered = Rect::intersection(frame_to_outer(local_frame, *cover), bounds);
+    const Rect covered = Rect::intersection(window_cover, bounds);
     if (covered.empty() || !cover_spans(covered, damage, scale_, client_size_)) return false;
     path.push_back(control);
     return true;
@@ -5916,6 +5925,9 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
             const double recording_scale = surface_scale * local_frame.scale;
             detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{recording_scale});
             if (!transient) recorder.inherit_caches((*control).display_chunk_);
+            // Opaque fills over the whole control cover what lies beneath,
+            // unless its theme declares it clear (automatic covers).
+            recorder.set_automatic_cover(automatic_covers_ && !(*control).declares_clarity());
             recorder.refuse_stale_images(image_resources());
             // Declared after the recorder it names, so it is destroyed
             // first and the mark never outlives it.
