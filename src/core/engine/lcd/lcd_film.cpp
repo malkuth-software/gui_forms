@@ -426,45 +426,51 @@ void add_window(const LcdGlassSettings& glass, std::uint32_t width, std::uint32_
     }
 }
 
+// The scatter alpha at (sx, sy), read bilinearly. sx and sy are clamped to
+// the source's last column and row, and the neighbours to the source, so
+// every read is inside a source whose alpha holds width x height values.
+[[nodiscard]] double sample_scatter(const ScatterAlpha& source, double sx, double sy) noexcept {
+    const std::size_t width = source.width;
+    const std::size_t last_column = width - 1U;
+    const std::size_t last_row = static_cast<std::size_t>(source.height) - 1U;
+    const double x = std::clamp(sx, 0.0, static_cast<double>(last_column));
+    const double y = std::clamp(sy, 0.0, static_cast<double>(last_row));
+    const std::size_t column = std::min(static_cast<std::size_t>(x), last_column);
+    const std::size_t row = std::min(static_cast<std::size_t>(y), last_row);
+    const std::size_t next_column = std::min(column + 1U, last_column);
+    const std::size_t next_row = std::min(row + 1U, last_row);
+    const double between_x = x - static_cast<double>(column);
+    const double between_y = y - static_cast<double>(row);
+    const std::vector<float>& alpha = source.alpha;
+    const double top = alpha[row * width + column] +
+                       (alpha[row * width + next_column] - alpha[row * width + column]) * between_x;
+    const double bottom = alpha[next_row * width + column] +
+                          (alpha[next_row * width + next_column] - alpha[next_row * width + column]) * between_x;
+    return top + (bottom - top) * between_y;
+}
+
 // Glass C: the bundled window light's alpha stretched over the pane and
 // turned left for right (the study's alpha[:, ::-1]), read bilinearly, with
-// the wash toward the top.
+// the wash toward the top. Without the image (or with one that does not
+// hold its size's values) the wash shows alone, and nothing is read.
 void add_scatter(const LcdGlassSettings& glass, std::uint32_t width, std::uint32_t height,
                  std::vector<float>& light) {
     const ScatterAlpha* const held = scatter_alpha();
-    const ScatterAlpha empty{};
-    const ScatterAlpha& source = held != nullptr ? *held : empty;
+    const bool shown = held != nullptr && (*held).width > 1U && (*held).height > 1U &&
+                       (*held).alpha.size() == static_cast<std::size_t>((*held).width) * (*held).height;
     const double h = static_cast<double>(height);
-    const bool shown = source.width > 1U && source.height > 1U;
-    const double source_width = static_cast<double>(source.width);
-    const double source_height = static_cast<double>(source.height);
-    const double step_x = shown ? source_width / static_cast<double>(width) : 0.0;
-    const double step_y = shown ? source_height / h : 0.0;
-    const double last_x = shown ? source_width - 1.0 : 0.0;
-    const double last_y = shown ? source_height - 1.0 : 0.0;
-    const double strength = shown ? glass.scatter : 0.0;
-    const float zero = 0.0F;
-    const float* const alpha = shown ? source.alpha.data() : &zero;
-    const std::size_t stride = shown ? source.width : 0U;
+    const double step_x = shown ? static_cast<double>((*held).width) / static_cast<double>(width) : 0.0;
+    const double step_y = shown ? static_cast<double>((*held).height) / h : 0.0;
     for (std::uint32_t y = 0U; y < height; ++y) {
         const double wash = glass.wash * clamp_unit(1.0 - (static_cast<double>(y) + 0.5) / h);
-        const double sy = std::clamp((static_cast<double>(y) + 0.5) * step_y - 0.5, 0.0, last_y);
-        const std::size_t row = static_cast<std::size_t>(sy);
-        const std::size_t next_row = std::min(row + 1U, static_cast<std::size_t>(last_y));
-        const double between_y = sy - static_cast<double>(row);
+        const double sy = (static_cast<double>(y) + 0.5) * step_y - 0.5;
         for (std::uint32_t x = 0U; x < width; ++x) {
-            const double turned = static_cast<double>(width - 1U - x) + 0.5;
-            const double sx = std::clamp(turned * step_x - 0.5, 0.0, last_x);
-            const std::size_t column = static_cast<std::size_t>(sx);
-            const std::size_t next_column = std::min(column + 1U, static_cast<std::size_t>(last_x));
-            const double between_x = sx - static_cast<double>(column);
-            const double top = alpha[row * stride + column] +
-                               (alpha[row * stride + next_column] - alpha[row * stride + column]) * between_x;
-            const double bottom =
-                alpha[next_row * stride + column] +
-                (alpha[next_row * stride + next_column] - alpha[next_row * stride + column]) * between_x;
-            const double value = top + (bottom - top) * between_y;
-            light[static_cast<std::size_t>(y) * width + x] += static_cast<float>(strength * value + wash);
+            double value = 0.0;
+            if (shown) {
+                const double turned = static_cast<double>(width - 1U - x) + 0.5;
+                value = glass.scatter * sample_scatter(*held, turned * step_x - 0.5, sy);
+            }
+            light[static_cast<std::size_t>(y) * width + x] += static_cast<float>(value + wash);
         }
     }
 }

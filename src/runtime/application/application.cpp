@@ -426,14 +426,16 @@ struct WindowingEnded final {
     void operator()() const noexcept { detail::detach_run_windowing(*run); }
 };
 
+#if defined(GUI_FORMS_APPLICATION_MACOS)
 // The host's open-files requests (macOS Finder), handed to the running
-// application. The application outlives its run.
+// application. The application outlives its run. Only the macOS host asks.
 struct OpenFilesRequested final {
     Application* application{};
     void operator()(std::vector<std::string> paths) const {
         static_cast<void>((*application).request_open_files(std::move(paths)));
     }
 };
+#endif
 }
 
 // The platform half of the splashscreen: validated and checked against the

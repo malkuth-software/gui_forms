@@ -27,6 +27,8 @@ public:
     explicit OwnedLocale(locale_t locale) noexcept : locale_(locale) {}
     OwnedLocale(const OwnedLocale&) = delete;
     OwnedLocale& operator=(const OwnedLocale&) = delete;
+    OwnedLocale(OwnedLocale&&) = delete;
+    OwnedLocale& operator=(OwnedLocale&&) = delete;
     ~OwnedLocale() {
         if (locale_ != static_cast<locale_t>(0)) freelocale(locale_);
     }

@@ -113,8 +113,6 @@ src/core/control/control/control.cpp	clang-diagnostic-shadow-field	void Control:
 src/core/control/control/control.cpp	clang-diagnostic-shadow-field	void Control::set_property_value(std::string_view name, BindingValue value) {	unreviewed: parameter 'name' shadows member inherited from type 'NameCapability<gui_forms::Control>'
 src/core/control/control/control.cpp	clang-diagnostic-shadow-field	void Control::set_style(ControlStyles style, bool enabled) {	unreviewed: parameter 'enabled' shadows member inherited from type 'EnabledCapability<gui_forms::Control>'
 src/core/engine/motion_value/motion_value.cpp	clang-diagnostic-shadow	MotionCurve MotionCurve::delayed(FrameInterval delay) const noexcept {	unreviewed: declaration shadows a field of 'gui_forms::MotionCurve'
-src/core/engine/primitives/light/light_map_primitive.cpp	clang-diagnostic-shadow	OklchColour shade = base;	unreviewed: declaration shadows a local variable
-src/core/engine/primitives/light/light_map_primitive.cpp	clang-diagnostic-shadow	const Color shade = table[std::min(step, cap_steps - 1U)];	unreviewed: declaration shadows a local variable
 src/core/form_language/form_model/form_model.cpp	clang-diagnostic-shadow	const std::string& name = type.properties[index].name;	unreviewed: declaration shadows a local variable
 src/core/host/session/host_session.cpp	clang-diagnostic-shadow	} else if (const DragBinaryData* data =	unreviewed: declaration shadows a local variable
 src/core/host/session/host_session.cpp	clang-diagnostic-shadow	} else if (const DragFileListData* data =	unreviewed: declaration shadows a local variable

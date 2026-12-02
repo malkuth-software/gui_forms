@@ -33,6 +33,8 @@ public:
   }
   X11SplashscreenSurface(const X11SplashscreenSurface &) = delete;
   X11SplashscreenSurface &operator=(const X11SplashscreenSurface &) = delete;
+  X11SplashscreenSurface(X11SplashscreenSurface &&) = delete;
+  X11SplashscreenSurface &operator=(X11SplashscreenSurface &&) = delete;
 
   // Connects, registers the fonts and maps the window; false when any of
   // them fails.

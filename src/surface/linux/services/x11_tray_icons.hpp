@@ -26,6 +26,8 @@ public:
     ~X11TrayIcons();
     X11TrayIcons(const X11TrayIcons&) = delete;
     X11TrayIcons& operator=(const X11TrayIcons&) = delete;
+    X11TrayIcons(X11TrayIcons&&) = delete;
+    X11TrayIcons& operator=(X11TrayIcons&&) = delete;
 
     // Whether a system tray owns the screen's tray selection now.
     [[nodiscard]] static bool tray_present(Display* display) noexcept;

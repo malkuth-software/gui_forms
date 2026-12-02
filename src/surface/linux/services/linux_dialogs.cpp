@@ -389,6 +389,10 @@ struct ModalScope final {
       : owner(window), previous(window.modal) {
     owner.modal = true;
   }
+  ModalScope(const ModalScope &) = delete;
+  ModalScope &operator=(const ModalScope &) = delete;
+  ModalScope(ModalScope &&) = delete;
+  ModalScope &operator=(ModalScope &&) = delete;
   ~ModalScope() { owner.modal = previous; }
 };
 } // namespace
@@ -508,7 +512,8 @@ HostDialogResult retained_dialog(NativeWindow &owner,
         state.button("host.dialog.cancel", "Cancel", {430, 248, 110, 32}, 0);
     state.result.payload = HostColorDialogResult{};
   } else {
-    std::string initial, suggested;
+    std::string initial;
+    std::string suggested;
     if (const HostOpenFileDialogRequest *open =
             std::get_if<HostOpenFileDialogRequest>(&request.payload)) {
       entry.options.title = (*open).title;

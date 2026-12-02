@@ -105,7 +105,8 @@ struct WindowTitle final {
 bool window_state_hidden(NativeWindow& window) {
   Atom type{};
   int format{};
-  unsigned long count{}, remaining{};
+  unsigned long count{};
+  unsigned long remaining{};
   unsigned char* data = nullptr;
   bool hidden = false;
   if (XGetWindowProperty(window.runtime.display, window.xid, window.runtime.atom("_NET_WM_STATE"),
@@ -127,7 +128,8 @@ bool window_state_hidden(NativeWindow& window) {
 bool window_state_full_screen(NativeWindow& window) {
   Atom type{};
   int format{};
-  unsigned long count{}, remaining{};
+  unsigned long count{};
+  unsigned long remaining{};
   unsigned char* data = nullptr;
   bool full_screen = false;
   if (XGetWindowProperty(window.runtime.display, window.xid, window.runtime.atom("_NET_WM_STATE"),
@@ -145,7 +147,8 @@ bool window_state_full_screen(NativeWindow& window) {
 bool window_state_fixed(NativeWindow& window) {
   Atom type{};
   int format{};
-  unsigned long count{}, remaining{};
+  unsigned long count{};
+  unsigned long remaining{};
   unsigned char* data = nullptr;
   bool fixed = false;
   if (XGetWindowProperty(window.runtime.display, window.xid, window.runtime.atom("_NET_WM_STATE"),
@@ -203,6 +206,8 @@ struct PresentationImage final {
   }
   PresentationImage(const PresentationImage&) = delete;
   PresentationImage& operator=(const PresentationImage&) = delete;
+  PresentationImage(PresentationImage&&) = delete;
+  PresentationImage& operator=(PresentationImage&&) = delete;
 };
 
 struct NativeChannel final {
@@ -1385,10 +1390,10 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
   services = std::make_unique<Services>(*this);
   // The availability record (stage DP): the X11 host copies each damage
   // rectangle.
-  PresentationDeclaration presentation;
-  presentation.contract_version = paint_contract_version;
-  presentation.extensions.partial_present = true;
-  (*entry.model).declare_presentation(presentation);
+  PresentationDeclaration declared;
+  declared.contract_version = paint_contract_version;
+  declared.extensions.partial_present = true;
+  (*entry.model).declare_presentation(declared);
   session = std::make_unique<HostSession>(*entry.model, linux_capabilities(),
                                           services.get());
   closing_token = (*session).closing().subscribe(Closing{this});
@@ -1490,8 +1495,7 @@ void NativeWindow::attach() {
   report_compositor_state();
   report_window_state();
   if (runtime.input_settings) {
-    const HostInputSettingsEvent input = input_settings_event();
-    static_cast<void>(dispatch(input));
+    static_cast<void>(dispatch(input_settings_event()));
   }
   accessibility = std::make_unique<LinuxAccessibility>(runtime.display, xid, *entry.model, entry.options.title);
   (*accessibility).set_scale(scale);
@@ -1548,7 +1552,8 @@ void NativeWindow::action(ActionKind kind) {
   if (kind == ActionKind::fullscreen) {
     Atom type{};
     int format{};
-    unsigned long count{}, remaining{};
+    unsigned long count{};
+    unsigned long remaining{};
     unsigned char *data = nullptr;
     bool managed_fullscreen = false;
     if (XGetWindowProperty(runtime.display, DefaultRootWindow(runtime.display),
@@ -1565,7 +1570,8 @@ void NativeWindow::action(ActionKind kind) {
       XFree(data);
     if (!managed_fullscreen || fallback_fullscreen) {
       if (!fallback_fullscreen) {
-        int x{}, y{};
+        int x{};
+        int y{};
         ::Window child{};
         XTranslateCoordinates(runtime.display, xid,
                               DefaultRootWindow(runtime.display), 0, 0, &x, &y,
@@ -1740,9 +1746,9 @@ void NativeWindow::touch_event(touch_detail::TouchSampleAction action, std::uint
   sample.timestamp_nanoseconds = runtime.server_time_nanoseconds(time);
   touch_detail::TouchSettings settings{};
   settings.hold_nanoseconds = linux_touch_hold_nanoseconds;
-  const HostInputSettingsEvent input = input_settings_event();
-  const double drag = std::max(input.pointer.drag_width, input.pointer.drag_height);
-  settings.slop = (drag > 0.0 ? drag : 4.0) * linux_touch_distance_factor;
+  const HostInputSettingsEvent settled = input_settings_event();
+  const double drag_side = std::max(settled.pointer.drag_width, settled.pointer.drag_height);
+  settings.slop = (drag_side > 0.0 ? drag_side : 4.0) * linux_touch_distance_factor;
   settings.double_tap_distance = runtime.double_click_distance() / scale * linux_touch_distance_factor;
   settings.double_tap_nanoseconds = static_cast<std::uint64_t>(runtime.double_click_milliseconds()) * 1'000'000U;
   settings.gestures_requested = (*entry.model).gesture_input_requested();
@@ -2704,7 +2710,8 @@ bool NativeWindow::reports_frame_moves() const noexcept {
 }
 
 std::optional<X11RootPosition> NativeWindow::root_position() const {
-  int x{}, y{};
+  int x{};
+  int y{};
   ::Window child{};
   if (!XTranslateCoordinates(runtime.display, xid,
                              DefaultRootWindow(runtime.display), 0, 0, &x, &y,
@@ -2731,7 +2738,8 @@ void NativeWindow::report_moved_to_model() {
 
 HostWindowFrame NativeWindow::frame() const {
   HostWindowFrame result;
-  int x{}, y{};
+  int x{};
+  int y{};
   ::Window child{};
   if (!XTranslateCoordinates(runtime.display, xid,
                              DefaultRootWindow(runtime.display), 0, 0, &x, &y,
@@ -2744,7 +2752,8 @@ HostWindowFrame NativeWindow::frame() const {
   // _NET_FRAME_EXTENTS: left, right, top, bottom, in pixels (EWMH).
   Atom type{};
   int format{};
-  unsigned long count{}, remaining{};
+  unsigned long count{};
+  unsigned long remaining{};
   unsigned char *data = nullptr;
   if (XGetWindowProperty(runtime.display, xid,
                          runtime.atom("_NET_FRAME_EXTENTS"), 0, 4, False,
@@ -2801,7 +2810,8 @@ HostServiceStatus NativeWindow::request_frame(Rect content) {
 }
 void NativeWindow::report_nominal_rate() {
   nominal_rate_read = true;
-  int x{}, y{};
+  int x{};
+  int y{};
   ::Window child{};
   if (!XTranslateCoordinates(runtime.display, xid, DefaultRootWindow(runtime.display), 0, 0, &x, &y, &child))
     return;
@@ -2957,7 +2967,8 @@ bool NativeWindow::frame_sync_message(const XClientMessageEvent &message) {
   return false;
 }
 double NativeWindow::scale_here() const {
-  int x{}, y{};
+  int x{};
+  int y{};
   ::Window child{};
   if (!XTranslateCoordinates(runtime.display, xid, DefaultRootWindow(runtime.display), 0, 0, &x, &y,
                              &child))
@@ -3004,9 +3015,9 @@ void NativeWindow::apply_scale(double next) {
     (*runtime.windowing).report_native_frame(*this);
 }
 HostInputSettingsEvent NativeWindow::input_settings_event() const {
-  HostInputSettingsEvent input{};
+  HostInputSettingsEvent reported{};
   if (!runtime.input_settings)
-    return input;
+    return reported;
   const XSettingsWatch &watch = *runtime.input_settings;
   PointerSettings pointer = watch.pointer_settings();
   // The desktop's drag rectangle is in device pixels; the defaults are
@@ -3015,11 +3026,11 @@ HostInputSettingsEvent NativeWindow::input_settings_event() const {
     pointer.drag_width = pointer.drag_width / scale;
     pointer.drag_height = pointer.drag_height / scale;
   }
-  input.double_click_milliseconds = watch.double_click_milliseconds();
-  input.double_click_origin = watch.double_click_origin();
-  input.pointer = pointer;
-  input.caret = watch.caret_settings();
-  return input;
+  reported.double_click_milliseconds = watch.double_click_milliseconds();
+  reported.double_click_origin = watch.double_click_origin();
+  reported.pointer = pointer;
+  reported.caret = watch.caret_settings();
+  return reported;
 }
 void NativeWindow::write_minimum_hint() {
   const Size minimum = minimum_size();
@@ -3104,8 +3115,8 @@ HostCapabilities linux_capabilities() {
 #endif
   return capabilities;
 }
-int run_linux_application(std::vector<LinuxApplicationWindow> windows,
-                          LinuxApplicationOptions application) {
+std::int32_t run_linux_application(std::vector<LinuxApplicationWindow> windows,
+                                  LinuxApplicationOptions application) {
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
   // A program that calls this entry itself (Explore) gets the automation as
   // Application::run starts it, each window joining under its stable id once
@@ -3198,7 +3209,7 @@ int run_linux_application(std::vector<LinuxApplicationWindow> windows,
     return 1;
   }
 }
-int run_linux(std::unique_ptr<gui_forms::Window> window,
+std::int32_t run_linux(std::unique_ptr<gui_forms::Window> window,
               LinuxHostOptions options) {
   if (!window) return 2;
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)

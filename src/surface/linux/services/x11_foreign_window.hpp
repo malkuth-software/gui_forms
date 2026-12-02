@@ -46,6 +46,8 @@ public:
   ~ForeignWindowScope();
   ForeignWindowScope(const ForeignWindowScope &) = delete;
   ForeignWindowScope &operator=(const ForeignWindowScope &) = delete;
+  ForeignWindowScope(ForeignWindowScope &&) = delete;
+  ForeignWindowScope &operator=(ForeignWindowScope &&) = delete;
 
   // Waits until the server has answered every request sent so far, and
   // returns whether this scope absorbed an error since it began.
