@@ -774,6 +774,21 @@ void SurfaceRoot::paint_backplane_material(detail::RecordingPainter& candidate, 
                                           backplane_baked_outset_);
 }
 
+void SurfaceRoot::paint_beneath_rectangle(detail::RecordingPainter& candidate, const std::size_t index,
+                                          const Rect rectangle, const bool explicit_request,
+                                          const SurfaceMaterial& backplane, const bool starts_clear,
+                                          std::vector<Control::Ptr>& path, std::uint64_t& visited_nodes,
+                                          std::uint64_t& painted_controls, std::uint64_t& consumed_invalidations,
+                                          std::uint64_t& chunks_rebuilt, std::uint64_t& chunks_reused,
+                                          std::uint64_t& commands_replayed) {
+    paint_backplane_rectangle(candidate, rectangle, backplane, starts_clear);
+    for (std::size_t earlier = 0; earlier < index; ++earlier) {
+        paint_plane_rectangle(candidate, earlier, rectangle, explicit_request, false, path, visited_nodes,
+                              painted_controls, consumed_invalidations, chunks_rebuilt, chunks_reused,
+                              commands_replayed);
+    }
+}
+
 std::size_t SurfaceRoot::covering_plane(const Rect rectangle, const bool explicit_request,
                                    std::vector<Control::Ptr>& path) const {
     for (std::size_t index = paint_plane_count; index > 0U; --index) {
@@ -784,13 +799,16 @@ std::size_t SurfaceRoot::covering_plane(const Rect rectangle, const bool explici
             explicit_request || device_aligned(plane_damage_[plane_index].bounds(), scale_).contains(rectangle);
         if (!whole) continue;
         path.clear();
-        if (find_paint_cover(root_, parent_frame_of(*root_), rectangle, static_cast<PaintPlane>(plane_index), path)) return plane_index;
+        if (find_paint_cover(root_, parent_frame_of(*root_), rectangle, static_cast<PaintPlane>(plane_index), true,
+                             path)) {
+            return plane_index;
+        }
     }
     return paint_plane_count;
 }
 
 void SurfaceRoot::paint_plane_rectangle(Painter& candidate, const std::size_t index, const Rect rectangle,
-                                   const bool explicit_request, std::vector<Control::Ptr>& path,
+                                   const bool explicit_request, const bool speculative, std::vector<Control::Ptr>& path,
                                    std::uint64_t& visited_nodes, std::uint64_t& painted_controls,
                                    std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt,
                                    std::uint64_t& chunks_reused, std::uint64_t& commands_replayed) {
@@ -799,7 +817,7 @@ void SurfaceRoot::paint_plane_rectangle(Painter& candidate, const std::size_t in
     const PaintPlane plane = static_cast<PaintPlane>(index);
     // From the control that covers what the plane paints here, when one does.
     path.clear();
-    if (find_paint_cover(root_, parent_frame_of(*root_), plane_bounds, plane, path)) {
+    if (find_paint_cover(root_, parent_frame_of(*root_), plane_bounds, plane, speculative, path)) {
         paint_from_cover(path, candidate, plane_bounds, plane, visited_nodes, painted_controls,
                          consumed_invalidations, chunks_rebuilt, chunks_reused, commands_replayed);
         return;
@@ -1065,21 +1083,50 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
             for (std::size_t rectangle = 0; rectangle < painted.size(); ++rectangle) {
                 const std::size_t first = first_plane[rectangle];
                 if (first != paint_plane_count && index < first) continue;
-                if (index == first) {
-                    // A callback since may have changed the cover: then
-                    // what it skipped is painted first.
-                    cover_path.clear();
-                    if (!find_paint_cover(root_, parent_frame_of(*root_), painted[rectangle], plane, cover_path)) {
-                        paint_backplane_rectangle(candidate, painted[rectangle], backplane, starts_clear);
-                        for (std::size_t earlier = 0; earlier < index; ++earlier) {
-                            paint_plane_rectangle(candidate, earlier, painted[rectangle], explicit_request,
-                                                  cover_path, visited_nodes, painted_controls,
-                                                  consumed_invalidations, chunks_rebuilt, chunks_reused,
-                                                  commands_replayed);
-                        }
-                    }
+                if (index != first) {
+                    paint_plane_rectangle(candidate, index, painted[rectangle], explicit_request, false, cover_path,
+                                          visited_nodes, painted_controls, consumed_invalidations, chunks_rebuilt,
+                                          chunks_reused, commands_replayed);
+                    continue;
                 }
-                paint_plane_rectangle(candidate, index, painted[rectangle], explicit_request, cover_path,
+                // A callback since may have changed the cover: then what it
+                // skipped is painted first. A cover may be speculative (a
+                // chunk about to be recorded again, find_paint_cover), so
+                // what this rectangle's plane records from here is kept only
+                // if the chunk still covers it once recorded.
+                const std::size_t mark = candidate.command_count();
+                cover_path.clear();
+                const bool covered =
+                    find_paint_cover(root_, parent_frame_of(*root_), painted[rectangle], plane, true, cover_path);
+                if (!covered) {
+                    paint_beneath_rectangle(candidate, index, painted[rectangle], explicit_request, backplane,
+                                            starts_clear, cover_path, visited_nodes, painted_controls,
+                                            consumed_invalidations, chunks_rebuilt, chunks_reused,
+                                            commands_replayed);
+                }
+                paint_plane_rectangle(candidate, index, painted[rectangle], explicit_request, covered, cover_path,
+                                      visited_nodes, painted_controls, consumed_invalidations, chunks_rebuilt,
+                                      chunks_reused, commands_replayed);
+                if (!covered) continue;
+                // Kept when the control the plane was painted from (the
+                // path's end, as paint_plane_rectangle left it) still covers
+                // the rectangle now that its chunk is current; another cover
+                // further up would not do, since what lies between them was
+                // skipped.
+                const Control* const painted_from = cover_path.empty() ? nullptr : cover_path.back().get();
+                cover_path.clear();
+                const bool still =
+                    find_paint_cover(root_, parent_frame_of(*root_), painted[rectangle], plane, false, cover_path);
+                if (still && painted_from != nullptr && !cover_path.empty() && cover_path.back().get() == painted_from) {
+                    continue;
+                }
+                // The new recording covers it no longer: the rectangle is
+                // painted again in full, its chunks now current.
+                candidate.drop_commands_after(mark);
+                paint_beneath_rectangle(candidate, index, painted[rectangle], explicit_request, backplane,
+                                        starts_clear, cover_path, visited_nodes, painted_controls,
+                                        consumed_invalidations, chunks_rebuilt, chunks_reused, commands_replayed);
+                paint_plane_rectangle(candidate, index, painted[rectangle], explicit_request, false, cover_path,
                                       visited_nodes, painted_controls, consumed_invalidations, chunks_rebuilt,
                                       chunks_reused, commands_replayed);
             }
