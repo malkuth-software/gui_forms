@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <stdexcept>
 #include <vector>
 
 namespace gui_forms::engine_primitives::lcd_stack {
@@ -16,6 +17,18 @@ constexpr double byte_unit = 1.0 / 255.0;
 // The lamp's field under the dots, as its mean: the share of the lamp the
 // dots leak is drawn against it (lcd_ink's).
 constexpr double leak_field = 0.5;
+
+// The pixels of `extent`, a part's (house style §8: the whole shape is
+// checked before the planes are sized): each side within
+// maximum_part_raster_side, which keeps the product far inside std::size_t.
+// Throws std::invalid_argument past it, as the bakes do.
+std::size_t checked_pixels(DeviceExtent extent) {
+    if (extent.width > maximum_part_raster_side || extent.height > maximum_part_raster_side) {
+        throw std::invalid_argument("LCD stack extent past the part raster bound");
+    }
+    const std::size_t pixels = static_cast<std::size_t>(extent.width) * static_cast<std::size_t>(extent.height);
+    return pixels;
+}
 
 std::uint16_t to_lamp_step(float field) noexcept {
     const double steps = std::clamp(static_cast<double>(field) / lamp_field_unit, 0.0, 65535.0);
@@ -222,7 +235,7 @@ void prepare_face(const engine_lcd::LcdFilmSettings& film, const engine_lcd::Lcd
                   Size logical_size, DeviceExtent extent, double scale, std::uint32_t seed, double ceiling,
                   FacePlanes& planes) {
     const std::size_t width = extent.width;
-    const std::size_t pixels = width * static_cast<std::size_t>(extent.height);
+    const std::size_t pixels = checked_pixels(extent);
     planes.extent = extent;
     {
         engine_lcd::LcdFilmPlanes backing{};
@@ -316,7 +329,7 @@ void prepare_sprite(const engine_lcd::LcdNeedleSettings& needle, const engine_lc
                     double ratio, DeviceExtent extent, double scale, std::uint32_t seed, SpritePlanes& planes) {
     const std::size_t width = extent.width;
     const std::size_t height = extent.height;
-    const std::size_t pixels = width * height;
+    const std::size_t pixels = checked_pixels(extent);
     const DeviceExtent face = placement != nullptr ? (*placement).face() : extent;
     const std::uint32_t left = placement != nullptr ? (*placement).left() : 0U;
     const std::uint32_t top = placement != nullptr ? (*placement).top() : 0U;
