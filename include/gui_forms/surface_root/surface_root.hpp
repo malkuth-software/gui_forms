@@ -2617,10 +2617,11 @@ private:
     // recorded_ahead_.
     void record_ahead(std::span<const Rect> painted, bool explicit_request, std::uint64_t& consumed_invalidations,
                       std::uint64_t& chunks_rebuilt);
-    // Whether `control` was recorded ahead in this frame and not replayed
-    // since; marks it replayed. A chunk recorded ahead was counted as
-    // rebuilt, so its first replay is not counted as a reuse.
-    [[nodiscard]] bool forget_recorded_ahead(const Control& control) noexcept;
+    // Whether `control` was recorded ahead in this frame, whose callbacks
+    // then do not run again in it; `first_replay` says whether this is its
+    // chunk's first replay since, and marks it replayed. A chunk recorded
+    // ahead was counted as rebuilt, so its first replay is not a reuse.
+    [[nodiscard]] bool forget_recorded_ahead(const Control& control, bool& first_replay) noexcept;
     void clear_recorded_ahead() noexcept;
     void paint_recursive(const Control::Ptr& control,
                          const ScaleFrame& parent_frame,
