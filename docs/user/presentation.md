@@ -4,9 +4,9 @@ GUI.Forms paints every window on the CPU into its own raster. *Presentation*
 is the last step: getting the damaged pixels of that raster onto the screen.
 The window systems differ here more than anywhere else, so the hosts share
 one contract for it, the presentation shim (`src/core/host/presentation/`).
-It has a safe path that always works and an optional faster one, and it
-falls back from the second to the first without the user seeing a
-difference.
+It has a safe path that always works, the copy path, and a direct path that
+GUI.Forms' own window manager uses as the reference. A direct path falls
+back to the copy path without the user seeing a difference.
 
 ## Two paths
 
@@ -21,24 +21,24 @@ storage:
 | Windows | a DIB blit (unchanged; its shim backend is the Windows side's, see below) |
 | The window manager | none: its surface is its only path |
 
-**The direct path** exists where the window system gives the program a
-buffer to write into and presents that buffer itself:
+**The direct path** gives the program a buffer to write into, which its
+owner presents itself:
 
 | Host | Direct path |
 |---|---|
-| macOS | IOSurfaces as the contents of a layer over the view, locked for CPU writing |
-| Linux X11 | MIT-SHM pixmaps presented with the Present extension (`XPresentPixmap`) |
-| Linux Wayland | `wl_shm` buffers attached to the surface with `wl_surface_damage_buffer` (written, built only with `GUI_FORMS_ENABLE_WAYLAND_PRESENT`; there is no Wayland-native host and none is planned: Wayland sessions run the X11 host through XWayland) |
 | The window manager | the surface its host supplies (the reference) |
-| Windows | none: its existing GDI surfaces, with host scroll through `ScrollWindowEx` (owner, 2026-11-16: no GPU surfaces) |
+| macOS, Linux X11, Windows | none: the copy path only |
 
-A direct buffer is CPU-writable memory the window system presents: an
-IOSurface, a shared-memory pixmap, a `wl_shm` buffer. GUI.Forms has no
-GPU surfaces (owner, 2026-11-16): it locks or maps the buffer, writes CPU
-pixels, unlocks it and asks the window system to present it. It never
-obtains or presents a buffer through a graphics API, draws on the GPU,
-compiles a shader, encodes or submits GPU work, or creates a rendering
-context, on any path.
+The native hosts' direct paths were retired: the macOS IOSurface path, the
+X11 Present path and the Wayland `wl_shm` path were never verified, the
+owner saw flashes on macOS, and Windows never had one (see
+[Retired direct paths](#retired-direct-paths)).
+
+A direct buffer is CPU-writable memory. GUI.Forms has no GPU surfaces
+(owner, 2026-11-16): it locks or maps the buffer, writes CPU pixels,
+unlocks it and presents it. It never obtains or presents a buffer through a
+graphics API, draws on the GPU, compiles a shader, encodes or submits GPU
+work, or creates a rendering context, on any path.
 
 ## The contract
 
@@ -124,10 +124,8 @@ always correct, because the raster holds the whole frame.
 | Host | Host scroll |
 |---|---|
 | Linux X11, copy path | `XCopyArea` within the window, while a compositing manager keeps the window's contents |
-| Linux X11, Present path | in place when the buffer's age is 1 |
 | Windows, copy path | `ScrollWindowEx` within the window, no GPU API; a move whose uncovered region reaches past the exposed bands (part of the area clipped, covered or off screen) is refused, as is any move under a child window or while the invalidation overlay is drawn |
 | macOS | none yet: AppKit's backing store is not moved, and the view names AppKit's drawn rectangles as the damage, which already include the copies' clips, so it passes no scrolls |
-| Wayland | in place when the buffer's age is 1, once a host passes its scrolls |
 | The window manager | moves its surface's pixels for a window whose layer is opaque and uncovered over the scroll |
 
 ### Event order
@@ -154,7 +152,7 @@ differently).
 
 GUI.Forms' own window manager (`src/host/surface/`) is the **reference**:
 it implements the direct path in-process over its host's surface, and its
-traces define the behaviour that the platform paths' traces are compared
+traces define the behaviour that a platform path's trace is compared
 against.
 
 ### One execution context
@@ -199,39 +197,47 @@ Three host capability bits describe presentation (`HostCapability`; in the
 C ABI `GF_HOST_CAPABILITY_DIRECT_BUFFERS`, `_HOST_SCROLL` and
 `_REFERENCE_PRESENTATION`):
 
-- `direct_buffers`: the host presents through the direct path, with the
-  copy path as its fallback;
+- `direct_buffers`: the host presents through the direct path. Only
+  GUI.Forms' own window manager reports it; the bit stays in the sealed C
+  ABI, and no native host reports it;
 - `host_scroll`: the host moves presented pixels for scroll copies;
 - `reference_presentation`: the host is GUI.Forms' own window manager.
 
-Each is reported only where the host implements it and its presentation
-policy turns it on. While each platform's direct path and host scroll are
-being verified, both are off by default and the hosts present exactly as
-before. They are turned on per process with the environment variable
-`GUI_FORMS_PRESENT`, a comma-separated list of `direct` and `scroll`:
+Each is reported only where the host implements it. Host scroll is off by
+default while each platform's path is verified. It is turned on per
+process with the environment variable `GUI_FORMS_PRESENT`:
 
 ```sh
-GUI_FORMS_PRESENT=direct,scroll ./my_program
+GUI_FORMS_PRESENT=scroll ./my_program
 ```
+
+`GUI_FORMS_PRESENT=direct` switches nothing on: the process prints, once,
+`GUI.Forms: GUI_FORMS_PRESENT=direct is retired; the copy path is used`,
+and presents on the copy path. A high-integrity build reads no environment
+variable, so it never warns.
 
 The X11 host passes its scroll copies, in device pixels, only while every
 copy moved the raster; its present then names the screen without the
 copies' clips, and the shim adds back the area of any scroll it refuses.
 
-## Platform paths
+## Retired direct paths
 
-| Path | Buffers | Refusals |
-|---|---|---|
-| macOS IOSurface (`src/surface/macos/view/macos_iosurface_present.mm`) | up to three BGRA IOSurfaces, `IOSurfaceLock` for writing, set as the contents of a layer beneath the compositor's sublayers | busy while every surface is in use (`IOSurfaceIsInUse`) or shown; resources when one cannot be made; lost when one cannot be locked |
-| X11 Present (`src/surface/linux/application/x11_present_direct.cpp`) | up to three MIT-SHM pixmaps, presented with `XPresentPixmap` and an update region; reused after `PresentIdleNotify` | unsupported without libXpresent, MIT-SHM pixmaps or Present, on a remote display, on a visual not in the raster's layout, and on a 32-bit window presenting opaque; busy while every pixmap is read; resources when a segment cannot be made |
-| Wayland `wl_shm` (`src/surface/linux/wayland/wayland_shm_present.cpp`, built with `GUI_FORMS_ENABLE_WAYLAND_PRESENT`) | up to three memfd buffers, ARGB8888 or XRGB8888, attached with `wl_surface_damage_buffer`; reused after `wl_buffer.release` | busy while every buffer is held; resources when one cannot be made; lost when the display is in error or a flush fails |
+The native hosts had direct paths, written and never verified: on macOS,
+up to three IOSurfaces as the contents of a layer over the view; on X11,
+MIT-SHM pixmaps presented with the Present extension; and a Wayland
+`wl_shm` path built with `GUI_FORMS_ENABLE_WAYLAND_PRESENT`, with no host to
+use it. The owner saw flashes on macOS, and Windows never had an
+equivalent, so all three were removed, and the CMake option with them. The
+sources are archived in the deprecated_code repository. The direct-path
+interface stays, with GUI.Forms' own window manager as its one
+implementation and the reference.
 
-### Rules for every direct path
+## Rules for a direct path
 
-GUI.Forms has no GPU surfaces (owner, 2026-11-16): every direct path above
-writes CPU pixels into buffers the window system gives, and no direct path
-obtains or presents a buffer through a graphics API. Two rules hold for
-each:
+GUI.Forms has no GPU surfaces (owner, 2026-11-16): a direct path writes
+CPU pixels into a buffer it is given, and never obtains or presents a buffer
+through a graphics API. Two rules hold for the window manager's path and
+for any future one:
 
 - **A direct path never waits for a buffer.** "No buffer ready" is a
   refusal (`busy`) for that frame, never a block on the UI thread: the
@@ -243,8 +249,8 @@ each:
   (`PresentDamageHistory`); an age older than the history kept is unknown,
   and age 0 writes the whole frame from the raster.
 
-Where the policy does not name `direct`, or a direct path refuses or is
-lost, the host presents on the copy path with the same pixels.
+Where a direct path refuses or is lost, the host presents on the copy path
+with the same pixels.
 
 ## What a new platform backend provides
 
@@ -253,20 +259,19 @@ A backend, the Windows one included, supplies:
 - a copy path: its existing present, taking device rectangles of the
   frame, reporting `presented`, `inactive` or `failed`, and, if the window
   system can move its own pixels, `scroll`;
-- optionally a direct path: buffers the window system presents, each
-  writable by the CPU between acquire and present, with an honest age; a
-  refusal named by kind; a loss detected at present or reported between
-  frames; and `release` making the copy path's pixels visible again;
+- optionally, and only once it is verified on the platform, a direct path:
+  buffers presented by their owner, each writable by the CPU between
+  acquire and present, with an honest age; a refusal named by kind; a loss
+  detected at present or reported between frames; and `release` making the
+  copy path's pixels visible again;
 - the capability bits, only for what it implements;
 - no graphics API: its buffers are written by the CPU and presented by the
   window system, never obtained or presented through a GPU API.
 
 The Windows backend (the Windows side's item 14) must report:
 
-- `direct_buffers` only while a direct path is in use for the process
-  (built, and named by `GUI_FORMS_PRESENT=direct`);
-- `host_scroll` only where its copy path or direct path moves presented
-  pixels (`ScrollWindowEx`, repainting only the exposed strip);
+- no `direct_buffers`: it has no direct path;
+- `host_scroll` only where its copy path moves presented pixels (`ScrollWindowEx`, repainting only the exposed strip);
 - its refusals by kind and its losses, so that the shim's trace matches
   the reference's.
 

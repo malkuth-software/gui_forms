@@ -78,6 +78,23 @@ private:
     std::uint64_t content_tag_{};
 };
 
+// Posted to the window's dispatcher when a framebuffer painter was attached:
+// tells the control's listener on the window's thread, after the host's
+// attach call, unless the control released it first.
+class NoticeFramebufferAvailable final {
+public:
+    explicit NoticeFramebufferAvailable(std::weak_ptr<LiveSurfacePairingListener> listener) noexcept
+        : listener_(std::move(listener)) {}
+    void operator()() const {
+        const std::shared_ptr<LiveSurfacePairingListener> listener = listener_.lock();
+        if (!listener) return;
+        (*listener).live_surface_framebuffer_available();
+    }
+
+private:
+    std::weak_ptr<LiveSurfacePairingListener> listener_;
+};
+
 // The window rectangle in which a live surface's newest frame may differ
 // from the frame its presenter last sampled. Only the next generation of the
 // sampled epoch can be narrowed to the frame's own damage, because the damage
@@ -137,6 +154,20 @@ void SurfaceRoot::set_framebuffer_painter(Painter* const painter) {
     // The backplane replay's framebuffer belongs to the previous renderer.
     backplane_framebuffer_.reset();
     backplane_framebuffer_scale_ = 0.0;
+    // A sub-surface configured before the painter came (a macOS view attaches
+    // and its fonts load after the tree is laid out) got no framebuffer;
+    // its host sends the configuration again on this notice, not on a resize.
+    if (painter != nullptr && presenting_window_ == this) (*presenting_window_).notice_framebuffer_available();
+}
+
+void Window::notice_framebuffer_available() {
+    for (const LiveSurfaceRegistrationMap::value_type& entry : live_surface_registrations_) {
+        const LiveSurfaceRegistration& registration = entry.second;
+        if (registration.pairing_listener.expired()) continue;
+        // Posted: the listener runs after the host's call, never inside it
+        // (a closed dispatcher refuses the post).
+        static_cast<void>(dispatcher().begin_invoke(detail::NoticeFramebufferAvailable(registration.pairing_listener)));
+    }
 }
 
 SurfaceRoot::CapturePaintLease::CapturePaintLease(SurfaceRoot& root, const double capture_scale) noexcept

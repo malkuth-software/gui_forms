@@ -1625,6 +1625,10 @@ Related types
 
       Made by the parent on its own thread (SurfaceRoot::create_framebuffer) at the device size, and owned from then on by the sub-surface's thread, which alone uses and destroys it. Null keeps the previous framebuffer; a sub-surface without one lays out but publishes nothing.
 
+   .. cpp:member:: std::unique_ptr<PaintFramebuffer> text_measure
+
+      A text-measuring framebuffer for a sub-surface started without one (its parent had no framebuffer painter yet; SubSurfaceThread's text_measure), made and handed over like ``framebuffer``. Taken only while the sub-surface has none; null keeps the one in force.
+
    .. cpp:member:: std::unique_ptr<SubSurfaceContentUpdate> update
 
       The content's update for this epoch (SubSurfaceContentUpdate), or null. A configuration that replaces an unapplied one without an update of its own takes over the replaced one's.

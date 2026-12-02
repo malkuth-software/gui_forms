@@ -2529,13 +2529,15 @@ typedef uint64_t gf_host_capability;
  * opens through it. Windows, macOS and X11. */
 #define GF_HOST_CAPABILITY_OPEN_URL 2199023255552ull
 /* Since 1.5: the presentation shim, reserved before the seal.
- * DIRECT_BUFFERS: frames are written with CPU pixels into buffers the
- * window system gives (possibly GPU-backed, treated as a blind interface),
- * falling back to the host's copy on any refusal or loss. HOST_SCROLL: a
- * scroll moves the pixels already presented and only the exposed band is
- * copied. REFERENCE_PRESENTATION: the host is GUI.Forms' own window
- * manager, the reference behaviour for the others. Each is reported only
- * where the host implements it and its presentation policy selects it. */
+ * DIRECT_BUFFERS: frames are written with CPU pixels into a buffer the
+ * presenter owns (a blind interface). Reported only by GUI.Forms' own
+ * window manager, whose surface is its direct path; no native host reports
+ * it (their direct paths were retired, and GUI_FORMS_PRESENT=direct only
+ * warns). HOST_SCROLL: a scroll moves the pixels already presented and only
+ * the exposed band is copied, where the presentation policy selects it.
+ * REFERENCE_PRESENTATION: the host is GUI.Forms' own window manager, the
+ * reference behaviour for the others. Each is reported only where the host
+ * implements it. */
 #define GF_HOST_CAPABILITY_DIRECT_BUFFERS 8796093022208ull
 #define GF_HOST_CAPABILITY_HOST_SCROLL 17592186044416ull
 #define GF_HOST_CAPABILITY_REFERENCE_PRESENTATION 35184372088832ull

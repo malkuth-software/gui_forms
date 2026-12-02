@@ -552,6 +552,12 @@ void SubSurfaceLoop::apply(SubSurface& root, SubSurfaceConfiguration& configurat
     root.apply_size(configuration.logical_size);
     content_epoch_ = configuration.content_epoch;
     root.content_epoch_ = configuration.content_epoch;
+    if (configuration.text_measure && !text_measure_) {
+        // Measurement restarts with the provider (set_text_metrics_provider
+        // invalidates it), before this epoch's redraw-all lays out.
+        text_measure_ = std::move(configuration.text_measure);
+        root.set_text_metrics_provider(&(*text_measure_).painter());
+    }
     if (configuration.framebuffer) {
         // The producer carries its content (resize rule 5): at an unchanged
         // scale the pixels both sizes cover stay, so only what the resize
@@ -787,6 +793,7 @@ void SubSurfaceThread::configure(SubSurfaceConfiguration configuration) {
             // configuration replaced before the loop applied it would leave
             // the loop with no framebuffer, and nothing would be produced.
             if (!configuration.framebuffer) configuration.framebuffer = std::move((*replaced).framebuffer);
+            if (!configuration.text_measure) configuration.text_measure = std::move((*replaced).text_measure);
             // An update is complete: the newer one wins, and a configuration
             // without one keeps the replaced one's.
             if ((*replaced).update) {

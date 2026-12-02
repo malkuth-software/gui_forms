@@ -1,6 +1,5 @@
 #pragma once
 #include "x11_shm_present.hpp"
-#include "x11_present_direct.hpp"
 #include "../../../core/host/presentation/presentation_shim.hpp"
 #include "../accessibility/linux_accessibility.hpp"
 #include "../../../render/skia/raster/skia_raster.hpp"
@@ -385,10 +384,6 @@ public:
   void ready();
   void event(XEvent &event);
   void update();
-  // A frame presented through the direct path was shown at `ust`
-  // (microseconds of CLOCK_MONOTONIC) on refresh `msc`: the display's
-  // timing it gives reaches the model (set_display_timing).
-  void present_completed(std::uint64_t ust, std::uint64_t msc);
   // Reads the nominal refresh rate of the monitor under the window
   // (x11_refresh_period_at) and reports it as nominal timing, unless the
   // model already holds the display's own timing at that rate.
@@ -656,15 +651,8 @@ public:
   // the display closes; the present's device rectangles, reused.
   X11CopyPath copy_path{*this};
   std::unique_ptr<presentation::PresentationShim> presenter;
-  // The shim's X11 Present direct path (observing; owned by `presenter`),
-  // null while the presentation policy leaves it off. Receives the
-  // window's PresentIdleNotify events (Runtime::dispatch).
-  X11PresentPath *direct_path{};
-  // The display's timing from the direct path's completions (Present's ust
-  // and msc; present_completed), and whether the nominal rate of the
-  // monitor under the window was read since the window last moved or the
-  // screens changed (report_nominal_rate).
-  RefreshCounterTiming refresh_timing;
+  // Whether the nominal rate of the monitor under the window was read since
+  // the window last moved or the screens changed (report_nominal_rate).
   bool nominal_rate_read{};
   // The sync counters (zero without XSync or before they are made), the
   // values they are set to, the drawn times of the last few frames by
@@ -813,8 +801,6 @@ public:
   // pointer events for it. Otherwise a touch arrives as the server's
   // pointer emulation.
   bool xi_touch{false};
-  // The Present extension's opcode (x11_present_direct.hpp); -1 without it.
-  int present_opcode{-1};
   // The server offers XSync (GUI_FORMS_HAVE_XSYNC): windows make their
   // frame sync counters (NativeWindow::create_frame_sync).
   bool xsync_available{};

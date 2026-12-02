@@ -6,19 +6,20 @@
 // - the copy path, the safe fallback every host has: the host copies the
 //   frame's damaged rectangles into the window system's own storage (a
 //   CoreGraphics draw, XPutImage or MIT-SHM, a DIB blit);
-// - the direct path, where the window system has one: it gives the program
-//   a buffer to write CPU pixels into, and presents that buffer itself
-//   (an IOSurface as layer contents, an X11 Present pixmap, a wl_shm buffer,
-//   the window manager's surface). The buffer may be GPU-backed; GUI.Forms
-//   treats it as a blind interface: it locks, writes CPU pixels, unlocks
-//   and presents, and never issues a GPU command, compiles a shader, or
-//   creates a GPU device or context.
+// - the direct path: a buffer to write CPU pixels into, which its owner
+//   presents itself. GUI.Forms' own window manager (src/host/surface/) is
+//   the one direct path and the reference: its surface is the buffer. The
+//   operating-system direct paths (macOS IOSurface, X11 Present, Wayland
+//   wl_shm) were retired, unverified, after flashes on macOS; Windows never
+//   had one. The interface stays blind: lock, write CPU pixels, unlock and
+//   present, with no GPU command, shader, device or context.
 //
-// Every direct path is capability-reported (HostCapability::direct_buffers)
-// and any refusal or loss falls back to the copy path with the same pixels:
-// the shim then copies the whole frame, so nothing the direct path showed
-// survives. Host scroll (HostCapability::host_scroll) moves pixels already
-// presented and then repaints only what the move exposed.
+// The direct path is capability-reported (HostCapability::direct_buffers,
+// by the window manager only) and any refusal or loss falls back to the
+// copy path with the same pixels: the shim then copies the whole frame, so
+// nothing the direct path showed survives. Host scroll
+// (HostCapability::host_scroll) moves pixels already presented and then
+// repaints only what the move exposed.
 //
 // Execution context: a shim, its paths and its trace belong to one thread,
 // the one that paints its window (the host's UI thread). Every call is made
@@ -118,22 +119,31 @@ public:
     virtual void release() noexcept = 0;
 };
 
-// What a host's shim may use beyond the copy path. Both off is today's
-// behaviour, and the default until each platform's paths are verified
-// (the owner's to flip). A host reports direct_buffers and host_scroll
-// only where its policy turns them on and it implements them.
+// What a host's shim may use beyond the copy path. Off is the default
+// (the owner's to flip). A host reports host_scroll only where its policy
+// turns it on and it implements it. There is no direct switch: the
+// operating-system direct paths were retired, and the window manager's
+// surface is its direct path whatever the policy says.
 struct PresentPolicy final {
-    // The direct path where the host has one, the copy path as its
-    // fallback.
-    bool direct{};
     // Host scroll where the host's path can move presented pixels.
     bool host_scroll{};
+    // The list named the retired "direct". It switches nothing on;
+    // present_policy_from_environment warns once per process.
+    bool direct_named{};
 };
 
-// The policy GUI_FORMS_PRESENT names: a comma-separated list of "direct"
-// and "scroll" (unknown words are ignored); unset or empty, both off. Read
-// at each call: a host reads it once when it makes a window.
+// The policy a GUI_FORMS_PRESENT value names: a comma-separated list in
+// which "scroll" turns host scroll on and "direct" is only noted
+// (direct_named); unknown words are ignored.
+[[nodiscard]] PresentPolicy present_policy_from_list(std::string_view list) noexcept;
+// The policy GUI_FORMS_PRESENT names (present_policy_from_list); unset or
+// empty, everything off. A value naming "direct" prints, once per process,
+// that the direct mode is retired and the copy path is used. Read at each
+// call: a host reads it once when it makes a window.
 [[nodiscard]] PresentPolicy present_policy_from_environment() noexcept;
+// The one-time warning's text.
+inline constexpr std::string_view present_direct_retired_warning =
+    "GUI.Forms: GUI_FORMS_PRESENT=direct is retired; the copy path is used\n";
 // Whether the comma-separated `list` names `word` exactly.
 [[nodiscard]] bool present_list_names(std::string_view list, std::string_view word) noexcept;
 

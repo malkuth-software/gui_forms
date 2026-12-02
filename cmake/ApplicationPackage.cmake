@@ -106,7 +106,7 @@ install(FILES "${_gf_package_engine}" "${_gf_package_dependencies}" DESTINATION 
 set(GUI_FORMS_PACKAGE_FIND_DEPENDENCIES "")
 if(APPLE)
     set(GUI_FORMS_PACKAGE_SYSTEM_LIBRARIES
-        "-framework AppKit;-framework QuartzCore;-framework IOSurface;-framework CoreGraphics;-framework CoreText;-framework UniformTypeIdentifiers;-framework CoreFoundation")
+        "-framework AppKit;-framework QuartzCore;-framework CoreGraphics;-framework CoreText;-framework UniformTypeIdentifiers;-framework CoreFoundation")
     # Desktop notifications; not linked in a high-integrity build.
     if(NOT GUI_FORMS_HIGH_INTEGRITY)
         string(APPEND GUI_FORMS_PACKAGE_SYSTEM_LIBRARIES ";-framework UserNotifications")
@@ -140,10 +140,6 @@ endif()
             string(APPEND GUI_FORMS_PACKAGE_SYSTEM_LIBRARIES ";X11::${_gf_package_x11}")
         endif()
     endforeach()
-    # The X11 direct presentation path's libXpresent, linked by name.
-    if(GUI_FORMS_XPRESENT_AVAILABLE)
-        string(APPEND GUI_FORMS_PACKAGE_SYSTEM_LIBRARIES ";Xpresent")
-    endif()
     if(CMAKE_DL_LIBS)
         string(APPEND GUI_FORMS_PACKAGE_SYSTEM_LIBRARIES ";${CMAKE_DL_LIBS}")
     endif()

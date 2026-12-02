@@ -430,18 +430,11 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
   if (box.right <= box.left || box.bottom <= box.top) return nullptr;
   const std::size_t frame_bytes = row_bytes * static_cast<std::size_t>(height);
   if (window.overlay_scratch.size() != frame_bytes) window.overlay_scratch.assign(frame_bytes, std::byte{0});
-  if (window.presenter && (*window.presenter).direct_available()) {
-    // The direct path writes from the frame outside the overlay's box too
-    // (an older buffer's missing damage): the scratch frame is the whole
-    // raster while the overlay is on.
-    std::memcpy(window.overlay_scratch.data(), source, frame_bytes);
-  } else {
-    const std::size_t row_offset = static_cast<std::size_t>(box.left) * 4U;
-    const std::size_t row_length = static_cast<std::size_t>(box.right - box.left) * 4U;
-    for (std::int32_t y = box.top; y < box.bottom; ++y) {
-      const std::size_t offset = static_cast<std::size_t>(y) * row_bytes + row_offset;
-      std::memcpy(window.overlay_scratch.data() + offset, source + offset, row_length);
-    }
+  const std::size_t row_offset = static_cast<std::size_t>(box.left) * 4U;
+  const std::size_t row_length = static_cast<std::size_t>(box.right - box.left) * 4U;
+  for (std::int32_t y = box.top; y < box.bottom; ++y) {
+    const std::size_t offset = static_cast<std::size_t>(y) * row_bytes + row_offset;
+    std::memcpy(window.overlay_scratch.data() + offset, source + offset, row_length);
   }
   if (overlay != nullptr) {
     InvalidationOverlayTarget target{};
@@ -455,23 +448,15 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
   return composed;
 }
 
-// The window's presentation shim, made at its first present: the copy path
-// always, with host scroll and the X11 Present direct path as the
-// process's policy (GUI_FORMS_PRESENT) turns them on.
+// The window's presentation shim, made at its first present: the copy path,
+// with host scroll as the process's policy (GUI_FORMS_PRESENT=scroll) turns
+// it on. The X11 Present direct path was retired (docs/user/presentation.md).
 presentation::PresentationShim& window_presenter(NativeWindow& window) {
   if (window.presenter) return *window.presenter;
   const presentation::PresentPolicy policy = presentation::present_policy_from_environment();
   window.copy_path.scroll_enabled = policy.host_scroll;
   window.host_scroll_policy = policy.host_scroll;
-  std::unique_ptr<presentation::PresentationDirectPath> direct{};
-  window.direct_path = nullptr;
-  if (policy.direct) {
-    std::unique_ptr<X11PresentPath> pixmaps =
-        std::make_unique<X11PresentPath>(window.runtime.display, window.xid, window.visual, window.depth);
-    window.direct_path = pixmaps.get();
-    direct = std::move(pixmaps);
-  }
-  window.presenter = std::make_unique<presentation::PresentationShim>(&window.copy_path, std::move(direct), nullptr);
+  window.presenter = std::make_unique<presentation::PresentationShim>(&window.copy_path, nullptr, nullptr);
   return *window.presenter;
 }
 
@@ -653,7 +638,6 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
   window.copy_path.alpha_mask = window.alpha_mask;
   window.copy_path.present_alpha = window.present_alpha;
   window.copy_path.copied = &copied;
-  if (window.direct_path != nullptr) (*window.direct_path).present_alpha = window.present_alpha;
   // The extended sync counter odd while the frame is sent and even after,
   // so the compositor times it (NativeWindow::begin_frame_sync).
   window.begin_frame_sync();
@@ -1073,8 +1057,6 @@ Runtime::Runtime() {
     XRRSelectInput(display, DefaultRootWindow(display), RRScreenChangeNotifyMask);
   }
 #endif
-  // The Present extension, for the X11 direct path's idle notices.
-  present_opcode = x11_present_opcode(display);
 #if defined(GUI_FORMS_HAVE_XSYNC)
   // XSync counters, for the compositor's frame timings
   // (NativeWindow::create_frame_sync).
@@ -1434,9 +1416,8 @@ void NativeWindow::mark_transient(const HostPopupPlacement &popup) {
 }
 
 NativeWindow::~NativeWindow() {
-  // The shim first: its direct path's server resources go before the
-  // display closes.
-  direct_path = nullptr;
+  // The shim first: it borrows the copy path, whose server resources go
+  // before the display closes.
   presenter.reset();
   shared_image.release();
   (*entry.model).set_dispatch_wake_handler({});
@@ -2550,22 +2531,6 @@ void Runtime::dispatch(XEvent &event) {
     return;
   }
 #endif
-  // A Present idle notice frees one of a window's direct pixmaps for
-  // writing (x11_present_direct.hpp); a completion stamps the display's
-  // timing (NativeWindow::present_completed).
-  X11PresentEvent present_event{};
-  if (read_x11_present_event(display, present_opcode, event, present_event)) {
-    for (std::size_t i = 0; i < windows.size(); ++i) {
-      NativeWindow &receiving = *windows[i];
-      if (receiving.xid != present_event.window)
-        continue;
-      if (present_event.idle && receiving.direct_path != nullptr)
-        (*receiving.direct_path).idle(present_event.pixmap, present_event.serial);
-      if (present_event.complete)
-        receiving.present_completed(present_event.ust, present_event.msc);
-    }
-    return;
-  }
   // Tray icon windows belong to a window's services, not to the window.
   for (std::size_t i = 0; i < windows.size(); ++i)
     if ((*windows[i]).services && (*(*windows[i]).services).tray_event(event))
@@ -2828,24 +2793,6 @@ HostServiceStatus NativeWindow::request_frame(Rect content) {
   XFlush(runtime.display);
   return {};
 }
-void NativeWindow::present_completed(std::uint64_t ust, std::uint64_t msc) {
-  if (closed)
-    return;
-  // ust is CLOCK_MONOTONIC time: its age now carries it to the steady clock.
-  timespec monotonic{};
-  if (clock_gettime(CLOCK_MONOTONIC, &monotonic) != 0)
-    return;
-  const FrameTime steady_now = FrameClock::now();
-  const std::int64_t now_microseconds =
-      static_cast<std::int64_t>(monotonic.tv_sec) * 1'000'000 + static_cast<std::int64_t>(monotonic.tv_nsec) / 1'000;
-  const std::int64_t age_microseconds = now_microseconds - static_cast<std::int64_t>(ust);
-  const FrameTime shown =
-      steady_now - std::chrono::duration_cast<FrameInterval>(std::chrono::microseconds(age_microseconds));
-  const stxlib::Optional<DisplayTiming> timing = refresh_timing.take(shown, msc);
-  const DisplayTiming *const reported = timing.value();
-  if (reported != nullptr)
-    static_cast<void>((*entry.model).set_display_timing(*reported));
-}
 void NativeWindow::report_nominal_rate() {
   nominal_rate_read = true;
   int x{}, y{};
@@ -2856,15 +2803,14 @@ void NativeWindow::report_nominal_rate() {
   if (period <= FrameInterval::zero())
     return;
   const DisplayTiming held = (*entry.model).display_timing();
-  // Present's stamps time the display itself: a nominal rate within a
-  // hundredth of theirs leaves them; another rate means another display,
-  // whose stamps start again.
+  // The compositor's display timing (frame timings) times the display
+  // itself: a nominal rate within a hundredth of it leaves it; another rate
+  // means another display.
   const FrameInterval difference =
       period > held.refresh_period ? period - held.refresh_period : held.refresh_period - period;
   const bool same_rate = difference * 100 <= held.refresh_period;
   if (held.source == DisplayTimingSource::display && same_rate)
     return;
-  refresh_timing.reset();
   const FrameTime phase = held.paced() ? held.presentation_phase : FrameClock::now();
   const DisplayTiming nominal = DisplayTiming::reported(DisplayTimingSource::nominal, period, phase);
   static_cast<void>((*entry.model).set_display_timing(nominal));
@@ -2994,8 +2940,7 @@ bool NativeWindow::frame_sync_message(const XClientMessageEvent &message) {
       if (timing.absent())
         break;
       frame_timings_seen = true;
-      // Present's own stamps time the display already: the compositor's
-      // timing fills in where they are absent (the copy path).
+      // A display-sourced timing is replaced only by another one.
       if ((*entry.model).display_timing().source != DisplayTimingSource::display ||
           (*timing.value()).source == DisplayTimingSource::display)
         static_cast<void>((*entry.model).set_display_timing(*timing.value()));
@@ -3141,13 +3086,9 @@ HostCapabilities linux_capabilities() {
     capabilities.locale = *locale;
     capabilities.available = capabilities.available | HostCapability::locale;
   }
-  // Presentation (docs/user/presentation.md): what the policy turns on. The
-  // direct path is reported only in a build that has it; a window whose
-  // server refuses it presents on the copy path.
+  // Presentation (docs/user/presentation.md): host scroll where the policy
+  // turns it on. No direct buffers: the X11 Present path was retired.
   const presentation::PresentPolicy policy = presentation::present_policy_from_environment();
-#if defined(GUI_FORMS_HAVE_XPRESENT) && defined(GUI_FORMS_HAVE_XSHM)
-  if (policy.direct) capabilities.available = capabilities.available | HostCapability::direct_buffers;
-#endif
   if (policy.host_scroll) capabilities.available = capabilities.available | HostCapability::host_scroll;
 #endif
 #if defined(GUI_FORMS_HIGH_INTEGRITY)

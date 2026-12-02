@@ -70,7 +70,6 @@ from the font pack compiled into it. On Linux the gallery needs
 | `GUI_FORMS_HOST_TOOLS_DIR` | empty | The root of a native build of the same commit whose build-time tools a cross build runs (required when cross-compiling; see [Cross builds](#cross-builds)) |
 | `GUI_FORMS_BUILD_C_ABI` | ON | Build the C ABI library, `gui_forms_abi` (`cmake/CAbi.cmake`) |
 | `GUI_FORMS_BUILD_MODULE` | OFF | Build and install the `gui_forms` C++20 module (`import gui_forms;`, `GUIForms::Module`); needs CMake 3.28 or later with Ninja or a Visual Studio generator (`cmake/Module.cmake`) |
-| `GUI_FORMS_ENABLE_WAYLAND_PRESENT` | OFF | Build the Wayland `wl_shm` presentation path; there is no Wayland host |
 | `GUI_FORMS_REFERENCE_ARITHMETIC` | OFF | No floating-point contraction in first-party code, so every CPU gives the same pixels; `tools/ci_build.py` turns it on for the tree the tests build against, and deployment builds leave it off |
 | `GUI_FORMS_LTO` | OFF | Link Release builds with ThinLTO (lld of the pinned LLVM reads its bitcode on every platform). Off in the SDK and the CI caches, which carry plain machine code; a program turns it on for its own final release build, and the high-integrity configuration turns it on |
 | `GUI_FORMS_HARDENING` | ON | Stack protector, `_FORTIFY_SOURCE=2` (outside Debug and sanitized builds), CET or branch protection, Control Flow Guard on Windows, and full RELRO on Linux, for every first-party library and program |

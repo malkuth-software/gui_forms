@@ -23,9 +23,9 @@ enum class PresentPath : std::uint8_t {
     // The safe fallback: the host copies the frame into the window system's
     // own storage (a CoreGraphics draw, XPutImage, a DIB blit).
     copy,
-    // A buffer the window system gives the program to write, possibly
-    // GPU-backed, written blind with CPU pixels (IOSurface, an X11 Present
-    // pixmap, a wl_shm buffer, the window manager's surface).
+    // A buffer the program is given to write, written blind with CPU pixels
+    // and presented by its owner: the window manager's surface (the native
+    // hosts' direct paths were retired).
     direct,
 };
 
@@ -77,8 +77,8 @@ enum class PresentOutcome : std::uint8_t {
     inactive,
     // The present failed; the damage is kept and tried again.
     failed,
-    // The direct path's buffers are gone (a lost IOSurface, a destroyed
-    // pixmap, a compositor that dropped the buffer): the shim falls back.
+    // The direct path's buffers are gone (a surface its owner withdrew):
+    // the shim falls back.
     lost,
 };
 
