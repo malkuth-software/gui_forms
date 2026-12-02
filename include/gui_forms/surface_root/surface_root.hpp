@@ -2560,37 +2560,23 @@ private:
     void paint_backplane_material(detail::RecordingPainter& candidate, Rect window_bounds,
                                   const SurfaceMaterial& backplane);
     // The last plane in which a control covers the whole of `rectangle`
-    // (find_paint_cover, speculative: a chunk about to be recorded again is
-    // taken at its last cover; `path` its scratch), or paint_plane_count.
+    // (find_paint_cover, `path` its scratch), or paint_plane_count.
     [[nodiscard]] std::size_t covering_plane(Rect rectangle, bool explicit_request,
                                              std::vector<Control::Ptr>& path) const;
-    // Paints what lies beneath plane `index` in one painted rectangle: the
-    // backplane, then each earlier plane (paint_plane_rectangle).
-    void paint_beneath_rectangle(detail::RecordingPainter& candidate, std::size_t index, Rect rectangle,
-                                 bool explicit_request, const SurfaceMaterial& backplane, bool starts_clear,
-                                 std::vector<Control::Ptr>& path, std::uint64_t& visited_nodes,
-                                 std::uint64_t& painted_controls, std::uint64_t& consumed_invalidations,
-                                 std::uint64_t& chunks_rebuilt, std::uint64_t& chunks_reused,
-                                 std::uint64_t& commands_replayed);
     // Paints plane `index` of one painted rectangle (plane_paint_bounds),
-    // from the control that covers it there when one does (find_paint_cover,
-    // `speculative` as it says); `path` is scratch.
+    // from the control that covers it there when one does; `path` is
+    // scratch.
     void paint_plane_rectangle(Painter& candidate, std::size_t index, Rect rectangle, bool explicit_request,
-                               bool speculative, std::vector<Control::Ptr>& path, std::uint64_t& visited_nodes,
+                               std::vector<Control::Ptr>& path, std::uint64_t& visited_nodes,
                                std::uint64_t& painted_controls, std::uint64_t& consumed_invalidations,
                                std::uint64_t& chunks_rebuilt, std::uint64_t& chunks_reused,
                                std::uint64_t& commands_replayed);
     // The control painted last in `plane` whose current display chunk
     // leaves every device pixel of `damage` opaque (its opaque cover hint),
     // looking in `control`'s subtree as paint_recursive(control) paints it.
-    // When there is one, appends the path to it, `control` first. When
-    // `speculative` (and automatic covers are on), a chunk whose control is
-    // marked for repaint counts with the cover it had: the paint records it
-    // again before replaying it, and the caller checks the cover again then
-    // (paint_rectangles_in_frame), painting what lies beneath after all if
-    // it is gone.
+    // When there is one, appends the path to it, `control` first.
     [[nodiscard]] bool find_paint_cover(const Control::Ptr& control, const ScaleFrame& parent_frame, Rect damage,
-                                        PaintPlane plane, bool speculative, std::vector<Control::Ptr>& path) const;
+                                        PaintPlane plane, std::vector<Control::Ptr>& path) const;
     // Paints `damage` in `plane` as paint_recursive(path.front()) would,
     // from path.back() on: what it paints before path.back() lies beneath
     // that control's opaque cover (find_paint_cover).
@@ -2609,6 +2595,33 @@ private:
     void summarize_subtree_paint(Control& control) const noexcept;
     // `control`'s child viewport in window coordinates.
     [[nodiscard]] Rect absolute_child_viewport_of(const Control& control) const;
+    // Records `control`'s chunk for `plane` afresh, as paint_recursive does
+    // before replaying it: into its retained chunk, clearing its paint dirt
+    // and counting it (chunks_rebuilt, consumed_invalidations), or, when
+    // `transient`, into `transient_chunk` alone. False when a callback
+    // detached or moved the control.
+    [[nodiscard]] bool record_display_chunk(const Control::Ptr& control, Control* retained_parent,
+                                            const ScaleFrame& local_frame, PaintPlane plane, Rect logical_bounds,
+                                            bool transient, bool invalidated,
+                                            std::shared_ptr<const detail::DisplayChunk>& transient_chunk,
+                                            std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt);
+    // Records ahead, before a frame decides its covers (owner, 2026-12-02:
+    // a control repainting every frame covers in that frame, exactly):
+    // every chunk paint_recursive would rebuild for `plane` in
+    // `window_damage` under `control` is recorded now, nothing replayed.
+    void record_ahead_recursive(const Control::Ptr& control, const ScaleFrame& parent_frame, Rect window_damage,
+                                PaintPlane plane, std::uint64_t& consumed_invalidations,
+                                std::uint64_t& chunks_rebuilt);
+    // record_ahead_recursive from the root over every plane of each painted
+    // rectangle (plane_paint_bounds); the recorded controls are listed in
+    // recorded_ahead_.
+    void record_ahead(std::span<const Rect> painted, bool explicit_request, std::uint64_t& consumed_invalidations,
+                      std::uint64_t& chunks_rebuilt);
+    // Whether `control` was recorded ahead in this frame and not replayed
+    // since; marks it replayed. A chunk recorded ahead was counted as
+    // rebuilt, so its first replay is not counted as a reuse.
+    [[nodiscard]] bool forget_recorded_ahead(const Control& control) noexcept;
+    void clear_recorded_ahead() noexcept;
     void paint_recursive(const Control::Ptr& control,
                          const ScaleFrame& parent_frame,
                          Painter& painter,
@@ -2909,10 +2922,12 @@ private:
     double backplane_framebuffer_scale_{};
     // Automatic opaque covers (owner, 2026-12-01: do not paint what is
     // covered): a control's recording turns them on (RecordingPainter::
-    // set_automatic_cover) unless its theme declares it clear, and a cover
-    // may be taken speculatively from a chunk about to be recorded again
-    // (find_paint_cover). Off only for the tests and the benchmark that
-    // compare against painting without them (SurfaceTreeAccess).
+    // set_automatic_cover) unless its theme declares it clear. A cover is
+    // taken only from a current chunk, as an explicit one is
+    // (find_paint_cover); a pass records every dirty chunk it paints before
+    // deciding (record_ahead), so a control repainting this frame covers
+    // with this frame's recording. Off only for the tests and the benchmark
+    // that compare against painting without them (SurfaceTreeAccess).
     bool automatic_covers_{true};
     // The backplane material's kernel raster (one rasteriser, stage T4),
     // kept from paint to paint: the window bakes it once for its material,
@@ -3442,6 +3457,11 @@ private:
     PaintControlCheckpointList paint_checkpoints_{};
     bool paint_checkpointing_{};
     std::vector<Rect> painted_rectangles_{};
+    // The controls the pass recorded ahead (record_ahead), sorted by
+    // address for lookup only (never dereferenced), and whether each has
+    // been replayed since; cleared, keeping capacity, by every pass.
+    std::vector<const Control*> recorded_ahead_{};
+    std::vector<std::uint8_t> recorded_ahead_replayed_{};
     bool inline_with_theme_reported_{};
     std::uint64_t content_revision_{1U};
     std::uint64_t rendered_revision_{};
