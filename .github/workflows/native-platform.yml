@@ -33,13 +33,17 @@ on:
         type: boolean
         default: false
     outputs:
-      # 'true' when the build left a pull request's source gates to
+      # 'true' when the build left its source gates to
       # native.yml's source-gates job (the tree is the gui-forms-gates-tree-
       # artifact). That job lives in native.yml, not here: every job of this
       # workflow is named "native (...) / <job>", and template_harness's
       # ci_reuse.py takes exactly one such job per platform for a run.
       gates-tree:
         value: ${{ jobs.build.outputs.gates-tree }}
+      # The consumer cache artifact's id, for the receipt native.yml's
+      # publish job records once the gates passed.
+      cache-artifact-id:
+        value: ${{ jobs.build.outputs.cache-artifact-id }}
 permissions:
   contents: read
   actions: read
@@ -66,8 +70,10 @@ jobs:
       contents: write
       actions: read
     outputs:
-      # A pull request's Linux x64 tree for native.yml's source-gates job.
+      # The Linux x64 tree for native.yml's source-gates job; when 'true',
+      # native.yml's publish job records the receipt and publishes.
       gates-tree: ${{ steps.gates-tree.outputs.packed }}
+      cache-artifact-id: ${{ steps.cache-artifact.outputs.artifact-id }}
     env:
       GUI_FORMS_RUNNER: ${{ inputs.runner }}
       OBJCXX: clang++
@@ -495,17 +501,14 @@ jobs:
             sampler_pid=$!
             trap 'touch "$sampler_stop"; sleep 2; kill "$sampler_pid" 2>/dev/null || true; wait "$sampler_pid" 2>/dev/null || true' EXIT
           fi
-          # A pull request's source gates (Linux x64: the CERT tidy, the
-          # analyser, the STXC passes) run in native.yml's source-gates job
-          # after this build, which they took 18 to
-          # 23 minutes of (warm Linux x64 builds took 21 to 30 minutes, the
-          # other hosts' 3 to 7). A push and a merge group keep them here:
-          # their receipt and publication below vouch for a tree whose
-          # gates passed.
-          gates=""
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            gates=--defer-gates
-          fi
+          # The source gates (Linux x64 only: the CERT tidy, the analyser,
+          # the STXC passes) run in native.yml's source-gates job after this
+          # build, which they took 18 to 23 minutes of (warm Linux x64
+          # builds took 21 to 30 minutes, the other hosts' 3 to 7). On every
+          # event: a push's and a merge group's receipt and publication then
+          # move to native.yml's publish job, after the gates passed. Other
+          # hosts run no gate, so the option changes nothing there.
+          gates=--defer-gates
           if [ "$RUNNER_OS" = Linux ]; then
             xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python gui_forms/tools/ci_build.py --jobs 4 --test-cache .ci/test-cache $gates
           else
@@ -517,7 +520,7 @@ jobs:
       # object, archive or program (tools/pack_source_tree.py).
       - name: Pack the tree for the source gates
         id: gates-tree
-        if: steps.build.outcome == 'success' && github.event_name == 'pull_request' && inputs.platform == 'linux-x64'
+        if: steps.build.outcome == 'success' && inputs.platform == 'linux-x64'
         run: |
           python gui_forms/tools/pack_source_tree.py --out "$RUNNER_TEMP/gates-tree.tar.zst" \
             --exclude-dir .build/native-linux-x64/gui-forms/stx-package-build \
@@ -757,13 +760,29 @@ jobs:
       # A pull request's build covers the suite but not the SDK install, so it
       # records no receipt a merge group or main could reuse as a full
       # validation of the same tree.
+      # A build whose gates run later (gates-tree packed) leaves the receipt
+      # and the publication below to native.yml's publish job, which runs
+      # them only after the gates passed; with the publication bundle it
+      # has this job's identity and archives.
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request' && steps.gates-tree.outputs.packed == 'true'
+        with:
+          name: gui-forms-publication-${{ inputs.platform }}
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            .ci/inputs.json
+            gui-forms-runtime-${{ inputs.platform }}.tar.gz
+            gui-forms-sdk-${{ inputs.platform }}.tar.gz
       - name: Record successful native validation and cache provenance
         id: receipt
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.gates-tree.outputs.packed != 'true'
         shell: bash
         run: python template_harness/harness/ci_reuse.py record --artifact-id "${{ steps.cache-artifact.outputs.artifact-id }}"
       - uses: actions/upload-artifact@v4
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.gates-tree.outputs.packed != 'true'
         with:
           name: ${{ steps.receipt.outputs.receipt-name }}
           path: .ci/receipt.json
@@ -820,7 +839,7 @@ jobs:
           include-hidden-files: true
           retention-days: 30
       - name: Publish the test cache for this commit
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/checkpoint/'))
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/checkpoint/')) && steps.gates-tree.outputs.packed != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -831,7 +850,7 @@ jobs:
       - name: Publish this passing platform immediately
         # Only a push to main publishes. The daily schedule rebuilds a commit
         # main already published, and publish_cache.py refuses different bytes.
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.gates-tree.outputs.packed != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
