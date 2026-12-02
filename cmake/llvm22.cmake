@@ -14,15 +14,29 @@ set(CMAKE_OBJCXX_COMPILER "${_gf_clangxx}" CACHE FILEPATH "LLVM Objective-C++ dr
 # and the SDK version), and --ld-path names the program and takes precedence
 # over any -fuse-ld a later flag adds. The program keeps its own name
 # (ld64.lld, ld.lld), never its link target, since lld picks its flavour by
-# that name. It is looked for beside clang, also through clang's symbolic
-# link (apt.llvm.org's lld-22 in /usr/lib/llvm-22/bin, Alpine's lld22 in
-# /usr/lib/llvm22/bin), and on macOS in Homebrew's lld@22 keg, which
-# Homebrew keeps beside llvm@22 since it split lld out (the same 22.1.8
-# source). GUI_FORMS_LLD (cache or environment) names another; its release
-# must be clang's. CMAKE_LINKER_TYPE (CMake 3.29 and later) says LLD too.
+# that name. CMAKE_LINKER_TYPE (CMake 3.29 and later) says LLD too.
 # llvm22-check-linker.cmake, run after project() (CMAKE_PROJECT_INCLUDE,
 # below, and GUI.Forms' CMakeLists.txt), refuses a configure whose links
 # would run any other linker.
+#
+# On Linux, ld.lld is looked for beside clang, also through clang's symbolic
+# link (apt.llvm.org's lld-22 in /usr/lib/llvm-22/bin, Alpine's lld22 in
+# /usr/lib/llvm22/bin); GUI_FORMS_LLD (cache or environment) names another,
+# whose release must be clang's.
+#
+# On macOS it is the patched ld64.lld template_harness pins in
+# harness/toolchain.lock (LLVM 22.1.8 with llvm/llvm-project PR #225055,
+# against duplicate __unwind_info entries that abort exceptions;
+# template_harness docs/patched-linker.md), never Homebrew's lld@22. The
+# harness's pinned_lld.py downloads it once from its public release, checks
+# its SHA-256 and caches it; any failure stops the configure. It is found
+# beside this file in an installed SDK (pinned_lld/, copied from the harness
+# at install), else in the template_harness checkout beside this one
+# (<workspace>/template_harness, as tools/harness_link.py finds it).
+# GUI_FORMS_LLD in the environment is refused on macOS; a local build goes
+# in GUI_FORMS_LLD_OVERRIDE (cache or environment; HARNESS_LLD_OVERRIDE in
+# the environment works too) and must match the pin, unless
+# HARNESS_LLD_UNPINNED=1, which accepts it with a warning.
 #
 # Link maps: lld-link's /lldmap on Windows (GUI_FORMS_LINK_MAP,
 # cmake/llvm22-windows-msvc-own.cmake); here the same evidence is
@@ -33,33 +47,63 @@ else()
     set(_gf_lld_name ld.lld)
 endif()
 get_property(_gf_in_try_compile GLOBAL PROPERTY IN_TRY_COMPILE)
-if(NOT GUI_FORMS_LLD AND DEFINED ENV{GUI_FORMS_LLD})
+if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT _gf_in_try_compile)
+    if(DEFINED ENV{GUI_FORMS_LLD})
+        message(FATAL_ERROR "GUI_FORMS_LLD is set in the environment ($ENV{GUI_FORMS_LLD}); macOS links run the "
+                            "pinned, patched ld64.lld (template_harness docs/patched-linker.md). Set "
+                            "GUI_FORMS_LLD_OVERRIDE to a local build of it instead")
+    endif()
+    set(_gf_pinned_lld_tool "${CMAKE_CURRENT_LIST_DIR}/pinned_lld/pinned_lld.py")
+    set(_gf_pinned_lld_cache "")
+    if(NOT EXISTS "${_gf_pinned_lld_tool}")
+        cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH _gf_checkout)
+        cmake_path(GET _gf_checkout PARENT_PATH _gf_workspace)
+        set(_gf_pinned_lld_tool "${_gf_workspace}/template_harness/harness/pinned_lld.py")
+    elseif(NOT DEFINED ENV{HARNESS_TOOLCHAIN_CACHE})
+        # An installed SDK keeps nothing under its own prefix: the download
+        # is cached in the build tree.
+        set(_gf_pinned_lld_cache --cache "${CMAKE_BINARY_DIR}/.toolchain")
+    endif()
+    if(NOT EXISTS "${_gf_pinned_lld_tool}")
+        message(FATAL_ERROR "GUI.Forms links macOS programs with the patched ld64.lld template_harness pins, "
+                            "and found no harness/pinned_lld.py to provide it: put template_harness beside this "
+                            "checkout at a commit with it (0164b10e or later; `python3 template_harness/harness/"
+                            "lock.py --lock gui_forms/harness.lock checkout template_harness`)")
+    endif()
+    set(_gf_lld_override "${GUI_FORMS_LLD_OVERRIDE}")
+    if(NOT _gf_lld_override AND DEFINED ENV{GUI_FORMS_LLD_OVERRIDE})
+        set(_gf_lld_override "$ENV{GUI_FORMS_LLD_OVERRIDE}")
+    endif()
+    set(_gf_pinned_lld_command "${_gf_pinned_lld_tool}" path ${_gf_pinned_lld_cache})
+    if(_gf_lld_override)
+        list(APPEND _gf_pinned_lld_command --override "${_gf_lld_override}")
+    endif()
+    find_program(_gf_python NAMES python3 python REQUIRED)
+    execute_process(COMMAND "${_gf_python}" ${_gf_pinned_lld_command} RESULT_VARIABLE _gf_pinned_lld_result
+                    OUTPUT_VARIABLE _gf_pinned_lld_path ERROR_VARIABLE _gf_pinned_lld_errors
+                    OUTPUT_STRIP_TRAILING_WHITESPACE)
+    string(STRIP "${_gf_pinned_lld_errors}" _gf_pinned_lld_errors)
+    if(NOT _gf_pinned_lld_result EQUAL 0 OR NOT _gf_pinned_lld_path)
+        message(FATAL_ERROR "GUI.Forms links macOS programs with the patched ld64.lld template_harness pins, and "
+                            "could not provide it (${_gf_pinned_lld_tool}): ${_gf_pinned_lld_errors}")
+    endif()
+    if(_gf_pinned_lld_errors)
+        message(WARNING "${_gf_pinned_lld_errors}")
+    endif()
+    file(TO_CMAKE_PATH "${_gf_pinned_lld_path}" GUI_FORMS_LLD)
+elseif(NOT GUI_FORMS_LLD AND DEFINED ENV{GUI_FORMS_LLD})
     file(TO_CMAKE_PATH "$ENV{GUI_FORMS_LLD}" GUI_FORMS_LLD)
 endif()
 if(NOT GUI_FORMS_LLD)
     get_filename_component(_gf_llvm_bin "${_gf_clang}" DIRECTORY)
     file(REAL_PATH "${_gf_clang}" _gf_clang_real)
     get_filename_component(_gf_llvm_bin_real "${_gf_clang_real}" DIRECTORY)
-    set(_gf_lld_hints "${_gf_llvm_bin}" "${_gf_llvm_bin_real}")
-    if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
-        # <prefix>/opt/llvm@22/bin -> <prefix>/opt/lld@22/bin, and
-        # <prefix>/Cellar/llvm@22/<version>/bin -> the same. Taken apart by
-        # name (cmake_path), not through "..", which the file system would
-        # resolve after following opt/llvm@22's symbolic link.
-        cmake_path(GET _gf_llvm_bin PARENT_PATH _gf_lld_keg)
-        cmake_path(GET _gf_lld_keg PARENT_PATH _gf_lld_keg)
-        list(APPEND _gf_lld_hints "${_gf_lld_keg}/lld@22/bin")
-        set(_gf_lld_keg "${_gf_llvm_bin_real}")
-        foreach(_gf_level RANGE 1 4)
-            cmake_path(GET _gf_lld_keg PARENT_PATH _gf_lld_keg)
-        endforeach()
-        list(APPEND _gf_lld_hints "${_gf_lld_keg}/opt/lld@22/bin")
-    endif()
-    find_program(_gf_lld_found NAMES ${_gf_lld_name} HINTS ${_gf_lld_hints} NO_DEFAULT_PATH NO_CACHE)
+    find_program(_gf_lld_found NAMES ${_gf_lld_name} HINTS "${_gf_llvm_bin}" "${_gf_llvm_bin_real}" NO_DEFAULT_PATH
+                 NO_CACHE)
     if(NOT _gf_lld_found)
         message(FATAL_ERROR "No ${_gf_lld_name} beside ${_gf_clang}: GUI.Forms links with lld from the compiler's "
-                            "LLVM release (Debian and Ubuntu: lld-22 from apt.llvm.org; Alpine: lld22; Homebrew: "
-                            "lld@22), or set GUI_FORMS_LLD to it")
+                            "LLVM release (Debian and Ubuntu: lld-22 from apt.llvm.org; Alpine: lld22), or set "
+                            "GUI_FORMS_LLD to it")
     endif()
     get_filename_component(GUI_FORMS_LLD "${_gf_lld_found}" ABSOLUTE)
 endif()

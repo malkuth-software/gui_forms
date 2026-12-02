@@ -304,7 +304,10 @@ your shield it does nothing.
 ## The linker and link-time optimisation
 
 Every platform links with lld of the pinned LLVM release: `lld-link` on
-Windows, `ld64.lld` on macOS (Homebrew's `lld@22`) and `ld.lld` on Linux
+Windows, `ld64.lld` on macOS (the patched build template_harness pins,
+which the SDK's toolchain file downloads once from its public release and
+checks by SHA-256, with the `pinned_lld/` files installed beside it) and
+`ld.lld` on Linux
 (apt.llvm.org's `lld-22`, Alpine's `lld22`). The toolchain file names it by
 path and refuses to configure a project whose links would run any other
 linker, so configure your application with the same toolchain file as the
