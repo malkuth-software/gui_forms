@@ -130,6 +130,11 @@ are never synthesized by writes. That split lets you bind a `Value<T>` to two
 controls without a "quiet" flag: each control's write fires its state event,
 the model deduplicates equal writes, and no input event is invented.
 
+Animation follows the same rule: a timer changes the retained state and
+damages what changed, and the window paints when it next presents. Lay out
+on a change, never on every tick.
+[Animation and live content](animation-and-live-content.md) shows how.
+
 Application-owned storage lives on the control too. `Tag` holds any
 `std::any` with exact type retention and is released during disposal.
 

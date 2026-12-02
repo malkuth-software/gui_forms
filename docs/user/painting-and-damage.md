@@ -3,7 +3,9 @@
 GUI.Forms paints on the CPU in response to damage or explicit frame requests.
 There is no GPU path and no perpetual redraw loop. This page explains how a
 mutation becomes a damaged rectangle, how a frame is painted and presented
-coherently, and how to read the counters that prove it.
+coherently, and how to read the counters that prove it. To make something
+move (an animated control, a sub-surface or your own pixels), start with
+[Animation and live content](animation-and-live-content.md).
 
 ## From mutation to damage
 
@@ -153,7 +155,8 @@ an `AnimationTimer`: each tick damages what it changed, and the timer waits
 for the next paint before it ticks again, so a hidden control or a covered
 window holds no wake. Work that is not drawing, such as a press-and-hold
 repeat, runs on `Window::schedule_ui_timer`, which the control stops itself.
-`schedule_paint` requests one later repaint. Deadlines coalesce, callback
+[Animation and live content](animation-and-live-content.md) shows the
+recipe. `schedule_paint` requests one later repaint. Deadlines coalesce, callback
 faults are isolated per request, and nothing repaints while the window is
 idle: `Window::next_wake` is empty in a resting window.
 
