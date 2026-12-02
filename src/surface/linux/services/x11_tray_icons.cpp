@@ -7,9 +7,9 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <string>
 
 namespace gui_forms::host::linux_detail {
 namespace {
@@ -23,9 +23,13 @@ constexpr unsigned default_side = 22U;
 // Two releases of the primary button closer than this are a double click.
 constexpr Time double_click_milliseconds = 400U;
 
-Atom tray_selection(Display* display) {
-    const std::string name = "_NET_SYSTEM_TRAY_S" + std::to_string(DefaultScreen(display));
-    const Atom atom = XInternAtom(display, name.c_str(), False);
+// The tray's selection for the display's default screen. The name is made
+// in a fixed buffer, not a std::string, so the noexcept tray_present cannot
+// meet std::bad_alloc (CERT tidy bugprone-exception-escape).
+Atom tray_selection(Display* display) noexcept {
+    char name[48]{};
+    static_cast<void>(std::snprintf(name, sizeof name, "_NET_SYSTEM_TRAY_S%d", DefaultScreen(display)));
+    const Atom atom = XInternAtom(display, name, False);
     return atom;
 }
 
