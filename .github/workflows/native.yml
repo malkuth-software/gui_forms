@@ -923,18 +923,206 @@ jobs:
   # platform's native objects as soon as its native job passes. The
   # demonstration programs are malkuth-software/gui_forms_devkit's
   # (devkit-dispatch, below).
+  # deployment-macos-arm64 compiles the whole toolkit again in the
+  # deployment configuration (the reference arithmetic changes every
+  # first-party compile, so the native objects never match): 867 compiles,
+  # 31 minutes of build on the 3-core runner when its compiler cache is cold
+  # (gui_forms #501: 34m45s), over the 30-minute budget. As for Linux x64
+  # (compile-shards-linux-x64), two jobs configure the same tree
+  # (tools/configure_deployment.sh) and each compiles half of the build-time
+  # tools' objects (tools/ci_compile_shard.py) into a compiler cache the
+  # deployment job adds (release.yml shard_caches). They start with the
+  # native job, never after it, and compile only when the deployment cache
+  # is cold: no deployment objects entry for this compiler (the pull
+  # request's own, or main's), or no deployment stx package for this
+  # STXlib pin, which the deployment job saves after a build of it, so a
+  # pin no deployment build has used yet. Warm, a shard stops after the
+  # lookups (about 3 minutes, inside the native job's 3 to 7), so warm runs
+  # wait for nothing. Expected cold: a shard about 19 minutes (setup 4, the
+  # stx package 4, compiles 10, packing 1), then the deployment job about 16
+  # (setup 4, the other compiles 10, packing and packages 2). A shard is only
+  # a head start (continue-on-error); ccache entries are content-addressed.
+  deployment-shards-macos-arm64:
+    name: deployment-compile-shard (macos-arm64, ${{ matrix.shard }}/2)
+    needs: [house-style, changes]
+    if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true
+    runs-on: macos-15
+    timeout-minutes: 30
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    permissions:
+      contents: read
+      actions: read
+    # As release.yml's deployment job, so the compile commands and with them
+    # the cache keys are the same.
+    env:
+      GUI_FORMS_RUNNER: macos-15
+      BUILD_DIR: .build/native-macos-arm64/gui-forms
+      OBJCXX: clang++
+      CC: clang
+      CXX: clang++
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CMAKE_OBJCXX_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # The toolchain steps of release.yml's deployment job, macOS only.
+      - name: Install macOS dependencies
+        env:
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          brew install cmake ninja ccache llvm@22
+          echo "$(brew --prefix llvm@22)/bin" >> "$GITHUB_PATH"
+      - name: Identify and verify LLVM release compiler
+        id: compiler
+        run: python gui_forms/tools/compiler_identity.py
+      # Cold or warm, by lookups only (nothing is downloaded): the deployment
+      # job's objects families (this pull request's, then main's) and its stx
+      # package key.
+      - uses: actions/cache/restore@v4
+        id: deployment-objects
+        with:
+          path: .ccache
+          key: gui-deployment-objects-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
+          restore-keys: |
+            gui-deployment-objects-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
+            gui-deployment-objects-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-
+          lookup-only: true
+      - uses: actions/cache/restore@v4
+        id: deployment-stx-package
+        with:
+          path: .ci/stx-package
+          key: gui-stx-package-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+          lookup-only: true
+      - name: Decide whether the deployment cache is cold
+        id: cold
+        env:
+          OBJECTS_MATCHED: ${{ steps.deployment-objects.outputs.cache-matched-key }}
+          STX_PACKAGE_HIT: ${{ steps.deployment-stx-package.outputs.cache-hit }}
+        run: |
+          if [ -z "$OBJECTS_MATCHED" ] || [ "$STX_PACKAGE_HIT" != true ]; then
+            echo "cold=true" >> "$GITHUB_OUTPUT"
+            echo "Deployment cache cold (objects: '${OBJECTS_MATCHED:-none}', stx package hit: '${STX_PACKAGE_HIT:-false}'): compiling this shard"
+          else
+            echo "cold=false" >> "$GITHUB_OUTPUT"
+            echo "Deployment cache warm ($OBJECTS_MATCHED): nothing to compile"
+          fi
+      - name: Name the pinned macOS linker
+        id: pinned-lld
+        if: steps.cold.outputs.cold == 'true'
+        env:
+          HARNESS_WORKSPACE: ${{ github.workspace }}
+        run: python3 template_harness/harness/pinned_lld.py ci-outputs >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        if: steps.cold.outputs.cold == 'true'
+        with:
+          path: ${{ steps.pinned-lld.outputs.directory }}
+          key: gui-pinned-lld-${{ steps.pinned-lld.outputs.sha256 }}
+      - name: Fetch and verify the pinned macOS linker
+        if: steps.cold.outputs.cold == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HARNESS_WORKSPACE: ${{ github.workspace }}
+        run: python3 template_harness/harness/pinned_lld.py path
+      - name: Select macOS 14 runtime prefix
+        if: steps.cold.outputs.cold == 'true'
+        run: echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/llvm-22.1.8-macos14" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v4
+        if: steps.cold.outputs.cold == 'true'
+        with:
+          path: .build/toolchain/llvm-22.1.8-macos14
+          key: gui-runtimes-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_macos_runtimes.py', 'template_harness/harness/macos_runtime_manifest.py') }}
+      - name: Build minimum-compatible macOS runtimes
+        if: steps.cold.outputs.cold == 'true'
+        run: |
+          if [ ! -f "$GUI_FORMS_LLVM_RUNTIME/runtime-manifest.json" ]; then
+            python gui_forms/tools/build_macos_runtimes.py --work "$RUNNER_TEMP/llvm-runtimes" --prefix "$GUI_FORMS_LLVM_RUNTIME" --jobs 4
+          fi
+          python gui_forms/tools/macos_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
+      - name: Configure compiler cache
+        if: steps.cold.outputs.cold == 'true'
+        run: |
+          echo "CCACHE_DIR=$PWD/.ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$PWD" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+          echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=500M" >> "$GITHUB_ENV"
+          echo "GUI_FORMS_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      # Whatever older deployment objects there are (an STXlib pin's change
+      # leaves some units hitting), then the stx package by its key.
+      - uses: actions/cache/restore@v4
+        if: steps.cold.outputs.cold == 'true'
+        with:
+          path: .ccache
+          key: gui-deployment-objects-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
+          restore-keys: |
+            gui-deployment-objects-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
+            gui-deployment-objects-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-
+      - uses: actions/cache/restore@v4
+        id: stx-package
+        if: steps.cold.outputs.cold == 'true'
+        with:
+          path: .ci/stx-package
+          key: gui-stx-package-v1-macos-arm64-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+      - name: Configure the deployment tree
+        if: steps.cold.outputs.cold == 'true'
+        run: bash gui_forms/tools/configure_deployment.sh MACOS
+      - name: Compile this shard of the build-time tools' objects
+        if: steps.cold.outputs.cold == 'true'
+        run: |
+          ccache --zero-stats
+          python gui_forms/tools/ci_compile_shard.py --build-dir "$BUILD_DIR" --shard "${{ matrix.shard }}/2" --jobs 4
+          ccache --show-stats
+      # This shard's working set only, after a failed compile too: ccache
+      # stores no failed compile.
+      - name: Pack the shard's compiler cache
+        if: ${{ !cancelled() && steps.cold.outputs.cold == 'true' }}
+        run: |
+          python gui_forms/tools/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
+          mkdir -p .ci
+          tar -cf ".ci/deployment-shard-objects-${{ matrix.shard }}.tar" .ccache
+          ls -l ".ci/deployment-shard-objects-${{ matrix.shard }}.tar"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.cold.outputs.cold == 'true' }}
+        with:
+          name: gui-forms-deployment-shard-objects-macos-arm64-${{ matrix.shard }}
+          path: .ci/deployment-shard-objects-${{ matrix.shard }}.tar
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+      # Shard 1 keeps an stx package it built, so the deployment job restores
+      # it instead of building it a third time.
+      - uses: actions/cache/save@v4
+        if: steps.cold.outputs.cold == 'true' && matrix.shard == 1 && steps.stx-package.outputs.cache-primary-key != '' && steps.stx-package.outputs.cache-hit != 'true' && hashFiles('.ci/stx-package/gui-forms-stx-package.stamp') != ''
+        with:
+          path: .ci/stx-package
+          key: ${{ steps.stx-package.outputs.cache-primary-key }}
+
   # On a push to main whose tree the merged pull request's run built and
   # packed (release.yml, the decision; tools/ci_main_coverage.py), a
   # deployment job builds nothing: it publishes that run's deployment test
   # cache, saves its compiler cache into main's scope and packages the
   # source SDK, so publish below still releases this commit.
   deployment-macos-arm64:
-    needs: [changes, native-macos-arm64]
-    if: inputs.cold_build != true && needs.changes.outputs.docs_only != 'true'
+    # After the shards whatever their result (they only save work); the
+    # changes and native results as the implicit success() asked before.
+    needs: [changes, native-macos-arm64, deployment-shards-macos-arm64]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.native-macos-arm64.result == 'success' && inputs.cold_build != true && needs.changes.outputs.docs_only != 'true' }}
     uses: ./.github/workflows/release.yml
     with:
       from_native: true
       platform: macos-arm64
+      shard_caches: ${{ github.event_name == 'pull_request' }}
     permissions:
       contents: write
       actions: read
