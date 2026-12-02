@@ -1550,12 +1550,20 @@ struct ContextMenu::Impl final {
                 const bool flips = right_x + child_width + 4.0 > area.x + area.width;
                 x = flips ? left_x : right_x;
             }
+            // The row whose submenu this one replaces: open_panel removes that
+            // submenu after the index below names the new row, so
+            // remove_panels_from cannot tell the old row, and it would keep
+            // its open plate and expanded state.
+            const std::optional<std::size_t> replaced = panels[depth].child_source_index;
             panels[depth].child_source_index = index;
             const std::uint64_t closes = close_count;
             // Its first row level with the row that opened it.
             open_panel(depth + 1U, item.children, x, row.y - menu_border, index);
             if (!row_still_shown(depth, index, closes)) return;
             panels[depth].child_source_index = index;
+            if (replaced && *replaced != index && *replaced < panels[depth].rows.size()) {
+                (*panels[depth].rows[*replaced]).submenu_changed();
+            }
             (*panels[depth].rows[index]).submenu_changed();
         }
         if (focus_first && (window != nullptr)) {
