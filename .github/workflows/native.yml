@@ -788,7 +788,7 @@ jobs:
   # #501 run of 2fc2eccf9: CERT tidy 15m09s, then the analyser still running
   # at 12m49s). So each gate runs in shards: every shard computes the gate's
   # selection, takes its share by a deterministic partition balanced by the
-  # units' dependency counts (tools/gate_shards.py) and uploads a report;
+  # units' dependency counts (tools/stxc_passes/gate_shards.py) and uploads a report;
   # source-gates (linux-x64) below joins and judges them. Expected cold, all
   # 861 units: setup about 3 minutes (packages from the cache, the tree),
   # then tidy 2 shards of about 8 minutes, the analyser 4 shards (its whole

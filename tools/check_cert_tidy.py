@@ -40,8 +40,8 @@ reaches no unit checks none and passes. Without --changed-from (a push to
 main) every unit is checked.
 
 With --shard K/N --report FILE it checks only shard K of N of the selected
-units (tools/gate_shards.py: a deterministic partition balanced by each
-unit's dependency count) and writes the shard's report instead of judging:
+units (tools/stxc_passes/gate_shards.py: a deterministic partition balanced
+by each unit's dependency count) and writes the shard's report instead of judging:
 tools/collect_source_gates.py joins the N reports and fails on any finding
 or unchecked unit. native.yml runs it so, after the Linux x64 build.
 
@@ -63,6 +63,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'stxc_passes'))
 import gate_shards  # noqa: E402
 
 ROOT: Path = Path(__file__).resolve().parent.parent
@@ -282,7 +283,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--ninja', default='ninja', help='the ninja whose dependency records name the includers')
     parser.add_argument('--shard', default='', help='K/N: check only shard K of N of the selected units')
     parser.add_argument('--report', type=Path, default=None,
-                        help='with --shard: write the shard\'s report here (tools/gate_shards.py) instead of judging')
+                        help='with --shard: write the shard\'s report here (tools/stxc_passes/gate_shards.py) '
+                             'instead of judging')
     arguments: argparse.Namespace = parser.parse_args(argv)
     shard: tuple[int, int] | None = None
     if arguments.shard or arguments.report:

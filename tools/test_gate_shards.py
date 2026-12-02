@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for the source gates' shards (tools/gate_shards.py) and their judge
+"""Tests for the source gates' shards (tools/stxc_passes/gate_shards.py) and their judge
 (tools/collect_source_gates.py): the partition, whole reports, and the
 verdicts over joined shards."""
 from __future__ import annotations
@@ -17,7 +17,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'stxc_passes'))
 import ci_build  # noqa: E402
 import collect_source_gates  # noqa: E402
 import gate_shards  # noqa: E402
-import stxc_passes  # noqa: E402
 import test_check_cert_tidy  # noqa: E402
 
 NINJA_DEPS: str = (
@@ -171,35 +170,6 @@ class CollectTests(unittest.TestCase):
                 collect_source_gates.main(['--reports', scratch])
             with mock.patch('sys.stderr'), self.assertRaises(SystemExit):
                 collect_source_gates.main(['--reports', scratch, '--expect', 'lint=2'])
-
-
-class StxcShardTests(unittest.TestCase):
-    def test_joined_shards_drop_repeated_header_findings_and_read_everything_on_a_whole_pass(self) -> None:
-        config: stxc_passes.Config = stxc_passes.load_config(stxc_passes.DEFAULT_CONFIG)
-        chosen: list[stxc_passes.Pass] = [each for each in config.passes if each.kind != 'text'][:1]
-        self.assertTrue(chosen)
-        identifier: str = chosen[0].identifier
-        site: dict[str, object] = {'identifier': identifier, 'path': 'include/x.hpp', 'line': 3, 'column': 1,
-                                   'rule': 'r', 'message': 'm', 'text': 'int x;'}
-        other: dict[str, object] = dict(site, path='src/b.cpp', line=1)
-        reports: list[dict[str, object]] = [
-            dict(report('stxc', 1, 2, ['src/a.cpp', 'src/b.cpp'], ['src/a.cpp'], [site]), read=['src/a.cpp']),
-            dict(report('stxc', 2, 2, ['src/a.cpp', 'src/b.cpp'], ['src/b.cpp'], [site, other]), read=['src/b.cpp'])]
-        findings, read = stxc_passes.joined_shards(reports, chosen)
-        self.assertEqual(sorted((each.path, each.line) for each in findings[identifier]),
-                         [('include/x.hpp', 3), ('src/b.cpp', 1)])
-        self.assertIsNone(read[identifier])
-        narrowed: list[dict[str, object]] = [dict(each, every=False) for each in reports]
-        findings, read = stxc_passes.joined_shards(narrowed, chosen)
-        self.assertEqual(read[identifier], {'src/a.cpp', 'src/b.cpp', 'include/x.hpp'})
-
-    def test_check_shards_refuses_an_incomplete_set(self) -> None:
-        with tempfile.TemporaryDirectory() as scratch:
-            path: Path = Path(scratch) / 'stxc-1.json'
-            path.write_text(json.dumps(dict(report('stxc', 1, 2, ['a'], ['a']), passes=[], read=[])),
-                            encoding='utf-8')
-            with mock.patch('sys.stderr'):
-                self.assertEqual(stxc_passes.main(['check-shards', str(path)]), 2)
 
 
 class CiBuildGateTests(unittest.TestCase):

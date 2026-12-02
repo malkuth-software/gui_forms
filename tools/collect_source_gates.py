@@ -4,8 +4,8 @@
 
     collect_source_gates.py --reports DIR --expect tidy=2 --expect analyzer=4 --expect stxc=3
 
-Each gate ran in shards (tools/gate_shards.py; tools/ci_build.py --gates-only
---gate G --gate-shard K/N --gate-report FILE). This fails, for each gate:
+Each gate ran in shards (tools/stxc_passes/gate_shards.py; tools/ci_build.py
+--gates-only --gate G --gate-shard K/N --gate-report FILE). This fails, for each gate:
 
 - when its reports are not whole: a shard missing or repeated (a shard job
   that failed or was cancelled leaves none), shards that selected different
@@ -26,6 +26,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'stxc_passes'))
 import check_analyzer  # noqa: E402
 import gate_shards  # noqa: E402
 
