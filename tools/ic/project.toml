@@ -15,4 +15,9 @@ manifest_column = "manifests/ic/members_constraints.json"
 blocks = "manifests/ic/blocks"
 obligations = "manifests/ic/obligations"
 generator = "tools/ic_declarations.py"
+# Recorded model-checker runs (tools/ic_record_run.py over
+# tools/ic/model_checks.toml), merged as deductions are: an obligation
+# discharges when every one of its runs ended as expected against the
+# current declaration and sources.
+model_checks = "proofs/ic/model_checks.json"
 column_limit = 120

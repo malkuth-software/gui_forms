@@ -155,6 +155,8 @@ jobs:
           # outputs (template_harness's ic_declarations, beside this checkout
           # here; the test cache carries no harness, so gui_forms_tests cannot).
           python3 -B tools/ic_declarations.py check --config tools/ic/project.toml --root .
+          # The model-checker spec's ids, files and GenMC options (no run here).
+          python3 -B -m unittest discover -s tools -p test_ic_model_checks.py
           python3 tools/control_registry.py emit-forms --check
           python3 -B -m unittest discover -s tools -p test_control_schema.py
           python3 tools/control_schema.py check

@@ -91,8 +91,9 @@ returns = { type = "LiveSlotStep" }
 # The hand-off between the producer's thread and the presenter's (a write
 # lease's pixels written on one, read through a frame lease on the other)
 # is a property of every weak-memory execution: GenMC's to decide. The run
-# is listed in tools/ic/model_checks.toml (STXlib's format, recorded by its
-# tools/ic_record_run.py); the integrator runs it.
+# is listed in tools/ic/model_checks.toml and recorded by
+# tools/ic_record_run.py into proofs/ic/model_checks.json, which discharges
+# this obligation while its hashes hold; the integrator runs it.
 [[obligation]]
 id = "handoff_weak_memory"
 statement = "Under every execution the C11 memory model allows, with the surface's mutex as the one synchronisation, a producer never writes a buffer the presenter is reading (granted or presenting, or leased by a frame), the presenter reads only pixels its producer finished before the grant, a late retirement of an older frame never frees a newer one, and the latest frame is never retired while it is the newest."
