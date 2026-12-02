@@ -1,4 +1,4 @@
-"""Control registry tests: real-registry check, stale-render detection, scan rule, validator, README splice."""
+"""Control registry tests: real-registry check, stale-render detection, scan rule, validator, render --check."""
 
 import contextlib
 import io
@@ -311,12 +311,6 @@ class RenderTests(unittest.TestCase):
         self.assertIn("| [`Box`](../../controls/box.md) | Layout |", text)
         self.assertIn("[`Alpha`](../../controls/alpha.md)", cr.render_by_function(self._registry()))
 
-    def test_readme_table_shape(self) -> None:
-        table: str = cr.render_readme_table(self._registry())
-        self.assertTrue(table.startswith("| Control | Function | Description |\n|---|---|---|\n"))
-        self.assertTrue(table.endswith("\n"))
-        self.assertIn(f"[`Box`]({cr.SITE_URL}controls/box.html)", table)
-
     def test_gallery_catalog_shape_and_escaping(self) -> None:
         registry: cr.Registry = cr.Registry(
             records=(
@@ -348,29 +342,18 @@ class RenderTests(unittest.TestCase):
                 self.assertEqual(cr.main(["emit-cpp", "--out", str(target), "--check"]), 1)
             self.assertIn("is stale", captured.getvalue())
 
-    def test_splice_requires_both_markers(self) -> None:
-        with self.assertRaises(cr.RegistryError):
-            cr.splice_readme("# README\n\n<!-- controls:start -->\n", "| t |\n")
-        with self.assertRaises(cr.RegistryError):
-            cr.splice_readme("# README\n", "| t |\n")
-
-    def test_splice_replaces_block(self) -> None:
-        readme: str = "# README\n\n<!-- controls:start -->\nold\n<!-- controls:end -->\n\ntail\n"
-        updated: str = cr.splice_readme(readme, "| t |\n")
-        self.assertEqual(updated, "# README\n\n<!-- controls:start -->\n| t |\n<!-- controls:end -->\n\ntail\n")
-        self.assertEqual(cr.splice_readme(updated, "| t |\n"), updated)
-
-
 class CliTests(unittest.TestCase):
-    def test_readme_write_without_markers_exits_nonzero(self) -> None:
+    def test_render_check_detects_stale_index(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            readme: Path = Path(temporary) / "README.md"
-            readme.write_text("# No markers\n", encoding="utf-8")
+            directory: Path = Path(temporary)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(cr.main(["render", "--out", str(directory)]), 0)
+                self.assertEqual(cr.main(["render", "--out", str(directory), "--check"]), 0)
+            (directory / cr.BY_FUNCTION_NAME).write_text("stale\n", encoding="utf-8")
             captured: io.StringIO = io.StringIO()
-            with contextlib.redirect_stderr(captured):
-                self.assertEqual(cr.main(["readme-table", "--write", str(readme)]), 1)
-            self.assertIn("must both be present", captured.getvalue())
-            self.assertEqual(readme.read_text(encoding="utf-8"), "# No markers\n")
+            with contextlib.redirect_stderr(captured), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(cr.main(["render", "--out", str(directory), "--check"]), 1)
+            self.assertIn("is stale", captured.getvalue())
 
     def test_check_command_passes(self) -> None:
         with contextlib.redirect_stdout(io.StringIO()):

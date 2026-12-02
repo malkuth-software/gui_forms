@@ -68,7 +68,6 @@ INCLUDE_LINE: re.Pattern[str] = re.compile(r"^\s*#\s*(include|import)\b")
 # The generators rerun by `apply --regenerate`, in dependency order.
 GENERATORS: tuple[tuple[str, ...], ...] = (
     ("tools/control_registry.py", "render"),
-    ("tools/control_registry.py", "readme-table", "--write", "README.md"),
     ("tools/control_registry.py", "emit-cpp"),
     ("tools/control_registry.py", "emit-abi"),
     ("tools/control_registry.py", "emit-forms"),
