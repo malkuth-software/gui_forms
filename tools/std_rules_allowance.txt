@@ -90,7 +90,6 @@ iostreams src/runtime/automation/automation_script.cpp 2
 iostreams src/surface/linux/accessibility/linux_accessibility.cpp 2
 iostreams src/surface/linux/application/linux_host.cpp 3
 iostreams src/surface/linux/services/linux_dialogs.cpp 3
-numeric-text src/surface/linux/services/x11_tray_icons.cpp 1
 numeric-text src/surface/macos/services/appkit_host_services.mm 1
 numeric-text src/surface/macos/view/macos_view_diagnostics.mm 6
 numeric-text src/surface/posix/hosted/hosted_content_posix.cpp 1
