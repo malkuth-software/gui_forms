@@ -345,6 +345,7 @@ row's open remainder is named in its status.
 | Atomic candidate raster | Replay into a private candidate raster and publish it only after every backend command succeeds, keeping the last presented raster across allocation, renderer and upload faults | in progress: an opt-in Windows transactional frame store exists; default hosts replay into the live raster |
 | Damage-preserving painting | Painting and presenting each damage rectangle instead of their bounding box | done: every host paints the rectangle set (paint contract version 2), and live frames follow one frame sequence; the gate is recorded on Windows, X11 and macOS ([`results/2026-10-25-dp-gate-macos`](https://github.com/malkuth-software/notes/tree/gui_forms/results/2026-10-25-dp-gate-macos)), where AppKit copies the union of the set over unchanged pixels, accepted by the owner; paint edges snap to whole device pixels |
 | Presentation availability record | Publishing the mandatory paint-contract version and optional host extensions (partial present, zero-copy import, presentation fences) | done: `Window::presentation_availability()` reports contract version 2 (partial present is now part of the contract), the extensions and the live paint lease; no host offers zero-copy import or fences yet |
+| Presentation shim | One contract through which every host presents and moves scrolled pixels: a copy path on every host, a direct path with fallback, host scroll, one trace order ([Presentation](../user/presentation)) | done: the copy path on macOS, X11 and Windows, host scroll on X11 and Windows with `GUI_FORMS_PRESENT=scroll`, and GUI.Forms' own window manager as the direct path's reference; the native direct paths (macOS IOSurface, X11 Present, Wayland `wl_shm`) were retired unverified after flashes on macOS, and `GUI_FORMS_PRESENT=direct` now only warns |
 | API stability (1.0) | The conditions listed under [Conditions for 1.0](#conditions-for-10) | planned |
 
 ## Done and tested
@@ -466,8 +467,8 @@ hosting, device printing and obsolete Forms families.
 GUI.Forms aims to be agnostic about the display server and to target what
 already works everywhere. Today that is the X11 host: it runs on X11 desktops
 and, through XWayland, in Wayland sessions, with the same behaviour. There
-is no Wayland-native host; a Wayland shared-memory presentation path is
-built only with `GUI_FORMS_ENABLE_WAYLAND_PRESENT`. FreeBSD is a desired target; it has
+is no Wayland-native host, and the Wayland shared-memory presentation path
+written ahead of one was retired with the other direct paths. FreeBSD is a desired target; it has
 not yet been built or tested. After 1.0, once STXlib runs on FreeBSD, the
 plan is to build and test the X11 host there.
 

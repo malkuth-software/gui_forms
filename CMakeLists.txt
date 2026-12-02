@@ -166,7 +166,6 @@ option(GUI_FORMS_MCP_TEST_CONTROLS "Build the automation's test controls (suspen
 # macOS 26's public layout regions, or as unknown (drawn square).
 option(GUI_FORMS_MACOS_PRIVATE_CORNER_RADIUS "Read a macOS window's corner radius through AppKit's private getter where no public source reports it" ON)
 option(GUI_FORMS_ENABLE_LINUX_HOST "Build the native X11 host with the private CPU renderer" OFF)
-option(GUI_FORMS_ENABLE_WAYLAND_PRESENT "Build the Wayland wl_shm presentation path (no Wayland host yet)" OFF)
 # The browser host (owner decisions, 2026-11-15): Emscripten only, through
 # cmake/emscripten.cmake; WebGL2 is its present backend and nothing else.
 option(GUI_FORMS_ENABLE_WEB_HOST "Build the browser host (Emscripten) with the private CPU renderer" ${EMSCRIPTEN})
@@ -2044,7 +2043,6 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
     enable_language(OBJCXX)
     find_library(GUI_FORMS_APPKIT AppKit REQUIRED)
     find_library(GUI_FORMS_QUARTZCORE QuartzCore REQUIRED)
-    find_library(GUI_FORMS_IOSURFACE IOSurface REQUIRED)
     find_library(GUI_FORMS_COREGRAPHICS CoreGraphics REQUIRED)
     find_library(GUI_FORMS_UNIFORMTYPEIDENTIFIERS UniformTypeIdentifiers REQUIRED)
     find_library(GUI_FORMS_COREFOUNDATION CoreFoundation REQUIRED)
@@ -2068,7 +2066,6 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
         src/surface/macos/view/macos_view.mm
         src/surface/macos/view/macos_view_scheduling.mm
         src/surface/macos/view/macos_view_drawing.mm
-        src/surface/macos/view/macos_iosurface_present.mm
         src/surface/macos/view/macos_view_input.mm
         src/surface/macos/view/macos_view_accessibility.mm
         src/surface/macos/view/macos_view_diagnostics.mm
@@ -2097,7 +2094,7 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
     endif()
     target_link_libraries(gui_forms_host_macos
         PUBLIC gui_forms_core gui_forms_skia
-        PRIVATE ${GUI_FORMS_APPKIT} ${GUI_FORMS_QUARTZCORE} ${GUI_FORMS_IOSURFACE}
+        PRIVATE ${GUI_FORMS_APPKIT} ${GUI_FORMS_QUARTZCORE}
                 ${GUI_FORMS_COREGRAPHICS}
                 ${GUI_FORMS_UNIFORMTYPEIDENTIFIERS}
                 ${GUI_FORMS_COREFOUNDATION}
@@ -2131,7 +2128,7 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
     if(TARGET gui_forms_text_engine)
         list(APPEND _gf_application_archives gui_forms_text_engine)
     endif()
-    set(GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES ${GUI_FORMS_APPKIT} ${GUI_FORMS_QUARTZCORE} ${GUI_FORMS_IOSURFACE}
+    set(GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES ${GUI_FORMS_APPKIT} ${GUI_FORMS_QUARTZCORE}
         ${GUI_FORMS_COREGRAPHICS} ${GUI_FORMS_UNIFORMTYPEIDENTIFIERS} ${GUI_FORMS_COREFOUNDATION}
         ${_gf_user_notifications})
     gui_forms_application_library(gui_forms_application
@@ -2160,7 +2157,6 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         $<TARGET_OBJECTS:gui_forms_sealed_pages_objects>
         src/surface/linux/application/x11_windowing.cpp
         src/surface/linux/application/x11_shm_present.cpp
-        src/surface/linux/application/x11_present_direct.cpp
         src/host/linux/settings/xsettings_parse.cpp
         src/host/linux/frame_sync/x11_frame_sync.cpp
         src/host/linux/locale/strftime_date_pattern.cpp
@@ -2206,18 +2202,6 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         target_link_libraries(gui_forms_host_linux PUBLIC X11::Xext)
         target_compile_definitions(gui_forms_host_linux PRIVATE GUI_FORMS_HAVE_XSHM=1 GUI_FORMS_HAVE_XSYNC=1)
     endif()
-    # The X11 direct presentation path (docs/user/presentation.md): MIT-SHM
-    # pixmaps presented with the Present extension, where libXpresent and
-    # libXext are present; without them the path refuses as unsupported and
-    # the window keeps the copy path.
-    find_path(GUI_FORMS_XPRESENT_INCLUDE_DIR X11/extensions/Xpresent.h)
-    find_library(GUI_FORMS_XPRESENT_LIBRARY Xpresent)
-    if(GUI_FORMS_XPRESENT_INCLUDE_DIR AND GUI_FORMS_XPRESENT_LIBRARY AND TARGET X11::Xext)
-        target_include_directories(gui_forms_host_linux PRIVATE ${GUI_FORMS_XPRESENT_INCLUDE_DIR})
-        target_link_libraries(gui_forms_host_linux PUBLIC ${GUI_FORMS_XPRESENT_LIBRARY})
-        target_compile_definitions(gui_forms_host_linux PRIVATE GUI_FORMS_HAVE_XPRESENT=1)
-        set(GUI_FORMS_XPRESENT_AVAILABLE ON)
-    endif()
     # Relative pointer mode (cp34): XI 2 raw motion where libXi is present;
     # without it the host reports no relative_pointer or raw_pointer_motion.
     if(TARGET X11::Xi)
@@ -2247,26 +2231,10 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
             list(APPEND GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES X11::${_gf_x11})
         endif()
     endforeach()
-    if(GUI_FORMS_XPRESENT_AVAILABLE)
-        list(APPEND GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES ${GUI_FORMS_XPRESENT_LIBRARY})
-    endif()
     gui_forms_application_library(gui_forms_application
         ARCHIVES ${_gf_application_archives}
         LIBRARIES ${_gf_application_libraries} ${GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES})
     gui_forms_install_bundled_fonts()
-endif()
-
-# The Wayland direct presentation path (docs/user/presentation.md), written
-# ahead of a Wayland host: wl_shm buffers with buffer damage. Off by default;
-# on, it builds as its own archive over the core's presentation shim.
-if(GUI_FORMS_ENABLE_WAYLAND_PRESENT)
-    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        message(FATAL_ERROR "GUI_FORMS_ENABLE_WAYLAND_PRESENT requires Linux")
-    endif()
-    find_package(PkgConfig REQUIRED)
-    pkg_check_modules(GUI_FORMS_WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
-    add_library(gui_forms_wayland_present STATIC src/surface/linux/wayland/wayland_shm_present.cpp)
-    target_link_libraries(gui_forms_wayland_present PUBLIC gui_forms_core PRIVATE PkgConfig::GUI_FORMS_WAYLAND_CLIENT)
 endif()
 
 if(GUI_FORMS_ENABLE_SKIA)
