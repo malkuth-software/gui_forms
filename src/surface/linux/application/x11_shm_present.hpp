@@ -17,6 +17,8 @@ public:
   X11SharedImage() = default;
   X11SharedImage(const X11SharedImage &) = delete;
   X11SharedImage &operator=(const X11SharedImage &) = delete;
+  X11SharedImage(X11SharedImage &&) = delete;
+  X11SharedImage &operator=(X11SharedImage &&) = delete;
   // Detaches and frees a segment still held (release() was not called).
   ~X11SharedImage();
 

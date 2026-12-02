@@ -1097,8 +1097,8 @@ struct LinuxAccessibility::Impl {
         const StateBits old_states = created ? StateBits{0} : state_bits(value.node);
         const std::string old_value = value.node.value;
         const std::string old_name = value.node.name;
-        const SemanticNode* const published = created ? nullptr : &value.node;
-        const bool announce = semantic_announcement_due(published, node);
+        const SemanticNode* const before = created ? nullptr : &value.node;
+        const bool announce = semantic_announcement_due(before, node);
         const stxlib::Optional<SemanticTextSelection> old_selection = value.node.text_selection;
         std::vector<AtkObject*> previous = std::move(value.children);
         value.children.clear();

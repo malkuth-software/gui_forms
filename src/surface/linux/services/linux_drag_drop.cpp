@@ -107,7 +107,8 @@ bool NativeWindow::drag_message(const XClientMessageEvent &message) {
       const ForeignWindowScope guard(runtime.display, drag_source);
       Atom type{};
       int format{};
-      unsigned long count{}, remaining{};
+      unsigned long count{};
+      unsigned long remaining{};
       unsigned char *data = nullptr;
       if (XGetWindowProperty(runtime.display, drag_source,
                              runtime.atom("XdndTypeList"), 0, 1024, False,
@@ -147,7 +148,8 @@ bool NativeWindow::drag_message(const XClientMessageEvent &message) {
     return true;
   }
   if (kind == runtime.atom("XdndPosition")) {
-    int x{}, y{};
+    int x{};
+    int y{};
     ::Window child{};
     const unsigned long packed = static_cast<unsigned long>(message.data.l[2]);
     XTranslateCoordinates(runtime.display, DefaultRootWindow(runtime.display),
@@ -240,7 +242,8 @@ std::optional<unsigned long> first_property_value(Runtime &runtime, ::Window win
   std::optional<unsigned long> value;
   Atom actual{};
   int format{};
-  unsigned long count{}, remaining{};
+  unsigned long count{};
+  unsigned long remaining{};
   unsigned char *data = nullptr;
   const int status = XGetWindowProperty(runtime.display, window, property, 0, 1, False, type, &actual, &format,
                                         &count, &remaining, &data);
@@ -281,7 +284,8 @@ std::optional<XdndTarget> target_at(Runtime &runtime, int root_x, int root_y) {
   const ::Window root = DefaultRootWindow(runtime.display);
   ::Window current = root;
   for (int depth = 0; depth < maximum_target_depth; ++depth) {
-    int x{}, y{};
+    int x{};
+    int y{};
     ::Window child{};
     if (XTranslateCoordinates(runtime.display, root, current, root_x, root_y, &x, &y, &child) == False ||
         child == None)
@@ -368,6 +372,8 @@ public:
   }
   XdndSourceScope(const XdndSourceScope &) = delete;
   XdndSourceScope &operator=(const XdndSourceScope &) = delete;
+  XdndSourceScope(XdndSourceScope &&) = delete;
+  XdndSourceScope &operator=(XdndSourceScope &&) = delete;
   bool pointer_grabbed{};
   bool keyboard_grabbed{};
 
@@ -690,9 +696,11 @@ int xdnd_drag_turn(Runtime &runtime, int maximum_wait) {
 XdndDragOutcome run_xdnd_drag(NativeWindow &window, const HostDragSourceRequest &request) {
   XdndDragOutcome refused;
   refused.status = {HostServiceError::backend_failure};
-  ::Window root{}, child{};
+  ::Window root{};
+  ::Window child{};
   XdndDragStart start;
-  int x{}, y{};
+  int x{};
+  int y{};
   if (XQueryPointer(window.runtime.display, window.xid, &root, &child, &start.root_x, &start.root_y, &x, &y,
                     &start.state) == False)
     return refused;

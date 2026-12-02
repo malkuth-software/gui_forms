@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 
 namespace gui_forms::host::linux_detail {
 namespace {
@@ -177,6 +178,19 @@ bool X11TrayIcons::handle_event(const XEvent& event) {
     return true;
 }
 
+namespace {
+
+// The tray icon draw's owners: a malloc'd pixel buffer until an XImage takes
+// it, and the XImage (whose XDestroyImage frees that buffer too).
+struct FreeBuffer final {
+    void operator()(char* buffer) const noexcept { std::free(buffer); }
+};
+struct DestroyImage final {
+    void operator()(XImage* image) const noexcept { XDestroyImage(image); }
+};
+
+} // namespace
+
 // Draws the image nearest the window's size, centred, in the default visual.
 // Pixels at least half opaque are drawn; the rest leave the tray's background,
 // since a default-visual window has no alpha channel.
@@ -189,15 +203,18 @@ void X11TrayIcons::draw(const Icon& icon) const {
     const int screen = DefaultScreen(display_);
     Visual* const visual = DefaultVisual(display_, screen);
     const int depth = DefaultDepth(display_, screen);
-    // XDestroyImage frees the pixel buffer with free(), so it comes from malloc.
-    char* const buffer = static_cast<char*>(std::malloc(static_cast<std::size_t>(width) * height * 4U));
+    // XDestroyImage frees the pixel buffer with free(), so it comes from
+    // malloc. The buffer is owned here until the image takes it, and the
+    // image until the end of the draw, so the mask's storage throwing leaks
+    // neither.
+    std::unique_ptr<char, FreeBuffer> buffer(
+        static_cast<char*>(std::malloc(static_cast<std::size_t>(width) * height * 4U)));
     if (buffer == nullptr) return;
-    XImage* const colour = XCreateImage(display_, visual, static_cast<unsigned>(depth), ZPixmap, 0, buffer, width,
-                                        height, 32, 0);
-    if (colour == nullptr) {
-        std::free(buffer);
-        return;
-    }
+    const std::unique_ptr<XImage, DestroyImage> colour_image(
+        XCreateImage(display_, visual, static_cast<unsigned>(depth), ZPixmap, 0, buffer.get(), width, height, 32, 0));
+    if (colour_image == nullptr) return;
+    static_cast<void>(buffer.release()); // the image frees it now
+    XImage* const colour = colour_image.get();
     // One bit per pixel, rows padded to whole bytes, least significant bit first.
     const unsigned mask_row = (width + 7U) / 8U;
     std::vector<char> mask_bits_storage(static_cast<std::size_t>(mask_row) * height, 0);
@@ -231,7 +248,6 @@ void X11TrayIcons::draw(const Icon& icon) const {
     XPutImage(display_, icon.window, gc, colour, 0, 0, x, y, width, height);
     XFreeGC(display_, gc);
     XFreePixmap(display_, mask);
-    XDestroyImage(colour);
 }
 
 } // namespace gui_forms::host::linux_detail

@@ -187,7 +187,10 @@ HostScreenPointResult X11Windowing::pointer_position_impl() {
   Display *display = runtime_.display;
   ::Window root_return{};
   ::Window child{};
-  int root_x{}, root_y{}, window_x{}, window_y{};
+  int root_x{};
+  int root_y{};
+  int window_x{};
+  int window_y{};
   unsigned mask{};
   const Bool same_screen =
       XQueryPointer(display, DefaultRootWindow(display), &root_return, &child,
@@ -438,7 +441,8 @@ std::optional<Rect> desktop_work_area(const Runtime &runtime) {
   Display *display = runtime.display;
   Atom type{};
   int format{};
-  unsigned long count{}, remaining{};
+  unsigned long count{};
+  unsigned long remaining{};
   unsigned char *data = nullptr;
   std::optional<Rect> area{};
   if (XGetWindowProperty(display, DefaultRootWindow(display),
