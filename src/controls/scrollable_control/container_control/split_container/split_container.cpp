@@ -169,6 +169,7 @@ SplitContainer::SplitContainer(StableId stable_id)
     second_panel_ = make_control<SplitterPanel>(StableId(prefix + ".panel2"));
     splitter_ = make_control<SplitterGrip>(StableId(prefix + ".splitter"));
     update_splitter_cursor();
+    paint_declared_parts(typeid(SplitContainer));
 }
 
 // The engine observes this container, so a session it runs ends without
@@ -1010,6 +1011,14 @@ void SplitContainer::publish_part_geometry(std::span<PartGeometry> geometry) con
     }
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), split_container_extra_part_fields, record, geometry);
+    // The ground its anatomy declares is published absent, but
+    // ScrollableControl::on_paint draws it over the whole box, in the
+    // control's states, where a theme rule names it: drawn facts only.
+    scrollable_detail::GroundParts ground{};
+    const Rect arranged = committed_arranged_bounds();
+    ground.face.drawn.set(Rect{0.0, 0.0, arranged.width, arranged.height});
+    ground.face.drawn_states.set(anatomy_states());
+    write_parts(anatomy(), scrollable_detail::ground_fields, ground, geometry);
 }
 
 SplitContainer::Parts SplitContainer::parts() const {
