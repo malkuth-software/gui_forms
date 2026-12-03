@@ -31,6 +31,7 @@ debugging
 text-engine
 properties
 membrane-string
+built-on-stxlib
 forms
 mockups
 input-and-focus
@@ -45,6 +46,7 @@ custom-controls
 overlays-popups-and-splash
 themes
 theme-language
+svg
 ```
 
 ```{toctree}

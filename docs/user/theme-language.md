@@ -632,7 +632,8 @@ subdivision: SVG's conversion to a centre and sweep (radii enlarged when
 too small for the endpoints, a zero radius drawn as a line, an arc to its
 own start drawn as nothing), then ceil(sweep / 90°) equal pieces (one to
 four), each a cubic whose handles are 4/3 tan(piece / 4) of the radius,
-ending exactly at the arc's end point. The outline lies in the box's own coordinates, so a `transform`
+ending exactly at the arc's end point. ([SVG](svg.md) says where else
+GUI.Forms meets SVG.) The outline lies in the box's own coordinates, so a `transform`
 turns it with the face. The reference box is always the part's box: a
 box keyword, another basic shape or a `url()` refuses the theme. Both
 are drawn by a transform group and a path clip around however the part
