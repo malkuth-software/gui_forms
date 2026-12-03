@@ -287,9 +287,37 @@ endif()
 # by a tree configured before lld was pinned) gets the lld flags appended
 # once, until it names --ld-path. llvm22-check-linker.cmake refuses a tree
 # whose --ld-path names another program.
+#
+# A --ld-path naming a program that is not on this machine is another
+# machine's path for the pinned linker (settings carried from a CI workspace,
+# gui_forms_tests#12: /Users/runner/work/gui_forms/... on gui_forms_tests'
+# runner): it is replaced by the linker found here, by identity, above. An
+# existing program stays, for llvm22-check-linker.cmake to accept (same
+# program) or refuse.
 foreach(_gf_variable CMAKE_EXE_LINKER_FLAGS CMAKE_SHARED_LINKER_FLAGS CMAKE_MODULE_LINKER_FLAGS)
-    if(DEFINED CACHE{${_gf_variable}} AND NOT "$CACHE{${_gf_variable}}" MATCHES "--ld-path=")
-        set(${_gf_variable} "$CACHE{${_gf_variable}} ${_gf_use_lld}" CACHE STRING
+    if(NOT DEFINED CACHE{${_gf_variable}})
+        continue()
+    endif()
+    set(_gf_lld_flags "$CACHE{${_gf_variable}}")
+    if(NOT _gf_lld_flags MATCHES "--ld-path=")
+        set(${_gf_variable} "${_gf_lld_flags} ${_gf_use_lld}" CACHE STRING
             "Flags with the pinned lld (cmake/llvm22.cmake)" FORCE)
+        continue()
+    endif()
+    string(REGEX MATCHALL "--ld-path=[^\" ]+" _gf_lld_named "${_gf_lld_flags}")
+    set(_gf_lld_stale FALSE)
+    foreach(_gf_lld_entry IN LISTS _gf_lld_named)
+        string(REPLACE "--ld-path=" "" _gf_lld_entry_path "${_gf_lld_entry}")
+        if(NOT EXISTS "${_gf_lld_entry_path}")
+            set(_gf_lld_stale TRUE)
+            string(REPLACE "${_gf_lld_entry}" "--ld-path=${GUI_FORMS_LLD}" _gf_lld_flags "${_gf_lld_flags}")
+            if(NOT _gf_in_try_compile)
+                message(STATUS "GUI.Forms: ${_gf_variable} named ${_gf_lld_entry_path}, which is not here; "
+                               "it now names the pinned linker found here, ${GUI_FORMS_LLD}")
+            endif()
+        endif()
+    endforeach()
+    if(_gf_lld_stale)
+        set(${_gf_variable} "${_gf_lld_flags}" CACHE STRING "Flags with the pinned lld (cmake/llvm22.cmake)" FORCE)
     endif()
 endforeach()
