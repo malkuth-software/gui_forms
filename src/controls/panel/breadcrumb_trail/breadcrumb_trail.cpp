@@ -338,6 +338,9 @@ void BreadcrumbTrail::on_paint(Painter& painter, Rect damage) {
     // successor deliberately overlaps the preceding face by edge_overlap_.
     for (std::size_t index = 0; index < visible_items_.size(); ++index) {
         const VisibleItem& item = visible_items_[index];
+        // The face and label are the item's piece; the faces overlap their
+        // predecessors on purpose, and the pieces keep this order.
+        PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, item.bounds);
         const ItemParts& declared = declared_items[index].parts;
         const std::string_view item_id = visible_stable_id(item);
         ControlVisualRole family = ControlVisualRole::command_button;
