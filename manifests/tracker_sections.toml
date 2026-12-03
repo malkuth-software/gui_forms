@@ -1,0 +1,86 @@
+# The tracker's restricted names (structure refactor, stage 1).
+# tools/check_layers.py check reads it beside manifests/layers.toml.
+#
+# A control's tracker record (include/gui_forms/tracker/record/record.hpp)
+# is made of sections, each reached only through a named function, so that
+# who uses a section shows by name. Each row names one such function or
+# type, or one of the named conversions between a record and its control or
+# a segment owner and its root, with the areas allowed to use it: the
+# gate's area labels (core/control, core/surface_root, ...; core/<sub> for
+# an unranked core area), or "*" for every area. `files` admits single files
+# beyond those areas. The file named in `declared_in` declares the name and
+# may always use it; the check fails when the name is no longer there.
+format = 1
+
+# link: where the record is indexed. Written by the segment's owner at
+# attach and detach; read by everyone.
+[[name]]
+name = "link_of"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["*"]
+reason = "The link (segment and slot) is read by every holder of a record"
+
+[[name]]
+name = "Link"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["*"]
+reason = "The link's type, as link_of"
+
+# root: the surface root's records about a control. ControlTreeAccess, the
+# root's access class (held by the surface root and the window), is the one
+# place in the control area that reaches them; a detached control's own
+# marks go through its accessors.
+[[name]]
+name = "root_records"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/surface_root", "core/window"]
+files = ["src/core/control/control/control_tree_access.hpp"]
+reason = "The root's records are written and read by the root, through its access class"
+
+[[name]]
+name = "RootRecords"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/surface_root", "core/window"]
+files = ["src/core/control/control/control_tree_access.hpp"]
+reason = "The root records' type, as root_records"
+
+# style: the control's paint-mark count and style revision. The control
+# writes them; the resolver reads them.
+[[name]]
+name = "style_marks"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/control", "core/resolver"]
+reason = "Written by the control, read by the resolver"
+
+[[name]]
+name = "StyleMarks"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/control", "core/resolver"]
+reason = "The style marks' type, as style_marks"
+
+# resolver: the resolver's memo, an owned object the tracker does not know.
+[[name]]
+name = "resolver_slot"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/resolver"]
+reason = "Made, read and written by the resolver only"
+
+[[name]]
+name = "OwnedSlot"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/resolver"]
+reason = "The resolver slot's type, as resolver_slot"
+
+# The named conversions. ControlTreeAccess::record (the upcast) is not
+# restricted: holding a record gives no section by itself.
+[[name]]
+name = "control_of"
+declared_in = "src/core/control/control/control_tree_access.hpp"
+areas = ["core/surface_root", "core/window", "core/resolver"]
+reason = "The one downcast from a record to its control, for code that got a record from a segment"
+
+[[name]]
+name = "root_of"
+declared_in = "src/core/surface_root/access/surface_tree_access.hpp"
+areas = ["core/control", "core/surface_root", "core/window", "core/resolver"]
+reason = "The one downcast from a segment owner to its surface root"

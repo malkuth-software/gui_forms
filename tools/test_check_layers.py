@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests for check_layers.py: areas, include and name edges, namespace-aware
-attribution, the exceptions, the shrink-only baseline, and a calibration
-against the ecosystem audit's upward class targets."""
+attribution, the exceptions, the shrink-only baseline, the tracker's
+restricted section names, and a calibration against the ecosystem audit's
+upward class targets."""
 from __future__ import annotations
 
 import io
@@ -198,6 +199,86 @@ class BaselineTests(unittest.TestCase):
             status, out = run(root, "record", "--accept-rise", "anything")
             self.assertEqual(status, 1)
             self.assertIn("core/theme -> core/control: forbidden", out)
+
+
+SECTIONS: str = """format = 1
+
+[[name]]
+name = "root_records"
+declared_in = "include/gui_forms/tracker/record.hpp"
+areas = ["core/window"]
+files = ["src/core/control/access.hpp"]
+reason = "the root's records"
+
+[[name]]
+name = "link_of"
+declared_in = "include/gui_forms/tracker/record.hpp"
+areas = ["*"]
+reason = "everyone reads the link"
+
+[[name]]
+name = "style_marks"
+declared_in = "include/gui_forms/tracker/record.hpp"
+areas = ["core/control", "core/layout"]
+reason = "the control writes, an unranked area reads"
+"""
+
+SECTION_FILES: dict[str, str] = {
+    "include/gui_forms/tracker/record.hpp": "namespace gui_forms::detail::tracker {\nclass Record {};\n"
+                                            "inline int root_records(Record&) { return 0; }\n"
+                                            "inline int link_of(Record&) { return 0; }\n"
+                                            "inline int style_marks(Record&) { return 0; }\n}\n",
+    "src/core/window/records.cpp": "namespace gui_forms {\nint a = detail::tracker::root_records(r);\n}\n",
+    "src/core/control/access.hpp": "namespace gui_forms {\nint b = detail::tracker::root_records(r);\n}\n",
+    "src/core/control/marks.cpp": "namespace gui_forms {\nint c = detail::tracker::style_marks(r);\n"
+                                  "int d = detail::tracker::link_of(r);\n// root_records in a comment\n"
+                                  'const char* e = "root_records";\n}\n',
+    "src/core/layout/reader.cpp": "namespace gui_forms {\nint f = detail::tracker::style_marks(r);\n}\n",
+}
+
+
+class SectionTests(unittest.TestCase):
+    """The tracker's restricted names: a use outside the manifest's areas and files fails check."""
+
+    def tree(self, extra: dict[str, str] | None = None) -> Path:
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        files = dict(SECTION_FILES)
+        files.update(extra or {})
+        root = make_tree(Path(self.directory.name), files)
+        (root / "manifests" / "tracker_sections.toml").write_text(SECTIONS, encoding="utf-8")
+        self.assertEqual(run(root, "record", "--accept-rise", "first")[0], 0)
+        return root
+
+    def test_allowed_areas_files_and_everyone(self) -> None:
+        root = self.tree()
+        status, out = run(root, "check")
+        self.assertEqual(status, 0, out)   # window by area, access.hpp by file, link_of by "*", core/layout by sub-area
+
+    def test_use_outside_the_areas_fails(self) -> None:
+        root = self.tree({"src/core/theme/peek.cpp":
+                          "namespace gui_forms {\nint g = detail::tracker::root_records(r);\n}\n"})
+        status, out = run(root, "check")
+        self.assertEqual(status, 1, out)
+        self.assertIn("tracker section: root_records used in src/core/theme/peek.cpp (core/theme); "
+                      "allowed: core/window, src/core/control/access.hpp", out)
+        self.assertNotIn("marks.cpp", out)   # comments and strings are not uses
+
+    def test_a_name_gone_from_its_declaration_fails(self) -> None:
+        root = self.tree({"include/gui_forms/tracker/record.hpp": "namespace gui_forms::detail::tracker {\n"
+                                                                  "class Record {};\ninline int link_of(Record&) "
+                                                                  "{ return 0; }\ninline int style_marks(Record&) "
+                                                                  "{ return 0; }\n}\n"})
+        status, out = run(root, "check")
+        self.assertEqual(status, 1, out)
+        self.assertIn("tracker section: root_records is not declared in include/gui_forms/tracker/record.hpp", out)
+
+    def test_no_manifest_no_section_check(self) -> None:
+        root = self.tree({"src/core/theme/peek.cpp":
+                          "namespace gui_forms {\nint g = detail::tracker::root_records(r);\n}\n"})
+        (root / "manifests" / "tracker_sections.toml").unlink()
+        status, out = run(root, "check")
+        self.assertEqual(status, 0, out)
 
 
 class CalibrationTests(unittest.TestCase):

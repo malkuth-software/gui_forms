@@ -22,9 +22,17 @@ counted either. Umbrella headers (include/gui_forms/*.hpp) aggregate and are
 exempt; tests, tools, demos and docs are consumers at the top and are not
 read.
 
+The tracker's sections (refactor stage 1): manifests/tracker_sections.toml
+names the functions and types that reach a section of a control's tracker
+record, and the named conversions, with the areas (by this gate's labels,
+or core/<sub> for an unranked core area) and the files allowed to use
+each. A use anywhere else in the gated code fails `check`, and so does a
+name that is no longer in the file the manifest says declares it.
+
 Commands:
 - check: exit 1 when a pair's include or name count grows, a pair gains a
-  name, or a forbidden pair holds anything;
+  name, a forbidden pair holds anything, or a restricted tracker name is
+  used outside its areas;
 - record: rewrite the baseline when nothing grew; a rise needs
   --accept-rise "<reason>";
 - report: print every upward pair, and the unranked core areas' mutual
@@ -424,6 +432,58 @@ def scan(root: Path, table: Table) -> Scan:
                 dict(mentions), facts)
 
 
+@dataclasses.dataclass(frozen=True)
+class RestrictedName:
+    """A name only some areas may use: a tracker section's function or type, or a named conversion."""
+    name: str
+    declared_in: str
+    areas: frozenset[str]
+    files: frozenset[str]
+    reason: str
+
+
+def load_sections(path: Path) -> list[RestrictedName]:
+    with path.open("rb") as handle:
+        data = tomllib.load(handle)
+    names: list[RestrictedName] = []
+    for row in data.get("name", []):
+        names.append(RestrictedName(row["name"], row["declared_in"], frozenset(row.get("areas", [])),
+                                    frozenset(row.get("files", [])), row["reason"]))
+    return names
+
+
+def section_problems(result: Scan, table: Table, names: list[RestrictedName]) -> list[str]:
+    """Each use of a restricted name outside its areas and files, and each name missing where it is declared.
+
+    A use is the whole word in a gated file with comments and string literals
+    removed; the declaring file may always use its own names. An area matches
+    by its label (core/control, core/*) or, inside core, by core/<sub>; "*"
+    admits every area.
+    """
+    problems: list[str] = []
+    for restricted in names:
+        word = re.compile(r"\b" + re.escape(restricted.name) + r"\b")
+        declared = result.facts.get(restricted.declared_in)
+        if declared is None or not word.search(declared.code):
+            problems.append(f"tracker section: {restricted.name} is not declared in {restricted.declared_in}")
+        if "*" in restricted.areas:
+            continue
+        for relative, file in sorted(result.facts.items()):
+            if relative == restricted.declared_in or relative in restricted.files:
+                continue
+            if not word.search(file.code):
+                continue
+            labels = {file.area.label(table)}
+            if file.area.layer == "core" and file.area.core:
+                labels.add("core/" + file.area.core)
+            if labels & restricted.areas:
+                continue
+            allowed = ", ".join(sorted(restricted.areas | restricted.files)) or "nowhere else"
+            problems.append(f"tracker section: {restricted.name} used in {relative} ({file.area.label(table)}); "
+                            f"allowed: {allowed}")
+    return problems
+
+
 def baseline_of(result: Scan) -> dict[str, object]:
     return {"format": 1,
             "pairs": {key: {"include_edges": pair.include_edges, "name_edges": pair.name_edges,
@@ -463,6 +523,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     parser.add_argument("--table", type=Path, default=Path("manifests/layers.toml"))
     parser.add_argument("--baseline", type=Path, default=Path("manifests/layers_baseline.json"))
+    parser.add_argument("--sections", type=Path, default=Path("manifests/tracker_sections.toml"),
+                        help="check: the tracker's restricted names (skipped when the file is absent)")
     parser.add_argument("--accept-rise", default="", help="record: the reason a pair may grow")
     parser.add_argument("--json", type=Path, help="report: also write every pair with its examples")
     arguments = parser.parse_args(argv)
@@ -486,6 +548,9 @@ def main(argv: list[str] | None = None) -> int:
         baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
     problems = growth(result, baseline, table)
     if arguments.command == "check":
+        sections_path = arguments.sections if arguments.sections.is_absolute() else root / arguments.sections
+        if sections_path.exists():
+            problems.extend(section_problems(result, table, load_sections(sections_path)))
         for problem in problems:
             print("check_layers: " + problem)
         total_includes = sum(pair.include_edges for pair in result.upward.values())
