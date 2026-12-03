@@ -1700,6 +1700,7 @@
     _ZGVZN9gui_forms6detail12ControlTable*;
     _ZGVZN9gui_forms6detail12PendingTouch*;
     _ZGVZN9gui_forms6detail13AscendingLess*;
+    _ZGVZN9gui_forms6detail13DispatchOwner*;
     _ZGVZN9gui_forms6detail14ImageAtlasLink*;
     _ZGVZN9gui_forms6detail14WindowLifetime*;
     _ZGVZN9gui_forms6detail15FailureBoundary*;
@@ -3513,6 +3514,7 @@
     _ZGVZNK9gui_forms6detail12ControlTable*;
     _ZGVZNK9gui_forms6detail12PendingTouch*;
     _ZGVZNK9gui_forms6detail13AscendingLess*;
+    _ZGVZNK9gui_forms6detail13DispatchOwner*;
     _ZGVZNK9gui_forms6detail14ImageAtlasLink*;
     _ZGVZNK9gui_forms6detail14WindowLifetime*;
     _ZGVZNK9gui_forms6detail15FailureBoundary*;
@@ -7068,6 +7070,7 @@
     _ZN9gui_forms6detail12ControlTable*;
     _ZN9gui_forms6detail12PendingTouch*;
     _ZN9gui_forms6detail13AscendingLess*;
+    _ZN9gui_forms6detail13DispatchOwner*;
     _ZN9gui_forms6detail13count_releaseB*;
     _ZN9gui_forms6detail13count_releaseE*;
     _ZN9gui_forms6detail13dirty_reachesB*;
@@ -9097,6 +9100,7 @@
     _ZNK[RO]9gui_forms6detail12ControlTable*;
     _ZNK[RO]9gui_forms6detail12PendingTouch*;
     _ZNK[RO]9gui_forms6detail13AscendingLess*;
+    _ZNK[RO]9gui_forms6detail13DispatchOwner*;
     _ZNK[RO]9gui_forms6detail14ImageAtlasLink*;
     _ZNK[RO]9gui_forms6detail14WindowLifetime*;
     _ZNK[RO]9gui_forms6detail15FailureBoundary*;
@@ -10910,6 +10914,7 @@
     _ZN[KRO]9gui_forms6detail12ControlTable*;
     _ZN[KRO]9gui_forms6detail12PendingTouch*;
     _ZN[KRO]9gui_forms6detail13AscendingLess*;
+    _ZN[KRO]9gui_forms6detail13DispatchOwner*;
     _ZN[KRO]9gui_forms6detail14ImageAtlasLink*;
     _ZN[KRO]9gui_forms6detail14WindowLifetime*;
     _ZN[KRO]9gui_forms6detail15FailureBoundary*;
@@ -12723,6 +12728,7 @@
     _ZT[VIST]N9gui_forms6detail12ControlTable*E;
     _ZT[VIST]N9gui_forms6detail12PendingTouch*E;
     _ZT[VIST]N9gui_forms6detail13AscendingLess*E;
+    _ZT[VIST]N9gui_forms6detail13DispatchOwner*E;
     _ZT[VIST]N9gui_forms6detail14ImageAtlasLink*E;
     _ZT[VIST]N9gui_forms6detail14WindowLifetime*E;
     _ZT[VIST]N9gui_forms6detail15FailureBoundary*E;
@@ -14536,6 +14542,7 @@
     _ZT[hvc]*9gui_forms6detail12ControlTable*;
     _ZT[hvc]*9gui_forms6detail12PendingTouch*;
     _ZT[hvc]*9gui_forms6detail13AscendingLess*;
+    _ZT[hvc]*9gui_forms6detail13DispatchOwner*;
     _ZT[hvc]*9gui_forms6detail14ImageAtlasLink*;
     _ZT[hvc]*9gui_forms6detail14WindowLifetime*;
     _ZT[hvc]*9gui_forms6detail15FailureBoundary*;
@@ -16349,6 +16356,7 @@
     _ZZN9gui_forms6detail12ControlTable*;
     _ZZN9gui_forms6detail12PendingTouch*;
     _ZZN9gui_forms6detail13AscendingLess*;
+    _ZZN9gui_forms6detail13DispatchOwner*;
     _ZZN9gui_forms6detail14ImageAtlasLink*;
     _ZZN9gui_forms6detail14WindowLifetime*;
     _ZZN9gui_forms6detail15FailureBoundary*;
@@ -18162,6 +18170,7 @@
     _ZZNK9gui_forms6detail12ControlTable*;
     _ZZNK9gui_forms6detail12PendingTouch*;
     _ZZNK9gui_forms6detail13AscendingLess*;
+    _ZZNK9gui_forms6detail13DispatchOwner*;
     _ZZNK9gui_forms6detail14ImageAtlasLink*;
     _ZZNK9gui_forms6detail14WindowLifetime*;
     _ZZNK9gui_forms6detail15FailureBoundary*;

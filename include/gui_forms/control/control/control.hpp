@@ -17,6 +17,7 @@
 #include "gui_forms/control/control_layout_styles/control_layout_styles.hpp"
 #include "gui_forms/display.hpp"
 #include "gui_forms/dispatcher.hpp"
+#include "gui_forms/dispatcher/dispatch_owner/dispatch_owner.hpp"
 #include "gui_forms/dirty.hpp"
 #include "gui_forms/engine/theme_rules/cascade_facts.hpp"
 #include "gui_forms/event.hpp"
@@ -83,6 +84,8 @@ struct HelpRequestEvent;
 
 namespace detail {
 class ControlInputAccess;
+// The root's authority over its controls (src/core/control/control/control_tree_access.hpp).
+class ControlTreeAccess;
 class DisplayChunk;
 struct KeptResolutions;
 // The control's kept cascade results (src/core/theme/theme/kept_resolutions.hpp).
@@ -391,7 +394,8 @@ inline constexpr std::size_t maximum_control_tree_depth = 64U;
 // ic: edit the declaration, not these lines. Thread: ui, unless a call says otherwise.
 class GUI_FORMS_API Control : public Component,
                 public std::enable_shared_from_this<Control>,
-                public ControlCapabilities<Control> {
+                public ControlCapabilities<Control>,
+                public detail::DispatchOwner {
 public:
     using Ptr = std::shared_ptr<Control>;
     using WeakPtr = std::weak_ptr<Control>;
@@ -1884,6 +1888,8 @@ private:
     // Raises the target phase's raisers for an event handed to one control
     // (src/core/control/control/control_input_access.hpp).
     friend class detail::ControlInputAccess;
+    // The root's reads, writes and hooks (holders SurfaceRoot and Window).
+    friend class detail::ControlTreeAccess;
     friend class ContentRegion;
     // A content region's first pending item since its last gather: asks the
     // window to gather this control's regions after its next layout. False,
