@@ -1,9 +1,9 @@
 # The stx commit GUI.Forms builds with, in lockstep (owner ruling 2026-11-03,
-# decision 3(a)): stx_zlib, stx_png, stx_conv, stx_raster3d (since cp33), stx_rtf2md, stx_fontpack (since 1.0.7) and stx_vorbis;
+# decision 3(a)): stx_zlib, stx_png, stx_raster3d (since cp33), stx_rtf2md, stx_fontpack (since 1.0.7) and stx_vorbis;
 # since 2026-11-08 also stx_skia and every third-party source (stx
 # third_party/); since cp33 also STXlib, which stx pins in its stxlib.lock
-# and installs beside its packages (stxlib::algorithms: stx_conv's SIMD level
-# and the controls' row height index), so this is GUI.Forms' only pin for
+# and installs beside its packages (stxlib::algorithms: the CONV surface, the
+# SIMD level and the controls' row height index), so this is GUI.Forms' only pin for
 # both. cmake/Stx.cmake builds this commit once into the stx package
 # (<build>/stx-package, or -DGUI_FORMS_STX_PACKAGE_DIR=<dir>), reused while
 # its stamp matches, and the build links it; a local checkout replaces the

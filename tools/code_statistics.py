@@ -42,7 +42,7 @@ record):
 - converted: first-party code converted from an outside source, the files the
   PROVENANCE.md records name as derived from, rewritten from or restating
   another code base (stx_skia/skia/, stx_zlib's inflate, stx_raster3d,
-  stx_conv's surfaces, STXlib's stx_btree).
+  STXlib's stx_btree).
 - original: everything else, first-party code written for these
   repositories, ports between first-party repositories and copies of the
   owner's own code included.
@@ -147,12 +147,6 @@ PATH_RULES: tuple[PathRule, ...] = (
              'stx_raster3d/PROVENANCE.md: a house-style rewrite of conv-teapot fc0a609'),
     PathRule(KIND_STX, 'stx_raster3d/include/', CONVERTED,
              'stx_raster3d/PROVENANCE.md: a house-style rewrite of conv-teapot fc0a609'),
-    PathRule(KIND_STX, 'stx_conv/include/stx_conv/surface.hpp', CONVERTED,
-             'stx_conv/PROVENANCE.md, Surfaces: restates conv-teapot fc0a609'),
-    PathRule(KIND_STX, 'stx_conv/src/surface.cpp', CONVERTED,
-             'stx_conv/PROVENANCE.md, Surfaces: restates conv-teapot fc0a609'),
-    PathRule(KIND_STX, 'stx_conv/src/detail/surface_kernel.hpp', CONVERTED,
-             'stx_conv/PROVENANCE.md, Surfaces: restates conv-teapot fc0a609'),
     PathRule(KIND_STXLIB, 'src/algorithms/stx_btree/', CONVERTED,
              'PROVENANCE.md, batch 3c6: the C++ form of bbtree (Xiangpeng Hao)'),
 )
