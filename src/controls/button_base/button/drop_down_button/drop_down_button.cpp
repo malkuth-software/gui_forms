@@ -86,7 +86,10 @@ void DropDownButton::set_drop_down_open(const bool open) {
     require_mutable();
     if (drop_down_open_ == open) return;
     drop_down_open_ = open;
-    invalidate(Dirty::paint | Dirty::semantics);
+    // State-only (stage C, 2.6): the routines read it in step with the
+    // published open and closed states.
+    invalidate(Dirty::semantics);
+    invalidate_states();
 }
 
 bool DropDownButton::perform_drop_down() {
