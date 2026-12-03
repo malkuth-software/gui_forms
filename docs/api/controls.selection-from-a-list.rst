@@ -6101,13 +6101,15 @@ Related types
 
    ``#include <gui_forms/controls/virtual_rows_view.hpp>`` (:src:`source <include/gui_forms/controls/virtual_rows_view.hpp>`)
 
-   One row to draw (VirtualRowsCallbacks::paint). ``painter`` is borrowed for the call only and is never null in a call; ``bounds`` is the row's rectangle in the view's local coordinates, logical units, and may reach past the viewport (the painter is clipped to it). The view has already painted the row's plate by role (transparent, hot or selected) and paints the focus cue over the handler's drawing. Right to left, ``mirrored`` is set and the row's reading start is bounds' right edge. ``view`` (never null in a call) and ``states`` (the row item's anatomy states: selected, hot, current, disabled) let the handler draw its content as theme parts with ``paint_part(*painter, *view, part)``, so the row follows the theme. ``foreground`` is the text colour the theme gives the row in its states (item_content_text for the selection family: a selected row's text over the selection plate), so drawn text follows the theme and high contrast (the flame graph demonstrator's F5, node graph N14).
+   One row to draw (VirtualRowsCallbacks::paint). ``painter`` is borrowed for the call only and is never null in a call; ``bounds`` is the row's rectangle in the view's local coordinates, logical units, and may reach past the viewport (the painter is clipped to it). The view has already painted the row's plate by role (transparent, hot or selected) and paints the focus cue over the handler's drawing. Right to left, ``mirrored`` is set and the row's reading start is bounds' right edge. ``view`` (never null in a call) and ``states`` (the row item's anatomy states: selected, hot, current, disabled) let the handler draw its content as theme parts with ``paint_part(*painter, *view, part)``, so the row follows the theme. ``foreground`` is the text colour the theme gives the row in its states (item_content_text for the selection family: a selected row's text over the selection plate), so drawn text follows the theme and high contrast (the flame graph demonstrator's F5, node graph N14). ``stable_id`` is the row's identity, borrowed for the call. A part the handler draws on the view carries a key naming the row, as the view's own row parts do: ``PartKey{part, stable_id, row index}`` (published checking fails fast on an unkeyed part drawn on a view that paints its declared parts).
 
    .. cpp:member:: Painter* painter
 
    .. cpp:member:: const Control* view
 
    .. cpp:member:: VirtualRowIndex row
+
+   .. cpp:member:: std::string_view stable_id
 
    .. cpp:member:: Rect bounds
 
