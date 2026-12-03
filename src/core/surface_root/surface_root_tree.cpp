@@ -4299,6 +4299,13 @@ void SurfaceRoot::mark_subtree_dirty(Control& control, Dirty requested_dirty,
     // The subtree's root stands for the subtree in the table; the walk over
     // the subtree, the ancestors and the damage wait for the settle
     // (settle_subtree).
+    // A style mark reaches each control's content marks only at the settle
+    // (apply_subtree_dirty). Until then the kept resolutions stand on the
+    // process's inherited generation too (kept_resolutions_of), so it
+    // advances now, at the write: a resolution read before the settle (a
+    // window's scale, presentation or theme changed) is never a stale kept
+    // one.
+    if (has_dirty(requested_dirty, Dirty::style)) detail::ControlTreeAccess::advance_inherited_generation();
     detail::tracker::PendingTouch owed{};
     owed.subtree = requested_dirty;
     owed.subtree_states_only = states_only;
