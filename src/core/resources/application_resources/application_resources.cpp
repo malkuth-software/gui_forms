@@ -6,6 +6,7 @@
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 #include "gui_forms/window.hpp"
 
+#include "../../control/control/inline_restyle.hpp"
 #include "../../theme/theme_compiler/control_inline_style.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../surface_root/access/surface_resource_access.hpp"

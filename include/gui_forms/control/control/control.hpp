@@ -93,7 +93,6 @@ class ControlProviderAccess;
 class ControlTreeAccess;
 class DisplayChunk;
 struct KeptResolutions;
-class StylePlaceAccess;
 // The control's kept cascade results (src/core/theme/theme/kept_resolutions.hpp).
 [[nodiscard]] GUI_FORMS_API KeptResolutions& kept_resolutions_of(const Control& control);
 // Whether controls keep their layouts (S5); on by default. Off, every
@@ -1829,7 +1828,6 @@ protected:
 
 private:
     friend struct detail::StateFlipAccess;
-    friend class detail::StylePlaceAccess;
     // add_child and insert_child: validates, then inserts child at index
     // counted from the top.
     void attach_child(Ptr child, std::size_t index);
@@ -1895,11 +1893,11 @@ private:
     // Compiles the sheet into the attached window's resources, applies it
     // and raises theme_sheet_compiled; marks it pending without resources.
     bool compile_theme_sheet();
-    friend detail::KeptResolutions& detail::kept_resolutions_of(const Control& control);
     // Raises the target phase's raisers for an event handed to one control
     // (src/core/control/control/control_input_access.hpp).
     friend class detail::ControlInputAccess;
-    // The root's reads, writes and hooks (holders SurfaceRoot and Window).
+    // The root's reads, writes and hooks (holders SurfaceRoot and Window),
+    // and the style resolver's kept state.
     friend class detail::ControlTreeAccess;
     // A content region's gather request (control_container_access.hpp).
     friend class detail::ControlContainerAccess;

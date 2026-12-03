@@ -1,5 +1,6 @@
 #include "style_place.hpp"
 
+#include "../../control/control/control_tree_access.hpp"
 #include "../../surface_root/access/surface_tree_access.hpp"
 #include "ancestor_facts.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
@@ -43,13 +44,14 @@ namespace {
 } // namespace
 
 StylePlace& StylePlaceAccess::stored(const Control& control) {
-    if (control.kept_resolutions_ == nullptr) control.kept_resolutions_ = std::make_unique<KeptResolutions>();
-    return (*control.kept_resolutions_).place;
+    std::unique_ptr<KeptResolutions>& kept = ControlTreeAccess::kept_resolutions_(control);
+    if (kept == nullptr) kept = std::make_unique<KeptResolutions>();
+    return (*kept).place;
 }
 
 bool StylePlaceAccess::current(const StylePlace& place, const Control& control, const Theme& effective,
                                const SurfaceRoot& root, const std::uint64_t generation) noexcept {
-    return place.root == &root && place.generation == generation && place.revision == control.style_revision_ &&
+    return place.root == &root && place.generation == generation && place.revision == ControlTreeAccess::style_revision_(control) &&
            place.user_serial == serial_of(root.user_theme_rules()) &&
            place.theme_serial == effective.engine().rules().serial();
 }
@@ -109,13 +111,13 @@ StylePlace* StylePlaceAccess::place_of(const Control& control, const Theme& effe
         } else {
             over = stored(*parent).below;
         }
-        const bool same = place.root == root && place.revision == here.style_revision_ &&
+        const bool same = place.root == root && place.revision == ControlTreeAccess::style_revision_(here) &&
                           place.theme_serial == rules.serial() && place.user_serial == serial_of(user) &&
                           place.above.id == over.id && place.above.generation == over.generation &&
                           rows.current(place.above) && rows.current(place.below);
         if (!same) {
             place.root = root;
-            place.revision = here.style_revision_;
+            place.revision = ControlTreeAccess::style_revision_(here);
             place.theme_serial = rules.serial();
             place.user_serial = serial_of(user);
             place.above = over;

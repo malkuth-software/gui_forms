@@ -14,10 +14,12 @@
 #include "gui_forms/window.hpp"
 #include "../../control_language/composite_definition/composite_look.hpp"
 #include "../../display/chunk/display_chunk.hpp"
+#include "control_tree_access.hpp"
 #include "control_tree_walk.hpp"
 #include "../active_border/control_active_border.hpp"
 #include "../../surface_root/access/surface_mouse_rule_access.hpp"
 #include "../../surface_root/access/surface_tree_access.hpp"
+#include "inline_restyle.hpp"
 #include "../../theme/theme_compiler/control_inline_style.hpp"
 #include "../../theme/theme/kept_resolutions.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
@@ -6062,20 +6064,21 @@ void advance_style_epoch() noexcept {
 }
 
 KeptResolutions& kept_resolutions_of(const Control& control) {
-    if (control.kept_resolutions_ == nullptr) control.kept_resolutions_ = std::make_unique<KeptResolutions>();
-    KeptResolutions& kept = *control.kept_resolutions_;
+    std::unique_ptr<KeptResolutions>& table = ControlTreeAccess::kept_resolutions_(control);
+    if (table == nullptr) table = std::make_unique<KeptResolutions>();
+    KeptResolutions& kept = *table;
     const SurfaceRoot* const root = control.attached_surface_root();
-    const std::uint64_t inherited = Control::inherited_generation_.load(std::memory_order_relaxed);
+    const std::uint64_t inherited = ControlTreeAccess::inherited_generation();
     // Outside a root nothing counts the style changes around the control:
     // its table stands on the process's epoch.
     const std::uint64_t epoch = root == nullptr ? style_epoch() : 0U;
-    const bool same = kept.root == root && kept.marks == control.style_marks_ && kept.inherited == inherited &&
+    const bool same = kept.root == root && kept.marks == ControlTreeAccess::style_marks_(control) && kept.inherited == inherited &&
                       kept.epoch == epoch;
     if (!same || !resolution_keeping()) {
         kept.recipes.clear();
         kept.plans.clear();
         kept.root = root;
-        kept.marks = control.style_marks_;
+        kept.marks = ControlTreeAccess::style_marks_(control);
         kept.inherited = inherited;
         kept.epoch = epoch;
     }

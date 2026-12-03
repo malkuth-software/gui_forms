@@ -7,8 +7,9 @@
 // attaches, lays out, paints, routes input and focus, publishes changes,
 // restyles and dispatches, and nothing else of Control's private parts.
 //
-// Holder: SurfaceRoot (src/core/surface_root/**) and Window (its
-// presentation's reads of the tree, src/core/window/presentation/).
+// Holder: SurfaceRoot (src/core/surface_root/**), Window (its
+// presentation's reads of the tree, src/core/window/presentation/) and the
+// style resolver (its kept state, section "Style resolution" below).
 //
 // Rights: a field function returns the field itself, by reference, so the
 // holder reads and writes it as it did through friendship; a hook function
@@ -28,7 +29,10 @@
 
 #include "gui_forms/control/control/control.hpp"
 
+#include <atomic>
+#include <cstdint>
 #include <functional>
+#include <memory>
 #include <utility>
 
 namespace gui_forms::detail {
@@ -342,6 +346,22 @@ public:
     }
     static bool process_mnemonic_self(Control& control, char32_t character) {
         return control.process_mnemonic_self(character);
+    }
+
+    // --- Style resolution: the control's kept cascade results and style place, which the resolver
+    // makes on first use (kept_resolutions.hpp, style_place.hpp; made from const resolution calls,
+    // hence the mutable field), and the counts that say when they stand: the control's whole-control
+    // paint marks, its own style revision and the process's inherited-value generation. The resolver
+    // writes only the kept table.
+    static std::unique_ptr<detail::KeptResolutions>& kept_resolutions_(const Control& control) noexcept {
+        return control.kept_resolutions_;
+    }
+    [[nodiscard]] static std::uint64_t style_marks_(const Control& control) noexcept { return control.style_marks_; }
+    [[nodiscard]] static std::uint64_t style_revision_(const Control& control) noexcept {
+        return control.style_revision_;
+    }
+    [[nodiscard]] static std::uint64_t inherited_generation() noexcept {
+        return Control::inherited_generation_.load(std::memory_order_relaxed);
     }
 
     // --- Dispatcher: the control's dispatcher binding, guarded by its mutex.

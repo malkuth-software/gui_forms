@@ -13,10 +13,6 @@
 // Internal: a control's compiled inline style (T3 P9, R2-10), which the
 // control owns and the cascade reads through PartFacts::inline_rules.
 
-namespace gui_forms {
-class Control;
-} // namespace gui_forms
-
 namespace gui_forms::detail {
 
 struct ControlInlineStyle final {
@@ -41,13 +37,8 @@ struct ControlInlineStyle final {
     std::string_view text, const ControlAnatomy& anatomy, std::string_view stable_id, std::string_view file,
     const Theme& theme, std::vector<ThemeCompileDiagnostic>& diagnostics);
 
-// A control's inline style compiled again for another theme in effect
-// (P12b), until installed. The control is borrowed: collection and
-// installation run with no user code between.
-struct InlineRestyle final {
-    Control* control{};
-    std::shared_ptr<const ControlInlineStyle> style{};
-};
+// The theme switch's work item, a control's restyle until installed, is
+// InlineRestyle (src/core/control/control/inline_restyle.hpp).
 
 // The invalid_argument message refusing `change` (as `application theme`)
 // because an inline style does not compile against the new theme: the
