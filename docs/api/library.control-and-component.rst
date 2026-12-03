@@ -3852,6 +3852,30 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: ContentAlignment
+
+   ``#include <gui_forms/layout/content_alignment/content_alignment.hpp>`` (:src:`source <include/gui_forms/layout/content_alignment/content_alignment.hpp>`)
+
+   .. cpp:enumerator:: top_left
+
+   .. cpp:enumerator:: top_center
+
+   .. cpp:enumerator:: top_right
+
+   .. cpp:enumerator:: middle_left
+
+   .. cpp:enumerator:: middle_center
+
+   .. cpp:enumerator:: middle_right
+
+   .. cpp:enumerator:: bottom_left
+
+   .. cpp:enumerator:: bottom_center
+
+   .. cpp:enumerator:: bottom_right
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: ControlStyles
 
    ``#include <gui_forms/control/control/control.hpp>`` (:src:`source <include/gui_forms/control/control/control.hpp>`)
@@ -4492,6 +4516,22 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: TextImageRelation
+
+   ``#include <gui_forms/layout/content_alignment/content_alignment.hpp>`` (:src:`source <include/gui_forms/layout/content_alignment/content_alignment.hpp>`)
+
+   .. cpp:enumerator:: overlay
+
+   .. cpp:enumerator:: image_before_text
+
+   .. cpp:enumerator:: text_before_image
+
+   .. cpp:enumerator:: image_above_text
+
+   .. cpp:enumerator:: text_above_image
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: ToolTipPresentation
 
    ``#include <gui_forms/control/control/control.hpp>`` (:src:`source <include/gui_forms/control/control/control.hpp>`)
@@ -4828,6 +4868,18 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::uint32_t no_block_flow_line
 
    Value: ``0xFFFF'FFFFU``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/layout/content_alignment/content_alignment.hpp>`` (:src:`source <include/gui_forms/layout/content_alignment/content_alignment.hpp>`)
+
+.. cpp:function:: constexpr ContentAlignment mirrored_content_alignment(ContentAlignment alignment) noexcept
+
+   ``alignment`` with left and right exchanged: how Windows Forms places a ContentAlignment in a control under RightToLeft. A value outside the enumeration is kept.
+
+.. cpp:function:: constexpr TextImageRelation mirrored_text_image_relation(TextImageRelation relation) noexcept
+
+   ``relation`` with before and after exchanged along the line: image before text puts the image at the right under RightToLeft. The vertical relations and overlay are kept.
 
 .. cpp:namespace:: gui_forms
 

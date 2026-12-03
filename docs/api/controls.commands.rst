@@ -1045,30 +1045,6 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:enum-class:: ContentAlignment
-
-   ``#include <gui_forms/controls/button_content_types.hpp>`` (:src:`source <include/gui_forms/controls/button_content_types.hpp>`)
-
-   .. cpp:enumerator:: top_left
-
-   .. cpp:enumerator:: top_center
-
-   .. cpp:enumerator:: top_right
-
-   .. cpp:enumerator:: middle_left
-
-   .. cpp:enumerator:: middle_center
-
-   .. cpp:enumerator:: middle_right
-
-   .. cpp:enumerator:: bottom_left
-
-   .. cpp:enumerator:: bottom_center
-
-   .. cpp:enumerator:: bottom_right
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:enum-class:: DropDownButtonEdge
 
    ``#include <gui_forms/controls/drop_down_button_values.hpp>`` (:src:`source <include/gui_forms/controls/drop_down_button_values.hpp>`)
@@ -1086,22 +1062,6 @@ Enumerations
    .. cpp:enumerator:: menu
 
    .. cpp:enumerator:: split
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: TextImageRelation
-
-   ``#include <gui_forms/controls/button_content_types.hpp>`` (:src:`source <include/gui_forms/controls/button_content_types.hpp>`)
-
-   .. cpp:enumerator:: overlay
-
-   .. cpp:enumerator:: image_before_text
-
-   .. cpp:enumerator:: text_before_image
-
-   .. cpp:enumerator:: image_above_text
-
-   .. cpp:enumerator:: text_above_image
 
 .. cpp:namespace:: gui_forms
 
@@ -1173,18 +1133,6 @@ Enumerations
 
 Functions, constants and aliases
 --------------------------------
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/controls/button_content_types.hpp>`` (:src:`source <include/gui_forms/controls/button_content_types.hpp>`)
-
-.. cpp:function:: constexpr ContentAlignment mirrored_content_alignment(ContentAlignment alignment) noexcept
-
-   ``alignment`` with left and right exchanged: how Windows Forms places a ContentAlignment in a control under RightToLeft. A value outside the enumeration is kept.
-
-.. cpp:function:: constexpr TextImageRelation mirrored_text_image_relation(TextImageRelation relation) noexcept
-
-   ``relation`` with before and after exchanged along the line: image before text puts the image at the right under RightToLeft. The vertical relations and overlay are kept.
 
 .. cpp:namespace:: gui_forms::types
 
