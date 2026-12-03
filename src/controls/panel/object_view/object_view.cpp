@@ -71,10 +71,33 @@ std::string_view trim_ascii_space(std::string_view value) noexcept {
     return value;
 }
 
-std::size_t maximum_fitting_end(Painter& painter, std::string_view text,
+// A text's size as `measurer` lays it out (Control::measure_text_extent_utf8):
+// the routine and the part declaration measure alike (stage C, 2.10).
+Size measured_by(const Control& measurer, std::string_view text, FontSpec font) {
+    const Size measured = measurer.measure_text_extent_utf8(text, font).logical_size;
+    return measured;
+}
+
+// The line box paint_text_part_at lays a text of `measured` size in, from
+// `origin` on its baseline, at least `width` wide.
+Rect text_line_box(Point origin, double width, Size measured, FontSpec font) noexcept {
+    const double line_height = std::max(measured.height, font.size * 1.2);
+    const double ascent = std::max(font.size, line_height * 0.82);
+    const Rect box{origin.x, origin.y - ascent, std::max(width, measured.width), line_height};
+    return box;
+}
+
+// The baseline origin of a line box text_line_box gave.
+Point line_box_origin(Rect box, FontSpec font) noexcept {
+    const double ascent = std::max(font.size, box.height * 0.82);
+    const Point origin{box.x, box.y + ascent};
+    return origin;
+}
+
+std::size_t maximum_fitting_end(const Control& measurer, std::string_view text,
                                 FontSpec font, const double maximum_width) {
     if (text.empty() || maximum_width <= 0.0) return 0U;
-    if (painter.measure_text_utf8(text, font).width <= maximum_width) {
+    if (measured_by(measurer, text, font).width <= maximum_width) {
         return text.size();
     }
     const TextStore store(text);
@@ -83,7 +106,7 @@ std::size_t maximum_fitting_end(Painter& painter, std::string_view text,
         --grapheme;
         const std::size_t end =
             store.utf8_offset(GraphemeIndex(grapheme)).value();
-        if (end != 0U && painter.measure_text_utf8(
+        if (end != 0U && measured_by(measurer,
                 text.substr(0U, end), font).width <= maximum_width) {
             return end;
         }
@@ -100,11 +123,11 @@ std::size_t preferred_break(std::string_view text,
     return fitting_end;
 }
 
-IconLabelLayout icon_label_layout(Painter& painter, std::string_view text,
+IconLabelLayout icon_label_layout(const Control& measurer, std::string_view text,
                                   FontSpec font, const double maximum_width) {
     IconLabelLayout result;
     if (text.empty() || maximum_width <= 0.0) return result;
-    if (painter.measure_text_utf8(text, font).width <= maximum_width) {
+    if (measured_by(measurer, text, font).width <= maximum_width) {
         result.lines.emplace_back(text);
         return result;
     }
@@ -119,8 +142,8 @@ IconLabelLayout icon_label_layout(Painter& painter, std::string_view text,
         const std::string_view first = trim_ascii_space(text.substr(0U, index));
         const std::string_view second = trim_ascii_space(text.substr(index + 1U));
         if (first.empty() || second.empty()) continue;
-        const double first_width = painter.measure_text_utf8(first, font).width;
-        const double second_width = painter.measure_text_utf8(second, font).width;
+        const double first_width = measured_by(measurer, first, font).width;
+        const double second_width = measured_by(measurer, second, font).width;
         if (first_width > maximum_width || second_width > maximum_width) continue;
         const double delta = std::abs(first_width - second_width);
         if (delta < balanced_delta) {
@@ -137,10 +160,10 @@ IconLabelLayout icon_label_layout(Painter& painter, std::string_view text,
     }
 
     const std::size_t fit = maximum_fitting_end(
-        painter, text, font, maximum_width);
+        measurer, text, font, maximum_width);
     if (fit == 0U) {
         result.lines.push_back(elide_text_end(
-            painter, text, font, maximum_width));
+            measurer, text, font, maximum_width));
         result.truncated = true;
         return result;
     }
@@ -155,13 +178,13 @@ IconLabelLayout icon_label_layout(Painter& painter, std::string_view text,
     result.lines.emplace_back(first);
     const std::string_view remainder = text.substr(remainder_start);
     const std::string second = elide_text_end(
-        painter, remainder, font, maximum_width);
+        measurer, remainder, font, maximum_width);
     if (!second.empty()) result.lines.push_back(second);
     result.truncated = second != remainder;
     return result;
 }
 
-std::vector<std::string> wrap_complete_name(Painter& painter,
+std::vector<std::string> wrap_complete_name(const Control& measurer,
                                             std::string_view text,
                                             FontSpec font,
                                             const double maximum_width) {
@@ -169,7 +192,7 @@ std::vector<std::string> wrap_complete_name(Painter& painter,
     std::string_view remaining = text;
     while (!remaining.empty()) {
         const std::size_t fit = maximum_fitting_end(
-            painter, remaining, font, maximum_width);
+            measurer, remaining, font, maximum_width);
         if (fit >= remaining.size()) {
             lines.emplace_back(remaining);
             break;
@@ -209,7 +232,7 @@ void paint_complete_name_inspection(Painter& painter, const Control& control,
     const double maximum_text_width = std::max(
         8.0, std::min(244.0, viewport.width - 20.0));
     const std::vector<std::string> lines = wrap_complete_name(
-        painter, item.name, inspection_font, maximum_text_width);
+        control, item.name, inspection_font, maximum_text_width);
     if (lines.empty()) return;
     double text_width{};
     double line_height = std::max(
@@ -1072,17 +1095,20 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
                     painter, item, index, selected, glyph_bounds)) {
                 paint_glyph(painter, glyph_bounds, item.glyph, item.enabled, item.stable_id);
             }
+            // Laid out with the control's measurement, as the declaration
+            // lays them out; the first line where it declares it.
             const IconLabelLayout label = icon_label_layout(
-                painter, item.name, body_font, std::max(0.0, cell.width - 8.0));
+                *this, item.name, body_font, std::max(0.0, cell.width - 8.0));
             const double line_height = std::max(
-                body_font.size * 1.2,
-                painter.measure_text_utf8("Ag", body_font).height);
-            double baseline = cell.y + std::max(57.0, 47.0 + body_font.size);
+                body_font.size * 1.2, measured_by(*this, "Ag", body_font).height);
+            const Point first_origin = line_box_origin(declared_item.name.drawn_bounds(), body_font);
+            double baseline = first_origin.y;
             std::size_t line_index = 0U;
             for (const std::string& line : label.lines) {
-                const Size measured = painter.measure_text_utf8(line, body_font);
-                const double text_x = cell.x +
-                    std::max(4.0, (cell.width - measured.width) * .5);
+                const Size measured = measured_by(*this, line, body_font);
+                const double text_x = line_index == 0U ? first_origin.x
+                                                       : cell.x + std::max(4.0, (cell.width - measured.width) * .5);
+                text.measured_text.set(measured);
                 text.text = lend_paint_text(line);
                 // Each line is a piece of the name.
                 text.key.set(PartKey{"name", item.stable_id, stxlib::Optional<std::size_t>::of(line_index)});
@@ -1104,16 +1130,17 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
                                             400, false};
                 const FontSpec secondary = effective_font(authored_secondary);
                 const std::string display_secondary = elide_text_end(
-                    painter, item.secondary_text, secondary,
+                    *this, item.secondary_text, secondary,
                     std::max(0.0, cell.width - 10.0));
                 PartPaint secondary_text = text;
                 secondary_text.tone = PartTextTone::secondary;
                 secondary_text.text = lend_paint_text(display_secondary);
                 secondary_text.font = secondary;
+                secondary_text.measured_text.set(measured_by(*this, display_secondary, secondary));
                 secondary_text.key.set(PartKey{"secondary", item.stable_id, item_key_index});
-                paint_text_shown(painter, secondary_text,
-                                 {cell.x + 5.0, cell.y + cell.height - 5.0},
-                                 std::max(0.0, cell.width - 10.0));
+                const Rect secondary_box = declared_item.secondary.drawn_bounds();
+                paint_text_shown(painter, secondary_text, line_box_origin(secondary_box, secondary),
+                                 secondary_box.width);
             }
         } else {
             const Rect glyph_bounds = declared_item.glyph.drawn_bounds();
@@ -1130,11 +1157,13 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
                 0.0, secondary_x - (cell.x + 38.0) -
                     (paint_secondary ? 8.0 : 0.0));
             const std::string display_name = elide_text_end(
-                painter, item.name, body_font, name_width);
+                *this, item.name, body_font, name_width);
             text.text = lend_paint_text(display_name);
+            text.measured_text.set(measured_by(*this, display_name, body_font));
             text.key.set(PartKey{"name", item.stable_id, item_key_index});
-            paint_text_shown(painter, text,
-                             {cell.x + 38.0, cell.y + cell.height * .5 + 4.0}, name_width);
+            // Where the declaration says the name's line box lies.
+            const Rect name_box = declared_item.name.drawn_bounds();
+            paint_text_shown(painter, text, line_box_origin(name_box, body_font), name_box.width);
             const bool name_truncated = display_name != item.name;
             if (name_truncated) {
                 painted_truncated_.push_back(index);
@@ -1145,15 +1174,16 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
             }
             if (paint_secondary) {
                 const std::string display_secondary = elide_text_end(
-                    painter, item.secondary_text, body_font,
+                    *this, item.secondary_text, body_font,
                     std::max(0.0, cell.x + cell.width - 6.0 - secondary_x));
                 PartPaint secondary_text = text;
                 secondary_text.tone = PartTextTone::secondary;
                 secondary_text.text = lend_paint_text(display_secondary);
+                secondary_text.measured_text.set(measured_by(*this, display_secondary, body_font));
                 secondary_text.key.set(PartKey{"secondary", item.stable_id, item_key_index});
-                paint_text_shown(painter, secondary_text,
-                                 {secondary_x, cell.y + cell.height * .5 + 4.0},
-                                 std::max(0.0, cell.x + cell.width - 6.0 - secondary_x));
+                const Rect secondary_box = declared_item.secondary.drawn_bounds();
+                paint_text_shown(painter, secondary_text, line_box_origin(secondary_box, body_font),
+                                 secondary_box.width);
             }
             PartPaint rule;
             rule.family = ControlVisualRole::editor;
@@ -2425,7 +2455,9 @@ ObjectView::ItemParts ObjectView::declared_row_parts(std::size_t index) const {
     // and disabled as the item is; the image or stand-in glyph in its slot,
     // unclipped, disabled with the item; the focus ring around the cell (the
     // details row), focus visible. The name and secondary text are laid out
-    // and shortened by the paint with the painter (not declared here).
+    // and shortened with the control's own measurement and declared as
+    // their first line boxes (icons and list views; the details view's text
+    // is laid out by its column cache).
     AnatomyStateSet item_states = anatomy_states();
     item_states.erase(AnatomyState::hot);
     if (hovered_index_ == stxlib::Optional<std::size_t>::of(index)) item_states.insert(AnatomyState::hot);
@@ -2445,7 +2477,53 @@ ObjectView::ItemParts ObjectView::declared_row_parts(std::size_t index) const {
     ring_states.insert(AnatomyState::focus_visible);
     record.cell_focus.drawn.set(cell);
     record.cell_focus.drawn_states.set(ring_states);
+    if (!details) declare_item_text(index, record);
     return record;
+}
+
+void ObjectView::declare_item_text(std::size_t index, ItemParts& record) const {
+    const ObjectViewItem& entry = items_[index];
+    const Rect cell = item_bounds(index);
+    const FontSpec body_font = text_font(font.read());
+    if (view_mode_ == ObjectViewMode::icons) {
+        // The first line of the name, centred, on the first baseline; the
+        // secondary text at the cell's foot (the routine's layout).
+        const IconLabelLayout label = icon_label_layout(*this, entry.name, body_font,
+                                                        std::max(0.0, cell.width - 8.0));
+        const double first_baseline = cell.y + std::max(57.0, 47.0 + body_font.size);
+        if (!label.lines.empty()) {
+            const Size measured = measured_by(*this, label.lines.front(), body_font);
+            const double text_x = cell.x + std::max(4.0, (cell.width - measured.width) * .5);
+            record.name.drawn.set(text_line_box(Point{text_x, first_baseline}, measured.width, measured, body_font));
+        }
+        const double line_height = std::max(body_font.size * 1.2, measured_by(*this, "Ag", body_font).height);
+        const double after = first_baseline + line_height * static_cast<double>(label.lines.size());
+        if (show_secondary_text.read() && !entry.secondary_text.empty() && cell.height >= 90.0 &&
+            after + 8.0 < cell.y + cell.height) {
+            const FontSpec authored_secondary{font.read().role, std::max(8.0, font.read().size - 1.5), 400, false};
+            const FontSpec secondary = effective_font(authored_secondary);
+            const double width = std::max(0.0, cell.width - 10.0);
+            const std::string shown_secondary = elide_text_end(*this, entry.secondary_text, secondary, width);
+            const Size measured = measured_by(*this, shown_secondary, secondary);
+            record.secondary.drawn.set(
+                text_line_box(Point{cell.x + 5.0, cell.y + cell.height - 5.0}, width, measured, secondary));
+        }
+        return;
+    }
+    const bool shows_secondary = show_secondary_text.read() && !entry.secondary_text.empty() && cell.width >= 112.0;
+    const double secondary_x = shows_secondary ? std::max(cell.x + 92.0, cell.x + cell.width * .68)
+                                               : cell.x + cell.width - 6.0;
+    const double name_width = std::max(0.0, secondary_x - (cell.x + 38.0) - (shows_secondary ? 8.0 : 0.0));
+    const double baseline = cell.y + cell.height * .5 + 4.0;
+    const std::string shown_name = elide_text_end(*this, entry.name, body_font, name_width);
+    record.name.drawn.set(text_line_box(Point{cell.x + 38.0, baseline}, name_width,
+                                        measured_by(*this, shown_name, body_font), body_font));
+    if (shows_secondary) {
+        const double width = std::max(0.0, cell.x + cell.width - 6.0 - secondary_x);
+        const std::string shown_secondary = elide_text_end(*this, entry.secondary_text, body_font, width);
+        record.secondary.drawn.set(text_line_box(Point{secondary_x, baseline}, width,
+                                                 measured_by(*this, shown_secondary, body_font), body_font));
+    }
 }
 
 ObjectView::ColumnParts ObjectView::declared_column_parts(std::size_t column) const {

@@ -188,6 +188,39 @@ std::string elide_text_end(Painter& painter, std::string_view text, FontSpec fon
     return candidate;
 }
 
+std::string elide_text_end(const Control& measurer, std::string_view text, FontSpec font,
+                           const double maximum_width) {
+    if (text.empty() || maximum_width <= 0.0) return {};
+    if (measurer.measure_text_extent_utf8(text, font).logical_size.width <= maximum_width) {
+        return std::string(text);
+    }
+    constexpr std::string_view ellipsis = "…";
+    if (measurer.measure_text_extent_utf8(ellipsis, font).logical_size.width > maximum_width) {
+        return {};
+    }
+    // The painter overload's search, with the control's measurement.
+    const TextStore store(text);
+    std::size_t fitting = 0U;
+    std::size_t too_long = store.grapheme_count().value();
+    std::string candidate;
+    candidate.reserve(text.size() + ellipsis.size());
+    while (too_long - fitting > 1U) {
+        const std::size_t middle = fitting + (too_long - fitting) / 2U;
+        const std::size_t end = store.utf8_offset(GraphemeIndex(middle)).value();
+        candidate.assign(text.substr(0U, end));
+        candidate.append(ellipsis);
+        if (measurer.measure_text_extent_utf8(candidate, font).logical_size.width <= maximum_width) {
+            fitting = middle;
+        } else {
+            too_long = middle;
+        }
+    }
+    const std::size_t end = store.utf8_offset(GraphemeIndex(fitting)).value();
+    candidate.assign(text.substr(0U, end));
+    candidate.append(ellipsis);
+    return candidate;
+}
+
 Rect aligned_rect(Rect bounds, Size size,
                   ContentAlignment alignment) noexcept {
     const double width = std::min(std::max(0.0, size.width), bounds.width);

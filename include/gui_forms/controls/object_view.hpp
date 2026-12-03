@@ -281,6 +281,10 @@ private:
     // parts it reads from them as drawn facts (in reading order, mirrored
     // where they are drawn, by paint_shown).
     [[nodiscard]] ItemParts declared_row_parts(std::size_t index) const;
+    // Sets `record`'s name and secondary text drawn facts: their first line
+    // boxes as the routine lays them out with the control's measurement
+    // (icons and list views).
+    void declare_item_text(std::size_t index, ItemParts& record) const;
     [[nodiscard]] ColumnParts declared_column_parts(std::size_t column) const;
     [[nodiscard]] AnatomyStateSet column_states(std::size_t column) const;
     void clamp_horizontal_offset() noexcept;

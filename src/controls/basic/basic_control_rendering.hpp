@@ -30,6 +30,12 @@ std::shared_ptr<const PropertyEnumDescriptor> picture_box_size_mode_enum();
 // removed: for short display strings painted at most once a frame.
 [[nodiscard]] std::string elide_text_end(Painter& painter, std::string_view text, FontSpec font,
                                          double maximum_width);
+// The same, measured with `measurer`'s own text measurement
+// (Control::measure_text_extent_utf8) instead of a painter: for a part
+// declaration, which runs with no painter and must lay out what the
+// routine draws (structure refactor stage C, 2.10).
+[[nodiscard]] std::string elide_text_end(const Control& measurer, std::string_view text, FontSpec font,
+                                         double maximum_width);
 
 [[nodiscard]] Rect aligned_rect(Rect bounds, Size size,
                                 ContentAlignment alignment) noexcept;
