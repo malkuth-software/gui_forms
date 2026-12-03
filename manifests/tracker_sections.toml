@@ -84,3 +84,67 @@ name = "root_of"
 declared_in = "src/core/surface_root/access/surface_tree_access.hpp"
 areas = ["core/control", "core/surface_root", "core/window", "core/resolver"]
 reason = "The one downcast from a segment owner to its surface root"
+
+# own: what the control publishes of itself (its sampled type constants,
+# its authored paint plane, its dock-arrange mark). The check cannot tell a
+# write from a read through one name, so the record gives two: the
+# control's writable view and everyone's read-only one.
+[[name]]
+name = "writable_own_facts"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/control"]
+reason = "Written by the control only"
+
+[[name]]
+name = "own_facts"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/control", "core/surface_root", "core/window", "core/resolver"]
+reason = "Read by the control, the surface root, the window and the resolver"
+
+[[name]]
+name = "Own"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/control", "core/surface_root", "core/window", "core/resolver"]
+reason = "The own section's type, as own_facts"
+
+[[name]]
+name = "TypeConstants"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/control", "core/surface_root", "core/window", "core/resolver"]
+reason = "The sampled type constants' type, as own_facts"
+
+# granted: what the control's container and the tree grant it (the
+# effective values, the layout slot, the collapsed flag). Written by the
+# tree code in the control area; the root and the window read it through
+# ControlTreeAccess (in the control area), so only that area names it.
+[[name]]
+name = "granted_by_tree"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/control"]
+reason = "Written by the tree code; read by others through Control's getters and ControlTreeAccess"
+
+[[name]]
+name = "Granted"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/control"]
+reason = "The granted section's type, as granted"
+
+[[name]]
+name = "GrantedValues"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/control"]
+reason = "The effective values' type, as granted"
+
+# The segment's header: the surface's facts. Written by the root only;
+# read by the controls (and the root).
+[[name]]
+name = "writable_surface_facts"
+declared_in = "include/gui_forms/tracker/segment/segment.hpp"
+areas = ["core/surface_root"]
+reason = "The surface root writes its facts into its segment's header"
+
+[[name]]
+name = "SurfaceFacts"
+declared_in = "include/gui_forms/tracker/segment/segment.hpp"
+areas = ["core/control", "core/surface_root", "core/window"]
+reason = "Read by the controls through their link; written by the root"

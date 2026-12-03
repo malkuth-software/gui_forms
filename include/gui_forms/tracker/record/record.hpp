@@ -19,10 +19,10 @@
 //   Written and read by the surface root (and its window), through
 //   ControlTreeAccess; a detached control's own marks write them through
 //   the same accessors.
-// - own (own_facts): what the control answers of itself, sampled from its
+// - own (writable_own_facts, own_facts): what the control answers of itself, sampled from its
 //   public virtuals. Written by the control; read by the surface root, its
 //   window and the resolver.
-// - granted (granted): what the control's container and the tree grant
+// - granted (granted_by_tree): what the control's container and the tree grant
 //   it: the effective values a parent passes down. Written by the tree code
 //   (Control's own, on the control's thread); read by everyone.
 // - style (style_marks): the control's count of whole-control paint marks
@@ -257,9 +257,11 @@ using Record = RecordStorage;
 [[nodiscard]] inline const RootRecords& root_records(const Record& record) noexcept;
 // What the tree grants the control. Mutable through a const record: the
 // effective values are made again from const reads.
-[[nodiscard]] inline Granted& granted(const Record& record) noexcept;
-// What the control publishes of itself.
-[[nodiscard]] inline Own& own_facts(Record& record) noexcept;
+[[nodiscard]] inline Granted& granted_by_tree(const Record& record) noexcept;
+// What the control publishes of itself: the control's writable view, and
+// everyone's read-only one (two names, so that the section check can hold
+// the writes to the control).
+[[nodiscard]] inline Own& writable_own_facts(Record& record) noexcept;
 [[nodiscard]] inline const Own& own_facts(const Record& record) noexcept;
 // The control's style counts.
 [[nodiscard]] inline StyleMarks& style_marks(Record& record) noexcept;
@@ -281,8 +283,8 @@ private:
     friend const Link& link_of(const Record& record) noexcept;
     friend RootRecords& root_records(Record& record) noexcept;
     friend const RootRecords& root_records(const Record& record) noexcept;
-    friend Granted& granted(const Record& record) noexcept;
-    friend Own& own_facts(Record& record) noexcept;
+    friend Granted& granted_by_tree(const Record& record) noexcept;
+    friend Own& writable_own_facts(Record& record) noexcept;
     friend const Own& own_facts(const Record& record) noexcept;
     friend StyleMarks& style_marks(Record& record) noexcept;
     friend const StyleMarks& style_marks(const Record& record) noexcept;
@@ -305,8 +307,8 @@ inline Link& link_of(Record& record) noexcept { return record.tracker_link_; }
 inline const Link& link_of(const Record& record) noexcept { return record.tracker_link_; }
 inline RootRecords& root_records(Record& record) noexcept { return record.tracker_root_; }
 inline const RootRecords& root_records(const Record& record) noexcept { return record.tracker_root_; }
-inline Granted& granted(const Record& record) noexcept { return record.tracker_granted_; }
-inline Own& own_facts(Record& record) noexcept { return record.tracker_own_; }
+inline Granted& granted_by_tree(const Record& record) noexcept { return record.tracker_granted_; }
+inline Own& writable_own_facts(Record& record) noexcept { return record.tracker_own_; }
 inline const Own& own_facts(const Record& record) noexcept { return record.tracker_own_; }
 inline StyleMarks& style_marks(Record& record) noexcept { return record.tracker_style_; }
 inline const StyleMarks& style_marks(const Record& record) noexcept { return record.tracker_style_; }

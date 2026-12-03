@@ -521,7 +521,7 @@ public:
     // offsets this, never the committed bounds, which already carry its
     // previous offset.
     [[nodiscard]] Rect pending_layout_bounds() const noexcept {
-        return detail::tracker::granted(*this).layout_slot.value_or(arranged_bounds_);
+        return detail::tracker::granted_by_tree(*this).layout_slot.value_or(arranged_bounds_);
     }
     [[nodiscard]] Rect client_rectangle() const noexcept {
         return {0.0, 0.0, arranged_bounds_.width, arranged_bounds_.height};
@@ -776,7 +776,7 @@ public:
     // not mutate authored visibility, but it removes the subtree from the
     // effective visual/input/semantic surface until the parent reveals it.
     [[nodiscard]] bool layout_collapsed() const noexcept {
-        return detail::tracker::granted(*this).layout_collapsed;
+        return detail::tracker::granted_by_tree(*this).layout_collapsed;
     }
     [[nodiscard]] Event<bool>& causes_validation_changed() noexcept {
         return causes_validation_changed_;

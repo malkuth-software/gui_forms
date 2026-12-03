@@ -137,10 +137,10 @@ public:
         return tracker::root_records(record(control)).content_frame;
     }
     static bool& layout_collapsed_(Control& control) noexcept {
-        return tracker::granted(record(control)).layout_collapsed;
+        return tracker::granted_by_tree(record(control)).layout_collapsed;
     }
     static const bool& layout_collapsed_(const Control& control) noexcept {
-        return tracker::granted(record(control)).layout_collapsed;
+        return tracker::granted_by_tree(record(control)).layout_collapsed;
     }
     static std::uint32_t& layout_suspend_depth_(Control& control) noexcept { return control.layout_suspend_depth_; }
     static const std::uint32_t& layout_suspend_depth_(const Control& control) noexcept {
@@ -174,10 +174,10 @@ public:
         ++tracker::root_records(record(control)).arrange_calls;
     }
     static stxlib::Optional<Rect>& layout_slot_(Control& control) noexcept {
-        return tracker::granted(record(control)).layout_slot;
+        return tracker::granted_by_tree(record(control)).layout_slot;
     }
     static const stxlib::Optional<Rect>& layout_slot_(const Control& control) noexcept {
-        return tracker::granted(record(control)).layout_slot;
+        return tracker::granted_by_tree(record(control)).layout_slot;
     }
     static Event<Rect>& arranged_bounds_changed_(Control& control) noexcept { return control.arranged_bounds_changed_; }
     static const Event<Rect>& arranged_bounds_changed_(const Control& control) noexcept {
