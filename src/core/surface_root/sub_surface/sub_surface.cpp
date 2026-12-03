@@ -616,7 +616,7 @@ void SubSurfaceLoop::apply(SubSurface& root, SubSurfaceConfiguration& configurat
         framebuffer_ = std::move(configuration.framebuffer);
     }
     scale_ = configuration.scale;
-    publish_surface_facts();
+    root.publish_surface_facts();
     const bool repaced = configuration.pacing.pacing != pacing_.pacing ||
                          configuration.pacing.frames_in_flight != pacing_.frames_in_flight;
     pacing_ = configuration.pacing;
