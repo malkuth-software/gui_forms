@@ -258,6 +258,7 @@ void RibbonApplicationMenu::on_paint(Painter& painter, Rect) {
     const double scale = effective_text_scale();
     for (std::size_t row = 0; row < placed.rows.size(); ++row) {
         const Row& entry = placed.rows[row];
+        PartItemScope scope(painter, *this, PartItemIdentity{row, 0U}, entry.bounds);
         if (entry.separator) {
             part = PartPaint{};
             part.font = menu_font;
