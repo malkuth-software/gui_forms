@@ -4,19 +4,14 @@
 // dialogs after them): what every one of them needs while it is shown.
 
 #include "gui_forms/window.hpp"
+// take_dialog_request_id: the core declares it beside the surface alerts.
+#include "../../core/surface_root/requests/alert_route.hpp"
 
 #include <cstdint>
 #include <memory>
 #include <string_view>
 
 namespace gui_forms::detail {
-
-// A new dialog request identity, unique in the process: HostServices refuses
-// an identity already on its modal stack, a host may run other callbacks
-// (and so other dialogs) inside its modal loop, and windows may run on
-// several UI threads. Never zero. Defined in the core (host_services.cpp),
-// whose surface alerts share it.
-[[nodiscard]] std::uint64_t take_dialog_request_id() noexcept;
 
 // Whether the window a lifetime record observes still exists.
 [[nodiscard]] bool window_alive(const std::weak_ptr<WindowLifetime>& lifetime);
