@@ -730,6 +730,8 @@ void ButtonBase::paint_button_content(Painter& painter, const PartGeometry& icon
             label.font = resolved_font;
             label.bounds = {x, baseline - box_ascent, right - x, box_height};
             label.authored_foreground = ink.authored;
+            // Further lines are lines of the same part.
+            if (index == 0U) label.key.set(PartKey{"label", {}, {}});
             paint_part(painter, *this, label);
         }
     }

@@ -65,6 +65,7 @@ public:
         if (!selected.read() && (hovered_visual() || pressed_visual())) {
             PartPaint wash{.role = PartRole::face, .bounds = declared.face.drawn_bounds(),
                            .states = declared.face.drawn_state_set(), .family = ControlVisualRole::choice};
+            wash.key.set(PartKey{"face", {}, {}});
             paint_part(painter, *this, wash);
         }
         const std::string shown = text.read();
@@ -73,6 +74,7 @@ public:
         label.text = lend_paint_text(shown);
         label.font = text_font(font.read());
         label.alignment = PartTextAlignment::center;
+        label.key.set(PartKey{"label", {}, {}});
         paint_part(painter, *this, label);
         if (focus_cue_visible() && bounds.width > 4.0 && bounds.height > 4.0) {
             PartPaint ring{.role = PartRole::focus, .bounds = declared.focus.drawn_bounds(),
