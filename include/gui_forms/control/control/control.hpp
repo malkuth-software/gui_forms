@@ -84,6 +84,8 @@ struct HelpRequestEvent;
 
 namespace detail {
 class ControlInputAccess;
+// The property capabilities' entry to the write and view hooks.
+class ControlStorageAccess;
 // The root's authority over its controls (src/core/control/control/control_tree_access.hpp).
 class ControlTreeAccess;
 class DisplayChunk;
@@ -1893,42 +1895,9 @@ private:
     // window to gather this control's regions after its next layout. False,
     // asking nothing, while detached or initializing.
     [[nodiscard]] bool request_content_gather();
-    // The property capabilities (study section 14) reach the hooks below.
-    friend struct NameCapability<Control>;
-    friend struct VisibleCapability<Control>;
-    friend struct EnabledCapability<Control>;
-    friend struct AutoSizeCapability<Control>;
-    friend struct CausesValidationCapability<Control>;
-    friend struct ToolTipTextCapability<Control>;
-    friend struct CursorCapability<Control>;
-    friend struct BackColorCapability<Control>;
-    friend struct ForeColorCapability<Control>;
-    friend struct MinimumSizeCapability<Control>;
-    friend struct MaximumSizeCapability<Control>;
-    friend struct ViewportFitCapability<Control>;
-    friend struct DesignSizeCapability<Control>;
-    friend struct MarginCapability<Control>;
-    friend struct PaddingCapability<Control>;
-    friend struct DockCapability<Control>;
-    friend struct AnchorCapability<Control>;
-    friend struct JustifySelfCapability<Control>;
-    friend struct AlignSelfCapability<Control>;
-    friend struct AutoSizeModeCapability<Control>;
-    friend struct LayoutDirectionCapability<Control>;
-    friend struct TabIndexCapability<Control>;
-    friend struct TabStopCapability<Control>;
-    friend struct AllowDropCapability<Control>;
-    friend struct HitTestTransparentCapability<Control>;
-    friend struct AccessibleNameCapability<Control>;
-    friend struct AccessibleDescriptionCapability<Control>;
-    friend struct HelpLineCapability<Control>;
-    friend struct HelpCapability<Control>;
-    friend struct KeywordsCapability<Control>;
-    friend struct CeremonialCapability<Control>;
-    friend struct TagCapability<Control>;
-    friend struct FocusableCapability<Control>;
-    friend struct DoubleBufferedCapability<Control>;
-    friend struct ClassesCapability<Control>;
+    // The property capabilities (study section 14) reach the hooks below
+    // through ControlStorageAccess (control_storage_access.hpp).
+    friend class detail::ControlStorageAccess;
     // The capabilities' hooks, one pair per property, chosen by the cell's
     // type: prepare_write runs before the compare (require_mutable first,
     // then the value's checks; it may adjust the value), written after the
