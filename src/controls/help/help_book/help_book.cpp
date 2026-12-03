@@ -1607,6 +1607,9 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
     std::size_t find_mark = 0U;
     for (const LaidBlock& laid_block : laid.blocks) {
         const HelpPageBlock& block = page_.blocks[laid_block.block];
+        const Rect block_bounds{laid_block.bounds.x + offset.x, laid_block.bounds.y + offset.y, laid_block.bounds.width,
+                                laid_block.bounds.height};
+        PartItemScope scope(painter, *this, PartItemIdentity{laid_block.block, 0U}, block_bounds);
         const bool first_code = !code_seen && laid_block.face.width > 0.0 && block.kind == HelpPageBlockKind::code;
         if (first_code) code_seen = true;
         const stxlib::Optional<std::size_t> block_index = stxlib::Optional<std::size_t>::of(laid_block.block);
