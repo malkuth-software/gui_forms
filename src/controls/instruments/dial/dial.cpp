@@ -88,6 +88,8 @@ Rect centred_square(Point centre, double half) noexcept {
 
 Dial::Dial(StableId stable_id) : RangeControl(std::move(stable_id)) {
     follow_framework_states(typeid(Dial));
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(Dial));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
 }
@@ -192,19 +194,17 @@ Size Dial::measure(Size available) {
 void Dial::on_paint(Painter& painter, Rect) {
     const Face placed = face();
     if (placed.arc.empty()) return;
-    const AnatomyStateSet states = anatomy_states();
-    AnatomyStateSet lit_states = states;
-    lit_states.insert(AnatomyState::selected);
+    const Dial::Parts declared = parts();
     const double reading = ratio();
 
-    PartPaint track{.role = PartRole::arc, .bounds = placed.arc, .states = states,
+    PartPaint track{.role = PartRole::arc, .bounds = declared.track.bounds, .states = declared.track.drawn_state_set(),
                     .family = ControlVisualRole::progress};
     track.arc.set(PartArc{.start = sweep_start, .sweep = sweep});
     track.key.set(PartKey{"track", {}, {}});
     paint_part(painter, *this, track);
     if (show_arc.read() && reading > 0.0) {
-        PartPaint lit{.role = PartRole::arc, .bounds = placed.arc, .states = lit_states,
-                      .family = ControlVisualRole::progress};
+        PartPaint lit{.role = PartRole::arc, .bounds = declared.value_arc.bounds,
+                      .states = declared.value_arc.drawn_state_set(), .family = ControlVisualRole::progress};
         lit.arc.set(PartArc{.start = sweep_start, .sweep = sweep * reading});
         lit.key.set(PartKey{"value_arc", {}, {}});
         paint_part(painter, *this, lit);
@@ -216,32 +216,37 @@ void Dial::on_paint(Painter& painter, Rect) {
     if (frequency > 0.0 && span > 0.0) {
         const double requested = std::floor(span / frequency) + 1.0;
         const std::size_t marks = static_cast<std::size_t>(std::clamp(requested, 2.0, static_cast<double>(most_marks)));
-        PartPaint mark{.role = PartRole::graticule, .states = states, .family = ControlVisualRole::progress};
+        PartPaint mark{.role = PartRole::graticule, .states = declared.graticule.drawn_state_set(),
+                       .family = ControlVisualRole::progress};
         mark.corner_radius.set(placed.mark * 0.5);
-        mark.key.set(PartKey{"graticule", {}, {}});
         for (std::size_t index = 0U; index < marks; ++index) {
             const double at = static_cast<double>(index) / static_cast<double>(marks - 1U);
             mark.bounds = mark_at(placed.centre, placed.mark_radius, at, placed.mark);
+            // A piece of the graticule, told apart by its index (the part's
+            // rectangle is the marks' extent).
+            mark.key.set(PartKey{"graticule", {}, stxlib::Optional<std::size_t>::of(index)});
             paint_part(painter, *this, mark);
         }
     }
 
-    const Rect knob = knob_bounds();
-    PartPaint thumb{.role = PartRole::thumb, .bounds = knob, .states = states, .family = ControlVisualRole::button};
+    const Rect knob = declared.thumb.bounds;
+    PartPaint thumb{.role = PartRole::thumb, .bounds = knob, .states = declared.thumb.drawn_state_set(),
+                    .family = ControlVisualRole::button};
     thumb.corner_radius.set(knob.width * 0.5);
     thumb.key.set(PartKey{"thumb", {}, {}});
     paint_part(painter, *this, thumb);
 
-    PartPaint needle{.role = PartRole::needle, .bounds = needle_bounds(), .states = lit_states,
-                     .family = ControlVisualRole::progress};
+    PartPaint needle{.role = PartRole::needle, .bounds = declared.needle.bounds,
+                     .states = declared.needle.drawn_state_set(), .family = ControlVisualRole::progress};
     needle.arc.set(PartArc{.start = pointer_angle(), .sweep = 0.0});
     needle.key.set(PartKey{"needle", {}, {}});
     paint_part(painter, *this, needle);
 
     if (focused_in_surface()) {
         PartPaint focus = thumb;
+        focus.bounds = declared.focus.bounds;
+        focus.states = declared.focus.drawn_state_set();
         focus.role = PartRole::focus;
-        focus.states.insert(AnatomyState::focus_visible);
         focus.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, focus);
     }
@@ -416,6 +421,19 @@ void Dial::publish_part_geometry(std::span<PartGeometry> geometry) const {
         record.thumb = PartGeometry::from_bounds(knob);
         record.needle = PartGeometry::from_bounds(needle_bounds());
         record.focus = PartGeometry::from_bounds(knob);
+        // Drawn in the dial's states; the value arc and needle lit
+        // (selected), the focus ring with focus_visible.
+        const AnatomyStateSet drawn_states = anatomy_states();
+        AnatomyStateSet lit_states = drawn_states;
+        lit_states.insert(AnatomyState::selected);
+        AnatomyStateSet focus_states = drawn_states;
+        focus_states.insert(AnatomyState::focus_visible);
+        record.track.drawn_states.set(drawn_states);
+        record.value_arc.drawn_states.set(lit_states);
+        record.graticule.drawn_states.set(drawn_states);
+        record.thumb.drawn_states.set(drawn_states);
+        record.needle.drawn_states.set(lit_states);
+        record.focus.drawn_states.set(focus_states);
     }
     write_parts(anatomy(), dial_part_fields, record, geometry);
 }
