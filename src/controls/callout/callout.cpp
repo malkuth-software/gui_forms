@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <string>
 #include <stxlib/optional.hpp>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -154,6 +155,7 @@ Callout::Callout(StableId stable_id) : Control(std::move(stable_id)) {
     text_label_ = make_control<Label>(StableId(prefix + ".text"));
     (*text_label_).text_wrapping = TextWrapping::word;
     (*text_label_).vertical_alignment = VerticalAlignment::start;
+    paint_declared_parts(typeid(Callout));
 }
 
 // add_child needs the shared owner, which make_control has made by now.
@@ -265,23 +267,31 @@ void Callout::arrange(Rect final_bounds) {
 void Callout::on_paint(Painter& painter, Rect) {
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
+    const Callout::Parts declared = parts();
     const AnatomyStateSet states = anatomy_states();
     PartPaint shadow{.role = PartRole::shadow, .bounds = placed.face, .states = states,
                      .family = ControlVisualRole::tool_tip};
+    // No anatomy part: keyed by a name the anatomy does not declare, so the
+    // checked comparison leaves it alone (stage C, 2.10).
+    shadow.key.set(PartKey{"shadow", {}, {}});
     paint_part(painter, *this, shadow);
-    PartPaint face{.role = PartRole::face, .bounds = placed.face, .states = states,
+    PartPaint face{.role = PartRole::face,
+                   .bounds = declared.face.bounds,
+                   .states = declared.face.drawn_state_set(),
                    .family = ControlVisualRole::tool_tip};
+    face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
     // The beak over the card's edge, towards the target.
-    PartPaint beak{.role = PartRole::beak, .bounds = placed.beak, .states = states,
+    PartPaint beak{.role = PartRole::beak,
+                   .bounds = declared.beak.bounds,
+                   .states = declared.beak.drawn_state_set(),
                    .family = ControlVisualRole::tool_tip};
     beak.mark = beak_down_ ? PartMark::arrow_down : PartMark::arrow_up;
     beak.key.set(PartKey{"beak", {}, {}});
     paint_part(painter, *this, beak);
-    AnatomyStateSet close_states = states;
-    if (hot_close_) close_states.insert(AnatomyState::hot);
-    if (pressed_close_) close_states.insert(AnatomyState::pressed);
-    PartPaint close_mark{.role = PartRole::glyph, .bounds = placed.close, .states = close_states,
+    PartPaint close_mark{.role = PartRole::glyph,
+                         .bounds = declared.close.bounds,
+                         .states = declared.close.drawn_state_set(),
                          .family = ControlVisualRole::tool_tip};
     close_mark.mark = PartMark::close;
     close_mark.key.set(PartKey{"close", {}, {}});
@@ -419,6 +429,13 @@ void Callout::publish_part_geometry(std::span<PartGeometry> geometry) const {
     if (hot_close_) record.close.states.insert(AnatomyState::hot);
     if (pressed_close_) record.close.states.insert(AnatomyState::pressed);
     if (action_) record.actuator = PartGeometry::from_bounds(placed.action);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.face.drawn_states.set(drawn_states);
+    record.beak.drawn_states.set(drawn_states);
+    AnatomyStateSet close_states = drawn_states;
+    if (hot_close_) close_states.insert(AnatomyState::hot);
+    if (pressed_close_) close_states.insert(AnatomyState::pressed);
+    record.close.drawn_states.set(close_states);
     write_parts(anatomy(), callout_part_fields, record, geometry);
 }
 
