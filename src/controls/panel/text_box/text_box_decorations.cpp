@@ -227,7 +227,10 @@ void TextBox::paint_decorated_row(Painter& painter, const DecoratedRow& decorate
             painter.fill_rect({left, y, right - left, line_height_}, *styled.style.background.value());
         }
     }
-    if (decorated.selected) paint_selection_band(painter, decorated.band);
+    if (decorated.selected) {
+        paint_selection_band(painter, decorated.band, decorated.band_states,
+                             PartKey{"selection", "row", stxlib::Optional<std::size_t>::of(line)});
+    }
 
     // Each glyph is drawn once: every styled run under its own clip, split
     // at the selection band, whose part takes the selection's ink. The

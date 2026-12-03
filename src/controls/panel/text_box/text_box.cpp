@@ -114,6 +114,7 @@ TextBox::TextBox(StableId stable_id, std::string initial_text)
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::text);
     set_tool_tip_presentation(ToolTipPresentation::field_hint);
+    paint_declared_parts(typeid(TextBox));
 }
 
 TextBox::~TextBox() {
@@ -760,30 +761,32 @@ PartPaint TextBox::text_part_template(FontSpec part_font, bool selected) const {
     if (selected) part.states.insert(AnatomyState::selected);
     part.font = part_font;
     if (!themed) part.authored_foreground.set(selected ? style().highlight : style().text);
+    // A text run is a piece of the content.
+    part.key.set(PartKey{"content", "run", {}});
     return part;
 }
 
 // A selection band: the selection's plate, the accent as its ground in an
 // overridden field (T4-1).
-void TextBox::paint_selection_band(Painter& painter, Rect band) const {
+void TextBox::paint_selection_band(Painter& painter, Rect band, AnatomyStateSet states, PartKey key) const {
     const bool themed = !has_background_override() && !has_style_override();
     PartPaint plate;
     plate.family = ControlVisualRole::selection;
     plate.role = PartRole::selection;
     plate.bounds = band;
-    plate.states = text_states();
-    plate.states.insert(AnatomyState::selected);
-    plate.states.insert(AnatomyState::focused);
+    plate.states = states;
     if (!themed) plate.authored_background.set(style().accent);
+    plate.key.set(key);
     paint_part(painter, *this, plate);
 }
 
-void TextBox::paint_caret(Painter& painter, Rect caret) const {
+void TextBox::paint_caret(Painter& painter, Rect caret, AnatomyStateSet states) const {
     PartPaint part;
     part.family = ControlVisualRole::editor;
     part.role = PartRole::caret;
     part.bounds = caret;
-    part.states = text_states();
+    part.states = states;
+    part.key.set(PartKey{"caret", {}, {}});
     if (has_background_override() || has_style_override()) part.authored_foreground.set(style().text);
     paint_part(painter, *this, part);
 }
@@ -800,6 +803,10 @@ Rect TextBox::paint_multiline(Painter& painter) {
                                                        : std::max(1.0, multiline_text_rectangle().width));
         multiline_client_size_ = {-1.0, -1.0};
     }
+    // Read after the rows are settled: the caret and the selection follow
+    // them.
+    const TextBox::Parts declared = parts();
+    const AnatomyStateSet band_states = declared.selection.drawn_state_set();
     const Rect viewport = multiline_text_rectangle();
     const double width = viewport.width;
     const double height = viewport.height;
@@ -833,12 +840,15 @@ Rect TextBox::paint_multiline(Painter& painter) {
         if (decorated) {
             // Grounds go under the band, so the decorated row paints it.
             const DecoratedRow decorated_row{.line = i, .origin = origin, .y = y, .selected = selected,
-                                             .band = selection_bounds, .clip_left = text_left_,
-                                             .clip_right = text_left_ + width};
+                                             .band = selection_bounds, .band_states = band_states,
+                                             .clip_left = text_left_, .clip_right = text_left_ + width};
             paint_decorated_row(painter, decorated_row, text_part, selected_part);
             continue;
         }
-        if (selected) paint_selection_band(painter, selection_bounds);
+        if (selected) {
+            paint_selection_band(painter, selection_bounds, band_states,
+                                 PartKey{"selection", "row", stxlib::Optional<std::size_t>::of(i)});
+        }
         const BorrowedText source = (*editing_).text();
         if (!selected) {
             for (const VisualRun& run : row.runs) {
@@ -879,6 +889,8 @@ Rect TextBox::paint_multiline(Painter& painter) {
             cue.tone = PartTextTone::secondary;
             cue.authored_foreground.reset();
             cue.text = lend_paint_text(empty_text);
+            // No anatomy part: keyed outside the anatomy.
+            cue.key.set(PartKey{"hint", {}, {}});
             paint_text_part_at(painter, *this, cue, {text_left_, 4.0 + line_ascent_}, width);
         }
     }
@@ -888,7 +900,11 @@ Rect TextBox::paint_multiline(Painter& painter) {
         const double x = text_left_ - offset.x + multiline_boundary_x(row, (*editing_).selection().caret);
         const double y = 4.0 + static_cast<double>(row) * line_height_ - offset.y;
         caret_bounds = {x, y, 0.0, line_height_};
-        if (caret_visible_) paint_caret(painter, {x - 0.5, y, 1.0, line_height_});
+        // The declared caret, drawn uncut (none is declared while there
+        // are no rows: the stroke then stays the one computed here).
+        const Rect caret = declared.caret.drawn.present() ? declared.caret.drawn_bounds()
+                                                          : Rect{x - 0.5, y, 1.0, line_height_};
+        if (caret_visible_) paint_caret(painter, caret, declared.caret.drawn_state_set());
     }
     painter.restore();
     return caret_bounds;
@@ -942,11 +958,12 @@ void TextBox::on_paint(Painter& painter, Rect damage) {
         // the well's ground only. Composites that hold a borderless TextBox
         // (ComboBox, the up-downs, TokenBox, BreadcrumbTrail, the grid's cell
         // editor) draw the frame themselves (sweep defect D12).
+        const TextBox::Parts declared_well = parts();
         PartPaint well;
         well.family = ControlVisualRole::editor;
         well.role = PartRole::well;
-        well.bounds = bounds;
-        well.states = text_states();
+        well.bounds = declared_well.well.bounds;
+        well.states = declared_well.well.drawn_state_set();
         // Keyed by its part's name, so that `text-box::part(well)` styles
         // the field as `:family(editor)` does (a rule naming a part matches
         // only a keyed part).
@@ -1062,6 +1079,9 @@ void TextBox::on_paint(Painter& painter, Rect damage) {
     }
 
     const double origin_x = text_left_ - horizontal_offset_;
+    // Read after the layout is settled: the caret and the selection follow
+    // it.
+    const TextBox::Parts declared = parts();
     const double selection_x = origin_x + boundary_x((*editing_).selection().start());
     const double selection_end_x = origin_x + boundary_x((*editing_).selection().end());
     const double baseline = std::max(content_font.size,
@@ -1070,11 +1090,8 @@ void TextBox::on_paint(Painter& painter, Rect damage) {
     painter.clip_rect({text_left_, 2.0, viewport,
                        std::max(0.0, bounds.height - 4.0)});
     if (focused_ && !(*editing_).selection().empty()) {
-        const Rect selection_bounds{
-            selection_x, 3.0,
-            std::max(0.0, selection_end_x - selection_x),
-            std::max(0.0, bounds.height - 6.0)};
-        paint_selection_band(painter, selection_bounds);
+        paint_selection_band(painter, declared.selection.drawn_bounds(), declared.selection.drawn_state_set(),
+                             PartKey{"selection", {}, {}});
     }
     PartPaint text_part = text_part_template(content_font, false);
     text_part.text = lend_paint_text(presented);
@@ -1110,22 +1127,22 @@ void TextBox::on_paint(Painter& painter, Rect damage) {
             cue.tone = PartTextTone::secondary;
             cue.authored_foreground.reset();
             cue.text = lend_paint_text(empty_text);
+            // No anatomy part: keyed outside the anatomy.
+            cue.key.set(PartKey{"hint", {}, {}});
             paint_text_part_at(painter, *this, cue, {text_left_, baseline}, viewport);
         }
     }
     if (focused_ && caret_visible_ && (*editing_).selection().empty()) {
-        const double caret_x = origin_x + caret_content_x;
-        paint_caret(painter, {caret_x - 0.5, 4.0, 1.0, std::max(0.0, bounds.height - 8.0)});
+        paint_caret(painter, declared.caret.drawn_bounds(), declared.caret.drawn_state_set());
     }
     painter.restore();
     if (focused_) {
         PartPaint ring;
         ring.family = ControlVisualRole::editor;
         ring.role = PartRole::focus;
-        ring.bounds = {1.0, 1.0, std::max(0.0, bounds.width - 2.0),
-                       std::max(0.0, bounds.height - 2.0)};
-        ring.states = text_states();
-        ring.states.insert(AnatomyState::focus_visible);
+        ring.bounds = declared.scrollable.focus.drawn_bounds();
+        ring.states = declared.scrollable.focus.drawn_state_set();
+        ring.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, ring);
     }
     if ((*editing_).selection().empty()) {
@@ -1694,6 +1711,14 @@ void TextBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
         record.content = PartGeometry::from_bounds(viewport);
         if (!visual_lines_.empty()) {
             const Point offset = scroll_offset();
+            // The caret as paint_multiline draws it: uncut, whenever it is
+            // drawn (with or without a selection).
+            const std::size_t caret_row_index = caret_line();
+            const double caret_x = text_left_ - offset.x +
+                multiline_boundary_x(caret_row_index, (*editing_).selection().caret);
+            const double caret_y = 4.0 + static_cast<double>(caret_row_index) * line_height_ - offset.y;
+            record.caret.drawn.set(Rect{caret_x - 0.5, caret_y, 1.0, line_height_});
+            record.caret.drawn_states.set(text_states());
             if ((*editing_).selection().empty()) {
                 const std::size_t row = caret_line();
                 const double x = text_left_ - offset.x + multiline_boundary_x(row, (*editing_).selection().caret);
@@ -1737,14 +1762,32 @@ void TextBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
             const double caret_x = origin_x + boundary_x((*editing_).selection().caret);
             const Rect caret{caret_x - 0.5, 4.0, 1.0, std::max(0.0, bounds.height - 8.0)};
             record.caret = PartGeometry::from_bounds(Rect::intersection(caret, content));
+            // Drawn uncut.
+            record.caret.drawn.set(caret);
+            record.caret.drawn_states.set(text_states());
         } else {
             const double start_x = origin_x + boundary_x((*editing_).selection().start());
             const double end_x = origin_x + boundary_x((*editing_).selection().end());
             const Rect highlight{start_x, 3.0, std::max(0.0, end_x - start_x),
                                  std::max(0.0, bounds.height - 6.0)};
             record.selection = PartGeometry::from_bounds(Rect::intersection(highlight, content));
+            // Drawn uncut (only while focused).
+            record.selection.drawn.set(highlight);
         }
     }
+    // Where and in which states the paint draws them: the well in the text
+    // states; the selection's plates selected and focused; the focus ring
+    // inset 1, focus visible.
+    record.well.drawn_states.set(text_states());
+    AnatomyStateSet band_states = text_states();
+    band_states.insert(AnatomyState::selected);
+    band_states.insert(AnatomyState::focused);
+    record.selection.drawn_states.set(band_states);
+    record.scrollable.focus.drawn.set(Rect{1.0, 1.0, std::max(0.0, bounds.width - 2.0),
+                                           std::max(0.0, bounds.height - 2.0)});
+    AnatomyStateSet ring_states = text_states();
+    ring_states.insert(AnatomyState::focus_visible);
+    record.scrollable.focus.drawn_states.set(ring_states);
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), text_box_extra_part_fields, record, geometry);
 }
