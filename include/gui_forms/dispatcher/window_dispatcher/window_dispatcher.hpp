@@ -9,10 +9,10 @@
 
 namespace gui_forms {
 
-class SurfaceRoot;
 namespace detail {
 struct DispatcherState;
-}
+class DispatcherHandleAccess;
+} // namespace detail
 
 // A window's dispatcher, reachable from any thread for as long as the caller
 // holds this handle, whatever happens to the window. Window::invoke and
@@ -71,7 +71,9 @@ public:
     [[nodiscard]] WindowDispatcherState state() const noexcept;
 
 private:
-    friend class SurfaceRoot;
+    // The root makes its handles through DispatcherHandleAccess
+    // (src/core/dispatcher/access/dispatcher_access.hpp).
+    friend class detail::DispatcherHandleAccess;
     explicit WindowDispatcher(std::shared_ptr<detail::DispatcherState> state) noexcept;
 
     std::shared_ptr<detail::DispatcherState> state_;

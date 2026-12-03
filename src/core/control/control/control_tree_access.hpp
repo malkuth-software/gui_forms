@@ -1,0 +1,358 @@
+#pragma once
+
+// The authority of a control's root over the control (R2 of the 1.1
+// restructure, roadmap RESTRUCTURE_PLAN_R1_R5.md section 3.3; it mirrors
+// SurfaceTreeAccess, the control's authority over its root): exactly the
+// control state and hooks the root reads, writes and raises while it
+// attaches, lays out, paints, routes input and focus, publishes changes,
+// restyles and dispatches, and nothing else of Control's private parts.
+//
+// Holder: SurfaceRoot (src/core/surface_root/**) and Window (its
+// presentation's reads of the tree, src/core/window/presentation/).
+//
+// Rights: a field function returns the field itself, by reference, so the
+// holder reads and writes it as it did through friendship; a hook function
+// calls the hook, virtually where it is virtual. The holder keeps no
+// reference past the call that made it, except where the root already owns
+// the state it names (the control's slot, its display chunk), as before.
+//
+// Stale use: the holder reaches only controls attached to it (it checks
+// surface_root_ against itself first, as every call site does), or a
+// control it is attaching or detaching under its lifecycle guard. The
+// functions are static, inline, one call each and keep nothing: Release
+// builds inline every call, so the generated code is the code friendship
+// gave (section 3.4, checked with compare_codegen.py).
+//
+// The input hooks are forwarded here, not through ControlInputAccess,
+// which stays the entry for code that hands one control an event directly.
+
+#include "gui_forms/control/control/control.hpp"
+
+#include <functional>
+#include <utility>
+
+namespace gui_forms::detail {
+
+class ControlTreeAccess final {
+public:
+    ControlTreeAccess() = delete;
+
+    // --- Tree links: the control's root, window, parent and children, its slot in the root's control table,
+    // and its identities.
+    using ChildList = Control::ChildList;
+    static detail::LendingPointer<SurfaceRoot>& surface_root_(Control& control) noexcept {
+        return control.surface_root_;
+    }
+    static const detail::LendingPointer<SurfaceRoot>& surface_root_(const Control& control) noexcept {
+        return control.surface_root_;
+    }
+    [[nodiscard]] static BorrowedPointer<SurfaceRoot> surface_root(const Control& control) noexcept {
+        return control.surface_root();
+    }
+    static detail::LendingPointer<Window>& window_(Control& control) noexcept { return control.window_; }
+    static const detail::LendingPointer<Window>& window_(const Control& control) noexcept { return control.window_; }
+    static Control::WeakPtr& parent_(Control& control) noexcept { return control.parent_; }
+    static const Control::WeakPtr& parent_(const Control& control) noexcept { return control.parent_; }
+    static Control*& parent_link_(Control& control) noexcept { return control.parent_link_; }
+    static Control* const& parent_link_(const Control& control) noexcept { return control.parent_link_; }
+    static Control::ChildList& children_(Control& control) noexcept { return control.children_; }
+    static const Control::ChildList& children_(const Control& control) noexcept { return control.children_; }
+    static std::uint64_t& children_revision_(Control& control) noexcept { return control.children_revision_; }
+    static const std::uint64_t& children_revision_(const Control& control) noexcept {
+        return control.children_revision_;
+    }
+    static std::uint64_t& added_at_revision_(Control& control) noexcept { return control.added_at_revision_; }
+    static const std::uint64_t& added_at_revision_(const Control& control) noexcept {
+        return control.added_at_revision_;
+    }
+    [[nodiscard]] static std::uint64_t subtree_size(const Control& control) noexcept { return control.subtree_size(); }
+    static detail::ControlSlot& surface_slot_(Control& control) noexcept { return control.surface_slot_; }
+    static const detail::ControlSlot& surface_slot_(const Control& control) noexcept { return control.surface_slot_; }
+    static RuntimeId& runtime_id_(Control& control) noexcept { return control.runtime_id_; }
+    static const RuntimeId& runtime_id_(const Control& control) noexcept { return control.runtime_id_; }
+    static StableId& stable_id_(Control& control) noexcept { return control.stable_id_; }
+    static const StableId& stable_id_(const Control& control) noexcept { return control.stable_id_; }
+
+    // --- Dirty state: the control's own and its subtree's invalidation marks.
+    static Dirty& dirty_(Control& control) noexcept { return control.dirty_; }
+    static const Dirty& dirty_(const Control& control) noexcept { return control.dirty_; }
+    static Dirty& subtree_dirty_(Control& control) noexcept { return control.subtree_dirty_; }
+    static const Dirty& subtree_dirty_(const Control& control) noexcept { return control.subtree_dirty_; }
+    static void add_dirty(Control& control, Dirty dirty) noexcept { control.add_dirty(dirty); }
+    static void clear_dirty(Control& control, Dirty dirty) noexcept { control.clear_dirty(dirty); }
+    static void clear_subtree_dirty(Control& control, Dirty dirty) noexcept { control.clear_subtree_dirty(dirty); }
+
+    // --- Layout: the requested and arranged bounds, the layout suspension and deferral, the revisions and the
+    // viewport check.
+    static Rect& arranged_bounds_(Control& control) noexcept { return control.arranged_bounds_; }
+    static const Rect& arranged_bounds_(const Control& control) noexcept { return control.arranged_bounds_; }
+    static Rect& requested_bounds_(Control& control) noexcept { return control.requested_bounds_; }
+    static const Rect& requested_bounds_(const Control& control) noexcept { return control.requested_bounds_; }
+    static ScaleFrame& content_frame_(Control& control) noexcept { return control.content_frame_; }
+    static const ScaleFrame& content_frame_(const Control& control) noexcept { return control.content_frame_; }
+    static bool& layout_collapsed_(Control& control) noexcept { return control.layout_collapsed_; }
+    static const bool& layout_collapsed_(const Control& control) noexcept { return control.layout_collapsed_; }
+    static std::uint32_t& layout_suspend_depth_(Control& control) noexcept { return control.layout_suspend_depth_; }
+    static const std::uint32_t& layout_suspend_depth_(const Control& control) noexcept {
+        return control.layout_suspend_depth_;
+    }
+    static bool& layout_deferred_(Control& control) noexcept { return control.layout_deferred_; }
+    static const bool& layout_deferred_(const Control& control) noexcept { return control.layout_deferred_; }
+    static SurfaceRoot*& layout_deferred_listed_in_(Control& control) noexcept {
+        return control.layout_deferred_listed_in_;
+    }
+    static SurfaceRoot* const& layout_deferred_listed_in_(const Control& control) noexcept {
+        return control.layout_deferred_listed_in_;
+    }
+    static std::uint64_t& layout_requested_revision_(Control& control) noexcept {
+        return control.layout_requested_revision_;
+    }
+    static const std::uint64_t& layout_requested_revision_(const Control& control) noexcept {
+        return control.layout_requested_revision_;
+    }
+    static std::uint64_t& layout_committed_revision_(Control& control) noexcept {
+        return control.layout_committed_revision_;
+    }
+    static const std::uint64_t& layout_committed_revision_(const Control& control) noexcept {
+        return control.layout_committed_revision_;
+    }
+    static bool& arranged_by_dock_layout_(Control& control) noexcept { return control.arranged_by_dock_layout_; }
+    static const bool& arranged_by_dock_layout_(const Control& control) noexcept {
+        return control.arranged_by_dock_layout_;
+    }
+    static stxlib::Optional<Rect>& layout_slot_(Control& control) noexcept { return control.layout_slot_; }
+    static const stxlib::Optional<Rect>& layout_slot_(const Control& control) noexcept { return control.layout_slot_; }
+    static Event<Rect>& arranged_bounds_changed_(Control& control) noexcept { return control.arranged_bounds_changed_; }
+    static const Event<Rect>& arranged_bounds_changed_(const Control& control) noexcept {
+        return control.arranged_bounds_changed_;
+    }
+    static std::uint64_t& viewport_check_pass_(Control& control) noexcept { return control.viewport_check_pass_; }
+    static const std::uint64_t& viewport_check_pass_(const Control& control) noexcept {
+        return control.viewport_check_pass_;
+    }
+    [[nodiscard]] static Rect child_viewport_rectangle(const Control& control) noexcept {
+        return control.child_viewport_rectangle();
+    }
+    static void on_layout(Control& control) { control.on_layout(); }
+
+    // --- Paint: the plane, the recorded display chunk, the visual outsets and the decorations the root paints.
+    static PaintPlane& paint_plane_(Control& control) noexcept { return control.paint_plane_; }
+    static const PaintPlane& paint_plane_(const Control& control) noexcept { return control.paint_plane_; }
+    static std::shared_ptr<const detail::DisplayChunk>& display_chunk_(Control& control) noexcept {
+        return control.display_chunk_;
+    }
+    static const std::shared_ptr<const detail::DisplayChunk>& display_chunk_(const Control& control) noexcept {
+        return control.display_chunk_;
+    }
+    [[nodiscard]] static Insets effective_visual_outsets(const Control& control) noexcept {
+        return control.effective_visual_outsets();
+    }
+    static Insets& last_painted_visual_outsets_(Control& control) noexcept {
+        return control.last_painted_visual_outsets_;
+    }
+    static const Insets& last_painted_visual_outsets_(const Control& control) noexcept {
+        return control.last_painted_visual_outsets_;
+    }
+    static double& last_painted_effect_reach_(Control& control) noexcept { return control.last_painted_effect_reach_; }
+    static const double& last_painted_effect_reach_(const Control& control) noexcept {
+        return control.last_painted_effect_reach_;
+    }
+    static double& recorded_frame_scale_(Control& control) noexcept { return control.recorded_frame_scale_; }
+    static const double& recorded_frame_scale_(const Control& control) noexcept {
+        return control.recorded_frame_scale_;
+    }
+    static void on_paint_background(Control& control, PaintEventArgs& arguments) {
+        control.on_paint_background(arguments);
+    }
+    static void on_paint_overlay(Control& control, Painter& painter, Rect local_damage) {
+        control.on_paint_overlay(painter, local_damage);
+    }
+    static void paint_owned_decorations(const Control& control,
+                                        Painter& painter,
+                                        Rect bounds,
+                                        OwnerDecorationLayer layer) {
+        control.paint_owned_decorations(painter, bounds, layer);
+    }
+    static void paint_active_border(Control& control, Painter& painter) { control.paint_active_border(painter); }
+    static std::vector<OwnerDecorationRecipe>& owned_decorations_(Control& control) noexcept {
+        return control.owned_decorations_;
+    }
+    static const std::vector<OwnerDecorationRecipe>& owned_decorations_(const Control& control) noexcept {
+        return control.owned_decorations_;
+    }
+    static std::unique_ptr<Control::ActiveBorderState>& active_border_(Control& control) noexcept {
+        return control.active_border_;
+    }
+    static const std::unique_ptr<Control::ActiveBorderState>& active_border_(const Control& control) noexcept {
+        return control.active_border_;
+    }
+    static std::shared_ptr<const PaintGroupEffect>& contrast_content_effect_(Control& control) noexcept {
+        return control.contrast_content_effect_;
+    }
+    static const std::shared_ptr<const PaintGroupEffect>& contrast_content_effect_(const Control& control) noexcept {
+        return control.contrast_content_effect_;
+    }
+    static std::shared_ptr<const PaintGroupEffect>& contrast_effect_source_(Control& control) noexcept {
+        return control.contrast_effect_source_;
+    }
+    static const std::shared_ptr<const PaintGroupEffect>& contrast_effect_source_(const Control& control) noexcept {
+        return control.contrast_effect_source_;
+    }
+    static ControlVisualStatus& visual_status_(Control& control) noexcept { return control.visual_status_; }
+    static const ControlVisualStatus& visual_status_(const Control& control) noexcept { return control.visual_status_; }
+    static void refresh_theme_content_effect(Control& control) { control.refresh_theme_content_effect(); }
+
+    // --- Input and focus: the routed input hooks the root raises and the observation records it reads.
+    static Event<bool>& focus_observed_(Control& control) noexcept { return control.focus_observed_; }
+    static const Event<bool>& focus_observed_(const Control& control) noexcept { return control.focus_observed_; }
+    static bool& gesture_input_(Control& control) noexcept { return control.gesture_input_; }
+    static const bool& gesture_input_(const Control& control) noexcept { return control.gesture_input_; }
+    static std::unique_ptr<Control::KeyEvents>& key_events_(Control& control) noexcept { return control.key_events_; }
+    static const std::unique_ptr<Control::KeyEvents>& key_events_(const Control& control) noexcept {
+        return control.key_events_;
+    }
+    static std::unique_ptr<Control::MouseEvents>& mouse_events_(Control& control) noexcept {
+        return control.mouse_events_;
+    }
+    static const std::unique_ptr<Control::MouseEvents>& mouse_events_(const Control& control) noexcept {
+        return control.mouse_events_;
+    }
+    static void on_change_ui_cues(Control& control, bool visible) { control.on_change_ui_cues(visible); }
+    static void on_click(Control& control) { control.on_click(); }
+    static void on_double_click(Control& control) { control.on_double_click(); }
+    static void on_drag_drop(Control& control, DragEvent& event) { control.on_drag_drop(event); }
+    static void on_drag_enter(Control& control, DragEvent& event) { control.on_drag_enter(event); }
+    static void on_drag_leave(Control& control, DragEvent& event) { control.on_drag_leave(event); }
+    static void on_drag_over(Control& control, DragEvent& event) { control.on_drag_over(event); }
+    static void on_enter(Control& control) { control.on_enter(); }
+    static void on_gesture(Control& control, GestureEventArgs& arguments) { control.on_gesture(arguments); }
+    static void on_got_focus(Control& control) { control.on_got_focus(); }
+    static void on_key_down(Control& control, KeyEventArgs& arguments) { control.on_key_down(arguments); }
+    static void on_key_press(Control& control, KeyPressEventArgs& arguments) { control.on_key_press(arguments); }
+    static void on_key_up(Control& control, KeyEventArgs& arguments) { control.on_key_up(arguments); }
+    static void on_leave(Control& control) { control.on_leave(); }
+    static void on_lost_focus(Control& control) { control.on_lost_focus(); }
+    static void on_mouse_capture_changed(Control& control) { control.on_mouse_capture_changed(); }
+    static void on_mouse_click(Control& control, MouseEventArgs& arguments) { control.on_mouse_click(arguments); }
+    static void on_mouse_double_click(Control& control, MouseEventArgs& arguments) {
+        control.on_mouse_double_click(arguments);
+    }
+    static void on_mouse_down(Control& control, MouseEventArgs& arguments) { control.on_mouse_down(arguments); }
+    static void on_mouse_enter(Control& control) { control.on_mouse_enter(); }
+    static void on_mouse_hover(Control& control) { control.on_mouse_hover(); }
+    static void on_mouse_leave(Control& control) { control.on_mouse_leave(); }
+    static void on_mouse_move(Control& control, MouseEventArgs& arguments) { control.on_mouse_move(arguments); }
+    static void on_mouse_up(Control& control, MouseEventArgs& arguments) { control.on_mouse_up(arguments); }
+    static void on_mouse_wheel(Control& control, MouseEventArgs& arguments) { control.on_mouse_wheel(arguments); }
+    static void on_preview_key_down(Control& control, PreviewKeyDownEventArgs& arguments) {
+        control.on_preview_key_down(arguments);
+    }
+    static Event<const PointerEvent&>& pointer_observed_(Control& control) noexcept {
+        return control.pointer_observed_;
+    }
+    static const Event<const PointerEvent&>& pointer_observed_(const Control& control) noexcept {
+        return control.pointer_observed_;
+    }
+    static bool& pointer_over_(Control& control) noexcept { return control.pointer_over_; }
+    static const bool& pointer_over_(const Control& control) noexcept { return control.pointer_over_; }
+    static Event<const PointerEvent&>& pointer_preview_observed_(Control& control) noexcept {
+        return control.pointer_preview_observed_;
+    }
+    static const Event<const PointerEvent&>& pointer_preview_observed_(const Control& control) noexcept {
+        return control.pointer_preview_observed_;
+    }
+    static std::unique_ptr<Control::RelativePointerEvents>& relative_pointer_events_(Control& control) noexcept {
+        return control.relative_pointer_events_;
+    }
+    static const std::unique_ptr<Control::RelativePointerEvents>& relative_pointer_events_(
+        const Control& control) noexcept {
+        return control.relative_pointer_events_;
+    }
+
+    // --- Lifecycle and style: the attach and detach notices, change publication, validation and the restyle
+    // steps the root drives.
+    static void on_attached_to_window(Control& control) { control.on_attached_to_window(); }
+    static void on_attachment_committed(Control& control) noexcept { control.on_attachment_committed(); }
+    static void on_detaching_from_window(Control& control, SurfaceRoot& former_window) noexcept {
+        control.on_detaching_from_window(former_window);
+    }
+    static void on_detached_from_window(Control& control) noexcept { control.on_detached_from_window(); }
+    static bool& lifecycle_notification_(Control& control) noexcept { return control.lifecycle_notification_; }
+    static const bool& lifecycle_notification_(const Control& control) noexcept {
+        return control.lifecycle_notification_;
+    }
+    template <typename... EventArguments, typename... Values>
+    static void publish_change(Control& control, Event<EventArguments...>& event, Values&&... values) {
+        control.publish_change(event, std::forward<Values>(values)...);
+    }
+    static void publish_change(Control& control, const void* event_key, std::function<void()> publication) {
+        control.publish_change(event_key, std::move(publication));
+    }
+    template <typename Publication>
+    static void publish_change(Control& control, const void* event_key, Publication&& publication) {
+        control.publish_change(event_key, std::forward<Publication>(publication));
+    }
+    [[nodiscard]] static bool perform_validation(Control& control, Control* destination, bool bulk) {
+        return control.perform_validation(destination, bulk);
+    }
+    [[nodiscard]] static AutoValidate authored_auto_validate(const Control& control) noexcept {
+        return control.authored_auto_validate();
+    }
+    static std::shared_ptr<const Theme>& theme_override_(Control& control) noexcept { return control.theme_override_; }
+    static const std::shared_ptr<const Theme>& theme_override_(const Control& control) noexcept {
+        return control.theme_override_;
+    }
+    static void prepare_composite_look(Control& control) { control.prepare_composite_look(); }
+    static void prepare_composite_looks(Control& control) { control.prepare_composite_looks(); }
+    static void release_composite_look(Control& control) noexcept { control.release_composite_look(); }
+    [[nodiscard]] static bool collect_inline_restyles(Control& control,
+                                                      const Theme& theme,
+                                                      std::vector<detail::InlineRestyle>& restyles,
+                                                      std::vector<ThemeCompileDiagnostic>& diagnostics) {
+        return control.collect_inline_restyles(theme, restyles, diagnostics);
+    }
+    static void commit_inline_restyles(std::vector<detail::InlineRestyle>& restyles) {
+        Control::commit_inline_restyles(restyles);
+    }
+    [[nodiscard]] static Dirty refresh_text_font(Control& control) noexcept { return control.refresh_text_font(); }
+    [[nodiscard]] static bool reads_ancestors(const Control& control) noexcept { return control.reads_ancestors(); }
+    static void refresh_inline_style(Control& control) { control.refresh_inline_style(); }
+    [[nodiscard]] static bool theme_sheet_due(const Control& control) noexcept { return control.theme_sheet_due(); }
+    static bool compile_theme_sheet(Control& control) { return control.compile_theme_sheet(); }
+    static void validate_authored_surface_material_images(const Control& control, const SurfaceMaterial& material) {
+        control.validate_authored_surface_material_images(material);
+    }
+    static std::optional<SurfaceMaterial>& authored_surface_material_(Control& control) noexcept {
+        return control.authored_surface_material_;
+    }
+    static const std::optional<SurfaceMaterial>& authored_surface_material_(const Control& control) noexcept {
+        return control.authored_surface_material_;
+    }
+    static void advance_inherited_generation() noexcept { Control::advance_inherited_generation(); }
+
+    // --- Dialog and mnemonic: the default and cancel buttons, dialog commands and mnemonics.
+    [[nodiscard]] static bool supports_dialog_command(const Control& control) noexcept {
+        return control.supports_dialog_command();
+    }
+    [[nodiscard]] static bool perform_dialog_command(Control& control) { return control.perform_dialog_command(); }
+    static void notify_default(Control& control, bool value) { control.notify_default(value); }
+    static void assign_cancel_dialog_result(Control& control) { control.assign_cancel_dialog_result(); }
+    [[nodiscard]] static bool mnemonic_matches(const Control& control, char32_t character) noexcept {
+        return control.mnemonic_matches(character);
+    }
+    static bool process_mnemonic_self(Control& control, char32_t character) {
+        return control.process_mnemonic_self(character);
+    }
+
+    // --- Dispatcher: the control's dispatcher binding, guarded by its mutex.
+    static Mutex& dispatcher_mutex_(Control& control) noexcept { return control.dispatcher_mutex_; }
+    static Mutex& dispatcher_mutex_(const Control& control) noexcept { return control.dispatcher_mutex_; }
+    static std::shared_ptr<detail::DispatcherState>& dispatcher_state_(Control& control) noexcept {
+        return control.dispatcher_state_;
+    }
+    static const std::shared_ptr<detail::DispatcherState>& dispatcher_state_(const Control& control) noexcept {
+        return control.dispatcher_state_;
+    }
+};
+
+} // namespace gui_forms::detail

@@ -1,6 +1,5 @@
 #include "../state/dispatcher_state.hpp"
 
-#include "gui_forms/window.hpp"
 
 #include <algorithm>
 #include <cstdint>

@@ -1,6 +1,7 @@
 #include "gui_forms/control/content_region/content_region.hpp"
 
 #include "gui_forms/control/control/control.hpp"
+#include "../control/control_container_access.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -25,7 +26,7 @@ void ContentRegion::note_item(ContentItemKey item, Dirty kinds) {
     if (pending_.capacity() < capacity_) pending_.reserve(capacity_);
     // The first entry since the last gather asks the owner's window for one;
     // an owner with no window to gather it paints whole.
-    if (pending_.empty() && !owner_.request_content_gather()) {
+    if (pending_.empty() && !detail::ControlContainerAccess::request_content_gather(owner_)) {
         owner_.invalidate(Dirty::paint);
         return;
     }

@@ -83,6 +83,27 @@ class CheckPrefixTests(unittest.TestCase):
         self.write('share/doc/GUIForms/notes.txt', f'{self.source.as_posix()}\n')
         self.assertEqual(self.findings(), [])
 
+    def test_linker_by_absolute_path_fails(self) -> None:
+        # gui_forms_tests#12: the pinned ld64.lld under gui_forms CI's workspace.
+        self.write('lib/cmake/GUIForms/GUIFormsTargets.cmake',
+                   'set_target_properties(GUIForms::Core PROPERTIES INTERFACE_LINK_OPTIONS\n'
+                   '  "-fuse-ld=lld;--ld-path=/Users/runner/work/gui_forms/gui_forms/.toolchain/lld/4929/ld64.lld")\n')
+        whats: list[str] = [finding.what for finding in self.findings()]
+        self.assertEqual(len(whats), 1, whats)
+        self.assertIn('names a linker by path', whats[0])
+
+    def test_installed_toolchain_file_names_the_linker_by_variable(self) -> None:
+        # cmake/llvm22.cmake as installed: the linker found on the consumer's machine.
+        self.write('lib/cmake/GUIForms/llvm22.cmake',
+                   'set(_gf_use_lld "-fuse-ld=lld \\"--ld-path=${GUI_FORMS_LLD}\\"")\n'
+                   '# --ld-path names the program\n'
+                   'string(REGEX MATCHALL "--ld-path=[^\\" ]+" _gf_lld_named "${_gf_lld_flags}")\n')
+        self.assertEqual(self.findings(), [])
+
+    def test_windows_linker_path_fails(self) -> None:
+        self.write('lib/cmake/GUIForms/GUIFormsTargets.cmake', 'set(x "--ld-path=C:/a/b/ld.lld")\n')
+        self.assertEqual(len(self.findings()), 1)
+
     def test_main_reports_and_fails(self) -> None:
         self.write('lib/pkgconfig/gui_forms_abi.pc', f'includedir={self.source.as_posix()}/include\n')
         self.assertEqual(check_installed_prefix.main(
