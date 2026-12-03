@@ -19,16 +19,18 @@ SplitterPanel::SplitterPanel(StableId stable_id)
     : ContainerControl(std::move(stable_id)) {
     // A Windows Forms panel contains what overflows it (stage VA, decision 4).
     viewport_fit = panel_viewport_fit;
+    paint_declared_parts(typeid(SplitterPanel));
 }
 
 void SplitterPanel::on_paint(Painter& painter, Rect) {
     if (background.read().alpha == 0U) return;
-    const Rect bounds = committed_arranged_bounds();
-    // The authored background is a flat ground on a fill (T4-1).
+    // The authored background is a flat ground on a fill (T4-1): the face
+    // part.
     PartPaint ground;
     ground.family = ControlVisualRole::panel;
     ground.role = PartRole::fill;
-    ground.bounds = {0.0, 0.0, bounds.width, bounds.height};
+    ground.bounds = parts().face.bounds;
+    ground.key.set(PartKey{"face", {}, {}});
     ground.corner_radius.set(0.0);
     ground.authored_background.set(background.read());
     paint_part(painter, *this, ground);
