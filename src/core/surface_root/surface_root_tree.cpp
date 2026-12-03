@@ -3271,6 +3271,13 @@ void SurfaceRoot::detach_subtree_state(const Control::Ptr& control,
     detail::ControlTreeAccess::content_frame_(*control) = ScaleFrame{};
     if (detail::ControlTreeAccess::display_chunk_(*control) && display_cache_entries_ > 0U) --display_cache_entries_;
     if (detail::ControlTreeAccess::gesture_input_(*control) && gesture_input_controls_ > 0U) --gesture_input_controls_;
+    // The header names no record its segment lets go of. The detach revoked
+    // the focus first, but a focus_observed handler raised by that
+    // revocation may focus a control of the subtree again before its state
+    // is detached here.
+    if (control_table_.surface_facts().focused == &detail::ControlTreeAccess::record(*control)) {
+        note_focused_record(nullptr);
+    }
     detail::tracker::Link& link = tracker_link(*control);
     control_table_.release(link.slot);
     link.slot = {};
