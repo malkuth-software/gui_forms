@@ -645,6 +645,11 @@ private:
     [[nodiscard]] ItemParts declared_item_parts(const Layout& placed, std::size_t index) const;
     [[nodiscard]] SubItemParts declared_sub_item_parts(const Layout& placed, std::size_t index,
                                                        std::size_t column) const;
+    // As above for an item whose checked state the caller has retrieved
+    // already (the paint's item): no retrieval from a virtual source.
+    [[nodiscard]] ItemParts declared_item_parts(const Layout& placed, std::size_t index, bool checked) const;
+    [[nodiscard]] SubItemParts declared_sub_item_parts(const Layout& placed, std::size_t index, std::size_t column,
+                                                       bool checked) const;
     [[nodiscard]] ColumnParts declared_column_parts(const Layout& placed, std::size_t column) const;
     [[nodiscard]] GroupParts declared_group_parts(const Layout& placed, std::size_t band) const;
     // The item at `index`: a reference into the ordinary items, or `scratch`

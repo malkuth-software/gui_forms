@@ -1776,7 +1776,8 @@ bool ListView::model_unchanged(std::uint64_t revision) const noexcept {
 // the owner-draw mode, after the plate and before the focus cue.
 bool ListView::paint_item(Painter& painter, const Layout& placed, std::size_t index) {
     const ListViewItem& item = item_at(index, paint_item_);
-    const ItemParts parts = declared_item_parts(placed, index);
+    // From the item retrieved here: a virtual source is asked once a row.
+    const ItemParts parts = declared_item_parts(placed, index, item.checked);
     // The item's states, for the owner-draw request and the image state; the
     // parts read theirs from the declaration.
     const AnatomyStateSet states = item_states(index, item.checked);
@@ -1865,7 +1866,7 @@ bool ListView::paint_item(Painter& painter, const Layout& placed, std::size_t in
         if (states.contains(AnatomyState::disabled)) sub_states.insert(AnatomyState::disabled);
         for (std::size_t column = 1; column < columns_.size(); ++column) {
             if (!column_visible(placed, column)) continue;
-            const SubItemParts sub = declared_sub_item_parts(placed, index, column);
+            const SubItemParts sub = declared_sub_item_parts(placed, index, column, item.checked);
             if (owner_drawn) {
                 ItemContentPaint request{.painter = painter,
                                          .index = index,
@@ -1978,12 +1979,17 @@ void ListView::paint_group(Painter& painter, const Layout& placed, std::size_t b
 }
 
 ListView::ItemParts ListView::declared_item_parts(const Layout& placed, std::size_t index) const {
+    ListViewItem scratch;
+    const ListViewItem& item = item_at(index, scratch);
+    const ItemParts record = declared_item_parts(placed, index, item.checked);
+    return record;
+}
+
+ListView::ItemParts ListView::declared_item_parts(const Layout& placed, std::size_t index, const bool checked) const {
     ItemParts record = item_parts(placed, index, placed.viewport);
     // Drawn clipped to the row's own cell, in the item's states.
     const ItemParts drawn = item_parts(placed, index, item_bounds(placed, index));
-    ListViewItem scratch;
-    const ListViewItem& item = item_at(index, scratch);
-    const AnatomyStateSet states = item_states(index, item.checked);
+    const AnatomyStateSet states = item_states(index, checked);
     record.cell.drawn.set(drawn.cell.bounds);
     record.item_face.drawn.set(drawn.item_face.bounds);
     record.check_well.drawn.set(drawn.check_well.bounds);
@@ -2003,15 +2009,21 @@ ListView::ItemParts ListView::declared_item_parts(const Layout& placed, std::siz
 
 ListView::SubItemParts ListView::declared_sub_item_parts(const Layout& placed, std::size_t index,
                                                          std::size_t column) const {
+    ListViewItem scratch;
+    const ListViewItem& item = item_at(index, scratch);
+    const SubItemParts record = declared_sub_item_parts(placed, index, column, item.checked);
+    return record;
+}
+
+ListView::SubItemParts ListView::declared_sub_item_parts(const Layout& placed, std::size_t index,
+                                                         std::size_t column, const bool checked) const {
     SubItemParts record = sub_item_parts(placed, index, column, placed.viewport);
     // Drawn clipped to its own cell (the column's header across the row),
     // selected and disabled as its item is.
     const Rect cell = item_bounds(placed, index);
     const Rect header = column_cell(placed, column);
     const SubItemParts drawn = sub_item_parts(placed, index, column, Rect{header.x, cell.y, header.width, cell.height});
-    ListViewItem scratch;
-    const ListViewItem& item = item_at(index, scratch);
-    const AnatomyStateSet item_drawn_states = item_states(index, item.checked);
+    const AnatomyStateSet item_drawn_states = item_states(index, checked);
     AnatomyStateSet sub_states;
     if (item_drawn_states.contains(AnatomyState::selected)) sub_states.insert(AnatomyState::selected);
     if (item_drawn_states.contains(AnatomyState::disabled)) sub_states.insert(AnatomyState::disabled);
