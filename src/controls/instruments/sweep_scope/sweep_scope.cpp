@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <stdexcept>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -94,6 +95,8 @@ const EffectEntry* scope_sweep_entry() noexcept {
 SweepScope::SweepScope(StableId stable_id)
     : RangeControl(std::move(stable_id)) {
     focusable = false;
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(SweepScope));
 }
 
 // -- properties ----------------------------------------------------------------
@@ -186,6 +189,11 @@ void SweepScope::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.indicator.present = true;
     record.activity.bounds = plot;
     record.activity.present = true;
+    // Plot, graticule and caption are drawn in the scope's states.
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.plot.drawn_states.set(drawn_states);
+    record.graticule.drawn_states.set(drawn_states);
+    record.caption.drawn_states.set(drawn_states);
     write_parts(anatomy(), sweep_scope_part_fields, record, geometry);
 }
 
@@ -272,28 +280,40 @@ void SweepScope::on_detached_from_window() noexcept {
 void SweepScope::on_paint(Painter& painter, Rect) {
     const Rect bounds = local_bounds();
     const Rect plot = plot_bounds();
+    const SweepScope::Parts declared = parts();
     const AnatomyStateSet states = anatomy_states();
     PartPaint part{};
     part.states = states;
     part.family = ControlVisualRole::panel;
     part.role = PartRole::face;
     part.bounds = bounds;
+    // The region's ground is no part of the anatomy: keyed by what it
+    // draws (stage C, 2.10).
+    part.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, part);
     part.family = ControlVisualRole::editor;
     part.role = PartRole::well;
-    part.bounds = plot;
+    part.states = declared.plot.drawn_state_set();
+    part.bounds = declared.plot.bounds;
+    part.key.set(PartKey{"plot", {}, {}});
     paint_part(painter, *this, part);
+    // One divider per line: pieces of the graticule (whose rectangle is
+    // their extent), told apart by index.
     part.role = PartRole::divider;
+    part.states = declared.graticule.drawn_state_set();
     for (std::int32_t line = 1; line <= graticule_lines; ++line) {
         part.bounds = Rect{plot.x, graticule_y(line), plot.width, graticule_thickness};
+        part.key.set(PartKey{"graticule", {}, stxlib::Optional<std::size_t>::of(static_cast<std::size_t>(line - 1))});
         paint_part(painter, *this, part);
     }
     const std::string caption_line = caption_text();
     part.family = ControlVisualRole::panel;
     part.role = PartRole::caption;
-    part.bounds = Rect{scope_inset, caption_top, plot.width, caption_height};
+    part.states = declared.caption.drawn_state_set();
+    part.bounds = declared.caption.bounds;
     part.text = lend_paint_text(caption_line);
     part.font = effective_font(FontSpec{FontRole::monospace, 12.0, 600, false});
+    part.key.set(PartKey{"caption", {}, {}});
     paint_part(painter, *this, part);
 
     // The trace and the sweep (effect programs, design note section 8),
