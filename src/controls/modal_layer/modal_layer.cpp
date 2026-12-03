@@ -13,6 +13,7 @@
 #include <array>
 #include <cmath>
 #include <memory>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -50,6 +51,7 @@ ModalLayer::ModalLayer(StableId stable_id) : Control(std::move(stable_id)) {
     set_paint_plane(PaintPlane::overlay);
     focusable = false;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
+    paint_declared_parts(typeid(ModalLayer));
 }
 
 ModalLayer::~ModalLayer() {
@@ -95,10 +97,12 @@ Rect ModalLayer::content_slot() const noexcept {
 void ModalLayer::on_paint(Painter& painter, Rect) {
     // The fade's timer waits for this paint after each damaging tick.
     scrim_fade_frames_.note_painted();
-    const Rect slot = content_slot();
+    const ModalLayer::Parts declared = parts();
+    const Rect slot = declared.shadow.bounds;
     if (slot.empty()) return;
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint scrim{.role = PartRole::scrim, .bounds = client_rectangle(), .states = states,
+    PartPaint scrim{.role = PartRole::scrim,
+                    .bounds = declared.scrim.bounds,
+                    .states = declared.scrim.drawn_state_set(),
                     .family = ControlVisualRole::window};
     scrim.key.set(PartKey{"scrim", {}, {}});
     // While it fades in, the scrim draws in a group at the fade's opacity.
@@ -106,8 +110,11 @@ void ModalLayer::on_paint(Painter& painter, Rect) {
     if (fading) painter.begin_group(PaintGroup{.bounds = client_rectangle(), .opacity = scrim_opacity_});
     paint_part(painter, *this, scrim);
     if (fading) painter.end_group();
-    PartPaint shadow{.role = PartRole::shadow, .bounds = slot, .states = states,
+    PartPaint shadow{.role = PartRole::shadow,
+                     .bounds = declared.shadow.bounds,
+                     .states = declared.shadow.drawn_state_set(),
                      .family = ControlVisualRole::tool_tip};
+    shadow.key.set(PartKey{"shadow", {}, {}});
     paint_part(painter, *this, shadow);
 }
 
@@ -175,6 +182,8 @@ void ModalLayer::publish_part_geometry(std::span<PartGeometry> geometry) const {
     const Rect slot = content_slot();
     if (!slot.empty()) record.scrim = PartGeometry::from_bounds(client_rectangle());
     record.shadow = PartGeometry::from_bounds(slot);
+    record.scrim.drawn_states.set(anatomy_states());
+    record.shadow.drawn_states.set(anatomy_states());
     write_parts(anatomy(), modal_layer_part_fields, record, geometry);
 }
 
