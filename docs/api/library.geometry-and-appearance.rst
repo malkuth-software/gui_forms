@@ -76,6 +76,8 @@ Types
      -  
    * - :cpp:class:`CompiledThemeRules <gui_forms::CompiledThemeRules>`
      - A sheet compiled against a registry: the rules that survived, each declaration checked, in the order the cascade visits them.
+   * - :cpp:class:`CompiledThemeRules::AncestorStates <gui_forms::CompiledThemeRules::AncestorStates>`
+     - A part's control's parent's states in each rule set of its facts: the theme's, the user theme's, the look's and the inline style's, in that order.
    * - :cpp:class:`CompiledThemeRules::CompiledPresentationState <gui_forms::CompiledThemeRules::CompiledPresentationState>`
      - One state of a compiled machine (see PresentationState).
    * - :cpp:class:`CompiledThemeRules::CompiledTransition <gui_forms::CompiledThemeRules::CompiledTransition>`
@@ -90,6 +92,8 @@ Types
      - The winning declaration of each recipe field (RecipeField) of the rules matching a control, by the field's position, or null where no matching rule sets it; they belong to the compiled rules.
    * - :cpp:class:`CompiledThemeRules::Resolution <gui_forms::CompiledThemeRules::Resolution>`
      -  
+   * - :cpp:class:`CompiledThemeRules::TestedStates <gui_forms::CompiledThemeRules::TestedStates>`
+     - The states a part's matching can turn on (style resolver, step 2): every state a rule or one of its ``:not()`` arguments names, among the rules (these, and the facts' user theme, look and inline style) that match ``facts`` whatever the facts' states are.
    * - :cpp:class:`ConnectedControlSeam <gui_forms::ConnectedControlSeam>`
      -  
    * - :cpp:class:`ConnectedControlTopology <gui_forms::ConnectedControlTopology>`
@@ -1339,6 +1343,8 @@ Types
 
       Whether a rule has ancestor compounds (selector step 4): its facts need the control's ancestors, and a change to an ancestor's type, ID or classes, or a move, re-resolves the control's subtree.
 
+   .. cpp:function:: std::size_t ancestor_rule_count() const noexcept
+
    .. cpp:function:: bool empty() const noexcept
 
    .. cpp:function:: std::size_t rule_count() const noexcept
@@ -1365,6 +1371,10 @@ Types
 
       This compilation's serial number, unique among the compilations of the process: a cache keyed by the addresses of the rules' declarations (an assembled material, EC1) compares it first. A copy takes a new one, since its declarations lie elsewhere; a move keeps it with the declarations.
 
+   .. cpp:function:: bool names_numbered() const noexcept
+
+      Whether these rules' names are numbered (the match index was built).
+
 
    .. rubric:: Methods
 
@@ -1387,6 +1397,10 @@ Types
    .. cpp:function:: static CompiledThemeRules compile_look(const ThemeRuleSheet& sheet, const PrimitiveRegistry& registry, const CompiledThemeRules* theme = nullptr)
 
       Compiles a composite control's look (its definition's <look> sheet): rules at the sheet levels, a set of their own that the composite and the controls its definition made consult beside their theme's (PartFacts::look_rules), so the look layers over whatever theme is in effect and stands over the theme's rules only where it says something. Without ``theme`` it publishes no values, so its expressions read the engine inputs alone, and its custom properties are its own: one compilation serves every theme. With ``theme`` (the theme in effect's rules), the sheet is a look lowered with that theme's text (detail::compile_theme_look: it reads the theme's application roles or custom properties) and holds copies of the theme's definitions of the names it reads; its expressions read the theme's published values at the theme's positions, and it is used with that theme alone (theme_serial). ``theme`` is read during the call only.
+
+   .. cpp:function:: void step_ancestor_states(std::span<const std::uint8_t> above, const AncestorFacts& control, std::span<std::uint8_t> below) const noexcept
+
+      The states of ``control`` into ``below``, from its parent's in ``above``. ``above`` is empty for a control with no parent. ``below`` holds ancestor_rule_count bytes, and so does ``above`` when not empty; with other sizes ``below`` is cleared. The two may be the same bytes.
 
    .. cpp:function:: stxlib::Optional<ExpressionInputIndex> published_value_input(std::string_view name) const noexcept
 
@@ -1415,6 +1429,40 @@ Types
    .. cpp:function:: Resolution resolve(const PartFacts& facts) const noexcept
 
       The cascade for one part: the winning primitive declaration, then each of that primitive's parameters from the winning declaration of it among the matching rules that select the same primitive, else its declared default; and each material field from its winning declaration among all the matching rules. Linear in the number of rules; tables are small, and a theme with no rules returns at once.
+
+   .. cpp:function:: bool index_agrees(const PartFacts& facts) const noexcept
+
+      The match index's check (style resolver, step 1). Every cascade above first finds the rules matching ``facts``: by the index, which tests only the rules filed under a name the facts hold, or, as the permanent reference, by testing every rule (matches). Whether both find the same rules for ``facts``, in these rules and in the facts' user theme, look and inline style. Linear in the number of rules; tests and tools call it, paint never does.
+
+   .. cpp:function:: std::uint32_t number_of_name(std::string_view name) const noexcept
+
+      The number these rules know ``name`` by, or 0 for the empty name and for a name no selector of theirs writes as a control type, stable ID, class, part, family or item name. Where names_numbered, two parts whose names have the same numbers match the same of these rules' selectors (their ancestor compounds apart, which read the ancestors' own names): a selector compares a name only with one it writes. Meaningless where the names are not numbered.
+
+   .. cpp:function:: bool ancestor_states_agree(const PartFacts& facts) const noexcept
+
+      Whether the facts' ancestor states and their ancestors give every rule with ancestor compounds the same answer, in each given set: the proof of the states against the walk. The facts carry both.
+
+   .. cpp:function:: TestedStates tested_states(const PartFacts& facts) const noexcept
+
+   .. cpp:function:: static void use_reference_matching(bool reference) noexcept
+
+      Makes every cascade of the process find its rules by the reference (true) or by the index (false, the default): the same binary then measures both, and a test compares their results.
+
+   .. cpp:member:: constexpr std::size_t maximum_ancestor_state_bits
+
+      -- Ancestor states (style resolver, step 3) ---------------------------- Where a control stands under its ancestors, as these rules' ancestor compounds see it: one byte for each rule that has ancestor compounds (ancestor_rule_count of them, in rule order). Bit n of a rule's byte is set when the rule's n + 1 farthest compounds are matched by the control and the controls above it, in a way a control below it can carry on from. A rule with k compounds matches a part's ancestors exactly when bit k - 1 is set in the byte of the part's control's parent. A control's states come from its parent's alone (step_ancestor_states), so they are found once, going down the tree, and a part's ancestors are not walked when it is resolved. The states follow the selector language at any depth; the walk of PartFacts::ancestors stops at maximum_ancestor_depth. Default: ``8U``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: CompiledThemeRules::AncestorStates final
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   A part's control's parent's states in each rule set of its facts: the theme's, the user theme's, the look's and the inline style's, in that order. A set that is ``given`` answers its rules' ancestor compounds from ``sets``; another reads PartFacts::ancestors.
+
+   .. cpp:member:: std::array<std::span<const std::uint8_t>, 4> sets
+
+   .. cpp:member:: std::array<bool, 4> given
 
 .. cpp:namespace:: gui_forms
 
@@ -1544,6 +1592,10 @@ Types
 
    .. cpp:member:: AncestorBloom ancestor_bloom
 
+   .. cpp:member:: const AncestorStates* ancestor_states
+
+      The same, as states (AncestorStates), or null: a set given here does not read ``ancestors``. Borrowed for the call.
+
    .. cpp:member:: std::string_view item_id
 
       The item the part is resolved for (cp31: a node canvas's node, port or link): its stable ID and classes, empty for a control's own part. Borrowed for the call.
@@ -1669,6 +1721,22 @@ Types
    .. cpp:member:: std::uint64_t look_serial
 
       The serial of the part's look (PartFacts::look_rules), or 0, likewise.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: CompiledThemeRules::TestedStates final
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   The states a part's matching can turn on (style resolver, step 2): every state a rule or one of its ``:not()`` arguments names, among the rules (these, and the facts' user theme, look and inline style) that match ``facts`` whatever the facts' states are. Two parts whose facts differ only in states outside these bits match the same rules, so a row kept for one is the other's. ``complete`` is false where a set could not be indexed for the facts; every state may matter then.
+
+   .. cpp:member:: std::uint64_t standard
+
+   .. cpp:member:: std::uint16_t custom
+
+   .. cpp:member:: bool complete
+
+      Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
