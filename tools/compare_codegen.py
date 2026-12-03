@@ -42,6 +42,7 @@ ADDRESS: re.Pattern[str] = re.compile(r"\b0x[0-9a-f]+\b|\b[0-9a-f]{6,}\b")
 LOCAL: re.Pattern[str] = re.compile(r"\b(?:ltmp|Ltmp|LBB|LJTI|lCPI|LCPI|l_\.str|L\.str|\.L)[A-Za-z0-9_.$]*")
 STRING_RELOCATION: re.Pattern[str] = re.compile(
     r"(R_[A-Z0-9_]+|ARM64_RELOC_[A-Z0-9_]+)\s+\S*(?:\.str|__cstring|l_\.|\.rodata)\S*")
+NEAR_SYMBOL: re.Pattern[str] = re.compile(r"<[^<>]*\+[^<>]*>")
 MEMBER: re.Pattern[str] = re.compile(r"^(?:.*\()?([^()]+?)\)?:\s+file format\b")
 LABEL: re.Pattern[str] = re.compile(r"^([0-9a-f]+) <(.+)>:\s*$")
 LEADING_ADDRESS: re.Pattern[str] = re.compile(r"^\s*[0-9a-f]+:\s*")
@@ -76,6 +77,11 @@ def global_symbols(nm_text: str) -> dict[tuple[str, int], list[str]]:
 def normalised(line: str) -> str:
     text = LEADING_ADDRESS.sub("", line)
     text = STRING_RELOCATION.sub(r"\1 <data>", text)
+    # llvm-objdump annotates an adrp or branch target with the nearest symbol and an offset
+    # (`<neighbour+0x40>`); when the neighbour moves in the layout the body reads as changed. Blanking
+    # the annotation loses nothing: its hex is blanked anyway, a call to another function has no offset
+    # and keeps its name, and a target inside the same function names that function on both sides.
+    text = NEAR_SYMBOL.sub("<near>", text)
     text = LOCAL.sub("<local>", text)
     text = ADDRESS.sub("<addr>", text)
     return text.strip()

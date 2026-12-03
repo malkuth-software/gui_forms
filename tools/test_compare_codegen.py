@@ -80,6 +80,19 @@ class CompareCodegenTests(unittest.TestCase):
         after = digests([("a.o", [(16, "_f", ["b LBB3_7", "adrp x0, 0x2000", "ret"])], False)])
         self.assertEqual(compare_codegen.compare(before, after), ([], [], []))
 
+    def test_nearest_symbol_annotation_is_blanked(self) -> None:
+        # The same adrp and branch, annotated with whichever symbol lies nearest in each layout.
+        before = digests([("a.o", [(0, "_f", ["adrp x0, 0x1000 <_g+0x40>", "b 0x20 <_h+0x8>", "bl 0x0 <_k>"])],
+                           False)])
+        after = digests([("a.o", [(0, "_f", ["adrp x0, 0x2000 <_m+0x10>", "b 0x20 <_n+0x18>", "bl 0x0 <_k>"])],
+                          False)])
+        self.assertEqual(compare_codegen.compare(before, after), ([], [], []))
+
+    def test_call_to_another_function_is_kept(self) -> None:
+        before = digests([("a.o", [(0, "_f", ["bl 0x0 <_k>", "ret"])], False)])
+        after = digests([("a.o", [(0, "_f", ["bl 0x0 <_other>", "ret"])], False)])
+        self.assertEqual(compare_codegen.compare(before, after), (["_f"], [], []))
+
     def test_nm_beside_objdump(self) -> None:
         self.assertEqual(compare_codegen.nm_beside("/opt/llvm/bin/llvm-objdump", None), "/opt/llvm/bin/llvm-nm")
         self.assertEqual(compare_codegen.nm_beside("llvm-objdump", None), "llvm-nm")
