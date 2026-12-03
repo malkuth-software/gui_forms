@@ -70,6 +70,7 @@ DomainUpDown::DomainUpDown(StableId stable_id) : UpDownBase(std::move(stable_id)
     // still take the pointer.
     set_paint_plane(PaintPlane::control);
     set_tool_tip_presentation(ToolTipPresentation::field_hint);
+    paint_declared_parts(typeid(DomainUpDown));
     border_style = BorderStyle::line;
     // A field's ground: the theme's editor role, resolved per colour scheme
     // (no colour written here, which would fix the light paper in every
