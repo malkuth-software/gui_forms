@@ -6469,7 +6469,23 @@ void SurfaceRoot::refresh_window_following_outsets(const bool mark_all) {
 
 void SurfaceRoot::note_describe_owed(const Control& control) noexcept {
     if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
-    segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::describe_owed);
+    // Asked for while the engines describe: owed to the next frame.
+    const detail::tracker::FrameBit bit =
+        describing_ ? detail::tracker::FrameBit::describe_next : detail::tracker::FrameBit::describe_owed;
+    segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(control), bit);
+}
+
+void SurfaceRoot::advance_frame_bits() {
+    if (!segment_.frame_bits_pending(detail::tracker::FrameBit::describe_next)) return;
+    engine_indices_.clear();
+    static_cast<void>(segment_.take_frame_bits(detail::tracker::FrameBit::describe_next, engine_indices_));
+    for (const std::uint32_t index : engine_indices_) {
+        detail::tracker::Record* const record = segment_.record_at_index(index);
+        if (record == nullptr) continue;
+        segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(detail::ControlTreeAccess::control_of(*record)),
+                               detail::tracker::FrameBit::describe_owed);
+    }
+    engine_indices_.clear();
 }
 
 void SurfaceRoot::note_resolve_owed(const Control& control) noexcept {
@@ -6539,7 +6555,8 @@ void SurfaceRoot::restore_deferred(Control& top) noexcept {
         }
         if (!segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred)) continue;
         segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
-        segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
+        segment_.set_frame_bit(slot, describing_ ? detail::tracker::FrameBit::describe_next
+                                                 : detail::tracker::FrameBit::describe_owed);
         moved = true;
     }
     if (moved) touch_paint();

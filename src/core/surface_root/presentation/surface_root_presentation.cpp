@@ -530,7 +530,8 @@ bool SurfaceRoot::paint_pending() const noexcept {
     // Work the frame's engines owe (E-3): a description or a presentation
     // still owed after a settle.
     if (segment_.frame_bits_pending(detail::tracker::FrameBit::describe_owed) ||
-        segment_.frame_bits_pending(detail::tracker::FrameBit::present_owed)) {
+        segment_.frame_bits_pending(detail::tracker::FrameBit::present_owed) ||
+        segment_.frame_bits_pending(detail::tracker::FrameBit::describe_next)) {
         return true;
     }
     const bool damaged = has_plane_damage();
@@ -1186,6 +1187,8 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     // Presenting ends with the pass: the bookkeeping and the deferred image
     // fills below are neither (stage C, 2.3).
     presenting_ = false;
+    // The frame ends: what was owed to the next one is owed now.
+    advance_frame_bits();
     if (invalidation_overlay_ != nullptr) attribute_painted_damage(painted);
     ++paint_leases_completed_;
     // The settling work asked for before the pass is drawn; work asked for
@@ -1359,9 +1362,10 @@ void SurfaceRoot::set_paint_wake_handler(std::function<void()> wake) {
 DamageRegion SurfaceRoot::take_damage() {
     require_root_thread("damage mutation");
     // Hosts request damage before entering their native paint transaction
-    // and fix the frame from it: the frame is prepared first (settle,
-    // resolve, layout, describe, collect; E-3), so the region is exact and
-    // complete.
+    // and fix the frame from it: a new frame begins (what was owed to it is
+    // owed now) and is prepared (settle, resolve, layout, describe, collect;
+    // E-3), so the region is exact and complete.
+    advance_frame_bits();
     prepare_frame();
     DamageRegion result;
     for (DamageRegion& plane : plane_damage_) {
@@ -1379,6 +1383,7 @@ DamageRegion SurfaceRoot::take_damage(PaintPlane plane) {
     if (!is_valid_paint_plane(plane)) {
         throw std::invalid_argument("invalid paint plane");
     }
+    advance_frame_bits();
     prepare_frame();
     const std::size_t index = paint_plane_index(plane);
     DamageRegion result = std::move(plane_damage_[index]);

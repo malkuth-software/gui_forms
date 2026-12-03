@@ -2763,6 +2763,11 @@ private:
     // describe_owed and resolve_owed of `control`'s slot, set (a control
     // this root does not index changes nothing).
     void note_describe_owed(const Control& control) noexcept;
+    // The frame boundary (E-3 fix): what was owed to the next frame
+    // (describe_next) becomes owed (describe_owed). At the start of
+    // take_damage and at the end of a completed paint pass; not for a
+    // capture.
+    void advance_frame_bits();
     void note_resolve_owed(const Control& control) noexcept;
     // Whether `control` hides itself (its own visible is false, or its
     // parent collapsed it), and whether its visual bounds lie outside its

@@ -148,6 +148,14 @@ enum class FrameBit : std::uint8_t {
     // made current). Set by SurfaceRoot::mark_present_again; taken by the
     // present engine after describing.
     present_owed,
+    // Owed to the next frame: a description (or a presentation, folded into
+    // a description) asked for while the engines describe, by a routine's
+    // mark that settles at once. Moved into describe_owed at the frame
+    // boundary (SurfaceRoot::advance_frame_bits: the start of take_damage
+    // and the end of a completed paint pass), so that a routine marking its
+    // own control is described once a frame however often the frame is
+    // prepared.
+    describe_next,
     count,
 };
 

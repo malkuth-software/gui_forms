@@ -760,7 +760,11 @@ void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) 
         }
         return;
     }
-    segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::present_owed);
+    // Asked for from inside a routine (a state mark settled while the
+    // engines describe): folded into a description owed to the next frame.
+    segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(control),
+                           describing_ ? detail::tracker::FrameBit::describe_next
+                                       : detail::tracker::FrameBit::present_owed);
     // The region is collected when the present engine records it (E-3):
     // the union of its old and new chunk's extents.
     metrics_.record_mutation();
