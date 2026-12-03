@@ -1040,6 +1040,9 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
     for (std::size_t index = first; index < end; ++index) {
         const ObjectViewItem& item = items_[index];
         const Rect cell = item_bounds(index);
+        // The item is its piece (attribution only: the loop also records
+        // truncation, which a kept item would skip, so no item is kept).
+        PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, shown(cell));
         const ItemParts declared_item = declared_row_parts(index);
         const stxlib::Optional<std::size_t> item_key_index = stxlib::Optional<std::size_t>::of(index);
         painter.save();
@@ -2063,6 +2066,9 @@ void ObjectView::paint_details(Painter& painter) {
         const ObjectViewItem& item = items_[item_index_value];
         const Rect row = item_bounds(item_index_value);
         if (row.y >= bounds.height - 2.0) break;
+        // The row is its piece (attribution only: the loop also advances the
+        // text cache's slots, which a kept row would skip).
+        PartItemScope scope(painter, *this, PartItemIdentity{item_index_value, 0U}, shown(row));
         ++details_paint_work_.rows;
         const ItemParts declared_item = declared_row_parts(item_index_value);
         const stxlib::Optional<std::size_t> item_key_index = stxlib::Optional<std::size_t>::of(item_index_value);
