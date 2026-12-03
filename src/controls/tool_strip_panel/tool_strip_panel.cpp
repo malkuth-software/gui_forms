@@ -42,6 +42,7 @@ double strip_thickness(ToolStrip& strip, bool vertical, Size available) {
 
 ToolStripPanel::ToolStripPanel(StableId stable_id, ToolStripPanelEdge initial_edge) : Control(std::move(stable_id)) {
     follow_framework_states(typeid(ToolStripPanel));
+    paint_declared_parts(typeid(ToolStripPanel));
     edge = initial_edge;
     set_paint_plane(PaintPlane::control);
 }
@@ -260,7 +261,7 @@ void ToolStripPanel::on_paint(Painter& painter, Rect) {
     PartPaint face;
     face.family = ControlVisualRole::panel;
     face.role = PartRole::face;
-    face.bounds = client_rectangle();
+    face.bounds = parts().face.bounds;
     paint_part(painter, *this, face);
 }
 
