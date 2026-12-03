@@ -67,6 +67,7 @@ constexpr ControlAnatomy badge_anatomy{
 
 Badge::Badge(StableId stable_id) : Control(std::move(stable_id)) {
     follow_framework_states(typeid(Badge));
+    paint_declared_parts(typeid(Badge));
 }
 
 std::string Badge::display_text() const {
@@ -124,17 +125,25 @@ Size Badge::measure(Size available) {
 
 void Badge::on_paint(Painter& painter, Rect) {
     if (!showing()) return;
+    const Badge::Parts declared = parts();
     const std::string shown = display_text();
-    const Rect chip = chip_bounds(shown);
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint face{.role = PartRole::chip, .bounds = chip, .states = states, .family = ControlVisualRole::badge};
+    const Rect chip = declared.chip.bounds;
+    PartPaint face{.role = PartRole::chip,
+                   .bounds = chip,
+                   .states = declared.chip.drawn_state_set(),
+                   .family = ControlVisualRole::badge};
     face.corner_radius.set(std::min(chip.width, chip.height) * 0.5);
+    face.key.set(PartKey{"chip", {}, {}});
     paint_part(painter, *this, face);
     if (shown.empty()) return;
-    PartPaint label{.role = PartRole::label, .bounds = chip, .states = states, .family = ControlVisualRole::badge};
+    PartPaint label{.role = PartRole::label,
+                    .bounds = declared.label.bounds,
+                    .states = declared.label.drawn_state_set(),
+                    .family = ControlVisualRole::badge};
     label.text = lend_paint_text(shown);
     label.font = chip_font();
     label.alignment = PartTextAlignment::center;
+    label.key.set(PartKey{"label", {}, {}});
     paint_part(painter, *this, label);
 }
 
@@ -171,6 +180,8 @@ void Badge::publish_part_geometry(std::span<PartGeometry> geometry) const {
         record.chip = PartGeometry::from_bounds(chip);
         if (!shown.empty()) record.label = PartGeometry::from_bounds(chip);
     }
+    record.chip.drawn_states.set(anatomy_states());
+    record.label.drawn_states.set(anatomy_states());
     write_parts(anatomy(), badge_part_fields, record, geometry);
 }
 
