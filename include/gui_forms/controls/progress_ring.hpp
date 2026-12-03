@@ -108,8 +108,9 @@ private:
     void update_motion(bool painting);
     // The square the ring is drawn in: the client area's centred square.
     [[nodiscard]] Rect ring_square() const noexcept;
-    // Paints the continuous arc (draws_arc) in `square`.
-    void paint_arc_ring(Painter& painter, Rect square) const;
+    // Paints the continuous arc (draws_arc) where the part declaration puts
+    // it (the ring square).
+    void paint_arc_ring(Painter& painter) const;
 
     // The clock time phase 0 began at, the paints counted, and the count
     // the last ambient frame saw (a frame with no paint since is dropped).
