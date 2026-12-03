@@ -810,9 +810,17 @@ void ListView::set_top_line(std::size_t line) {
         top_header_ = false;
         advance_layout_revision();
     }
+    // With no hot item the scroll moves the items and changes none: the
+    // items specified before may be kept at their new places.
+    const bool hot_item = hot_index_.present();
     hot_index_.reset();
     conceal_cut_off_text();
-    invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    if (hot_item) {
+        invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    } else {
+        invalidate(Dirty::hit_test | Dirty::semantics);
+        mark_items_moved();
+    }
     const Layout scrolled = layout();
     place_label_editor(scrolled);
     sync_scroll_bars(scrolled);
@@ -2112,7 +2120,17 @@ void ListView::on_paint(Painter& painter, Rect) {
         for (std::size_t position = first_realized(placed); position < end; ++position) {
             // An owner-draw handler that changed the model ends this paint;
             // the change has already asked for the next one.
-            if (!paint_item(painter, placed, index_at(placed, position))) {
+            const std::size_t index = index_at(placed, position);
+            const Rect cell = details_detail::shown_rect(item_bounds(placed, index), placed.well, placed.mirrored);
+            // The item is its piece; the scope closes before the restore
+            // below pops the viewport's clip.
+            bool finished = true;
+            {
+                PartItemScope scope(painter, *this, PartItemIdentity{index, model_revision_}, cell);
+                if (scope.keep()) continue;
+                finished = paint_item(painter, placed, index);
+            }
+            if (!finished) {
                 painter.restore();
                 return;
             }
