@@ -15,6 +15,8 @@
 #include <new>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <typeinfo>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -171,6 +173,7 @@ ButtonTextBox::ButtonTextBox(StableId stable_id) : Control(std::move(stable_id))
     set_paint_plane(PaintPlane::control);
     focusable = false;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::text);
+    paint_declared_parts(typeid(ButtonTextBox));
 }
 
 std::shared_ptr<TextBox> ButtonTextBox::editor() const noexcept {
@@ -477,20 +480,25 @@ void ButtonTextBox::on_paint(Painter& painter, Rect) {
     State& state = *state_;
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint well{.role = PartRole::well, .bounds = placed.well, .states = states,
+    const ButtonTextBox::Parts declared = parts();
+    PartPaint well{.role = PartRole::well, .bounds = declared.well.bounds, .states = declared.well.drawn_state_set(),
                    .family = ControlVisualRole::editor};
+    well.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, well);
     for (const std::size_t button : State::visible_order(*this)) {
         const ButtonParts parts = button_parts(placed, button);
+        const std::string_view id = buttons_[button].stable_id;
+        const stxlib::Optional<std::size_t> index = stxlib::Optional<std::size_t>::of(button);
         PartPaint face{.role = PartRole::face, .bounds = parts.button.bounds, .states = parts.button.states,
                        .family = ControlVisualRole::button};
         face.frame = PartFrame::none;
+        face.key.set(PartKey{"button", id, index});
         paint_part(painter, *this, face);
         if (parts.button_glyph.present) {
             PartPaint glyph{.role = PartRole::glyph, .bounds = parts.button_glyph.bounds,
                             .states = parts.button_glyph.states, .family = ControlVisualRole::button};
             glyph.mark = kind_mark(buttons_[button].kind);
+            glyph.key.set(PartKey{"button_glyph", id, index});
             paint_part(painter, *this, glyph);
         }
         if (parts.button_label.present) {
@@ -500,11 +508,15 @@ void ButtonTextBox::on_paint(Painter& painter, Rect) {
             label.font = state.editor_ ? text_font((*state.editor_).font.read()) : effective_font(FontSpec{});
             state.paint_text_ = buttons_[button].caption;
             label.text = lend_paint_text(state.paint_text_);
+            label.key.set(PartKey{"button_label", id, index});
             paint_part(painter, *this, label);
         }
     }
-    PartPaint focus{.role = PartRole::focus, .bounds = placed.well, .states = states,
+    PartPaint focus{.role = PartRole::focus,
+                    .bounds = declared.focus.bounds,
+                    .states = declared.focus.drawn_state_set(),
                     .family = ControlVisualRole::editor};
+    focus.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, focus);
 }
 
@@ -692,6 +704,9 @@ void ButtonTextBox::publish_part_geometry(std::span<PartGeometry> geometry) cons
     record.well = PartGeometry::from_bounds(placed.well);
     record.content = PartGeometry::from_bounds(placed.content);
     record.focus = PartGeometry::from_bounds(placed.well);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.well.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
     write_parts(anatomy(), button_text_box_part_fields, record, geometry);
 }
 
