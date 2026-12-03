@@ -50,6 +50,7 @@ MaskedTextBox::MaskedTextBox(StableId stable_id, std::string initial_mask)
     set_tool_tip_presentation(ToolTipPresentation::field_hint);
     border_style = BorderStyle::none;
     published_text_ = text.read();
+    paint_declared_parts(typeid(MaskedTextBox));
 }
 
 MaskedTextBox::~MaskedTextBox() {
