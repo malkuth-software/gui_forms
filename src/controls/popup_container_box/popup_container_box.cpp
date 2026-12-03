@@ -99,6 +99,7 @@ bool valid_extent(double extent) noexcept {
 
 PopupContainerBox::PopupContainerBox(StableId stable_id) : Control(std::move(stable_id)) {
     follow_framework_states(typeid(PopupContainerBox));
+    paint_declared_parts(typeid(PopupContainerBox));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
 }
@@ -270,25 +271,35 @@ Size PopupContainerBox::measure(Size available) {
 }
 
 void PopupContainerBox::on_paint(Painter& painter, Rect) {
-    const Placement placed = placement();
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint well{.role = PartRole::well, .bounds = placed.well, .states = states,
+    const PopupContainerBox::Parts declared = parts();
+    PartPaint well{.role = PartRole::well, .bounds = declared.well.bounds, .states = declared.well.drawn_state_set(),
                    .family = ControlVisualRole::editor};
+    well.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, well);
-    PartPaint drop_down{.role = PartRole::actuator, .bounds = placed.actuator, .states = states,
+    PartPaint drop_down{.role = PartRole::actuator,
+                        .bounds = declared.actuator.bounds,
+                        .states = declared.actuator.drawn_state_set(),
                         .family = ControlVisualRole::choice};
+    drop_down.key.set(PartKey{"actuator", {}, {}});
     paint_part(painter, *this, drop_down);
-    PartPaint disclosure{.role = PartRole::disclosure, .bounds = placed.glyph, .states = states,
+    PartPaint disclosure{.role = PartRole::disclosure,
+                         .bounds = declared.glyph.bounds,
+                         .states = declared.glyph.drawn_state_set(),
                          .family = ControlVisualRole::choice};
     disclosure.mark = shown_ ? PartMark::arrow_up : PartMark::arrow_down;
+    disclosure.key.set(PartKey{"glyph", {}, {}});
     paint_part(painter, *this, disclosure);
-    PartPaint content{.role = PartRole::content, .bounds = placed.label, .states = states,
+    PartPaint content{.role = PartRole::content,
+                      .bounds = declared.label.bounds,
+                      .states = declared.label.drawn_state_set(),
                       .family = ControlVisualRole::editor};
     content.text = lend_paint_text(text.read());
     content.font = field_font();
+    content.key.set(PartKey{"label", {}, {}});
     paint_part(painter, *this, content);
-    PartPaint ring{.role = PartRole::focus, .bounds = placed.well, .states = states,
+    PartPaint ring{.role = PartRole::focus, .bounds = declared.focus.bounds, .states = declared.focus.drawn_state_set(),
                    .family = ControlVisualRole::editor};
+    ring.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, ring);
 }
 
@@ -412,6 +423,12 @@ void PopupContainerBox::publish_part_geometry(std::span<PartGeometry> geometry) 
     record.actuator = PartGeometry::from_bounds(placed.actuator);
     record.glyph = PartGeometry::from_bounds(placed.glyph);
     record.focus = PartGeometry::from_bounds(placed.well);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.well.drawn_states.set(drawn_states);
+    record.label.drawn_states.set(drawn_states);
+    record.actuator.drawn_states.set(drawn_states);
+    record.glyph.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
     write_parts(anatomy(), popup_container_part_fields, record, geometry);
 }
 
