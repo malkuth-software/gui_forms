@@ -351,13 +351,17 @@ void ColorValueEditor::on_paint(Painter& painter, Rect) {
     fill.family = ControlVisualRole::editor;
     fill.role = PartRole::fill;
     fill.states = states;
+    // The checker squares and the value fill are no anatomy part: keyed
+    // outside the anatomy, so that the checked comparison passes them by.
     for (std::size_t index = 0U; index < squares.size(); ++index) {
         fill.bounds = squares[index];
         fill.content_color.set(shades[index]);
+        fill.key.set(PartKey{"checker", {}, stxlib::Optional<std::size_t>::of(index)});
         paint_part(painter, *this, fill);
     }
     fill.bounds = inside;
     fill.content_color.set(value_);
+    fill.key.set(PartKey{"value_fill", {}, {}});
     paint_part(painter, *this, fill);
 }
 
