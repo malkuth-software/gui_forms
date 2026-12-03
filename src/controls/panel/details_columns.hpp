@@ -125,6 +125,42 @@ inline void elide_to_width(Painter& painter, std::string_view text, FontSpec fon
     out.append(ellipsis);
 }
 
+// elide_to_width measured with `measurer`'s text measurement instead of a
+// painter's (the window's text metrics, which a recording painter measures
+// with too, assumption A2 of the structure refactor's stage C): for a part
+// declaration, which has no painter. The same search and the same result.
+inline void elide_to_width(const Control& measurer, std::string_view text, FontSpec font, double width,
+                           std::string& out) {
+    if (width <= 0.0) {
+        out.clear();
+        return;
+    }
+    out.assign(text);
+    if (measurer.measure_text_extent_utf8(text, font).logical_size.width <= width) return;
+    constexpr std::string_view ellipsis = "…";
+    if (measurer.measure_text_extent_utf8(ellipsis, font).logical_size.width > width) {
+        out.clear();
+        return;
+    }
+    const TextStore store(text);
+    std::size_t lower = 0U;
+    std::size_t upper = store.grapheme_count().value();
+    while (lower < upper) {
+        const std::size_t middle = lower + (upper - lower + 1U) / 2U;
+        const std::size_t end = store.utf8_offset(GraphemeIndex(middle)).value();
+        out.assign(text.substr(0U, end));
+        out.append(ellipsis);
+        if (measurer.measure_text_extent_utf8(out, font).logical_size.width <= width) {
+            lower = middle;
+        } else {
+            upper = middle - 1U;
+        }
+    }
+    const std::size_t end = store.utf8_offset(GraphemeIndex(lower)).value();
+    out.assign(text.substr(0U, end));
+    out.append(ellipsis);
+}
+
 // The byte length of `text`'s first `graphemes` graphemes, without the
 // spaces an ellipsis would follow, as Painter's ellipsis cut drops them.
 inline std::size_t shortened_prefix(const TextStore& store, std::string_view text, std::size_t graphemes) {
