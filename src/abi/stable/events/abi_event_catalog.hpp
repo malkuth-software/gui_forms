@@ -401,7 +401,7 @@ struct EnumerationChoices<DialogResult> {
 template <>
 struct EnumerationChoices<Dirty> {
     static constexpr bool flags = true;
-    static constexpr std::array<EnumerationChoice, 8> choices{{
+    static constexpr std::array<EnumerationChoice, 9> choices{{
         {"none", static_cast<std::int64_t>(Dirty::none)},
         {"measure", static_cast<std::int64_t>(Dirty::measure)},
         {"arrange", static_cast<std::int64_t>(Dirty::arrange)},
@@ -410,6 +410,7 @@ struct EnumerationChoices<Dirty> {
         {"semantics", static_cast<std::int64_t>(Dirty::semantics)},
         {"accessibility", static_cast<std::int64_t>(Dirty::accessibility)},
         {"layout", static_cast<std::int64_t>(Dirty::layout)},
+        {"style", static_cast<std::int64_t>(Dirty::style)},
     }};
 };
 
