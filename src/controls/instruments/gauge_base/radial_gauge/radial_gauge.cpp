@@ -98,6 +98,8 @@ PartArc arc_between(double first, double last) noexcept {
 
 RadialGauge::RadialGauge(StableId stable_id) : GaugeBase(std::move(stable_id)) {
     follow_framework_states(typeid(RadialGauge));
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(RadialGauge));
 }
 
 RadialGauge::Face RadialGauge::face(Size size) const noexcept {
@@ -152,27 +154,25 @@ void RadialGauge::on_paint(Painter& painter, Rect) {
     const Rect client = client_rectangle();
     const Face placed = face(Size{client.width, client.height});
     if (placed.plot.empty() || placed.arc.empty()) return;
-    const AnatomyStateSet states = anatomy_states();
-    const AnatomyStateSet lit_states = reading_states();
+    const RadialGauge::Parts declared = parts();
     const double reading = ratio_of(value.read());
 
-    PartPaint plot{.role = PartRole::plot, .bounds = placed.plot, .states = states,
+    PartPaint plot{.role = PartRole::plot, .bounds = declared.plot.bounds, .states = declared.plot.drawn_state_set(),
                    .family = ControlVisualRole::progress};
     plot.corner_radius.set(placed.plot.width * 0.5);
     plot.key.set(PartKey{"plot", {}, {}});
     paint_part(painter, *this, plot);
 
-    PartPaint track{.role = PartRole::arc, .bounds = placed.arc, .states = states,
+    PartPaint track{.role = PartRole::arc, .bounds = declared.track.bounds, .states = declared.track.drawn_state_set(),
                     .family = ControlVisualRole::progress};
     track.arc.set(arc_between(0.0, 1.0));
     track.key.set(PartKey{"track", {}, {}});
     paint_part(painter, *this, track);
 
-    // The alarm ranges lie on the track, under the reading.
-    AnatomyStateSet alarm_states = states;
-    alarm_states.insert(AnatomyState::invalid);
-    PartPaint alarm{.role = PartRole::arc, .bounds = placed.arc, .states = alarm_states,
-                    .family = ControlVisualRole::progress};
+    // The alarm ranges lie on the track, under the reading: both over the
+    // part's rectangle, at their own angles.
+    PartPaint alarm{.role = PartRole::arc, .bounds = declared.alarm_arc.bounds,
+                    .states = declared.alarm_arc.drawn_state_set(), .family = ControlVisualRole::progress};
     alarm.key.set(PartKey{"alarm_arc", {}, {}});
     const double* low = low_alarm.read().value();
     const double* high = high_alarm.read().value();
@@ -186,36 +186,40 @@ void RadialGauge::on_paint(Painter& painter, Rect) {
     }
 
     if (reading > 0.0) {
-        PartPaint lit{.role = PartRole::arc, .bounds = placed.arc, .states = lit_states,
-                      .family = ControlVisualRole::progress};
+        PartPaint lit{.role = PartRole::arc, .bounds = declared.value_arc.bounds,
+                      .states = declared.value_arc.drawn_state_set(), .family = ControlVisualRole::progress};
         lit.arc.set(arc_between(0.0, reading));
         lit.key.set(PartKey{"value_arc", {}, {}});
         paint_part(painter, *this, lit);
     }
 
-    PartPaint mark{.role = PartRole::graticule, .states = states, .family = ControlVisualRole::progress};
+    // The marks are pieces of the graticule (whose rectangle is their
+    // union), told apart by index.
+    PartPaint mark{.role = PartRole::graticule, .states = declared.graticule.drawn_state_set(),
+                   .family = ControlVisualRole::progress};
     mark.corner_radius.set(placed.mark * 0.5);
-    mark.key.set(PartKey{"graticule", {}, {}});
     const std::vector<double> ratios = tick_ratios();
-    for (const double ratio : ratios) {
-        mark.bounds = mark_at(placed.centre, placed.mark_radius, ratio, placed.mark);
+    for (std::size_t index = 0U; index < ratios.size(); ++index) {
+        mark.bounds = mark_at(placed.centre, placed.mark_radius, ratios[index], placed.mark);
+        mark.key.set(PartKey{"graticule", {}, stxlib::Optional<std::size_t>::of(index)});
         paint_part(painter, *this, mark);
     }
 
-    const Rect caption_box = caption_bounds(placed);
+    const Rect caption_box = declared.caption.bounds;
     if (!caption_box.empty()) {
         const std::string shown = value_text();
-        PartPaint caption{.role = PartRole::caption, .bounds = caption_box, .states = states,
+        PartPaint caption{.role = PartRole::caption, .bounds = caption_box, .states = declared.caption.drawn_state_set(),
                           .family = ControlVisualRole::panel};
         caption.text = lend_paint_text(shown);
         caption.font = value_font(caption_font_size(placed.plot.width));
         caption.alignment = PartTextAlignment::center;
+        caption.key.set(PartKey{"caption", {}, {}});
         paint_part(painter, *this, caption);
     }
 
     // The needle last, over the caption where they meet.
-    PartPaint needle{.role = PartRole::needle, .bounds = placed.needle, .states = lit_states,
-                     .family = ControlVisualRole::progress};
+    PartPaint needle{.role = PartRole::needle, .bounds = declared.needle.bounds,
+                     .states = declared.needle.drawn_state_set(), .family = ControlVisualRole::progress};
     needle.arc.set(PartArc{.start = sweep_start + sweep * reading, .sweep = 0.0});
     needle.key.set(PartKey{"needle", {}, {}});
     paint_part(painter, *this, needle);
@@ -248,6 +252,19 @@ void RadialGauge::publish_part_geometry(std::span<PartGeometry> geometry) const 
         record.needle = PartGeometry::from_bounds(placed.needle);
     }
     record.caption = PartGeometry::from_bounds(caption_bounds(placed));
+    // Drawn in the gauge's states; the alarm arc also invalid, the value
+    // arc and needle in the reading's states.
+    const AnatomyStateSet drawn_states = anatomy_states();
+    AnatomyStateSet alarm_states = drawn_states;
+    alarm_states.insert(AnatomyState::invalid);
+    const AnatomyStateSet lit_states = reading_states();
+    record.plot.drawn_states.set(drawn_states);
+    record.track.drawn_states.set(drawn_states);
+    record.graticule.drawn_states.set(drawn_states);
+    record.caption.drawn_states.set(drawn_states);
+    record.alarm_arc.drawn_states.set(alarm_states);
+    record.value_arc.drawn_states.set(lit_states);
+    record.needle.drawn_states.set(lit_states);
     write_parts(anatomy(), radial_gauge_part_fields, record, geometry);
 }
 
