@@ -107,6 +107,7 @@ std::span<const BundledFontFace> bundled_font_faces() noexcept {
 FontDialog::FontDialog(StableId stable_id) : Panel(std::move(stable_id)) {
     border_style = BorderStyle::none;
     focusable = false;
+    paint_declared_parts(typeid(FontDialog));
 }
 
 FontDialog::~FontDialog() {
@@ -597,23 +598,27 @@ void FontDialog::on_paint(Painter& painter, Rect) {
     part.family = ControlVisualRole::card;
     part.role = PartRole::face;
     part.bounds = parts.face.bounds;
+    part.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, part);
     part.role = PartRole::label;
     part.bounds = parts.title.bounds;
     FontSpec title_font{FontRole::control, 13.0, 700, false};
     part.font = effective_font(title_font);
     part.text = lend_paint_text("Font");
+    part.key.set(PartKey{"title", {}, {}});
     paint_part(painter, *this, part);
     part.text = {};
     part.family = ControlVisualRole::editor;
     part.role = PartRole::well;
     part.bounds = parts.preview_well.bounds;
+    part.key.set(PartKey{"preview_well", {}, {}});
     paint_part(painter, *this, part);
     part.role = PartRole::content;
     part.bounds = parts.preview_text.bounds;
     part.font = effective_font(selection_);
     part.alignment = PartTextAlignment::center;
     part.text = lend_paint_text(preview_text.read());
+    part.key.set(PartKey{"preview_text", {}, {}});
     paint_part(painter, *this, part);
 }
 
