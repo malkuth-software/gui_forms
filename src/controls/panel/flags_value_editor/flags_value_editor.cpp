@@ -75,6 +75,9 @@ FlagsValueEditor::FlagsValueEditor(StableId stable_id) : Panel(std::move(stable_
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
     paint_declared_parts(typeid(FlagsValueEditor));
+    // Its routine reads its published states (open, closed), its value and
+    // the built-in scroll bars, whose hover changes with paint marks.
+    follow_framework_states(typeid(FlagsValueEditor));
 }
 
 FlagsValueEditor::FlagsValueEditor(
@@ -373,7 +376,8 @@ void FlagsValueEditor::open_drop_down() {
     }
     (*presentation_.open_state()).lease.scope = scope;
     synchronize_overlay();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     publish_change(drop_down_changed_, true);
 }
 
@@ -399,7 +403,8 @@ void FlagsValueEditor::close_drop_down() {
     closing.lease.overlay.disconnect();
     closing.lease.overlay_closed.disconnect();
     presentation_.finish_closing();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     if (changed) publish_change(drop_down_changed_, false);
 }
 
@@ -426,7 +431,8 @@ void FlagsValueEditor::on_overlay_revoked() {
     }
     closing.lease.scope = {};
     presentation_.finish_closing();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     if (changed) publish_change(drop_down_changed_, false);
 }
 
