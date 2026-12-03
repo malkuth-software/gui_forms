@@ -1883,8 +1883,6 @@ private:
     // and raises theme_sheet_compiled; marks it pending without resources.
     bool compile_theme_sheet();
     friend detail::KeptResolutions& detail::kept_resolutions_of(const Control& control);
-    friend class Window;
-    friend class SurfaceRoot;
     // Raises the target phase's raisers for an event handed to one control
     // (src/core/control/control/control_input_access.hpp).
     friend class detail::ControlInputAccess;

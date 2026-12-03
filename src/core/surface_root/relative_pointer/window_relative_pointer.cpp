@@ -14,6 +14,7 @@
 
 #include "gui_forms/window.hpp"
 #include "gui_forms/host/services/host_services.hpp"
+#include "../../control/control/control_tree_access.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -128,7 +129,7 @@ RelativePointerGrant SurfaceRoot::begin_relative_pointer(const Control::Ptr& own
         grant.result = RelativePointerResult::invalid_request;
         return grant;
     }
-    if (!owner || (*owner).surface_root_ != this || !eligible(owner)) {
+    if (!owner || detail::ControlTreeAccess::surface_root_(*owner) != this || !eligible(owner)) {
         grant.result = RelativePointerResult::detached;
         return grant;
     }
@@ -242,11 +243,11 @@ bool SurfaceRoot::end_relative_pointer(RelativePointerEnd reason) {
     record.press_button = PointerButton::none;
     ++record.ends;
     record.last_end = reason;
-    if (owner && (*owner).is_alive() && (*owner).relative_pointer_events_) {
+    if (owner && (*owner).is_alive() && detail::ControlTreeAccess::relative_pointer_events_(*owner)) {
         RelativePointerEnded ended{};
         ended.reason = reason;
         metrics_.record_callback_emitted();
-        (*(*owner).relative_pointer_events_).relative_pointer_ended.emit(ended);
+        (*detail::ControlTreeAccess::relative_pointer_events_(*owner)).relative_pointer_ended.emit(ended);
     }
     return true;
 }
@@ -329,8 +330,8 @@ void SurfaceRoot::raise_relative_sample(const Control::Ptr& owner, RelativePoint
     arguments.mode = relative_pointer_.grant.mode;
     ++relative_pointer_.samples;
     metrics_.record_callback_emitted();
-    if ((*owner).relative_pointer_events_) {
-        (*(*owner).relative_pointer_events_).relative_pointer.emit(arguments);
+    if (detail::ControlTreeAccess::relative_pointer_events_(*owner)) {
+        (*detail::ControlTreeAccess::relative_pointer_events_(*owner)).relative_pointer.emit(arguments);
     }
 }
 

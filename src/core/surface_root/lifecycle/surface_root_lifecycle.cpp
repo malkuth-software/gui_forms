@@ -5,6 +5,7 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../control/control/control_tree_access.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
 #include "../../drag_engine/drag_engine.hpp"
@@ -83,9 +84,9 @@ void SurfaceRoot::release_tree() noexcept {
 SurfaceRoot::~SurfaceRoot() {
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         const Control::Ptr overlay_root = (*overlay).overlay();
-        if (overlay_root && (*overlay_root).surface_root_ == this) forget_destroyed_subtree(*overlay_root);
+        if (overlay_root && detail::ControlTreeAccess::surface_root_(*overlay_root) == this) forget_destroyed_subtree(*overlay_root);
     }
-    if (root_ && (*root_).surface_root_ == this) forget_destroyed_subtree(*root_);
+    if (root_ && detail::ControlTreeAccess::surface_root_(*root_) == this) forget_destroyed_subtree(*root_);
 }
 
 void SurfaceRoot::shutdown_dispatcher() noexcept {
@@ -259,12 +260,12 @@ void SurfaceRoot::set_chrome_insets(Insets insets) {
 void SurfaceRoot::mark_resized_measure(Control& control, bool width_reaches, bool height_reaches) {
     // add_dirty advances the measure generation, so a reached control's
     // cached measure answers (measure_for_layout) are not answered again.
-    control.add_dirty(Dirty::measure);
-    control.subtree_dirty_ |= Dirty::measure;
-    const bool child_width_reaches = width_reaches && control.requested_bounds_.width <= 0.0;
-    const bool child_height_reaches = height_reaches && control.requested_bounds_.height <= 0.0;
+    detail::ControlTreeAccess::add_dirty(control, Dirty::measure);
+    detail::ControlTreeAccess::subtree_dirty_(control) |= Dirty::measure;
+    const bool child_width_reaches = width_reaches && detail::ControlTreeAccess::requested_bounds_(control).width <= 0.0;
+    const bool child_height_reaches = height_reaches && detail::ControlTreeAccess::requested_bounds_(control).height <= 0.0;
     if (!child_width_reaches && !child_height_reaches) return;
-    for (const Control::Ptr& child : control.children_) {
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
         if (!child) continue;
         mark_resized_measure(*child, child_width_reaches, child_height_reaches);
     }
@@ -529,9 +530,9 @@ void SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
     theme_ = shown;
     // Composite looks are compiled for the new theme here, before anything
     // resolves them (detail::CompositeLook::prepare).
-    if (root_) (*root_).prepare_composite_looks();
+    if (root_) detail::ControlTreeAccess::prepare_composite_looks(*root_);
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
-        if (const Control::Ptr overlay_root = (*overlay).overlay()) (*overlay_root).prepare_composite_looks();
+        if (const Control::Ptr overlay_root = (*overlay).overlay()) detail::ControlTreeAccess::prepare_composite_looks(*overlay_root);
     }
     // Another theme draws parts differently: no cached part raster is
     // current.
