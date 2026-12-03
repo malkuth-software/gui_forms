@@ -45,6 +45,8 @@ SpinPartGeometry spin_part_geometry(const SpinButtons& spin) {
 SpinButtons::SpinButtons(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = false;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
+    // Its routine draws nothing (its owner paints the halves).
+    follow_framework_states(typeid(SpinButtons));
 }
 
 AnatomyStateSet SpinButtons::half_states(SpinHalf half) const noexcept {
