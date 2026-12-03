@@ -54,6 +54,50 @@ function(_gui_forms_test_cache_imported directory output)
     set(${output} ${targets} PARENT_SCOPE)
 endfunction()
 
+# `value` without the entries that name this machine's linker: a --ld-path
+# or -fuse-ld=lld flag, GUI_FORMS_LLD's path, or its directory when that is
+# a directory of its own (a toolchain cache's, not a system bin/). The cache
+# records the linker by identity only (GF_TC_LINKER; tools/test_cache.py
+# refuses a cache that names it): a consumer's toolchain file finds the
+# pinned lld in its own workspace, and on Linux its own distribution's
+# ld.lld (cmake/llvm22.cmake). A value naming none is returned as it is.
+function(_gui_forms_test_cache_without_linker value output)
+    set(needles "--ld-path=" "-fuse-ld=lld")
+    if(GUI_FORMS_LLD)
+        list(APPEND needles "${GUI_FORMS_LLD}")
+        get_filename_component(linker_directory "${GUI_FORMS_LLD}" DIRECTORY)
+        get_filename_component(linker_directory_name "${linker_directory}" NAME)
+        if(NOT linker_directory_name MATCHES "^s?bin$")
+            list(APPEND needles "${linker_directory}")
+        endif()
+    endif()
+    set(named FALSE)
+    foreach(needle IN LISTS needles)
+        string(FIND "${value}" "${needle}" at)
+        if(NOT at EQUAL -1)
+            set(named TRUE)
+        endif()
+    endforeach()
+    if(NOT named)
+        set(${output} "${value}" PARENT_SCOPE)
+        return()
+    endif()
+    set(kept "")
+    foreach(entry IN LISTS value)
+        set(entry_named FALSE)
+        foreach(needle IN LISTS needles)
+            string(FIND "${entry}" "${needle}" at)
+            if(NOT at EQUAL -1)
+                set(entry_named TRUE)
+            endif()
+        endforeach()
+        if(NOT entry_named)
+            list(APPEND kept "${entry}")
+        endif()
+    endforeach()
+    set(${output} "${kept}" PARENT_SCOPE)
+endfunction()
+
 # `value` as a CMake bracket argument, so that semicolons, quotes and
 # generator expressions survive as written.
 function(_gui_forms_test_cache_quote value output)
@@ -77,6 +121,7 @@ function(gui_forms_describe_test_cache)
     foreach(property IN ITEMS COMPILE_OPTIONS COMPILE_DEFINITIONS INCLUDE_DIRECTORIES LINK_OPTIONS
                               LINK_DIRECTORIES)
         get_property(value DIRECTORY "${CMAKE_SOURCE_DIR}" PROPERTY ${property})
+        _gui_forms_test_cache_without_linker("${value}" value)
         _gui_forms_test_cache_quote("${value}" quoted)
         string(APPEND description "set(GF_TC_DIRECTORY_${property} ${quoted})\n")
     endforeach()
@@ -120,7 +165,13 @@ function(gui_forms_describe_test_cache)
         if(variable MATCHES "^(CMAKE_|_CMAKE|ARGV|ARGC|ARGN|PROJECT_|GUIForms_|Python3_|_Python3|Threads_|THREADS_|X11_|PKG_CONFIG|FETCHCONTENT_|FIND_PACKAGE_|__)"
            OR variable MATCHES "_(DIR|FOUND|CONSIDERED_CONFIGS|CONSIDERED_VERSIONS)$"
            OR variable MATCHES "^(description|cache_directory|property|value|quoted|variable|variables|kept_variables|cache_variables)$"
-           OR variable MATCHES "^(GUI_FORMS_LLD|_gf_use_lld|_gf_link|_gf_lld_.*|_gf_pinned_lld_.*|_gf_check_.*)$")
+           OR variable MATCHES "^(GUI_FORMS_LLD|_gf_use_lld|_gf_link|_gf_added|_gf_lld_.*|_gf_pinned_lld_.*|_gf_check_.*)$"
+           OR variable MATCHES "^(needles|needle|named|entry|entry_named|kept|at|linker_directory|linker_directory_name|filtered)$")
+            continue()
+        endif()
+        # Any other variable that names the linker is this machine's too.
+        _gui_forms_test_cache_without_linker("${${variable}}" filtered)
+        if(NOT filtered STREQUAL "${${variable}}")
             continue()
         endif()
         _gui_forms_test_cache_quote("${${variable}}" quoted)
@@ -157,6 +208,9 @@ function(gui_forms_describe_test_cache)
         string(APPEND description "set(GF_TC_TYPE_${target} ${type})\n")
         foreach(property IN LISTS _gui_forms_test_cache_properties)
             get_target_property(value ${target} ${property})
+            if(value)
+                _gui_forms_test_cache_without_linker("${value}" value)
+            endif()
             if(value)
                 _gui_forms_test_cache_quote("${value}" quoted)
                 string(APPEND description "set(GF_TC_${property}_${target} ${quoted})\n")
@@ -205,6 +259,9 @@ function(gui_forms_describe_test_cache)
                          IMPORTED_LOCATION_NOCONFIG IMPORTED_IMPLIB IMPORTED_IMPLIB_RELEASE IMPORTED_CONFIGURATIONS
                          IMPORTED_LINK_INTERFACE_LANGUAGES IMPORTED_SONAME IMPORTED_NO_SONAME)
             get_target_property(value ${target} ${property})
+            if(value)
+                _gui_forms_test_cache_without_linker("${value}" value)
+            endif()
             if(value)
                 _gui_forms_test_cache_quote("${value}" quoted)
                 string(APPEND description "set(GF_TC_FOREIGN_${property}_${target} ${quoted})\n")
