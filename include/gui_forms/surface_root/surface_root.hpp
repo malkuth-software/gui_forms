@@ -2460,6 +2460,14 @@ private:
     // (a virtual asked during the settle reading a control's flags) returns
     // at once; the touch it would see is the one being settled.
     void settle_dirty();
+    // The named settle for a control's reads (stage C, 2.4): `marks`
+    // settles the pending touches on the root's thread, and off it does
+    // nothing but count a wrong-thread rejection (a mark read from another
+    // thread returns the stored value, never changing the root's state);
+    // `geometry` is the layout read barrier, ensure_layout(true); and
+    // `layout_now` lays out now, ensure_layout(false). Reached only through
+    // SurfaceTreeAccess::settle_for_read.
+    void settle_for_read(detail::ReadSettle kind);
     // Whether a touch is waiting for settle_dirty.
     [[nodiscard]] bool settle_pending() const noexcept;
     // One control's owed bookkeeping (settle_dirty's body).

@@ -151,8 +151,8 @@ public:
     static void list_layout_deferred(SurfaceRoot& root, Control& control) noexcept {
         root.list_layout_deferred(control);
     }
-    static void settle_dirty(SurfaceRoot& root) { root.settle_dirty(); }
-    static void ensure_layout(SurfaceRoot& root, bool read_barrier) { root.ensure_layout(read_barrier); }
+    // The one settle behind a control's reads (stage C, 2.4; SurfaceRoot::settle_for_read).
+    static void settle_for_read(SurfaceRoot& root, ReadSettle kind) { root.settle_for_read(kind); }
     [[nodiscard]] static Rect absolute_bounds_of(const SurfaceRoot& root, const Control& control) {
         const Rect result = root.absolute_bounds_of(control);
         return result;
