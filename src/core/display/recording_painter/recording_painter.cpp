@@ -119,8 +119,10 @@ void RecordingPainter::save() {
     DisplayCommand command;
     command.operation = DisplayOperation::save;
     saved_origins_.reserve(saved_origins_.size() + 1U);
+    saved_clips_.reserve(saved_clips_.size() + 1U);
     commands_.push_back(std::move(command));
     saved_origins_.push_back(origin_);
+    saved_clips_.push_back(clip_);
     ++save_depth_;
 }
 
@@ -134,6 +136,35 @@ void RecordingPainter::restore() {
     --save_depth_;
     origin_ = saved_origins_.back();
     saved_origins_.pop_back();
+    clip_ = saved_clips_.back();
+    saved_clips_.pop_back();
+}
+
+void RecordingPainter::note_clip(const Rect rect) noexcept {
+    // Inside a transform group the clip's place in the control is not
+    // followed: its extent is unknown.
+    if (transform_depth_ > 0U) {
+        clip_.unknown = true;
+        return;
+    }
+    const Rect placed{rect.x + origin_.x, rect.y + origin_.y, rect.width, rect.height};
+    clip_.bounds = clip_.set ? Rect::intersection(clip_.bounds, placed) : placed;
+    clip_.set = true;
+}
+
+bool RecordingPainter::inside_clips(const Rect rect) const noexcept {
+    if (clip_.unknown || transform_depth_ > 0U) return false;
+    if (!clip_.set) return true;
+    const Rect placed{rect.x + origin_.x, rect.y + origin_.y, rect.width, rect.height};
+    const bool inside = placed.x >= clip_.bounds.x && placed.y >= clip_.bounds.y &&
+                        placed.x + placed.width <= clip_.bounds.x + clip_.bounds.width &&
+                        placed.y + placed.height <= clip_.bounds.y + clip_.bounds.height;
+    return inside;
+}
+
+void RecordingPainter::resume_commands(DisplayCommandList& storage) noexcept {
+    commands_.swap(storage);
+    storage.clear();
 }
 
 void RecordingPainter::translate(Point offset) {
@@ -146,6 +177,7 @@ void RecordingPainter::translate(Point offset) {
 
 void RecordingPainter::clip_rect(Rect rect) {
     if (save_depth_ == 0U) clipped_ = true;
+    note_clip(rect);
     DisplayCommand command;
     command.operation = DisplayOperation::clip_rect;
     command.rect = rect;
@@ -154,6 +186,7 @@ void RecordingPainter::clip_rect(Rect rect) {
 
 void RecordingPainter::clip_rounded_rect(Rect rect, double radius) {
     if (save_depth_ == 0U) clipped_ = true;
+    note_clip(rect);
     DisplayCommand command;
     command.operation = DisplayOperation::clip_rounded_rect;
     command.rect = rect;
@@ -163,6 +196,7 @@ void RecordingPainter::clip_rounded_rect(Rect rect, double radius) {
 
 void RecordingPainter::clip_rounded_rect_corners(Rect rect, PaintCornerRadii radii) {
     if (save_depth_ == 0U) clipped_ = true;
+    note_clip(rect);
     DisplayCommand command;
     command.operation = DisplayOperation::clip_rounded_rect_corners;
     command.rect = rect;
@@ -416,6 +450,7 @@ void RecordingPainter::clip_path(PaintPathView path, PolygonFillRule rule) {
     // The clip's extent for the readers that follow clips as rectangles
     // (the backplane, inspection): the path's bounds, empty when invalid.
     command.rect = paint_path_bounds(path);
+    note_clip(command.rect);
     command.marks = std::move(marks);
     commands_.push_back(std::move(command));
 }

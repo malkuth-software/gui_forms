@@ -122,6 +122,12 @@ public:
     // Control::invalidate_states (stage C, 2.6): the following path of a
     // framework change, for a change of the control's own states.
     static void follow_framework_change(SurfaceRoot& root, Control& control) { root.follow_framework_change(control); }
+    // Control::mark_items_moved (stage C, 2.9).
+    static void mark_items_moved(SurfaceRoot& root, Control& control) { root.mark_items_moved(control); }
+    // Control::scroll_content (stage C, 2.9): its copy moved the control's
+    // pixels; the bands it marks next are the copy's (null when done).
+    static void note_scroll_copied(SurfaceRoot& root, Control& control) { root.note_scroll_copied(control); }
+    static void set_scroll_bands(SurfaceRoot& root, const Control* control) noexcept { root.scroll_bands_ = control; }
     static void mark_child_layout_slot(SurfaceRoot& root, Control& control) { root.mark_child_layout_slot(control); }
     // SurfaceRoot::refuse_arrange_outside_slot: Control::arrange and
     // arrange_self ask it first and change nothing when it refuses.

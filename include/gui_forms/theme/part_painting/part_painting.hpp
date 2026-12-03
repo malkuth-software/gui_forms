@@ -463,6 +463,15 @@ namespace detail {
 [[nodiscard]] GUI_FORMS_API bool specified_part_stored(Painter& painter, const Control& control,
                                                        const PartPaint& part);
 class PresentingServices;
+// Item pieces' reference switch (structure refactor stage C, 2.9): on, a
+// PartItemScope makes its row an item piece of the specification, which a
+// scroll can keep; off, every scope is transparent and rows are specified
+// as stage B specified them. On unless GUI_FORMS_NO_ITEM_PIECES is set when
+// the library's statics are made. The reference test runs each converted
+// list both ways. Set it before any surface paints. Defined with the
+// surface root (surface_root_specification.cpp).
+GUI_FORMS_API void set_item_pieces(bool pieces) noexcept;
+[[nodiscard]] GUI_FORMS_API bool item_pieces() noexcept;
 // The presenting services of the surface root whose segment indexes
 // `control` (stage C, 2.7; gui_forms/engine/presenting/
 // presenting_services.hpp): the cover report, the recording control, the
@@ -470,6 +479,54 @@ class PresentingServices;
 // Defined with the control (control.cpp), which reaches its record's link.
 [[nodiscard]] GUI_FORMS_API PresentingServices* presenting_services_of(const Control& control) noexcept;
 } // namespace detail
+
+// One row or item of a list, as its routine names it to a PartItemScope
+// (stage C, 2.9): the row's index, or a stable identity the list keeps per
+// item, and the list's item or model revision where it has one (else 0).
+struct GUI_FORMS_API PartItemIdentity final {
+    std::size_t id{};
+    std::uint64_t revision{};
+};
+
+// An item scope (structure refactor stage C, 2.9): opened by a list's paint
+// routine around one row, naming the row and its rectangle (in the
+// routine's coordinates). While the routine runs in its surface root's
+// specification, what it specifies inside the scope is that row's item
+// piece, replayed at its place in the control's sequence; a scroll that
+// moves rows (Control::mark_items_moved, and no other paint mark) lets the
+// routine keep a row it specified before, unchanged, at its new place:
+//
+//     PartItemScope scope(painter, *this, PartItemIdentity{row, 0U}, bounds);
+//     if (scope.keep()) continue;
+//
+// keep() is true only then, for a row whose piece exists and was specified
+// wholly inside the clips in force and lies wholly inside them again. The
+// routine and its delegates draw at the control's coordinates as before:
+// the scope moves nothing. On any other painter (the immediate path, a
+// print, a capture at another scale), with item pieces off, inside another
+// scope, or for a control in no surface, the scope does nothing and keep()
+// is false. `control` names the row's control (its surface root's
+// specification is the one written); the piece belongs to the control
+// whose routine runs. Scopes do not nest. Not copied or moved.
+class GUI_FORMS_API PartItemScope final {
+public:
+    PartItemScope(Painter& painter, const Control& control, PartItemIdentity identity, Rect row);
+    PartItemScope(const PartItemScope&) = delete;
+    PartItemScope& operator=(const PartItemScope&) = delete;
+    PartItemScope(PartItemScope&&) = delete;
+    PartItemScope& operator=(PartItemScope&&) = delete;
+    ~PartItemScope();
+
+    // Whether the routine keeps the row it specified before: it then draws
+    // nothing for it.
+    [[nodiscard]] bool keep() const noexcept { return kept_; }
+
+private:
+    Painter* painter_{};
+    detail::PresentingServices* services_{};
+    bool opened_{};
+    bool kept_{};
+};
 
 // A text part (label, caption or content) placed by its baseline, as
 // controls that lay out text by baseline draw it: `part`'s bounds become

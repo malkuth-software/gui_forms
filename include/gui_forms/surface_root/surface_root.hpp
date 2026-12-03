@@ -2738,6 +2738,23 @@ private:
     [[nodiscard]] double presenting_scale() const noexcept override;
     [[nodiscard]] engine_light::LightPlaneRaster* presenting_light_raster(const Control& control,
                                                                           std::string_view part) override;
+    [[nodiscard]] bool presenting_open_item_piece(const Painter& painter, const PartItemIdentity& identity, Rect row,
+                                                  bool& kept) override;
+    void presenting_close_item_piece(const Painter& painter) noexcept override;
+    // Control::mark_items_moved (stage C, 2.9): a paint mark of `control`,
+    // in whose specification the rows it specified before may be kept, when
+    // no other paint mark comes before it.
+    void mark_items_moved(Control& control);
+    // Control::scroll_content's copy moved `control`'s pixels (stage C,
+    // 2.9), and the bands it exposed are marked while `scroll_bands_`
+    // names it (not counted as row changes).
+    void note_scroll_copied(Control& control);
+    const Control* scroll_bands_{};
+    // Records `block`'s entries and commands into `presenter` as
+    // present_from_specification does, its pieces from `table` (the
+    // control's block) at their origins.
+    void present_entries(detail::RecordingPainter& presenter, const detail::tracker::SpecifiedParts& block,
+                         const detail::tracker::SpecifiedParts& table, bool in_piece);
     // The handover (stage C, 2.3): the presenter comes to work through this
     // function. It settles the pending touches, runs the specification pass
     // over what `painted` reaches (record_ahead: the root and, in retained
@@ -3516,6 +3533,12 @@ private:
     // note_opaque_cover write; null otherwise. Observing: the block is the
     // recording control's, alive for the run.
     detail::tracker::SpecifiedParts* specifying_parts_{};
+    // The item piece open in the specification run (stage C, 2.9): the
+    // control's block that holds the table, the piece and the row's origin
+    // in the recording control's coordinates; null while none is open.
+    detail::tracker::SpecifiedParts* piece_table_{};
+    std::uint32_t open_piece_{};
+    Point open_piece_origin_{};
     // Shared with every window constructed with the same resources; this
     // window is registered with them from construction to destruction.
     std::shared_ptr<ApplicationResources> resources_;

@@ -241,6 +241,16 @@ public:
     void adopt_commands(DisplayCommandList& storage) noexcept;
     void release_commands(DisplayCommandList& storage) noexcept;
     [[nodiscard]] std::size_t command_count() const noexcept { return commands_.size(); }
+    // Takes back a list release_commands gave out, its commands kept, while
+    // this recording holds none (structure refactor stage C, 2.9: an item
+    // piece's scope lends the recording the piece's own list and gives the
+    // control's back after it); `storage` is left empty.
+    void resume_commands(DisplayCommandList& storage) noexcept;
+    // Whether `rect`, in the current coordinates, lies wholly inside the
+    // clips in force (stage C, 2.9: a row specified wholly visible is not
+    // clip-dependent). False when a clip's extent is not known (one set
+    // inside a transform group).
+    [[nodiscard]] bool inside_clips(Rect rect) const noexcept;
     void set_deferring_materials(bool deferring) noexcept { deferring_materials_ = deferring; }
     [[nodiscard]] std::size_t deferred_materials() const noexcept { return deferred_materials_; }
     // Throws what finish would for a prepared text that failed to draw,
@@ -318,6 +328,18 @@ private:
     ImageId first_stale_image_{};
     // The origin at each save in force, restored by its restore.
     std::vector<Point> saved_origins_;
+    // The clips in force as one rectangle in the recording control's
+    // coordinates (inside_clips): whether any is set, whether one is of an
+    // unknown extent, and the state each open save keeps.
+    struct ClipState final {
+        Rect bounds{};
+        bool set{};
+        bool unknown{};
+    };
+    ClipState clip_{};
+    std::vector<ClipState> saved_clips_;
+    // Narrows clip_ by `rect`, in the current coordinates.
+    void note_clip(Rect rect) noexcept;
     TextMetricsProvider* text_metrics_{};
     std::optional<PreparedTextStatus> prepared_failure_{};
     // The specifying mode's materials kept as calls (set_deferring_materials).

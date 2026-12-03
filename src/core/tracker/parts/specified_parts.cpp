@@ -20,6 +20,7 @@ void SpecifiedParts::begin() noexcept {
     arena_.clear();
     commands_.clear();
     part_count_ = 0U;
+    piece_entries_ = 0U;
     painted_at_once_ = false;
     deferred_materials_ = false;
     specified_ = false;
@@ -93,6 +94,74 @@ bool SpecifiedParts::append_cover(Rect rect, std::size_t command_index) {
     return true;
 }
 
+bool SpecifiedParts::append_piece(const std::uint32_t piece, const Point origin, const std::size_t command_index) {
+    if (entries_.size() >= maximum_entries) {
+        painted_at_once_ = true;
+        return false;
+    }
+    SpecifiedEntry entry{};
+    entry.kind = SpecifiedKind::piece;
+    entry.command_index = command_index;
+    entry.piece = piece;
+    entry.piece_origin = origin;
+    entries_.push_back(std::move(entry));
+    ++piece_entries_;
+    return true;
+}
+
+void SpecifiedParts::begin_pieces() noexcept {
+    for (Piece& piece : pieces_) piece.used = false;
+}
+
+void SpecifiedParts::finish_pieces() noexcept {
+    for (Piece& piece : pieces_) {
+        if (piece.used || !piece.live) continue;
+        // Released: its content ends, its storage stays for the next row.
+        piece.live = false;
+        (*piece.content).begin();
+    }
+}
+
+std::uint32_t SpecifiedParts::find_piece(const PartItemIdentity& identity) const noexcept {
+    for (std::size_t index = 0U; index < pieces_.size(); ++index) {
+        const Piece& piece = pieces_[index];
+        if (piece.live && !piece.used && piece.identity.id == identity.id &&
+            piece.identity.revision == identity.revision) {
+            return static_cast<std::uint32_t>(index);
+        }
+    }
+    return no_piece;
+}
+
+std::uint32_t SpecifiedParts::claim_piece(const PartItemIdentity& identity) {
+    std::uint32_t chosen = find_piece(identity);
+    for (std::size_t index = 0U; chosen == no_piece && index < pieces_.size(); ++index) {
+        if (!pieces_[index].live) chosen = static_cast<std::uint32_t>(index);
+    }
+    if (chosen == no_piece) {
+        // The table's index type bounds it; past that a row is not a piece.
+        if (pieces_.size() >= static_cast<std::size_t>(no_piece)) return no_piece;
+        Piece made{};
+        made.content = std::make_unique<SpecifiedParts>();
+        pieces_.push_back(std::move(made));
+        chosen = static_cast<std::uint32_t>(pieces_.size() - 1U);
+    }
+    Piece& piece = pieces_[chosen];
+    piece.identity = identity;
+    piece.live = true;
+    piece.used = true;
+    return chosen;
+}
+
+void SpecifiedParts::use_piece(const std::uint32_t piece) noexcept {
+    pieces_[piece].used = true;
+}
+
+void SpecifiedParts::place_piece(const std::uint32_t piece, const Point origin, const bool clip_dependent) noexcept {
+    pieces_[piece].specified_origin = origin;
+    pieces_[piece].clip_dependent = clip_dependent;
+}
+
 PartPaint SpecifiedParts::part_at(std::size_t index) const {
     const SpecifiedEntry& entry = entries_[index];
     PartPaint part = entry.part;
@@ -120,6 +189,7 @@ void SpecifiedParts::swap_contents(SpecifiedParts& other) noexcept {
     arena_.swap(other.arena_);
     commands_.swap(other.commands_);
     std::swap(part_count_, other.part_count_);
+    std::swap(piece_entries_, other.piece_entries_);
     std::swap(painted_at_once_, other.painted_at_once_);
     std::swap(deferred_materials_, other.deferred_materials_);
     std::swap(specified_, other.specified_);
@@ -209,6 +279,7 @@ bool SpecifiedParts::same_specification(const SpecifiedParts& other) const noexc
             !(left.subject == right.subject)) {
             return false;
         }
+        if (left.piece != right.piece || !(left.piece_origin == right.piece_origin)) return false;
         const PartPaint& a = left.part;
         const PartPaint& b = right.part;
         const bool same_fields = a.role == b.role && a.bounds == b.bounds && a.states == b.states &&
