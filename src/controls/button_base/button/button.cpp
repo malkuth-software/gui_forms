@@ -155,7 +155,6 @@ Button::Parts Button::button_parts() const {
     // The preselect cue is drawn with the focus cue, in the cues' states.
     record.preselect.drawn_states = base.focus.drawn_states;
     record.focus = base.focus;
-    add_drawn(record);
     return record;
 }
 

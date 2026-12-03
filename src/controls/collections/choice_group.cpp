@@ -14,7 +14,9 @@
 #include <limits>
 #include <memory>
 #include <stdexcept>
+#include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <typeinfo>
 
@@ -29,6 +31,18 @@ constexpr PropertyEnumerationSource choice_group_presentation_enum = &property_e
 // The space between a segmented group's track and its segments, in logical
 // units.
 constexpr double segment_inset = 2.0;
+
+// Sets the drawn facts of the part `name` of `anatomy` in a published
+// record (stage C, 2.10). A name the anatomy lacks sets nothing.
+void set_drawn_part(std::span<PartGeometry> geometry, const ControlAnatomy& anatomy, std::string_view name, Rect drawn,
+                    AnatomyStateSet states) {
+    const stxlib::Optional<PartIndex> found = find_part(anatomy, name);
+    const PartIndex* const index = found.value();
+    if (index == nullptr || (*index).value >= geometry.size()) return;
+    PartGeometry& part = geometry[(*index).value];
+    part.drawn.set(drawn);
+    part.drawn_states.set(states);
+}
 
 // One item. In the buttons presentation it paints as a command button; as
 // a segment it paints only its label (and a hover wash and focus ring) in
@@ -87,19 +101,18 @@ public:
 protected:
     // A segment draws its wash and label over the whole button and its
     // focus ring inset 1.5 units, all in its states (the ring with
-    // focus_visible), not the push button Button declares.
-    void add_drawn(Parts& record) const override {
+    // focus_visible), not the push button Button declares: Button's
+    // declaration with these drawn facts.
+    void publish_part_geometry(std::span<PartGeometry> geometry) const override {
+        Button::publish_part_geometry(geometry);
         if (!segment_) return;
         const Rect bounds = local_bounds();
         const AnatomyStateSet states = anatomy_states();
-        record.face.drawn.set(bounds);
-        record.face.drawn_states.set(states);
-        record.label.drawn.set(bounds);
-        record.label.drawn_states.set(states);
         AnatomyStateSet ring = states;
         ring.insert(AnatomyState::focus_visible);
-        record.focus.drawn.set(Rect{1.5, 1.5, bounds.width - 3.0, bounds.height - 3.0});
-        record.focus.drawn_states.set(ring);
+        set_drawn_part(geometry, anatomy(), "face", bounds, states);
+        set_drawn_part(geometry, anatomy(), "label", bounds, states);
+        set_drawn_part(geometry, anatomy(), "focus", Rect{1.5, 1.5, bounds.width - 3.0, bounds.height - 3.0}, ring);
     }
 
 private:
