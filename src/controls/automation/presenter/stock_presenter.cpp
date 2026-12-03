@@ -12,6 +12,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/surface_root/access/surface_request_access.hpp"
 #include "../../../core/surface_root/access/surface_schedule_access.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -292,7 +293,7 @@ WindowBandAppearance StockPresenter::sign_appearance(const Window& window, bool 
     // No model: the band reserves its width and draws nothing.
     if (!connected_) return appearance;
     const Control::Ptr root = window.root();
-    const Color accent = root ? (*root).effective_theme().basic_style().accent : Color{38U, 114U, 185U, 255U};
+    const Color accent = root ? product::basic_style((*root)).accent : Color{38U, 114U, 185U, 255U};
     // The accent, solid; in motion a white glint runs round it (the band
     // turns the glint into a tint change where motion is stilled).
     appearance.state = moving ? WindowBandState::sweeping : WindowBandState::rest;
@@ -313,7 +314,7 @@ void StockPresenter::show_sign(Window& window) noexcept {
         // Windows 11's own border joins the sign in the accent.
         stxlib::Optional<Color> border{};
         const Control::Ptr root = window.root();
-        if (connected && root) border = stxlib::Optional<Color>::of((*root).effective_theme().basic_style().accent);
+        if (connected && root) border = stxlib::Optional<Color>::of(product::basic_style((*root)).accent);
         window.set_system_border_colour(border);
         if (!connected) {
             window.set_title_note(nullptr);

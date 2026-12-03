@@ -7,6 +7,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -222,7 +223,7 @@ void CheckedListBox::paint_row_adornment(Painter& painter, std::size_t index,
     well.states = states;
     // The theme's choice corners up to 2 px, as a check box's well.
     const ControlVisualContext context = part_visual_context(*this, states);
-    const double theme_radius = effective_theme().resolve(ControlVisualRole::choice, context).material.corner_radius;
+    const double theme_radius = product::floor_recipe(*this, ControlVisualRole::choice, context).material.corner_radius;
     well.corner_radius.set(std::min(2.0, theme_radius));
     if (has_style_override()) well.authored_background.set(selected && focused ? style().highlight : style().paper);
     paint_part(painter, *this, well);

@@ -6,6 +6,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "../../basic/number_text.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -253,7 +254,7 @@ void Plot3DView::set_box_aspect(const std::array<double, 3>& aspect) {
 
 void Plot3DView::sync_colors(AnatomyStateSet states) {
     const ControlVisualContext context = part_visual_context(*this, states);
-    const ControlVisualRecipe& recipe = effective_theme().resolve(ControlVisualRole::editor, context);
+    const ControlVisualRecipe& recipe = product::floor_recipe(*this, ControlVisualRole::editor, context);
     const Color rule = rule_colour(recipe);
     plots::Plot3DColors colors{};
     for (std::size_t axis = 0U; axis < 3U; ++axis) colors.panes[axis] = with_alpha(rule, pane_alpha[axis]);
@@ -261,7 +262,7 @@ void Plot3DView::sync_colors(AnatomyStateSet states) {
     colors.axis = recipe.text;
     for (std::size_t position = 0U; position < plots::Plot3DColors::series_count; ++position) {
         const std::size_t step = (position * series_accent_stride + series_accent_first) % 256U;
-        colors.series[position] = with_alpha(effective_theme().accent(AccentIndex{static_cast<std::uint8_t>(step)}), 255U);
+        colors.series[position] = with_alpha(product::accent_colour(*this, AccentIndex{static_cast<std::uint8_t>(step)}), 255U);
     }
     if (colors == scene_.colors()) return;
     scene_.set_colors(colors);

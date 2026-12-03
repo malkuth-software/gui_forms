@@ -7,6 +7,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -335,7 +336,7 @@ void CheckBox::on_paint(Painter& painter, Rect) {
     // A box well takes the theme's choice corners up to 2 px (square in a
     // theme with square wells); a toggle is a pill.
     const ControlVisualContext context = part_visual_context(*this, states);
-    const double theme_radius = effective_theme().resolve(ControlVisualRole::choice, context).material.corner_radius;
+    const double theme_radius = product::floor_recipe(*this, ControlVisualRole::choice, context).material.corner_radius;
     const double box_radius = std::min(2.0, theme_radius);
     well.corner_radius.set(indicator_style.read() == ChoiceIndicatorStyle::toggle ? 7.5 : box_radius);
     well.authored_background = ground;
@@ -379,7 +380,7 @@ Insets CheckBox::visual_outsets() const noexcept {
     // The control's box encloses the glyph's (surface_material_painting.hpp).
     const Rect arranged = committed_arranged_bounds();
     return surface_material_visual_outsets(
-        effective_theme().resolve(ControlVisualRole::choice, context).material,
+        product::floor_recipe(*this, ControlVisualRole::choice, context).material,
         Size{arranged.width, arranged.height});
 }
 

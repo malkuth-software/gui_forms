@@ -7,6 +7,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -1986,7 +1987,7 @@ void DataGridView::paint_sparkline_cell(Painter& painter, DataGridViewRowPositio
     if (sparkline_values_.empty() || content.width <= 0.0 || content.height <= 0.0) return;
     if (sparkline_workspaces_.size() < columns_.size()) sparkline_workspaces_.resize(columns_.size());
     SparklineStyle style{};
-    style.line = effective_theme().accent(sparkline_accent);
+    style.line = product::accent_colour(*this, sparkline_accent);
     style.line.alpha = 255U;
     plots::SeriesSpans<double> values{};
     values.first = std::span<const double>(sparkline_values_);

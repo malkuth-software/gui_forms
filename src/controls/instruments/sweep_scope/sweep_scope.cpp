@@ -5,6 +5,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "../../../core/failure/fail_fast.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -307,13 +308,12 @@ void SweepScope::on_paint(Painter& painter, Rect) {
     // enlists it again.
     effect_paints_ = effect_paints_ + 1U;
     update_sweep_ambient(true);
-    const Theme& theme = effective_theme();
     EffectView<SweepScope> view{};
     view.fraction = normalized_value();
     view.plot = Size{plot.width, plot.height};
-    view.rising = with_alpha(theme.accent(rising_accent), trace_alpha);
-    view.falling = with_alpha(theme.accent(falling_accent), trace_alpha);
-    view.sweep = with_alpha(theme.accent(rising_accent), sweep_alpha);
+    view.rising = with_alpha(product::accent_colour(*this, rising_accent), trace_alpha);
+    view.falling = with_alpha(product::accent_colour(*this, falling_accent), trace_alpha);
+    view.sweep = with_alpha(product::accent_colour(*this, rising_accent), sweep_alpha);
     view.period_seconds = std::chrono::duration<double>(sweep_period.read()).count();
     const bool suppressed = window() != nullptr && (*window()).motion_clock().ambient_suppressed();
     const bool still = !sweep_moves() || suppressed;

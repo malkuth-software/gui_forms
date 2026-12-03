@@ -8,6 +8,7 @@
 #include "gui_forms/theme/theme/theme.hpp"
 #include "../../basic/number_text.hpp"
 #include "sparkline_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -236,7 +237,7 @@ void Sparkline::on_paint(Painter& painter, Rect) {
     paint_part(painter, *this, part);
     const double scale = surface_scale();
     SparklineStyle style{};
-    style.line = effective_theme().accent(line_accent);
+    style.line = product::accent_colour(*this, line_accent);
     style.line.alpha = 255U;
     style.fill = fill.read();
     style.band_alpha = band_alpha;

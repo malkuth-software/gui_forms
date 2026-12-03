@@ -6,6 +6,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "../../basic/number_text.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -559,7 +560,7 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
                        std::span<const PlotEngineSeries> series, std::span<const PlotEngineAnnotation> annotations,
                        double device_scale) {
     const ControlVisualContext context = part_visual_context(owner, states);
-    const ControlVisualRecipe& recipe = owner.effective_theme().resolve(ControlVisualRole::editor, context);
+    const ControlVisualRecipe& recipe = product::floor_recipe(owner, ControlVisualRole::editor, context);
     PartPaint part{};
     part.states = states;
     part.family = ControlVisualRole::panel;
@@ -736,7 +737,7 @@ void PlotEngine::paint_series(Painter& painter, const Control& owner, std::size_
 
 void PlotEngine::paint_axes(Painter& painter, const Control& owner, AnatomyStateSet states, double device_scale) {
     const ControlVisualContext context = part_visual_context(owner, states);
-    const ControlVisualRecipe& recipe = owner.effective_theme().resolve(ControlVisualRole::editor, context);
+    const ControlVisualRecipe& recipe = product::floor_recipe(owner, ControlVisualRole::editor, context);
     const FontSpec label_font = owner.effective_font(FontSpec{FontRole::control, 11.0, 400, false});
     const std::span<const plots::Axis> xs = model_.x_axes();
     const std::span<const plots::Axis> ys = model_.y_axes();
@@ -1173,7 +1174,7 @@ namespace gui_forms {
 
 PlotPalette resolve_plot_palette(const Control& owner) {
     const ControlVisualContext context = part_visual_context(owner, owner.anatomy_states());
-    const ControlVisualRecipe& recipe = owner.effective_theme().resolve(ControlVisualRole::editor, context);
+    const ControlVisualRecipe& recipe = product::floor_recipe(owner, ControlVisualRole::editor, context);
     const Color rule = detail::rule_colour(recipe);
     PlotPalette palette{};
     palette.grid_major = detail::with_alpha(rule, detail::grid_major_alpha);
@@ -1188,7 +1189,7 @@ PlotPalette resolve_plot_palette(const Control& owner) {
 Color plot_series_color(const Control& owner, std::size_t position) noexcept {
     const std::size_t step = (position * detail::series_accent_stride + detail::series_accent_first) % 256U;
     const AccentIndex accent{static_cast<std::uint8_t>(step)};
-    Color color = owner.effective_theme().accent(accent);
+    Color color = product::accent_colour(owner, accent);
     color.alpha = 255U;
     return color;
 }

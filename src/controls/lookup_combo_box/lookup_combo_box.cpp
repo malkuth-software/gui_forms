@@ -8,6 +8,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "lookup_combo_box_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 
@@ -321,7 +322,7 @@ void LookupComboBox::refilter() {
 }
 
 FontSpec LookupComboBox::field_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.field);
+    const FontSpec font = text_font(product::typography(*this).field);
     return font;
 }
 

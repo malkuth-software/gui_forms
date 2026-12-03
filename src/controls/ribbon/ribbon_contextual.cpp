@@ -3,6 +3,7 @@
 // the sets' accents from the theme's ramp, and the built-in selection rules.
 
 #include "gui_forms/controls/ribbon.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -159,7 +160,7 @@ void Ribbon::tabs_shown_changed() {
 // one. Hidden sets give theirs up. With more shown sets than ramp colours the
 // indices wrap the ramp.
 void Ribbon::refresh_accents() {
-    const std::size_t ramp = std::max<std::size_t>(1U, effective_theme().definition().accent_ramp.size());
+    const std::size_t ramp = std::max<std::size_t>(1U, product::accent_ramp_size(*this));
     std::vector<bool> used(ramp, false);
     for (TabSetState& state : set_states_) {
         const bool visible = state.availability != RibbonTabSetAvailability::not_available;

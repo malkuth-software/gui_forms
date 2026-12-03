@@ -1,4 +1,4 @@
-#include "gui_forms/resolver/product/resolved_product.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include "gui_forms/control/control/control.hpp"
 

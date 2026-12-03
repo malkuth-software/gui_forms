@@ -9,6 +9,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -541,16 +542,15 @@ ValueBar::States ValueBar::states() const {
 // -- painting -----------------------------------------------------------------
 
 Color ValueBar::over_fill_text_colour(AnatomyStateSet states) const {
-    const Theme& theme = effective_theme();
     const ControlVisualContext context = part_visual_context(*this, states);
-    const ResolvedControlRecipe label_recipe = theme.resolve(*this, ControlVisualRole::editor, context, states, "label");
+    const ResolvedControlRecipe label_recipe = product::part_recipe(*this, ControlVisualRole::editor, context, states, "label");
     const stxlib::Optional<Color> authored = label_recipe.recipe().fill_text;
     if (authored.present()) return *authored.value();
     AnatomyStateSet fill_states = states;
     fill_states.insert(AnatomyState::selected);
     const ControlVisualContext fill_context = part_visual_context(*this, fill_states);
     const ResolvedControlRecipe fill_recipe =
-        theme.resolve(*this, ControlVisualRole::progress, fill_context, fill_states, "fill");
+        product::part_recipe(*this, ControlVisualRole::progress, fill_context, fill_states, "fill");
     const Color text = fill_recipe.recipe().text;
     return text;
 }
@@ -560,7 +560,7 @@ Color ValueBar::over_fill_text_colour(AnatomyStateSet states) const {
 // `::part(label)` and `::part(value)` rules style it); the half over the
 // fill is drawn unkeyed in `over_fill`, as an authored foreground.
 void ValueBar::paint_texts(Painter& painter, AnatomyStateSet states, stxlib::Optional<Color> over_fill) const {
-    const FontSpec font = text_font(effective_theme().structure().typography.field);
+    const FontSpec font = text_font(product::typography(*this).field);
     const std::string shown = formatted_value();
     const Rect content = content_bounds();
     const std::string& name = label.read();
@@ -678,16 +678,17 @@ void ValueBar::on_paint(Painter& painter, Rect) {
 // colour over the track's face, and the fill text colour over the fill's
 // face (the fill over the track).
 ValueBarContrast ValueBar::fill_text_contrast() const {
-    const Theme& theme = effective_theme();
+    // The theme for its own contrast measurement; the recipes are the product's.
+    const Theme& theme = product::theme_of(*this);
     const AnatomyStateSet states = anatomy_states();
     const ControlVisualContext context = part_visual_context(*this, states);
-    const ResolvedControlRecipe label_recipe = theme.resolve(*this, ControlVisualRole::editor, context, states, "label");
-    const ResolvedControlRecipe track_recipe = theme.resolve(*this, ControlVisualRole::editor, context, states, "track");
+    const ResolvedControlRecipe label_recipe = product::part_recipe(*this, ControlVisualRole::editor, context, states, "label");
+    const ResolvedControlRecipe track_recipe = product::part_recipe(*this, ControlVisualRole::editor, context, states, "track");
     AnatomyStateSet fill_states = states;
     fill_states.insert(AnatomyState::selected);
     const ControlVisualContext fill_context = part_visual_context(*this, fill_states);
     const ResolvedControlRecipe fill_recipe =
-        theme.resolve(*this, ControlVisualRole::progress, fill_context, fill_states, "fill");
+        product::part_recipe(*this, ControlVisualRole::progress, fill_context, fill_states, "fill");
     const Color over_fill = over_fill_text_colour(states);
     const detail::FillTextContrast measured = detail::measure_fill_text_contrast(
         theme, context, ControlVisualRole::progress, label_recipe.recipe().text, track_recipe.recipe().material,

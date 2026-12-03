@@ -6,6 +6,7 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -237,7 +238,7 @@ void PopupContainerBox::on_detached_from_window() noexcept {
 // -- layout and painting ------------------------------------------------------------------------------
 
 FontSpec PopupContainerBox::field_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.field);
+    const FontSpec font = text_font(product::typography(*this).field);
     return font;
 }
 

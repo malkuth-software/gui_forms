@@ -8,6 +8,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../platform/stxlib_bridge.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -82,13 +83,13 @@ TextBlock::TextBlock(StableId stable_id, std::string initial_text)
 FontSpec TextBlock::resolved_font() const noexcept {
     const FontSpec* own = font.read().value();
     if (own != nullptr) return *own;
-    return effective_theme().structure().typography.field;
+    return product::typography(*this).field;
 }
 
 Color TextBlock::foreground() const noexcept {
     const Color* own = fore_color.read().value();
     if (own != nullptr) return *own;
-    return effective_theme().resolve(ControlVisualRole::panel, visual_context()).text;
+    return product::floor_recipe(*this, ControlVisualRole::panel, visual_context()).text;
 }
 
 BindingValue TextBlock::font_property_value() const {

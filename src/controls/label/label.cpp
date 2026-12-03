@@ -8,6 +8,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../platform/stxlib_bridge.hpp"
 #include "label_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -88,7 +89,7 @@ Label::Label(StableId stable_id, std::string initial_text) : Control(std::move(s
 FontSpec Label::resolved_font() const noexcept {
     const FontSpec* own = font.read().value();
     if (own != nullptr) return *own;
-    const ThemeTypographyTokens& typography = effective_theme().structure().typography;
+    const ThemeTypographyTokens& typography = product::typography(*this);
     switch (text_style_role.read()) {
     case TextStyleRole::body: return typography.field;
     case TextStyleRole::control: return typography.control;
@@ -107,7 +108,7 @@ Color Label::foreground() const {
     const Color* own = fore_color.read().value();
     if (own != nullptr) return *own;
     const ResolvedControlRecipe resolved =
-        effective_theme().resolve(*this, ControlVisualRole::panel, visual_context());
+        product::part_recipe(*this, ControlVisualRole::panel, visual_context());
     const Color theme_text = resolved.recipe().text;
     return theme_text;
 }

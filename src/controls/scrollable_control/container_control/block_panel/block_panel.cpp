@@ -15,6 +15,7 @@
 #include "../out_of_flow.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -242,7 +243,7 @@ LineStrut BlockPanel::used_line_strut() const {
 FontSpec BlockPanel::resolved_font() const noexcept {
     const FontSpec* own = font.read().value();
     if (own != nullptr) return *own;
-    return effective_theme().structure().typography.field;
+    return product::typography(*this).field;
 }
 
 void BlockPanel::prepare_write(const decltype(font)&, stxlib::Optional<FontSpec>& incoming) {

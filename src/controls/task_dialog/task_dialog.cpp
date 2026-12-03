@@ -10,6 +10,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -984,7 +985,7 @@ void TaskDialog::paint_icon(Painter& painter, TaskDialogIcon icon, const PartGeo
     if (standard.name.empty()) return;
     ControlVisualContext context = visual_context();
     if (context.surface != ControlSurfaceState::disabled) context.surface = standard.surface;
-    const Color colour = effective_theme().resolve(ControlVisualRole::panel, context).glyph;
+    const Color colour = product::floor_recipe(*this, ControlVisualRole::panel, context).glyph;
     const ImageId image = stock_icon_image(standard.name, StockIconStyle::solid);
     paint_stock_icon(painter, *this, image, place.bounds, colour);
 }

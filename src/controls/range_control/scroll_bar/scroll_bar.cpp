@@ -8,6 +8,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "../../basic/number_text.hpp"
 #include "scroll_bar_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -50,7 +51,7 @@ void ScrollBar::written(const decltype(repeat_interval)&) {}
 // scroll arrows (ThemeGeometryTokens::scroll_arrows), else the button
 // extent, at most half the bar.
 double ScrollBar::arrow_extent(double axis) const noexcept {
-    if (!effective_theme().structure().geometry.scroll_arrows) return 0.0;
+    if (!product::scroll_arrows(*this)) return 0.0;
     const double extent = std::min(button_extent.read(), axis * 0.5);
     return extent;
 }

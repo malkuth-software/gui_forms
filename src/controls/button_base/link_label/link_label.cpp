@@ -4,6 +4,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -144,7 +145,7 @@ void LinkLabel::on_paint(Painter& painter, Rect) {
     const AnatomyStateSet states = anatomy_states();
     const ControlVisualContext context = part_visual_context(*this, states);
     const ControlVisualRole family = visited.read() ? ControlVisualRole::visited_link : ControlVisualRole::link;
-    ControlVisualRecipe recipe = effective_theme().resolve(family, context);
+    ControlVisualRecipe recipe = product::floor_recipe(*this, family, context);
     if (has_style_override() && !context.high_contrast) {
         const BasicControlStyle& colors = style();
         // A disabled link keeps the theme's disabled text (T4-1).

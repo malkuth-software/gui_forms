@@ -8,6 +8,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -375,7 +376,7 @@ Insets RadioButton::visual_outsets() const noexcept {
     // The control's box encloses the glyph's (surface_material_painting.hpp).
     const Rect arranged = committed_arranged_bounds();
     return surface_material_visual_outsets(
-        effective_theme().resolve(ControlVisualRole::choice, context).material,
+        product::floor_recipe(*this, ControlVisualRole::choice, context).material,
         Size{arranged.width, arranged.height});
 }
 

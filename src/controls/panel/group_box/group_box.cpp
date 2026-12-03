@@ -5,6 +5,7 @@
 #include "group_box_anatomy.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <array>
 #include <algorithm>
@@ -58,7 +59,7 @@ void GroupBox::on_paint(Painter& painter, Rect) {
     // a Windows group box. Not in high contrast, where the rule is one line.
     const AnatomyStateSet states = anatomy_states();
     const ControlVisualContext context = part_visual_context(*this, states);
-    const ControlVisualRecipe& panel = effective_theme().resolve(ControlVisualRole::panel, context);
+    const ControlVisualRecipe& panel = product::floor_recipe(*this, ControlVisualRole::panel, context);
     const MaterialBorderEdges& edges = panel.material.border_edges;
     const bool etched = edges.top.present() && edges.bottom.present() && !context.high_contrast;
     const double inset = etched ? 2.0 : 1.0;

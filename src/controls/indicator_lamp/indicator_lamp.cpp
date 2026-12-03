@@ -9,6 +9,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -267,7 +268,7 @@ std::uint32_t IndicatorLamp::fault_seed() const noexcept {
 }
 
 FontSpec IndicatorLamp::legend_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.control);
+    const FontSpec font = text_font(product::typography(*this).control);
     return font;
 }
 

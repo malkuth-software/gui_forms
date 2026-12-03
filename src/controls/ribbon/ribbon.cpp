@@ -15,6 +15,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "ribbon_ic_checks.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -163,7 +164,7 @@ void Ribbon::on_window_theme_changed(const Theme&) {
 // Only a colour scheme change, or one that changes the theme in effect, is
 // followed; text scale and the rest reach the caches through ScalingKey.
 void Ribbon::on_presentation_changed(const PresentationSettings& settings) {
-    if (settings.colour_scheme == followed_scheme_ && &effective_theme() == followed_theme_) return;
+    if (settings.colour_scheme == followed_scheme_ && &product::theme_of(*this) == followed_theme_) return;
     follow_theme();
 }
 
@@ -172,7 +173,7 @@ void Ribbon::on_presentation_changed(const PresentationSettings& settings) {
 // the new ramp (each keeping its colour while the ramp allows), carries the
 // ribbon's theme to its overlays, and invalidates every view.
 void Ribbon::follow_theme() {
-    followed_theme_ = &effective_theme();
+    followed_theme_ = &product::theme_of(*this);
     if (attached_surface_root() != nullptr) followed_scheme_ = surface_presentation().colour_scheme;
     scaling_key_ = ScalingKey{};
     advance_layout_revision();
@@ -1011,7 +1012,7 @@ void Ribbon::QuickAccessWatch::operator()(const QuickAccessToolbarCustomization&
 ControlPartMetrics Ribbon::part_metrics(std::string_view part, ControlVisualRole family,
                                         AnatomyStateSet states) const {
     const ControlVisualContext context = part_visual_context(*this, states);
-    const ResolvedControlRecipe resolved = effective_theme().resolve(*this, family, context, states, part);
+    const ResolvedControlRecipe resolved = product::part_recipe(*this, family, context, states, part);
     const ControlPartMetrics metrics = resolved.recipe().part_metrics;
     return metrics;
 }
@@ -1020,7 +1021,7 @@ ControlPartMetrics Ribbon::part_metrics(std::string_view part, ControlVisualRole
 // with the font fields of the rules naming tab_label in place (a selected
 // tab's label larger and bold in the default theme), scaled with the text.
 FontSpec Ribbon::tab_label_font(AnatomyStateSet states) const {
-    const ResolvedFont resolved = effective_theme().resolve_font(*this, font.read(), "tab_label", states);
+    const ResolvedFont resolved = product::part_font(*this, font.read(), "tab_label", states);
     const FontSpec scaled = effective_font(resolved.font);
     return scaled;
 }

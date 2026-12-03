@@ -11,6 +11,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "../../core/failure/proven_calls.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -201,9 +202,8 @@ VirtualRowsView::ColumnHeaderParts VirtualRowsView::column_header_parts(std::siz
 }
 
 FontSpec VirtualRowsView::part_text_font(const std::string_view part, const AnatomyStateSet states) const {
-    const Theme& theme = effective_theme();
-    const FontSpec base = theme.structure().typography.control;
-    const ResolvedFont resolved = theme.resolve_font(*this, base, part, states);
+    const FontSpec base = product::typography(*this).control;
+    const ResolvedFont resolved = product::part_font(*this, base, part, states);
     const FontSpec scaled = effective_font(resolved.font);
     return scaled;
 }

@@ -32,6 +32,7 @@
 #include "control_ic_checks.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "gui_forms/detail/process_static.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -1860,7 +1861,7 @@ ResolvedFont Control::resolved_text_font(FontSpec own) const noexcept {
     // The theme's answer, whose font fields are the control's kept row; the
     // effective theme keeps the answer with the control's place
     // (Theme::resolve_font).
-    const ResolvedFont resolved = effective_theme().resolve_font(*this, own);
+    const ResolvedFont resolved = product::part_font(*this, own);
     last_text_font_.answered = true;
     last_text_font_.own = own;
     last_text_font_.resolved = resolved;
@@ -1881,7 +1882,7 @@ void Control::set_font_from_code(bool from_code) noexcept {
 bool Control::declares_clarity() const noexcept {
     // The theme's answer, from the control's kept row; the effective theme
     // keeps the answer with the control's place (Theme::declares_clarity).
-    const bool clear = effective_theme().declares_clarity(*this);
+    const bool clear = product::declares_clarity(*this);
     return clear;
 }
 
@@ -1962,8 +1963,8 @@ stxlib::Optional<ThemeRoleColours> Control::theme_role_colours(std::string_view 
     MediaFacts facts{};
     const detail::tracker::SurfaceFacts* const surface = surface_facts();
     if (surface != nullptr) facts = (*surface).media;
-    const Theme& effective = effective_theme();
-    const stxlib::Optional<ThemeRoleColours> from_effective = effective.application_role(name, facts);
+    const Theme& effective = product::theme_of(*this);
+    const stxlib::Optional<ThemeRoleColours> from_effective = product::application_role(*this, name, facts);
     if (from_effective.present()) return from_effective;
     const Theme& chosen = chosen_theme();
     if (&chosen == &effective) return stxlib::Optional<ThemeRoleColours>::none();
@@ -2095,7 +2096,8 @@ void Control::commit_inline_restyles(std::vector<detail::InlineRestyle>& restyle
 
 void Control::refresh_inline_style() {
     if (inline_style_ == nullptr || !(*inline_style_).theme_bound) return;
-    const Theme& theme = effective_theme();
+    // The theme the inline style compiles against (its own work, not a look).
+    const Theme& theme = product::theme_of(*this);
     if ((*inline_style_).rules.theme_serial() == theme.engine().rules().serial()) return;
     const std::string file = "inline:" + std::string(stable_id().value());
     std::vector<ThemeCompileDiagnostic> diagnostics{};
@@ -4430,7 +4432,7 @@ void Control::written(const decltype(classes)&) {
 }
 
 bool Control::reads_ancestors() const noexcept {
-    if (effective_theme().engine().rules().uses_ancestors()) return true;
+    if (product::rules_use_ancestors(*this)) return true;
     const CompiledThemeRules* const look = look_rules();
     if (look != nullptr && (*look).uses_ancestors()) return true;
     SurfaceRoot* const owning_root = attached_root();
@@ -4510,7 +4512,7 @@ InlineStyleResult Control::set_inline_style(std::string_view text) {
     const std::string file = "inline:" + std::string(stable_id().value());
     std::vector<ThemeCompileDiagnostic> diagnostics{};
     std::shared_ptr<const detail::ControlInlineStyle> compiled =
-        detail::compile_inline_style(text, anatomy(), stable_id().value(), file, effective_theme(), diagnostics);
+        detail::compile_inline_style(text, anatomy(), stable_id().value(), file, product::theme_of(*this), diagnostics);
     // A refused style changes nothing (B2).
     if (compiled == nullptr) return InlineStyleResult::refused(std::move(diagnostics));
     inline_style_ = std::move(compiled);
@@ -4532,7 +4534,7 @@ const CompiledThemeRules* Control::inline_style_rules() const noexcept {
 
 const CompiledThemeRules* Control::look_rules() const noexcept {
     if (composite_look_ == nullptr) return nullptr;
-    const CompiledThemeRules* const rules = (*composite_look_).rules_for(effective_theme());
+    const CompiledThemeRules* const rules = (*composite_look_).rules_for(product::theme_of(*this));
     return rules;
 }
 
@@ -4549,7 +4551,7 @@ void Control::set_composite_look(std::shared_ptr<detail::CompositeLook> look) {
 
 void Control::prepare_composite_look() {
     if (composite_look_ == nullptr) return;
-    (*composite_look_).prepare(effective_theme(), composite_look_held_);
+    (*composite_look_).prepare(product::theme_of(*this), composite_look_held_);
 }
 
 void Control::release_composite_look() noexcept {
@@ -4745,7 +4747,7 @@ void Control::set_content_effect(std::shared_ptr<const PaintGroupEffect> effect)
 }
 
 void Control::refresh_theme_content_effect() {
-    std::shared_ptr<const PaintGroupEffect> resolved = effective_theme().control_content_effect(*this);
+    std::shared_ptr<const PaintGroupEffect> resolved = product::content_effect(*this);
     const bool same = resolved && theme_content_effect_ && *resolved == *theme_content_effect_;
     if (same || (!resolved && !theme_content_effect_)) return;
     theme_content_effect_ = std::move(resolved);

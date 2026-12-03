@@ -10,6 +10,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../basic/number_text.hpp"
 #include "progress_ring_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -147,7 +148,7 @@ bool ProgressRing::draws_arc() const {
     const AnatomyStateSet states = anatomy_states();
     const ControlVisualContext context = part_visual_context(*this, states);
     const ResolvedControlRecipe resolved =
-        effective_theme().resolve(*this, ControlVisualRole::progress, context, states);
+        product::part_recipe(*this, ControlVisualRole::progress, context, states);
     const bool arc = resolved.recipe().ring_style == RingStyle::arc;
     return arc;
 }

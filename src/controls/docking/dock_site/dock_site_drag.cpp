@@ -15,6 +15,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/presentation/presentation_types.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -1327,7 +1328,7 @@ void DockSite::DragLayer::paint_drop_pulse(Painter& painter, Rect highlight) {
         }
     }
     // The theme's accent edges the part and tints it.
-    const Color accent = effective_theme().basic_style().accent;
+    const Color accent = product::basic_style(*this).accent;
     EffectColours colours{};
     colours.primary = accent;
     colours.secondary = accent;

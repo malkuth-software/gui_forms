@@ -22,6 +22,7 @@
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/presentation/presentation_types.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -83,7 +84,8 @@ void write_socket_class(std::string& text, std::uint16_t socket_type) {
 } // namespace
 
 void NodeCanvas::ensure_look() {
-    const Theme& theme = effective_theme();
+    // The theme as the kept look's identity only; the look is the product's.
+    const Theme& theme = product::theme_of(*this);
     const CompiledThemeRules* const inline_rules = inline_style_rules();
     const CompiledThemeRules* const composite_look = look_rules();
     const ControlVisualContext context = visual_context();
@@ -99,7 +101,7 @@ void NodeCanvas::ensure_look() {
     ControlVisualContext scheme{};
     scheme.dark = context.dark;
     scheme.high_contrast = context.high_contrast;
-    look_ = resolve_canvas_look(theme, *this, scheme);
+    look_ = product::canvas_look(*this, scheme);
     // back_color is the per-control override of the region's colour, as
     // VirtualRowsView's is of its well; high contrast keeps the plate.
     const Color* authored_fill = authored.value();
@@ -123,13 +125,12 @@ void NodeCanvas::ensure_look() {
 
 void NodeCanvas::resolve_node_look(std::uint32_t slot, const NodeRecord& node) {
     NodeItemLook& kept = node_looks_[slot];
-    const Theme& theme = effective_theme();
     ControlVisualContext scheme{};
     scheme.dark = look_dark_;
     scheme.high_contrast = look_high_contrast_;
     // The node: its key as ID, no classes.
     const CanvasItem node_item{node.key, std::span<const std::string>{}};
-    const CanvasLook node_resolved = resolve_canvas_look(theme, *this, scheme, node_item);
+    const CanvasLook node_resolved = product::canvas_look(*this, scheme, node_item);
     kept.nodes = node_resolved.nodes;
     kept.headers = node_resolved.headers;
     kept.titles = node_resolved.titles;
@@ -146,7 +147,7 @@ void NodeCanvas::resolve_node_look(std::uint32_t slot, const NodeRecord& node) {
         item_id_.append(record.name);
         write_socket_class(item_classes_[0], record.socket_type);
         const CanvasItem port_item{item_id_, std::span<const std::string>(item_classes_.data(), item_classes_.size())};
-        const CanvasLook port_resolved = resolve_canvas_look(theme, *this, scheme, port_item);
+        const CanvasLook port_resolved = product::canvas_look(*this, scheme, port_item);
         PortItemLook& parts = kept.ports[port];
         parts.ports = port_resolved.ports;
         parts.labels = port_resolved.port_labels;
@@ -161,7 +162,6 @@ void NodeCanvas::resolve_node_look(std::uint32_t slot, const NodeRecord& node) {
 
 void NodeCanvas::resolve_link_look(std::uint32_t slot, const LinkRecord& link) {
     LinkItemLook& kept = link_looks_[slot];
-    const Theme& theme = effective_theme();
     ControlVisualContext scheme{};
     scheme.dark = look_dark_;
     scheme.high_contrast = look_high_contrast_;
@@ -174,7 +174,7 @@ void NodeCanvas::resolve_link_look(std::uint32_t slot, const LinkRecord& link) {
         link_classes = std::span<const std::string>(item_classes_.data(), item_classes_.size());
     }
     const CanvasItem item{link.key, link_classes};
-    const CanvasLook resolved = resolve_canvas_look(theme, *this, scheme, item);
+    const CanvasLook resolved = product::canvas_look(*this, scheme, item);
     kept.links = resolved.links;
     kept.dashed_links = resolved.dashed_links;
     kept.stamp = look_stamp_;

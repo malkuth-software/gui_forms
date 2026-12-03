@@ -9,6 +9,7 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -175,7 +176,7 @@ double Callout::card_width(Size available) const noexcept {
 }
 
 void Callout::sync_children() {
-    FontSpec title_font = text_font(effective_theme().structure().typography.control);
+    FontSpec title_font = text_font(product::typography(*this).control);
     title_font.weight = 600;
     title_font.size += title_size_increase;
     (*title_label_).font = stxlib::Optional<FontSpec>::of(title_font);

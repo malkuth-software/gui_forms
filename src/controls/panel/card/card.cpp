@@ -2,6 +2,7 @@
 #include "card_anatomy.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <array>
 #include <algorithm>
@@ -26,8 +27,7 @@ bool valid_layout(const CardLayout& layout) noexcept {
                        valid_card_extent);
 }
 
-CardLayout themed_card_layout(const Theme& theme) noexcept {
-    const ThemeStructureTokens& structure = theme.structure();
+CardLayout themed_card_layout(const ThemeStructureTokens& structure) noexcept {
     return {{structure.spacing.large, structure.spacing.medium,
              structure.spacing.large, structure.spacing.medium},
             structure.spacing.medium,
@@ -83,7 +83,7 @@ Control::Ptr Card::set_footer(Control::Ptr control) {
 }
 
 CardLayout Card::effective_card_layout() const noexcept {
-    return uses_theme_layout_ ? themed_card_layout(effective_theme()) : layout_;
+    return uses_theme_layout_ ? themed_card_layout(product::structure(*this)) : layout_;
 }
 
 CardLayout Card::read_view(const decltype(card_layout)&) const {
@@ -250,7 +250,7 @@ Insets Card::visual_outsets() const noexcept {
     }
     const Rect arranged = committed_arranged_bounds();
     return surface_material_visual_outsets(
-        effective_theme().resolve(ControlVisualRole::card,
+        product::floor_recipe(*this, ControlVisualRole::card,
                                   current_context()).material,
         Size{arranged.width, arranged.height});
 }

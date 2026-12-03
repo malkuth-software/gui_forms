@@ -8,6 +8,7 @@
 #include "gui_forms/detail/algorithm/binary_search.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -200,7 +201,7 @@ Color TextBox::decoration_underline_color(const PartPaint& part, const TextDecor
         if (style.underline_color.present()) return *style.underline_color.value();
         if (part.authored_foreground.present()) return *part.authored_foreground.value();
     }
-    const ResolvedControlRecipe resolved = effective_theme().resolve(*this, part.family, context, part.states);
+    const ResolvedControlRecipe resolved = product::part_recipe(*this, part.family, context, part.states);
     const ControlVisualRecipe& recipe = resolved.recipe();
     const Color ink = part.tone == PartTextTone::secondary ? recipe.muted_text : recipe.text;
     return ink;

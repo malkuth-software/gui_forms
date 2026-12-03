@@ -14,6 +14,7 @@
 #include "gui_forms/binding/property_index/property_index.hpp"
 #include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -920,7 +921,7 @@ void ComboBox::on_paint(Painter& painter, Rect) {
     std::string_view field_text{};
     if (!editor_) field_text = selected_index_.present() ? selected_text() : std::string_view(placeholder_text.read());
     const ControlVisualContext context = part_visual_context(*this, states);
-    const ControlVisualRecipe& editor_recipe = effective_theme().resolve(ControlVisualRole::editor, context);
+    const ControlVisualRecipe& editor_recipe = product::floor_recipe(*this, ControlVisualRole::editor, context);
     stxlib::Optional<Color> text_ink{};
     if (selected_index_.absent()) text_ink.set(editor_recipe.muted_text);
     else if (ink.present() && effectively_enabled()) text_ink = ink;

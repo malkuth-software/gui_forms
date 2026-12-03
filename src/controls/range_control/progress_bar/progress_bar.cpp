@@ -13,6 +13,7 @@
 #include "../../basic/number_text.hpp"
 #include "progress_bar_ic_checks.hpp"
 #include "../../../core/failure/fail_fast.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <exception>
 #include <algorithm>
@@ -345,7 +346,7 @@ ProgressBar::RequestedEffect ProgressBar::requested_effect() const noexcept {
         part.states = anatomy_states();
         part.family = ControlVisualRole::progress;
         part.key.set(PartKey{.part = marquee ? std::string_view{"activity"} : std::string_view{"fill"}});
-        const ThemeEngine::PartPlan plan = effective_theme().engine().plan(*this, part);
+        const ThemeEngine::PartPlan plan = product::part_plan(*this, part);
         theme_effect = plan.resolution.effect_declared;
         theme_name = plan.resolution.effect;
         const EffectColourDeclaration* const primary = plan.resolution.effect_primary.value();
@@ -744,7 +745,7 @@ ProgressBar::FillStripes ProgressBar::fill_stripes() const {
     states.insert(AnatomyState::selected);
     const ControlVisualContext context = part_visual_context(*this, states);
     const ResolvedControlRecipe resolved =
-        effective_theme().resolve(*this, ControlVisualRole::progress, context, states, "fill");
+        product::part_recipe(*this, ControlVisualRole::progress, context, states, "fill");
     const ControlVisualRecipe& recipe = resolved.recipe();
     result.pattern = recipe.part_metrics.stripes;
     result.corner_radius = recipe.material.corner_radius;
@@ -819,8 +820,7 @@ void ProgressBar::on_paint(Painter& painter, Rect) {
     track.states = states;
     track.key.set(PartKey{"track", {}, {}});
     paint_part(painter, *this, track);
-    const ControlVisualRecipe& track_recipe = effective_theme().resolve(
-        ControlVisualRole::progress, visual_context());
+    const ControlVisualRecipe& track_recipe = product::floor_recipe(*this, ControlVisualRole::progress, visual_context());
     // The track was painted as a part above; this is its shape, which an
     // effect's clip_part_shape follows.
     PartShape track_shape{};

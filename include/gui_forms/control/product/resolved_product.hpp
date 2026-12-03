@@ -9,7 +9,8 @@
 // style). Stock controls and an application's own controls use the same
 // calls.
 //
-// Defined in the resolver's area (src/core/resolver/resolved_product.cpp).
+// Declared with the control, which every reader names; defined in the
+// resolver's area (src/core/resolver/resolved_product.cpp).
 // Threads: the control's. A returned reference is the theme's, valid while
 // the theme the control is drawn in lives (as effective_theme's is).
 

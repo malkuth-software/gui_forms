@@ -8,6 +8,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "wizard_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -220,12 +221,12 @@ void Wizard::sync() {
 }
 
 FontSpec Wizard::heading_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.heading);
+    const FontSpec font = text_font(product::typography(*this).heading);
     return font;
 }
 
 FontSpec Wizard::description_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.control);
+    const FontSpec font = text_font(product::typography(*this).control);
     return font;
 }
 

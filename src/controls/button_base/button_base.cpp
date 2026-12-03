@@ -14,6 +14,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "button_base_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -249,7 +250,7 @@ void ButtonBase::set_style(BasicControlStyle style) {
 const BasicControlStyle& ButtonBase::style() const noexcept {
     const BasicControlStyle* const own = style_override_.value();
     if (own != nullptr) return *own;
-    return effective_theme().basic_style();
+    return product::basic_style(*this);
 }
 
 void ButtonBase::clear_style() {
@@ -1027,7 +1028,7 @@ const ControlVisualRecipe& ButtonBase::resolve_visual_recipe(
     if (visual_recipes_override_ && !context.high_contrast) {
         return (*visual_recipes_override_).resolve(context.surface);
     }
-    return effective_theme().resolve(role, context);
+    return product::floor_recipe(*this, role, context);
 }
 
 Insets ButtonBase::resolved_visual_outsets(

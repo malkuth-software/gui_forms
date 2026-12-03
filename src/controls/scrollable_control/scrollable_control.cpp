@@ -10,6 +10,7 @@
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "../range_control/scroll_bar/scroll_bar_painting.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -744,7 +745,7 @@ ScrollableControl::AxisGeometry ScrollableControl::axis_geometry(
     // buttons share the bar (scroll_bar_detail draws no mark in a button
     // smaller than the mark) and the track is gone.
     const double button_extent =
-        effective_theme().structure().geometry.scroll_arrows ? scrollbar_button_extent_ : 0.0;
+        product::scroll_arrows(*this) ? scrollbar_button_extent_ : 0.0;
     if (orientation == ScrollOrientation::horizontal) {
         if (!horizontal_scroll_.visible_) return geometry;
         geometry.bar = {0.0, viewport_rectangle_.height,
@@ -1475,12 +1476,11 @@ bool declares_ground(const ControlAnatomy& anatomy) noexcept {
 // ground: containers kept no face before they declared one, and a theme
 // must ask for it.
 bool ground_named_by_rule(const Control& control, const PartPaint& keyed) noexcept {
-    const ThemeEngine& engine = control.effective_theme().engine();
-    const ThemeEngine::PartPlan named = engine.plan(control, keyed);
+    const ThemeEngine::PartPlan named = product::part_plan(control, keyed);
     if (named.drawing != ThemeEngine::PartDrawing::primitive) return false;
     PartPaint unkeyed = keyed;
     unkeyed.key.reset();
-    const ThemeEngine::PartPlan broad = engine.plan(control, unkeyed);
+    const ThemeEngine::PartPlan broad = product::part_plan(control, unkeyed);
     if (broad.drawing != named.drawing || broad.resolution.primitive != named.resolution.primitive ||
         broad.resolution.level != named.resolution.level) {
         return true;

@@ -5,6 +5,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "step_indicator_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -103,12 +104,12 @@ void StepIndicator::set_steps(std::vector<std::string> steps) {
 }
 
 FontSpec StepIndicator::caption_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.caption);
+    const FontSpec font = text_font(product::typography(*this).caption);
     return font;
 }
 
 FontSpec StepIndicator::number_font() const noexcept {
-    FontSpec font = text_font(effective_theme().structure().typography.control);
+    FontSpec font = text_font(product::typography(*this).control);
     font.weight = 600;
     return font;
 }

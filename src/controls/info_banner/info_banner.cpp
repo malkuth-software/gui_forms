@@ -5,6 +5,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -135,14 +136,14 @@ void InfoBanner::close() {
 }
 
 FontSpec InfoBanner::title_font() const noexcept {
-    FontSpec spec = effective_theme().structure().typography.control;
+    FontSpec spec = product::typography(*this).control;
     spec.weight = 650;
     const FontSpec font = text_font(spec);
     return font;
 }
 
 FontSpec InfoBanner::message_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.control);
+    const FontSpec font = text_font(product::typography(*this).control);
     return font;
 }
 
