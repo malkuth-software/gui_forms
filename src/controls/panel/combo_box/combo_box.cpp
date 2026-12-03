@@ -49,6 +49,7 @@ ComboBox::ComboBox(StableId stable_id) : ListControl(std::move(stable_id)) {
     border_style = BorderStyle::sunken;
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
+    paint_declared_parts(typeid(ComboBox));
 }
 
 BindingValue ComboBox::items_property_value() const {
@@ -865,7 +866,7 @@ void ComboBox::commit_overlay_selection(std::size_t row) {
 // text, and a disabled combo box the theme's disabled text. The ring shows while the field has focus or
 // its list is open.
 void ComboBox::on_paint(Painter& painter, Rect) {
-    const Rect bounds = local_bounds();
+    const ComboBox::Parts declared = parts();
     const AnatomyStateSet states = anatomy_states();
     stxlib::Optional<Color> ground{};
     stxlib::Optional<Color> ink{};
@@ -874,45 +875,36 @@ void ComboBox::on_paint(Painter& painter, Rect) {
     PartPaint well;
     well.family = ControlVisualRole::editor;
     well.role = PartRole::well;
-    well.bounds = bounds;
-    well.states = states;
+    well.bounds = declared.well.bounds;
+    well.states = declared.well.drawn_state_set();
     well.authored_background = ground;
     well.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, well);
-    const double button_width = std::min(24.0, bounds.width);
     // Laid out left to right; a combo box that resolves right to left
-    // mirrors every part, putting the button at the left (Windows Forms).
-    const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
+    // mirrors every part, putting the button at the left (Windows Forms):
+    // the declaration places them.
     PartPaint drop_down;
     drop_down.family = ControlVisualRole::choice;
     drop_down.role = PartRole::actuator;
-    drop_down.bounds = {std::max(0.0, bounds.width - button_width), 1.0,
-                        std::max(0.0, button_width - 1.0), std::max(0.0, bounds.height - 2.0)};
-    if (mirrored) drop_down.bounds = horizontally_mirrored(drop_down.bounds, bounds);
-    drop_down.states = states;
+    drop_down.bounds = declared.drop_down.bounds;
+    drop_down.states = declared.drop_down.drawn_state_set();
     drop_down.key.set(PartKey{"drop_down", {}, {}});
     paint_part(painter, *this, drop_down);
     PartPaint divider;
     divider.family = ControlVisualRole::choice;
     divider.role = PartRole::divider;
-    divider.bounds = {bounds.width - button_width - 0.5, 1.0, 1.0, std::max(0.0, bounds.height - 2.0)};
-    if (mirrored) divider.bounds = horizontally_mirrored(divider.bounds, bounds);
-    divider.states = states;
+    divider.bounds = declared.divider.bounds;
+    divider.states = declared.divider.drawn_state_set();
     divider.key.set(PartKey{"divider", {}, {}});
     paint_part(painter, *this, divider);
-    // The 7 x 4 arrow, which flips and moves when the list is open. The
-    // arrow mark draws half its square's side in rows, so the square is 8
-    // units, placed to put the rows where the published disclosure is.
-    const double center_x = bounds.width - button_width * 0.5;
-    const double center_y = bounds.height * 0.5 + (presentation_.is_open() ? 2.0 : -1.0);
-    const double square_top = presentation_.is_open() ? std::floor(center_y) - 3.0 : std::floor(center_y) - 4.0;
+    // The 7 x 4 arrow, which flips and moves when the list is open, drawn
+    // in its 8-unit square.
     PartPaint disclosure;
     disclosure.family = ControlVisualRole::choice;
     disclosure.role = PartRole::disclosure;
     disclosure.mark = presentation_.is_open() ? PartMark::arrow_up : PartMark::arrow_down;
-    disclosure.bounds = {std::floor(center_x) - 4.0, square_top, 8.0, 8.0};
-    if (mirrored) disclosure.bounds = horizontally_mirrored(disclosure.bounds, bounds);
-    disclosure.states = states;
+    disclosure.bounds = declared.disclosure.drawn_bounds();
+    disclosure.states = declared.disclosure.drawn_state_set();
     disclosure.authored_foreground = ink;
     disclosure.key.set(PartKey{"disclosure", {}, {}});
     paint_part(painter, *this, disclosure);
@@ -925,21 +917,17 @@ void ComboBox::on_paint(Painter& painter, Rect) {
     stxlib::Optional<Color> text_ink{};
     if (selected_index_.absent()) text_ink.set(editor_recipe.muted_text);
     else if (ink.present() && effectively_enabled()) text_ink = ink;
-    // The content part centres its line box on its bounds, so the bounds are
-    // that box on the field's baseline, ending left of the button.
+    // The content part centres its line box on its bounds, so the drawn
+    // bounds are that box on the field's baseline, ending left of the
+    // button.
     const FontSpec field_font = text_font(font.read());
-    const Size measured = painter.measure_text_utf8(field_text, field_font);
-    const double box_height = std::max(measured.height, field_font.size * 1.2);
-    const double box_ascent = std::max(field_font.size, box_height * 0.82);
-    const double baseline = std::max(field_font.size, (bounds.height + field_font.size) * 0.5 - 1.0);
     PartPaint content;
     content.family = ControlVisualRole::editor;
     content.role = PartRole::content;
-    content.states = states;
+    content.states = declared.content.drawn_state_set();
     content.text = lend_paint_text(field_text);
     content.font = field_font;
-    content.bounds = {7.0, baseline - box_ascent, std::max(0.0, bounds.width - button_width - 10.0), box_height};
-    if (mirrored) content.bounds = horizontally_mirrored(content.bounds, bounds);
+    content.bounds = declared.content.drawn_bounds();
     content.authored_foreground = text_ink;
     content.key.set(PartKey{"content", {}, {}});
     paint_part(painter, *this, content);
@@ -947,9 +935,9 @@ void ComboBox::on_paint(Painter& painter, Rect) {
         PartPaint ring;
         ring.family = ControlVisualRole::editor;
         ring.role = PartRole::focus;
-        ring.bounds = bounds;
-        ring.states = states;
-        ring.states.insert(AnatomyState::focus_visible);
+        ring.bounds = declared.scrollable.focus.bounds;
+        ring.states = declared.scrollable.focus.drawn_state_set();
+        ring.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, ring);
     }
 }
@@ -1205,6 +1193,32 @@ void ComboBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.divider = PartGeometry::from_bounds(mirrored ? horizontally_mirrored(divider, bounds) : divider);
     record.drop_down = PartGeometry::from_bounds(mirrored ? horizontally_mirrored(button, bounds) : button);
     record.disclosure = PartGeometry::from_bounds(mirrored ? horizontally_mirrored(arrow, bounds) : arrow);
+    // Where and in which states on_paint draws them: every part in the
+    // control's states, the focus ring focus visible; the arrow in its
+    // 8-unit square (the mark draws half its side in rows, so the square is
+    // placed to put the rows on the published arrow); the field's text in
+    // its line box on the field's baseline, ending left of the button.
+    const double square_top = presentation_.is_open() ? std::floor(center_y) - 3.0 : std::floor(center_y) - 4.0;
+    const Rect square{std::floor(center_x) - 4.0, square_top, 8.0, 8.0};
+    record.disclosure.drawn.set(mirrored ? horizontally_mirrored(square, bounds) : square);
+    std::string_view field_text{};
+    if (!editor_) field_text = selected_index_.present() ? selected_text() : std::string_view(placeholder_text.read());
+    const FontSpec field_font = text_font(font.read());
+    const Size measured = resolve_text_layout_utf8(field_text, field_font).logical_size;
+    const double box_height = std::max(measured.height, field_font.size * 1.2);
+    const double box_ascent = std::max(field_font.size, box_height * 0.82);
+    const double baseline = std::max(field_font.size, (bounds.height + field_font.size) * 0.5 - 1.0);
+    const Rect field{7.0, baseline - box_ascent, std::max(0.0, bounds.width - button_width - 10.0), box_height};
+    record.content.drawn.set(mirrored ? horizontally_mirrored(field, bounds) : field);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.well.drawn_states.set(drawn_states);
+    record.drop_down.drawn_states.set(drawn_states);
+    record.divider.drawn_states.set(drawn_states);
+    record.disclosure.drawn_states.set(drawn_states);
+    record.content.drawn_states.set(drawn_states);
+    AnatomyStateSet ring_states = drawn_states;
+    ring_states.insert(AnatomyState::focus_visible);
+    record.scrollable.focus.drawn_states.set(ring_states);
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), combo_box_extra_part_fields, record, geometry);
 }
