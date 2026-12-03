@@ -447,6 +447,7 @@ void SurfaceRoot::follow_framework_change(Control& control) {
         // The geometry reports follow the framework's facts now in force
         // (stage C, 2.2), before the presenting mark's damage reads them.
         detail::ControlTreeAccess::sample_geometry_reports(control);
+        refresh_presented_effect(control);
         mark_present_again(control, Rect{});
         return;
     }
@@ -456,6 +457,20 @@ void SurfaceRoot::follow_framework_change(Control& control) {
     (*specification).request_remembering(compared);
     control.invalidate(Dirty::paint);
     (*specification).note_marks_seen(detail::ControlTreeAccess::paint_mark_count(control));
+}
+
+void SurfaceRoot::refresh_presented_effect(Control& control) {
+    // The theme's content effect may test the states a variant now shows
+    // (a dim on :disabled, the window's activity): refreshed as the paint
+    // mark's settle would, and where its reach moved, what the old one
+    // spread over is damaged too.
+    const Rect before = paint_damage_bounds_of(control);
+    detail::ControlTreeAccess::refresh_theme_content_effect(control);
+    const Rect after = paint_damage_bounds_of(control);
+    if (before == after || before.empty()) return;
+    const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+    add_damage(before, detail::ControlTreeAccess::paint_plane_(control));
+    metrics_.record_requested_damage(before.area());
 }
 
 bool SurfaceRoot::followed_paint_pending(const Control& control) const noexcept {
@@ -491,6 +506,7 @@ bool SurfaceRoot::follow_subtree_states(Control& control) {
     if (presentable && !detail::published_checking()) {
         (*specification).make_variant_current(found);
         detail::ControlTreeAccess::adopt_published_states(control, (*specification).written_states());
+        refresh_presented_effect(control);
         mark_present_again(control, Rect{});
         return true;
     }

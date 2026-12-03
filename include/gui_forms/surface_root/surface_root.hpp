@@ -2520,6 +2520,10 @@ private:
     // asked for (its specification will be remembered), and no other mark
     // since: a further state change of it needs no mark of its own.
     [[nodiscard]] bool followed_paint_pending(const Control& control) const noexcept;
+    // Before a variant is made current: the control's theme content effect
+    // is refreshed, and the damage its old reach spread over is added when
+    // the reach moved (stage C, 2.6).
+    void refresh_presented_effect(Control& control);
     void mark_child_layout_slot(Control& control);
     void change_paint_plane(Control& control, PaintPlane plane);
     void add_damage(Rect damage, PaintPlane plane);
