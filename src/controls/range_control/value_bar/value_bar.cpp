@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 using namespace range_control_detail;
@@ -114,6 +115,7 @@ std::size_t ValueBarScrub::describe_scrub(double value, std::span<char> out) con
 }
 
 ValueBar::ValueBar(StableId stable_id) : RangeControl(std::move(stable_id)) {
+    follow_framework_states(typeid(ValueBar));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::resize_horizontal);
     scrub_ = std::make_unique<ValueBarScrub>(*this);
@@ -633,7 +635,7 @@ void ValueBar::on_paint(Painter& painter, Rect) {
             painter.restore();
         }
     }
-    const bool arrows_shown = field && !editing_ && (states.contains(AnatomyState::hot) || focused_);
+    const bool arrows_shown = field && !editing_ && (states.contains(AnatomyState::hot) || focused_in_surface());
     if (arrows_shown) {
         const std::array<Rect, 2> arrows{decrement_bounds(), increment_bounds()};
         const std::array<PartMark, 2> marks{PartMark::arrow_left, PartMark::arrow_right};
@@ -662,7 +664,7 @@ void ValueBar::on_paint(Painter& painter, Rect) {
         validation.key.set(PartKey{"validation", {}, {}});
         paint_part(painter, *this, validation);
     }
-    if (focused_ && !editing_) {
+    if (focused_in_surface() && !editing_) {
         PartPaint focus;
         focus.family = ControlVisualRole::editor;
         focus.role = PartRole::focus;
@@ -841,8 +843,8 @@ void ValueBar::on_key_down(KeyEventArgs& arguments) {
 }
 
 void ValueBar::on_focus_changed(bool focused) {
-    focused_ = focused;
-    invalidate(Dirty::paint | Dirty::semantics);
+    static_cast<void>(focused);
+    invalidate(Dirty::semantics);
 }
 
 bool ValueBar::begin_keyboard_drag() {

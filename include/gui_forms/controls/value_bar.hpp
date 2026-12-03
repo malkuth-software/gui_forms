@@ -229,7 +229,6 @@ private:
     // Set while close_editor hides the editor, so the focus change it
     // causes does not commit again.
     bool closing_{};
-    bool focused_{};
     // The editor's text when opened: committed unchanged, it leaves the
     // value as it was (not rounded to the shown precision).
     std::string opened_text_{};
