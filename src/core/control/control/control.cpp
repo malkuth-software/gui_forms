@@ -3592,8 +3592,10 @@ void Control::written(const decltype(enabled)&) {
         detail::SurfaceTreeAccess::on_enabled_withdrawn(*attached_root(), shared_from_this());
     }
     if (!is_alive()) return;
-    invalidate_declared(invalidation::enabled);
-    mark_descendants_enablement();
+    // The control and every descendant: a descendant's effective
+    // enablement changes with this control's (one subtree mark of the same
+    // kinds; a descendant disabled by its own property repaints unchanged).
+    invalidate_subtree(invalidation::enabled);
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) detail::SurfaceTreeAccess::publish_control_availability(*owning_root, *this);
     if (!is_alive()) return;
@@ -4572,26 +4574,6 @@ const Control::InheritedValues& Control::inherited_values() const noexcept {
     computed.generation = now;
     kept = computed;
     return kept;
-}
-
-void Control::mark_descendants_enablement() {
-    // This control's own enabled just changed. A descendant's effective
-    // enablement changed with it exactly when everything above this control
-    // is enabled and every control from this one's child down to the
-    // descendant is enabled by its own property: those are marked, as this
-    // control is. Walked in fixed storage (the depth rule); a mark runs no
-    // code that changes the tree.
-    const Ptr above = parent_.lock();
-    if (above && !(*above).effectively_enabled()) return;
-    detail::SubtreeWalk walk(*this);
-    for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
-        if (current == this) continue;
-        if (!(*current).enabled.read() || !(*current).is_alive()) {
-            walk.skip_children();
-            continue;
-        }
-        (*current).invalidate(invalidation::enabled);
-    }
 }
 
 void Control::stop_inherited_colours() {

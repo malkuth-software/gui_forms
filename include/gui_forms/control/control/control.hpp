@@ -2220,9 +2220,6 @@ private:
     // (tracker::GrantedValues), written only by inherited_values(), on the
     // control's thread.
     using InheritedValues = detail::tracker::GrantedValues;
-    // After a change of this control's own enabled: marks each descendant
-    // whose effective enablement changed with it (invalidation::enabled).
-    void mark_descendants_enablement();
     // Set by stop_inherited_colours: the parent's back_color and fore_color
     // are not inherited here.
     bool stops_inherited_colours_{};
