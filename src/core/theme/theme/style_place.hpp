@@ -28,6 +28,7 @@
 #include "../../engine/style_rows/style_rows.hpp"
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
+#include "gui_forms/theme/theme/resolved_font.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -36,6 +37,7 @@
 
 namespace gui_forms {
 class SurfaceRoot;
+class Theme;
 } // namespace gui_forms
 
 namespace gui_forms::detail {
@@ -71,6 +73,19 @@ struct StylePlace final {
     std::uint64_t subject_look{};
     std::uint64_t subject_inline{};
     std::string subject_type;
+    // The control's clarity and primary text font as the theme last gave
+    // them under this place. They stand while the place does: each is
+    // forgotten whenever the place is made or checked again under a new
+    // style generation, and when the window's media or the control's look
+    // or inline style are other rules than they were answered under.
+    bool clarity_known{};
+    bool clarity{};
+    bool font_known{};
+    FontSpec font_own{};
+    ResolvedFont font{};
+    MediaFacts answers_media{};
+    std::uint64_t answers_look{};
+    std::uint64_t answers_inline{};
     MediaFacts subject_media{};
 };
 
@@ -89,10 +104,23 @@ class StylePlaceAccess final {
 public:
     StylePlaceAccess() = delete;
 
-    // The control's place, current; null where it has none.
+    // The control's place, current; null where it has none. `effective` is
+    // the control's effective theme, for a caller that has it already.
     [[nodiscard]] static StylePlace* place_of(const Control& control);
-    // The key of a result `rules` gave `control`.
-    [[nodiscard]] static KeptPlaceKey key_of(const Control& control, const CompiledThemeRules& rules);
+    [[nodiscard]] static StylePlace* place_of(const Control& control, const Theme& effective);
+    // The key of a result `rules` gave `control`, whose effective theme is
+    // `effective`.
+    [[nodiscard]] static KeptPlaceKey key_of(const Control& control, const Theme& effective,
+                                             const CompiledThemeRules& rules);
+    // The control's clarity (Theme::declares_clarity) and primary text font
+    // (Theme::resolve_font for `own`) as kept with its place: false where
+    // none is kept, or the control has no place. keep_ records an answer
+    // just resolved. None of them fails: where a place cannot be had,
+    // nothing is kept.
+    [[nodiscard]] static bool kept_clarity(const Control& control, bool& clear) noexcept;
+    static void keep_clarity(const Control& control, bool clear) noexcept;
+    [[nodiscard]] static bool kept_font(const Control& control, const FontSpec& own, ResolvedFont& resolved) noexcept;
+    static void keep_font(const Control& control, const FontSpec& own, const ResolvedFont& resolved) noexcept;
     // rules.resolve(facts) and rules.resolve_recipe_fields(facts) for a
     // part of `control`: the kept row where the control has a place, else
     // a fresh cascade into `scratch`. `facts` are the part's without
@@ -112,8 +140,12 @@ public:
 
 private:
     [[nodiscard]] static StylePlace& stored(const Control& control);
-    [[nodiscard]] static bool current(const StylePlace& place, const Control& control, const SurfaceRoot& root,
-                                      std::uint64_t generation) noexcept;
+    [[nodiscard]] static bool current(const StylePlace& place, const Control& control, const Theme& effective,
+                                      const SurfaceRoot& root, std::uint64_t generation) noexcept;
+    // The control's place with its kept answers checked against the
+    // window's media and the control's look and inline style; null where
+    // it has no place.
+    [[nodiscard]] static StylePlace* answers_of(const Control& control);
     // The subject `facts` name under the control's place, with the facts'
     // ancestors attached where the subject or its cascade reads them; null
     // where the control has no place (the ancestors are attached then too).

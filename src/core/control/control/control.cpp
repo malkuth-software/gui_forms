@@ -1629,8 +1629,13 @@ ResolvedFont Control::resolved_text_font(FontSpec own) const noexcept {
         coded.from_code = true;
         return coded;
     }
-    // The theme's font fields are the control's kept row (Theme::resolve_font).
-    const ResolvedFont resolved = effective_theme().resolve_font(*this, own);
+    // The answer kept with the control's place, else the theme's, whose font
+    // fields are the control's kept row (Theme::resolve_font).
+    ResolvedFont resolved{};
+    if (!detail::StylePlaceAccess::kept_font(*this, own, resolved)) {
+        resolved = effective_theme().resolve_font(*this, own);
+        detail::StylePlaceAccess::keep_font(*this, own, resolved);
+    }
     last_text_font_.answered = true;
     last_text_font_.own = own;
     last_text_font_.resolved = resolved;
@@ -1649,8 +1654,12 @@ void Control::set_font_from_code(bool from_code) noexcept {
 }
 
 bool Control::declares_clarity() const noexcept {
-    // The control's kept row (Theme::declares_clarity).
-    const bool clear = effective_theme().declares_clarity(*this);
+    // The answer kept with the control's place, else the theme's, from the
+    // control's kept row (Theme::declares_clarity).
+    bool clear = false;
+    if (detail::StylePlaceAccess::kept_clarity(*this, clear)) return clear;
+    clear = effective_theme().declares_clarity(*this);
+    detail::StylePlaceAccess::keep_clarity(*this, clear);
     return clear;
 }
 
@@ -6099,7 +6108,7 @@ KeptPlacement kept_placement_of(const Control& control, const CompiledThemeRules
         placement.media = window_media_facts(*window);
         placement.text_scale = (*window).presentation_settings().text_scale;
     }
-    placement.place = StylePlaceAccess::key_of(control, rules);
+    placement.place = StylePlaceAccess::key_of(control, *placement.theme, rules);
     return placement;
 }
 

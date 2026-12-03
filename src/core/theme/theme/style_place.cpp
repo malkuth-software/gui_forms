@@ -8,6 +8,7 @@
 #include "kept_resolutions.hpp"
 
 #include <array>
+#include <exception>
 #include <memory>
 #include <string>
 
@@ -46,11 +47,11 @@ StylePlace& StylePlaceAccess::stored(const Control& control) {
     return (*control.kept_resolutions_).place;
 }
 
-bool StylePlaceAccess::current(const StylePlace& place, const Control& control, const SurfaceRoot& root,
-                               const std::uint64_t generation) noexcept {
+bool StylePlaceAccess::current(const StylePlace& place, const Control& control, const Theme& effective,
+                               const SurfaceRoot& root, const std::uint64_t generation) noexcept {
     return place.root == &root && place.generation == generation && place.revision == control.style_revision_ &&
            place.user_serial == serial_of(root.user_theme_rules()) &&
-           place.theme_serial == control.effective_theme().engine().rules().serial();
+           place.theme_serial == effective.engine().rules().serial();
 }
 
 void StylePlaceAccess::style_changed(const Control& control) noexcept {
@@ -59,6 +60,10 @@ void StylePlaceAccess::style_changed(const Control& control) noexcept {
 }
 
 StylePlace* StylePlaceAccess::place_of(const Control& control) {
+    return place_of(control, control.effective_theme());
+}
+
+StylePlace* StylePlaceAccess::place_of(const Control& control, const Theme& effective) {
     const SurfaceRoot* const root = control.attached_surface_root();
     if (root == nullptr || !resolution_keeping()) return nullptr;
     StyleRows& rows = SurfaceTreeAccess::style_rows(*root);
@@ -70,7 +75,7 @@ StylePlace* StylePlaceAccess::place_of(const Control& control) {
     }
     const std::uint64_t generation = SurfaceTreeAccess::style_generation(*root);
     StylePlace& own = stored(control);
-    if (current(own, control, *root, generation)) return &own;
+    if (current(own, control, effective, *root, generation)) return &own;
 
     // The stale places from this control up to its nearest current
     // ancestor, or to the top.
@@ -82,7 +87,7 @@ StylePlace* StylePlaceAccess::place_of(const Control& control) {
     while (above != nullptr) {
         // A place is of one root's rows.
         if ((*above).attached_surface_root() != root) return nullptr;
-        if (current(stored(*above), *above, *root, generation)) break;
+        if (current(stored(*above), *above, (*above).effective_theme(), *root, generation)) break;
         if (count == maximum_place_depth) return nullptr;
         path[count] = above.get();
         held[count] = above;
@@ -123,17 +128,22 @@ StylePlace* StylePlaceAccess::place_of(const Control& control) {
         // A subject that folds the ancestors themselves is of the old
         // generation's ancestors.
         if (place.subject_by_ancestors) place.subject_made = false;
+        // The kept answers read what the place does not hold (an ancestor's
+        // own font): they are of the old generation.
+        place.clarity_known = false;
+        place.font_known = false;
         place.generation = generation;
         parent = &here;
     }
     return &own;
 }
 
-KeptPlaceKey StylePlaceAccess::key_of(const Control& control, const CompiledThemeRules& rules) {
+KeptPlaceKey StylePlaceAccess::key_of(const Control& control, const Theme& effective,
+                                      const CompiledThemeRules& rules) {
     KeptPlaceKey key{};
     const SurfaceRoot* const root = control.attached_surface_root();
     if (root == nullptr) return key;
-    const StylePlace* const place = place_of(control);
+    const StylePlace* const place = place_of(control, effective);
     // After place_of, which may advance it.
     key.root_generation = SurfaceTreeAccess::style_generation(*root);
     if (place == nullptr) return key;
@@ -146,6 +156,69 @@ KeptPlaceKey StylePlaceAccess::key_of(const Control& control, const CompiledThem
     key.context = (*place).above.id;
     key.context_generation = (*place).above.generation;
     return key;
+}
+
+StylePlace* StylePlaceAccess::answers_of(const Control& control) {
+    StylePlace* const place = place_of(control);
+    if (place == nullptr) return nullptr;
+    const MediaFacts media = window_media_facts(*(*place).root);
+    const std::uint64_t look = serial_of(control.look_rules());
+    const std::uint64_t owned = serial_of(control.inline_style_rules());
+    const bool same = (*place).answers_media == media && (*place).answers_look == look &&
+                      (*place).answers_inline == owned;
+    if (!same) {
+        (*place).clarity_known = false;
+        (*place).font_known = false;
+        (*place).answers_media = media;
+        (*place).answers_look = look;
+        (*place).answers_inline = owned;
+    }
+    return place;
+}
+
+bool StylePlaceAccess::kept_clarity(const Control& control, bool& clear) noexcept {
+    try {
+        const StylePlace* const place = answers_of(control);
+        if (place == nullptr || !(*place).clarity_known) return false;
+        clear = (*place).clarity;
+        return true;
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+
+void StylePlaceAccess::keep_clarity(const Control& control, const bool clear) noexcept {
+    try {
+        StylePlace* const place = answers_of(control);
+        if (place == nullptr) return;
+        (*place).clarity = clear;
+        (*place).clarity_known = true;
+    } catch (const std::exception&) {
+        return;
+    }
+}
+
+bool StylePlaceAccess::kept_font(const Control& control, const FontSpec& own, ResolvedFont& resolved) noexcept {
+    try {
+        const StylePlace* const place = answers_of(control);
+        if (place == nullptr || !(*place).font_known || !((*place).font_own == own)) return false;
+        resolved = (*place).font;
+        return true;
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+
+void StylePlaceAccess::keep_font(const Control& control, const FontSpec& own, const ResolvedFont& resolved) noexcept {
+    try {
+        StylePlace* const place = answers_of(control);
+        if (place == nullptr) return;
+        (*place).font_own = own;
+        (*place).font = resolved;
+        (*place).font_known = true;
+    } catch (const std::exception&) {
+        return;
+    }
 }
 
 StyleRows::Subject* StylePlaceAccess::subject_for(const Control& control, const CompiledThemeRules& rules,
