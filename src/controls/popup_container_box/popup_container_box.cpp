@@ -21,6 +21,7 @@
 
 #include <stxlib/result.hpp>
 #include <stxlib/unique.hpp>
+#include <typeinfo>
 
 namespace gui_forms {
 
@@ -97,6 +98,7 @@ bool valid_extent(double extent) noexcept {
 } // namespace
 
 PopupContainerBox::PopupContainerBox(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(PopupContainerBox));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
 }
@@ -231,8 +233,6 @@ void PopupContainerBox::on_overlay_revoked() {
 void PopupContainerBox::on_detached_from_window() noexcept {
     shown_ = false;
     release_overlay();
-    hot_ = false;
-    focused_ = false;
 }
 
 // -- layout and painting ------------------------------------------------------------------------------
@@ -295,23 +295,15 @@ void PopupContainerBox::on_paint(Painter& painter, Rect) {
 // -- input ------------------------------------------------------------------------------------------
 
 void PopupContainerBox::on_focus_changed(bool focused) {
-    focused_ = focused;
-    invalidate(Dirty::paint | Dirty::semantics);
+    static_cast<void>(focused);
+    invalidate(Dirty::semantics);
 }
 
 void PopupContainerBox::on_mouse_move(MouseEventArgs& arguments) {
-    if (eligible_for_input() && !hot_) {
-        hot_ = true;
-        invalidate(Dirty::paint);
-    }
     Control::on_mouse_move(arguments);
 }
 
 void PopupContainerBox::on_mouse_leave() {
-    if (hot_) {
-        hot_ = false;
-        invalidate(Dirty::paint);
-    }
     Control::on_mouse_leave();
 }
 
@@ -403,11 +395,11 @@ const ControlAnatomy& PopupContainerBox::anatomy() const noexcept {
 
 AnatomyStateSet PopupContainerBox::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (hot_) states.insert(AnatomyState::hot);
+    if (pointer_over_in_surface()) states.insert(AnatomyState::hot);
     states.insert(shown_ ? AnatomyState::open : AnatomyState::closed);
     if (shown_) states.insert(AnatomyState::pressed);
-    if (focused_) states.insert(AnatomyState::focused);
-    if (focused_ && surface_focus_cue_visible()) states.insert(AnatomyState::focus_visible);
+    if (focused_in_surface()) states.insert(AnatomyState::focused);
+    if (focused_in_surface() && surface_focus_cue_visible()) states.insert(AnatomyState::focus_visible);
     return states;
 }
 
