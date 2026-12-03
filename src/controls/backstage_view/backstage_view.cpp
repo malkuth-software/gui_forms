@@ -256,10 +256,12 @@ void BackstageView::on_paint(Painter& painter, Rect) {
     part.role = PartRole::face;
     part.family = ControlVisualRole::window;
     part.bounds = declared.page.bounds;
+    part.states = declared.page.drawn_state_set();
     part.key.set(PartKey{"page", {}, {}});
     paint_part(painter, *this, part);
     part.family = ControlVisualRole::card;
     part.bounds = declared.column.bounds;
+    part.states = declared.column.drawn_state_set();
     part.key.set(PartKey{"column", {}, {}});
     paint_part(painter, *this, part);
     for (std::size_t item = 0; item < items_.size(); ++item) {
@@ -552,6 +554,9 @@ void BackstageView::publish_part_geometry(std::span<PartGeometry> geometry_parts
     record.column = PartGeometry::from_bounds(placed.column);
     record.page = PartGeometry::from_bounds(placed.page);
     record.focus = PartGeometry::from_bounds(placed.column);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.column.drawn_states.set(drawn_states);
+    record.page.drawn_states.set(drawn_states);
     write_parts(anatomy(), backstage_part_fields, record, geometry_parts);
 }
 
