@@ -1,37 +1,27 @@
 {
- "accepted_rise": "First record on the R1 base 1b3b022d6, before R1 (job A)",
  "format": 1,
  "pairs": {
   "core/* -> controls": {
-   "include_edges": 4,
-   "name_edges": 4,
+   "include_edges": 0,
+   "name_edges": 2,
    "names": [
-    "ContentAlignment",
     "ContentSurface",
     "ErrorProvider"
    ]
   },
   "core/control -> controls": {
    "include_edges": 0,
-   "name_edges": 5,
+   "name_edges": 3,
    "names": [
     "ContainerControl",
     "ErrorProvider",
-    "HelpProvider",
-    "HelpRequestEvent"
+    "HelpProvider"
    ]
   },
   "core/control -> core/surface_root": {
    "include_edges": 4,
    "name_edges": 0,
    "names": []
-  },
-  "core/control -> core/window": {
-   "include_edges": 1,
-   "name_edges": 1,
-   "names": [
-    "ColourScheme"
-   ]
   },
   "core/dispatcher -> core/control": {
    "include_edges": 0,
@@ -41,8 +31,8 @@
    ]
   },
   "core/dispatcher -> core/surface_root": {
-   "include_edges": 1,
-   "name_edges": 3,
+   "include_edges": 0,
+   "name_edges": 2,
    "names": [
     "SurfaceRoot"
    ]
@@ -56,53 +46,12 @@
   },
   "core/surface_root -> controls": {
    "include_edges": 0,
-   "name_edges": 5,
+   "name_edges": 4,
    "names": [
     "CaretBlinkSchedule",
-    "HelpRequestEvent",
     "NotifyIcon",
     "RibbonToolTip",
     "ToolTip"
-   ]
-  },
-  "core/surface_root -> core/window": {
-   "include_edges": 10,
-   "name_edges": 49,
-   "names": [
-    "AcceleratorAttachment",
-    "BackdropChain",
-    "BackdropChainResolution",
-    "ColourScheme",
-    "InputTimeSource",
-    "InteractionSnapshot",
-    "InteractionState",
-    "LiveSurfacePairingListener",
-    "ModelSignState",
-    "OverlayAttachment",
-    "PaintLeaseSnapshot",
-    "PaintLeaseState",
-    "PaintReceipt",
-    "PopupStandby",
-    "PresentationOverrides",
-    "PresentationSettings",
-    "PresentedArea",
-    "ScrollCopy",
-    "ShownSplash",
-    "ThemeFallback",
-    "ToastPresenter",
-    "ToolTipCovers",
-    "ToolTipEvent",
-    "ToolTipPresenter",
-    "ToolTipRoute",
-    "ToolTipSettings",
-    "ToolTipSubject",
-    "UpdateScope",
-    "WindowAlerts",
-    "WindowBandAppearance",
-    "WindowBandOptions",
-    "WindowBandState",
-    "WindowCornerPreference",
-    "WindowCornerReport"
    ]
   },
   "core/theme -> core/control": {
@@ -120,26 +69,14 @@
    ]
   },
   "core/theme -> core/window": {
-   "include_edges": 2,
-   "name_edges": 15,
+   "include_edges": 1,
+   "name_edges": 2,
    "names": [
-    "BackdropChain",
-    "BackdropOperation",
-    "ColourScheme",
-    "ColourSchemeSet",
-    "SystemColourHints",
     "Window"
    ]
   },
-  "core/window -> controls": {
-   "include_edges": 1,
-   "name_edges": 1,
-   "names": [
-    "HelpRequestEvent"
-   ]
-  },
   "render -> surface": {
-   "include_edges": 2,
+   "include_edges": 0,
    "name_edges": 1,
    "names": [
     "GdiFontBytes"
