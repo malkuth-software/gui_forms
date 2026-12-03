@@ -198,6 +198,9 @@ jobs:
           # baseline, manifests/layers_baseline.json, only shrinks; exceptions E1-E6).
           python3 -B -m unittest discover -s tools -p test_check_layers.py
           python3 -B tools/check_layers.py check --table manifests/layers.toml --baseline manifests/layers_baseline.json
+          # The restructure's codegen comparison (P3, run by the integrator on two builds):
+          # its parsing of llvm-objdump and llvm-nm text.
+          python3 -B -m unittest discover -s tools -p test_compare_codegen.py
           # STXC B2 (G1): no raw pointer cast outside the helpers, the host surface and the
           # allocator zone (tools/cast_zones.toml); B4: the cast smell triggers S1-S5, where
           # only a smell missing from tools/cast_smells_baseline.txt fails.
