@@ -442,10 +442,11 @@ void add_window(const LcdGlassSettings& glass, std::uint32_t width, std::uint32_
     const double between_x = x - static_cast<double>(column);
     const double between_y = y - static_cast<double>(row);
     const std::vector<float>& alpha = source.alpha;
-    const double top = alpha[row * width + column] +
-                       (alpha[row * width + next_column] - alpha[row * width + column]) * between_x;
-    const double bottom = alpha[next_row * width + column] +
-                          (alpha[next_row * width + next_column] - alpha[next_row * width + column]) * between_x;
+    const double top = static_cast<double>(alpha[row * width + column]) +
+                       static_cast<double>(alpha[row * width + next_column] - alpha[row * width + column]) * between_x;
+    const double bottom =
+        static_cast<double>(alpha[next_row * width + column]) +
+        static_cast<double>(alpha[next_row * width + next_column] - alpha[next_row * width + column]) * between_x;
     return top + (bottom - top) * between_y;
 }
 
