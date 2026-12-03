@@ -1077,7 +1077,9 @@ void ButtonBase::on_mouse_down(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary) {
         pointer_engaged_ = true;
         pointer_pressed_ = true;
-        invalidate(Dirty::paint);
+        // Press is a state-only change (stage C, 2.6): the pressed state is
+        // all the routines read of it.
+        invalidate_states();
         arguments.handled = true;
     }
     Control::on_mouse_down(arguments);
@@ -1088,7 +1090,7 @@ void ButtonBase::on_mouse_move(MouseEventArgs& arguments) {
         const bool inside = absolute_bounds().contains(arguments.window_position);
         if (pointer_pressed_ != inside) {
             pointer_pressed_ = inside;
-            invalidate(Dirty::paint);
+            invalidate_states();
         }
         arguments.handled = true;
     }
@@ -1099,7 +1101,7 @@ void ButtonBase::on_mouse_up(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary && pointer_engaged_) {
         pointer_engaged_ = false;
         pointer_pressed_ = false;
-        invalidate(Dirty::paint);
+        invalidate_states();
         arguments.handled = true;
     }
     Control::on_mouse_up(arguments);
@@ -1121,7 +1123,7 @@ void ButtonBase::activation_key_down(KeyEventArgs& arguments) {
     if (!activation_key || arguments.repeat || keyboard_pressed_) return;
     keyboard_key_ = arguments.physical_key;
     keyboard_pressed_ = true;
-    invalidate(Dirty::paint);
+    invalidate_states();
     arguments.handled = true;
 }
 
@@ -1131,7 +1133,7 @@ void ButtonBase::activation_key_up(KeyEventArgs& arguments) {
     if (!keyboard_pressed_ || keyboard_key_ != arguments.physical_key) return;
     keyboard_key_ = 0;
     keyboard_pressed_ = false;
-    invalidate(Dirty::paint);
+    invalidate_states();
     arguments.handled = true;
     on_activate();
 }
@@ -1151,14 +1153,16 @@ bool ButtonBase::process_mnemonic_self(char32_t character) {
 void ButtonBase::on_focus_changed(bool focused) {
     // Focus is the framework's fact (focused_visual), whose paint the root
     // marks or follows after this handler (stage B, SB-9). Losing focus
-    // ends a keyboard press, which is the button's own state: a paint mark.
-    Dirty changed = Dirty::semantics;
+    // ends a keyboard press, which is the button's own state: a state-only
+    // mark (stage C, 2.6).
+    bool released = false;
     if (!focused) {
-        if (keyboard_pressed_) changed |= Dirty::paint;
+        released = keyboard_pressed_;
         keyboard_key_ = 0;
         keyboard_pressed_ = false;
     }
-    invalidate(changed);
+    invalidate(Dirty::semantics);
+    if (released && is_alive()) invalidate_states();
 }
 
 void ButtonBase::on_activate() {
