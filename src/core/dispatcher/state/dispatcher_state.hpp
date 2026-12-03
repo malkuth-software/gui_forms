@@ -1,12 +1,14 @@
 #pragma once
 
-#include "gui_forms/control.hpp"
 #include "gui_forms/dispatcher.hpp"
+#include "gui_forms/dispatcher/dispatch_owner/dispatch_owner.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <exception>
 #include <functional>
+#include <memory>
 #include <stxlib/atomic_word.hpp>
 #include <stxlib/threads.hpp>
 #include <stxlib/types.hpp>
@@ -52,7 +54,9 @@ struct DispatchWork final {
     std::uint64_t sequence{};
     DispatchStateWord state{};
     std::function<void()> callback;
-    Control::WeakPtr owner;
+    // The control the work belongs to (D11: the dispatcher sees only its
+    // DispatchOwner base); empty for unowned work.
+    std::weak_ptr<const DispatchOwner> owner;
     bool requires_owner{};
     bool synchronous{};
     std::weak_ptr<DispatcherState> dispatcher;
@@ -152,7 +156,7 @@ enum class PostOutcome : std::uint8_t {
 // throw, as in post_dispatch, and leave nothing posted.
 [[nodiscard]] PostOutcome post_dispatch_outcome(
     const std::shared_ptr<DispatcherState>& state,
-    Control::WeakPtr owner,
+    std::weak_ptr<const DispatchOwner> owner,
     bool requires_owner,
     std::function<void()> callback,
     bool synchronous,
@@ -163,7 +167,7 @@ enum class PostOutcome : std::uint8_t {
 // queue as errors: they throw std::logic_error and std::length_error.
 [[nodiscard]] DispatchOperation post_dispatch(
     const std::shared_ptr<DispatcherState>& state,
-    Control::WeakPtr owner,
+    std::weak_ptr<const DispatchOwner> owner,
     bool requires_owner,
     std::function<void()> callback,
     bool synchronous = false,

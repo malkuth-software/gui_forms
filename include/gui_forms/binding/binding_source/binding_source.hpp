@@ -26,6 +26,7 @@ class BindingContext;
 class ErrorProvider;
 class Window;
 namespace detail {
+class BindingSourceAccess;
 struct WindowLifetime;
 struct BindingLinkState;
 struct ApplyPostedNotifications;
@@ -228,7 +229,8 @@ private:
     friend class Binding;
     friend class BindingContext;
     friend class CurrencyManager;
-    friend class ErrorProvider;
+    // ErrorProvider's read of bound_window (src/core/binding/binding_source/binding_source_access.hpp).
+    friend class detail::BindingSourceAccess;
     friend class BindingProviderLink;
     friend struct detail::ApplyPostedNotifications;
     friend class detail::SourceKeyReader;

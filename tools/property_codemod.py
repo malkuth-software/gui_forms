@@ -50,6 +50,13 @@ Config keys are the study's (section 15.2) plus these, all optional:
              "Control"); its table is <Base>::<base_snake>_property_entries()
              with <base_snake>_property_count entries.
              "includes": headers the capabilities header includes.
+             "storage_access": {"class": a detail access class, "header": its
+             public header}: the capabilities reach the declaring class's
+             hooks through the class's static templates
+             (Access::prepare_write(control, cell, incoming), written,
+             write_view, read_view<Value>), and the declaring class
+             befriends that one class instead of every capability
+             (restructure plan section 3.2: Control's ControlStorageAccess).
              "overrides": hand-written PropertyEntry initializers replacing
              base entries of the same name (override_property_entries).
              "table_source": "hand" when the entries and descriptors are
@@ -114,7 +121,7 @@ PROPERTY_KEYS = {
 TOP_KEYS = {
     "family", "declaring", "header", "source", "capabilities_header", "properties", "step", "shared",
     "not_properties", "base", "includes", "table_source", "test", "shared_header", "mutation_check",
-    "overrides", "extra_entries", "enumerations",
+    "overrides", "extra_entries", "enumerations", "storage_access",
 }
 ENUMERATION_KEYS = {"value", "value_header", "enumeration", "enumeration_header"}
 TABLE_KEYS = {
@@ -209,6 +216,13 @@ def validate(config):
         if entry.get("value") in shared_values:
             errors.append(f"{where}: enumeration {entry.get('value')!r} listed twice")
         shared_values.add(entry.get("value"))
+    access = config.get("storage_access")
+    if access is not None:
+        if not isinstance(access, dict) or set(access) != {"class", "header"} or not all(access.values()):
+            errors.append(f"{where}: storage_access must be {{\"class\": ..., \"header\": ...}}")
+        elif config.get("shared"):
+            errors.append(f"{where}: storage_access with shared capabilities (a shared template calls the "
+                          f"hooks itself)")
     if errors:
         return errors, notes
     config.setdefault("declaring", "Declaring")
@@ -297,9 +311,19 @@ def localizable_prefix(prop):
     return ""
 
 
-def capability_text(prop, shared):
+def hook_call(access, hook, arguments, value=None):
+    """A capability's call of its declaring class's hook: control.hook(...)
+    directly, or through the family's storage access class."""
+    if access is None:
+        return f"control.{hook}({arguments})"
+    template = f"<{value}>" if value is not None else ""
+    return f"{access}::{hook}{template}(control, {arguments})"
+
+
+def capability_text(prop, shared, access=None):
     """One capability template. A shared one has constructors, so a bundle
-    can give it a family's initial value."""
+    can give it a family's initial value. `access` is the family's storage
+    access class (None: the capability calls the hooks as a friend)."""
     cap = capability_struct(prop)
     member = prop["name"]
     value = prop["value"]
@@ -309,12 +333,12 @@ def capability_text(prop, shared):
         lines.append("")
         lines.append(f"    static void assign({cap}& capability, {value} incoming) {{")
         lines.append("        Declaring& control = static_cast<Declaring&>(capability);")
-        lines.append(f"        control.write_view(std::as_const(capability.{member}), std::move(incoming));")
+        lines.append(f"        {hook_call(access, 'write_view', f'std::as_const(capability.{member}), std::move(incoming)')};")
         lines.append("    }")
         lines.append("")
         lines.append(f"    static {value} read(const {cap}& capability) {{")
         lines.append("        const Declaring& control = static_cast<const Declaring&>(capability);")
-        lines.append(f"        {value} current = control.read_view(capability.{member});")
+        lines.append(f"        {value} current = {hook_call(access, 'read_view', f'capability.{member}', value)};")
         lines.append("        return current;")
         lines.append("    }")
     else:
@@ -327,9 +351,9 @@ def capability_text(prop, shared):
         lines.append("")
         lines.append(f"    static void assign({cap}& capability, {value} incoming) {{")
         lines.append("        Declaring& control = static_cast<Declaring&>(capability);")
-        lines.append(f"        control.prepare_write(std::as_const(capability.{member}), incoming);")
+        lines.append(f"        {hook_call(access, 'prepare_write', f'std::as_const(capability.{member}), incoming')};")
         lines.append(f"        if (!capability.{member}.replace(std::move(incoming))) return;")
-        lines.append(f"        control.written(std::as_const(capability.{member}));")
+        lines.append(f"        {hook_call(access, 'written', f'std::as_const(capability.{member})')};")
         lines.append("    }")
     lines.append("};")
     return "\n".join(lines) + "\n"
@@ -428,6 +452,9 @@ def capabilities_header(config):
         includes.append('"%s"' % SHARED_HEADER[len("include/"):])
     if uses_shared_enumeration(config):
         includes.append('"%s"' % SHARED_ENUM_HEADER[len("include/"):])
+    access = storage_access_class(config)
+    if access is not None:
+        includes.append('"%s"' % config["storage_access"]["header"])
     system = ["<cstdint>", "<optional>", "<string>", "<utility>"]
     # STXlib's owned optional (D15) is a property value type of its own.
     if any("stxlib::Optional<" in prop["value"] for prop in config["properties"]):
@@ -450,7 +477,7 @@ def capabilities_header(config):
     for prop in config["properties"]:
         if is_shared(config, prop):
             continue
-        text += capability_text(prop, False)
+        text += capability_text(prop, False, access)
     for value, _ in enum_traits_needed(config):
         text += f"""
 // {value} as a property value; defined beside {config['declaring']}'s table.
@@ -479,6 +506,14 @@ struct PropertyValueTraits<{value}> {{
         text += "};\n"
     text += "\n} // namespace gui_forms\n"
     return text
+
+
+def storage_access_class(config):
+    """The family's storage access class, or None."""
+    access = config.get("storage_access")
+    if access is None:
+        return None
+    return access["class"]
 
 
 def shared_header(shared_config):
@@ -870,8 +905,11 @@ def header_block(config, final_class=False):
         lines.append(f"    {END}{family}")
         return "\n".join(lines) + "\n"
     lines.append("private:")
-    for prop in config["properties"]:
-        lines.append(f"    friend struct {capability_struct(prop)}<{declaring}>;")
+    if storage_access_class(config) is not None:
+        lines.append(f"    friend class {storage_access_class(config)};")
+    else:
+        for prop in config["properties"]:
+            lines.append(f"    friend struct {capability_struct(prop)}<{declaring}>;")
     lines += ["    // The capabilities' hooks, chosen by the cell's type (study section 14)."]
     for prop in config["properties"]:
         member = prop["name"]

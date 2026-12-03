@@ -14,9 +14,13 @@ layers = ["threading", "core", "audio", "drawing", "render", "plots", "controls"
 core_order = ["presentation", "theme", "display", "dispatcher", "control", "surface_root", "window"]
 
 # Pairs that must hold no upward reference at all, whatever the baseline says
-# (`from -> to`, as `report` prints them). Build 2 adds the theme and
-# dispatcher pairs once R3 empties them.
-forbidden = []
+# (`from -> to`, as `report` prints them). Build 2 emptied the dispatcher's
+# upward pairs (R2 + R3's job E); theme's stay until R3's theme job (D).
+forbidden = [
+    "core/dispatcher -> core/control",
+    "core/dispatcher -> core/surface_root",
+    "core/dispatcher -> core/window",
+]
 
 [paths]
 # src/<top>/ and src/core/<sub>/ map by these rules; a longer prefix wins.

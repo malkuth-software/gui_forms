@@ -1,5 +1,6 @@
 #include "gui_forms/window.hpp"
 
+#include "../../control/control/control_tree_access.hpp"
 #include "../../display/chunk/display_chunk.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "../../display/command/display_command.hpp"
@@ -201,18 +202,18 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
         PendingInspectionNode current = std::move(pending.back());
         pending.pop_back();
         const Control::Ptr& control = current.control;
-        if (!control || !(*control).is_alive() || (*control).surface_root_ != this) {
+        if (!control || !(*control).is_alive() || detail::ControlTreeAccess::surface_root_(*control) != this) {
             continue;
         }
         ++snapshot.total_controls;
 
         const Rect absolute = absolute_bounds_of(*control);
-        const Insets outsets = (*control).effective_visual_outsets();
+        const Insets outsets = detail::ControlTreeAccess::effective_visual_outsets(*control);
         const Rect visual = visual_bounds_of(*control, outsets);
         const Rect effective_clip = Rect::intersection(
             visual, current.ancestor_clip);
         const Rect window_visible = Rect::intersection(visual, window_clip);
-        const Rect viewport = (*control).child_viewport_rectangle();
+        const Rect viewport = detail::ControlTreeAccess::child_viewport_rectangle(*control);
         const ScaleFrame frame = local_frame_of(*control);
         const Rect absolute_viewport = frame_to_outer(frame, viewport);
         const Rect child_clip = Rect::intersection(
@@ -220,14 +221,14 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
 
         if (snapshot.controls.size() < options.maximum_controls) {
             VisualControlInspection inspected;
-            inspected.runtime_id = (*control).runtime_id_;
-            inspected.stable_id = (*control).stable_id_.value();
+            inspected.runtime_id = detail::ControlTreeAccess::runtime_id_(*control);
+            inspected.stable_id = detail::ControlTreeAccess::stable_id_(*control).value();
             inspected.parent_runtime_id = current.parent_runtime_id;
             inspected.parent_stable_id = current.parent_stable_id;
             inspected.depth = current.depth;
             inspected.overlay_tree = current.overlay_tree;
-            inspected.layout.requested_bounds = (*control).requested_bounds_;
-            inspected.layout.arranged_bounds = (*control).arranged_bounds_;
+            inspected.layout.requested_bounds = detail::ControlTreeAccess::requested_bounds_(*control);
+            inspected.layout.arranged_bounds = detail::ControlTreeAccess::arranged_bounds_(*control);
             inspected.layout.absolute_bounds = absolute;
             inspected.layout.client_rectangle = (*control).client_rectangle();
             inspected.layout.display_rectangle = (*control).display_rectangle();
@@ -248,9 +249,9 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
             inspected.layout.ancestor_clip_count = current.ancestor_clip_count;
             inspected.layout.transaction = (*control).layout_transaction_state();
             inspected.layout.effective_scale = frame.scale;
-            inspected.layout.content_frame = (*control).content_frame_;
+            inspected.layout.content_frame = detail::ControlTreeAccess::content_frame_(*control);
             for (stxlib::usize record = 0U; record < overflow_records_.count(); ++record) {
-                if (overflow_records_[record].owner != (*control).runtime_id_) continue;
+                if (overflow_records_[record].owner != detail::ControlTreeAccess::runtime_id_(*control)) continue;
                 // Diagnostic: a record the snapshot cannot hold is left out.
                 const stxlib::OperationStatus kept = inspected.layout.overflows.push_copy(overflow_records_[record]);
                 static_cast<void>(kept);
@@ -258,7 +259,7 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
 
             inspected.state.visible = (*control).visible.read();
             inspected.state.layout_collapsed =
-                (*control).layout_collapsed_;
+                detail::ControlTreeAccess::layout_collapsed_(*control);
             inspected.state.effectively_visible =
                 (*control).effectively_visible();
             inspected.state.enabled = (*control).enabled.read();
@@ -276,25 +277,25 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
                 (*control).hit_test_transparent.read();
             inspected.state.window_active = active_;
             inspected.state.initializing = (*control).initializing();
-            inspected.state.visual_status = (*control).visual_status_;
-            inspected.dirty = (*control).dirty_;
-            inspected.subtree_dirty = (*control).subtree_dirty_;
-            inspected.paint_plane = (*control).paint_plane_;
+            inspected.state.visual_status = detail::ControlTreeAccess::visual_status_(*control);
+            inspected.dirty = detail::ControlTreeAccess::dirty_(*control);
+            inspected.subtree_dirty = detail::ControlTreeAccess::subtree_dirty_(*control);
+            inspected.paint_plane = detail::ControlTreeAccess::paint_plane_(*control);
             inspected.theme_id = std::string((*control).effective_theme().id());
-            inspected.theme_override = static_cast<bool>((*control).theme_override_);
-            inspected.authored_material = (*control).authored_surface_material_;
+            inspected.theme_override = static_cast<bool>(detail::ControlTreeAccess::theme_override_(*control));
+            inspected.authored_material = detail::ControlTreeAccess::authored_surface_material_(*control);
 
             const std::shared_ptr<const detail::DisplayChunk> chunk =
-                (*control).display_chunk_;
+                detail::ControlTreeAccess::display_chunk_(*control);
             if (chunk) {
                 inspected.display_chunk.set((*chunk).info());
                 inspected.total_display_operations = (*chunk).commands().size();
                 inspected.display_chunk_current =
-                    !has_dirty((*control).dirty_, Dirty::paint) &&
-                    (*chunk).plane() == (*control).paint_plane_ &&
+                    !has_dirty(detail::ControlTreeAccess::dirty_(*control), Dirty::paint) &&
+                    (*chunk).plane() == detail::ControlTreeAccess::paint_plane_(*control) &&
                     (*chunk).logical_bounds() == Rect{0.0, 0.0,
-                        (*control).arranged_bounds_.width,
-                        (*control).arranged_bounds_.height};
+                        detail::ControlTreeAccess::arranged_bounds_(*control).width,
+                        detail::ControlTreeAccess::arranged_bounds_(*control).height};
                 if (options.include_display_operations) {
                     const std::size_t count = std::min(
                         options.maximum_operations_per_control,
@@ -315,17 +316,17 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
             snapshot.controls_truncated = true;
         }
 
-        const std::vector<Control::Ptr> children = (*control).children_;
+        const std::vector<Control::Ptr> children = detail::ControlTreeAccess::children_(*control);
         for (ControlList::const_reverse_iterator iterator = children.rbegin();
              iterator != children.rend(); ++iterator) {
             const Control::Ptr& child = *iterator;
-            if (!child || !(*child).is_alive() || (*child).surface_root_ != this ||
-                (*child).parent_.lock().get() != control.get()) {
+            if (!child || !(*child).is_alive() || detail::ControlTreeAccess::surface_root_(*child) != this ||
+                detail::ControlTreeAccess::parent_(*child).lock().get() != control.get()) {
                 continue;
             }
             pending.push_back({child,
-                               stxlib::Optional<RuntimeId>::of((*control).runtime_id_),
-                               std::string((*control).stable_id_.value()),
+                               stxlib::Optional<RuntimeId>::of(detail::ControlTreeAccess::runtime_id_(*control)),
+                               std::string(detail::ControlTreeAccess::stable_id_(*control).value()),
                                current.depth + 1U,
                                current.overlay_tree, child_clip,
                                current.ancestor_clip_count + 1U});

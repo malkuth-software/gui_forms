@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Tests for property_codemod.py's shared enumerations: an enumeration that two
 families name gets its PropertyValueTraits once, from shared.json, and a
-family that would declare one another family declares too is refused."""
+family that would declare one another family declares too is refused. Also
+its storage access: a family with "storage_access" reaches its hooks through
+that class and befriends it alone."""
 from __future__ import annotations
 
 import json
@@ -117,6 +119,68 @@ class SharedEnumerationTests(unittest.TestCase):
             if config.get("family") == "Shared":
                 continue
             self.assertEqual(property_codemod.duplicate_enum_traits(config), [], path.name)
+
+
+ACCESS: dict[str, str] = {"class": "detail::LabelStorageAccess", "header": "gui_forms/label_storage_access.hpp"}
+
+
+def view_property() -> dict[str, object]:
+    """A view property (its value lives elsewhere in the declaring class)."""
+    return {"name": "tag", "capability": "LabelTag", "value": "std::string", "comment": "The tag.",
+            "hooks": "hand", "storage": "view"}
+
+
+class StorageAccessTests(unittest.TestCase):
+    def config(self, directory: Path, access: object) -> dict[str, object]:
+        config = family("Label", "TextWrapping", "c()")
+        config["properties"].append(view_property())
+        if access is not None:
+            config["storage_access"] = access
+        path = directory / "label.json"
+        path.write_text(json.dumps(config), encoding="utf-8")
+        return property_codemod.load(path)
+
+    def test_hooks_called_through_the_access_class(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            config = self.config(Path(root), ACCESS)
+            self.assertEqual(property_codemod.validate(config)[0], [])
+            header = property_codemod.capabilities_header(config)
+            self.assertIn('#include "gui_forms/label_storage_access.hpp"', header)
+            self.assertIn("detail::LabelStorageAccess::prepare_write(control, std::as_const(capability.alignment), "
+                          "incoming);", header)
+            self.assertIn("detail::LabelStorageAccess::written(control, std::as_const(capability.alignment));",
+                          header)
+            self.assertIn("detail::LabelStorageAccess::write_view(control, std::as_const(capability.tag), "
+                          "std::move(incoming));", header)
+            self.assertIn("std::string current = detail::LabelStorageAccess::read_view<std::string>(control, "
+                          "capability.tag);", header)
+            self.assertNotIn("control.prepare_write(", header)
+            self.assertNotIn("control.read_view(", header)
+            block = property_codemod.header_block(config)
+            self.assertIn("    friend class detail::LabelStorageAccess;", block)
+            self.assertNotIn("friend struct", block)
+
+    def test_without_access_the_capabilities_are_friends(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            config = self.config(Path(root), None)
+            self.assertEqual(property_codemod.validate(config)[0], [])
+            header = property_codemod.capabilities_header(config)
+            self.assertIn("control.prepare_write(std::as_const(capability.alignment), incoming);", header)
+            self.assertIn("std::string current = control.read_view(capability.tag);", header)
+            block = property_codemod.header_block(config)
+            self.assertIn("    friend struct LabelAlignmentCapability<Label>;", block)
+            self.assertIn("    friend struct LabelTagCapability<Label>;", block)
+
+    def test_malformed_access_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            config = self.config(Path(root), {"class": "detail::LabelStorageAccess"})
+            errors, _ = property_codemod.validate(config)
+            self.assertTrue(any("storage_access must be" in error for error in errors))
+
+    def test_control_family_uses_its_storage_access(self) -> None:
+        path = Path(__file__).resolve().parent / "property_families" / "control.json"
+        config = property_codemod.load(path)
+        self.assertEqual(property_codemod.storage_access_class(config), "detail::ControlStorageAccess")
 
 
 if __name__ == "__main__":

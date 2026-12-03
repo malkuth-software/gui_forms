@@ -79,7 +79,6 @@ public:
     [[nodiscard]] explicit operator bool() const noexcept { return channel_ != nullptr; }
 
 private:
-    friend class ContentSurface;
     friend class detail::ContentSinkAccess;
     explicit ContentFrameSink(std::shared_ptr<detail::ContentChannel> channel) noexcept;
 

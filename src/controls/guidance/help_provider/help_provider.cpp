@@ -5,6 +5,7 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/text/locale_file/locale_file.hpp"
 #include "gui_forms/window.hpp"
+#include "../../../core/control/control/control_provider_access.hpp"
 #include "../../../core/surface_root/access/surface_help_access.hpp"
 #include "../../../core/surface_root/access/surface_lifetime_access.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -174,9 +175,9 @@ void HelpProvider::publish_semantics(Entry& entry) {
         description = text.help_line.empty() ? std::move(text.keywords) : std::move(text.help_line);
     }
     if (description.empty()) {
-        (*target).clear_provider_help(provider_id_);
+        detail::ControlProviderAccess::clear_provider_help(*target, provider_id_);
     } else {
-        (*target).set_provider_help(provider_id_, std::move(description));
+        detail::ControlProviderAccess::set_provider_help(*target, provider_id_, std::move(description));
     }
 }
 
@@ -258,7 +259,7 @@ void HelpProvider::clear() {
          entries_) {
         std::unique_ptr<Entry>& entry = mapped_entry.second;
         if (const std::shared_ptr<gui_forms::Control> target = (*entry).target.lock(); target && (*target).is_alive()) {
-            (*target).clear_provider_help(provider_id_);
+            detail::ControlProviderAccess::clear_provider_help(*target, provider_id_);
         }
     }
     entries_.clear();
@@ -292,7 +293,7 @@ bool HelpProvider::request_help(const std::shared_ptr<Control>& target,
         std::move(text.help_line), std::move(text.keywords), (*entry).navigator,
         keyboard_initiated, false};
     ++request_count_;
-    (*target).on_help_requested(request);
+    detail::ControlProviderAccess::on_help_requested(*target, request);
     if (!request.handled) help_requested_.emit(request);
     if (request.handled) ++handled_request_count_;
     return request.handled;
@@ -344,7 +345,7 @@ void HelpProvider::erase_if_empty(std::uint64_t runtime_id) {
     if (text.help_line.empty() && text.keywords.empty() &&
         entry.navigator == HelpNavigator::topic && !entry.show_help.has_value()) {
         if (const std::shared_ptr<gui_forms::Control> target = entry.target.lock(); target && (*target).is_alive()) {
-            (*target).clear_provider_help(provider_id_);
+            detail::ControlProviderAccess::clear_provider_help(*target, provider_id_);
         }
         entries_.erase(found);
     }
@@ -374,7 +375,7 @@ void HelpProvider::on_dispose() noexcept {
                  mapped_entry : entries_) {
             std::unique_ptr<Entry>& entry = mapped_entry.second;
             if (const std::shared_ptr<gui_forms::Control> target = (*entry).target.lock(); target && (*target).is_alive()) {
-                (*target).clear_provider_help(provider_id_);
+                detail::ControlProviderAccess::clear_provider_help(*target, provider_id_);
             }
         }
     } catch (...) {

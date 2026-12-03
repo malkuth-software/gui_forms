@@ -1,3 +1,4 @@
+#include "../../dispatcher/access/dispatcher_access.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
 
 #include "gui_forms/window.hpp"
@@ -66,7 +67,7 @@ void Control::invoke(std::function<void()> callback) {
     }
     DispatchOperation operation = detail::post_dispatch(
         state, weak_from_this(), true, std::move(callback), true);
-    operation.wait_and_rethrow();
+    detail::DispatchOperationAccess::wait_and_rethrow(operation);
 }
 
 } // namespace gui_forms

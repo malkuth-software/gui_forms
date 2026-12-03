@@ -8,6 +8,7 @@
 
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
+#include "../../control/control/control_tree_access.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
 #include "../overlay/overlay_attachment.hpp"
 
@@ -108,7 +109,7 @@ void SurfaceRoot::note_engine_pointer(const PointerEvent& event) {
 
 bool SurfaceRoot::damage_engine_part(const EnginePartRecord& record, EngineDamage& damage) {
     const Control::Ptr recorded_by = find(record.painted_by);
-    if (!recorded_by || (*recorded_by).surface_root_ != this || !(*recorded_by).is_alive()) return false;
+    if (!recorded_by || detail::ControlTreeAccess::surface_root_(*recorded_by) != this || !(*recorded_by).is_alive()) return false;
     const Rect extent = Rect::intersection(record.extent, (*recorded_by).client_rectangle());
     if (extent.empty()) return false;
     (*recorded_by).invalidate(extent);
@@ -138,7 +139,7 @@ void SurfaceRoot::damage_backplane_readers(const Rect* damage) {
         if (record == nullptr || !(*record).reads_backplane) continue;
         if (damage != nullptr) {
             const Control::Ptr recorded_by = find((*record).painted_by);
-            if (!recorded_by || (*recorded_by).surface_root_ != this) continue;
+            if (!recorded_by || detail::ControlTreeAccess::surface_root_(*recorded_by) != this) continue;
             const Rect extent = frame_to_outer(local_frame_of(*recorded_by), (*record).extent);
             if (Rect::intersection(extent, *damage).empty()) continue;
         }

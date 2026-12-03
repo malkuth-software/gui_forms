@@ -11,11 +11,10 @@
 
 namespace gui_forms {
 
-class Control;
-class Window;
 namespace detail {
 struct DispatchWork;
-}
+class DispatchOperationAccess;
+} // namespace detail
 
 class GUI_FORMS_API DispatchCancelledError final : public std::runtime_error {
 public:
@@ -42,10 +41,9 @@ public:
     [[nodiscard]] std::exception_ptr exception() const noexcept;
 
 private:
-    friend class Window;
-    friend class SurfaceRoot;
-    friend class Control;
-    friend class WindowDispatcher;
+    // The library's Invoke paths wait through DispatchOperationAccess
+    // (src/core/dispatcher/access/dispatcher_access.hpp).
+    friend class detail::DispatchOperationAccess;
     // Waits without pumping until the work is completed, cancelled or
     // faulted, and returns that state.
     [[nodiscard]] DispatchOperationState wait_terminal() const;

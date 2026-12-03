@@ -9,7 +9,7 @@ gui_forms::Control
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: Control : public Component, public std::enable_shared_from_this<Control>, public ControlCapabilities<Control>
+.. cpp:class:: Control : public Component, public std::enable_shared_from_this<Control>, public ControlCapabilities<Control>, public detail::DispatchOwner
 
    ``#include <gui_forms/control/control/control.hpp>`` (:src:`source <include/gui_forms/control/control/control.hpp>`)
 

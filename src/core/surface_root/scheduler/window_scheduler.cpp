@@ -1,6 +1,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include "../../control/control/control_tree_access.hpp"
 #include "../../scheduler/request/scheduled_frame_request.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -58,7 +59,7 @@ stxlib::Optional<FrameTime> SurfaceRoot::earliest_wake(bool settling) const noex
             continue;
         }
         const std::shared_ptr<gui_forms::Control> target = (*request).target.lock();
-        if (!target || !(*target).is_alive() || (*target).surface_root_ != this ||
+        if (!target || !(*target).is_alive() || detail::ControlTreeAccess::surface_root_(*target) != this ||
             !(*target).effectively_visible()) {
             continue;
         }
@@ -72,7 +73,7 @@ stxlib::Optional<FrameTime> SurfaceRoot::earliest_wake(bool settling) const noex
 FrameRequestToken SurfaceRoot::schedule_paint(const Control::Ptr& control,
                                          FrameTime deadline) {
     require_root_thread("frame deadline scheduling");
-    if (!control || !(*control).is_alive() || (*control).surface_root_ != this) {
+    if (!control || !(*control).is_alive() || detail::ControlTreeAccess::surface_root_(*control) != this) {
         throw std::logic_error("GUI.Forms frame deadline requires an attached control");
     }
     compact_frame_requests();
@@ -379,7 +380,7 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             continue;
         }
         const std::shared_ptr<gui_forms::Control> target = (*request).target.lock();
-        if (!target || !(*target).is_alive() || (*target).surface_root_ != this) {
+        if (!target || !(*target).is_alive() || detail::ControlTreeAccess::surface_root_(*target) != this) {
             (*request).disconnect();
             continue;
         }
@@ -387,7 +388,7 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
         if (!(*target).effectively_visible()) continue;
         ++result.deadlines_fired;
         (*request).disconnect();
-        const bool already_requested = has_dirty((*target).dirty_, Dirty::paint) ||
+        const bool already_requested = has_dirty(detail::ControlTreeAccess::dirty_(*target), Dirty::paint) ||
             !frame_poll_invalidated_.insert((*target).runtime_id().value).second;
         if (already_requested) {
             ++result.coalesced_requests;

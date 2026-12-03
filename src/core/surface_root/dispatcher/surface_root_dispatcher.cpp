@@ -1,5 +1,7 @@
+#include "../../control/control/control_tree_access.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "../../dispatcher/access/dispatcher_access.hpp"
 
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
@@ -26,6 +28,16 @@ void record_inline_invoke(
     }
     ++(*state).synchronous_invocations;
     ++(*state).inline_invocations;
+}
+
+// The control a work item belongs to. The dispatcher keeps only the
+// owner's DispatchOwner base (D11); Control is the one class deriving from
+// it (its constructor is protected and nothing else names it as a base), so
+// the downcast is exact. The one place the root turns an owner back into
+// its control.
+const Control& control_of_owner(const detail::DispatchOwner& owner) noexcept {
+    const Control& control = static_cast<const Control&>(owner);
+    return control;
 }
 
 } // namespace
@@ -58,7 +70,7 @@ void SurfaceRoot::invoke(std::function<void()> callback) {
     }
     DispatchOperation operation = detail::post_dispatch(
         dispatcher_state_, {}, false, std::move(callback), true);
-    operation.wait_and_rethrow();
+    detail::DispatchOperationAccess::wait_and_rethrow(operation);
 }
 
 void SurfaceRoot::invoke(const Control::Ptr& owner,
@@ -70,7 +82,7 @@ void SurfaceRoot::invoke(const Control::Ptr& owner,
         throw std::invalid_argument("GUI.Forms Invoke requires a callback");
     }
     if (check_access()) {
-        if (!(*owner).is_alive() || (*owner).surface_root_ != this) {
+        if (!(*owner).is_alive() || detail::ControlTreeAccess::surface_root_(*owner) != this) {
             throw std::logic_error(
                 "GUI.Forms owned Invoke requires an attached live control");
         }
@@ -80,7 +92,7 @@ void SurfaceRoot::invoke(const Control::Ptr& owner,
     }
     DispatchOperation operation = detail::post_dispatch(
         dispatcher_state_, owner, true, std::move(callback), true);
-    operation.wait_and_rethrow();
+    detail::DispatchOperationAccess::wait_and_rethrow(operation);
 }
 
 DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks) {
@@ -140,9 +152,12 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
             continue;
         }
 
-        const Control::Ptr owner = (*work).owner.lock();
+        // Held for the callback, as the control was before D11: the same
+        // control block, so the owner stays alive while its work runs.
+        const std::shared_ptr<const detail::DispatchOwner> owner = (*work).owner.lock();
         if ((*work).requires_owner &&
-            (!owner || !(*owner).is_alive() || (*owner).surface_root_ != this)) {
+            (!owner || !control_of_owner(*owner).is_alive() ||
+             detail::ControlTreeAccess::surface_root_(control_of_owner(*owner)) != this)) {
             (*work).callback = {};
             (*work).state.store(DispatchOperationState::cancelled,
                               stxlib::MemoryOrder::release);
@@ -297,10 +312,10 @@ void SurfaceRoot::close_dispatcher() noexcept {
     }
 }
 
-// The root's dispatcher handle (WindowDispatcher's private constructor is
-// the root's; the handle's own members are in dispatcher_handle.cpp).
+// The root's dispatcher handle (made through DispatcherHandleAccess; the
+// handle's own members are in dispatcher_handle.cpp).
 WindowDispatcher SurfaceRoot::dispatcher() const {
-    WindowDispatcher handle(dispatcher_state_);
+    WindowDispatcher handle = detail::DispatcherHandleAccess::make(dispatcher_state_);
     return handle;
 }
 

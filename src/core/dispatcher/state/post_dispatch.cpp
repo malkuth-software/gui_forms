@@ -1,7 +1,6 @@
 #include "dispatcher_state.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
-#include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
@@ -73,7 +72,7 @@ void wake_host_locked(DispatcherState& state) {
 }
 
 PostOutcome post_dispatch_outcome(const std::shared_ptr<DispatcherState>& state,
-                                  Control::WeakPtr owner,
+                                  std::weak_ptr<const DispatchOwner> owner,
                                   bool requires_owner,
                                   std::function<void()> callback,
                                   bool synchronous,
@@ -171,7 +170,7 @@ PostOutcome post_dispatch_outcome(const std::shared_ptr<DispatcherState>& state,
 }
 
 DispatchOperation post_dispatch(const std::shared_ptr<DispatcherState>& state,
-                                Control::WeakPtr owner,
+                                std::weak_ptr<const DispatchOwner> owner,
                                 bool requires_owner,
                                 std::function<void()> callback,
                                 bool synchronous,
