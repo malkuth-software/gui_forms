@@ -679,8 +679,7 @@ AnatomyStateSet ToolStrip::item_states(std::size_t index) const {
     if (!item_enabled(item)) states.insert(AnatomyState::disabled);
     const bool checked = item.command ? (*item.command).state().checked : item_states_[index].checked;
     if (checked) states.insert(AnatomyState::checked);
-    const Window* const host = attached_window();
-    if (focused_ && holds(hot_index_, index) && host != nullptr && (*host).focus_cue_visible()) {
+    if (focused_ && holds(hot_index_, index) && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
     return states;

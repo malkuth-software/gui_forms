@@ -299,8 +299,7 @@ MotionPolicy ProgressBar::read_view(const decltype(motion_policy)&) const {
 
 MotionPolicy ProgressBar::effective_motion_policy() const noexcept {
     MotionPolicy policy = motion_policy_;
-    if (window() != nullptr &&
-        (*window()).presentation_settings().reduced_motion) {
+    if (surface_presentation().reduced_motion) {
         policy.reduced = true;
     }
     return policy;

@@ -1425,8 +1425,7 @@ AnatomyStateSet TreeListView::row_states(std::size_t row) const {
     if (check_boxes.read() && node.check_state == CheckState::indeterminate) {
         states.insert(AnatomyState::indeterminate);
     }
-    const Window* const host = attached_window();
-    if (focused_ && current && host != nullptr && (*host).focus_cue_visible()) {
+    if (focused_ && current && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
     return states;
@@ -1610,8 +1609,7 @@ void TreeListView::paint_row(Painter& painter, const Layout& placed, std::size_t
         part.family = ControlVisualRole::selection;
     }
     if (parts.icon.present && !node.image_key.empty()) {
-        const Window* const host = attached_window();
-        const double density = host != nullptr ? (*host).scale() : 1.0;
+        const double density = surface_scale();
         const ImageList& images = *image_list.read();
         const ImageListResolution resolved = images.resolve(node.image_key, image_state(states), density);
         if (resolved) {
@@ -1685,8 +1683,7 @@ void TreeListView::on_paint(Painter& painter, Rect) {
     // With no row to carry the focus cue, the view itself shows it.
     if (placed.shown_rows == 0U) {
         AnatomyStateSet control_states;
-        const Window* const host = attached_window();
-        if (focused_ && host != nullptr && (*host).focus_cue_visible()) {
+        if (focused_ && surface_focus_cue_visible()) {
             control_states.insert(AnatomyState::focus_visible);
         }
         PartPaint focus;

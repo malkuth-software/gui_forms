@@ -509,11 +509,11 @@ ImageListResolution ButtonBase::resolved_button_image(bool selected) const noexc
     if (!image_list_ || !(*image_list_).is_alive() || window() == nullptr ||
         !(*image_list_).belongs_to(*window())) return result;
     if (!image_key_.empty()) {
-        return (*image_list_).resolve(image_key_, state, (*window()).scale());
+        return (*image_list_).resolve(image_key_, state, surface_scale());
     }
     if (image_index_ >= 0) {
         return (*image_list_).resolve(static_cast<std::size_t>(image_index_), state,
-                                    (*window()).scale());
+                                    surface_scale());
     }
     return result;
 }

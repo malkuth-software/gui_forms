@@ -1059,8 +1059,7 @@ PageStrip::Parts PageStrip::strip_parts() const {
 // -- states --------------------------------------------------------------------
 
 bool PageStrip::focus_cue() const noexcept {
-    const Window* const host = attached_window();
-    const bool result = focused_ && host != nullptr && (*host).focus_cue_visible();
+    const bool result = focused_ && surface_focus_cue_visible();
     return result;
 }
 

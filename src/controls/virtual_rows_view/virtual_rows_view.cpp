@@ -1109,8 +1109,7 @@ AnatomyStateSet VirtualRowsView::row_states(std::size_t row) const {
     const bool current = selected_.present() && *selected_.value() == row && focused_;
     if (current) states.insert(AnatomyState::current);
     if (!effectively_enabled()) states.insert(AnatomyState::disabled);
-    const Window* const host = attached_window();
-    if (current && host != nullptr && (*host).focus_cue_visible()) {
+    if (current && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
     return states;
@@ -1180,8 +1179,7 @@ void VirtualRowsView::on_paint(Painter& painter, Rect) {
     statistics_.rows_painted = statistics_.rows_painted + painted;
     statistics_.last_paint_rows = painted;
     // With no row to carry the focus cue, the view itself shows it.
-    const Window* const host = attached_window();
-    if (painted == 0U && focused_ && host != nullptr && (*host).focus_cue_visible()) {
+    if (painted == 0U && focused_ && surface_focus_cue_visible()) {
         PartPaint focus;
         focus.family = ControlVisualRole::editor;
         focus.role = PartRole::focus;

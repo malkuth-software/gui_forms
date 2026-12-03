@@ -137,9 +137,7 @@ void PlotLiveFrame::gather() {
 }
 
 double PlotLiveFrame::device_scale() const noexcept {
-    const SurfaceRoot* const root = surface_root();
-    const double scale = root != nullptr ? (*root).scale() : 1.0;
-    return scale;
+    return surface_scale();
 }
 
 void PlotLiveFrame::update_ambient() {

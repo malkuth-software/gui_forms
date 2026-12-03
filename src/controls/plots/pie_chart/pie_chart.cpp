@@ -374,8 +374,7 @@ AnatomyStateSet PieChart::slice_states(std::size_t slice) const {
     if (hot_ == stxlib::Optional<std::size_t>::of(slice)) states.insert(AnatomyState::hot);
     if (selected) states.insert(AnatomyState::selected);
     if (!effectively_enabled()) states.insert(AnatomyState::disabled);
-    const SurfaceRoot* const root = attached_surface_root();
-    if (focused_ && selected && root != nullptr && (*root).focus_cue_visible()) {
+    if (focused_ && selected && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
     return states;
@@ -437,8 +436,7 @@ void PieChart::on_paint(Painter& painter, Rect) {
     State& state = *state_;
     const Rect arranged = committed_arranged_bounds();
     const Layout placed = layout_for(Rect{0.0, 0.0, arranged.width, arranged.height});
-    const SurfaceRoot* const root = attached_surface_root();
-    const double scale = root != nullptr ? (*root).scale() : 1.0;
+    const double scale = surface_scale();
     const AnatomyStateSet states = base_anatomy_states();
     PartPaint part{};
     part.states = states;

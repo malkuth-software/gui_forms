@@ -181,7 +181,7 @@ bool Button::danger_glowing() const noexcept {
 
 void Button::update_danger_glow() {
     const Window* const owner = attached_window();
-    const bool reduced = owner != nullptr && (*owner).presentation_settings().reduced_motion;
+    const bool reduced = surface_presentation().reduced_motion;
     const bool runs = danger.read() && owner != nullptr && effectively_enabled() && !reduced;
     if (!runs) {
         danger_timer_.stop();
@@ -198,8 +198,7 @@ void Button::update_danger_glow() {
 }
 
 AnimationTickResult Button::advance_danger_glow(FrameTime now) {
-    const Window* const owner = attached_window();
-    const bool reduced = owner != nullptr && (*owner).presentation_settings().reduced_motion;
+    const bool reduced = surface_presentation().reduced_motion;
     if (reduced || !danger.read() || !effectively_enabled()) {
         // Steady from here; a later change of state starts the pulse again.
         danger_timer_.stop();

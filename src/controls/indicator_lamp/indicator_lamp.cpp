@@ -272,8 +272,7 @@ FontSpec IndicatorLamp::legend_font() const noexcept {
 }
 
 bool IndicatorLamp::reduced_motion() const noexcept {
-    const Window* const owner = attached_window();
-    const bool reduced = owner != nullptr && (*owner).presentation_settings().reduced_motion;
+    const bool reduced = surface_presentation().reduced_motion;
     return reduced;
 }
 

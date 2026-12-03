@@ -259,8 +259,7 @@ const ControlAnatomy& ProgressRing::anatomy() const noexcept {
 AnatomyStateSet ProgressRing::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
     if (indeterminate.read()) states.insert(AnatomyState::indeterminate);
-    const Window* const window = attached_window();
-    if (window != nullptr && (*window).presentation_settings().reduced_motion) {
+    if (surface_presentation().reduced_motion) {
         states.insert(AnatomyState::reduced_motion);
     }
     return states;

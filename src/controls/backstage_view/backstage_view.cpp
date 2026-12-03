@@ -230,8 +230,7 @@ AnatomyStateSet BackstageView::item_states(std::size_t item) const {
     if (enabled && hot_ == index) states.insert(AnatomyState::hot);
     if (pressed_ == index) states.insert(AnatomyState::pressed);
     if (selected_ == index) states.insert(AnatomyState::selected);
-    const Window* const host = attached_window();
-    if (focused_ && focus_item_ == index && host != nullptr && (*host).focus_cue_visible()) {
+    if (focused_ && focus_item_ == index && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
     return states;

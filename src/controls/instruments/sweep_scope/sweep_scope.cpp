@@ -213,7 +213,7 @@ SweepScope::States SweepScope::states() const {
 
 bool SweepScope::sweep_moves() const noexcept {
     if (window() == nullptr || effect_instance_.entry() == nullptr) return false;
-    const PresentationSettings& settings = (*window()).presentation_settings();
+    const PresentationSettings settings = surface_presentation();
     const bool moves = !settings.reduced_motion && settings.ambient_motion;
     return moves;
 }

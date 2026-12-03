@@ -322,8 +322,8 @@ Rect ChoiceGroup::segment_bounds(std::size_t index, std::size_t count, Size size
     const double inner_width = std::max(0.0, size.width - 2.0 * segment_inset);
     const double inner_height = std::max(0.0, size.height - 2.0 * segment_inset);
     const double share = inner_width / static_cast<double>(count);
-    const Window* owner = window();
-    const double scale = owner != nullptr && (*owner).scale() > 0.0 ? (*owner).scale() : 1.0;
+    const double surface = surface_scale();
+    const double scale = surface > 0.0 ? surface : 1.0;
     // Edge i at round((inset + i * share) * scale) / scale: cumulative, so
     // one segment's right edge is the next one's left edge.
     const double left_edge = segment_inset + static_cast<double>(index) * share;

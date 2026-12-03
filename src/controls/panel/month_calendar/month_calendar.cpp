@@ -546,8 +546,7 @@ AnatomyStateSet MonthCalendar::day_states(DateTimeValue date) const {
     }
     if (show_today_circle.read() && same_day(date, today_date())) states.insert(AnatomyState::current);
     if (!in_range(date)) states.insert(AnatomyState::disabled);
-    const Window* const host = attached_window();
-    if (focused_ && same_day(date, focus_date_) && host != nullptr && (*host).focus_cue_visible()) {
+    if (focused_ && same_day(date, focus_date_) && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
     if (bolded(date)) states.insert(bolded_state);

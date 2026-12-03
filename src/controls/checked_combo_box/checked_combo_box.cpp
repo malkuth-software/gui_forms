@@ -480,8 +480,7 @@ AnatomyStateSet CheckedComboBox::anatomy_states() const {
     states.insert(dropped_down_ ? AnatomyState::open : AnatomyState::closed);
     if (dropped_down_) states.insert(AnatomyState::pressed);
     if (focused_) states.insert(AnatomyState::focused);
-    const Window* const host = window();
-    if (focused_ && host != nullptr && (*host).focus_cue_visible()) states.insert(AnatomyState::focus_visible);
+    if (focused_ && surface_focus_cue_visible()) states.insert(AnatomyState::focus_visible);
     return states;
 }
 

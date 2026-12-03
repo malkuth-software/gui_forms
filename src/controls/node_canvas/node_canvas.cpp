@@ -632,8 +632,7 @@ void NodeCanvas::node_states_into(std::uint32_t slot, AnatomyStateSet& states) c
     const bool current = focused_node_.present() && (*focused_node_.value()).index == slot && focused_;
     if (current) states.insert(AnatomyState::current);
     if (!effectively_enabled()) states.insert(AnatomyState::disabled);
-    const Window* const host = attached_window();
-    if (current && host != nullptr && (*host).focus_cue_visible()) states.insert(AnatomyState::focus_visible);
+    if (current && surface_focus_cue_visible()) states.insert(AnatomyState::focus_visible);
 }
 
 // -- selection ------------------------------------------------------------------------------

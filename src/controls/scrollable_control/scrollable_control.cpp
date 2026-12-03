@@ -439,7 +439,7 @@ void ScrollableControl::invalidate_scroll_bar_ink(const Point moved) {
 // The scroll position rounded to whole device pixels, where the children are
 // placed (a scroll then moves their pixels exactly).
 Point ScrollableControl::device_scroll_position() const noexcept {
-    const double scale = surface_root() != nullptr ? (*surface_root()).scale() : 1.0;
+    const double scale = surface_scale();
     if (!(scale > 0.0)) return scroll_position_;
     const Point rounded{std::round(scroll_position_.x * scale) / scale,
                         std::round(scroll_position_.y * scale) / scale};
@@ -782,7 +782,7 @@ ScrollableControl::AxisGeometry ScrollableControl::axis_geometry(
     const scroll_bar_detail::ThumbPlacement placed = scroll_bar_detail::place_thumb(
         track_extent, proportion, fraction, minimum_thumb_extent_);
     // The thumb's ends on whole device pixels, within the track.
-    const double scale = surface_root() != nullptr ? (*surface_root()).scale() : 1.0;
+    const double scale = surface_scale();
     const double device = scale > 0.0 ? scale : 1.0;
     const double track_end = track_start + track_extent;
     const double start = std::clamp(std::round((track_start + placed.offset) * device) / device,

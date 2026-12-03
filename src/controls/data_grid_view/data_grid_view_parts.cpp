@@ -1554,8 +1554,7 @@ AnatomyStateSet DataGridView::cell_states(DataGridViewRowPosition row, std::size
         states.insert(visited_state);
     }
     if (current && edit_kind_ == EditKind::choice) states.insert(AnatomyState::open);
-    const Window* const host = attached_window();
-    const bool cue = host != nullptr && (*host).focus_cue_visible();
+    const bool cue = surface_focus_cue_visible();
     if (current && focused_ && cue && !editing_) states.insert(AnatomyState::focus_visible);
     return states;
 }

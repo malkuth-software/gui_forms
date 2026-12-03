@@ -756,7 +756,7 @@ ResponsiveTrackResolution ResponsiveTrackPanel::layout_children(
         protected_tracks.push_back(*focused_track);
         std::sort(protected_tracks.begin(), protected_tracks.end());
     }
-    const double device_scale = owner == nullptr ? 1.0 : (*owner).scale();
+    const double device_scale = surface_scale();
     ResponsiveTrackResolution resolution = resolve_responsive_tracks(
         track_specs_, measured, main_extent, track_gap.read(), device_scale,
         protected_tracks);

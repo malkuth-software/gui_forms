@@ -226,8 +226,7 @@ public:
     void arrange(Rect final_bounds) override {
         arrange_self(final_bounds);
         measure_face();
-        const SurfaceRoot* const root = attached_surface_root();
-        const double density = density_for(root != nullptr ? (*root).scale() : 1.0);
+        const double density = density_for(surface_scale());
         const double usable = std::max(0.0, final_bounds.width - 2.0 * console_padding);
         const double text_height = std::max(0.0, final_bounds.height - text_top_ - console_padding);
         std::size_t columns = 0U;
