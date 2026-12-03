@@ -3234,6 +3234,8 @@ Enumerations
 
    .. cpp:enumerator:: layout
 
+   .. cpp:enumerator:: style
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: DispatchInvokeResult
@@ -3953,7 +3955,11 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr Dirty style_only
 
-   Value: ``Dirty::paint``.
+   Value: ``Dirty::style | Dirty::paint``.
+
+.. cpp:var:: constexpr Dirty content
+
+   What a write that changes what the parts are made of marks. Value: ``Dirty::style | Dirty::paint``.
 
 .. cpp:var:: constexpr Dirty resource_content
 
@@ -3961,7 +3967,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr Dirty conservative_subtree
 
-   Value: ``Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics | Dirty::accessibility``.
+   Value: ``Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics | Dirty::accessibility | Dirty::style``.
 
 .. cpp:namespace:: gui_forms
 
