@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -52,6 +53,7 @@ Splitter::Splitter(StableId stable_id) : Control(std::move(stable_id)), drag_(*t
     drag_.callbacks.preview = Delegate<const DragTrackerFrame&>::bind<Splitter, &Splitter::preview_drag>(*this);
     drag_.callbacks.announce = Delegate<DragAnnouncementRequest&>::bind<Splitter, &Splitter::announce_drag>(*this);
     drag_.callbacks.finished = Delegate<const DragTrackerFrame&>::bind<Splitter, &Splitter::finish_drag>(*this);
+    paint_declared_parts(typeid(Splitter));
 }
 
 // The tracker, a member, ends a running session without calling back.
@@ -338,10 +340,11 @@ AnatomyStateSet Splitter::anatomy_states() const {
 }
 
 void Splitter::on_paint(Painter& painter, Rect) {
+    const Splitter::Parts declared = parts();
     PartPaint face{};
     face.role = PartRole::face;
-    face.bounds = client_rectangle();
-    face.states = anatomy_states();
+    face.bounds = declared.face.bounds;
+    face.states = declared.face.drawn_state_set();
     face.family = ControlVisualRole::panel;
     paint_part(painter, *this, face);
 }
@@ -444,6 +447,7 @@ void Splitter::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record;
     record.region = PartGeometry::from_bounds(bounds);
     record.face = PartGeometry::from_bounds(bounds);
+    record.face.drawn_states.set(anatomy_states());
     write_parts(anatomy(), splitter_part_fields, record, geometry);
 }
 
