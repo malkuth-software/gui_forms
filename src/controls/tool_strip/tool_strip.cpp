@@ -792,8 +792,11 @@ void ToolStrip::on_paint(Painter& painter, Rect) {
     strip.family = ControlVisualRole::panel;
     strip.role = PartRole::face;
     strip.bounds = client_rectangle();
+    strip.states = strip_parts().face.drawn_state_set();
     strip.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, strip);
+    // The grips are static: drawn with no states.
+    strip.states = {};
     if (!placed.grip.empty()) {
         strip.role = PartRole::grip;
         strip.bounds = placed.grip;
@@ -1425,6 +1428,7 @@ ToolStrip::Parts ToolStrip::strip_parts() const {
     Parts record;
     record.region = PartGeometry::from_bounds(surface);
     record.face = PartGeometry::from_bounds(surface);
+    record.face.drawn_states.set(anatomy_states());
     record.grip = PartGeometry::from_bounds(placed.grip);
     record.overflow_button = PartGeometry::from_bounds(placed.overflow_button);
     record.overflow_glyph = PartGeometry::from_bounds(
