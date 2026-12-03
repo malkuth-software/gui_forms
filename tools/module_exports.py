@@ -66,8 +66,8 @@ INTERNAL_AREAS: tuple[str, ...] = (
 # interaction, tool-tip and update-scope headers, which R1 of the restructure
 # moved under surface_root/ (roadmap RESTRUCTURE_PLAN_R1_R5.md section 2.2).
 PUBLIC_IN_INTERNAL: tuple[str, ...] = (
-    'gui_forms/surface_root/interaction/', 'gui_forms/surface_root/tool_tips/',
-    'gui_forms/surface_root/update_scope/')
+    'gui_forms/surface_root/interaction/', 'gui_forms/surface_root/live_surface_pairing/',
+    'gui_forms/surface_root/tool_tips/', 'gui_forms/surface_root/update_scope/')
 INTERNAL_NAMESPACES: frozenset[str] = frozenset(('detail', 'internal', 'impl'))
 MACRO_SPELLING = re.compile(r'[A-Z][A-Z0-9_]*')
 

@@ -2,6 +2,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/host/types/host_types.hpp"
+#include "gui_forms/surface_root/live_surface_pairing/live_surface_pairing.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/window/toasts/toasts.hpp"
 #include "gui_forms/window/chrome/window_capabilities.hpp"
@@ -31,23 +32,6 @@ class NativePopupToken;
 struct NativePopupOptions;
 
 class Application;
-// Told that a live surface's frame was presented unpaired: older than the
-// content tag its control required (Window::require_live_surface_content),
-// once per required tag. Called on the window's thread only, through the
-// window's dispatcher, never inside the present path that found it; a
-// listener the control released first receives nothing.
-class GUI_FORMS_API LiveSurfacePairingListener {
-public:
-    virtual ~LiveSurfacePairingListener() = default;
-    virtual void live_surface_pairing_missed(std::uint64_t content_tag) = 0;
-    // The window can make framebuffers: a painter was attached
-    // (SurfaceRoot::set_framebuffer_painter) while the control's surface was
-    // registered. A control that configured its producer before then, when
-    // create_framebuffer answered null, sends the configuration again. Told
-    // through the window's dispatcher, like the pairing notice, once per
-    // attach. Does nothing unless overridden.
-    virtual void live_surface_framebuffer_available() {}
-};
 
 // A top-level window: a SurfaceRoot (its control tree, thread and
 // dispatcher) presented through a native host.

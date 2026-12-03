@@ -1418,7 +1418,7 @@ Related types
 
 .. cpp:class:: LiveSurfacePairingListener
 
-   ``#include <gui_forms/window/window.hpp>`` (:src:`source <include/gui_forms/window/window.hpp>`)
+   ``#include <gui_forms/surface_root/live_surface_pairing/live_surface_pairing.hpp>`` (:src:`source <include/gui_forms/surface_root/live_surface_pairing/live_surface_pairing.hpp>`)
 
    Told that a live surface's frame was presented unpaired: older than the content tag its control required (Window::require_live_surface_content), once per required tag. Called on the window's thread only, through the window's dispatcher, never inside the present path that found it; a listener the control released first receives nothing.
 
