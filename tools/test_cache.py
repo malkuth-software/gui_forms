@@ -9,7 +9,8 @@ the same names. A test cache is one archive per tested commit and platform:
     gui_forms_test_cache-<platform>[-<kind>].tar.gz   (and .sha256 beside it)
       gui_forms_test_cache/
         manifest.json            format, commit and tree, platform, kind,
-                                 compiler, settings, counts
+                                 compiler, settings, counts, and the linker
+                                 by identity (linker_identity)
         GUIFormsTestCache.cmake  the loader: variables, directory settings,
                                  stx packages, one imported target per target
         settings.cmake           the initial cache (cmake -C) of a consumer
@@ -28,7 +29,11 @@ the same names. A test cache is one archive per tested commit and platform:
         prefix/                  the SDK installed from the tree (cmake --install)
 
 Every build and source path the description holds is written relative to the
-archive, so it unpacks anywhere. The loader is what gui_forms_tests'
+archive, so it unpacks anywhere. The linker is recorded by identity, never by
+path (gui_forms_tests#12): the settings drop the lld flags the toolchain file
+added (without_linker_path), so the consumer's cmake/llvm22.cmake adds its own
+for the pinned lld found in its workspace, and a pack whose settings or loader
+still name this machine's linker stops (linker_path_named). The loader is what gui_forms_tests'
 CMakeLists.txt includes; gui_forms_tests' tools/fetch_test_cache.py fetches the
 archive its gui_forms.lock names and checks the digest.
 
@@ -61,6 +66,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import tomllib
 import typing
 
 import check_installed_prefix
@@ -157,6 +163,66 @@ class Relocation:
         for prefix, token in self.pairs:
             value = value.replace(prefix, token)
         return value
+
+
+# The link settings the toolchain file adds the lld flags to (cmake/llvm22.cmake:
+# -fuse-ld=lld and --ld-path=<the linker on this machine>).
+LINKER_FLAG_SETTINGS: tuple[str, ...] = ('CMAKE_EXE_LINKER_FLAGS', 'CMAKE_SHARED_LINKER_FLAGS',
+                                         'CMAKE_MODULE_LINKER_FLAGS')
+LLD_FLAG_PATTERN: re.Pattern[str] = re.compile(r'(?:^|\s+)(?:-fuse-ld=lld|"--ld-path=[^"]*"|--ld-path=\S+)(?=\s|$)')
+# The pin a macOS linker is checked against: template_harness beside the tree.
+HARNESS_LOCK: str = 'template_harness/harness/toolchain.lock'
+
+
+def without_linker_path(settings: dict[str, str]) -> list[str]:
+    """Drops the lld flags from the link settings, in place; returns the
+    names changed. The consumer's toolchain file adds them again, naming the
+    pinned linker in its own workspace: a recorded --ld-path would name the
+    packing machine's (gui_forms_tests#12)."""
+    changed: list[str] = []
+    name: str
+    for name in LINKER_FLAG_SETTINGS:
+        value: str = settings.get(name, '')
+        stripped: str = LLD_FLAG_PATTERN.sub('', value).strip()
+        if stripped != value:
+            settings[name] = stripped
+            changed.append(name)
+    return changed
+
+
+def linker_identity(program: str, source: Path) -> dict[str, str] | None:
+    """The linker the tree linked with, by identity: its name and the SHA-256
+    of the program, and, when it is the program template_harness pins
+    (toolchain.lock [lld], beside the tree), the pin's tag, asset checksum and
+    release. None when the tree named no linker or it is not here."""
+    if not program or not Path(program).is_file():
+        return None
+    identity: dict[str, str] = {'name': Path(program).name, 'program_sha256': file_digest(Path(program))}
+    lock: Path = source.parent / HARNESS_LOCK
+    try:
+        pin: object = tomllib.loads(lock.read_text(encoding='utf-8')).get('lld')
+    except (OSError, tomllib.TOMLDecodeError):
+        pin = None
+    if isinstance(pin, dict) and pin.get('program_sha256') == identity['program_sha256']:
+        field: str
+        for field in ('tag', 'sha256', 'release'):
+            if isinstance(pin.get(field), str):
+                identity[field] = pin[field]
+    return identity
+
+
+def linker_path_named(program: str, texts: dict[str, str]) -> list[str]:
+    """The cache files (by name) whose text still names the packing
+    machine's linker or its directory."""
+    if not program:
+        return []
+    directory: str = Path(program).parent.as_posix()
+    needles: list[str] = [Path(program).as_posix()]
+    # A system directory (/usr/bin) names more than the linker; only a
+    # linker directory of its own (a toolchain cache's) is looked for.
+    if Path(program).parent.name not in ('bin', 'sbin'):
+        needles.append(directory)
+    return sorted(name for name, text in texts.items() if any(needle in text for needle in needles))
 
 
 # Where a staged toolchain file lives in the cache, as settings.cmake names it.
@@ -582,17 +648,26 @@ def pack(arguments: argparse.Namespace) -> int:
     package: Path = Path(description['GUI_FORMS_STX_PACKAGE_ROOT'])
     package_relative: str = package.relative_to(binary).as_posix() if under(package, binary) else 'stx-package'
     relocation: Relocation = Relocation(source, binary, package)
-    (staging / 'GUIFormsTestCache.cmake').write_text(
-        loader_text(description, locations, relocation, tree_aliases(source), package_relative), encoding='utf-8')
+    loader: str = loader_text(description, locations, relocation, tree_aliases(source), package_relative)
+    (staging / 'GUIFormsTestCache.cmake').write_text(loader, encoding='utf-8')
     settings: dict[str, str] = {}
     key: str
     for key, value in description.items():
         if key.startswith('GF_TC_SETTING_'):
             settings[key[len('GF_TC_SETTING_'):]] = relocation.text(value)
+    without_linker_path(settings)
     note: str | None = stage_toolchain(settings, source, staging)
     if note:
         print(f'test_cache: {note}', flush=True)
-    (staging / 'settings.cmake').write_text(settings_text(settings), encoding='utf-8')
+    settings_file: str = settings_text(settings)
+    (staging / 'settings.cmake').write_text(settings_file, encoding='utf-8')
+    program: str = description.get('GF_TC_LINKER', '')
+    named: list[str] = linker_path_named(program, {'settings.cmake': settings_file, 'GUIFormsTestCache.cmake': loader})
+    if named:
+        print(f'test_cache: {", ".join(named)} still name this machine\'s linker {program}; a consumer finds the '
+              'pinned linker in its own workspace (cmake/llvm22.cmake), so the cache records it by identity only',
+              file=sys.stderr)
+        return 1
     manifest: dict[str, object] = {
         'format': FORMAT, 'repository': DEFAULT_REPOSITORY, 'commit': commit, 'dirty': dirty,
         'tree': git(source, 'show', '-s', '--format=%T', 'HEAD'),
@@ -601,6 +676,9 @@ def pack(arguments: argparse.Namespace) -> int:
         'settings': settings, 'targets': len(cmake_list(description.get('GF_TC_TARGETS', ''))),
         'source_files': source_files, 'build_files': build_files, 'build_bytes': build_bytes,
     }
+    identity: dict[str, str] | None = linker_identity(program, source)
+    if identity is not None:
+        manifest['linker'] = identity
     (staging / 'manifest.json').write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
     suffix: str = '' if arguments.kind == 'normal' else '-' + arguments.kind
     archive: Path = output / f'{ARCHIVE_ROOT}-{arguments.platform}{suffix}.tar.gz'

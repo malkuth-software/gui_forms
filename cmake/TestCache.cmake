@@ -100,8 +100,16 @@ function(gui_forms_describe_test_cache)
         string(APPEND description "set(GF_TC_SETTING_${variable} ${quoted})\n")
     endforeach()
 
+    # The linker the tree linked with, for its identity only (tools/test_cache.py
+    # records its name and SHA-256, and the toolchain.lock pin it matches): a
+    # consumer's toolchain file finds the same pinned lld in its own workspace
+    # (cmake/llvm22.cmake, pinned_lld.py), never by this machine's path.
+    _gui_forms_test_cache_quote("${GUI_FORMS_LLD}" quoted)
+    string(APPEND description "set(GF_TC_LINKER ${quoted})\n")
+
     # Every variable left at directory scope, but CMake's own, the found
-    # packages' and this function's.
+    # packages', this function's, and the toolchain file's linker paths
+    # (GUI_FORMS_LLD and the flags naming it), which are this machine's.
     get_cmake_property(variables VARIABLES)
     set(kept_variables "")
     # Those that are also cache entries: a machine's own settings (the own
@@ -111,7 +119,8 @@ function(gui_forms_describe_test_cache)
     foreach(variable IN LISTS variables)
         if(variable MATCHES "^(CMAKE_|_CMAKE|ARGV|ARGC|ARGN|PROJECT_|GUIForms_|Python3_|_Python3|Threads_|THREADS_|X11_|PKG_CONFIG|FETCHCONTENT_|FIND_PACKAGE_|__)"
            OR variable MATCHES "_(DIR|FOUND|CONSIDERED_CONFIGS|CONSIDERED_VERSIONS)$"
-           OR variable MATCHES "^(description|cache_directory|property|value|quoted|variable|variables|kept_variables|cache_variables)$")
+           OR variable MATCHES "^(description|cache_directory|property|value|quoted|variable|variables|kept_variables|cache_variables)$"
+           OR variable MATCHES "^(GUI_FORMS_LLD|_gf_use_lld|_gf_link|_gf_lld_.*|_gf_pinned_lld_.*|_gf_check_.*)$")
             continue()
         endif()
         _gui_forms_test_cache_quote("${${variable}}" quoted)
