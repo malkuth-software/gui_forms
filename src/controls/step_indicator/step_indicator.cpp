@@ -86,6 +86,7 @@ std::string decimal(std::size_t number) {
 
 StepIndicator::StepIndicator(StableId stable_id) : Control(std::move(stable_id)) {
     follow_framework_states(typeid(StepIndicator));
+    paint_declared_parts(typeid(StepIndicator));
     focusable = false;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
 }
@@ -183,6 +184,9 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
     std::string shown_name;
     for (std::size_t index = 0U; index < placed.size(); ++index) {
         const StepPlacement& step = placed[index];
+        // Every draw is a piece of a part the declaration publishes as the
+        // union over the steps, keyed with the step's index (stage C, 2.10).
+        const stxlib::Optional<std::size_t> step_index = stxlib::Optional<std::size_t>::of(index);
         const bool complete = index < current;
         const bool reached = index <= current;
         AnatomyStateSet chip_states = states;
@@ -191,13 +195,15 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
         if (!step.connector.empty()) {
             AnatomyStateSet connector_states = states;
             if (complete) connector_states.insert(AnatomyState::selected);
-            const PartPaint connector{.role = PartRole::divider, .bounds = step.connector,
-                                      .states = connector_states, .family = ControlVisualRole::selection};
+            PartPaint connector{.role = PartRole::divider, .bounds = step.connector, .states = connector_states,
+                                .family = ControlVisualRole::selection};
+            connector.key.set(PartKey{"divider", {}, step_index});
             paint_part(painter, *this, connector);
         }
         PartPaint chip{.role = PartRole::chip, .bounds = step.chip, .states = chip_states,
                        .family = ControlVisualRole::selection};
         chip.corner_radius.set(chip_side * 0.5);
+        chip.key.set(PartKey{"chip", {}, step_index});
         paint_part(painter, *this, chip);
         if (complete) {
             const Rect check{step.chip.x + (chip_side - check_side) * 0.5, step.chip.y + (chip_side - check_side) * 0.5,
@@ -205,6 +211,7 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
             PartPaint glyph{.role = PartRole::glyph, .bounds = check, .states = chip_states,
                             .family = ControlVisualRole::selection};
             glyph.mark = PartMark::check;
+            glyph.key.set(PartKey{"glyph", {}, step_index});
             paint_part(painter, *this, glyph);
         } else {
             const std::string number = decimal(index + 1U);
@@ -213,6 +220,8 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
             label.text = lend_paint_text(number);
             label.font = numbers;
             label.alignment = PartTextAlignment::center;
+            // The step's number is no anatomy part: keyed outside the anatomy.
+            label.key.set(PartKey{"step_number", {}, step_index});
             paint_part(painter, *this, label);
         }
         PartPaint caption{.role = PartRole::caption, .bounds = step.caption, .states = states,
@@ -222,6 +231,7 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
         caption.font = captions;
         caption.alignment = PartTextAlignment::center;
         caption.tone = index == current ? PartTextTone::ordinary : PartTextTone::secondary;
+        caption.key.set(PartKey{"caption", {}, step_index});
         paint_part(painter, *this, caption);
     }
 }
