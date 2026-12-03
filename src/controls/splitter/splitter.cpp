@@ -346,6 +346,7 @@ void Splitter::on_paint(Painter& painter, Rect) {
     face.bounds = declared.face.bounds;
     face.states = declared.face.drawn_state_set();
     face.family = ControlVisualRole::panel;
+    face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
 }
 
