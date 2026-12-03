@@ -20,6 +20,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
+#include <typeinfo>
 #include <unordered_set>
 #include <utility>
 
@@ -129,6 +130,7 @@ void ToolStrip::construct() {
     set_publishes_item_tool_tips(true);
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
     set_paint_plane(PaintPlane::control);
+    paint_declared_parts(typeid(ToolStrip));
     overlay_ = std::make_unique<ContextMenu>(std::string(stable_id().value()) + ".menu");
     overlay_invoked_ = (*overlay_).item_invoked().subscribe(
         *this, Delegate<const MenuItemInvocation&>::bind<ToolStrip, &ToolStrip::on_overlay_item_invoked>(*this));
@@ -666,6 +668,22 @@ ToolStrip::ItemParts ToolStrip::item_parts(std::size_t index, Rect bounds) const
         const Rect label{x, bounds.y, measured.logical_size.width, bounds.height};
         parts.item_label = PartGeometry::from_bounds(strip_side(Rect::intersection(label, content), bounds, mirror));
     }
+    // Drawn states (stage C, 2.10): a split button's two actuators press
+    // apart, the face only for a press on it, the arrow only for a press on
+    // the arrow; the rest take the item's states.
+    const AnatomyStateSet states = item_states(index);
+    AnatomyStateSet face_states = states;
+    AnatomyStateSet arrow_states = states;
+    if (item.kind == ToolStripItemKind::split_button) {
+        if (pressed_zone_ != ItemZone::main) face_states.erase(AnatomyState::pressed);
+        if (pressed_zone_ != ItemZone::arrow) arrow_states.erase(AnatomyState::pressed);
+    }
+    parts.item_face.drawn_states.set(face_states);
+    parts.item_arrow.drawn_states.set(arrow_states);
+    parts.item_icon.drawn_states.set(states);
+    parts.item_label.drawn_states.set(states);
+    parts.item_arrow_glyph.drawn_states.set(states);
+    parts.item_focus.drawn_states.set(states);
     return parts;
 }
 
@@ -704,7 +722,6 @@ void ToolStrip::paint_item(Painter& painter, std::size_t index, Rect bounds) con
     // A hosted item's control paints itself.
     if (hosted(item.kind)) return;
     const ItemParts parts = item_parts(index, bounds);
-    const AnatomyStateSet states = item_states(index);
     if (item.kind == ToolStripItemKind::separator) {
         PartPaint rule;
         rule.role = PartRole::divider;
@@ -714,15 +731,8 @@ void ToolStrip::paint_item(Painter& painter, std::size_t index, Rect bounds) con
         paint_part(painter, *this, rule);
         return;
     }
-    // A split button's two actuators press apart: the face shows pressed
-    // only for a press on it, the arrow only for a press on the arrow.
-    AnatomyStateSet face_states = states;
-    AnatomyStateSet arrow_states = states;
-    if (item.kind == ToolStripItemKind::split_button) {
-        if (pressed_zone_ != ItemZone::main) face_states.erase(AnatomyState::pressed);
-        if (pressed_zone_ != ItemZone::arrow) arrow_states.erase(AnatomyState::pressed);
-    }
-    // Each part is keyed by its anatomy name and its item's stable ID (the
+    // A split button's two actuators press apart (item_parts' drawn
+    // states). Each part is keyed by its anatomy name and its item's stable ID (the
     // item's index where it has none), so that a theme's
     // `tool-strip::part(...)` rules select it. The ID is the item's own,
     // unchanged while the strip paints.
@@ -733,17 +743,17 @@ void ToolStrip::paint_item(Painter& painter, std::size_t index, Rect bounds) con
         part.role = PartRole::face;
         part.bounds = parts.item_face.bounds;
         part.key.set(PartKey{"item_face", item.stable_id, stxlib::Optional<std::size_t>::of(index)});
-        part.states = face_states;
+        part.states = parts.item_face.drawn_state_set();
         paint_part(painter, *this, part);
     }
     if (parts.item_arrow.present) {
         part.role = PartRole::actuator;
         part.bounds = parts.item_arrow.bounds;
         part.key.set(PartKey{"item_arrow", item.stable_id, stxlib::Optional<std::size_t>::of(index)});
-        part.states = arrow_states;
+        part.states = parts.item_arrow.drawn_state_set();
         paint_part(painter, *this, part);
     }
-    part.states = states;
+    part.states = parts.item_icon.drawn_state_set();
     if (parts.item_icon.present) {
         part.role = PartRole::icon;
         part.bounds = parts.item_icon.bounds;
