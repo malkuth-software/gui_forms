@@ -7,6 +7,7 @@
 #include "gui_forms/window/window.hpp"
 
 #include "ancestor_facts.hpp"
+#include "../control/control/control_tree_access.hpp"
 #include "kept_resolutions.hpp"
 #include "style_place.hpp"
 #include "../theme/theme/forced_high_contrast.hpp"
@@ -120,7 +121,7 @@ Color inherited_text(const Control& control, Color fallback) {
         facts.classes = above.classes.read();
         facts.inline_rules = above.inline_style_rules();
         facts.look_rules = above.look_rules();
-        facts.states = above.anatomy_states();
+        facts.states = detail::ControlTreeAccess::published_states(above);
         const SurfaceRoot* const window = above.attached_surface_root();
         if (window != nullptr) facts.media = window_media_facts(*window);
         if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
@@ -319,7 +320,7 @@ std::shared_ptr<const PaintGroupEffect> Theme::control_content_effect(const Cont
     facts.classes = control.classes.read();
     facts.inline_rules = owned;
     facts.look_rules = look;
-    facts.states = control.anatomy_states();
+    facts.states = detail::ControlTreeAccess::published_states(control);
     if (root != nullptr) facts.media = window_media_facts(*root);
     facts.user_rules = user;
     const CompiledThemeRules& rules = engine_.rules();

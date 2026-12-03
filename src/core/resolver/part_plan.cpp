@@ -5,6 +5,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "ancestor_facts.hpp"
+#include "../control/control/control_tree_access.hpp"
 #include "kept_resolutions.hpp"
 #include "style_place.hpp"
 #include "../engine/theme_engine/theme_engine_helpers.hpp"
@@ -53,7 +54,7 @@ TextRole resolved_text_role(const Control& control, FontDeclaration font) {
         facts.classes = above.classes.read();
         facts.inline_rules = above.inline_style_rules();
         facts.look_rules = above.look_rules();
-        facts.states = above.anatomy_states();
+        facts.states = detail::ControlTreeAccess::published_states(above);
         const SurfaceRoot* const window = above.attached_surface_root();
         if (window != nullptr) facts.media = window_media_facts(*window);
         if (window != nullptr) facts.user_rules = (*window).user_theme_rules();

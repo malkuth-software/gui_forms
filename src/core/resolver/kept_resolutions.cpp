@@ -61,14 +61,14 @@ KeptResolutions& kept_resolutions_of(const Control& control) {
 void fill_ancestor_states(const Control& control, std::vector<AnatomyStateSet>& states) {
     states.clear();
     for (Control::Ptr above = control.parent(); above != nullptr; above = (*above).parent()) {
-        states.push_back((*above).anatomy_states());
+        states.push_back(detail::ControlTreeAccess::published_states(*above));
     }
 }
 
 bool ancestor_states_match(const Control& control, const std::vector<AnatomyStateSet>& states) {
     std::size_t index = 0U;
     for (Control::Ptr above = control.parent(); above != nullptr; above = (*above).parent()) {
-        if (index >= states.size() || !((*above).anatomy_states() == states[index])) return false;
+        if (index >= states.size() || !(detail::ControlTreeAccess::published_states(*above) == states[index])) return false;
         ++index;
     }
     const bool whole = index == states.size();
