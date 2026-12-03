@@ -2065,6 +2065,13 @@ private:
     // One timer tick: the border's time moves to `now` and the control
     // repaints. False when there is no border.
     bool on_active_border_tick(FrameTime now);
+    // The visual outsets as painted: visual_outsets() with the surface
+    // material's, the active border's and the owner decorations' reach.
+    // Asked each time, not sampled: they depend on the arranged size, which
+    // the root's arrange pass changes and reads (arrange_dirty_recursive)
+    // before any mark of the control, and on live states and the resolved
+    // look, so a sample taken at the control's last paint mark or style
+    // place could be older than the answer a reader asks for.
     [[nodiscard]] Insets effective_visual_outsets() const noexcept;
     void validate_authored_surface_material_images(
         const SurfaceMaterial& material) const;
