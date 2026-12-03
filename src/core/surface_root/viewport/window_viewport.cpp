@@ -316,7 +316,7 @@ void SurfaceRoot::set_content_frame(const Control::Ptr& owner, const ScaleFrame&
     const DamageCauseScope cause(*this, InvalidationCause::layout, owner.get());
     add_subtree_damage(owner);
     detail::ControlTreeAccess::root_content_frame(*owner) = frame;
-    mark_draw_order_stale();
+    mark_draw_geometry_stale(*owner);
     // The children's frame scale follows (E-1).
     refresh_frame_scale(*owner);
     settle_subtree(*owner, Dirty::paint | Dirty::hit_test | Dirty::semantics | Dirty::accessibility);

@@ -1134,6 +1134,10 @@ Related types
 
       Whether the frame took the transaction (recorded, then replayed: SurfaceRoot::frame_takes_transaction) rather than drawing straight into the host painter.
 
+   .. cpp:member:: std::uint64_t entries_rewritten
+
+      The kept draw order's entries rewritten in place since the paint pass before (D-2b): a scroll or a move rewrites its subtree's range, not the window's lists.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: FrameEngineCounts final

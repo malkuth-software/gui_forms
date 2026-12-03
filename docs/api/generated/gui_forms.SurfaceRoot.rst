@@ -695,6 +695,8 @@ gui_forms::SurfaceRoot
         - The control a record names, while it is attached to this window; empty otherwise.
       * - :cpp:func:`draw_order <gui_forms::SurfaceRoot::draw_order>`
         - The kept draw order of ``plane`` (D-2), for inspection and tests: the root tree's entries in drawing order.
+      * - :cpp:func:`draw_order_hot <gui_forms::SurfaceRoot::draw_order_hot>`
+        - Its hot rows (D-2b), at the same indices.
       * - :cpp:func:`containing_block_dependent_count <gui_forms::SurfaceRoot::containing_block_dependent_count>`
         - Containing-block dependencies (PLAN section 3.3), for inspection: how many containers resolved an absolutely positioned child's containing block through ``watched`` (the block's control, or one between it and the container), the number of controls watched, and how many times a watched control over maximum_containing_block_dependents marked its whole subtree for arrange instead.
       * - :cpp:func:`visual_inspection_snapshot <gui_forms::SurfaceRoot::visual_inspection_snapshot>`
@@ -1882,6 +1884,10 @@ gui_forms::SurfaceRoot
    .. cpp:function:: std::span<const detail::DrawEntry> draw_order(PaintPlane plane) const noexcept
 
       The kept draw order of ``plane`` (D-2), for inspection and tests: the root tree's entries in drawing order. Current after a frame was prepared.
+
+   .. cpp:function:: std::span<const detail::DrawHot> draw_order_hot(PaintPlane plane) const noexcept
+
+      Its hot rows (D-2b), at the same indices.
 
    .. cpp:function:: std::size_t containing_block_dependent_count(RuntimeId watched) const noexcept
 

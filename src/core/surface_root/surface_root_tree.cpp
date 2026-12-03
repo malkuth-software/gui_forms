@@ -3253,6 +3253,9 @@ void SurfaceRoot::attach_subtree_state(const Control::Ptr& control,
     link.slot = segment_.assign(detail::ControlTreeAccess::record(*control), (*control).runtime_id().value);
     link.segment = &segment_;
     if (detail::ControlTreeAccess::root_display_chunk(*control)) ++display_cache_entries_;
+    // A chunk kept across a move counts again here (D-2b).
+    detail::ControlTreeAccess::root_counted_live_surface(*control) = false;
+    note_live_surface(*control);
     if (detail::ControlTreeAccess::gesture_input_(*control)) ++gesture_input_controls_;
     // A request deferred while detached commits in this root's passes.
     if (detail::ControlTreeAccess::root_layout_deferred(*control)) list_layout_deferred(*control);
@@ -3299,6 +3302,7 @@ void SurfaceRoot::detach_subtree_state(const Control::Ptr& control,
     // deferred-layout listing goes with the slot (its release).
     detail::ControlTreeAccess::root_content_frame(*control) = ScaleFrame{};
     if (detail::ControlTreeAccess::root_display_chunk(*control) && display_cache_entries_ > 0U) --display_cache_entries_;
+    forget_live_surface(*control);
     if (detail::ControlTreeAccess::gesture_input_(*control) && gesture_input_controls_ > 0U) --gesture_input_controls_;
     // The header names no record its segment lets go of. The detach revoked
     // the focus first, but a focus_observed handler raised by that
@@ -3339,6 +3343,7 @@ void SurfaceRoot::forget_destroyed_subtree(Control& root) noexcept {
         motion_clock_.release_owner(control);
         erase_containing_block_entries(control.runtime_id());
         if (detail::ControlTreeAccess::root_display_chunk(control) && display_cache_entries_ > 0U) --display_cache_entries_;
+        forget_live_surface(control);
         if (detail::ControlTreeAccess::gesture_input_(control) && gesture_input_controls_ > 0U) --gesture_input_controls_;
         // The header names no record its segment lets go of.
         if (segment_.surface_facts().focused == &detail::ControlTreeAccess::record(control)) {
@@ -3413,6 +3418,7 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
         for (ControlList::reverse_iterator current = controls.rbegin();
              current != controls.rend(); ++current) {
             if (detail::ControlTreeAccess::root_display_chunk(*(*current)) && display_cache_entries_ > 0U) --display_cache_entries_;
+            forget_live_surface(*(*current));
             if (detail::ControlTreeAccess::gesture_input_(*(*current)) && gesture_input_controls_ > 0U) --gesture_input_controls_;
             detail::tracker::Link& link = tracker_link(*(*current));
             // The presenter's records go with the slot (stage C, 2.7).
@@ -5503,7 +5509,7 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
             note_describe_owed(*control);
         }
         // A control placed anew moves its subtree's entries (D-2).
-        if (!(new_arranged == old_arranged)) mark_draw_order_stale();
+        if (!(new_arranged == old_arranged)) mark_draw_geometry_stale(*control);
         refresh_out_of_view(*control);
         arranged_here = true;
         const Rect new_bounds = visual_bounds_of(
@@ -6377,11 +6383,12 @@ void SurfaceRoot::recount_display_cache() noexcept {
     update_display_cache_metrics();
 }
 
-void SurfaceRoot::note_display_chunk_change(const Control& control, bool had_chunk) noexcept {
+void SurfaceRoot::note_display_chunk_change(Control& control, bool had_chunk) noexcept {
     if (!detail::ControlTreeAccess::indexed_by(control, segment())) return;
     const bool has_chunk = detail::ControlTreeAccess::root_display_chunk(control) != nullptr;
     if (has_chunk && !had_chunk) ++display_cache_entries_;
     if (!has_chunk && had_chunk && display_cache_entries_ > 0U) --display_cache_entries_;
+    note_live_surface(control);
 }
 
 void SurfaceRoot::note_gesture_input_change(const Control& control) noexcept {
@@ -6606,11 +6613,11 @@ void SurfaceRoot::sample_reports_and_view(Control& control) {
     detail::ControlTreeAccess::sample_geometry_reports(control);
     if (!sampled_before || !(own.child_viewport == viewport_before)) {
         refresh_children_out_of_view(control);
-        mark_draw_order_stale();
+        mark_draw_geometry_stale(control);
     }
     if (!sampled_before || !(own.visual_outsets == outsets_before)) {
         refresh_out_of_view(control);
-        mark_draw_order_stale();
+        mark_draw_geometry_stale(control);
     }
 }
 
@@ -6625,7 +6632,7 @@ void SurfaceRoot::refresh_frame_scale(Control& top) noexcept {
         if (detail::ControlTreeAccess::root_frame_scale(*current) == scale) continue;
         detail::ControlTreeAccess::root_frame_scale(*current) = scale;
         note_describe_owed(*current);
-        mark_draw_order_stale();
+        mark_draw_geometry_stale(*current);
     }
 }
 
@@ -6683,37 +6690,162 @@ void SurfaceRoot::check_frame_hole(Control& control, const double frame_scale, c
     touch_paint();
 }
 
-// The kept draw order (the draw engine, D-2). ----------------------------
+// The kept draw order (the draw engine, D-2, D-2b). ------------------------
 
 namespace {
 
 // The clip a root's entries start under: no ancestor's viewport cuts them.
 constexpr Rect unbounded_draw_clip{-1.0e9, -1.0e9, 2.0e9, 2.0e9};
 
+// A hot row's box (DrawHot): window coordinates as float, grown outward by
+// one logical unit so that the float rounding of an edge never moves it
+// inward; an empty rectangle is the empty box.
+void set_draw_box(detail::DrawHot& hot, const Rect rectangle) noexcept {
+    if (rectangle.empty()) {
+        hot.left = std::numeric_limits<float>::infinity();
+        hot.top = std::numeric_limits<float>::infinity();
+        hot.right = -std::numeric_limits<float>::infinity();
+        hot.bottom = -std::numeric_limits<float>::infinity();
+        return;
+    }
+    hot.left = static_cast<float>(rectangle.x) - 1.0F;
+    hot.top = static_cast<float>(rectangle.y) - 1.0F;
+    hot.right = static_cast<float>(rectangle.right()) + 1.0F;
+    hot.bottom = static_cast<float>(rectangle.bottom()) + 1.0F;
+}
+
+// `into`'s box widened to hold `other`'s (an empty box widens nothing).
+void unite_draw_box(detail::DrawHot& into, const detail::DrawHot& other) noexcept {
+    into.left = std::min(into.left, other.left);
+    into.top = std::min(into.top, other.top);
+    into.right = std::max(into.right, other.right);
+    into.bottom = std::max(into.bottom, other.bottom);
+}
+
+// `hot`'s box grown by `reach` on every side (an empty box stays empty).
+void grow_draw_box(detail::DrawHot& hot, const double reach) noexcept {
+    const float grown = static_cast<float>(reach);
+    hot.left = hot.left - grown;
+    hot.top = hot.top - grown;
+    hot.right = hot.right + grown;
+    hot.bottom = hot.bottom + grown;
+}
+
+// The hot row stays 24 bytes: four floats, the skip, the kind and the
+// reserved bytes, no padding.
+static_assert(sizeof(detail::DrawHot) == 24U, "a hot row is 24 bytes");
+
+// Whether `region` meets the box: the scan's one test per entry.
+bool draw_box_meets(const detail::DrawHot& hot, const Rect region) noexcept {
+    const bool meets = region.x < static_cast<double>(hot.right) && static_cast<double>(hot.left) < region.right() &&
+                       region.y < static_cast<double>(hot.bottom) && static_cast<double>(hot.top) < region.bottom();
+    return meets;
+}
+
+// Whether the box holds all of `rectangle`: the cover search's test.
+bool draw_box_contains(const detail::DrawHot& hot, const Rect rectangle) noexcept {
+    const bool contains = static_cast<double>(hot.left) <= rectangle.x &&
+                          rectangle.right() <= static_cast<double>(hot.right) &&
+                          static_cast<double>(hot.top) <= rectangle.y &&
+                          rectangle.bottom() <= static_cast<double>(hot.bottom);
+    return contains;
+}
+
+// The rectangle holding every one of `rectangles` (none: empty).
+Rect united_rectangles(const std::span<const Rect> rectangles) noexcept {
+    Rect united{};
+    for (const Rect rectangle : rectangles) united = united.empty() ? rectangle : Rect::united(united, rectangle);
+    return united;
+}
+
 } // namespace
 
 void SurfaceRoot::refresh_content_effect(Control& control) {
     const bool had = control.shown_content_effect() != nullptr;
     detail::ControlTreeAccess::refresh_theme_content_effect(control);
-    // A group gained or lost is a change of the draw order (D-2).
+    // A group gained or lost is a change of the draw order's structure.
     if ((control.shown_content_effect() != nullptr) != had) mark_draw_order_stale();
 }
 
+void SurfaceRoot::mark_draw_geometry_stale(const Control& control) noexcept {
+    // A structural change pending builds whole anyway.
+    if (draw_order_stale_) return;
+    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) {
+        draw_order_stale_ = true;
+        return;
+    }
+    const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
+    if (!draw_geometry_stale_) {
+        draw_geometry_slot_ = slot;
+        draw_geometry_stale_ = true;
+        return;
+    }
+    if (draw_geometry_slot_ == slot) return;
+    detail::tracker::Record* const record = segment_.record_at(draw_geometry_slot_);
+    if (record == nullptr) {
+        draw_order_stale_ = true;
+        return;
+    }
+    // The nearest common ancestor of the two: count each one's depth, lift
+    // the deeper to the other's, then lift both until they meet.
+    const Control* first = &detail::ControlTreeAccess::control_of(*record);
+    const Control* second = &control;
+    std::size_t first_depth = 0U;
+    std::size_t second_depth = 0U;
+    for (const Control* level = first; level != nullptr; level = detail::ControlTreeAccess::parent_link_(*level)) {
+        ++first_depth;
+    }
+    for (const Control* level = second; level != nullptr; level = detail::ControlTreeAccess::parent_link_(*level)) {
+        ++second_depth;
+    }
+    while (first_depth > second_depth) {
+        first = detail::ControlTreeAccess::parent_link_(*first);
+        --first_depth;
+    }
+    while (second_depth > first_depth) {
+        second = detail::ControlTreeAccess::parent_link_(*second);
+        --second_depth;
+    }
+    while (first != second && first != nullptr && second != nullptr) {
+        first = detail::ControlTreeAccess::parent_link_(*first);
+        second = detail::ControlTreeAccess::parent_link_(*second);
+    }
+    if (first == nullptr || first != second || !detail::ControlTreeAccess::indexed_by(*first, segment_)) {
+        draw_order_stale_ = true;
+        return;
+    }
+    draw_geometry_slot_ = detail::ControlTreeAccess::link_slot(*first);
+}
+
 void SurfaceRoot::refresh_draw_order() {
+    if (!draw_order_stale_ && draw_geometry_stale_) {
+        const bool rewritten = rewrite_draw_subtree();
+        draw_geometry_stale_ = false;
+        if (rewritten) return;
+        draw_order_stale_ = true;
+    }
     if (!draw_order_stale_) return;
     draw_order_stale_ = false;
+    draw_geometry_stale_ = false;
     for (std::vector<detail::DrawEntry>& entries : draw_order_) entries.clear();
+    for (std::vector<detail::DrawHot>& hot : draw_hot_) hot.clear();
     overlay_draw_order_.clear();
-    std::array<std::vector<detail::DrawEntry>*, paint_plane_count> lists{
-        {&draw_order_[0], &draw_order_[1], &draw_order_[2]}};
-    std::array<std::uint32_t, paint_plane_count> open_groups{};
+    overlay_draw_hot_.clear();
+    detail::DrawListTargets lists{};
+    for (std::size_t plane = 0U; plane < paint_plane_count; ++plane) {
+        lists.cold[plane] = &draw_order_[plane];
+        lists.hot[plane] = &draw_hot_[plane];
+    }
     if (root_ && (*root_).is_alive() && detail::ControlTreeAccess::indexed_by(*root_, segment_)) {
-        append_draw_entries(*root_, parent_frame_of(*root_), unbounded_draw_clip, 0x7U, lists, open_groups);
+        append_draw_entries(*root_, parent_frame_of(*root_), unbounded_draw_clip, 0x7U, lists);
     }
     // The overlays in opening order, each whole in one plane before the
     // next (the order the frame composites them in).
-    std::array<std::vector<detail::DrawEntry>*, paint_plane_count> overlay_lists{
-        {&overlay_draw_order_, &overlay_draw_order_, &overlay_draw_order_}};
+    detail::DrawListTargets overlay_lists{};
+    for (std::size_t plane = 0U; plane < paint_plane_count; ++plane) {
+        overlay_lists.cold[plane] = &overlay_draw_order_;
+        overlay_lists.hot[plane] = &overlay_draw_hot_;
+    }
     overlay_draw_segments_.clear();
     for (const std::shared_ptr<detail::OverlayAttachment>& overlay : overlays_) {
         const Control::Ptr overlay_root = overlay ? (*overlay).overlay() : Control::Ptr{};
@@ -6722,10 +6854,9 @@ void SurfaceRoot::refresh_draw_order() {
             continue;
         }
         for (std::size_t plane = 0U; plane < paint_plane_count; ++plane) {
-            std::array<std::uint32_t, paint_plane_count> overlay_groups{};
             const std::size_t segment_begin = overlay_draw_order_.size();
             append_draw_entries(*overlay_root, parent_frame_of(*overlay_root), unbounded_draw_clip,
-                                static_cast<std::uint8_t>(1U << plane), overlay_lists, overlay_groups);
+                                static_cast<std::uint8_t>(1U << plane), overlay_lists);
             if (overlay_draw_order_.size() > segment_begin) {
                 overlay_draw_segments_.push_back(
                     detail::DrawSegment{static_cast<PaintPlane>(plane), static_cast<std::uint32_t>(segment_begin),
@@ -6733,9 +6864,11 @@ void SurfaceRoot::refresh_draw_order() {
             }
         }
     }
-    for (std::vector<detail::DrawEntry>& entries : draw_order_) link_draw_covers(entries);
-    link_draw_covers(overlay_draw_order_);
-    // Each slot's entry, for collect.
+    for (std::size_t plane = 0U; plane < paint_plane_count; ++plane) {
+        compute_draw_boxes(draw_order_[plane], draw_hot_[plane], 0U, draw_order_[plane].size());
+    }
+    compute_draw_boxes(overlay_draw_order_, overlay_draw_hot_, 0U, overlay_draw_order_.size());
+    // Each slot's entry, for collect and the rewrites.
     draw_entry_list_.assign(segment_.slot_count(), static_cast<std::uint8_t>(paint_plane_count));
     draw_entry_index_.assign(segment_.slot_count(), detail::no_draw_entry);
     for (std::size_t list = 0U; list <= paint_plane_count; ++list) {
@@ -6749,24 +6882,151 @@ void SurfaceRoot::refresh_draw_order() {
     }
 }
 
-const detail::DrawEntry* SurfaceRoot::draw_entry_of(const Control& control) const noexcept {
-    if (draw_order_stale_ || !detail::ControlTreeAccess::indexed_by(control, segment_)) return nullptr;
+std::uint32_t SurfaceRoot::draw_entry_index_of(const Control& control, std::size_t& list) const noexcept {
+    list = paint_plane_count;
+    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return detail::no_draw_entry;
     const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
-    if (slot.index >= draw_entry_index_.size() || draw_entry_index_[slot.index] == detail::no_draw_entry) return nullptr;
-    const std::size_t list = draw_entry_list_[slot.index];
+    if (slot.index >= draw_entry_index_.size() || draw_entry_index_[slot.index] == detail::no_draw_entry) {
+        return detail::no_draw_entry;
+    }
+    list = draw_entry_list_[slot.index];
     const std::vector<detail::DrawEntry>& entries = list < paint_plane_count ? draw_order_[list] : overlay_draw_order_;
-    const detail::DrawEntry& entry = entries[draw_entry_index_[slot.index]];
-    if (entry.generation != slot.generation) return nullptr;
-    return &entry;
+    const std::uint32_t index = draw_entry_index_[slot.index];
+    if (index >= entries.size() || entries[index].generation != slot.generation ||
+        entries[index].slot_index != slot.index) {
+        return detail::no_draw_entry;
+    }
+    return index;
+}
+
+const detail::DrawEntry* SurfaceRoot::draw_entry_of(const Control& control) const noexcept {
+    if (draw_order_stale_ || draw_geometry_stale_) return nullptr;
+    std::size_t list = paint_plane_count;
+    const std::uint32_t index = draw_entry_index_of(control, list);
+    if (index == detail::no_draw_entry) return nullptr;
+    const std::vector<detail::DrawEntry>& entries = list < paint_plane_count ? draw_order_[list] : overlay_draw_order_;
+    return &entries[index];
+}
+
+bool SurfaceRoot::rewrite_draw_subtree() {
+    detail::tracker::Record* const record = segment_.record_at(draw_geometry_slot_);
+    if (record == nullptr) return false;
+    Control& subtree = detail::ControlTreeAccess::control_of(*record);
+    std::size_t list = paint_plane_count;
+    const std::uint32_t entry_index = draw_entry_index_of(subtree, list);
+    // The overlays' list interleaves planes per overlay: built whole.
+    if (entry_index == detail::no_draw_entry || list >= paint_plane_count) return false;
+    std::vector<detail::DrawEntry>& cold = draw_order_[list];
+    std::vector<detail::DrawHot>& hot = draw_hot_[list];
+    // The range: the subtree's group, when it has one, or its entry, to its
+    // skip.
+    std::size_t begin = entry_index;
+    if (begin > 0U && cold[begin - 1U].kind == detail::DrawEntryKind::group_begin &&
+        cold[begin - 1U].slot_index == cold[entry_index].slot_index) {
+        --begin;
+    }
+    const std::size_t end = hot[begin].skip;
+    // Where the subtree is placed: its parent's children frame, from the
+    // parent's own entry (as the whole build composes it), else the walk.
+    ScaleFrame parent_frame{};
+    Control* const parent = detail::ControlTreeAccess::parent_link_(subtree);
+    std::size_t parent_list = paint_plane_count;
+    const std::uint32_t parent_index = parent != nullptr ? draw_entry_index_of(*parent, parent_list)
+                                                         : detail::no_draw_entry;
+    if (parent != nullptr && parent_index != detail::no_draw_entry) {
+        const std::vector<detail::DrawEntry>& parent_entries =
+            parent_list < paint_plane_count ? draw_order_[parent_list] : overlay_draw_order_;
+        parent_frame = children_frame_at(*parent, parent_entries[parent_index].frame);
+    } else if (parent == nullptr) {
+        parent_frame = parent_frame_of(subtree);
+    } else {
+        return false;
+    }
+    detail::DrawListTargets scratch{};
+    for (std::size_t plane = 0U; plane < paint_plane_count; ++plane) {
+        draw_scratch_cold_[plane].clear();
+        draw_scratch_hot_[plane].clear();
+        scratch.cold[plane] = &draw_scratch_cold_[plane];
+        scratch.hot[plane] = &draw_scratch_hot_[plane];
+    }
+    append_draw_entries(subtree, parent_frame, cold[entry_index].clip, 0x7U, scratch);
+    // The same entries, in this list alone: else the structure changed.
+    for (std::size_t plane = 0U; plane < paint_plane_count; ++plane) {
+        if (plane != list && !draw_scratch_cold_[plane].empty()) return false;
+    }
+    const std::vector<detail::DrawEntry>& written = draw_scratch_cold_[list];
+    const std::vector<detail::DrawHot>& written_hot = draw_scratch_hot_[list];
+    if (written.size() != end - begin) return false;
+    for (std::size_t offset = 0U; offset < written.size(); ++offset) {
+        const detail::DrawEntry& was = cold[begin + offset];
+        const detail::DrawEntry& now = written[offset];
+        if (was.kind != now.kind || was.slot_index != now.slot_index || was.generation != now.generation) return false;
+    }
+    // Copied over the range, its indices moved to the range's start.
+    const std::uint32_t base = static_cast<std::uint32_t>(begin);
+    for (std::size_t offset = 0U; offset < written.size(); ++offset) {
+        detail::DrawEntry entry = written[offset];
+        if (entry.other_end != detail::no_draw_entry) entry.other_end = entry.other_end + base;
+        detail::DrawHot row = written_hot[offset];
+        row.skip = row.skip + base;
+        cold[begin + offset] = entry;
+        hot[begin + offset] = row;
+    }
+    compute_draw_boxes(cold, hot, begin, end);
+    draw_entries_rewritten_ += written.size();
+    // Its ancestors' boxes widened to hold its own (never narrowed: a box
+    // may stay larger than it needs, never smaller).
+    detail::DrawHot carried = hot[begin];
+    for (Control* level = parent; level != nullptr; level = detail::ControlTreeAccess::parent_link_(*level)) {
+        std::size_t level_list = paint_plane_count;
+        const std::uint32_t level_index = draw_entry_index_of(*level, level_list);
+        if (level_index == detail::no_draw_entry || level_list != list) continue;
+        unite_draw_box(hot[level_index], carried);
+        carried = hot[level_index];
+        if (level_index > 0U && cold[level_index - 1U].kind == detail::DrawEntryKind::group_begin &&
+            cold[level_index - 1U].slot_index == cold[level_index].slot_index) {
+            detail::DrawHot grown = carried;
+            grow_draw_box(grown, cold[level_index - 1U].reach);
+            unite_draw_box(hot[level_index - 1U], grown);
+            carried = hot[level_index - 1U];
+        }
+    }
+    return true;
+}
+
+void SurfaceRoot::compute_draw_boxes(const std::vector<detail::DrawEntry>& cold, std::vector<detail::DrawHot>& hot,
+                                     const std::size_t begin, const std::size_t end) noexcept {
+    for (std::size_t index = end; index > begin; --index) {
+        const std::size_t at = index - 1U;
+        const detail::DrawEntry& entry = cold[at];
+        detail::DrawHot& row = hot[at];
+        if (entry.kind == detail::DrawEntryKind::group_end) {
+            set_draw_box(row, Rect{});
+        } else if (entry.kind == detail::DrawEntryKind::group_begin) {
+            // Its owner's control entry follows it.
+            const detail::DrawHot owner = hot[at + 1U];
+            row.left = owner.left;
+            row.top = owner.top;
+            row.right = owner.right;
+            row.bottom = owner.bottom;
+            grow_draw_box(row, entry.reach);
+        } else {
+            set_draw_box(row, Rect::intersection(entry.clip, entry.visual));
+            // Its subtree's top entries, each holding its own subtree.
+            std::size_t child = at + 1U;
+            while (child < row.skip) {
+                unite_draw_box(row, hot[child]);
+                child = hot[child].skip;
+            }
+        }
+    }
 }
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
 // recursion-bound: maximum_control_tree_depth; stack 320 bytes per level
 void SurfaceRoot::append_draw_entries(Control& control, const ScaleFrame& parent_frame, const Rect clip,
-                                      const std::uint8_t planes,
-                                      std::array<std::vector<detail::DrawEntry>*, paint_plane_count>& lists,
-                                      std::array<std::uint32_t, paint_plane_count>& open_groups) {
+                                      const std::uint8_t planes, const detail::DrawListTargets& lists) {
     if (!control.is_alive() || !detail::ControlTreeAccess::indexed_by(control, segment_) || hidden_now(control)) {
         return;
     }
@@ -6781,8 +7041,10 @@ void SurfaceRoot::append_draw_entries(Control& control, const ScaleFrame& parent
     const std::shared_ptr<const PaintGroupEffect> effect = painted_content_effect(control);
     const double reach = effect ? paint_group_effect_reach(*effect) : 0.0;
     const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
-    std::vector<detail::DrawEntry>& entries = *lists[plane_index];
+    std::vector<detail::DrawEntry>& entries = *lists.cold[plane_index];
+    std::vector<detail::DrawHot>& hot = *lists.hot[plane_index];
     std::size_t group_begin = 0U;
+    std::size_t own = 0U;
     const bool grouped = included && effect != nullptr;
     if (grouped) {
         detail::DrawEntry begin{};
@@ -6797,15 +7059,14 @@ void SurfaceRoot::append_draw_entries(Control& control, const ScaleFrame& parent
         begin.group_bounds = Rect::united(visual, child_viewport);
         group_begin = entries.size();
         entries.push_back(begin);
-        ++open_groups[plane_index];
+        detail::DrawHot begin_hot{};
+        begin_hot.kind = detail::DrawEntryKind::group_begin;
+        hot.push_back(begin_hot);
     }
     if (included) {
         detail::DrawEntry entry{};
         entry.kind = detail::DrawEntryKind::control;
         entry.plane = plane;
-        // A cover never lies inside a group, nor is a control with an
-        // effect one (find_paint_cover's rules).
-        entry.cover_capable = open_groups[plane_index] == 0U;
         entry.slot_index = slot.index;
         entry.generation = slot.generation;
         entry.frame = local;
@@ -6813,14 +7074,20 @@ void SurfaceRoot::append_draw_entries(Control& control, const ScaleFrame& parent
         entry.clip = clip;
         entry.outsets = outsets;
         entry.reach = reach;
+        own = entries.size();
         entries.push_back(entry);
+        detail::DrawHot entry_hot{};
+        entry_hot.kind = detail::DrawEntryKind::control;
+        hot.push_back(entry_hot);
     }
     const ScaleFrame origin = children_frame_at(control, local);
     const Rect child_clip = Rect::intersection(clip, child_viewport);
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
         if (!child || detail::ControlTreeAccess::parent_link_(*child) != &control) continue;
-        append_draw_entries(*child, origin, child_clip, planes, lists, open_groups);
+        append_draw_entries(*child, origin, child_clip, planes, lists);
     }
+    // Its subtree in this list ends here (before its group's end).
+    if (included) hot[own].skip = static_cast<std::uint32_t>(entries.size());
     if (grouped) {
         detail::DrawEntry end{};
         end.kind = detail::DrawEntryKind::group_end;
@@ -6829,17 +7096,12 @@ void SurfaceRoot::append_draw_entries(Control& control, const ScaleFrame& parent
         end.generation = slot.generation;
         end.other_end = static_cast<std::uint32_t>(group_begin);
         entries[group_begin].other_end = static_cast<std::uint32_t>(entries.size());
+        detail::DrawHot end_hot{};
+        end_hot.kind = detail::DrawEntryKind::group_end;
+        end_hot.skip = static_cast<std::uint32_t>(entries.size() + 1U);
         entries.push_back(end);
-        --open_groups[plane_index];
-    }
-}
-
-void SurfaceRoot::link_draw_covers(std::vector<detail::DrawEntry>& entries) noexcept {
-    std::uint32_t last = detail::no_draw_entry;
-    for (std::size_t index = 0U; index < entries.size(); ++index) {
-        detail::DrawEntry& entry = entries[index];
-        if (entry.kind == detail::DrawEntryKind::control && entry.cover_capable) last = static_cast<std::uint32_t>(index);
-        entry.cover = last;
+        hot.push_back(end_hot);
+        hot[group_begin].skip = static_cast<std::uint32_t>(entries.size());
     }
 }
 
@@ -6850,36 +7112,45 @@ Control* SurfaceRoot::draw_entry_control(const detail::DrawEntry& entry) const n
     return control;
 }
 
-std::uint32_t SurfaceRoot::draw_cover_start(const std::vector<detail::DrawEntry>& entries, const PaintPlane plane,
+std::uint32_t SurfaceRoot::draw_cover_start(const std::vector<detail::DrawEntry>& entries,
+                                            const std::vector<detail::DrawHot>& hot, const PaintPlane plane,
                                             const Rect rectangle) const {
-    if (entries.empty()) return detail::no_draw_entry;
-    std::uint32_t index = entries.back().cover;
-    while (index != detail::no_draw_entry) {
-        const detail::DrawEntry& entry = entries[index];
-        const Control* const control = draw_entry_control(entry);
-        const std::uint32_t earlier = index == 0U ? detail::no_draw_entry : entries[index - 1U].cover;
-        if (control == nullptr || !entry.clip.contains(rectangle)) {
-            index = earlier;
+    std::uint32_t start = detail::no_draw_entry;
+    std::size_t index = 0U;
+    while (index < entries.size()) {
+        const detail::DrawHot& row = hot[index];
+        // No cover lies inside a group, nor is a control with an effect one
+        // (find_paint_cover's rules): a group is passed whole. A subtree
+        // whose box does not hold the rectangle holds no candidate.
+        if (row.kind != detail::DrawEntryKind::control || !draw_box_contains(row, rectangle)) {
+            index = row.skip;
             continue;
         }
-        // A current chunk only, as find_paint_cover takes it.
-        const Rect arranged = (*control).committed_arranged_bounds();
-        const Rect logical{0.0, 0.0, arranged.width, arranged.height};
-        const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(*control);
-        const bool current = chunk && (*chunk).plane() == plane && (*chunk).logical_bounds() == logical &&
-                             detail::ControlTreeAccess::root_recorded_frame_scale(*control) == entry.frame.scale &&
-                             !has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::paint);
-        if (current && (*chunk).opaque_cover()) {
-            const Rect window_cover = frame_to_outer(entry.frame, *(*chunk).opaque_cover());
-            const bool aligned = !(*chunk).opaque_cover_seamed() || device_aligned_rect(window_cover, scale_);
-            const Rect placed{entry.frame.origin.x, entry.frame.origin.y, arranged.width * entry.frame.scale,
-                              arranged.height * entry.frame.scale};
-            const Rect covered = Rect::intersection(window_cover, placed);
-            if (aligned && !covered.empty() && cover_spans(covered, rectangle, scale_, client_size_)) return index;
+        const detail::DrawEntry& entry = entries[index];
+        const Control* const control = entry.clip.contains(rectangle) ? draw_entry_control(entry) : nullptr;
+        if (control != nullptr) {
+            // A current chunk only, as find_paint_cover takes it.
+            const Rect arranged = (*control).committed_arranged_bounds();
+            const Rect logical{0.0, 0.0, arranged.width, arranged.height};
+            const std::shared_ptr<const detail::DisplayChunk>& chunk =
+                detail::ControlTreeAccess::root_display_chunk(*control);
+            const bool current = chunk && (*chunk).plane() == plane && (*chunk).logical_bounds() == logical &&
+                                 detail::ControlTreeAccess::root_recorded_frame_scale(*control) == entry.frame.scale &&
+                                 !has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::paint);
+            if (current && (*chunk).opaque_cover()) {
+                const Rect window_cover = frame_to_outer(entry.frame, *(*chunk).opaque_cover());
+                const bool aligned = !(*chunk).opaque_cover_seamed() || device_aligned_rect(window_cover, scale_);
+                const Rect placed{entry.frame.origin.x, entry.frame.origin.y, arranged.width * entry.frame.scale,
+                                  arranged.height * entry.frame.scale};
+                const Rect covered = Rect::intersection(window_cover, placed);
+                if (aligned && !covered.empty() && cover_spans(covered, rectangle, scale_, client_size_)) {
+                    start = static_cast<std::uint32_t>(index);
+                }
+            }
         }
-        index = earlier;
+        ++index;
     }
-    return detail::no_draw_entry;
+    return start;
 }
 
 void SurfaceRoot::draw_entry(Painter& painter, const detail::DrawEntry& entry, Control& control,
@@ -6931,7 +7202,8 @@ struct DrawRegions final {
 } // namespace
 
 void SurfaceRoot::draw_entries(Painter& painter, const std::vector<detail::DrawEntry>& entries,
-                               const std::size_t begin, const std::size_t end, const std::span<const Rect> rectangles,
+                               const std::vector<detail::DrawHot>& hot, const std::size_t begin,
+                               const std::size_t end, const std::span<const Rect> rectangles,
                                const std::span<const std::uint32_t> starts, std::uint64_t& scanned,
                                std::uint64_t& painted_controls, std::uint64_t& commands_replayed) {
     if (begin >= end || rectangles.empty()) return;
@@ -6942,16 +7214,24 @@ void SurfaceRoot::draw_entries(Painter& painter, const std::vector<detail::DrawE
     }
     first = std::max(first, begin);
     for (std::size_t index = begin; index < end; ++index) {
-        if (entries[index].kind != detail::DrawEntryKind::control) {
+        if (hot[index].kind != detail::DrawEntryKind::control) {
             groups = true;
             break;
         }
     }
     if (!groups) {
-        // One scan whatever the number of rectangles.
-        for (std::size_t index = first; index < end; ++index) {
-            const detail::DrawEntry& entry = entries[index];
+        // One scan whatever the number of rectangles, skipping every
+        // subtree whose box misses all of them.
+        const Rect united = united_rectangles(rectangles);
+        std::size_t index = first;
+        while (index < end) {
+            const detail::DrawHot& row = hot[index];
             ++scanned;
+            if (!draw_box_meets(row, united)) {
+                index = row.skip;
+                continue;
+            }
+            const detail::DrawEntry& entry = entries[index];
             Control* control = nullptr;
             for (std::size_t rectangle = 0U; rectangle < rectangles.size(); ++rectangle) {
                 if (index < starts[rectangle]) continue;
@@ -6964,6 +7244,7 @@ void SurfaceRoot::draw_entries(Painter& painter, const std::vector<detail::DrawE
             if (control != nullptr && transient_recording_scale_ <= 0.0) {
                 detail::ControlTreeAccess::root_last_painted_effect_reach(*control) = entry.reach;
             }
+            ++index;
         }
         return;
     }
@@ -6975,10 +7256,22 @@ void SurfaceRoot::draw_entries(Painter& painter, const std::vector<detail::DrawE
         regions.regions[0] = rectangles[rectangle];
         std::size_t index = std::max(static_cast<std::size_t>(starts[rectangle]), begin);
         while (index < end) {
-            const detail::DrawEntry& entry = entries[index];
+            const detail::DrawHot& row = hot[index];
             ++scanned;
             const Rect region = regions.regions[regions.depth];
-            if (entry.kind == detail::DrawEntryKind::group_begin) {
+            if (row.kind == detail::DrawEntryKind::group_end) {
+                painter.end_group();
+                painter.restore();
+                if (regions.depth > 0U) --regions.depth;
+                ++index;
+                continue;
+            }
+            if (!draw_box_meets(row, region)) {
+                index = row.skip;
+                continue;
+            }
+            const detail::DrawEntry& entry = entries[index];
+            if (row.kind == detail::DrawEntryKind::group_begin) {
                 const Rect grown{region.x - entry.reach, region.y - entry.reach, region.width + 2.0 * entry.reach,
                                  region.height + 2.0 * entry.reach};
                 Control* const owner = draw_entry_control(entry);
@@ -6987,7 +7280,7 @@ void SurfaceRoot::draw_entries(Painter& painter, const std::vector<detail::DrawE
                 if (owner == nullptr || !effect ||
                     Rect::intersection(Rect::intersection(grown, entry.clip), entry.group_bounds).empty() ||
                     regions.depth + 1U >= regions.regions.size()) {
-                    index = entry.other_end + 1U;
+                    index = row.skip;
                     continue;
                 }
                 painter.save();
@@ -6999,13 +7292,6 @@ void SurfaceRoot::draw_entries(Painter& painter, const std::vector<detail::DrawE
                 painter.begin_group(group);
                 ++regions.depth;
                 regions.regions[regions.depth] = grown;
-                ++index;
-                continue;
-            }
-            if (entry.kind == detail::DrawEntryKind::group_end) {
-                painter.end_group();
-                painter.restore();
-                if (regions.depth > 0U) --regions.depth;
                 ++index;
                 continue;
             }
@@ -7022,12 +7308,48 @@ void SurfaceRoot::draw_entries(Painter& painter, const std::vector<detail::DrawE
     }
 }
 
+void SurfaceRoot::note_live_surface(Control& control) noexcept {
+    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
+    const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
+    const bool draws = chunk && (*chunk).draws_live_surface();
+    bool& counted = detail::ControlTreeAccess::root_counted_live_surface(control);
+    if (draws == counted) return;
+    counted = draws;
+    if (draws) {
+        ++live_surface_controls_;
+    } else if (live_surface_controls_ > 0U) {
+        --live_surface_controls_;
+    }
+}
+
+void SurfaceRoot::forget_live_surface(Control& control) noexcept {
+    bool& counted = detail::ControlTreeAccess::root_counted_live_surface(control);
+    if (!counted) return;
+    counted = false;
+    if (live_surface_controls_ > 0U) --live_surface_controls_;
+}
+
 bool SurfaceRoot::live_surface_in(const std::span<const Rect> rectangles) const {
+    // None counted: no scan.
+    if (live_surface_controls_ == 0U || rectangles.empty()) return false;
+    const Rect united = united_rectangles(rectangles);
     const std::array<const std::vector<detail::DrawEntry>*, paint_plane_count + 1U> lists{
         {&draw_order_[0], &draw_order_[1], &draw_order_[2], &overlay_draw_order_}};
-    for (const std::vector<detail::DrawEntry>* const entries : lists) {
-        for (const detail::DrawEntry& entry : *entries) {
-            if (entry.kind != detail::DrawEntryKind::control) continue;
+    const std::array<const std::vector<detail::DrawHot>*, paint_plane_count + 1U> hot_lists{
+        {&draw_hot_[0], &draw_hot_[1], &draw_hot_[2], &overlay_draw_hot_}};
+    for (std::size_t list = 0U; list < lists.size(); ++list) {
+        const std::vector<detail::DrawEntry>& entries = *lists[list];
+        const std::vector<detail::DrawHot>& hot = *hot_lists[list];
+        std::size_t index = 0U;
+        while (index < entries.size()) {
+            const detail::DrawHot& row = hot[index];
+            if (!draw_box_meets(row, united)) {
+                index = row.skip;
+                continue;
+            }
+            ++index;
+            if (row.kind != detail::DrawEntryKind::control) continue;
+            const detail::DrawEntry& entry = entries[index - 1U];
             const Control* const control = draw_entry_control(entry);
             if (control == nullptr) continue;
             const std::shared_ptr<const detail::DisplayChunk>& chunk =

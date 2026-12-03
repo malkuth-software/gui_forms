@@ -173,6 +173,7 @@ bool SurfaceRoot::describe_control(Control& control, const detail::tracker::Slot
         if (detail::ControlTreeAccess::indexed_by(control, segment_) &&
             detail::ControlTreeAccess::link_slot(control) == slot) {
             detail::ControlTreeAccess::root_display_chunk(control) = previous;
+            note_live_surface(control);
             detail::ControlTreeAccess::root_dirty(control) |= Dirty::paint;
             segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
         }

@@ -450,6 +450,7 @@ void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
         const Control::Ptr& control = (*checkpoint).control;
         if (!control || !(*control).is_alive()) continue;
         detail::ControlTreeAccess::root_display_chunk(*control) = (*checkpoint).chunk;
+        note_live_surface(*control);
         // Only the control's own flag: refresh_ancestor_summaries below
         // carries it up, and stops early where a summary already holds it.
         detail::ControlTreeAccess::root_dirty(*control) |= Dirty::paint;
@@ -810,7 +811,8 @@ void SurfaceRoot::draw_from_order(Painter& target, const std::span<const Rect> p
                 explicit_request || device_aligned(plane_damage_[plane_index].bounds(), scale_).contains(painted[rectangle]);
             if (!whole) continue;
             const std::uint32_t start =
-                draw_cover_start(draw_order_[plane_index], static_cast<PaintPlane>(plane_index), painted[rectangle]);
+                draw_cover_start(draw_order_[plane_index], draw_hot_[plane_index], static_cast<PaintPlane>(plane_index),
+                                 painted[rectangle]);
             if (start == detail::no_draw_entry) continue;
             draw_first_plane_[rectangle] = plane_index;
             draw_first_entry_[rectangle] = start;
@@ -830,8 +832,8 @@ void SurfaceRoot::draw_from_order(Painter& target, const std::span<const Rect> p
             draw_bounds_[rectangle] = plane_paint_bounds(plane_index, painted[rectangle], explicit_request);
             draw_starts_[rectangle] = plane_index == first ? draw_first_entry_[rectangle] : 0U;
         }
-        draw_entries(target, entries, 0U, entries.size(), draw_bounds_, draw_starts_, scanned, painted_controls,
-                     commands_replayed);
+        draw_entries(target, entries, draw_hot_[plane_index], 0U, entries.size(), draw_bounds_, draw_starts_, scanned,
+                     painted_controls, commands_replayed);
     }
     if (wash) target.end_group();
     // The AI-mode veil over the application's control surfaces, under the
@@ -846,8 +848,8 @@ void SurfaceRoot::draw_from_order(Painter& target, const std::span<const Rect> p
         for (std::size_t rectangle = 0U; rectangle < count; ++rectangle) {
             draw_bounds_[rectangle] = plane_paint_bounds(plane_index, painted[rectangle], explicit_request);
         }
-        draw_entries(target, overlay_draw_order_, segment.begin, segment.end, draw_bounds_, draw_starts_, scanned,
-                     painted_controls, commands_replayed);
+        draw_entries(target, overlay_draw_order_, overlay_draw_hot_, segment.begin, segment.end, draw_bounds_,
+                     draw_starts_, scanned, painted_controls, commands_replayed);
     }
 }
 
@@ -1314,6 +1316,8 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
 
     drawn.controls_scanned = visited_nodes;
     drawn.chunks_replayed = painted_controls;
+    drawn.entries_rewritten = draw_entries_rewritten_;
+    draw_entries_rewritten_ = 0U;
     frame_draw_ = drawn;
     const bool full_window = painted_area >= window_bounds.area();
     metrics_.record_paint(visited_nodes, painted_controls, consumed_invalidations,

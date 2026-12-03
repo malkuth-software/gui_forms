@@ -284,6 +284,9 @@ public:
     static const double& root_frame_scale(const Control& control) noexcept {
         return tracker::root_records(record(control)).placed.frame_scale;
     }
+    static bool& root_counted_live_surface(Control& control) noexcept {
+        return tracker::root_records(record(control)).counted_live_surface;
+    }
     static double& root_recorded_frame_scale(Control& control) noexcept {
         return tracker::root_records(record(control)).recorded_frame_scale;
     }
