@@ -256,6 +256,8 @@ void DockNavigator::on_paint(Painter& painter, Rect) {
         const std::vector<DockNavigatorEntry>& held = list_entries(list);
         for (std::size_t index = 0; index < held.size(); ++index) {
             const ItemParts entry = entry_item_parts(placed, list, index);
+            const std::size_t item = list == DockNavigatorList::tools ? index : list_entries(DockNavigatorList::tools).size() + index;
+            PartItemScope scope(painter, *this, PartItemIdentity{item, 0U}, entry.entry_face.bounds);
             const std::string identity = entry_identity(list, held[index].panel);
             part.states = entry.entry_face.drawn_state_set();
             part.role = PartRole::face;
