@@ -4223,22 +4223,33 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, const Dirty requested_di
         segment_.forget(detail::ControlTreeAccess::link_slot(control));
     }
     // States only: the state mark's decision (settle_states), made here for
-    // each descendant; a paint mark of its own stands.
+    // each descendant; a paint mark of its own stands. `decided` is a paint
+    // mark the decision made, and only that one.
     Dirty applied = requested_dirty;
+    bool decided = false;
     if (states_only != detail::tracker::StateOnlyMark::none && !own_paint &&
-        has_dirty(requested_dirty, Dirty::paint) && settle_states(control, states_only)) {
-        applied = without_dirty(requested_dirty, Dirty::paint);
+        has_dirty(requested_dirty, Dirty::paint)) {
+        if (settle_states(control, states_only)) {
+            applied = without_dirty(requested_dirty, Dirty::paint);
+        } else {
+            decided = true;
+        }
     }
+    const std::uint64_t marks_before = detail::ControlTreeAccess::paint_mark_count(control);
     detail::ControlTreeAccess::add_dirty(control, applied);
     detail::ControlTreeAccess::root_subtree_dirty(control) |= applied;
     if (has_dirty(applied, Dirty::style)) note_resolve_owed(control);
-    // The specification the pass writes for this paint mark is remembered
-    // as asked (settle_states): the block accounts for this mark.
-    if (has_dirty(applied, Dirty::paint)) {
+    // The specification the pass writes for a decided paint mark is
+    // remembered as asked (settle_states): the block accounts for that mark.
+    // Any other subtree mark (an attachment, a style or theme mark) is not
+    // the followed change's, and the specification it asks for drops the
+    // variants.
+    if (decided) {
         detail::tracker::SpecifiedParts* const specification =
             detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
-        if (specification != nullptr && (*specification).remembering_requested()) {
-            (*specification).note_marks_seen(detail::ControlTreeAccess::paint_mark_count(control));
+        if (specification != nullptr) {
+            (*specification).account_state_paint_mark(marks_before,
+                                                      detail::ControlTreeAccess::paint_mark_count(control));
         }
     }
     if (has_dirty(requested_dirty, Dirty::layout) &&
@@ -4961,14 +4972,18 @@ void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch o
                              has_dirty(detail::ControlTreeAccess::root_dirty(control), Dirty::paint) ||
                              (specification != nullptr && (*specification).localized_marked());
         if (!painted && !settle_states(control, detail::tracker::StateOnlyMark::none)) {
+            const std::uint64_t marks_before = detail::ControlTreeAccess::paint_mark_count(control);
             detail::ControlTreeAccess::add_dirty(control, Dirty::paint);
             detail::ControlTreeAccess::root_subtree_dirty(control) |= Dirty::paint;
             owed.requested |= Dirty::paint;
             owed.damages_bounds = true;
+            // This paint mark is the decision's: accounted for as asked
+            // (settle_states), and no other.
             detail::tracker::SpecifiedParts* const remembering =
                 detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
-            if (remembering != nullptr && (*remembering).remembering_requested()) {
-                (*remembering).note_marks_seen(detail::ControlTreeAccess::paint_mark_count(control));
+            if (remembering != nullptr) {
+                (*remembering).account_state_paint_mark(marks_before,
+                                                        detail::ControlTreeAccess::paint_mark_count(control));
             }
         }
     }

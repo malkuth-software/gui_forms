@@ -261,7 +261,6 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     // scale changed carries no paint mark, and a variant written at the old
     // size must never be made current at the new one.
     const std::uint64_t marks = detail::ControlTreeAccess::paint_mark_count(control);
-    std::size_t compared = specification.compared_variant();
     // The localized paint marks since the last specification are read and
     // cleared now, so that one made while this run goes on counts for the
     // next: any of them changed what some part shows, so neither a variant
@@ -300,16 +299,28 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     // piece table stays with the control.
     const bool followed = specification.remembering_requested() && marks == specification.marks_seen() &&
                           !localized && !resized && specification.piece_entries() == 0U;
-    // Under published checking, a state mark that found the states
-    // unchanged asks to compare the routine's specification with the current
-    // one: it is remembered, and found again under what it was written in.
-    const std::uint8_t remembered_key = specification.framework_key();
-    const AnatomyStateSet remembered_states = specification.written_states();
+    // Under published checking a followed specification is compared, after
+    // the routines, with the variant held under what it is written under
+    // (below). That is decided here, from the states just sampled and the
+    // framework facts now, which the routines read, never from the states a
+    // settle saw: a frame may settle several state marks of one control (a
+    // hit test's settle between a press and a focus change), and only the
+    // last states are drawn. The variant held under them is spared when the
+    // current specification is remembered, unless the current one was
+    // written under the same: it then replaces that variant and is the one
+    // compared (a state mark that found the states unchanged).
+    const bool checking = detail::published_checking();
     if (followed) {
-        specification.remember_current(compared);
-        if (compared == detail::tracker::SpecifiedParts::compare_remembered) {
-            compared = specification.find_variant(remembered_key, remembered_states);
+        std::size_t spared = detail::tracker::SpecifiedParts::maximum_variants;
+        if (checking) {
+            const std::uint8_t run_key = framework_key_of(control);
+            const AnatomyStateSet run_states =
+                detail::tracker::own_facts(detail::ControlTreeAccess::record(control)).states;
+            const bool unchanged =
+                run_key == specification.framework_key() && run_states == specification.written_states();
+            if (!unchanged) spared = specification.find_variant(run_key, run_states);
         }
+        specification.remember_current(spared);
     } else {
         specification.drop_variants();
         specification.clear_remembering();
@@ -436,12 +447,19 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     note_display_chunk_change(control, had_chunk);
     ++chunks_rebuilt;
     consumed_invalidations += invalidated ? 1U : 0U;
-    // Under published checking, the variant a followed change would have
-    // made current must equal what the routine wrote (the one compare of
+    // Under published checking, the variant held under what the routines
+    // read (the framework key now and the states sampled for the run: what
+    // set_written_under records below), which a followed change would have
+    // made current, must equal what they wrote (the one compare of
     // specifications).
-    if (specification.remembering_requested() && compared < detail::tracker::SpecifiedParts::maximum_variants) {
+    if (followed && checking) {
+        const std::size_t compared = specification.find_variant(
+            framework_key_of(control), detail::tracker::own_facts(detail::ControlTreeAccess::record(control)).states);
         const detail::tracker::SpecifiedParts* const variant = specification.variant(compared);
-        if (variant != nullptr && !specification.same_specification(*variant)) {
+        // Only a variant settle_states would present is compared.
+        const bool presentable =
+            variant != nullptr && (*variant).part_count() > 0U && !(*variant).painted_at_once();
+        if (presentable && !specification.same_specification(*variant)) {
             detail::fail_fast("surface_root.published_checking",
                               "published checking: a remembered variant differs from its control's specification");
         }
@@ -529,7 +547,7 @@ bool SurfaceRoot::settle_states(Control& control, const detail::tracker::StateOn
         // published checking the routine runs anyway and its specification
         // must equal the current one, which is remembered for the compare.
         if (detail::published_checking()) {
-            (*specification).request_remembering(detail::tracker::SpecifiedParts::compare_remembered);
+            (*specification).request_remembering();
             return false;
         }
         return true;
@@ -548,9 +566,9 @@ bool SurfaceRoot::settle_states(Control& control, const detail::tracker::StateOn
         return true;
     }
     // The routine runs, once: the current specification is remembered
-    // first, and under checking the result is compared with the variant.
-    const std::size_t compared = presentable ? found : detail::tracker::SpecifiedParts::maximum_variants;
-    (*specification).request_remembering(compared);
+    // first, and under checking the result is compared with the variant
+    // held under the states it is written in (specify_display_chunk).
+    (*specification).request_remembering();
     return false;
 }
 

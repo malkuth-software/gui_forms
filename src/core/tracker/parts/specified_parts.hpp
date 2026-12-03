@@ -91,10 +91,6 @@ public:
     // framework states they were written in, for a type that follows them.
     // Stage C, 2.6: eight, the least recently current dropped first.
     static constexpr std::size_t maximum_variants = 8U;
-    // A remembering request's compare under published checking: the
-    // current specification itself (a state mark that found the states
-    // unchanged), found again after it is remembered.
-    static constexpr std::size_t compare_remembered = maximum_variants + 1U;
 
     SpecifiedParts() = default;
     // Held by address in its record's slot and by its variants: never
@@ -163,6 +159,15 @@ public:
     // drops every variant.
     void note_marks_seen(std::uint64_t marks) noexcept { marks_seen_ = marks; }
     [[nodiscard]] std::uint64_t marks_seen() const noexcept { return marks_seen_; }
+    // The paint mark a state mark's decision made (the count went from
+    // `before` to `after` for it alone): accounted for only while the block
+    // has asked to be remembered and had accounted for every mark before
+    // it, so that no other mark (a structural or a style mark applied at the
+    // same settle, a mark written before it) is ever taken for the followed
+    // change's.
+    void account_state_paint_mark(std::uint64_t before, std::uint64_t after) noexcept {
+        if (remember_pending_ && marks_seen_ == before) marks_seen_ = after;
+    }
     // The index of the variant written under `framework_key` and `states`,
     // or maximum_variants for none.
     [[nodiscard]] std::size_t find_variant(std::uint8_t framework_key, AnatomyStateSet states) const noexcept;
@@ -179,19 +184,13 @@ public:
     void drop_variants() noexcept;
     [[nodiscard]] const SpecifiedParts* variant(std::size_t index) const noexcept;
     // Whether the next specification is one a followed framework change
-    // asked for, so that the current one is kept as a variant first; and,
-    // under published checking, the variant it must equal (maximum_variants
-    // for none).
-    void request_remembering(std::size_t compared) noexcept {
-        remember_pending_ = true;
-        compared_variant_ = compared;
-    }
+    // asked for, so that the current one is kept as a variant first. Under
+    // published checking that specification is compared with the variant
+    // held under what it is written under (SurfaceRoot::
+    // specify_display_chunk), whatever the states were when it was asked.
+    void request_remembering() noexcept { remember_pending_ = true; }
     [[nodiscard]] bool remembering_requested() const noexcept { return remember_pending_; }
-    [[nodiscard]] std::size_t compared_variant() const noexcept { return compared_variant_; }
-    void clear_remembering() noexcept {
-        remember_pending_ = false;
-        compared_variant_ = maximum_variants;
-    }
+    void clear_remembering() noexcept { remember_pending_ = false; }
     // --- Item pieces (stage C, 2.9). A list's routine opens a PartItemScope
     // around each row; what it specifies inside is the row's piece, a block
     // of its own in this block's piece table, and this block holds a piece
@@ -315,7 +314,6 @@ private:
     AnatomyStateSet written_states_{};
     std::uint64_t marks_seen_{};
     bool remember_pending_{};
-    std::size_t compared_variant_{maximum_variants};
     std::array<RememberedVariant, maximum_variants> variants_{};
     std::uint64_t variant_clock_{};
     std::size_t piece_entries_{};
