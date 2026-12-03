@@ -17,6 +17,7 @@
 #include <limits>
 #include <optional>
 #include <stdexcept>
+#include <typeinfo>
 #include <unordered_map>
 #include <utility>
 
@@ -62,6 +63,8 @@ RibbonGallery::RibbonGallery(StableId stable_id, RibbonGalleryForm form)
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
     set_paint_plane(form_ == RibbonGalleryForm::drop_down ? PaintPlane::overlay : PaintPlane::control);
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(RibbonGallery));
 }
 
 RibbonGallery::~RibbonGallery() {
