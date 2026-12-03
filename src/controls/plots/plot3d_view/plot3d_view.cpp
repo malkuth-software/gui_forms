@@ -17,6 +17,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -138,6 +139,8 @@ private:
 
 Plot3DView::Plot3DView(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = true;
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(Plot3DView));
 }
 
 Plot3DView::~Plot3DView() = default;
@@ -395,6 +398,10 @@ void Plot3DView::paint_labels(Painter& painter, AnatomyStateSet states) {
         part.bounds = Rect{centre_x - text_width * 0.5, centre_y - label_height * 0.5, text_width, label_height};
         part.orientation = TextOrientation::horizontal;
         part.text_angle = label.angle;
+        // The scene's tick labels and axis titles are no part of the
+        // anatomy (the axes' parts are their extents): keyed by what they
+        // draw (stage C, 2.10).
+        part.key.set(PartKey{"axis_label", tick ? "tick" : "title", {}});
         paint_part(painter, *this, part);
     }
     part.text_angle = 0.0;
@@ -403,19 +410,24 @@ void Plot3DView::paint_labels(Painter& painter, AnatomyStateSet states) {
     part.tone = PartTextTone::secondary;
     part.orientation = TextOrientation::horizontal;
     part.alignment = PartTextAlignment::start;
-    part.bounds = readout_bounds();
+    const Plot3DView::Parts declared = parts();
+    part.bounds = declared.readout.bounds;
+    part.states = declared.readout.drawn_state_set();
     part.text = lend_paint_text(readout_);
+    part.key.set(PartKey{"readout", {}, {}});
     paint_part(painter, *this, part);
 }
 
 void Plot3DView::on_paint(Painter& painter, Rect) {
     const AnatomyStateSet states = anatomy_states();
+    const Plot3DView::Parts declared = parts();
     const Rect plot = plot_bounds();
     PartPaint part{};
-    part.states = states;
+    part.states = declared.plot.drawn_state_set();
     part.family = ControlVisualRole::editor;
     part.role = PartRole::plot;
-    part.bounds = plot;
+    part.bounds = declared.plot.bounds;
+    part.key.set(PartKey{"plot", {}, {}});
     paint_part(painter, *this, part);
     if (plot.width <= 0.0 || plot.height <= 0.0) return;
     sync_colors(states);
@@ -438,17 +450,20 @@ void Plot3DView::on_paint(Painter& painter, Rect) {
     if (picture_) {
         // The kept picture, drawn as given by the theme's image role.
         PartPaint picture{};
-        picture.states = states;
+        picture.states = declared.picture.drawn_state_set();
         picture.family = ControlVisualRole::editor;
         picture.role = PartRole::image;
-        picture.bounds = plot;
+        picture.bounds = declared.picture.bounds;
         picture.raster = picture_;
+        picture.key.set(PartKey{"picture", {}, {}});
         paint_part(painter, *this, picture);
     }
     paint_labels(painter, states);
     if (states.contains(AnatomyState::focus_visible)) {
         part.role = PartRole::focus;
-        part.bounds = Rect{plot.x - 2.0, plot.y - 2.0, plot.width + 4.0, plot.height + 4.0};
+        part.states = declared.focus.drawn_state_set();
+        part.bounds = declared.focus.bounds;
+        part.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, part);
     }
 }
@@ -708,6 +723,12 @@ void Plot3DView::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.readout.present = !readout_.empty();
     record.focus.bounds = Rect{plot.x - 2.0, plot.y - 2.0, plot.width + 4.0, plot.height + 4.0};
     record.focus.present = true;
+    // Plot, picture, readout and focus are drawn in the view's states.
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.plot.drawn_states.set(drawn_states);
+    record.picture.drawn_states.set(drawn_states);
+    record.readout.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
     write_parts(anatomy(), plot3d_view_part_fields, record, geometry);
 }
 
