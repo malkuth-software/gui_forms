@@ -1,6 +1,6 @@
 # Everything GUI.Forms takes from malkuth-software/stx, consumed as one built
 # package (cmake/stx_package/CMakeLists.txt): the stx libraries (stx_zlib,
-# stx_png, stx_conv, stx_raster3d, stx_rtf2md and, for audio builds, stx_vorbis; owner ruling
+# stx_png, stx_raster3d, stx_rtf2md and, for audio builds, stx_vorbis; owner ruling
 # 2026-11-03, decision 3(a)), stx_skia, and the third-party sources of stx
 # third_party/ (now only the Unicode data and its licence; owner, 2026-11-05:
 # this repository carries no third-party sources). Markdown, bidi, line breaking, script runs and
@@ -32,7 +32,7 @@
 # - the imported targets stxlib::state (a static archive: one module per
 #   program, owner decision 2026-11-15), stxlib::boundary and stxlib::algorithms
 #   (STXlib at stx's stxlib.lock commit),
-#   stx_zlib::stx_zlib, stx_png::stx_png, stx_conv::stx_conv, stx_raster3d::stx_raster3d,
+#   stx_zlib::stx_zlib, stx_png::stx_png, stx_raster3d::stx_raster3d,
 #   stx_rtf2md::stx_rtf2md, stx_fontpack::stx_fontpack and stx_fontpack::tool
 #   (the font pack's loader and packing tool) (and stx_vorbis's when asked);
 #   stx_skia::swizzle and, with the renderer, stx_skia::stx_skia;
@@ -301,7 +301,7 @@ list(PREPEND CMAKE_PREFIX_PATH "${GUI_FORMS_STX_PREFIX_DIR}" "${GUI_FORMS_STX_BU
 # libraries and config: cp37's M4 tree built against stx-package-preview's
 # STXlib, without stxlib::mcp, while it built and stamped stx-package-cp37.
 # A cached directory outside this package is dropped and found again here.
-foreach(_gui_stx_found stxlib stx_zlib stx_png stx_conv stx_raster3d stx_rtf2md stx_fontpack stx_vorbis stx_skia)
+foreach(_gui_stx_found stxlib stx_zlib stx_png stx_raster3d stx_rtf2md stx_fontpack stx_vorbis stx_skia)
     if(DEFINED CACHE{${_gui_stx_found}_DIR})
         file(TO_CMAKE_PATH "${${_gui_stx_found}_DIR}" _gui_stx_found_dir)
         string(FIND "${_gui_stx_found_dir}/" "${_gui_stx_package}/" _gui_stx_found_at)
@@ -318,7 +318,8 @@ endforeach()
 set(_gui_stx_targets_global "${CMAKE_FIND_PACKAGE_TARGETS_GLOBAL}")
 set(CMAKE_FIND_PACKAGE_TARGETS_GLOBAL ON)
 # STXlib, which stx builds at its stxlib.lock commit and installs beside its
-# packages: stx_conv's SIMD level and the controls' row height index.
+# packages: the CONV surface (stxlib::conv), the SIMD level and the controls'
+# row height index.
 find_package(stxlib CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 # stxlib::state is a static archive (STXLIB_STATE_SHARED OFF above): each
 # module, a program or the C ABI library, holds the one allocator, identity
@@ -334,7 +335,6 @@ if(NOT _gui_stxlib_state_type STREQUAL "STATIC_LIBRARY")
 endif()
 find_package(stx_zlib CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 find_package(stx_png CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
-find_package(stx_conv CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 find_package(stx_raster3d CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 find_package(stx_rtf2md CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 find_package(stx_fontpack CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")

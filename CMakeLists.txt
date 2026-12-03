@@ -270,8 +270,8 @@ endif()
 include(CMakePackageConfigHelpers)
 # Everything from malkuth-software/stx at stx.lock's commit, as one built
 # package this build links and never compiles (cmake/Stx.cmake,
-# cmake/stx_package/): the stx libraries (stx_zlib, stx_png, stx_conv with
-# STXlib's SIMD level, the rich-text library stx_rtf2md of
+# cmake/stx_package/): the stx libraries (stx_zlib, stx_png, STXlib, the
+# rich-text library stx_rtf2md of
 # notes:planning/stages/RT-rich-text/PLAN.md and, for audio builds, stx_vorbis);
 # stx_skia, the CPU Skia derivative the Skia adapters draw with (without the
 # adapters only its red/blue swap kernel, stx_skia::swizzle, with which the
@@ -3046,8 +3046,6 @@ install(FILES ${gui_forms_stx_licenses}/stx_rtf2md/PROVENANCE.md DESTINATION ${C
 install(FILES ${gui_forms_stx_licenses}/stx_fontpack/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_fontpack-LICENSE.txt)
 install(FILES ${gui_forms_stx_licenses}/stx_fontpack/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_fontpack-PROVENANCE.md)
 install(FILES ${gui_forms_stx_licenses}/stx_png/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_png-PROVENANCE.md)
-install(FILES ${gui_forms_stx_licenses}/stx_conv/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_conv-LICENSE.txt)
-install(FILES ${gui_forms_stx_licenses}/stx_conv/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_conv-PROVENANCE.md)
 install(FILES ${gui_forms_stx_licenses}/stx_raster3d/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_raster3d-LICENSE.txt)
 install(FILES ${gui_forms_stx_licenses}/stx_raster3d/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_raster3d-PROVENANCE.md)
 # STXlib's licences, as stx installs them beside its packages (cmake/Stxlib.cmake
@@ -3170,7 +3168,7 @@ endforeach()
 # under STXlib's own flags whatever this option says.
 # A kernel that wants fusion spells it std::fma, so the choice is visible and
 # gives the same bits everywhere. The stx libraries (stx_zlib, stx_png,
-# stx_conv, stx_rtf2md, stx_vorbis) set -ffp-contract=off on their own targets
+# stx_rtf2md, stx_vorbis) set -ffp-contract=off on their own targets
 # in their own build, and stx_skia on its library, in every build: the stx
 # package is built apart (cmake/stx_package/) and does not read this option;
 # its raster pipeline's explicit fused stages are the FMA log's entries.
