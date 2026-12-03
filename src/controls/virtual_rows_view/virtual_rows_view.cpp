@@ -670,6 +670,9 @@ void VirtualRowsView::finish_scroll() {
         const double moved = now - scroll_reference_top_;
         if (moved != 0.0 && scroll_content(viewport_, Point{0.0, moved})) {
             ++statistics_.scroll_copies;
+            // Only which rows are shown and where changed: the rows that
+            // stayed are kept (stage C, 2.9), the copy having moved them.
+            mark_items_moved();
         } else if (moved != 0.0) {
             ++statistics_.scroll_repaints;
         }
@@ -1145,6 +1148,14 @@ void VirtualRowsView::on_paint(Painter& painter, Rect) {
             const double extent = (*heights_).height_of(row);
             const Rect bounds{viewport_.x, top, viewport_.width, extent};
             const AnatomyStateSet states = row_states(row);
+            // Counted and advanced before the row's drawing, which a kept
+            // row skips: a kept row still carries the focus cue's count.
+            ++painted;
+            top = top + extent;
+            // The row is an item piece (stage C, 2.9): a scroll keeps the
+            // rows it specified before (finish_scroll's mark_items_moved).
+            PartItemScope scope(painter, *this, PartItemIdentity{row, 0U}, bounds);
+            if (scope.keep()) continue;
             plate.role = PartRole::face;
             plate.bounds = bounds;
             plate.states = states;
@@ -1170,8 +1181,6 @@ void VirtualRowsView::on_paint(Painter& painter, Rect) {
                 plate.role = PartRole::focus;
                 paint_part(painter, *this, plate);
             }
-            ++painted;
-            top = top + extent;
         }
         painter.restore();
     }
