@@ -2845,7 +2845,7 @@ private:
     // measure and arrange below the boundary, arrange only at it.
     void mark_layout_ancestors(Control& control) noexcept;
     void commit_layout_requests_recursive(const Control::Ptr& control) noexcept;
-    // Lists `control`, whose layout_deferred_ was just set, for
+    // Lists `control`, whose RootRecords::layout_deferred was just set, for
     // commit_layout_requests (audit N85); once per root while listed. A
     // list that cannot grow marks the next commit to walk the trees.
     void list_layout_deferred(Control& control) noexcept;

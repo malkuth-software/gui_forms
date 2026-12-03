@@ -132,8 +132,11 @@ public:
     static const StableId& stable_id_(const Control& control) noexcept { return control.stable_id_; }
 
     // --- Dirty state: the control's own and its subtree's invalidation marks.
-    static Dirty& dirty_(Control& control) noexcept { return control.dirty_; }
-    static const Dirty& dirty_(const Control& control) noexcept { return control.dirty_; }
+    // The control's own marks are the root's records (stage C, 2.1).
+    static Dirty& dirty_(Control& control) noexcept { return tracker::root_records(record(control)).dirty; }
+    static const Dirty& dirty_(const Control& control) noexcept {
+        return tracker::root_records(record(control)).dirty;
+    }
     static Dirty& subtree_dirty_(Control& control) noexcept {
         return tracker::root_records(record(control)).subtree_dirty;
     }
@@ -165,23 +168,30 @@ public:
     static const bool& layout_collapsed_(const Control& control) noexcept {
         return tracker::granted_by_tree(record(control)).layout_collapsed;
     }
-    static std::uint32_t& layout_suspend_depth_(Control& control) noexcept { return control.layout_suspend_depth_; }
-    static const std::uint32_t& layout_suspend_depth_(const Control& control) noexcept {
-        return control.layout_suspend_depth_;
+    // The layout transaction is the root's records (stage C, 2.1).
+    static std::uint32_t& layout_suspend_depth_(Control& control) noexcept {
+        return tracker::root_records(record(control)).layout_suspend_depth;
     }
-    static bool& layout_deferred_(Control& control) noexcept { return control.layout_deferred_; }
-    static const bool& layout_deferred_(const Control& control) noexcept { return control.layout_deferred_; }
+    static const std::uint32_t& layout_suspend_depth_(const Control& control) noexcept {
+        return tracker::root_records(record(control)).layout_suspend_depth;
+    }
+    static bool& layout_deferred_(Control& control) noexcept {
+        return tracker::root_records(record(control)).layout_deferred;
+    }
+    static const bool& layout_deferred_(const Control& control) noexcept {
+        return tracker::root_records(record(control)).layout_deferred;
+    }
     static std::uint64_t& layout_requested_revision_(Control& control) noexcept {
-        return control.layout_requested_revision_;
+        return tracker::root_records(record(control)).layout_requested_revision;
     }
     static const std::uint64_t& layout_requested_revision_(const Control& control) noexcept {
-        return control.layout_requested_revision_;
+        return tracker::root_records(record(control)).layout_requested_revision;
     }
     static std::uint64_t& layout_committed_revision_(Control& control) noexcept {
-        return control.layout_committed_revision_;
+        return tracker::root_records(record(control)).layout_committed_revision;
     }
     static const std::uint64_t& layout_committed_revision_(const Control& control) noexcept {
-        return control.layout_committed_revision_;
+        return tracker::root_records(record(control)).layout_committed_revision;
     }
     // Whether the arrange the root's pass last called reached Control::arrange: the control's mark equals
     // the root's count. The root counts each arrange it is about to call (note_arrange_called).
