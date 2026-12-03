@@ -261,7 +261,9 @@ void ToolStripPanel::on_paint(Painter& painter, Rect) {
     PartPaint face;
     face.family = ControlVisualRole::panel;
     face.role = PartRole::face;
-    face.bounds = parts().face.bounds;
+    const ToolStripPanel::Parts declared = parts();
+    face.bounds = declared.face.bounds;
+    face.states = declared.face.drawn_state_set();
     face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
 }
@@ -307,6 +309,7 @@ void ToolStripPanel::publish_part_geometry(std::span<PartGeometry> geometry) con
     Parts record;
     record.region = PartGeometry::from_bounds(client_rectangle());
     record.face = PartGeometry::from_bounds(client_rectangle());
+    record.face.drawn_states.set(anatomy_states());
     write_parts(anatomy(), tool_strip_panel_part_fields, record, geometry);
 }
 
