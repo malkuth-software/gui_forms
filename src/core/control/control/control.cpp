@@ -1629,28 +1629,12 @@ ResolvedFont Control::resolved_text_font(FontSpec own) const noexcept {
         coded.from_code = true;
         return coded;
     }
-    const Theme& theme = effective_theme();
-    MediaFacts media{};
-    const CompiledThemeRules* user_rules = nullptr;
-    const Window* const window = attached_window();
-    if (window != nullptr) media = window_media_facts(*window);
-    if (window != nullptr) user_rules = (*window).user_theme_rules();
-    const CompiledThemeRules* const inline_rules = inline_style_rules();
-    const CompiledThemeRules* const look = look_rules();
-    TextFontCache& cache = text_font_cache_;
-    const bool current = cache.valid && cache.own == own && cache.theme == &theme && cache.media == media &&
-                         cache.user_rules == user_rules && cache.look_rules == look &&
-                         cache.inline_rules == inline_rules;
-    if (current) return cache.resolved;
-    cache.resolved = theme.resolve_font(*this, own);
-    cache.own = own;
-    cache.theme = &theme;
-    cache.media = media;
-    cache.user_rules = user_rules;
-    cache.look_rules = look;
-    cache.inline_rules = inline_rules;
-    cache.valid = true;
-    return cache.resolved;
+    // The theme's font fields are the control's kept row (Theme::resolve_font).
+    const ResolvedFont resolved = effective_theme().resolve_font(*this, own);
+    last_text_font_.answered = true;
+    last_text_font_.own = own;
+    last_text_font_.resolved = resolved;
+    return resolved;
 }
 
 FontSpec Control::text_font(FontSpec own) const noexcept {
@@ -1661,31 +1645,13 @@ FontSpec Control::text_font(FontSpec own) const noexcept {
 
 void Control::set_font_from_code(bool from_code) noexcept {
     font_from_code_ = from_code;
-    text_font_cache_.valid = false;
+    last_text_font_.answered = false;
 }
 
 bool Control::declares_clarity() const noexcept {
-    const Theme& theme = effective_theme();
-    MediaFacts media{};
-    const CompiledThemeRules* user_rules = nullptr;
-    const Window* const window = attached_window();
-    if (window != nullptr) media = window_media_facts(*window);
-    if (window != nullptr) user_rules = (*window).user_theme_rules();
-    const CompiledThemeRules* const inline_rules = inline_style_rules();
-    const CompiledThemeRules* const look = look_rules();
-    ClarityCache& cache = clarity_cache_;
-    const bool current = cache.valid && cache.theme == &theme && cache.media == media &&
-                         cache.user_rules == user_rules && cache.look_rules == look &&
-                         cache.inline_rules == inline_rules;
-    if (current) return cache.clear;
-    cache.clear = theme.declares_clarity(*this);
-    cache.theme = &theme;
-    cache.media = media;
-    cache.user_rules = user_rules;
-    cache.look_rules = look;
-    cache.inline_rules = inline_rules;
-    cache.valid = true;
-    return cache.clear;
+    // The control's kept row (Theme::declares_clarity).
+    const bool clear = effective_theme().declares_clarity(*this);
+    return clear;
 }
 
 Dirty Control::refresh_text_font() noexcept {
@@ -1694,13 +1660,10 @@ Dirty Control::refresh_text_font() noexcept {
     // root that is next asked for (style_place.hpp).
     ++style_revision_;
     detail::StylePlaceAccess::style_changed(*this);
-    // The classes may have changed: the clarity is resolved again too.
-    clarity_cache_.valid = false;
-    TextFontCache& cache = text_font_cache_;
-    if (!cache.valid) return Dirty::none;
-    const ResolvedFont before = cache.resolved;
-    cache.valid = false;
-    const ResolvedFont after = resolved_text_font(cache.own);
+    // A font no one has asked the theme for owes nothing.
+    if (!last_text_font_.answered) return Dirty::none;
+    const ResolvedFont before = last_text_font_.resolved;
+    const ResolvedFont after = resolved_text_font(last_text_font_.own);
     if (after.font == before.font) return Dirty::none;
     return Dirty::layout;
 }

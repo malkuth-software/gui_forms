@@ -579,8 +579,8 @@ public:
     // unless code set the font (set_font_from_code), since inline code wins.
     // Controls take it for the text a theme styles, for measurement and
     // painting alike; their fixed secondary fonts take effective_font. The
-    // result is cached against the theme, the window's media facts and the
-    // control's rules, so a call costs a comparison once resolved.
+    // theme's fields are the control's kept row in its root's style rows,
+    // so a call costs a row lookup.
     [[nodiscard]] FontSpec text_font(FontSpec own) const noexcept;
     // The primary text font before the text scale, with where each field
     // came from.
@@ -588,7 +588,7 @@ public:
     // Whether the control's theme declares it clear (Theme::declares_clarity,
     // owner decision 2026-11-04): a clear control reports no opaque cover
     // (report_opaque_cover), so that a surface's backdrop is drawn beneath
-    // it. Cached as text_font is, and dropped with it.
+    // it. Read from the control's kept row, as text_font is.
     [[nodiscard]] bool declares_clarity() const noexcept;
     // Resolves an already-effective FontSpec (normally from effective_font)
     // through the attached terminal provider without applying text scale a
@@ -1844,9 +1844,10 @@ private:
     // W405 clear_control_paints_face, once per control: a control declared
     // clear painted a full-face fill of its own.
     void warn_clear_face() const noexcept;
-    // After the control's classes or inline style change: drops the cached
-    // primary font, and returns Dirty::layout where it resolves differently
-    // now (a font is a layout input), else Dirty::none.
+    // After the control's classes or inline style change: resolves the
+    // primary font again, and returns Dirty::layout where it resolves
+    // differently from the last answer (a font is a layout input), else
+    // Dirty::none.
     [[nodiscard]] Dirty refresh_text_font() noexcept;
     // Resolves the theme's content effect for the control again
     // (Theme::control_content_effect) into theme_content_effect_, keeping
@@ -2319,34 +2320,17 @@ private:
     std::optional<SurfaceMaterial> authored_surface_material_;
     bool back_color_warned_{};
     bool fore_color_warned_{};
-    // The primary text font last resolved (text_font), and what it was
-    // resolved against: valid while the theme, the window's media facts,
-    // the user theme's, the look's and the inline style's rules and `own`
-    // are the same.
-    // The classes are not compared: a classes write drops it (refresh_text_font).
-    struct TextFontCache final {
-        bool valid{};
+    // The last answer resolved_text_font gave from the theme, and the font
+    // it was asked with. It is not consulted to answer: every ask resolves.
+    // refresh_text_font compares a new answer with it to report a change.
+    // `answered` is false until the theme answers, and after code takes
+    // the font (set_font_from_code).
+    struct LastTextFont final {
+        bool answered{};
         FontSpec own{};
-        const Theme* theme{};
-        MediaFacts media{};
-        const CompiledThemeRules* user_rules{};
-        const CompiledThemeRules* look_rules{};
-        const CompiledThemeRules* inline_rules{};
         ResolvedFont resolved{};
     };
-    mutable TextFontCache text_font_cache_{};
-    // Whether the theme declares the control clear (declares_clarity), as
-    // last resolved, and what it was resolved against.
-    struct ClarityCache final {
-        bool valid{};
-        const Theme* theme{};
-        MediaFacts media{};
-        const CompiledThemeRules* user_rules{};
-        const CompiledThemeRules* look_rules{};
-        const CompiledThemeRules* inline_rules{};
-        bool clear{};
-    };
-    mutable ClarityCache clarity_cache_{};
+    mutable LastTextFont last_text_font_{};
     mutable bool clear_face_warned_{};
     bool font_from_code_{};
     std::vector<OwnerDecorationRecipe> owned_decorations_;

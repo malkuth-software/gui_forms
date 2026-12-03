@@ -158,7 +158,9 @@ StyleRows::Subject* StylePlaceAccess::subject_for(const Control& control, const 
     const bool by_ancestors = further || !rows.context_serves((*place).above, rules, facts.user_rules);
     if (by_ancestors) attach_ancestor_facts(control, rules, chain, facts);
     const bool same = (*place).subject_made && (*place).subject_by_ancestors == by_ancestors &&
-                      (*place).subject_rules == rules.serial() && (*place).subject_look == serial_of(facts.look_rules) &&
+                      (*place).subject_rules == rules.serial() &&
+                      (*place).subject_user == serial_of(facts.user_rules) &&
+                      (*place).subject_look == serial_of(facts.look_rules) &&
                       (*place).subject_inline == serial_of(facts.inline_rules) &&
                       (*place).subject_type == facts.control_type &&
                       (*place).subject_media == facts.media;
@@ -167,6 +169,7 @@ StyleRows::Subject* StylePlaceAccess::subject_for(const Control& control, const 
         (*place).subject_made = true;
         (*place).subject_by_ancestors = by_ancestors;
         (*place).subject_rules = rules.serial();
+        (*place).subject_user = serial_of(facts.user_rules);
         (*place).subject_look = serial_of(facts.look_rules);
         (*place).subject_inline = serial_of(facts.inline_rules);
         (*place).subject_type = std::string(facts.control_type);

@@ -849,7 +849,8 @@ MediaFacts window_media_facts(const SurfaceRoot& window) noexcept {
 
 TextRole resolved_text_role(const Control& control, FontDeclaration font) {
     // Each step reads one control's own rules; the tree is finite, so the
-    // walk ends at the root.
+    // walk ends at the root. A step is the ancestor's own kept row, through
+    // its place (style_place.hpp), in its own facts and states.
     Control::Ptr parent = control.parent();
     while (font.inherit) {
         if (parent == nullptr) return TextRole::ui;
@@ -865,8 +866,11 @@ TextRole resolved_text_role(const Control& control, FontDeclaration font) {
         if (window != nullptr) facts.media = window_media_facts(*window);
         if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
         std::vector<AncestorFacts> ancestors{};
-        detail::attach_ancestor_facts(above, above.effective_theme().engine().rules(), ancestors, facts);
-        font = above.effective_theme().engine().rules().resolve(facts).font;
+        CompiledThemeRules::Resolution fresh{};
+        // The font is copied out: the row is good until the next ask of
+        // the ancestor's root.
+        const CompiledThemeRules& rules = above.effective_theme().engine().rules();
+        font = detail::StylePlaceAccess::part(above, rules, facts, ancestors, fresh).font;
         parent = above.parent();
     }
     return font.role;

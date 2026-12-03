@@ -63,6 +63,7 @@ struct StylePlace final {
     bool subject_by_ancestors{};
     StyleRows::Subject subject{};
     std::uint64_t subject_rules{};
+    std::uint64_t subject_user{};
     std::uint64_t subject_look{};
     std::uint64_t subject_inline{};
     std::string subject_type;

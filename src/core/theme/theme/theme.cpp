@@ -2207,15 +2207,32 @@ void attach_ancestor_facts(const Control& control, const CompiledThemeRules& rul
     facts.ancestors = chain;
 }
 
-// attach_ancestor_facts for a noexcept query (Theme::resolve_font,
-// Theme::declares_clarity): the chain allocates, and a failure to allocate
-// it is reported at `site` and ends the process (STXC A5; the owner accepts
-// a fail-fast stop on exhaustion, MEM52 deviation).
-void attach_ancestor_facts_failing_fast(const Control& control, const CompiledThemeRules& rules,
-                                        std::vector<AncestorFacts>& chain, CompiledThemeRules::PartFacts& facts,
-                                        const stxlib::Operation site) noexcept {
+// StylePlaceAccess::part and StylePlaceAccess::recipe for a noexcept query
+// (Theme::declares_clarity, Theme::resolve_font): a place, a subject, a
+// kept row or the ancestor chain may allocate, and a failure to allocate is
+// reported at `site` and ends the process (STXC A5; the owner accepts a
+// fail-fast stop on exhaustion, MEM52 deviation). The reference is good
+// until the next ask of the control's root.
+const CompiledThemeRules::Resolution& kept_part_failing_fast(const Control& control, const CompiledThemeRules& rules,
+                                                             CompiledThemeRules::PartFacts& facts,
+                                                             std::vector<AncestorFacts>& chain,
+                                                             CompiledThemeRules::Resolution& scratch,
+                                                             const stxlib::Operation site) noexcept {
     try {
-        attach_ancestor_facts(control, rules, chain, facts);
+        return StylePlaceAccess::part(control, rules, facts, chain, scratch);
+    } catch (const std::exception& error) {
+        fail_fast(site, error.what());
+    }
+}
+
+const CompiledThemeRules::RecipeResolution& kept_recipe_failing_fast(const Control& control,
+                                                                     const CompiledThemeRules& rules,
+                                                                     CompiledThemeRules::PartFacts& facts,
+                                                                     std::vector<AncestorFacts>& chain,
+                                                                     CompiledThemeRules::RecipeResolution& scratch,
+                                                                     const stxlib::Operation site) noexcept {
+    try {
+        return StylePlaceAccess::recipe(control, rules, facts, chain, scratch);
     } catch (const std::exception& error) {
         fail_fast(site, error.what());
     }
@@ -2308,7 +2325,9 @@ const RecipeDeclaration* set_recipe_field(const CompiledThemeRules::RecipeResolu
 // The text colour `control` inherits (T3 P8c, owner decision D7): its
 // parent control's cascade result, followed up the tree while that
 // inherits too; `fallback` where a control's cascade sets no text colour,
-// or sets its initial, or at the root.
+// or sets its initial, or at the root. A step is the ancestor's own kept
+// row, through its place (style_place.hpp), in its own facts and states;
+// the tree is finite, so the walk ends at the root.
 Color inherited_text(const Control& control, Color fallback) {
     Control::Ptr parent = control.parent();
     while (parent != nullptr) {
@@ -2324,9 +2343,12 @@ Color inherited_text(const Control& control, Color fallback) {
         if (window != nullptr) facts.media = window_media_facts(*window);
         if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
         std::vector<AncestorFacts> ancestors{};
-        detail::attach_ancestor_facts(above, above.effective_theme().engine().rules(), ancestors, facts);
-        const CompiledThemeRules::RecipeResolution fields =
-            above.effective_theme().engine().rules().resolve_recipe_fields(facts);
+        CompiledThemeRules::RecipeResolution fresh{};
+        const CompiledThemeRules& rules = above.effective_theme().engine().rules();
+        // The row is good until the next ask of the ancestor's root: it is
+        // read before the walk takes its next step.
+        const CompiledThemeRules::RecipeResolution& fields =
+            detail::StylePlaceAccess::recipe(above, rules, facts, ancestors, fresh);
         const RecipeDeclaration* const text = fields.fields[static_cast<std::size_t>(RecipeField::text)];
         if (text == nullptr || (*text).initial) return fallback;
         if (!(*text).inherit) return (*text).colour;
@@ -2609,9 +2631,13 @@ ResolvedFont Theme::resolve_font(const Control& control, FontSpec own, std::stri
     const Window* const window = control.attached_window();
     if (window != nullptr) facts.media = window_media_facts(*window);
     if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+    // The control's kept row (style_place.hpp), which attaches the
+    // ancestors only where the cascade reads them. Nothing else asks the
+    // root while the row is read.
     std::vector<AncestorFacts> ancestors{};
-    detail::attach_ancestor_facts_failing_fast(control, engine_.rules(), ancestors, facts, "theme.resolve_font");
-    const CompiledThemeRules::RecipeResolution fields = engine_.rules().resolve_recipe_fields(facts);
+    CompiledThemeRules::RecipeResolution fresh{};
+    const CompiledThemeRules::RecipeResolution& fields =
+        detail::kept_recipe_failing_fast(control, engine_.rules(), facts, ancestors, fresh, "theme.resolve_font");
     if (!fields.authored) return result;
     ResolvedFont themed = result;
     const std::size_t first = static_cast<std::size_t>(RecipeField::font_family);
@@ -2690,16 +2716,27 @@ BandDeclaration Theme::window_band(const Window& window) const noexcept {
 }
 
 std::shared_ptr<const PaintGroupEffect> Theme::control_content_effect(const Control& control) const {
+    // No rule set the control is styled by declares a content effect: no
+    // cascade runs, and the control has none. The window asks this for
+    // every control it owes paint damage, so this is the common answer.
+    const SurfaceRoot* const root = control.attached_surface_root();
+    const CompiledThemeRules* const user = root == nullptr ? nullptr : (*root).user_theme_rules();
+    const CompiledThemeRules* const owned = control.inline_style_rules();
+    const CompiledThemeRules* const look = control.look_rules();
+    const bool declares = engine_.rules().has_content_effects() ||
+                          (user != nullptr && (*user).has_content_effects()) ||
+                          (owned != nullptr && (*owned).has_content_effects()) ||
+                          (look != nullptr && (*look).has_content_effects());
+    if (!declares) return nullptr;
     CompiledThemeRules::PartFacts facts{};
     facts.control_type = control.anatomy().control_id;
     facts.stable_id = control.stable_id().value();
     facts.classes = control.classes.read();
-    facts.inline_rules = control.inline_style_rules();
-    facts.look_rules = control.look_rules();
+    facts.inline_rules = owned;
+    facts.look_rules = look;
     facts.states = control.anatomy_states();
-    const SurfaceRoot* const window = control.attached_surface_root();
-    if (window != nullptr) facts.media = window_media_facts(*window);
-    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+    if (root != nullptr) facts.media = window_media_facts(*root);
+    facts.user_rules = user;
     const CompiledThemeRules& rules = engine_.rules();
     std::vector<AncestorFacts> ancestors{};
     detail::attach_ancestor_facts(control, rules, ancestors, facts);
@@ -2737,9 +2774,13 @@ bool Theme::declares_clarity(const Control& control) const noexcept {
     const Window* const window = control.attached_window();
     if (window != nullptr) facts.media = window_media_facts(*window);
     if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+    // The control's kept row (style_place.hpp), which attaches the
+    // ancestors only where the cascade reads them. Nothing else asks the
+    // root while the row is read.
     std::vector<AncestorFacts> ancestors{};
-    detail::attach_ancestor_facts_failing_fast(control, engine_.rules(), ancestors, facts, "theme.declares_clarity");
-    const CompiledThemeRules::Resolution resolution = engine_.rules().resolve(facts);
+    CompiledThemeRules::Resolution fresh{};
+    const CompiledThemeRules::Resolution& resolution = detail::kept_part_failing_fast(
+        control, engine_.rules(), facts, ancestors, fresh, "theme.declares_clarity");
     if (!resolution.materials_authored) return false;
     const MaterialDeclaration* const colour =
         resolution.materials[static_cast<std::size_t>(MaterialField::background_colour)];
