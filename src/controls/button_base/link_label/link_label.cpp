@@ -21,6 +21,8 @@ namespace gui_forms {
 LinkLabel::LinkLabel(StableId stable_id, std::string text)
     : ButtonBase(std::move(stable_id), std::move(text)) {
     follow_framework_states(typeid(LinkLabel));
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(LinkLabel));
 }
 
 namespace {
@@ -111,6 +113,23 @@ void LinkLabel::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.label = PartGeometry::from_bounds(label);
     record.underline = PartGeometry::from_bounds(underline);
     record.focus = PartGeometry::from_bounds(bounds);
+    // Drawn: the label as the line box of the measured text on the
+    // baseline (the window's text layout is the painter's measure, as
+    // underline_width relies on), every part in the control's states, the
+    // ring with focus_visible.
+    const std::string display = display_text();
+    const FontSpec resolved = text_font(font.read());
+    const Size measured = window() != nullptr ? (*window()).resolve_text_layout_utf8(display, resolved).logical_size
+                                              : estimate_text_layout_utf8(display, resolved).logical_size;
+    const double box_height = std::max(measured.height, resolved.size * 1.2);
+    const double box_ascent = std::max(resolved.size, box_height * 0.82);
+    record.label.drawn.set(Rect{2.0, baseline - box_ascent, std::max(measured.width, bounds.width - 2.0), box_height});
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.label.drawn_states.set(drawn_states);
+    record.underline.drawn_states.set(drawn_states);
+    AnatomyStateSet ring = drawn_states;
+    ring.insert(AnatomyState::focus_visible);
+    record.focus.drawn_states.set(ring);
     write_parts(anatomy(), link_label_part_fields, record, geometry);
 }
 
@@ -144,7 +163,7 @@ LinkLabel::States LinkLabel::states() const {
 // a Button's recipe override does. The underline part is the glyph role's
 // underline mark (owner decision, 2026-10-28), drawn in the text's colour.
 void LinkLabel::on_paint(Painter& painter, Rect) {
-    const Rect bounds = local_bounds();
+    const LinkLabel::Parts declared = parts();
     const AnatomyStateSet states = anatomy_states();
     const ControlVisualContext context = part_visual_context(*this, states);
     const ControlVisualRole family = visited.read() ? ControlVisualRole::visited_link : ControlVisualRole::link;
@@ -155,42 +174,40 @@ void LinkLabel::on_paint(Painter& painter, Rect) {
         if (enabled.read()) recipe.text = visited.read() ? colors.visited_link : colors.link;
     }
     const Color foreground = recipe.text;
-    const double baseline = text_baseline();
     // The label part centres its line box on its bounds, so the bounds are
-    // that box, placed on the baseline. The text and the underline are
+    // that box, placed on the baseline (the declaration's). The text and the underline are
     // drawn in the link's colour as authored colour (T4-1): a disabled link
     // takes the theme's disabled ink.
     const std::string display = display_text();
     // The font measure sized the control with: resolved at the effective
     // text scale (A-gf-controls-01-F3).
     const FontSpec resolved = text_font(font.read());
-    const Size measured = painter.measure_text_utf8(display, resolved);
-    const double box_height = std::max(measured.height, resolved.size * 1.2);
-    const double box_ascent = std::max(resolved.size, box_height * 0.82);
     PartPaint label;
     label.role = PartRole::label;
     label.family = family;
-    label.states = states;
+    label.states = declared.label.drawn_state_set();
     label.text = lend_paint_text(display);
     label.font = resolved;
-    label.bounds = {2.0, baseline - box_ascent, std::max(measured.width, bounds.width - 2.0), box_height};
+    label.bounds = declared.label.drawn_bounds();
     label.authored_foreground.set(foreground);
+    label.key.set(PartKey{"label", {}, {}});
     paint_part(painter, *this, label);
     PartPaint underline;
     underline.role = PartRole::glyph;
     underline.family = family;
     underline.mark = PartMark::underline;
-    underline.states = states;
-    underline.bounds = {2.0, baseline + 1.5, underline_width(), 1.0};
+    underline.states = declared.underline.drawn_state_set();
+    underline.bounds = declared.underline.bounds;
     underline.authored_foreground.set(foreground);
+    underline.key.set(PartKey{"underline", {}, {}});
     paint_part(painter, *this, underline);
     if (focus_cue_visible()) {
         PartPaint ring;
         ring.role = PartRole::focus;
         ring.family = family;
-        ring.states = states;
-        ring.states.insert(AnatomyState::focus_visible);
-        ring.bounds = bounds;
+        ring.states = declared.focus.drawn_state_set();
+        ring.bounds = declared.focus.bounds;
+        ring.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, ring);
     }
 }
