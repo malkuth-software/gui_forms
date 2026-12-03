@@ -1726,9 +1726,33 @@ bool reads_published_reports(const SurfaceRoot* root, const detail::tracker::Own
 
 } // namespace
 
+void Control::check_published_facts() const {
+    const detail::tracker::Own& own = detail::tracker::own_facts(*this);
+    if (own.states_sampled && !(anatomy_states() == own.states)) {
+        fail_published_check(anatomy().control_id,
+                             std::string_view{" states differ from its published states in the paint pass"});
+    }
+    if (!own.reports_sampled) return;
+    if (!(effective_visual_outsets() == own.visual_outsets)) {
+        fail_published_check(anatomy().control_id,
+                             std::string_view{" visual outsets differ from its published outsets in the paint pass"});
+    }
+    if (!(child_viewport_rectangle() == own.child_viewport)) {
+        fail_published_check(anatomy().control_id,
+                             std::string_view{" child viewport differs from its published viewport in the paint pass"});
+    }
+}
+
+void Control::check_not_presenting(const std::string_view hook) const noexcept {
+    const SurfaceRoot* const root = attached_root();
+    if (root == nullptr || !detail::SurfaceTreeAccess::presenting(*root)) return;
+    fail_published_check(anatomy().control_id, hook);
+}
+
 Insets Control::published_visual_outsets() const noexcept {
     const detail::tracker::Own& own = detail::tracker::own_facts(*this);
     if (!reads_published_reports(attached_root(), own)) {
+        if (detail::published_checking()) check_not_presenting(" visual outsets asked while presenting");
         const Insets asked = effective_visual_outsets();
         return asked;
     }
@@ -1745,6 +1769,7 @@ Insets Control::published_visual_outsets() const noexcept {
 Rect Control::published_child_viewport() const noexcept {
     const detail::tracker::Own& own = detail::tracker::own_facts(*this);
     if (!reads_published_reports(attached_root(), own)) {
+        if (detail::published_checking()) check_not_presenting(" child viewport asked while presenting");
         const Rect asked = child_viewport_rectangle();
         return asked;
     }

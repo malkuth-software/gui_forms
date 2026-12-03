@@ -36,6 +36,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <string_view>
 #include <utility>
 
 namespace gui_forms::detail {
@@ -47,6 +48,15 @@ extern std::atomic<bool> published_checking_flag;
 class ControlTreeAccess final {
 public:
     ControlTreeAccess() = delete;
+
+    // Presenting's guard (stage C, 2.3): under published checking, a hook below that runs control code fails
+    // fast when the control's root is presenting (after the handover). One relaxed load when checking is off.
+    static void guard_presenting(const Control& control, std::string_view hook) noexcept {
+        if (published_checking_flag.load(std::memory_order_relaxed)) control.check_not_presenting(hook);
+    }
+    // Whether the control is being initialized (begin_init without its end_init): the specification pass leaves
+    // it at its last specification until end_init (stage C, 2.3).
+    [[nodiscard]] static bool initializing(const Control& control) noexcept { return control.initializing(); }
 
     // --- The tracker record: the control's record (a private base of Control), and the control a record
     // belongs to. control_of is the one named downcast from a record: every Record is a Control's base (its
@@ -82,7 +92,10 @@ public:
     // control's paint damage bounds are computed (visual_outsets may resolve from them), and at its hover and
     // focus changes that mark no paint; the engine and the resolver read them (in the paint pass, the sample;
     // elsewhere, the virtual: Control::published_anatomy_states).
-    static void sample_published_states(Control& control) { control.sample_published_states(); }
+    static void sample_published_states(Control& control) {
+        guard_presenting(control, " states sampled while presenting");
+        control.sample_published_states();
+    }
     [[nodiscard]] static AnatomyStateSet published_states(const Control& control) {
         return control.published_anatomy_states();
     }
@@ -221,7 +234,10 @@ public:
     [[nodiscard]] static Rect child_viewport_rectangle(const Control& control) noexcept {
         return control.published_child_viewport();
     }
-    static void on_layout(Control& control) { control.on_layout(); }
+    static void on_layout(Control& control) {
+        guard_presenting(control, " on_layout while presenting");
+        control.on_layout();
+    }
 
     // --- Paint: the plane, the recorded display chunk, the visual outsets and the decorations the root paints.
     // The plane the root placed the control on (RootRecords::placed_plane); the control's authored plane is
@@ -246,7 +262,10 @@ public:
     [[nodiscard]] static Insets effective_visual_outsets(const Control& control) noexcept {
         return control.published_visual_outsets();
     }
-    static void sample_geometry_reports(Control& control) noexcept { control.sample_geometry_reports(); }
+    static void sample_geometry_reports(Control& control) noexcept {
+        guard_presenting(control, " geometry reports sampled while presenting");
+        control.sample_geometry_reports();
+    }
     static Insets& last_painted_visual_outsets_(Control& control) noexcept {
         return tracker::root_records(record(control)).last_painted_visual_outsets;
     }
@@ -266,18 +285,24 @@ public:
         return tracker::root_records(record(control)).recorded_frame_scale;
     }
     static void on_paint_background(Control& control, PaintEventArgs& arguments) {
+        guard_presenting(control, " on_paint_background while presenting");
         control.on_paint_background(arguments);
     }
     static void on_paint_overlay(Control& control, Painter& painter, Rect local_damage) {
+        guard_presenting(control, " on_paint_overlay while presenting");
         control.on_paint_overlay(painter, local_damage);
     }
     static void paint_owned_decorations(const Control& control,
                                         Painter& painter,
                                         Rect bounds,
                                         OwnerDecorationLayer layer) {
+        guard_presenting(control, " owned decorations painted while presenting");
         control.paint_owned_decorations(painter, bounds, layer);
     }
-    static void paint_active_border(Control& control, Painter& painter) { control.paint_active_border(painter); }
+    static void paint_active_border(Control& control, Painter& painter) {
+        guard_presenting(control, " active border painted while presenting");
+        control.paint_active_border(painter);
+    }
     static std::vector<OwnerDecorationRecipe>& owned_decorations_(Control& control) noexcept {
         return control.owned_decorations_;
     }
@@ -304,7 +329,11 @@ public:
     }
     static ControlVisualStatus& visual_status_(Control& control) noexcept { return control.visual_status_; }
     static const ControlVisualStatus& visual_status_(const Control& control) noexcept { return control.visual_status_; }
-    static void refresh_theme_content_effect(Control& control) { control.refresh_theme_content_effect(); }
+    static void refresh_theme_content_effect(Control& control) {
+        guard_presenting(control, " content effect refreshed while presenting");
+        control.refresh_theme_content_effect();
+    }
+    static void check_published_facts(const Control& control) { control.check_published_facts(); }
 
     // --- Input and focus: the routed input hooks the root raises and the observation records it reads.
     static Event<bool>& focus_observed_(Control& control) noexcept { return control.focus_observed_; }

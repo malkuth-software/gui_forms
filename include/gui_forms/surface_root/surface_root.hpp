@@ -2712,6 +2712,28 @@ private:
     // routine that attaches an effect, ProgressBar's) the union of its
     // visual bounds under the old and the new outsets is damaged.
     void resample_reports_after_routine(Control& control);
+    // The handover (stage C, 2.3): the presenter comes to work through this
+    // function. It settles the pending touches, runs the specification pass
+    // over what `painted` reaches (record_ahead: the root and, in retained
+    // presenting, the overlay roots), gathers the model veil when due, and
+    // under published checking verifies what the presenter will reach; then,
+    // in retained presenting at the surface's own scale, sets presenting_.
+    // The thread check ("paint") and the layout flush (ensure_layout(true))
+    // precede it in paint_rectangles, before in_paint_ is set, so that a
+    // layout mark made while laying out is not taken for one made in paint.
+    void settle_for_presenting(std::span<const Rect> painted, bool explicit_request,
+                               std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt);
+    // The handover of a capture at the surface's own scale: the subtrees in
+    // `roots` specified over `area` (record_ahead_for_capture), the veil
+    // gathered when `with_veil`, the check, presenting_. A capture at
+    // another scale records as it paints and does not present.
+    void settle_capture_for_presenting(std::span<const Control::Ptr> roots, Rect area, bool with_veil,
+                                       std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt);
+    // Published checking's verification at the handover (stage C, 2.3):
+    // nothing pending in the segment, and every control the presenter will
+    // reach holding published states and geometry reports equal to its
+    // virtuals' answers. Fails fast on a difference.
+    void check_presenting_validity();
     // The controls whose outsets follow the window (TypeConstants::
     // outsets_follow_window; stage C, 2.2): after a layout flush each is
     // sampled again and marked paint when its outsets moved; on a client
@@ -3536,6 +3558,15 @@ private:
     stxlib::Vector<OverflowRecordKey> overflow_record_keys_{};
     std::uint64_t dropped_overflow_records_{};
     bool in_paint_{};
+    // Presenting (structure refactor stage C, 2.3): set when
+    // settle_for_presenting returns, in retained presenting at the surface's
+    // own scale, and cleared at the end of the frame's (or the capture's)
+    // presenting. In it no control code runs and no control memory is
+    // written; in_paint_ keeps its meaning and also covers the specification
+    // pass before it. ensure_layout does not lay out while it is set and
+    // counts the read (layout_reads_while_presenting_).
+    bool presenting_{};
+    std::uint64_t layout_reads_while_presenting_{};
     // Holds in_paint_ for an offscreen capture's recording and replay
     // (capture_window, capture_control, snapshot_control), as paint holds
     // it for its pass. Begun only while in_paint_ is false. Its end clears
@@ -3709,7 +3740,13 @@ private:
     // clipped to each painted rectangle.
     void gather_veil_surfaces(detail::ModelSignState& sign);
     void damage_veil(const detail::ModelSignState& sign);
+    // Draws what the last gather found; gathers nothing (stage C, 2.3: the
+    // gather runs in settle_for_presenting, before presenting).
     void paint_model_veil(detail::RecordingPainter& candidate, std::span<const Rect> painted);
+    // The veil's gather when it is due (shown, not under high contrast, and
+    // the semantic generation or the layout pass count moved since the last
+    // one): called by the handover, never while presenting.
+    void gather_model_veil_if_due();
     // Resolves the grant from the request, the compositor state, the
     // declaration and the presentation settings, applies a changed backdrop
     // through the host services, and raises backdrop_changed when it changed.
