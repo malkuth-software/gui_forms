@@ -198,6 +198,12 @@ VirtualRowsView::ColumnHeaderParts VirtualRowsView::column_header_parts(std::siz
     }
     const double edge = mirrored_ ? header.x : header.x + header.width - 1.0;
     record.column_divider = PartGeometry::from_bounds(Rect::intersection(Rect{edge, header.y, 1.0, header.height}, header_));
+    // Drawn in the column's states.
+    const AnatomyStateSet drawn_states = column_states(column);
+    record.column_header.drawn_states.set(drawn_states);
+    record.column_label.drawn_states.set(drawn_states);
+    record.sort_glyph.drawn_states.set(drawn_states);
+    record.column_divider.drawn_states.set(drawn_states);
     return record;
 }
 
@@ -216,15 +222,21 @@ void VirtualRowsView::paint_column_headers(Painter& painter) const {
     band.family = ControlVisualRole::panel;
     band.role = PartRole::face;
     band.bounds = header_;
+    band.key.set(PartKey{"column_headers", {}, {}});
     paint_part(painter, *this, band);
     PartPaint part;
     part.family = ControlVisualRole::panel;
+    // One buffer for the columns' identities, which the keys borrow.
+    std::string column_id;
     for (std::size_t column = 0U; column < columns_.size(); ++column) {
         const ColumnHeaderParts parts = column_header_parts(column);
         if (!parts.column_header.present) continue;
-        part.states = column_states(column);
+        column_identity(column, column_id);
+        const stxlib::Optional<std::size_t> column_index = stxlib::Optional<std::size_t>::of(column);
+        part.states = parts.column_header.drawn_state_set();
         part.role = PartRole::face;
         part.bounds = parts.column_header.bounds;
+        part.key.set(PartKey{"column_header", column_id, column_index});
         paint_part(painter, *this, part);
         if (parts.column_label.present && !columns_[column].header.empty()) {
             part.role = PartRole::label;
@@ -232,6 +244,7 @@ void VirtualRowsView::paint_column_headers(Painter& painter) const {
             part.font = part_text_font("column_label", part.states);
             part.text = lend_paint_text(columns_[column].header);
             part.alignment = columns_[column].alignment;
+            part.key.set(PartKey{"column_label", column_id, column_index});
             paint_part(painter, *this, part);
             part.text = {};
             part.alignment = PartTextAlignment::start;
@@ -240,12 +253,14 @@ void VirtualRowsView::paint_column_headers(Painter& painter) const {
             part.role = PartRole::glyph;
             part.bounds = parts.sort_glyph.bounds;
             part.mark = sort_direction_ == VirtualRowsSort::ascending ? PartMark::arrow_up : PartMark::arrow_down;
+            part.key.set(PartKey{"sort_glyph", column_id, column_index});
             paint_part(painter, *this, part);
             part.mark = PartMark::none;
         }
         if (parts.column_divider.present) {
             part.role = PartRole::divider;
             part.bounds = parts.column_divider.bounds;
+            part.key.set(PartKey{"column_divider", column_id, column_index});
             paint_part(painter, *this, part);
         }
     }

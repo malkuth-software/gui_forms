@@ -21,6 +21,7 @@
 #include <string>
 #include <span>
 #include <system_error>
+#include <typeinfo>
 #include <utility>
 #include <vector>
 
@@ -192,6 +193,8 @@ VirtualRowsView::VirtualRowsView(StableId stable_id)
     : Control(std::move(stable_id)), heights_(std::make_unique<RowHeightIndex>(default_estimated_row_height)) {
     focusable = true;
     set_paint_plane(PaintPlane::control);
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(VirtualRowsView));
 }
 
 VirtualRowsView::~VirtualRowsView() {}
@@ -1129,6 +1132,7 @@ void VirtualRowsView::on_paint(Painter& painter, Rect) {
     // outside high contrast) is opaque, and only then can a scroll move the
     // painted pixels (scroll_content needs the cover).
     well.authored_background = back_color.read();
+    well.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, well);
     std::size_t painted = 0U;
     if (!viewport_.empty() && first_realized_ < end_realized_) {
@@ -1143,22 +1147,27 @@ void VirtualRowsView::on_paint(Painter& painter, Rect) {
         // The row is the selection family's part: transparent until hot or
         // selected.
         plate.family = ControlVisualRole::selection;
-        double top = viewport_.y + (*heights_).offset_of(first_realized_) - offset_;
+        // One buffer for the rows' identities, which the keys borrow.
+        std::string row_id;
         for (std::size_t row = first_realized_; row < end_realized_; ++row) {
-            const double extent = (*heights_).height_of(row);
-            const Rect bounds{viewport_.x, top, viewport_.width, extent};
-            const AnatomyStateSet states = row_states(row);
-            // Counted and advanced before the row's drawing, which a kept
-            // row skips: a kept row still carries the focus cue's count.
+            // The row's rectangle and states are its declaration's
+            // (row_parts: row_rectangle, uncut; row_states).
+            const RowParts parts = row_parts(row);
+            const Rect bounds = parts.row_face.drawn_bounds();
+            const AnatomyStateSet states = parts.row_face.drawn_state_set();
+            // Counted before the row's drawing, which a kept row skips: a
+            // kept row still carries the focus cue's count.
             ++painted;
-            top = top + extent;
             // The row is an item piece (stage C, 2.9): a scroll keeps the
             // rows it specified before (finish_scroll's mark_items_moved).
             PartItemScope scope(painter, *this, PartItemIdentity{row, 0U}, bounds);
             if (scope.keep()) continue;
+            row_identity(row, row_id);
+            const stxlib::Optional<std::size_t> row_index = stxlib::Optional<std::size_t>::of(row);
             plate.role = PartRole::face;
             plate.bounds = bounds;
             plate.states = states;
+            plate.key.set(PartKey{"row_face", row_id, row_index});
             paint_part(painter, *this, plate);
             request.row = VirtualRowIndex{row};
             request.bounds = bounds;
@@ -1179,6 +1188,9 @@ void VirtualRowsView::on_paint(Painter& painter, Rect) {
             paint_owner_cells(painter, row, bounds, states, request.foreground);
             if (states.contains(AnatomyState::focus_visible)) {
                 plate.role = PartRole::focus;
+                plate.bounds = parts.row_focus.drawn_bounds();
+                plate.states = parts.row_focus.drawn_state_set();
+                plate.key.set(PartKey{"row_focus", row_id, row_index});
                 paint_part(painter, *this, plate);
             }
         }
@@ -1192,8 +1204,10 @@ void VirtualRowsView::on_paint(Painter& painter, Rect) {
         PartPaint focus;
         focus.family = ControlVisualRole::editor;
         focus.role = PartRole::focus;
-        focus.bounds = client_;
-        focus.states.insert(AnatomyState::focus_visible);
+        const VirtualRowsView::Parts declared = parts();
+        focus.bounds = declared.focus.bounds;
+        focus.states = declared.focus.drawn_state_set();
+        focus.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, focus);
     }
 }
@@ -1575,6 +1589,10 @@ void VirtualRowsView::publish_part_geometry(std::span<PartGeometry> geometry) co
     if (bar_shown_) record.vertical_scroll_bar = PartGeometry::from_bounds(bar_);
     record.focus = PartGeometry::from_bounds(client_);
     if (!header_.empty()) record.column_headers = PartGeometry::from_bounds(header_);
+    // The view's own focus cue shows while focused with the cue.
+    AnatomyStateSet focus_states;
+    if (focused_ && surface_focus_cue_visible()) focus_states.insert(AnatomyState::focus_visible);
+    record.focus.drawn_states.set(focus_states);
     write_parts(anatomy(), virtual_rows_view_part_fields, record, geometry);
 }
 
@@ -1630,13 +1648,26 @@ void VirtualRowsView::publish_realized_item_geometry(std::size_t item, std::span
         return;
     }
     const std::size_t row = first_realized_ + item;
-    const Rect bounds = Rect::intersection(row_rectangle(row), viewport_);
+    const RowParts record = row_parts(row);
+    const ItemSystemDeclaration& system = anatomy().item_systems[row_system.value];
+    write_item_parts(system, virtual_rows_view_row_part_fields, record, geometry);
+}
+
+VirtualRowsView::RowParts VirtualRowsView::row_parts(std::size_t row) const {
+    const Rect drawn_row = row_rectangle(row);
+    const Rect bounds = Rect::intersection(drawn_row, viewport_);
+    const AnatomyStateSet drawn_states = row_states(row);
     RowParts record;
     record.row = PartGeometry::from_bounds(bounds);
     record.row_face = PartGeometry::from_bounds(bounds);
-    if (row_states(row).contains(AnatomyState::focus_visible)) record.row_focus = PartGeometry::from_bounds(bounds);
-    const ItemSystemDeclaration& system = anatomy().item_systems[row_system.value];
-    write_item_parts(system, virtual_rows_view_row_part_fields, record, geometry);
+    if (drawn_states.contains(AnatomyState::focus_visible)) record.row_focus = PartGeometry::from_bounds(bounds);
+    // Drawn uncut under the viewport's clip, in the row's states.
+    record.row.drawn.set(drawn_row);
+    record.row_face.drawn.set(drawn_row);
+    record.row_face.drawn_states.set(drawn_states);
+    record.row_focus.drawn.set(drawn_row);
+    record.row_focus.drawn_states.set(drawn_states);
+    return record;
 }
 
 AnatomyStateSet VirtualRowsView::realized_item_anatomy_states(std::size_t item) const {

@@ -701,6 +701,10 @@ private:
     void report_scroll();
     void activate(std::size_t row);
     [[nodiscard]] Rect row_rectangle(std::size_t row) const noexcept;
+    // A realized row's item parts, as published (cut to the viewport) and
+    // as drawn (uncut, in the row's states): the item declaration and the
+    // paint both read it.
+    [[nodiscard]] RowParts row_parts(std::size_t row) const;
     [[nodiscard]] AnatomyStateSet row_states(std::size_t row) const;
     // The realized rows: [first_realized_, end_realized_), the rows meeting
     // the viewport after the last settle.
