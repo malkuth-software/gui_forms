@@ -301,6 +301,7 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
             root.specifying_parts_ = previous_parts;
             // A scope left open by a routine that threw is closed with it.
             root.piece_table_ = nullptr;
+            root.keep_table_ = nullptr;
             root.checked_declaration_control_ = nullptr;
             if (!commands_taken) recorder.release_commands(specification.commands());
         }
@@ -615,11 +616,12 @@ void SurfaceRoot::present_entries(detail::RecordingPainter& presenter, const det
 }
 
 bool SurfaceRoot::presenting_open_item_piece(const Painter& painter, const PartItemIdentity& identity, const Rect row,
-                                             bool& kept) {
-    kept = false;
-    // Only the root's specifying recorder, outside another piece.
+                                             bool& keepable) {
+    keepable = false;
+    // Only the root's specifying recorder, outside another scope.
     if (specifying_parts_ == nullptr || recording_painter_ == nullptr || recording_control_ == nullptr ||
-        &painter != static_cast<const Painter*>(recording_painter_) || piece_table_ != nullptr) {
+        &painter != static_cast<const Painter*>(recording_painter_) || piece_table_ != nullptr ||
+        keep_table_ != nullptr) {
         return false;
     }
     detail::RecordingPainter& recorder = *recording_painter_;
@@ -634,11 +636,15 @@ bool SurfaceRoot::presenting_open_item_piece(const Painter& painter, const PartI
                              table.piece_extent(found) == Size{row.width, row.height};
     if (keeping && found != detail::tracker::SpecifiedParts::no_piece && same_extent && inside &&
         !table.piece_clip_dependent(found)) {
-        // Kept: the row's piece, specified before, at its new origin.
-        if (table.append_piece(found, placed, recorder.command_count())) {
-            table.use_piece(found);
-            kept = true;
-        }
+        // Keepable: the routine decides (PartItemScope::keep). Nothing is
+        // appended or opened now; what the routine draws instead goes to the
+        // control's block, so a row is never both kept and drawn.
+        keep_table_ = &table;
+        keep_piece_ = found;
+        keep_origin_ = placed;
+        keep_commands_ = recorder.command_count();
+        keep_entries_ = table.entry_count();
+        keepable = true;
         return false;
     }
     std::uint32_t piece = detail::tracker::SpecifiedParts::no_piece;
@@ -662,7 +668,38 @@ bool SurfaceRoot::presenting_open_item_piece(const Painter& painter, const PartI
     return true;
 }
 
+bool SurfaceRoot::presenting_keep_item_piece(const Painter& painter) noexcept {
+    detail::tracker::SpecifiedParts* const table = keep_table_;
+    keep_table_ = nullptr;
+    if (table == nullptr || recording_painter_ == nullptr ||
+        &painter != static_cast<const Painter*>(recording_painter_) || specifying_parts_ != table) {
+        return false;
+    }
+    const detail::RecordingPainter& recorder = *recording_painter_;
+    // Something was specified inside the scope before keep() was asked: the
+    // row is drawn, not kept (a routine that asks after drawing is wrong,
+    // and fails under checking).
+    if (recorder.command_count() != keep_commands_ || (*table).entry_count() != keep_entries_) {
+        if (detail::published_checking()) {
+            detail::fail_fast("surface_root.published_checking",
+                              "published checking: PartItemScope::keep asked after the row drew something");
+        }
+        return false;
+    }
+    bool appended = false;
+    try {
+        appended = (*table).append_piece(keep_piece_, keep_origin_, recorder.command_count());
+    } catch (const std::bad_alloc&) {
+        appended = false;
+    }
+    if (!appended) return false;
+    (*table).use_piece(keep_piece_);
+    return true;
+}
+
 void SurfaceRoot::presenting_close_item_piece(const Painter& painter) noexcept {
+    // A keepable scope whose routine did not keep: nothing to close.
+    keep_table_ = nullptr;
     detail::tracker::SpecifiedParts* const held = piece_table_;
     piece_table_ = nullptr;
     if (held == nullptr || recording_painter_ == nullptr ||

@@ -500,7 +500,12 @@ struct GUI_FORMS_API PartItemIdentity final {
 //     if (scope.keep()) continue;
 //
 // keep() is true only then, for a row whose piece exists and was specified
-// wholly inside the clips in force and lies wholly inside them again. The
+// wholly inside the clips in force and lies wholly inside them again, at
+// the same extent. keep() decides: it appends the kept piece, so it is
+// asked once, before anything is drawn inside the scope (asked after, it
+// answers false; under published checking it fails fast). A routine that
+// never asks draws the row, which is then specified in the control's own
+// block: a row is never both kept and drawn. The
 // routine and its delegates draw at the control's coordinates as before:
 // the scope moves nothing. On any other painter (the immediate path, a
 // print, a capture at another scale), with item pieces off, inside another
@@ -518,13 +523,15 @@ public:
     ~PartItemScope();
 
     // Whether the routine keeps the row it specified before: it then draws
-    // nothing for it.
-    [[nodiscard]] bool keep() const noexcept { return kept_; }
+    // nothing for it. Answered once; a later call repeats the answer.
+    [[nodiscard]] bool keep() noexcept;
 
 private:
     Painter* painter_{};
     detail::PresentingServices* services_{};
     bool opened_{};
+    bool keepable_{};
+    bool asked_{};
     bool kept_{};
 };
 

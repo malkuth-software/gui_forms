@@ -2755,6 +2755,7 @@ private:
                                                                           std::string_view part) override;
     [[nodiscard]] bool presenting_open_item_piece(const Painter& painter, const PartItemIdentity& identity, Rect row,
                                                   bool& kept) override;
+    [[nodiscard]] bool presenting_keep_item_piece(const Painter& painter) noexcept override;
     void presenting_close_item_piece(const Painter& painter) noexcept override;
     // Control::mark_items_moved (stage C, 2.9): a paint mark of `control`,
     // in whose specification the rows it specified before may be kept, when
@@ -3554,6 +3555,14 @@ private:
     detail::tracker::SpecifiedParts* piece_table_{};
     std::uint32_t open_piece_{};
     Point open_piece_origin_{};
+    // A keepable scope (stage C, 2.9): the block, the row's piece and its new
+    // origin, and the commands and entries recorded when it opened (keep()
+    // refuses once anything was specified inside); null while none.
+    detail::tracker::SpecifiedParts* keep_table_{};
+    std::uint32_t keep_piece_{};
+    Point keep_origin_{};
+    std::size_t keep_commands_{};
+    std::size_t keep_entries_{};
     // Published checking's part comparison (stage C, 2.10): the subject
     // whose declaration is held for this specification run (null for none),
     // the declaration, and whether its class is converted (paints its

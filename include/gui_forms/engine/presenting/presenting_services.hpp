@@ -56,11 +56,16 @@ public:
     // An item scope opens on `painter` (stage C, 2.9; PartItemScope): when
     // `painter` is the root's specifying recorder, a piece for `identity`
     // at `row` (the painter's coordinates) is opened and true answered,
-    // unless the row is kept (`kept` set, nothing opened: the routine draws
-    // nothing for it). False, `kept` false, on any other painter.
+    // unless the row could be kept (`keepable` set, nothing opened: the
+    // routine decides with keep). False, `keepable` false, on any other
+    // painter.
     [[nodiscard]] virtual bool presenting_open_item_piece(const Painter& painter, const PartItemIdentity& identity,
-                                                          Rect row, bool& kept) = 0;
-    // The piece the last open opened closes.
+                                                          Rect row, bool& keepable) = 0;
+    // The routine keeps the keepable row: its piece is appended at its new
+    // origin and true answered; false when nothing is keepable or something
+    // was specified inside the scope already.
+    [[nodiscard]] virtual bool presenting_keep_item_piece(const Painter& painter) noexcept = 0;
+    // The scope closes: the piece it opened, or the keepable row it held.
     virtual void presenting_close_item_piece(const Painter& painter) noexcept = 0;
 
 protected:
