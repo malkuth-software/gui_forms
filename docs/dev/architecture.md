@@ -123,11 +123,20 @@ live with the control.
 - **The control** marks what a write changed and, in describe, writes its
   specification. It reads its look from the resolved product
   (`gui_forms::product`), never from the theme.
-- **The surface root** settles the marks, lays out, runs describe for the
-  controls marked for paint and hands the specifications to the presenter,
-  which records each chunk from its specification and paints the parts
-  through the theme's engine
-  ([Who walks the parts](parts-walkers.md)).
+- **The surface root** runs the frame as one sequence (`prepare_frame`):
+  the settle, the resolve engine, layout, the describe engine, collect;
+  the host's `take_damage` runs it, and `paint` then only draws. Each
+  engine walks a bitset of its segment by index (`describe_owed`,
+  `describe_deferred`, `describe_next`, `resolve_owed`, `present_owed`),
+  and whether a control is shown is two bits written where they are known
+  (`hidden`, `out_of_view`), so no tree is walked to find the work. The
+  describe engine records each chunk from its specification and paints
+  the parts through the theme's engine
+  ([Who walks the parts](parts-walkers.md)). The resolve engine makes a
+  control's kept look current ahead of its description; a style mark that
+  settles during layout is resolved by the description that follows.
+  Collect places an old chunk where the control is now: a move's region is
+  the arrange's.
 - **The resolver** comes last: it renews the product from the theme and the
   tree, and nothing below it calls it.
 

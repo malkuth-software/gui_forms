@@ -190,7 +190,8 @@ named, as `follow_framework_states` does.
 
 ## Following the framework's states
 
-Your paint routine runs in describe, when your control is marked for paint
+Your paint routine runs in describe, when your control owes its
+description and is shown
 ([Painting and damage](painting-and-damage.md#specifying-and-presenting)).
 A hover, a focus change, the focus cue and an enablement change record a
 state mark. If what your routine draws depends only on your own state and
@@ -202,9 +203,9 @@ MyControl::MyControl(StableId id) : Control(std::move(id)) {
 }
 ```
 
-Then the settle shows a specification your control already described in
-the new states, and your routine runs only for states it has not described
-yet. The declaration holds for exactly the type named: a class derived from
+Then the frame presents a specification your control already described
+in the new states, and your routine runs only for states it has not
+described yet. The declaration holds for exactly the type named: a class derived from
 yours does not follow until it declares so too. A type whose look on an
 enablement change is more than its states (a glow that restarts) calls
 `decline_enablement_following()` as well.
@@ -252,6 +253,15 @@ piece, so ask it before drawing; asked later it answers false, and under
 published checking it stops the process. Scopes do not nest. Name a row by
 an identity that stays with its content, and give the list's revision when
 a row's content can change in place.
+
+## What your routine can rely on
+
+Your routine runs once a frame at most, for a shown control, in its own
+coordinates over its whole bounds, at the window's scale times its frame's.
+A mark it makes is owed to the next frame. A geometry read from it returns
+committed geometry and lays nothing out. It runs before the region to
+repaint is known: do not read the damage, and do not keep anything from the
+painter you are given.
 
 ## Geometry reports
 

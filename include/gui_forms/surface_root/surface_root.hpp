@@ -449,6 +449,19 @@ struct GUI_FORMS_API ControlSnapshot final {
     std::uint32_t pixel_height{};
 };
 
+// What the frame's engines did when the frame was last prepared
+// (SurfaceRoot::frame_engine_counts; structure refactor E-5): the controls
+// the describe engine visited (each owing a description: described,
+// deferred or gone), the controls it described (their routines run), and
+// the controls presented again from their specifications. Each prepare_frame
+// that runs starts them again, so they are read after take_damage and
+// before paint (which prepares the frame again).
+struct GUI_FORMS_API FrameEngineCounts final {
+    std::uint64_t visited{};
+    std::uint64_t described{};
+    std::uint64_t presented{};
+};
+
 // What Window::capture_window draws (owner request 2026-11-09, the product
 // ports: screenshots and tests).
 struct GUI_FORMS_API WindowCaptureOptions final {
@@ -1686,6 +1699,12 @@ public:
     // How many times the draw walk found a control the engines should have
     // described and did not (a hole; repaired at the next frame).
     [[nodiscard]] std::uint64_t frame_holes() const noexcept { return frame_holes_; }
+    // What the frame's engines did when the frame was last prepared, for
+    // inspection and the cost benchmarks.
+    [[nodiscard]] FrameEngineCounts frame_engine_counts() const noexcept {
+        const FrameEngineCounts counts{frame_visited_, frame_described_, frame_presented_};
+        return counts;
+    }
     // Containing-block dependencies (PLAN section 3.3), for inspection: how
     // many containers resolved an absolutely positioned child's containing
     // block through `watched` (the block's control, or one between it and

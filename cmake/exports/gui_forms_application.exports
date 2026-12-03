@@ -878,6 +878,7 @@ __ZGVZN9gui_forms17FontFallbackMatch*
 __ZGVZN9gui_forms17FontFamilyStackId*
 __ZGVZN9gui_forms17FormDocumentCheck*
 __ZGVZN9gui_forms17FormMockupHandler*
+__ZGVZN9gui_forms17FrameEngineCounts*
 __ZGVZN9gui_forms17FrameRequestToken*
 __ZGVZN9gui_forms17GenericFontFamily*
 __ZGVZN9gui_forms17GridTemplateAreas*
@@ -2711,6 +2712,7 @@ __ZGVZNK9gui_forms17FontFallbackMatch*
 __ZGVZNK9gui_forms17FontFamilyStackId*
 __ZGVZNK9gui_forms17FormDocumentCheck*
 __ZGVZNK9gui_forms17FormMockupHandler*
+__ZGVZNK9gui_forms17FrameEngineCounts*
 __ZGVZNK9gui_forms17FrameRequestToken*
 __ZGVZNK9gui_forms17GenericFontFamily*
 __ZGVZNK9gui_forms17GridTemplateAreas*
@@ -5004,6 +5006,7 @@ __ZN9gui_forms17FontFallbackMatch*
 __ZN9gui_forms17FontFamilyStackId*
 __ZN9gui_forms17FormDocumentCheck*
 __ZN9gui_forms17FormMockupHandler*
+__ZN9gui_forms17FrameEngineCounts*
 __ZN9gui_forms17FrameRequestToken*
 __ZN9gui_forms17GenericFontFamily*
 __ZN9gui_forms17GridTemplateAreas*
@@ -8389,6 +8392,7 @@ __ZNK[RO]9gui_forms17FontFallbackMatch*
 __ZNK[RO]9gui_forms17FontFamilyStackId*
 __ZNK[RO]9gui_forms17FormDocumentCheck*
 __ZNK[RO]9gui_forms17FormMockupHandler*
+__ZNK[RO]9gui_forms17FrameEngineCounts*
 __ZNK[RO]9gui_forms17FrameRequestToken*
 __ZNK[RO]9gui_forms17GenericFontFamily*
 __ZNK[RO]9gui_forms17GridTemplateAreas*
@@ -10222,6 +10226,7 @@ __ZN[KRO]9gui_forms17FontFallbackMatch*
 __ZN[KRO]9gui_forms17FontFamilyStackId*
 __ZN[KRO]9gui_forms17FormDocumentCheck*
 __ZN[KRO]9gui_forms17FormMockupHandler*
+__ZN[KRO]9gui_forms17FrameEngineCounts*
 __ZN[KRO]9gui_forms17FrameRequestToken*
 __ZN[KRO]9gui_forms17GenericFontFamily*
 __ZN[KRO]9gui_forms17GridTemplateAreas*
@@ -12055,6 +12060,7 @@ __ZT[VIST]N9gui_forms17FontFallbackMatch*E
 __ZT[VIST]N9gui_forms17FontFamilyStackId*E
 __ZT[VIST]N9gui_forms17FormDocumentCheck*E
 __ZT[VIST]N9gui_forms17FormMockupHandler*E
+__ZT[VIST]N9gui_forms17FrameEngineCounts*E
 __ZT[VIST]N9gui_forms17FrameRequestToken*E
 __ZT[VIST]N9gui_forms17GenericFontFamily*E
 __ZT[VIST]N9gui_forms17GridTemplateAreas*E
@@ -13888,6 +13894,7 @@ __ZT[hvc]*9gui_forms17FontFallbackMatch*
 __ZT[hvc]*9gui_forms17FontFamilyStackId*
 __ZT[hvc]*9gui_forms17FormDocumentCheck*
 __ZT[hvc]*9gui_forms17FormMockupHandler*
+__ZT[hvc]*9gui_forms17FrameEngineCounts*
 __ZT[hvc]*9gui_forms17FrameRequestToken*
 __ZT[hvc]*9gui_forms17GenericFontFamily*
 __ZT[hvc]*9gui_forms17GridTemplateAreas*
@@ -15721,6 +15728,7 @@ __ZZN9gui_forms17FontFallbackMatch*
 __ZZN9gui_forms17FontFamilyStackId*
 __ZZN9gui_forms17FormDocumentCheck*
 __ZZN9gui_forms17FormMockupHandler*
+__ZZN9gui_forms17FrameEngineCounts*
 __ZZN9gui_forms17FrameRequestToken*
 __ZZN9gui_forms17GenericFontFamily*
 __ZZN9gui_forms17GridTemplateAreas*
@@ -17554,6 +17562,7 @@ __ZZNK9gui_forms17FontFallbackMatch*
 __ZZNK9gui_forms17FontFamilyStackId*
 __ZZNK9gui_forms17FormDocumentCheck*
 __ZZNK9gui_forms17FormMockupHandler*
+__ZZNK9gui_forms17FrameEngineCounts*
 __ZZNK9gui_forms17FrameRequestToken*
 __ZZNK9gui_forms17GenericFontFamily*
 __ZZNK9gui_forms17GridTemplateAreas*

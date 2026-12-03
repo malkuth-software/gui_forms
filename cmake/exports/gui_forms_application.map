@@ -880,6 +880,7 @@
     _ZGVZN9gui_forms17FontFamilyStackId*;
     _ZGVZN9gui_forms17FormDocumentCheck*;
     _ZGVZN9gui_forms17FormMockupHandler*;
+    _ZGVZN9gui_forms17FrameEngineCounts*;
     _ZGVZN9gui_forms17FrameRequestToken*;
     _ZGVZN9gui_forms17GenericFontFamily*;
     _ZGVZN9gui_forms17GridTemplateAreas*;
@@ -2713,6 +2714,7 @@
     _ZGVZNK9gui_forms17FontFamilyStackId*;
     _ZGVZNK9gui_forms17FormDocumentCheck*;
     _ZGVZNK9gui_forms17FormMockupHandler*;
+    _ZGVZNK9gui_forms17FrameEngineCounts*;
     _ZGVZNK9gui_forms17FrameRequestToken*;
     _ZGVZNK9gui_forms17GenericFontFamily*;
     _ZGVZNK9gui_forms17GridTemplateAreas*;
@@ -5006,6 +5008,7 @@
     _ZN9gui_forms17FontFamilyStackId*;
     _ZN9gui_forms17FormDocumentCheck*;
     _ZN9gui_forms17FormMockupHandler*;
+    _ZN9gui_forms17FrameEngineCounts*;
     _ZN9gui_forms17FrameRequestToken*;
     _ZN9gui_forms17GenericFontFamily*;
     _ZN9gui_forms17GridTemplateAreas*;
@@ -8391,6 +8394,7 @@
     _ZNK[RO]9gui_forms17FontFamilyStackId*;
     _ZNK[RO]9gui_forms17FormDocumentCheck*;
     _ZNK[RO]9gui_forms17FormMockupHandler*;
+    _ZNK[RO]9gui_forms17FrameEngineCounts*;
     _ZNK[RO]9gui_forms17FrameRequestToken*;
     _ZNK[RO]9gui_forms17GenericFontFamily*;
     _ZNK[RO]9gui_forms17GridTemplateAreas*;
@@ -10224,6 +10228,7 @@
     _ZN[KRO]9gui_forms17FontFamilyStackId*;
     _ZN[KRO]9gui_forms17FormDocumentCheck*;
     _ZN[KRO]9gui_forms17FormMockupHandler*;
+    _ZN[KRO]9gui_forms17FrameEngineCounts*;
     _ZN[KRO]9gui_forms17FrameRequestToken*;
     _ZN[KRO]9gui_forms17GenericFontFamily*;
     _ZN[KRO]9gui_forms17GridTemplateAreas*;
@@ -12057,6 +12062,7 @@
     _ZT[VIST]N9gui_forms17FontFamilyStackId*E;
     _ZT[VIST]N9gui_forms17FormDocumentCheck*E;
     _ZT[VIST]N9gui_forms17FormMockupHandler*E;
+    _ZT[VIST]N9gui_forms17FrameEngineCounts*E;
     _ZT[VIST]N9gui_forms17FrameRequestToken*E;
     _ZT[VIST]N9gui_forms17GenericFontFamily*E;
     _ZT[VIST]N9gui_forms17GridTemplateAreas*E;
@@ -13890,6 +13896,7 @@
     _ZT[hvc]*9gui_forms17FontFamilyStackId*;
     _ZT[hvc]*9gui_forms17FormDocumentCheck*;
     _ZT[hvc]*9gui_forms17FormMockupHandler*;
+    _ZT[hvc]*9gui_forms17FrameEngineCounts*;
     _ZT[hvc]*9gui_forms17FrameRequestToken*;
     _ZT[hvc]*9gui_forms17GenericFontFamily*;
     _ZT[hvc]*9gui_forms17GridTemplateAreas*;
@@ -15723,6 +15730,7 @@
     _ZZN9gui_forms17FontFamilyStackId*;
     _ZZN9gui_forms17FormDocumentCheck*;
     _ZZN9gui_forms17FormMockupHandler*;
+    _ZZN9gui_forms17FrameEngineCounts*;
     _ZZN9gui_forms17FrameRequestToken*;
     _ZZN9gui_forms17GenericFontFamily*;
     _ZZN9gui_forms17GridTemplateAreas*;
@@ -17556,6 +17564,7 @@
     _ZZNK9gui_forms17FontFamilyStackId*;
     _ZZNK9gui_forms17FormDocumentCheck*;
     _ZZNK9gui_forms17FormMockupHandler*;
+    _ZZNK9gui_forms17FrameEngineCounts*;
     _ZZNK9gui_forms17FrameRequestToken*;
     _ZZNK9gui_forms17GenericFontFamily*;
     _ZZNK9gui_forms17GridTemplateAreas*;

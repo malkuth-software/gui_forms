@@ -102,15 +102,18 @@ rectangles per paint plane. Hit-test and semantics marks are consumed lazily
 by the next hit test or snapshot. Text marks are consumed during measure,
 because shaping determines size.
 
-Each flush follows [the order of a frame](retained-tree.md#the-order-of-a-frame):
-settle, layout, describe, present, each acting on the controls marked for
-it. A mark recorded while the window presents (from the handover until the
-frame is presented) waits for the next frame: nothing lays out, and the
-control shows its last chunk.
+A frame follows [the order of a frame](retained-tree.md#the-order-of-a-frame):
+settle, resolve, layout, describe, collect, draw, each acting on the
+controls marked for it. A mark recorded while the frame describes or draws
+is owed to the next frame: nothing lays out, and the control shows its
+last chunk.
 
-`invalidate_states()` and `mark_items_moved()` are paint marks a settle can
+`invalidate_states()` and `mark_items_moved()` are paint marks a frame can
 narrow: the first to a remembered specification, the second to the rows
 that moved ([Painting and damage](painting-and-damage.md#specifying-and-presenting)).
+`Dirty::style` says what a control's parts are made of changed (its
+classes, inline style, look, theme, fonts or colours); it comes with paint,
+and it is what renews the control's kept look.
 
 ## What a flush produces
 

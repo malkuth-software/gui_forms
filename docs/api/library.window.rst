@@ -101,6 +101,8 @@ Related types
      - FocusScopeId is a nonzero monotonically assigned transient-containment identity.
    * - :cpp:class:`FocusScopeOptions <gui_forms::FocusScopeOptions>`
      - FocusScopeOptions independently controls containment, prior-focus restoration, and first-descendant focus on open.
+   * - :cpp:class:`FrameEngineCounts <gui_forms::FrameEngineCounts>`
+     - What the frame's engines did when the frame was last prepared (SurfaceRoot::frame_engine_counts; structure refactor E-5): the controls the describe engine visited (each owing a description: described, deferred or gone), the controls it described (their routines run), and the controls presented again from their specifications.
    * - :cpp:class:`FramePollResult <gui_forms::FramePollResult>`
      - FramePollResult reports deadline, motion-clock, UI-timer, coalescing, callback-fault, reentrancy, damage, occlusion, and next-wake outcomes for one host poll.
    * - :cpp:class:`FrameRequestToken <gui_forms::FrameRequestToken>`
@@ -1107,6 +1109,20 @@ Related types
    .. cpp:member:: bool focus_first
 
       If the previous focus is outside the scope, focus the first eligible descendant in stable retained-tree order. Default: ``{true}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: FrameEngineCounts final
+
+   ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
+
+   What the frame's engines did when the frame was last prepared (SurfaceRoot::frame_engine_counts; structure refactor E-5): the controls the describe engine visited (each owing a description: described, deferred or gone), the controls it described (their routines run), and the controls presented again from their specifications. Each prepare_frame that runs starts them again, so they are read after take_damage and before paint (which prepares the frame again).
+
+   .. cpp:member:: std::uint64_t visited
+
+   .. cpp:member:: std::uint64_t described
+
+   .. cpp:member:: std::uint64_t presented
 
 .. cpp:namespace:: gui_forms
 

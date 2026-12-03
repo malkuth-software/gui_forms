@@ -388,6 +388,9 @@ gui_forms::SurfaceRoot
       **frame_holes** : ``std::uint64_t``, read-only
          How many times the draw walk found a control the engines should have described and did not (a hole; repaired at the next frame).
 
+      **frame_engine_counts** : ``FrameEngineCounts``, read-only
+         What the frame's engines did when the frame was last prepared, for inspection and the cost benchmarks.
+
       **containing_block_watch_count** : ``std::size_t``, read-only
 
       **containing_block_subtree_arranges** : ``std::uint64_t``, read-only
@@ -1232,6 +1235,10 @@ gui_forms::SurfaceRoot
    .. cpp:function:: std::uint64_t frame_holes() const noexcept
 
       How many times the draw walk found a control the engines should have described and did not (a hole; repaired at the next frame).
+
+   .. cpp:function:: FrameEngineCounts frame_engine_counts() const noexcept
+
+      What the frame's engines did when the frame was last prepared, for inspection and the cost benchmarks.
 
    .. cpp:function:: std::size_t containing_block_watch_count() const noexcept
 
