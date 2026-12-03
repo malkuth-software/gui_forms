@@ -55,6 +55,10 @@ struct StylePlace final {
     std::uint64_t user_serial{};
     StyleRows::Context above{};
     StyleRows::Context below{};
+    // Whether `above` was made under the control's own theme's rules and
+    // the root's user theme (StyleRows::context_serves), found when the
+    // place is made so that a kept result's key costs no lookup.
+    bool above_serves{};
     // The control's subject, and the facts it was made from: a call that
     // names another control type or other rule sets gets a subject of its
     // own.

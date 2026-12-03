@@ -117,6 +117,7 @@ StylePlace* StylePlaceAccess::place_of(const Control& control) {
             self.stable_id = here.stable_id().value();
             self.classes = here.classes.read();
             place.below = rows.child_context(rules, user, over, self);
+            place.above_serves = rows.context_serves(over, rules, user);
             place.subject_made = false;
         }
         // A subject that folds the ancestors themselves is of the old
@@ -136,9 +137,11 @@ KeptPlaceKey StylePlaceAccess::key_of(const Control& control, const CompiledThem
     // After place_of, which may advance it.
     key.root_generation = SurfaceTreeAccess::style_generation(*root);
     if (place == nullptr) return key;
-    StyleRows& rows = SurfaceTreeAccess::style_rows(*root);
+    // The context serves `rules` where they are the control's own theme's
+    // (a place is current only under the root's present user theme).
+    const bool serves = (*place).above_serves && (*place).theme_serial == rules.serial();
     const bool further = reads_ancestors(control.look_rules()) || reads_ancestors(control.inline_style_rules());
-    if (further || !rows.context_serves((*place).above, rules, (*root).user_theme_rules())) return key;
+    if (further || !serves) return key;
     key.by_context = true;
     key.context = (*place).above.id;
     key.context_generation = (*place).above.generation;
