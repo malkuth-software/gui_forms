@@ -25,6 +25,9 @@ namespace gui_forms::frame_chrome {
 // whose name no anatomy declares (frame_face, frame_edge, frame_caption,
 // frame_accent, frame_title), for a surface that paints its declared parts
 // (stage C, 2.10); off, the pieces are drawn unkeyed as before.
+// `caption_key` names the caption band's key when keyed: a caller whose
+// anatomy declares the band passes its part name, so that its theme's
+// rule for that part reaches the band.
 struct FrameChromePaint final {
     Rect face{};
     bool edge{};
@@ -36,6 +39,7 @@ struct FrameChromePaint final {
     bool accent{};
     double accent_height{2.0};
     bool keyed{};
+    std::string_view caption_key{"frame_caption"};
 };
 
 void paint_frame_chrome(Painter& painter, const Control& surface, const FrameChromePaint& chrome);

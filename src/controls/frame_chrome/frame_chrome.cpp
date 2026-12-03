@@ -24,7 +24,7 @@ void paint_frame_chrome(Painter& painter, const Control& surface, const FrameChr
     part.role = PartRole::face;
     part.states = chrome.caption_states;
     part.bounds = chrome.caption;
-    if (chrome.keyed) part.key.set(PartKey{"frame_caption", {}, {}});
+    if (chrome.keyed) part.key.set(PartKey{chrome.caption_key, {}, {}});
     paint_part(painter, surface, part);
     if (chrome.accent) {
         part.role = PartRole::keyline;

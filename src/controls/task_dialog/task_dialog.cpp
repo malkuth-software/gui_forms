@@ -1008,6 +1008,7 @@ void TaskDialog::on_paint(Painter& painter, Rect) {
     // The chrome's pieces are keyed outside the anatomy (frame_face and the
     // rest): the shared chrome names no part of this dialog's.
     chrome.keyed = true;
+    chrome.caption_key = "caption_band";
     frame_chrome::paint_frame_chrome(painter, *this, chrome);
     PartPaint part;
     part.font = text_font(font_);
