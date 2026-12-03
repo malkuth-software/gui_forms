@@ -326,7 +326,10 @@ void RibbonGallery::scroll_to_line(std::size_t line) {
     const std::size_t next = std::min(line, last);
     if (first_line_ == next) return;
     first_line_ = next;
-    invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    // A pure move (stage C, 2.9): the hot, pressed and focused items are
+    // held by position and stay; the items' content stays.
+    invalidate(Dirty::arrange | Dirty::hit_test | Dirty::semantics);
+    mark_items_moved();
 }
 
 void RibbonGallery::arrange(Rect final_bounds) {

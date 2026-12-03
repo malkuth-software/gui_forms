@@ -275,7 +275,9 @@ void RibbonGallery::scroll_into_view(std::size_t position) {
     }
     if (first == first_line_) return;
     first_line_ = first;
-    invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    // A pure move (stage C, 2.9): the items' content and states stay.
+    invalidate(Dirty::arrange | Dirty::hit_test | Dirty::semantics);
+    mark_items_moved();
 }
 
 double RibbonGallery::width_for_columns(std::size_t columns) const noexcept {
@@ -496,6 +498,8 @@ void RibbonGallery::on_paint(Painter& painter, Rect) {
         part.key.reset();
     }
     for (const std::size_t position : shown.positions) {
+        PartItemScope scope(painter, *this, PartItemIdentity{position, 0U}, cell_bounds(position, layout));
+        if (scope.keep()) continue;
         const ItemParts item = item_parts(position, layout);
         const RibbonGalleryItem& record = items_[order_[position]];
         const stxlib::Optional<std::size_t> item_index = stxlib::Optional<std::size_t>::of(position);
