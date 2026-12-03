@@ -26,6 +26,9 @@ public:
     PresenterRecords() = default;
     PresenterRecords(const PresenterRecords&) = delete;
     PresenterRecords& operator=(const PresenterRecords&) = delete;
+    PresenterRecords(PresenterRecords&&) = delete;
+    PresenterRecords& operator=(PresenterRecords&&) = delete;
+    ~PresenterRecords() = default;
 
     // The composite kept for the part named `part`, made empty on its first
     // use (one allocation per part, then reused). The reference is valid

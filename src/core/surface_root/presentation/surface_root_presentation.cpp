@@ -998,11 +998,19 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     dirty_after_render_ = false;
     // Presenting ends with this function, however it leaves (set by the
     // handover below).
-    struct PresentingEnd final {
-        bool& presenting;
-        ~PresentingEnd() { presenting = false; }
+    class PresentingEnd final {
+    public:
+        explicit PresentingEnd(bool& presenting) noexcept : presenting_(presenting) {}
+        PresentingEnd(const PresentingEnd&) = delete;
+        PresentingEnd& operator=(const PresentingEnd&) = delete;
+        PresentingEnd(PresentingEnd&&) = delete;
+        PresentingEnd& operator=(PresentingEnd&&) = delete;
+        ~PresentingEnd() { presenting_ = false; }
+
+    private:
+        bool& presenting_;
     };
-    const PresentingEnd presenting_end{presenting_};
+    const PresentingEnd presenting_end(presenting_);
     std::uint64_t visited_nodes = 0;
     std::uint64_t painted_controls = 0;
     std::uint64_t consumed_invalidations = 0;

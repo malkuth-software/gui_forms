@@ -34,6 +34,8 @@ class GUI_FORMS_API PresentingServices {
 public:
     PresentingServices(const PresentingServices&) = delete;
     PresentingServices& operator=(const PresentingServices&) = delete;
+    PresentingServices(PresentingServices&&) = delete;
+    PresentingServices& operator=(PresentingServices&&) = delete;
 
     // `control` reports an opaque face drawn with `painter` over `local` (its
     // coordinates): a cover of the recording when `control` is the one being
