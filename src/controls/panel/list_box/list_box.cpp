@@ -61,6 +61,7 @@ ListBox::ListBox(StableId stable_id) : ListControl(std::move(stable_id)) {
     set_paint_plane(PaintPlane::control);
     border_style = BorderStyle::sunken;
     focusable = true;
+    paint_declared_parts(typeid(ListBox));
 }
 
 BindingValue ListBox::items_property_value() const {
@@ -390,74 +391,71 @@ stxlib::Optional<std::size_t> ListBox::index_at(Point absolute) const noexcept {
 // and selected when selected. A background or style override supplies the
 // well's ground; a style override the plates' grounds and the text (T4-1).
 void ListBox::on_paint(Painter& painter, Rect) {
+    const ListBox::Parts declared = parts();
     const Rect bounds = local_bounds();
-    AnatomyStateSet states = anatomy_states();
-    states.erase(AnatomyState::hot);
     const bool overridden = has_style_override();
     PartPaint well;
     well.family = ControlVisualRole::editor;
     well.role = PartRole::well;
-    well.bounds = bounds;
-    well.states = states;
+    well.bounds = declared.well.bounds;
+    well.states = declared.well.drawn_state_set();
     if (has_background_override() || overridden) well.authored_background.set(background());
     well.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, well);
     const FontSpec row_font = text_font(font.read());
-    const double row_height = item_height.read() * effective_text_scale();
     painter.save();
     painter.clip_rect({well_inset, well_inset, std::max(0.0, bounds.width - well_insets),
                        std::max(0.0, bounds.height - well_insets)});
+    // Each realized row's plate, text and focus ring at the rectangles and
+    // in the states its item declaration gives them (list_item_parts).
     const std::size_t visible = visible_row_count() + 1U;
     const std::size_t end = std::min(items.read().size(), top_index_ + visible);
     for (std::size_t index = top_index_; index < end; ++index) {
-        const double y = well_inset + static_cast<double>(index - top_index_) * row_height;
         const bool selected = detail::binary_search_contains(
             std::span<const std::size_t>(selected_), index);
         const bool hovered = hovered_index_ == stxlib::Optional<std::size_t>::of(index);
-        const Rect row{well_inset, y, std::max(0.0, bounds.width - well_insets), row_height};
-        AnatomyStateSet row_states = states;
-        if (hovered) row_states.insert(AnatomyState::hot);
-        if (selected) row_states.insert(AnatomyState::selected);
+        const ItemParts declared_row = list_item_parts(index - top_index_);
+        const Rect row = declared_row.row.drawn_bounds();
+        const std::string row_id = item_stable_id(index);
+        const stxlib::Optional<std::size_t> row_index = stxlib::Optional<std::size_t>::of(index);
         if (selected || hovered) {
             PartPaint plate;
             plate.family = ControlVisualRole::selection;
             plate.role = PartRole::selection;
-            plate.bounds = row;
-            plate.states = row_states;
+            plate.bounds = declared_row.row.drawn_bounds();
+            plate.states = declared_row.row.drawn_state_set();
             if (overridden) {
                 const Color selected_fill = focused_ ? style().accent : style().accent_light;
                 plate.authored_background.set(selected ? selected_fill : style().face_light);
             }
+            plate.key.set(PartKey{"row", row_id, row_index});
             paint_part(painter, *this, plate);
         }
         paint_row_adornment(painter, index, row, selected, focused_);
         PartPaint text;
         text.family = selected || hovered ? ControlVisualRole::selection : ControlVisualRole::editor;
         text.role = PartRole::content;
-        text.states = row_states;
+        text.states = declared_row.label.drawn_state_set();
         text.text = lend_paint_text(items.read()[index]);
         text.font = row_font;
         if (overridden) text.authored_foreground.set(selected && focused_ ? style().highlight : style().text);
-        const double left = row_text_left();
-        const double baseline = y + std::max(row_font.size, row_height * 0.5 + baseline_below_middle);
-        const double room = std::max(0.0, row.x + row.width - left);
-        if (effective_layout_direction() == LayoutDirection::right_to_left) {
-            // Right-aligned, the text inset (and any adornment) at the right
-            // (WinForms' ListBox under RightToLeft).
-            const double text_width = std::min(room, measure_text_extent_utf8(text.text, row_font).logical_size.width);
-            paint_text_part_at(painter, *this, text, {bounds.width - left - text_width, baseline}, text_width);
-        } else {
-            paint_text_part_at(painter, *this, text, {left, baseline}, room);
+        if (!text.text.empty()) {
+            // The text's line box on the row's baseline; right to left
+            // right-aligned, the text inset (and any adornment) at the
+            // right (WinForms' ListBox under RightToLeft).
+            text.bounds = declared_row.label.drawn_bounds();
+            text.alignment = PartTextAlignment::start;
+            text.orientation = TextOrientation::horizontal;
+            text.key.set(PartKey{"label", row_id, row_index});
+            paint_part(painter, *this, text);
         }
         if (focused_ && active_index_ == stxlib::Optional<std::size_t>::of(index)) {
             PartPaint ring;
             ring.family = ControlVisualRole::selection;
             ring.role = PartRole::focus;
-            ring.bounds = {well_inset + focus_ring_inset, y + focus_ring_inset,
-                           std::max(0.0, bounds.width - well_insets - 2.0 * focus_ring_inset),
-                           std::max(0.0, row_height - 2.0 * focus_ring_inset)};
-            ring.states = row_states;
-            ring.states.insert(AnatomyState::focus_visible);
+            ring.bounds = declared_row.row_focus.drawn_bounds();
+            ring.states = declared_row.row_focus.drawn_state_set();
+            ring.key.set(PartKey{"row_focus", row_id, row_index});
             paint_part(painter, *this, ring);
         }
     }
@@ -770,6 +768,10 @@ void ListBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
     const Rect content{well_inset, well_inset, std::max(0.0, bounds.width - well_insets),
                        std::max(0.0, bounds.height - well_insets)};
     record.content = PartGeometry::from_bounds(content);
+    // The well is drawn in the control's states without hot.
+    AnatomyStateSet well_states = anatomy_states();
+    well_states.erase(AnatomyState::hot);
+    record.well.drawn_states.set(well_states);
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), list_box_detail::extra_fields, record, geometry);
 }
@@ -829,6 +831,34 @@ ListBox::ItemParts ListBox::list_item_parts(std::size_t item) const {
     record.label = PartGeometry::from_bounds(Rect::intersection(label, content));
     // The current row's focus cue marks the row.
     record.row_focus = record.row;
+    // Where and in which states on_paint draws them: the row's plate on the
+    // uncut row (under the content's clip), hot under the pointer and
+    // selected as the row is; the text's line box on the row's baseline
+    // (right to left right-aligned, at most the room wide); the focus ring
+    // inset in the row, focus visible.
+    AnatomyStateSet row_states = anatomy_states();
+    row_states.erase(AnatomyState::hot);
+    const bool selected = detail::binary_search_contains(std::span<const std::size_t>(selected_), index);
+    const bool hovered = hovered_index_ == stxlib::Optional<std::size_t>::of(index);
+    if (hovered) row_states.insert(AnatomyState::hot);
+    if (selected) row_states.insert(AnatomyState::selected);
+    record.row.drawn.set(row);
+    record.row.drawn_states.set(row_states);
+    const bool right_to_left = effective_layout_direction() == LayoutDirection::right_to_left;
+    const double baseline = y + std::max(label_font.size, row_height * 0.5 + baseline_below_middle);
+    const double room = std::max(0.0, row.x + row.width - label_left);
+    const double text_room = right_to_left ? std::min(room, text.logical_size.width) : room;
+    const double origin_x = right_to_left ? bounds.width - label_left - text_room : label_left;
+    const double line_height = std::max(text.logical_size.height, label_font.size * 1.2);
+    const double ascent = std::max(label_font.size, line_height * 0.82);
+    record.label.drawn.set(Rect{origin_x, baseline - ascent, std::max(text_room, text.logical_size.width), line_height});
+    record.label.drawn_states.set(row_states);
+    record.row_focus.drawn.set(Rect{well_inset + focus_ring_inset, y + focus_ring_inset,
+                                    std::max(0.0, bounds.width - well_insets - 2.0 * focus_ring_inset),
+                                    std::max(0.0, row_height - 2.0 * focus_ring_inset)});
+    AnatomyStateSet ring_states = row_states;
+    ring_states.insert(AnatomyState::focus_visible);
+    record.row_focus.drawn_states.set(ring_states);
     return record;
 }
 

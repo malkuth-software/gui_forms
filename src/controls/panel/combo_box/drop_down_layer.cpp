@@ -11,7 +11,9 @@
 
 namespace gui_forms {
 
-DropDownList::DropDownList(StableId id) : ListBox(std::move(id)) {}
+DropDownList::DropDownList(StableId id) : ListBox(std::move(id)) {
+    paint_declared_parts(typeid(DropDownList));
+}
 
 void DropDownList::initialize_control_tree() {
     scrollbar_ = make_control<ScrollBar>(StableId(std::string(stable_id().value()) + ".scrollbar"));
@@ -122,17 +124,20 @@ Rect DropDownList::match_bounds(std::size_t index, Rect row) const {
     return bounds;
 }
 
-void DropDownList::paint_row_adornment(Painter& painter, std::size_t index, Rect row_bounds,
+void DropDownList::paint_row_adornment(Painter& painter, std::size_t index, Rect,
                                        bool, bool) const {
-    const Rect bounds = match_bounds(index, row_bounds);
-    if (bounds.empty()) return;
     // No vocabulary atom names a text match: it is a selection part of the
     // selection family in the hot state, the lighter plate the hovered row
-    // uses, under the label's text (an owner vocabulary decision).
-    AnatomyStateSet states;
-    states.insert(AnatomyState::hot);
-    const PartPaint part{.role = PartRole::selection, .bounds = bounds, .states = states,
-                         .family = ControlVisualRole::selection};
+    // uses, under the label's text (an owner vocabulary decision). Drawn at
+    // the rectangle and in the states its item declaration gives
+    // (drop_down_item_parts).
+    const ItemParts declared_row = drop_down_item_parts(index - top_index.read());
+    const Rect bounds = declared_row.match.drawn_bounds();
+    if (bounds.empty()) return;
+    const std::string row_id = item_stable_id(index);
+    PartPaint part{.role = PartRole::selection, .bounds = bounds, .states = declared_row.match.drawn_state_set(),
+                   .family = ControlVisualRole::selection};
+    part.key.set(PartKey{"match", row_id, stxlib::Optional<std::size_t>::of(index)});
     paint_part(painter, *this, part);
 }
 
@@ -191,10 +196,19 @@ DropDownList::ItemParts DropDownList::drop_down_item_parts(std::size_t item) con
     const Rect row{2.0, 2.0 + static_cast<double>(item) * row_height,
                    std::max(0.0, bounds.width - 4.0), row_height};
     const Rect content{2.0, 2.0, std::max(0.0, bounds.width - 4.0), std::max(0.0, bounds.height - 4.0)};
-    const Rect match = Rect::intersection(match_bounds(realized_item_index(item), row), content);
+    const Rect uncut_match = match_bounds(realized_item_index(item), row);
+    const Rect match = Rect::intersection(uncut_match, content);
     if (!match.empty()) {
         record.match = PartGeometry::from_bounds(match);
         record.match.states.insert(AnatomyState::hot);
+    }
+    // Drawn (paint_row_adornment) on the uncut row, under the content's
+    // clip, hot.
+    if (!uncut_match.empty()) {
+        AnatomyStateSet match_states{};
+        match_states.insert(AnatomyState::hot);
+        record.match.drawn.set(uncut_match);
+        record.match.drawn_states.set(match_states);
     }
     return record;
 }
