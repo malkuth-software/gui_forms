@@ -3,8 +3,8 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 
-#include "../../core/failure/proven_calls.hpp"
-#include "../../core/theme_language/package/theme_manifest.hpp"
+#include "../../failure/proven_calls.hpp"
+#include "../../theme_language/package/theme_manifest.hpp"
 #include "theme_files.hpp"
 
 #include <stxlib/casts.hpp>

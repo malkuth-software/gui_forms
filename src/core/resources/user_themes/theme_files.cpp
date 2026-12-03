@@ -1,7 +1,7 @@
 #include "theme_files.hpp"
 
-#include "../../platform/library_files.hpp"
-#include "../../platform/stxlib_bridge.hpp"
+#include "../../../platform/library_files.hpp"
+#include "../../../platform/stxlib_bridge.hpp"
 
 #include <stxlib/casts.hpp>
 #include <stxlib/desktop.hpp>

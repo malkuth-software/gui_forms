@@ -7,7 +7,7 @@
 #include <vector>
 
 // Internal: the user themes' file and folder operations (USER_THEMES.md
-// sections 2 and 7), the one place src/runtime/user_themes reaches the file
+// sections 2 and 7), the one place src/core/resources/user_themes reaches the file
 // system or the environment. Every path is UTF-8 text with `/` between its
 // segments (a Windows path may also hold `\`); no std::filesystem type
 // crosses this interface, so the operations can move onto STXlib's

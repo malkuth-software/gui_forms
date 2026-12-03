@@ -811,8 +811,8 @@ add_library(gui_forms_core STATIC
     src/core/resources/stock_icons/stock_icon_cache.cpp
     src/core/resources/image_atlas/image_atlas.cpp
     src/core/resources/application_resources/application_resources.cpp
-    src/runtime/user_themes/theme_files.cpp
-    src/runtime/user_themes/user_themes.cpp
+    src/core/resources/user_themes/theme_files.cpp
+    src/core/resources/user_themes/user_themes.cpp
     src/core/resources/integrity/sha256.cpp
     src/core/resources/fonts/bundled_font_set.cpp
     src/core/resources/fonts/bundled_font_pack.cpp
