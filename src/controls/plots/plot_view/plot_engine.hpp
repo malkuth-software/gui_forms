@@ -183,6 +183,10 @@ public:
         return std::span<const plots::LegendEntryLayout>(legend_entries_.data(), legend_count_);
     }
     std::span<const plots::LegendEntryLayout> legend_entries() const&& = delete;
+    // The legend's frame as last painted (laid out over label widths the
+    // painter measured), empty while no legend shows; PlotView's part
+    // declaration reads it for the legend part's drawn rectangle.
+    [[nodiscard]] Rect legend_frame() const noexcept { return legend_frame_; }
 
     // Each series' colour: an accent of `theme`'s ramp by its position.
     [[nodiscard]] static Color series_color(const Control& owner, std::size_t position) noexcept;
@@ -220,6 +224,7 @@ private:
     std::array<plots::LegendEntryLayout, 32> legend_entries_{};
     std::array<std::size_t, 32> legend_series_{};
     std::size_t legend_count_{};
+    Rect legend_frame_{};
     // A primary press that may still become a click (no drag yet).
     bool click_pending_{};
     Point click_start_{};

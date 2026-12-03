@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <stdexcept>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -105,6 +106,9 @@ PlotView::PlotView(StableId stable_id)
     : Control(std::move(stable_id)), engine_(std::make_unique<detail::PlotEngine>()),
       signal_sink_(std::make_unique<plots::SignalSink>()), handle_drag_(*this) {
     focusable = true;
+    // Its routine (the engine's) draws the parts its declaration gives
+    // (stage C, 2.10).
+    paint_declared_parts(typeid(PlotView));
     handle_drag_.callbacks.plan = Delegate<DragPlan&>::bind<PlotView, &PlotView::plan_handle_drag>(*this);
     handle_drag_.callbacks.preview =
         Delegate<const DragTrackerFrame&>::bind<PlotView, &PlotView::preview_handle_drag>(*this);
@@ -995,6 +999,20 @@ void PlotView::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.crosshair.present = crosshair.read();
     record.focus.bounds = Rect{placed.plot.x - 2.0, placed.plot.y - 2.0, placed.plot.width + 4.0, placed.plot.height + 4.0};
     record.focus.present = true;
+    // Drawn: the axes as the one-unit lines along the plot's edges, the
+    // legend at the frame the engine laid out in its last paint, every
+    // part in the view's states (the engine is handed anatomy_states()).
+    record.x_axis.drawn.set(Rect{placed.plot.x, placed.plot.y + placed.plot.height - 1.0, placed.plot.width, 1.0});
+    record.y_axis.drawn.set(Rect{placed.plot.x, placed.plot.y, 1.0, placed.plot.height});
+    record.legend.drawn.set((*engine_).legend_frame());
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.title.drawn_states.set(drawn_states);
+    record.plot.drawn_states.set(drawn_states);
+    record.x_axis.drawn_states.set(drawn_states);
+    record.y_axis.drawn_states.set(drawn_states);
+    record.legend.drawn_states.set(drawn_states);
+    record.crosshair.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
     write_parts(anatomy(), plot_view_part_fields, record, geometry);
 }
 
