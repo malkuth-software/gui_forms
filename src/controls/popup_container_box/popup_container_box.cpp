@@ -161,7 +161,8 @@ bool PopupContainerBox::show_popup() {
             *this, Delegate<>::bind<PopupContainerBox, &PopupContainerBox::on_overlay_revoked>(*this));
     }
     shown_ = true;
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     // The content takes the focus when it can (its focus target, or
     // itself); otherwise the field keeps it.
     static_cast<void>((*host).request_focus(content_));
@@ -176,7 +177,8 @@ bool PopupContainerBox::close_popup(PopupCloseReason reason) {
     const bool return_focus = focus_within_popup();
     shown_ = false;
     release_overlay();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     Window* const host = attached_window();
     if (return_focus && host != nullptr) static_cast<void>((*host).request_focus(retained));
     if (!is_alive()) return true;
@@ -226,7 +228,8 @@ void PopupContainerBox::on_overlay_revoked() {
     overlay_revoked_.disconnect();
     if (state.layer_) (*state.layer_).clear_content();
     state.layer_.reset();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     const PopupClosed closed{PopupCloseReason::cancelled};
     publish_change(popup_closed_, closed);
 }
@@ -406,11 +409,8 @@ const ControlAnatomy& PopupContainerBox::anatomy() const noexcept {
 
 AnatomyStateSet PopupContainerBox::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (pointer_over_in_surface()) states.insert(AnatomyState::hot);
     states.insert(shown_ ? AnatomyState::open : AnatomyState::closed);
     if (shown_) states.insert(AnatomyState::pressed);
-    if (focused_in_surface()) states.insert(AnatomyState::focused);
-    if (focused_in_surface() && surface_focus_cue_visible()) states.insert(AnatomyState::focus_visible);
     return states;
 }
 
