@@ -50,6 +50,22 @@ namespace gui_forms {
 
 namespace {
 
+// The control a record the segment holds belongs to; null for a slot
+// released since (the segment answered null).
+[[nodiscard]] Control* control_in(detail::tracker::Record* record) noexcept {
+    if (record == nullptr) return nullptr;
+    Control& control = detail::ControlTreeAccess::control_of(*record);
+    return &control;
+}
+
+// The tracker link of `control`: the segment that indexes it and its slot
+// there, which the root writes at attach and clears at detach and forget.
+[[nodiscard]] detail::tracker::Link& tracker_link(Control& control) noexcept {
+    detail::tracker::Record& record = detail::ControlTreeAccess::record(control);
+    detail::tracker::Link& link = detail::tracker::link_of(record);
+    return link;
+}
+
 // Whether GUI_FORMS_TRACE_LAYOUT_INVALIDATION was set when the first layout
 // mark asked. Read once: a layout mark is a hot path, and getenv walks the
 // environment on every call. The trace is a diagnostic switch for a whole
@@ -3203,7 +3219,9 @@ void SurfaceRoot::attach_subtree_state(const Control::Ptr& control,
     // Listed first, so that a failure past this point is undone by the
     // caller's rollback of `attached`.
     attached.push_back(control);
-    detail::ControlTreeAccess::surface_slot_(*control) = control_table_.assign(*control);
+    detail::tracker::Link& link = tracker_link(*control);
+    link.slot = control_table_.assign(detail::ControlTreeAccess::record(*control), (*control).runtime_id().value);
+    link.segment = &control_table_;
     if (detail::ControlTreeAccess::display_chunk_(*control)) ++display_cache_entries_;
     if (detail::ControlTreeAccess::gesture_input_(*control)) ++gesture_input_controls_;
     detail::ControlTreeAccess::window_(*control) = presenting_window_;
@@ -3248,8 +3266,10 @@ void SurfaceRoot::detach_subtree_state(const Control::Ptr& control,
     detail::ControlTreeAccess::content_frame_(*control) = ScaleFrame{};
     if (detail::ControlTreeAccess::display_chunk_(*control) && display_cache_entries_ > 0U) --display_cache_entries_;
     if (detail::ControlTreeAccess::gesture_input_(*control) && gesture_input_controls_ > 0U) --gesture_input_controls_;
-    control_table_.release(detail::ControlTreeAccess::surface_slot_(*control));
-    detail::ControlTreeAccess::surface_slot_(*control) = {};
+    detail::tracker::Link& link = tracker_link(*control);
+    control_table_.release(link.slot);
+    link.slot = {};
+    link.segment = nullptr;
     {
         const stxlib::ScopedLock lock(detail::ControlTreeAccess::dispatcher_mutex_(*control));
         detail::ControlTreeAccess::dispatcher_state_(*control).reset();
@@ -3277,8 +3297,10 @@ void SurfaceRoot::forget_destroyed_subtree(Control& root) noexcept {
         if (detail::ControlTreeAccess::display_chunk_(control) && display_cache_entries_ > 0U) --display_cache_entries_;
         if (detail::ControlTreeAccess::gesture_input_(control) && gesture_input_controls_ > 0U) --gesture_input_controls_;
         detail::ControlTreeAccess::layout_deferred_listed_in_(control) = nullptr;
-        control_table_.release(detail::ControlTreeAccess::surface_slot_(control));
-        detail::ControlTreeAccess::surface_slot_(control) = {};
+        detail::tracker::Link& link = tracker_link(control);
+        control_table_.release(link.slot);
+        link.slot = {};
+        link.segment = nullptr;
         detail::ControlTreeAccess::window_(control) = nullptr;
         detail::ControlTreeAccess::surface_root_(control) = nullptr;
         {
@@ -3346,8 +3368,10 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
             detail::ControlTreeAccess::surface_root_(*(*current)) = nullptr;
             if (detail::ControlTreeAccess::display_chunk_(*(*current)) && display_cache_entries_ > 0U) --display_cache_entries_;
             if (detail::ControlTreeAccess::gesture_input_(*(*current)) && gesture_input_controls_ > 0U) --gesture_input_controls_;
-            control_table_.release(detail::ControlTreeAccess::surface_slot_(*(*current)));
-            detail::ControlTreeAccess::surface_slot_(*(*current)) = {};
+            detail::tracker::Link& link = tracker_link(*(*current));
+            control_table_.release(link.slot);
+            link.slot = {};
+            link.segment = nullptr;
             {
                 const stxlib::ScopedLock lock(detail::ControlTreeAccess::dispatcher_mutex_(*(*current)));
                 detail::ControlTreeAccess::dispatcher_state_(*(*current)).reset();
@@ -3817,7 +3841,7 @@ void SurfaceRoot::gather_content_regions() {
     // A slot released since its note belongs to a detached control, whose
     // regions were folded at the detach.
     for (const detail::tracker::Slot slot : gather_slots_) {
-        Control* const control = control_table_.control_at(slot);
+        Control* const control = control_in(control_table_.record_at(slot));
         if (control == nullptr) continue;
         (*control).gather_content_regions();
     }
@@ -4057,7 +4081,7 @@ SemanticTextResult SurfaceRoot::set_semantic_text_selection(RuntimeId control_id
 // N79), so a semantic action's lookup costs one hash probe, not a walk of
 // the root and every overlay.
 Control::Ptr SurfaceRoot::find_runtime_control(RuntimeId control) const {
-    Control* const found = control_table_.control_with_runtime_id(control.value);
+    Control* const found = control_in(control_table_.record_with_runtime_id(control.value));
     if (found == nullptr || !(*found).is_alive() || detail::ControlTreeAccess::surface_root_(*found) != this) return {};
     Control::Ptr result = (*found).shared_from_this();
     return result;
@@ -4825,7 +4849,7 @@ void SurfaceRoot::settle_dirty() {
     settle_indices_.clear();
     static_cast<void>(control_table_.take(detail::tracker::DirtyKind::subtree, settle_indices_));
     for (const std::uint32_t index : settle_indices_) {
-        Control* const control = control_table_.control_at_index(index);
+        Control* const control = control_in(control_table_.record_at_index(index));
         if (control == nullptr) continue;
         const detail::tracker::PendingTouch pending = control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(*control));
         if (covered_by_pending_subtree(*control, pending.subtree)) {
@@ -4835,7 +4859,7 @@ void SurfaceRoot::settle_dirty() {
         }
     }
     for (const std::uint32_t index : settle_indices_) {
-        Control* const control = control_table_.control_at_index(index);
+        Control* const control = control_in(control_table_.record_at_index(index));
         if (control == nullptr) continue;
         detail::tracker::PendingTouch pending = control_table_.take_touch(index);
         const Dirty kinds = pending.subtree;
@@ -4851,7 +4875,7 @@ void SurfaceRoot::settle_dirty() {
         static_cast<void>(control_table_.take(static_cast<detail::tracker::DirtyKind>(kind), settle_indices_));
         for (const std::uint32_t index : settle_indices_) {
             const detail::tracker::PendingTouch owed = control_table_.take_touch(index);
-            Control* const control = control_table_.control_at_index(index);
+            Control* const control = control_in(control_table_.record_at_index(index));
             if (control == nullptr) continue;
             settle_touch(*control, owed);
         }
@@ -4861,7 +4885,7 @@ void SurfaceRoot::settle_dirty() {
     // released since its mark has nothing to place (a detach settles first,
     // so this is a slot released by a failed attach).
     for (const PendingLocalDamage& pending : pending_local_damage_) {
-        const Control* const control = control_table_.control_at(pending.slot);
+        const Control* const control = control_in(control_table_.record_at(pending.slot));
         if (control == nullptr) continue;
         const ScaleFrame frame = local_frame_of(*control);
         const Rect placed = frame_to_outer(frame, pending.local_damage);

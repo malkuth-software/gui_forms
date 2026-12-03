@@ -41,6 +41,21 @@ class ControlTreeAccess final {
 public:
     ControlTreeAccess() = delete;
 
+    // --- The tracker record: the control's record (a private base of Control), and the control a record
+    // belongs to. control_of is the one named downcast from a record: every Record is a Control's base (its
+    // other constructions are the tests' own records, which never reach a surface), so the downcast is exact
+    // for a record a segment indexes.
+    [[nodiscard]] static tracker::Record& record(Control& control) noexcept { return control; }
+    [[nodiscard]] static const tracker::Record& record(const Control& control) noexcept { return control; }
+    [[nodiscard]] static Control& control_of(tracker::Record& record) noexcept {
+        Control& control = static_cast<Control&>(record);
+        return control;
+    }
+    [[nodiscard]] static const Control& control_of(const tracker::Record& record) noexcept {
+        const Control& control = static_cast<const Control&>(record);
+        return control;
+    }
+
     // --- Tree links: the control's root, window, parent and children, its slot in the root's segment,
     // and its identities.
     using ChildList = Control::ChildList;
@@ -70,8 +85,10 @@ public:
         return control.added_at_revision_;
     }
     [[nodiscard]] static std::uint64_t subtree_size(const Control& control) noexcept { return control.subtree_size(); }
-    static detail::tracker::Slot& surface_slot_(Control& control) noexcept { return control.surface_slot_; }
-    static const detail::tracker::Slot& surface_slot_(const Control& control) noexcept { return control.surface_slot_; }
+    static tracker::Slot& surface_slot_(Control& control) noexcept { return tracker::link_of(record(control)).slot; }
+    static const tracker::Slot& surface_slot_(const Control& control) noexcept {
+        return tracker::link_of(record(control)).slot;
+    }
     static RuntimeId& runtime_id_(Control& control) noexcept { return control.runtime_id_; }
     static const RuntimeId& runtime_id_(const Control& control) noexcept { return control.runtime_id_; }
     static StableId& stable_id_(Control& control) noexcept { return control.stable_id_; }

@@ -28,6 +28,19 @@ class SurfaceTreeAccess final {
 public:
     SurfaceTreeAccess() = delete;
 
+    // The surface root a segment's owner is: the one named downcast from a
+    // tracker::SegmentOwner. Every SegmentOwner is a SurfaceRoot's base
+    // (its constructor is protected and nothing else names it as a base),
+    // so the downcast is exact.
+    [[nodiscard]] static SurfaceRoot& root_of(tracker::SegmentOwner& owner) noexcept {
+        SurfaceRoot& root = static_cast<SurfaceRoot&>(owner);
+        return root;
+    }
+    [[nodiscard]] static const SurfaceRoot& root_of(const tracker::SegmentOwner& owner) noexcept {
+        const SurfaceRoot& root = static_cast<const SurfaceRoot&>(owner);
+        return root;
+    }
+
     // std::logic_error naming `operation` off the root's thread.
     // Whether the root has dispatched a pointer event: before one, a
     // control's pointer_location is all zero, as its window's is.

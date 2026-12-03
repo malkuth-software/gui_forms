@@ -4,6 +4,7 @@
 #include "gui_forms/allocation/counted_allocator/counted_allocator.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/surface_root/update_scope/update_scope.hpp"
+#include "gui_forms/tracker/segment/segment.hpp"
 
 #include "gui_forms/commands/command_route/command_route.hpp"
 
@@ -528,8 +529,10 @@ inline constexpr std::size_t maximum_overlay_depth = 16U;
 
 // LibraryAllocated (allocation/library_memory): every window, and every
 // class derived from it, takes its storage from GUI.Forms' allocator
-// whoever creates it, and its delete releases it there.
-class GUI_FORMS_API SurfaceRoot : public LibraryAllocated {
+// whoever creates it, and its delete releases it there. SegmentOwner
+// (gui_forms/tracker/segment/segment.hpp) is how the root's segment names
+// its owner; it is empty.
+class GUI_FORMS_API SurfaceRoot : public LibraryAllocated, public detail::tracker::SegmentOwner {
 public:
     SurfaceRoot(const SurfaceRoot&) = delete;
     SurfaceRoot& operator=(const SurfaceRoot&) = delete;
@@ -3307,7 +3310,7 @@ private:
     // 6 and 11): the controls touched since the last settle, by kind, and the
     // containers' resize registrations. A slot is assigned at attach and
     // released at detach.
-    detail::tracker::Segment control_table_;
+    detail::tracker::Segment control_table_{*this};
     // settle_dirty's index storage, reused across settles; reserved to the
     // table's slot count at attach, so a settle does not grow it.
     std::vector<std::uint32_t> settle_indices_;

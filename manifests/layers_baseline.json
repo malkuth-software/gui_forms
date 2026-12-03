@@ -1,5 +1,4 @@
 {
- "accepted_rise": "core/tracker -> core/control: the segment still indexes Control* after the move (structure refactor S1-0); S1-1 makes it index tracker::Record and removes the pair. core/control -> core/resolver: the control owns its kept cascade results and announces its style changes to the style resolver (refactor stage 1 removes it)",
  "format": 1,
  "pairs": {
   "core/* -> controls": {
@@ -61,13 +60,6 @@
    "name_edges": 1,
    "names": [
     "Window"
-   ]
-  },
-  "core/tracker -> core/control": {
-   "include_edges": 1,
-   "name_edges": 2,
-   "names": [
-    "Control"
    ]
   }
  }

@@ -1,7 +1,7 @@
 #pragma once
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/runtime_id/runtime_id.hpp"
-#include "gui_forms/tracker/segment/segment.hpp"
+#include "gui_forms/tracker/record/record.hpp"
 #include "gui_forms/types/cursor_image/cursor_image.hpp"
 
 #include "gui_forms/anatomy.hpp"
@@ -400,12 +400,16 @@ constexpr ControlStyles& operator|=(ControlStyles& left,
 // (Control::release_children_iteratively).
 inline constexpr std::size_t maximum_control_tree_depth = 64U;
 
+// The tracker record (gui_forms/tracker/record/record.hpp) is a private
+// base: the control's own state for its surface root, reached by the root
+// and the resolver only through ControlTreeAccess::record.
 // ic: gui_forms::Control: generated from include/gui_forms/control/control/control.ic.toml by tools/ic_declarations.py;
 // ic: edit the declaration, not these lines. Thread: ui, unless a call says otherwise.
 class GUI_FORMS_API Control : public Component,
                 public std::enable_shared_from_this<Control>,
                 public ControlCapabilities<Control>,
-                public detail::DispatchOwner {
+                public detail::DispatchOwner,
+                private detail::tracker::Record {
 public:
     using Ptr = std::shared_ptr<Control>;
     using WeakPtr = std::weak_ptr<Control>;
@@ -946,7 +950,7 @@ public:
     [[nodiscard]] Dirty subtree_dirty() const;
     // This control's slot in its surface root's segment, for
     // inspection (SurfaceRoot::control_table); unassigned while detached.
-    [[nodiscard]] detail::tracker::Slot surface_slot() const noexcept { return surface_slot_; }
+    [[nodiscard]] detail::tracker::Slot surface_slot() const noexcept { return detail::tracker::link_of(*this).slot; }
     [[nodiscard]] PaintPlane paint_plane() const noexcept { return paint_plane_; }
     void set_paint_plane(PaintPlane plane);
     [[nodiscard]] stxlib::Optional<DisplayChunkInfo> display_chunk_info() const noexcept;
@@ -2232,10 +2236,6 @@ private:
     detail::LendingPointer<SurfaceRoot> surface_root_{};
     // Control::set_gesture_input; counted by the root it is attached to.
     bool gesture_input_{};
-    // This control's slot in its surface root's segment while it is
-    // attached (assigned and released with surface_root_); unassigned
-    // otherwise.
-    detail::tracker::Slot surface_slot_{};
     // dispatcher_mutex_ guards dispatcher_state_: BeginInvoke reads it from a
     // worker while the UI thread attaches or detaches this control.
     mutable Mutex dispatcher_mutex_;

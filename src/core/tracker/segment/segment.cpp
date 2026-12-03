@@ -1,6 +1,5 @@
 #include "gui_forms/tracker/segment/segment.hpp"
 
-#include "gui_forms/control/control/control.hpp"
 #include "../../failure/proven_calls.hpp"
 
 #include <cstddef>
@@ -38,35 +37,38 @@ bool dirty_reaches(Dirty dirty, DirtyKind kind) noexcept {
     return false;
 }
 
-Slot Segment::assign(Control& control) {
+Slot Segment::assign(Record& record, std::uint64_t runtime_id) {
     if (!free_.empty()) {
         const std::uint32_t index = free_.back();
         // The map entry first: a failed insert leaves the segment as it was.
-        runtime_indices_.insert_or_assign(control.runtime_id().value, index);
+        runtime_indices_.insert_or_assign(runtime_id, index);
         free_.pop_back();
-        controls_[index] = &control;
+        records_[index] = &record;
+        runtime_ids_[index] = runtime_id;
         ++live_;
         const Slot reused{index, generations_[index]};
         return reused;
     }
     // The last index stays unassigned's sentinel.
-    if (controls_.size() >= static_cast<std::size_t>(Slot::unassigned)) {
+    if (records_.size() >= static_cast<std::size_t>(Slot::unassigned)) {
         throw std::length_error("GUI.Forms segment is full");
     }
-    const std::uint32_t index = static_cast<std::uint32_t>(controls_.size());
-    const std::size_t count = controls_.size() + 1U;
-    // Reserve every bitset before the segment grows, so a failed allocation
-    // leaves the segment as it was.
-    const std::size_t capacity = grown_capacity(controls_.capacity(), count);
+    const std::uint32_t index = static_cast<std::uint32_t>(records_.size());
+    const std::size_t count = records_.size() + 1U;
+    // Reserve every bitset and vector before the segment grows, so a failed
+    // allocation leaves the segment as it was.
+    const std::size_t capacity = grown_capacity(records_.capacity(), count);
     for (DirtyBitset& bits : pending_) bits.reserve(capacity);
-    controls_.reserve(capacity);
+    records_.reserve(capacity);
     generations_.reserve(capacity);
+    runtime_ids_.reserve(capacity);
     responses_.reserve(capacity);
     touches_.reserve(capacity);
     free_.reserve(capacity);
-    runtime_indices_.insert_or_assign(control.runtime_id().value, index);
-    controls_.push_back(&control);
+    runtime_indices_.insert_or_assign(runtime_id, index);
+    records_.push_back(&record);
     generations_.push_back(0U);
+    runtime_ids_.push_back(runtime_id);
     responses_.push_back(ResizeAxes::none);
     touches_.push_back(PendingTouch{});
     ++live_;
@@ -75,8 +77,8 @@ Slot Segment::assign(Control& control) {
 }
 
 bool Segment::live(Slot slot) const noexcept {
-    if (!slot.assigned() || slot.index >= controls_.size()) return false;
-    const bool current = controls_[slot.index] != nullptr && generations_[slot.index] == slot.generation;
+    if (!slot.assigned() || slot.index >= records_.size()) return false;
+    const bool current = records_[slot.index] != nullptr && generations_[slot.index] == slot.generation;
     return current;
 }
 
@@ -84,9 +86,10 @@ void Segment::release(Slot slot) noexcept {
     if (!live(slot)) return;
     for (DirtyBitset& bits : pending_) bits.reset(slot.index);
     const std::unordered_map<std::uint64_t, std::uint32_t>::const_iterator indexed =
-        runtime_indices_.find((*controls_[slot.index]).runtime_id().value);
+        runtime_indices_.find(runtime_ids_[slot.index]);
     if (indexed != runtime_indices_.end() && (*indexed).second == slot.index) runtime_indices_.erase(indexed);
-    controls_[slot.index] = nullptr;
+    records_[slot.index] = nullptr;
+    runtime_ids_[slot.index] = 0U;
     responses_[slot.index] = ResizeAxes::none;
     touches_[slot.index] = PendingTouch{};
     // A generation that wraps reuses an old one only after 2^32 reuses of
@@ -97,20 +100,25 @@ void Segment::release(Slot slot) noexcept {
     push_within_capacity(free_, slot.index, "segment.release");
 }
 
-Control* Segment::control_at(Slot slot) const noexcept {
+Record* Segment::record_at(Slot slot) const noexcept {
     if (!live(slot)) return nullptr;
-    return controls_[slot.index];
+    return records_[slot.index];
 }
 
-Control* Segment::control_with_runtime_id(std::uint64_t runtime_id) const noexcept {
+Record* Segment::record_with_runtime_id(std::uint64_t runtime_id) const noexcept {
     const std::unordered_map<std::uint64_t, std::uint32_t>::const_iterator found = runtime_indices_.find(runtime_id);
     if (found == runtime_indices_.end()) return nullptr;
-    return controls_[(*found).second];
+    return records_[(*found).second];
 }
 
-Control* Segment::control_at_index(std::uint32_t index) const noexcept {
-    if (index >= controls_.size()) return nullptr;
-    return controls_[index];
+std::uint64_t Segment::runtime_id_at(Slot slot) const noexcept {
+    if (!live(slot)) return 0U;
+    return runtime_ids_[slot.index];
+}
+
+Record* Segment::record_at_index(std::uint32_t index) const noexcept {
+    if (index >= records_.size()) return nullptr;
+    return records_[index];
 }
 
 void Segment::touch(Slot slot, Dirty dirty, PendingTouch owed) noexcept {
@@ -127,7 +135,7 @@ void Segment::touch(Slot slot, Dirty dirty, PendingTouch owed) noexcept {
 }
 
 PendingTouch Segment::take_touch(std::uint32_t index) noexcept {
-    if (index >= controls_.size() || controls_[index] == nullptr) return PendingTouch{};
+    if (index >= records_.size() || records_[index] == nullptr) return PendingTouch{};
     const PendingTouch taken = touches_[index];
     touches_[index] = PendingTouch{};
     return taken;
