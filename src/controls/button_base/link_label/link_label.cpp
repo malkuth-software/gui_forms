@@ -233,7 +233,8 @@ void LinkLabel::prepare_write(const decltype(visited)&, bool&) {
 }
 
 void LinkLabel::written(const decltype(visited)&) {
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
 }
 
 // property_codemod end LinkLabel
