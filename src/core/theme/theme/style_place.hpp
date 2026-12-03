@@ -61,6 +61,10 @@ struct StylePlace final {
     // the root's user theme (StyleRows::context_serves), found when the
     // place is made so that a kept result's key costs no lookup.
     bool above_serves{};
+    // Whether the control's look or inline style has ancestor compounds,
+    // which no context answers. Both are changed only through a style
+    // change of the control, which makes the place again.
+    bool reads_further{};
     // The control's subject, and the facts it was made from: a call that
     // names another control type or other rule sets gets a subject of its
     // own.

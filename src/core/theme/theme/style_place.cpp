@@ -66,16 +66,18 @@ StylePlace* StylePlaceAccess::place_of(const Control& control) {
 StylePlace* StylePlaceAccess::place_of(const Control& control, const Theme& effective) {
     const SurfaceRoot* const root = control.attached_surface_root();
     if (root == nullptr || !resolution_keeping()) return nullptr;
+    StylePlace& own = stored(control);
+    if (current(own, control, effective, *root, SurfaceTreeAccess::style_generation(*root))) return &own;
     StyleRows& rows = SurfaceTreeAccess::style_rows(*root);
     // Between asks, where no context is in use: a store that can take no
-    // more names or contexts starts again, and every place with it.
+    // more names or contexts starts again, and every place with it. A
+    // current place needs no new name or context, so only the making of
+    // one looks.
     if (rows.names_full() || rows.context_count() >= StyleRows::maximum_contexts) {
         rows.clear();
         SurfaceTreeAccess::advance_style_generation(*root);
     }
     const std::uint64_t generation = SurfaceTreeAccess::style_generation(*root);
-    StylePlace& own = stored(control);
-    if (current(own, control, effective, *root, generation)) return &own;
 
     // The stale places from this control up to its nearest current
     // ancestor, or to the top.
@@ -132,6 +134,7 @@ StylePlace* StylePlaceAccess::place_of(const Control& control, const Theme& effe
         // own font): they are of the old generation.
         place.clarity_known = false;
         place.font_known = false;
+        place.reads_further = reads_ancestors(here.look_rules()) || reads_ancestors(here.inline_style_rules());
         place.generation = generation;
         parent = &here;
     }
@@ -150,8 +153,7 @@ KeptPlaceKey StylePlaceAccess::key_of(const Control& control, const Theme& effec
     // The context serves `rules` where they are the control's own theme's
     // (a place is current only under the root's present user theme).
     const bool serves = (*place).above_serves && (*place).theme_serial == rules.serial();
-    const bool further = reads_ancestors(control.look_rules()) || reads_ancestors(control.inline_style_rules());
-    if (further || !serves) return key;
+    if ((*place).reads_further || !serves) return key;
     key.by_context = true;
     key.context = (*place).above.id;
     key.context_generation = (*place).above.generation;
