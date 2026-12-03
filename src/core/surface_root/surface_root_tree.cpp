@@ -3224,8 +3224,10 @@ void SurfaceRoot::attach_subtree_state(const Control::Ptr& control,
     // Listed first, so that a failure past this point is undone by the
     // caller's rollback of `attached`.
     attached.push_back(control);
-    // The type constants, once, when a segment first indexes the control.
+    // The type constants, once, when a segment first indexes the control;
+    // and the control is placed on the plane it asks for.
     detail::ControlTreeAccess::sample_type_constants(*control);
+    detail::ControlTreeAccess::paint_plane_(*control) = (*control).paint_plane();
     detail::tracker::Link& link = tracker_link(*control);
     link.slot = control_table_.assign(detail::ControlTreeAccess::record(*control), (*control).runtime_id().value);
     link.segment = &control_table_;
@@ -5209,7 +5211,7 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
             *control, detail::ControlTreeAccess::last_painted_visual_outsets_(*control));
         const Rect old_arranged = detail::ControlTreeAccess::arranged_bounds_(*control);
         detail::ControlTreeAccess::clear_dirty(*control, Dirty::arrange | Dirty::hit_test);
-        detail::ControlTreeAccess::arranged_by_dock_layout_(*control) = false;
+        detail::ControlTreeAccess::note_arrange_called(*control);
         {
             // While the control arranges, arranging any other control of
             // this window is refused: the descent below places each child

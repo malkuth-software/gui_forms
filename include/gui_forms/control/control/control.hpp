@@ -960,7 +960,7 @@ public:
     // This control's slot in its surface root's segment, for
     // inspection (SurfaceRoot::control_table); unassigned while detached.
     [[nodiscard]] detail::tracker::Slot surface_slot() const noexcept { return detail::tracker::link_of(*this).slot; }
-    [[nodiscard]] PaintPlane paint_plane() const noexcept { return paint_plane_; }
+    [[nodiscard]] PaintPlane paint_plane() const noexcept { return detail::tracker::own_facts(*this).paint_plane; }
     void set_paint_plane(PaintPlane plane);
     [[nodiscard]] stxlib::Optional<DisplayChunkInfo> display_chunk_info() const noexcept;
     // The control's content effect (capability review decision 1, owner
@@ -2283,12 +2283,15 @@ private:
     // and its attached parent are arranged, captures the current one.
     void recapture_anchor_reference();
     Point auto_scroll_offset_{};
-    // Whether the arrange the pass last called reached Control::arrange:
-    // cleared by the arrange pass before it calls arrange, set by
-    // Control::arrange (layout_resize_response's default).
-    bool arranged_by_dock_layout_{};
+    // Whether the arrange the pass last called reached Control::arrange
+    // (layout_resize_response's default) is kept in two halves, one writer
+    // each: the root's count of arranges it called (RootRecords::
+    // arrange_calls) and the control's mark of that count when
+    // Control::arrange ran (Own::dock_arrange_mark).
     Dirty dirty_{Dirty::layout | Dirty::paint | Dirty::hit_test | Dirty::semantics};
-    PaintPlane paint_plane_{PaintPlane::control};
+    // The paint plane, in two halves: the control's authored plane
+    // (Own::paint_plane) and the plane the root placed it on
+    // (RootRecords::placed_plane).
     // The content effects (set_content_effect): the one set in code and the
     // theme's (refresh_theme_content_effect, where the control's paint
     // damage is owed). The reach of the one last painted, which lets a

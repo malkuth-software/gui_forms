@@ -4664,14 +4664,18 @@ void Control::set_paint_plane(PaintPlane plane) {
     if (!is_valid_paint_plane(plane)) {
         throw std::invalid_argument("invalid paint plane");
     }
-    if (paint_plane_ == plane) {
+    detail::tracker::Own& own = detail::tracker::own_facts(*this);
+    if (own.paint_plane == plane) {
         return;
     }
     if (attached_root() != nullptr) {
+        // The root places the control first (damage, the kept chunk); the
+        // authored plane follows once that succeeded, as the one plane did.
         detail::SurfaceTreeAccess::change_paint_plane(*attached_root(), *this, plane);
+        own.paint_plane = plane;
         return;
     }
-    paint_plane_ = plane;
+    own.paint_plane = plane;
     detail::ControlTreeAccess::display_chunk_(*this).reset();
     invalidate(invalidation::paint_only);
 }
@@ -5116,7 +5120,7 @@ void Control::arrange(Rect final_bounds) {
     if (owning_root != nullptr && detail::SurfaceTreeAccess::refuse_arrange_outside_slot(*owning_root, *this)) {
         return;
     }
-    arranged_by_dock_layout_ = true;
+    detail::tracker::own_facts(*this).dock_arrange_mark = detail::ControlTreeAccess::arrange_calls(*this);
     arrange_self(final_bounds);
     if (children_.empty()) return;
 
@@ -5428,7 +5432,7 @@ ResizeAxes child_resize_demand(DockStyle dock, AnchorStyles anchor, bool mirrore
 
 ResizeAxes Control::layout_resize_response() const noexcept {
     if (children_.empty()) return ResizeAxes::none;
-    if (!arranged_by_dock_layout_) return ResizeAxes::both;
+    if (!detail::ControlTreeAccess::arranged_by_dock_layout_(*this)) return ResizeAxes::both;
     // Mirrors Control::arrange's dock and anchor layout.
     const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
     ResizeAxes response = ResizeAxes::none;

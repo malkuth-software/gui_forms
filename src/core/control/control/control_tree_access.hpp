@@ -160,9 +160,18 @@ public:
     static const std::uint64_t& layout_committed_revision_(const Control& control) noexcept {
         return control.layout_committed_revision_;
     }
-    static bool& arranged_by_dock_layout_(Control& control) noexcept { return control.arranged_by_dock_layout_; }
-    static const bool& arranged_by_dock_layout_(const Control& control) noexcept {
-        return control.arranged_by_dock_layout_;
+    // Whether the arrange the root's pass last called reached Control::arrange: the control's mark equals
+    // the root's count. The root counts each arrange it is about to call (note_arrange_called).
+    [[nodiscard]] static bool arranged_by_dock_layout_(const Control& control) noexcept {
+        const std::uint64_t mark = tracker::own_facts(record(control)).dock_arrange_mark;
+        const bool reached = mark == tracker::root_records(record(control)).arrange_calls;
+        return reached;
+    }
+    [[nodiscard]] static std::uint64_t arrange_calls(const Control& control) noexcept {
+        return tracker::root_records(record(control)).arrange_calls;
+    }
+    static void note_arrange_called(Control& control) noexcept {
+        ++tracker::root_records(record(control)).arrange_calls;
     }
     static stxlib::Optional<Rect>& layout_slot_(Control& control) noexcept {
         return tracker::granted(record(control)).layout_slot;
@@ -180,8 +189,14 @@ public:
     static void on_layout(Control& control) { control.on_layout(); }
 
     // --- Paint: the plane, the recorded display chunk, the visual outsets and the decorations the root paints.
-    static PaintPlane& paint_plane_(Control& control) noexcept { return control.paint_plane_; }
-    static const PaintPlane& paint_plane_(const Control& control) noexcept { return control.paint_plane_; }
+    // The plane the root placed the control on (RootRecords::placed_plane); the control's authored plane is
+    // its public paint_plane().
+    static PaintPlane& paint_plane_(Control& control) noexcept {
+        return tracker::root_records(record(control)).placed_plane;
+    }
+    static const PaintPlane& paint_plane_(const Control& control) noexcept {
+        return tracker::root_records(record(control)).placed_plane;
+    }
     static std::shared_ptr<const detail::DisplayChunk>& display_chunk_(Control& control) noexcept {
         return tracker::root_records(record(control)).display_chunk;
     }

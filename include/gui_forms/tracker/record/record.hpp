@@ -40,6 +40,7 @@
 
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include "gui_forms/dirty.hpp"
+#include "gui_forms/display/types/display_types.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/tracker/segment/segment.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
@@ -47,6 +48,7 @@
 #include "gui_forms/types/scale_frame/scale_frame.hpp"
 
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <stxlib/optional.hpp>
 
@@ -103,6 +105,15 @@ struct GUI_FORMS_API RootRecords final {
     std::shared_ptr<const PaintGroupEffect> contrast_content_effect{};
     std::shared_ptr<const PaintGroupEffect> contrast_effect_source{};
 
+    // The arranges the root's layout pass has called on the control,
+    // counted just before each call. With the control's own mark
+    // (Own::dock_arrange_mark) it says whether the arrange the pass last
+    // called reached Control::arrange.
+    std::uint64_t arrange_calls{};
+    // The paint plane the root has placed the control on: the control's
+    // authored plane (Own::paint_plane) from its attach and each
+    // SurfaceRoot::change_paint_plane.
+    PaintPlane placed_plane{PaintPlane::control};
     // The window's map of the control's children into its own coordinates
     // while it carries out a contain or cover (SurfaceRoot::
     // check_viewport_owner); the identity otherwise, and from every detach.
@@ -218,6 +229,12 @@ struct GUI_FORMS_API Own final {
     // asks the virtuals.
     bool sampled{};
     TypeConstants constants{};
+    // The paint plane the control asks for (Control::set_paint_plane,
+    // paint_plane()).
+    PaintPlane paint_plane{PaintPlane::control};
+    // The root's arrange count (RootRecords::arrange_calls) when
+    // Control::arrange last ran; none before it first runs.
+    std::uint64_t dock_arrange_mark{std::numeric_limits<std::uint64_t>::max()};
 };
 
 class RecordStorage;
