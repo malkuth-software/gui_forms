@@ -234,12 +234,29 @@ void TreeView::set_top_row(std::size_t row) {
         throw std::out_of_range("TreeView top row is outside the visible model");
     }
     if (top_row_ == row) return;
+    const bool hot_row = hovered_row_.present();
     top_row_ = row;
     // The hot row is the row under the pointer, which the scroll moved
     // away: it is found again at the next pointer move.
     hovered_row_.reset();
     conceal_cut_off_text();
-    invalidate(Dirty::paint | Dirty::semantics);
+    // With no hot row the scroll moves the rows and changes none: the rows
+    // specified before may be kept at their new places.
+    if (hot_row) {
+        invalidate(Dirty::paint | Dirty::semantics);
+    } else {
+        invalidate(Dirty::semantics);
+        mark_items_moved();
+    }
+}
+
+void TreeView::invalidate_row(std::size_t row) {
+    if (row < top_row_ || row >= shown_row_end()) return;
+    const Rect bounds = local_bounds();
+    if (bounds.empty()) return;
+    const double row_height = item_height.read() * effective_text_scale();
+    const double y = 2.0 + static_cast<double>(row - top_row_) * row_height;
+    invalidate(Rect{2.0, y, std::max(0.0, bounds.width - 4.0), row_height});
 }
 
 void TreeView::prepare_write(const decltype(image_list)&, std::shared_ptr<ImageList>& incoming) {
@@ -431,6 +448,9 @@ void TreeView::on_paint(Painter& painter, Rect damage) {
     for (std::size_t row = top_row_; row < end; ++row) {
         const TreeViewItem& item = items_[visible_[row]];
         const ItemParts declared_row = item_parts(row - top_row_);
+        // The row is its piece.
+        PartItemScope scope(painter, *this, PartItemIdentity{row, 0U}, declared_row.row.drawn_bounds());
+        if (scope.keep()) continue;
         const bool selected = item.stable_id == selected_id_;
         const bool active = focused_ && item.stable_id == active_id_;
         const bool hovered = hovered_row_ == stxlib::Optional<std::size_t>::of(row);
@@ -540,9 +560,18 @@ void TreeView::handle_pointer(PointerEvent& event) {
             static_cast<std::ptrdiff_t>(top_row_) +
                 (event.wheel_delta.y > 0.0 ? -3 : 3),
             0, static_cast<std::ptrdiff_t>(visible_.size() - 1U));
+        const stxlib::Optional<std::size_t> previous_hot = hovered_row_;
         set_top_row(static_cast<std::size_t>(next));
-        // The pointer is where the wheel turned: the row now under it is hot.
-        if (is_alive()) hovered_row_ = visible_row_at(event.position);
+        // The pointer is where the wheel turned: the row now under it is
+        // hot. When that changes the hot row, only the old and the new hot
+        // rows are repainted.
+        if (is_alive()) {
+            hovered_row_ = visible_row_at(event.position);
+            if (hovered_row_ != previous_hot) {
+                if (previous_hot.present()) invalidate_row(*previous_hot.value());
+                if (hovered_row_.present()) invalidate_row(*hovered_row_.value());
+            }
+        }
         event.handled = true;
         return;
     }

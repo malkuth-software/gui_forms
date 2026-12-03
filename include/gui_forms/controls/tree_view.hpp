@@ -159,6 +159,9 @@ private:
     // publish_realized_item_geometry publishes, with where and in which
     // states on_paint draws each part as drawn facts.
     [[nodiscard]] ItemParts item_parts(std::size_t item) const;
+    // Repaints the uncut plate of visible row `row` when it is shown; a row
+    // outside the shown window has nothing on screen to repaint.
+    void invalidate_row(std::size_t row);
     void on_image_list_changed(const ImageListChange& change);
     void rebuild_visible();
     // Sets `expanded` on the items at `indices` (ascending, each expandable
