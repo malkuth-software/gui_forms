@@ -31,6 +31,7 @@ PictureBox::PictureBox(StableId stable_id) : Panel(std::move(stable_id)) {
     visual_role = ControlVisualRole::editor;
     // Media: contained with no floor (stage VA, section 8).
     viewport_fit = media_viewport_fit;
+    paint_declared_parts(typeid(PictureBox));
 }
 
 bool PictureBox::shows_media_content() const noexcept { return true; }
