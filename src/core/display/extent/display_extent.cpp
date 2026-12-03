@@ -1,0 +1,326 @@
+#include "display_extent.hpp"
+
+#include "gui_forms/types/painter/painter.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <optional>
+#include <vector>
+
+namespace gui_forms::detail {
+
+namespace {
+
+// A rectangle that marks "nothing yet": united with anything it gives the
+// other.
+constexpr Rect nothing{0.0, 0.0, -1.0, -1.0};
+
+bool is_nothing(const Rect area) noexcept {
+    const bool none = area.width < 0.0 || area.height < 0.0;
+    return none;
+}
+
+Rect grown(const Rect area, const double by) noexcept {
+    const Rect result{area.x - by, area.y - by, area.width + by + by, area.height + by + by};
+    return result;
+}
+
+// The union of two areas, either of which may be `nothing`.
+Rect joined(const Rect first, const Rect second) noexcept {
+    if (is_nothing(first)) return second;
+    if (is_nothing(second)) return first;
+    const double left = std::min(first.x, second.x);
+    const double top = std::min(first.y, second.y);
+    const double right = std::max(first.x + first.width, second.x + second.width);
+    const double bottom = std::max(first.y + first.height, second.y + second.height);
+    const Rect result{left, top, right - left, bottom - top};
+    return result;
+}
+
+Rect point_bounds(const std::vector<Point>& points) noexcept {
+    Rect bounds = nothing;
+    for (const Point point : points) bounds = joined(bounds, Rect{point.x, point.y, 0.0, 0.0});
+    return bounds;
+}
+
+// The reach of a batched mark or pattern (DisplayMarks).
+Rect marks_reach(const DisplayCommand& command, bool& known) {
+    if (command.operation == DisplayOperation::fill_conic_gradient ||
+        command.operation == DisplayOperation::fill_rounded_rect_corners ||
+        command.operation == DisplayOperation::fill_checker ||
+        command.operation == DisplayOperation::fill_grid_pattern ||
+        command.operation == DisplayOperation::fill_hatch) {
+        return command.rect;
+    }
+    if (command.operation == DisplayOperation::stroke_rounded_rect_corners) return grown(command.rect, command.scalar * 0.5 + 1.0);
+    if (!command.marks) return nothing;
+    const DisplayMarks& marks = *command.marks;
+    const double stroke_reach = marks.stroke.width * 0.5 + 1.0;
+    switch (command.operation) {
+    case DisplayOperation::stroke_polyline:
+    case DisplayOperation::stroke_path: {
+        const Rect bounds = point_bounds(marks.points);
+        return is_nothing(bounds) ? nothing : grown(bounds, stroke_reach);
+    }
+    case DisplayOperation::fill_polygon:
+    case DisplayOperation::fill_path: {
+        const Rect bounds = point_bounds(marks.points);
+        return is_nothing(bounds) ? nothing : grown(bounds, 1.0);
+    }
+    case DisplayOperation::fill_band: {
+        const Rect bounds = joined(point_bounds(marks.points), point_bounds(marks.lower_points));
+        return is_nothing(bounds) ? nothing : grown(bounds, 1.0);
+    }
+    case DisplayOperation::fill_rects:
+    case DisplayOperation::fill_rects_each: {
+        Rect bounds = nothing;
+        for (const Rect rect : marks.rects) bounds = joined(bounds, rect);
+        return bounds;
+    }
+    case DisplayOperation::stroke_segments: {
+        Rect bounds = nothing;
+        for (const PaintSegment& segment : marks.segments) {
+            bounds = joined(bounds, Rect{segment.from.x, segment.from.y, 0.0, 0.0});
+            bounds = joined(bounds, Rect{segment.to.x, segment.to.y, 0.0, 0.0});
+        }
+        return is_nothing(bounds) ? nothing : grown(bounds, stroke_reach);
+    }
+    case DisplayOperation::draw_markers: {
+        const Rect bounds = point_bounds(marks.points);
+        const double reach = marks.marker.size * 0.5 + marks.marker.edge_width + 1.0;
+        return is_nothing(bounds) ? nothing : grown(bounds, reach);
+    }
+    default:
+        known = false;
+        return nothing;
+    }
+}
+
+bool state_operation(const DisplayOperation operation) noexcept {
+    switch (operation) {
+    case DisplayOperation::save:
+    case DisplayOperation::restore:
+    case DisplayOperation::translate:
+    case DisplayOperation::clip_rect:
+    case DisplayOperation::clip_rounded_rect:
+    case DisplayOperation::clip_rounded_rect_corners:
+    case DisplayOperation::clip_path:
+    case DisplayOperation::begin_group:
+    case DisplayOperation::end_group:
+    case DisplayOperation::begin_transform:
+    case DisplayOperation::end_transform:
+        return true;
+    default:
+        return false;
+    }
+}
+
+// `area` (current coordinates) placed into the chunk's coordinates and cut
+// by the level's clip; inside a transform group, the group's mapped bounds.
+Rect placed_area(const DisplayExtentLevel& level, const Rect area) noexcept {
+    if (level.transformed) return level.transform_bounds;
+    Rect placed{area.x + level.offset.x, area.y + level.offset.y, area.width, area.height};
+    if (level.clipped) placed = Rect::intersection(placed, level.clip);
+    return placed;
+}
+
+void clip_level(DisplayExtentLevel& level, const Rect rect) noexcept {
+    if (level.transformed) return;
+    const Rect placed{rect.x + level.offset.x, rect.y + level.offset.y, rect.width, rect.height};
+    level.clip = level.clipped ? Rect::intersection(level.clip, placed) : placed;
+    level.clipped = true;
+}
+
+// The bounds of `rect` under the transform group's map, in the coordinates
+// of the level that opens it.
+Rect mapped_bounds(const DisplayCommand& command, const DisplayExtentLevel& level) noexcept {
+    const double xx = command.first.x;
+    const double yx = command.first.y;
+    const double xy = command.second.x;
+    const double yy = command.second.y;
+    const double dx = command.scalar;
+    const double dy = command.secondary_scalar;
+    const Rect bounds = command.rect;
+    const std::array<Point, 4> corners{{{bounds.x, bounds.y},
+                                        {bounds.x + bounds.width, bounds.y},
+                                        {bounds.x, bounds.y + bounds.height},
+                                        {bounds.x + bounds.width, bounds.y + bounds.height}}};
+    Rect mapped = nothing;
+    for (const Point corner : corners) {
+        const Point to{xx * corner.x + xy * corner.y + dx, yx * corner.x + yy * corner.y + dy};
+        mapped = joined(mapped, Rect{to.x, to.y, 0.0, 0.0});
+    }
+    // Resampled at the edges: a pixel's margin.
+    return placed_area(level, grown(mapped, 1.0));
+}
+
+} // namespace
+
+Rect display_command_reach(const DisplayCommand& command, Painter& measurer, bool& known) {
+    known = true;
+    switch (command.operation) {
+    case DisplayOperation::fill_rect:
+    case DisplayOperation::fill_rounded_rect:
+    case DisplayOperation::fill_linear_gradient:
+    case DisplayOperation::fill_linear_gradient_spread:
+    case DisplayOperation::fill_radial_gradient:
+    case DisplayOperation::fill_radial_gradient_spread:
+    case DisplayOperation::fill_focal_radial_gradient:
+    case DisplayOperation::draw_image:
+    case DisplayOperation::draw_image_region:
+    case DisplayOperation::draw_image_region_sampled:
+    case DisplayOperation::fill_image_pattern:
+    case DisplayOperation::draw_live_surface:
+    case DisplayOperation::draw_part_raster:
+    case DisplayOperation::draw_part_raster_scaled:
+    case DisplayOperation::draw_inset_box_shadow:
+        return command.rect;
+    case DisplayOperation::stroke_rect: return grown(command.rect, command.scalar * 0.5 + 1.0);
+    case DisplayOperation::stroke_rounded_rect: return grown(command.rect, command.secondary_scalar * 0.5 + 1.0);
+    case DisplayOperation::draw_box_shadow: {
+        // scalar the corner radius, first the offset, secondary the blur,
+        // tertiary the spread.
+        const double reach = std::abs(command.secondary_scalar) + std::abs(command.tertiary_scalar) +
+                             std::max(std::abs(command.first.x), std::abs(command.first.y)) + 1.0;
+        return grown(command.rect, reach);
+    }
+    case DisplayOperation::draw_line: {
+        const Rect ends = joined(Rect{command.first.x, command.first.y, 0.0, 0.0},
+                                 Rect{command.second.x, command.second.y, 0.0, 0.0});
+        return grown(ends, command.scalar * 0.5 + 1.0);
+    }
+    case DisplayOperation::draw_text_utf8: {
+        const Size measured = measurer.measure_text_utf8(command.text, command.font);
+        const double height = std::max(measured.height, command.font.size * 1.3);
+        const bool horizontal =
+            command.text_degrees == 0.0 && command.text_orientation == TextOrientation::horizontal;
+        if (horizontal) {
+            const Rect box{command.first.x, command.first.y - command.font.size, measured.width, height};
+            return box;
+        }
+        // Turned or rotated about its origin: the square it can sweep.
+        const double side = std::max(measured.width, height);
+        const Rect swept{command.first.x - side, command.first.y - side, side + side, side + side};
+        return swept;
+    }
+    case DisplayOperation::stroke_polyline:
+    case DisplayOperation::fill_polygon:
+    case DisplayOperation::fill_band:
+    case DisplayOperation::fill_rects:
+    case DisplayOperation::fill_rects_each:
+    case DisplayOperation::stroke_segments:
+    case DisplayOperation::draw_markers:
+    case DisplayOperation::fill_conic_gradient:
+    case DisplayOperation::fill_checker:
+    case DisplayOperation::fill_grid_pattern:
+    case DisplayOperation::fill_hatch:
+    case DisplayOperation::fill_rounded_rect_corners:
+    case DisplayOperation::stroke_rounded_rect_corners:
+    case DisplayOperation::fill_path:
+    case DisplayOperation::stroke_path: {
+        const Rect reach = marks_reach(command, known);
+        return is_nothing(reach) ? Rect{} : reach;
+    }
+    default:
+        break;
+    }
+    if (state_operation(command.operation)) return Rect{};
+    // Prepared text and any operation not named above.
+    known = false;
+    return Rect{};
+}
+
+std::optional<Rect> display_commands_extent(const DisplayCommandList& commands, Painter& measurer,
+                                            std::vector<DisplayExtentLevel>& levels) {
+    levels.clear();
+    levels.push_back(DisplayExtentLevel{});
+    Rect extent = nothing;
+    for (const DisplayCommand& command : commands) {
+        switch (command.operation) {
+        case DisplayOperation::save:
+        case DisplayOperation::begin_group: {
+            const DisplayExtentLevel copy = levels.back();
+            levels.push_back(copy);
+            // A group composites within its bounds.
+            if (command.operation == DisplayOperation::begin_group) clip_level(levels.back(), command.rect);
+            continue;
+        }
+        case DisplayOperation::begin_transform: {
+            DisplayExtentLevel inner = levels.back();
+            const Rect bounds = mapped_bounds(command, inner);
+            inner.transformed = true;
+            inner.transform_bounds = bounds;
+            levels.push_back(inner);
+            continue;
+        }
+        case DisplayOperation::restore:
+        case DisplayOperation::end_group:
+        case DisplayOperation::end_transform:
+            if (levels.size() > 1U) levels.pop_back();
+            continue;
+        case DisplayOperation::translate:
+            levels.back().offset = Point{levels.back().offset.x + command.first.x, levels.back().offset.y + command.first.y};
+            continue;
+        case DisplayOperation::clip_rect:
+        case DisplayOperation::clip_rounded_rect:
+        case DisplayOperation::clip_rounded_rect_corners:
+            clip_level(levels.back(), command.rect);
+            continue;
+        case DisplayOperation::clip_path:
+            // An invalid path's bounds are empty: it is taken as no clip.
+            if (!command.rect.empty()) clip_level(levels.back(), command.rect);
+            continue;
+        default:
+            break;
+        }
+        bool known = true;
+        Rect reach = display_command_reach(command, measurer, known);
+        const DisplayExtentLevel& level = levels.back();
+        if (!known) {
+            // Bounded only by a clip or a transform group's bounds.
+            if (!level.clipped && !level.transformed) return std::nullopt;
+            extent = joined(extent, level.transformed ? level.transform_bounds : level.clip);
+            continue;
+        }
+        if (reach.empty()) continue;
+        if (command.operation == DisplayOperation::draw_text_utf8) reach = grown(reach, command.font.size * 0.5);
+        const Rect placed = placed_area(level, reach);
+        if (!placed.empty()) extent = joined(extent, placed);
+    }
+    if (is_nothing(extent)) return Rect{};
+    return extent;
+}
+
+namespace {
+
+bool same_command(const DisplayCommand& first, const DisplayCommand& second) noexcept {
+    const bool same = first.operation == second.operation && first.first == second.first &&
+                      first.second == second.second && first.rect == second.rect && first.color == second.color &&
+                      first.font == second.font && first.image == second.image &&
+                      first.live_surface == second.live_surface && first.scalar == second.scalar &&
+                      first.secondary_scalar == second.secondary_scalar &&
+                      first.tertiary_scalar == second.tertiary_scalar && first.gradient_stops == second.gradient_stops &&
+                      first.gradient_spread == second.gradient_spread &&
+                      first.image_pattern_wrap == second.image_pattern_wrap &&
+                      first.image_sampling == second.image_sampling && first.text == second.text &&
+                      first.text_orientation == second.text_orientation && first.text_degrees == second.text_degrees &&
+                      first.part_raster == second.part_raster && first.surface_material == second.surface_material &&
+                      first.prepared_text == second.prepared_text && first.group_effect == second.group_effect &&
+                      first.marks == second.marks && first.prepared_authority.session == second.prepared_authority.session &&
+                      first.prepared_authority.epoch == second.prepared_authority.epoch;
+    return same;
+}
+
+} // namespace
+
+bool same_display_commands(const DisplayCommandList& first, const DisplayCommandList& second) noexcept {
+    if (first.size() != second.size()) return false;
+    for (std::size_t index = 0U; index < first.size(); ++index) {
+        if (!same_command(first[index], second[index])) return false;
+    }
+    return true;
+}
+
+} // namespace gui_forms::detail

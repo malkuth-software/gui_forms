@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../chunk/display_chunk.hpp"
+#include "../extent/display_extent.hpp"
 #include "gui_forms/resources/image_registry/image_registry.hpp"
 
 #include <cstddef>
@@ -295,6 +296,9 @@ private:
     std::optional<Rect> largest_opaque_fill_{};
     bool opaque_fills_overflowed_{};
     std::vector<Rect> opaque_fills_;
+    // The extent walk's level stack (display_commands_extent), kept across
+    // finishes so that measuring a chunk allocates only as nesting deepens.
+    std::vector<DisplayExtentLevel> extent_levels_;
     // Whether a rounded fill's cross was noted: its arcs need a
     // device-aligned placement (DisplayChunk::opaque_cover_seamed).
     bool rounded_fill_noted_{};

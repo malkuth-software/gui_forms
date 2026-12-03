@@ -1,4 +1,5 @@
 #include "display_chunk.hpp"
+#include "../extent/display_extent.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -106,10 +107,19 @@ DisplayChunk::DisplayChunk(std::uint64_t generation,
                            Rect logical_bounds,
                            DisplayCommandList commands,
                            std::optional<Rect> opaque_cover,
-                           bool opaque_cover_seamed)
+                           bool opaque_cover_seamed,
+                           std::optional<Rect> extent)
     : generation_(generation), plane_(plane), logical_bounds_(logical_bounds),
       commands_(std::move(commands)), opaque_cover_(opaque_cover),
-      opaque_cover_seamed_(opaque_cover && opaque_cover_seamed), occluder_(find_occluder(commands_)) {}
+      opaque_cover_seamed_(opaque_cover && opaque_cover_seamed), occluder_(find_occluder(commands_)),
+      extent_(extent) {}
+
+bool DisplayChunk::draws_same_as(const DisplayChunk& other) const noexcept {
+    const bool same = plane_ == other.plane_ && logical_bounds_ == other.logical_bounds_ &&
+                      opaque_cover_ == other.opaque_cover_ && opaque_cover_seamed_ == other.opaque_cover_seamed_ &&
+                      same_display_commands(commands_, other.commands_);
+    return same;
+}
 
 DisplayChunkInfo DisplayChunk::info() const noexcept {
     return {generation_, plane_, logical_bounds_, commands_.size()};

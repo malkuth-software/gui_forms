@@ -1012,8 +1012,10 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     } else {
         seamed = false;
     }
+    // Where it draws (E-2), measured with this recorder's own text metrics.
+    const std::optional<Rect> extent = display_commands_extent(commands_, *this, extent_levels_);
     return gui_forms::detail::make_library_shared<const DisplayChunk>(generation, plane, logical_bounds,
-                                                std::move(commands_), cover, seamed);
+                                                std::move(commands_), cover, seamed, extent);
 }
 
 void RecordingPainter::note_opaque_fill(const Rect rect, const Color color) {

@@ -38,7 +38,8 @@ class DisplayChunk final {
 public:
     DisplayChunk(std::uint64_t generation, PaintPlane plane,
                  Rect logical_bounds, DisplayCommandList commands,
-                 std::optional<Rect> opaque_cover = std::nullopt, bool opaque_cover_seamed = false);
+                 std::optional<Rect> opaque_cover = std::nullopt, bool opaque_cover_seamed = false,
+                 std::optional<Rect> extent = std::nullopt);
 
     [[nodiscard]] DisplayChunkInfo info() const noexcept;
     [[nodiscard]] std::uint64_t generation() const noexcept { return generation_; }
@@ -60,6 +61,15 @@ public:
     [[nodiscard]] bool opaque_cover_seamed() const noexcept { return opaque_cover_seamed_; }
     // Found once, when the chunk is made.
     [[nodiscard]] const std::optional<DisplayOccluder>& occluder() const noexcept { return occluder_; }
+    // Where replaying the chunk draws, in its own coordinates (E-2;
+    // display_commands_extent, taken by the recorder that made it): empty
+    // when it draws nothing, none when the extent is not known (a drawing
+    // of unknown reach under no clip, or a chunk no recorder measured).
+    [[nodiscard]] const std::optional<Rect>& extent() const noexcept { return extent_; }
+    // Whether replaying this chunk and `other` draws the same: the same
+    // plane, logical bounds and cover, and the same commands
+    // (same_display_commands).
+    [[nodiscard]] bool draws_same_as(const DisplayChunk& other) const noexcept;
 
 private:
     std::uint64_t generation_{};
@@ -69,6 +79,7 @@ private:
     std::optional<Rect> opaque_cover_;
     bool opaque_cover_seamed_{};
     std::optional<DisplayOccluder> occluder_;
+    std::optional<Rect> extent_;
 };
 
 } // namespace gui_forms::detail
