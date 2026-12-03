@@ -3270,6 +3270,9 @@ void SurfaceRoot::attach_subtree_state(const Control::Ptr& control,
     }
     detail::ControlTreeAccess::parent_(*control) = parent;
     detail::ControlTreeAccess::parent_link_(*control) = parent.lock().get();
+    // The parent's record in the link (stage C, 2.8).
+    Control* const parent_control = detail::ControlTreeAccess::parent_link_(*control);
+    link.parent = parent_control == nullptr ? nullptr : &detail::ControlTreeAccess::record(*parent_control);
     detail::ControlTreeAccess::lifecycle_notification_(*control) = true;
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(*control)) {
         attach_subtree_state(child, control, attached);
@@ -3313,6 +3316,7 @@ void SurfaceRoot::detach_subtree_state(const Control::Ptr& control,
     control_table_.release(link.slot);
     link.slot = {};
     link.segment = nullptr;
+    link.parent = nullptr;
     {
         const stxlib::ScopedLock lock(detail::ControlTreeAccess::dispatcher_mutex_(*control));
         detail::ControlTreeAccess::dispatcher_state_(*control).reset();
@@ -3349,6 +3353,7 @@ void SurfaceRoot::forget_destroyed_subtree(Control& root) noexcept {
         control_table_.release(link.slot);
         link.slot = {};
         link.segment = nullptr;
+        link.parent = nullptr;
         {
             const stxlib::ScopedLock lock(detail::ControlTreeAccess::dispatcher_mutex_(control));
             detail::ControlTreeAccess::dispatcher_state_(control).reset();
@@ -3418,6 +3423,7 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
             control_table_.release(link.slot);
             link.slot = {};
             link.segment = nullptr;
+            link.parent = nullptr;
             {
                 const stxlib::ScopedLock lock(detail::ControlTreeAccess::dispatcher_mutex_(*(*current)));
                 detail::ControlTreeAccess::dispatcher_state_(*(*current)).reset();
