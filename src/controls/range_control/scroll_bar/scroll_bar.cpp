@@ -26,6 +26,7 @@ ScrollBar::ScrollBar(StableId stable_id, Orientation initial_orientation)
     orientation = initial_orientation;
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
+    paint_declared_parts(typeid(ScrollBar));
 }
 
 void ScrollBar::prepare_write(const decltype(initial_repeat_delay)&, FrameInterval& incoming) {
@@ -196,6 +197,27 @@ void ScrollBar::publish_part_geometry(std::span<PartGeometry> geometry) const {
     // Each mark takes its button's states.
     record.decrement_glyph.states = record.decrement_arrow.states;
     record.increment_glyph.states = record.increment_arrow.states;
+    // Drawn (on_paint, through scroll_bar_detail::paint_scroll_bar_parts)
+    // with the control's states, the press, capture and hover moved onto
+    // the part they name; each mark with its button's. The focus cue rings
+    // the thumb, or the track while there is no thumb, focus visible.
+    const AnatomyStateSet base = anatomy_states();
+    const bool track_pressed = pressed_part_ == ScrollBarPart::decrement_track ||
+        pressed_part_ == ScrollBarPart::increment_track;
+    const bool track_hot = hot_part_ == ScrollBarPart::decrement_track || hot_part_ == ScrollBarPart::increment_track;
+    record.track.drawn_states.set(scroll_bar_detail::part_states(base, track_pressed, false, track_hot));
+    record.decrement_arrow.drawn_states.set(scroll_bar_detail::part_states(
+        base, pressed_part_ == ScrollBarPart::decrement_button, false, hot_part_ == ScrollBarPart::decrement_button));
+    record.increment_arrow.drawn_states.set(scroll_bar_detail::part_states(
+        base, pressed_part_ == ScrollBarPart::increment_button, false, hot_part_ == ScrollBarPart::increment_button));
+    record.decrement_glyph.drawn_states = record.decrement_arrow.drawn_states;
+    record.increment_glyph.drawn_states = record.increment_arrow.drawn_states;
+    record.thumb.drawn_states.set(scroll_bar_detail::part_states(base, pressed_part_ == ScrollBarPart::thumb,
+                                                                 tracking_thumb_, hot_part_ == ScrollBarPart::thumb));
+    record.focus.drawn.set(thumb.empty() ? track_bounds() : thumb);
+    AnatomyStateSet focus_states = base;
+    focus_states.insert(AnatomyState::focus_visible);
+    record.focus.drawn_states.set(focus_states);
     write_parts(anatomy(), scroll_bar_detail::part_fields, record, geometry);
 }
 
@@ -303,26 +325,31 @@ Size ScrollBar::measure(Size available) {
 // part shows pressed and only the part under the pointer hot. The focus cue
 // rings the thumb, or the track while the bar is too short for a thumb.
 void ScrollBar::on_paint(Painter& painter, Rect) {
-    scroll_bar_detail::ScrollBarPaintParts parts;
-    parts.orientation = orientation.read();
-    parts.bar = local_bounds();
-    parts.track = track_bounds();
-    parts.decrement = decrement_button_bounds();
-    parts.increment = increment_button_bounds();
-    parts.thumb = thumb_bounds();
-    parts.states = anatomy_states();
-    parts.pressed = pressed_part_;
-    parts.hot = hot_part_;
-    parts.thumb_captured = tracking_thumb_;
-    parts.mirrored = mirrored_axis();
-    scroll_bar_detail::paint_scroll_bar_parts(painter, *this, parts);
+    const ScrollBar::Parts declared = parts();
+    scroll_bar_detail::ScrollBarPaintParts drawn;
+    drawn.orientation = orientation.read();
+    drawn.bar = local_bounds();
+    drawn.track = declared.track.bounds;
+    drawn.decrement = declared.decrement_arrow.bounds;
+    drawn.increment = declared.increment_arrow.bounds;
+    drawn.thumb = declared.thumb.bounds;
+    drawn.states = anatomy_states();
+    drawn.pressed = pressed_part_;
+    drawn.hot = hot_part_;
+    drawn.thumb_captured = tracking_thumb_;
+    drawn.part_states_given = true;
+    drawn.track_states = declared.track.drawn_state_set();
+    drawn.decrement_states = declared.decrement_arrow.drawn_state_set();
+    drawn.increment_states = declared.increment_arrow.drawn_state_set();
+    drawn.thumb_states = declared.thumb.drawn_state_set();
+    drawn.mirrored = mirrored_axis();
+    scroll_bar_detail::paint_scroll_bar_parts(painter, *this, drawn);
     if (focused_ || tracking_thumb_) {
         PartPaint focus;
         focus.family = ControlVisualRole::button;
         focus.role = PartRole::focus;
-        focus.bounds = parts.thumb.empty() ? parts.track : parts.thumb;
-        focus.states = parts.states;
-        focus.states.insert(AnatomyState::focus_visible);
+        focus.bounds = declared.focus.drawn_bounds();
+        focus.states = declared.focus.drawn_state_set();
         focus.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, focus);
     }
