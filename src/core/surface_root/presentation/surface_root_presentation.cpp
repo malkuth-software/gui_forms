@@ -441,6 +441,8 @@ std::unique_ptr<PaintFramebuffer> SurfaceRoot::create_framebuffer(const Size log
 // the pass; only those controls are paint-dirty again, and only their
 // ancestor chains are summarised.
 void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
+    // Presenting ends with the abandoned pass (stage C, 2.3).
+    presenting_ = false;
     paint_checkpointing_ = false;
     clear_recorded_ahead();
     for (PaintControlCheckpointList::reverse_iterator checkpoint = paint_checkpoints_.rbegin();
@@ -996,8 +998,8 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     lease_settling_revision_ = settling_revision_;
     in_paint_ = true;
     dirty_after_render_ = false;
-    // Presenting ends with this function, however it leaves (set by the
-    // handover below).
+    // Presenting ends where the pass ends (and in abandon_paint); this
+    // guard ends it on any other exit (set by the handover below).
     class PresentingEnd final {
     public:
         explicit PresentingEnd(bool& presenting) noexcept : presenting_(presenting) {}
@@ -1165,6 +1167,9 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     paint_checkpoints_.clear();
     paint_checkpointing_ = false;
     in_paint_ = false;
+    // Presenting ends with the pass: the bookkeeping and the deferred image
+    // fills below are neither (stage C, 2.3).
+    presenting_ = false;
     if (invalidation_overlay_ != nullptr) attribute_painted_damage(painted);
     ++paint_leases_completed_;
     // The settling work asked for before the pass is drawn; work asked for
