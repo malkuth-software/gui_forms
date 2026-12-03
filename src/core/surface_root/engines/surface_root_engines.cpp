@@ -173,10 +173,15 @@ void SurfaceRoot::run_present_engine() {
         if (record == nullptr) continue;
         Control& control = detail::ControlTreeAccess::control_of(*record);
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
-        // Not shown: nothing presents it (as the walk cleared it for a
-        // hidden subtree). Described again this frame, or owing that: its
-        // description wins over a variant made current before layout.
-        if (!shown_for_describe(control)) continue;
+        // Not shown: its presentation is deferred as a description
+        // (describe_deferred), given back when a shown bit clears; its old
+        // chunk is never shown again unchanged. Described again this frame,
+        // or owing that: its description wins over a variant made current
+        // before layout.
+        if (!shown_for_describe(control)) {
+            segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
+            continue;
+        }
         if (segment_.frame_bit(slot, detail::tracker::FrameBit::describe_owed) ||
             segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred) ||
             has_dirty(detail::ControlTreeAccess::root_dirty(control), Dirty::paint)) {
