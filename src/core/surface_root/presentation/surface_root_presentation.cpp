@@ -855,10 +855,6 @@ void SurfaceRoot::recording_report_cover(const Control& control, const Painter& 
     note_opaque_cover(control, painter, local);
 }
 
-const Control* SurfaceRoot::recording_subject() const noexcept {
-    return recording_control_;
-}
-
 double SurfaceRoot::recording_surface_scale() const noexcept {
     return scale_;
 }

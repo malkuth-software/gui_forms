@@ -431,8 +431,8 @@ public:
     [[nodiscard]] virtual PartShape shape(const PrimitiveParameterBlock& parameters) const noexcept;
 
     // How far inside a part of `logical` size, at display `scale` and the
-    // window's `text_scale`, its text may begin (E8, T1's hand-off: text is
-    // published as a layout slot, ThemeEngine::text_slot). In logical
+    // window's `text_scale`, its text may begin (E8, T1's hand-off: the
+    // slot a layout may lay the part's text in). In logical
     // units; the slot inside them lies within the shape the primitive
     // draws. None unless the primitive says otherwise. `parameters` match
     // the declarations; `logical` and `scale` are positive and finite.

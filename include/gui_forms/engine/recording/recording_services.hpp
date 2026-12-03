@@ -1,9 +1,10 @@
 #pragma once
 
-// What part painting reaches of the surface root while it records a
-// control's chunk (structure refactor stage C, 2.7): the cover report, the
-// control being recorded, the surface's scale and the light-plane rasters
-// kept in the presenter's slot of each control's record. The surface root
+// What part painting and item scopes reach of the surface root while it
+// records a control (structure refactor stage C, 2.7, 2.9): the cover
+// report, the surface's scale, the light-plane rasters kept in the
+// presenter's slot of each control's record, and the item pieces of the
+// specification pass. The surface root
 // implements it and its segment's header holds it
 // (tracker::Segment::recording_services), so that part painting (the
 // theme area) and the engine call it without naming the root.
@@ -42,8 +43,6 @@ public:
     // recorded with `painter`; for a control whose theme declares it clear,
     // nothing but a warning, once per control (kept in its presenter's slot).
     virtual void recording_report_cover(const Control& control, const Painter& painter, Rect local) noexcept = 0;
-    // The control whose chunk is being recorded or specified, or null.
-    [[nodiscard]] virtual const Control* recording_subject() const noexcept = 0;
     // Device pixels per logical unit of the surface.
     [[nodiscard]] virtual double recording_surface_scale() const noexcept = 0;
     // The light-plane composite kept for `control`'s part named `part` (its

@@ -2747,7 +2747,6 @@ private:
     // The presenting services (stage C, 2.7; detail::RecordingServices),
     // which part painting reaches through the segment's header.
     void recording_report_cover(const Control& control, const Painter& painter, Rect local) noexcept override;
-    [[nodiscard]] const Control* recording_subject() const noexcept override;
     [[nodiscard]] double recording_surface_scale() const noexcept override;
     [[nodiscard]] engine_light::LightPlaneRaster* recording_light_raster(const Control& control,
                                                                           std::string_view part) override;

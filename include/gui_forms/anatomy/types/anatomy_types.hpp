@@ -409,8 +409,6 @@ struct GUI_FORMS_API PartGeometry final {
         if (set != nullptr) return *set;
         return states;
     }
-    // Whether either drawn fact is set.
-    [[nodiscard]] bool declares_drawn() const noexcept { return drawn.present() || drawn_states.present(); }
 
     // A part that is present exactly when `bounds` is not empty.
     [[nodiscard]] static constexpr PartGeometry from_bounds(Rect bounds) noexcept {
