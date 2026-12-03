@@ -286,11 +286,19 @@ void ListBox::write_view(const decltype(top_index)&, std::size_t incoming) {
         throw std::out_of_range("ListBox top index is outside the collection");
     }
     if (top_index_ == incoming) return;
+    const bool hot_row = hovered_index_.present();
     top_index_ = incoming;
     // The hot item is the one under the pointer, which the scroll moved
     // away: it is found again at the next pointer move.
     hovered_index_.reset();
-    invalidate(Dirty::paint | Dirty::semantics);
+    // With no hot row the scroll moves the rows and changes none: the rows
+    // specified before may be kept at their new places.
+    if (hot_row) {
+        invalidate(Dirty::paint | Dirty::semantics);
+    } else {
+        invalidate(Dirty::semantics);
+        mark_items_moved();
+    }
 }
 
 std::size_t ListBox::visible_row_count() const noexcept {
@@ -410,12 +418,16 @@ void ListBox::on_paint(Painter& painter, Rect) {
     // in the states its item declaration gives them (list_item_parts).
     const std::size_t visible = visible_row_count() + 1U;
     const std::size_t end = std::min(items.read().size(), top_index_ + visible);
+    const std::uint64_t items_revision = TextItemsCapability<ListBox>::items_revision(*this);
     for (std::size_t index = top_index_; index < end; ++index) {
         const bool selected = detail::binary_search_contains(
             std::span<const std::size_t>(selected_), index);
         const bool hovered = hovered_index_ == stxlib::Optional<std::size_t>::of(index);
         const ItemParts declared_row = list_item_parts(index - top_index_);
         const Rect row = declared_row.row.drawn_bounds();
+        // The row's plate, adornment, text and focus ring are its piece.
+        PartItemScope scope(painter, *this, PartItemIdentity{index, items_revision}, row);
+        if (scope.keep()) continue;
         const std::string row_id = item_stable_id(index);
         const stxlib::Optional<std::size_t> row_index = stxlib::Optional<std::size_t>::of(index);
         if (selected || hovered) {
@@ -525,10 +537,18 @@ void ListBox::list_pointer(MouseEventArgs& arguments) {
             const std::ptrdiff_t next = std::clamp<std::ptrdiff_t>(
                 static_cast<std::ptrdiff_t>(top_index_) + direction * 3,
                 0, static_cast<std::ptrdiff_t>(std::max(last_top, std::min(top_index_, count - 1U))));
+            const stxlib::Optional<std::size_t> previous_hot = hovered_index_;
             top_index = static_cast<std::size_t>(next);
             // The pointer is where the wheel turned: the item now under it
-            // is hot.
-            if (is_alive()) hovered_index_ = index_at(arguments.window_position);
+            // is hot. When that changes the hot row, only the old and the
+            // new hot rows are repainted.
+            if (is_alive()) {
+                hovered_index_ = index_at(arguments.window_position);
+                if (hovered_index_ != previous_hot) {
+                    if (previous_hot.present()) invalidate_row(*previous_hot.value());
+                    if (hovered_index_.present()) invalidate_row(*hovered_index_.value());
+                }
+            }
             arguments.handled = true;
         }
         return;
