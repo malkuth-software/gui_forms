@@ -579,18 +579,10 @@ void SurfaceRoot::FocusChangePublication::operator()() const {
             detail::ControlTreeAccess::sample_published_states(*control);
             detail::ControlTreeAccess::sample_geometry_reports(*control);
         }
-        // For a type that follows the framework's states, the paint part
-        // takes the following path (stage B, 2.6) and the other kinds
-        // (semantics, accessibility) stay marks; every other type is marked
-        // as before.
-        const bool follows = detail::ControlTreeAccess::type_constants(*control).follows_framework_states &&
-                             detail::retained_presenting() && has_dirty(invalidation, Dirty::paint);
-        if (follows) {
-            (*control).invalidate(without_dirty(invalidation, Dirty::paint));
-            if ((*control).is_alive()) (*root).follow_framework_change(*control);
-        } else {
-            (*control).invalidate(invalidation);
-        }
+        // The paint part is a state mark, decided at the settle (stage C,
+        // 2.6); the other kinds (semantics, accessibility) stay marks.
+        (*control).invalidate(without_dirty(invalidation, Dirty::paint));
+        if (has_dirty(invalidation, Dirty::paint) && (*control).is_alive()) (*root).mark_states(*control);
         if (focused) (*root).reveal_focused(control);
     } else {
         (*root).focused_.reset();
@@ -1193,9 +1185,8 @@ void SurfaceRoot::set_focus_cue_visible(bool visible) {
     }
     if (focused && (*focused).is_alive() &&
         detail::ControlTreeAccess::surface_root(*focused) == this) {
-        // The following path (stage B, 2.6): a paint mark, or a remembered
-        // variant made current for a type that follows.
-        follow_framework_change(*focused);
+        // A state mark, decided at the settle (stage C, 2.6).
+        mark_states(*focused);
     }
 }
 
@@ -3730,9 +3721,8 @@ void SurfaceRoot::set_pointer_over(Control& control, bool over) {
     const std::span<const AnatomyState> declared = (*detail::ControlTreeAccess::type_constants(control).anatomy).states;
     const bool reads_hot = std::find(declared.begin(), declared.end(), AnatomyState::hot) != declared.end();
     if (reads_hot) {
-        // The following path (stage B, 2.6): a paint mark, or a remembered
-        // variant made current for a type that follows.
-        follow_framework_change(control);
+        // A state mark, decided at the settle (stage C, 2.6).
+        mark_states(control);
         return;
     }
     // Not marked, but base_anatomy_states reports hot for every type: the
@@ -4200,34 +4190,23 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, const Dirty requested_di
     const bool damage_covered = !pending.damages_bounds || has_dirty(requested_dirty, Dirty::paint);
     // A states-only walk redoes no real mark: the control's own touch stays
     // for its settle.
+    // A pending state mark is covered only by a paint mark.
     if (states_only == detail::tracker::StateOnlyMark::none &&
-        without_dirty(pending_kinds, requested_dirty) == Dirty::none && damage_covered) {
+        without_dirty(pending_kinds, requested_dirty) == Dirty::none && damage_covered &&
+        (!pending.states || has_dirty(requested_dirty, Dirty::paint))) {
         control_table_.forget(detail::ControlTreeAccess::surface_slot_(control));
     }
-    // States only, for a type that follows: a remembered variant may stand
-    // for the paint mark.
+    // States only: the state mark's decision (settle_states), made here for
+    // each descendant; a paint mark of its own stands.
     Dirty applied = requested_dirty;
-    if (states_only != detail::tracker::StateOnlyMark::none && has_dirty(requested_dirty, Dirty::paint) &&
-        followed_paint_pending(control)) {
-        // A followed change's paint mark is pending: it specifies under the
-        // final states; a second mark would only drop the variants.
-        detail::ControlTreeAccess::sample_published_states(control);
-        detail::ControlTreeAccess::sample_geometry_reports(control);
+    if (states_only != detail::tracker::StateOnlyMark::none && !own_paint &&
+        has_dirty(requested_dirty, Dirty::paint) && settle_states(control, states_only)) {
         applied = without_dirty(requested_dirty, Dirty::paint);
-    } else if (states_only != detail::tracker::StateOnlyMark::none && !own_paint &&
-               has_dirty(requested_dirty, Dirty::paint)) {
-        const detail::tracker::TypeConstants& constants = detail::ControlTreeAccess::type_constants(control);
-        const bool follows = states_only == detail::tracker::StateOnlyMark::enablement
-                                 ? constants.follows_enablement
-                                 : constants.follows_framework_states;
-        if (follows && detail::retained_presenting() && follow_subtree_states(control)) {
-            applied = without_dirty(requested_dirty, Dirty::paint);
-        }
     }
     detail::ControlTreeAccess::add_dirty(control, applied);
     detail::ControlTreeAccess::subtree_dirty_(control) |= applied;
     // The specification the pass writes for this paint mark is remembered
-    // as asked (follow_subtree_states): the block accounts for this mark.
+    // as asked (settle_states): the block accounts for this mark.
     if (has_dirty(applied, Dirty::paint)) {
         detail::tracker::SpecifiedParts* const specification =
             detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
@@ -4931,6 +4910,28 @@ bool SurfaceRoot::settle_pending() const noexcept {
 }
 
 void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch owed) {
+    // A state mark is decided now, once, from the control's final state
+    // (stage C, 2.6). A paint mark pending, set or localized stands and the
+    // state mark goes with it; else nothing, a presented variant, or a paint
+    // mark made here.
+    if (owed.states) {
+        const detail::tracker::SpecifiedParts* const specification =
+            detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
+        const bool painted = has_dirty(owed.requested, Dirty::paint) ||
+                             has_dirty(detail::ControlTreeAccess::dirty_(control), Dirty::paint) ||
+                             (specification != nullptr && (*specification).localized_marked());
+        if (!painted && !settle_states(control, detail::tracker::StateOnlyMark::none)) {
+            detail::ControlTreeAccess::add_dirty(control, Dirty::paint);
+            detail::ControlTreeAccess::subtree_dirty_(control) |= Dirty::paint;
+            owed.requested |= Dirty::paint;
+            owed.damages_bounds = true;
+            detail::tracker::SpecifiedParts* const remembering =
+                detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
+            if (remembering != nullptr && (*remembering).remembering_requested()) {
+                (*remembering).note_marks_seen(detail::ControlTreeAccess::paint_mark_count(control));
+            }
+        }
+    }
     // A container escalating some of the touch's kinds takes them as its
     // own subtree mark (decision 9); the control keeps its own flags, set
     // at the write, and the escalated walk covers its ancestors' flags.

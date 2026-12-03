@@ -5047,13 +5047,13 @@ void Control::invalidate_subtree(Dirty requested_dirty) {
 void Control::invalidate_states() {
     require_mutable();
     SurfaceRoot* const owning_root = attached_root();
-    const bool follows = owning_root != nullptr && initialization_depth_ == 0 && detail::retained_presenting() &&
-                         detail::ControlTreeAccess::type_constants(*this).follows_framework_states;
-    if (!follows) {
+    // Detached or being initialized: the paint mark it stands for.
+    if (owning_root == nullptr || initialization_depth_ != 0) {
         invalidate(Dirty::paint);
         return;
     }
-    detail::SurfaceTreeAccess::follow_framework_change(*owning_root, *this);
+    // A state mark: recorded now, decided at the settle (stage C, 2.6).
+    detail::SurfaceTreeAccess::mark_states(*owning_root, *this);
 }
 
 void Control::mark_items_moved() {

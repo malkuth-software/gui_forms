@@ -1792,13 +1792,16 @@ protected:
     }
     // State-only mark (stage C, 2.6): this control's published states
     // changed (its anatomy_states answer) and nothing else its routines
-    // read did. For a type that follows the framework's states, attached,
-    // with retained presenting on, the root samples the states and either
-    // makes current a remembered specification written under them (a
-    // presenting mark, no routine run) or marks paint and remembers the
-    // specification the pass then writes; otherwise, and while being
-    // initialized, it is invalidate(Dirty::paint). A change that starts a
-    // motion, or that any routine reads besides the states, is a paint mark.
+    // read did. Recorded on the control's pending touch and decided once at
+    // the settle, from the control's final state: for a type that follows
+    // the framework's states, with a current specification, unchanged states
+    // cost nothing, states a remembered specification was written under
+    // present it (no routine run), and new states are a paint mark whose
+    // specification is remembered; any other control gets a paint mark.
+    // Several state changes before the settle (a click's release and check)
+    // are one decision. Detached, or while being initialized, it is
+    // invalidate(Dirty::paint). A change that starts a motion, or that any
+    // routine reads besides the states, is a paint mark.
     void invalidate_states();
     // Items moved (stage C, 2.9): a scroll changed only which of this list's
     // items are shown and where, not any item's content, states or width. A

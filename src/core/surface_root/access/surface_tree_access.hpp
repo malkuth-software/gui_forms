@@ -119,9 +119,8 @@ public:
                                    tracker::StateOnlyMark states_only) {
         root.mark_subtree_dirty(control, dirty, states_only);
     }
-    // Control::invalidate_states (stage C, 2.6): the following path of a
-    // framework change, for a change of the control's own states.
-    static void follow_framework_change(SurfaceRoot& root, Control& control) { root.follow_framework_change(control); }
+    // Control::invalidate_states (stage C, 2.6): a state mark, decided at the settle.
+    static void mark_states(SurfaceRoot& root, Control& control) { root.mark_states(control); }
     // Control::mark_items_moved (stage C, 2.9).
     static void mark_items_moved(SurfaceRoot& root, Control& control) { root.mark_items_moved(control); }
     // Control::scroll_content (stage C, 2.9): its copy moved the control's

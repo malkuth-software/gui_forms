@@ -91,6 +91,10 @@ public:
     // framework states they were written in, for a type that follows them.
     // Stage C, 2.6: eight, the least recently current dropped first.
     static constexpr std::size_t maximum_variants = 8U;
+    // A remembering request's compare under published checking: the
+    // current specification itself (a state mark that found the states
+    // unchanged), found again after it is remembered.
+    static constexpr std::size_t compare_remembered = maximum_variants + 1U;
 
     SpecifiedParts() = default;
     // Held by address in its record's slot and by its variants: never

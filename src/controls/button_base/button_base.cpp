@@ -1139,7 +1139,7 @@ Insets ButtonBase::visual_outsets() const noexcept {
 }
 
 // Hover is the framework's fact (hovered_visual), whose change the root
-// itself repaints or follows (SurfaceRoot::follow_framework_change): the
+// itself marks as a state mark (SurfaceRoot::mark_states, decided at the settle): the
 // handlers mark nothing (stage B, SB-9).
 void ButtonBase::on_mouse_enter() {
     Control::on_mouse_enter();

@@ -2512,17 +2512,20 @@ private:
     void mark_resized_measure(Control& control, bool width_reaches, bool height_reaches);
     void apply_subtree_dirty(Control& control, Dirty dirty,
                              double& requested_damage_area, detail::tracker::StateOnlyMark states_only);
-    // A descendant under a states-only subtree mark (stage C, 2.6), for a
-    // type that follows it: its states and geometry reports are sampled,
-    // and a remembered variant written under its framework key and states
-    // is made current with a presenting mark (true: no paint mark is
-    // needed); else false, and when its specification could be remembered
-    // the next specification keeps it as a variant first.
-    [[nodiscard]] bool follow_subtree_states(Control& control);
-    // Whether `control` has a paint mark pending that a followed change
-    // asked for (its specification will be remembered), and no other mark
-    // since: a further state change of it needs no mark of its own.
-    [[nodiscard]] bool followed_paint_pending(const Control& control) const noexcept;
+    // The decision of a state mark, made once at the settle from the
+    // control's final state (stage C, 2.6); `source` is the states-only
+    // subtree mark it came with (none for the control's own state mark).
+    // For a type that follows (follows_enablement for an enablement mark)
+    // with a current, presentable specification no other mark touched: the
+    // states and geometry reports are sampled once; unchanged from what the
+    // specification was written under, nothing happens (true); a variant
+    // remembered for the new framework key and states is made current with
+    // a presenting mark (true); else the current specification is to be
+    // remembered and false is answered. Any other control: false. On false
+    // the caller makes the paint mark. Under published checking a variant
+    // is never made current, and unchanged states run the routine too, its
+    // specification compared with the current one.
+    [[nodiscard]] bool settle_states(Control& control, detail::tracker::StateOnlyMark source);
     // Before a variant is made current: the control's theme content effect
     // is refreshed, and the damage its old reach spread over is added when
     // the reach moved (stage C, 2.6).
@@ -2730,17 +2733,12 @@ private:
     // an engine part painted at once in it), the paint mark it stands for:
     // invalidate(local_damage), or invalidate(Dirty::paint) for empty damage.
     void mark_present_again(Control& control, Rect local_damage);
-    // A framework change of `control`'s pointer over, focus or focus cue
-    // (stage B, 2.6), in place of the paint mark it made before: for a type
-    // that follows the framework's states, with a presentable specification
-    // and no other mark since, a variant remembered under the new states
-    // becomes current with its sample and the control gets a presenting
-    // mark; with none, the paint mark, and the specification the pass then
-    // writes is remembered under the states it was written in. Any other
-    // case, and with retained presenting off: invalidate(Dirty::paint).
-    // Under published checking a variant is never made current: the routine
-    // runs, and its specification must equal the variant's.
-    void follow_framework_change(Control& control);
+    // A state mark (stage C, 2.6): `control`'s published states may have
+    // changed (Control::invalidate_states, the framework's pointer over,
+    // focus and focus cue). Recorded on its slot's pending touch, the frame
+    // woken; nothing is sampled or decided until the settle
+    // (settle_states).
+    void mark_states(Control& control);
     // After a run of `control`'s routines (stage C, 2.2 point 5): its
     // geometry reports are sampled again, and when its outsets moved (a
     // routine that attaches an effect, ProgressBar's) the union of its

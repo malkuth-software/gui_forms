@@ -520,7 +520,8 @@ bool SurfaceRoot::has_plane_damage() const noexcept {
 
 bool SurfaceRoot::paint_pending() const noexcept {
     if (dirty_after_render_) return true;
-    if (control_table_.pending(detail::tracker::DirtyKind::paint) || !pending_local_damage_.empty() ||
+    if (control_table_.pending(detail::tracker::DirtyKind::paint) ||
+        control_table_.pending(detail::tracker::DirtyKind::states) || !pending_local_damage_.empty() ||
         !pending_content_gathers_.empty()) {
         return true;
     }

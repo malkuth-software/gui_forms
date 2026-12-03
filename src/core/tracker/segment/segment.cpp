@@ -32,6 +32,7 @@ bool dirty_reaches(Dirty dirty, DirtyKind kind) noexcept {
         return rest != Dirty::none;
     }
     case DirtyKind::subtree: return false;
+    case DirtyKind::states: return false;
     case DirtyKind::count: return false;
     }
     return false;
@@ -145,6 +146,11 @@ void Segment::touch(Slot slot, Dirty dirty, PendingTouch owed) noexcept {
         pending_[subtree].set(slot.index);
         pending_kinds_ = static_cast<std::uint8_t>(pending_kinds_ | (1U << subtree));
     }
+    if (owed.states) {
+        const std::size_t states = static_cast<std::size_t>(DirtyKind::states);
+        pending_[states].set(slot.index);
+        pending_kinds_ = static_cast<std::uint8_t>(pending_kinds_ | (1U << states));
+    }
     PendingTouch& pending_touch = touches_[slot.index];
     if (owed.subtree != Dirty::none) {
         if (pending_touch.subtree == Dirty::none) {
@@ -157,6 +163,7 @@ void Segment::touch(Slot slot, Dirty dirty, PendingTouch owed) noexcept {
         }
     }
     pending_touch.subtree |= owed.subtree;
+    pending_touch.states = pending_touch.states || owed.states;
     pending_touch.requested |= owed.requested;
     pending_touch.marks_layout_ancestors = pending_touch.marks_layout_ancestors || owed.marks_layout_ancestors;
     pending_touch.damages_bounds = pending_touch.damages_bounds || owed.damages_bounds;

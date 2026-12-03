@@ -239,7 +239,7 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
     // scale changed carries no paint mark, and a variant written at the old
     // size must never be made current at the new one.
     const std::uint64_t marks = detail::ControlTreeAccess::paint_mark_count(*control);
-    const std::size_t compared = specification.compared_variant();
+    std::size_t compared = specification.compared_variant();
     // The localized paint marks since the last specification are read and
     // cleared now, so that one made while this run goes on counts for the
     // next: any of them changed what some part shows, so neither a variant
@@ -258,8 +258,16 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
     // piece table stays with the control.
     const bool followed = specification.remembering_requested() && marks == specification.marks_seen() &&
                           !localized && !resized && specification.piece_entries() == 0U;
+    // Under published checking, a state mark that found the states
+    // unchanged asks to compare the routine's specification with the current
+    // one: it is remembered, and found again under what it was written in.
+    const std::uint8_t remembered_key = specification.framework_key();
+    const AnatomyStateSet remembered_states = specification.written_states();
     if (followed) {
         specification.remember_current(compared);
+        if (compared == detail::tracker::SpecifiedParts::compare_remembered) {
+            compared = specification.find_variant(remembered_key, remembered_states);
+        }
     } else {
         specification.drop_variants();
         specification.clear_remembering();
@@ -423,57 +431,16 @@ std::uint8_t SurfaceRoot::framework_key_of(const Control& control) const noexcep
     return key;
 }
 
-void SurfaceRoot::follow_framework_change(Control& control) {
-    const bool follows = detail::ControlTreeAccess::type_constants(control).follows_framework_states;
-    detail::tracker::SpecifiedParts* const specification =
-        detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
-    // A paint mark a followed change asked for is pending: its specification
-    // is written under the states in force when the pass runs, so this
-    // change needs no mark of its own, which would only drop the variants
-    // (a click's release, then its check, in one event).
-    if (followed_paint_pending(control)) {
-        detail::ControlTreeAccess::sample_published_states(control);
-        detail::ControlTreeAccess::sample_geometry_reports(control);
-        return;
-    }
-    const bool followable = follows && detail::retained_presenting() &&
-                            detail::ControlTreeAccess::indexed_by(control, control_table_) &&
-                            specification != nullptr && (*specification).specified() &&
-                            (*specification).part_count() > 0U && !(*specification).painted_at_once() &&
-                            (*specification).piece_entries() == 0U &&
-                            !has_dirty(detail::ControlTreeAccess::dirty_(control), Dirty::paint) &&
-                            detail::ControlTreeAccess::paint_mark_count(control) == (*specification).marks_seen();
-    if (!followable) {
-        control.invalidate(Dirty::paint);
-        return;
-    }
-    // The states now (stage C, 2.6: a variant is found by its framework key
-    // and its whole published state set).
-    detail::ControlTreeAccess::sample_published_states(control);
-    const AnatomyStateSet states =
-        detail::tracker::own_facts(detail::ControlTreeAccess::record(control)).states;
-    const std::uint8_t key = framework_key_of(control);
-    // The states it was written in still hold: nothing it draws changed.
-    if (key == (*specification).framework_key() && states == (*specification).written_states()) return;
-    const std::size_t found = (*specification).find_variant(key, states);
-    const detail::tracker::SpecifiedParts* const variant = (*specification).variant(found);
-    const bool presentable = variant != nullptr && (*variant).part_count() > 0U && !(*variant).painted_at_once();
-    if (presentable && !detail::published_checking()) {
-        (*specification).make_variant_current(found);
-        detail::ControlTreeAccess::adopt_published_states(control, (*specification).written_states());
-        // The geometry reports follow the framework's facts now in force
-        // (stage C, 2.2), before the presenting mark's damage reads them.
-        detail::ControlTreeAccess::sample_geometry_reports(control);
-        refresh_presented_effect(control);
-        mark_present_again(control, Rect{});
-        return;
-    }
-    // Run the routine: remember the current specification first, and under
-    // checking compare the result with the variant found.
-    const std::size_t compared = presentable ? found : detail::tracker::SpecifiedParts::maximum_variants;
-    (*specification).request_remembering(compared);
-    control.invalidate(Dirty::paint);
-    (*specification).note_marks_seen(detail::ControlTreeAccess::paint_mark_count(control));
+void SurfaceRoot::mark_states(Control& control) {
+    // Recorded, nothing decided (stage C, 2.6): the settle decides once,
+    // from the control's final state (settle_states). The frame wakes as for
+    // a paint mark.
+    detail::tracker::PendingTouch owed{};
+    owed.states = true;
+    control_table_.touch(detail::ControlTreeAccess::surface_slot_(control), Dirty::none, owed);
+    metrics_.record_mutation();
+    touch_paint();
+    if (in_layout_ || in_paint_) settle_dirty();
 }
 
 void SurfaceRoot::refresh_presented_effect(Control& control) {
@@ -490,31 +457,36 @@ void SurfaceRoot::refresh_presented_effect(Control& control) {
     metrics_.record_requested_damage(before.area());
 }
 
-bool SurfaceRoot::followed_paint_pending(const Control& control) const noexcept {
-    const detail::tracker::SpecifiedParts* const specification =
-        detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
-    const bool pending = specification != nullptr && (*specification).remembering_requested() &&
-                         has_dirty(detail::ControlTreeAccess::dirty_(control), Dirty::paint) &&
-                         detail::ControlTreeAccess::paint_mark_count(control) == (*specification).marks_seen();
-    return pending;
-}
-
-bool SurfaceRoot::follow_subtree_states(Control& control) {
-    detail::ControlTreeAccess::sample_published_states(control);
-    detail::ControlTreeAccess::sample_geometry_reports(control);
+bool SurfaceRoot::settle_states(Control& control, const detail::tracker::StateOnlyMark source) {
+    const detail::tracker::TypeConstants& constants = detail::ControlTreeAccess::type_constants(control);
+    const bool follows = source == detail::tracker::StateOnlyMark::enablement ? constants.follows_enablement
+                                                                               : constants.follows_framework_states;
     detail::tracker::SpecifiedParts* const specification =
         detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
-    const bool followable = detail::ControlTreeAccess::indexed_by(control, control_table_) &&
+    // A current, presentable specification no other mark has touched since.
+    const bool followable = follows && detail::retained_presenting() &&
+                            detail::ControlTreeAccess::indexed_by(control, control_table_) &&
                             specification != nullptr && (*specification).specified() &&
                             (*specification).part_count() > 0U && !(*specification).painted_at_once() &&
-                            (*specification).piece_entries() == 0U &&
+                            (*specification).piece_entries() == 0U && !(*specification).localized_marked() &&
+                            !has_dirty(detail::ControlTreeAccess::dirty_(control), Dirty::paint) &&
                             detail::ControlTreeAccess::paint_mark_count(control) == (*specification).marks_seen();
     if (!followable) return false;
+    // The final states, sampled once.
+    detail::ControlTreeAccess::sample_published_states(control);
+    detail::ControlTreeAccess::sample_geometry_reports(control);
     const AnatomyStateSet states =
         detail::tracker::own_facts(detail::ControlTreeAccess::record(control)).states;
     const std::uint8_t key = framework_key_of(control);
     if (key == (*specification).framework_key() && states == (*specification).written_states()) {
-        // Written under these very states: nothing it draws changed.
+        // Written under these very states: nothing it draws changed (a press
+        // and its release, a hover on and off, inside one frame). Under
+        // published checking the routine runs anyway and its specification
+        // must equal the current one, which is remembered for the compare.
+        if (detail::published_checking()) {
+            (*specification).request_remembering(detail::tracker::SpecifiedParts::compare_remembered);
+            return false;
+        }
         return true;
     }
     const std::size_t found = (*specification).find_variant(key, states);
@@ -523,12 +495,15 @@ bool SurfaceRoot::follow_subtree_states(Control& control) {
     if (presentable && !detail::published_checking()) {
         (*specification).make_variant_current(found);
         detail::ControlTreeAccess::adopt_published_states(control, (*specification).written_states());
+        // The geometry reports follow the facts now in force (stage C, 2.2),
+        // before the presenting mark's damage reads them.
+        detail::ControlTreeAccess::sample_geometry_reports(control);
         refresh_presented_effect(control);
         mark_present_again(control, Rect{});
         return true;
     }
-    // The paint mark the caller makes runs the routine: the current
-    // specification is remembered first, and under checking compared.
+    // The routine runs, once: the current specification is remembered
+    // first, and under checking the result is compared with the variant.
     const std::size_t compared = presentable ? found : detail::tracker::SpecifiedParts::maximum_variants;
     (*specification).request_remembering(compared);
     return false;

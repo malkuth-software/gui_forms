@@ -98,6 +98,11 @@ enum class DirtyKind : std::uint8_t {
     // for the kinds in its pending touch's `subtree`. Reached by no Dirty
     // value; set by a touch that owes a subtree.
     subtree,
+    // A state mark (stage C, 2.6): the control's published states may have
+    // changed; the settle decides once, from its final state, whether that
+    // needs a paint mark, a remembered variant or nothing. Reached by no
+    // Dirty value; set by a touch that owes `states`.
+    states,
     count,
 };
 
@@ -189,6 +194,10 @@ struct GUI_FORMS_API PendingTouch final {
     // 2.6). Touches merge to `none` unless every subtree mark merged was
     // states-only; enablement wins over activity. Ignored without `subtree`.
     StateOnlyMark subtree_states_only{StateOnlyMark::none};
+    // A state mark is owed (Control::invalidate_states, the framework's
+    // hover, focus and focus cue changes): decided at the settle
+    // (SurfaceRoot::settle_states). Touches merge by or.
+    bool states{};
 };
 
 // The segment of one surface root: one slot per indexed record, the
