@@ -1070,7 +1070,10 @@ void NavigationPane::on_paint(Painter& painter, Rect) {
         part.key.set(PartKey{"overflow_area", {}, {}});
         paint_part(painter, *this, part);
     }
-    for (const TabSlot& slot : placed.tabs) paint_tab(painter, slot);
+    for (const TabSlot& slot : placed.tabs) {
+        PartItemScope scope(painter, *this, PartItemIdentity{slot.position, 0U}, slot.bounds);
+        paint_tab(painter, slot);
+    }
 
     // The header's collapse button (the bar's expand button when collapsed).
     PartPaint button{};
