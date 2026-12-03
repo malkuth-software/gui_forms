@@ -79,6 +79,7 @@ constexpr PropertySpec text_block_fore_color_spec{
 TextBlock::TextBlock(StableId stable_id, std::string initial_text)
     : Control(std::move(stable_id)) {
     follow_framework_states(typeid(TextBlock));
+    paint_declared_parts(typeid(TextBlock));
     text = std::move(initial_text);
 }
 
@@ -339,6 +340,9 @@ void TextBlock::on_paint(Painter& painter, Rect) {
         const Point origin{client.x + inset.left + line_x(line, content_width),
                            snap_text_baseline(client.y + top + metrics.baseline)};
         part.text = lend_paint_text(run_text.substr(line.begin_byte, line.end_byte - line.begin_byte));
+        // Each line is a piece of the text part (its declared rectangle is
+        // the box the lines fill), told apart by its line.
+        part.key.set(PartKey{"text", {}, stxlib::Optional<std::size_t>::of(index)});
         paint_text_part_at(painter, *this, part, origin, line.width);
     }
 }
