@@ -2516,6 +2516,10 @@ private:
     // needed); else false, and when its specification could be remembered
     // the next specification keeps it as a variant first.
     [[nodiscard]] bool follow_subtree_states(Control& control);
+    // Whether `control` has a paint mark pending that a followed change
+    // asked for (its specification will be remembered), and no other mark
+    // since: a further state change of it needs no mark of its own.
+    [[nodiscard]] bool followed_paint_pending(const Control& control) const noexcept;
     void mark_child_layout_slot(Control& control);
     void change_paint_plane(Control& control, PaintPlane plane);
     void add_damage(Rect damage, PaintPlane plane);

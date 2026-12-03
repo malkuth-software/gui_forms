@@ -397,6 +397,15 @@ void SurfaceRoot::follow_framework_change(Control& control) {
     const bool follows = detail::ControlTreeAccess::type_constants(control).follows_framework_states;
     detail::tracker::SpecifiedParts* const specification =
         detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
+    // A paint mark a followed change asked for is pending: its specification
+    // is written under the states in force when the pass runs, so this
+    // change needs no mark of its own, which would only drop the variants
+    // (a click's release, then its check, in one event).
+    if (followed_paint_pending(control)) {
+        detail::ControlTreeAccess::sample_published_states(control);
+        detail::ControlTreeAccess::sample_geometry_reports(control);
+        return;
+    }
     const bool followable = follows && detail::retained_presenting() &&
                             detail::ControlTreeAccess::indexed_by(control, control_table_) &&
                             specification != nullptr && (*specification).specified() &&
@@ -434,6 +443,15 @@ void SurfaceRoot::follow_framework_change(Control& control) {
     (*specification).request_remembering(compared);
     control.invalidate(Dirty::paint);
     (*specification).note_marks_seen(detail::ControlTreeAccess::paint_mark_count(control));
+}
+
+bool SurfaceRoot::followed_paint_pending(const Control& control) const noexcept {
+    const detail::tracker::SpecifiedParts* const specification =
+        detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
+    const bool pending = specification != nullptr && (*specification).remembering_requested() &&
+                         has_dirty(detail::ControlTreeAccess::dirty_(control), Dirty::paint) &&
+                         detail::ControlTreeAccess::paint_mark_count(control) == (*specification).marks_seen();
+    return pending;
 }
 
 bool SurfaceRoot::follow_subtree_states(Control& control) {

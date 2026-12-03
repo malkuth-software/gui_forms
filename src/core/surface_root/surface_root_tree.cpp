@@ -4207,7 +4207,15 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, const Dirty requested_di
     // States only, for a type that follows: a remembered variant may stand
     // for the paint mark.
     Dirty applied = requested_dirty;
-    if (states_only != detail::tracker::StateOnlyMark::none && !own_paint && has_dirty(requested_dirty, Dirty::paint)) {
+    if (states_only != detail::tracker::StateOnlyMark::none && has_dirty(requested_dirty, Dirty::paint) &&
+        followed_paint_pending(control)) {
+        // A followed change's paint mark is pending: it specifies under the
+        // final states; a second mark would only drop the variants.
+        detail::ControlTreeAccess::sample_published_states(control);
+        detail::ControlTreeAccess::sample_geometry_reports(control);
+        applied = without_dirty(requested_dirty, Dirty::paint);
+    } else if (states_only != detail::tracker::StateOnlyMark::none && !own_paint &&
+               has_dirty(requested_dirty, Dirty::paint)) {
         const detail::tracker::TypeConstants& constants = detail::ControlTreeAccess::type_constants(control);
         const bool follows = states_only == detail::tracker::StateOnlyMark::enablement
                                  ? constants.follows_enablement
