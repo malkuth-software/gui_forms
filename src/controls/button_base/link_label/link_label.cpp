@@ -14,11 +14,14 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <typeinfo>
 
 namespace gui_forms {
 
 LinkLabel::LinkLabel(StableId stable_id, std::string text)
-    : ButtonBase(std::move(stable_id), std::move(text)) {}
+    : ButtonBase(std::move(stable_id), std::move(text)) {
+    follow_framework_states(typeid(LinkLabel));
+}
 
 namespace {
 
