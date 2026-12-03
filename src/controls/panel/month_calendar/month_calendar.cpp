@@ -102,6 +102,7 @@ MonthCalendar::MonthCalendar(StableId stable_id) : Control(std::move(stable_id))
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
     set_paint_plane(PaintPlane::control);
+    paint_declared_parts(typeid(MonthCalendar));
     system_today_ = system_date();
     selection_ = CalendarDateRange{system_today_, system_today_};
     anchor_ = system_today_;
@@ -525,6 +526,12 @@ MonthCalendar::DayParts MonthCalendar::day_parts(std::size_t month, std::size_t 
         record.day_marker = PartGeometry::from_bounds(cell);
         record.day_marker.states.insert(AnatomyState::current);
     }
+    // Drawn (paint_day) in the day's states.
+    const AnatomyStateSet drawn_states = day_states(date);
+    record.day_face.drawn_states.set(drawn_states);
+    record.day_text.drawn_states.set(drawn_states);
+    record.day_marker.drawn_states.set(drawn_states);
+    record.day_focus.drawn_states.set(drawn_states);
     return record;
 }
 
@@ -606,15 +613,21 @@ std::string MonthCalendar::month_stable_id(std::size_t month) const {
 void MonthCalendar::paint_day(Painter& painter, std::size_t month, std::size_t day_index) const {
     const DateTimeValue date = add_days(month_start(month), static_cast<std::int64_t>(day_index));
     const DayParts parts = day_parts(month, day_index);
+    // The day's states, for the bold test; the parts read theirs from the
+    // declaration.
     const AnatomyStateSet states = day_states(date);
+    const std::string day_id = day_stable_id(date);
     PartPaint part;
     part.family = ControlVisualRole::menu_item;
-    part.states = states;
+    part.states = parts.day_face.drawn_state_set();
     part.role = PartRole::face;
     part.bounds = parts.day_face.bounds;
+    part.key.set(PartKey{"day_face", day_id, {}});
     paint_part(painter, *this, part);
     part.role = PartRole::content;
     part.bounds = parts.day_text.bounds;
+    part.states = parts.day_text.drawn_state_set();
+    part.key.set(PartKey{"day_text", day_id, {}});
     FontSpec day_font = text_font(font.read());
     // A bolded day's number is set in bold.
     if (states.contains(bolded_state)) day_font.weight = 700;
@@ -627,10 +640,14 @@ void MonthCalendar::paint_day(Painter& painter, std::size_t month, std::size_t d
     if (parts.day_marker.present) {
         part.role = PartRole::perimeter;
         part.bounds = parts.day_marker.bounds;
+        part.states = parts.day_marker.drawn_state_set();
+        part.key.set(PartKey{"day_marker", day_id, {}});
         paint_part(painter, *this, part);
     }
     part.role = PartRole::focus;
     part.bounds = parts.day_focus.bounds;
+    part.states = parts.day_focus.drawn_state_set();
+    part.key.set(PartKey{"day_focus", day_id, {}});
     paint_part(painter, *this, part);
 }
 
@@ -640,12 +657,15 @@ void MonthCalendar::on_paint(Painter& painter, Rect) {
     part.family = ControlVisualRole::panel;
     part.role = PartRole::face;
     part.bounds = control.face.bounds;
+    part.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, part);
     const FontSpec body_font = text_font(font.read());
     FontSpec title_font = body_font;
     title_font.weight = 700;
     for (std::size_t month = 0U; month < month_count(); ++month) {
         const MonthParts parts = month_parts(month);
+        const std::string month_id = month_stable_id(month);
+        const stxlib::Optional<std::size_t> month_index = stxlib::Optional<std::size_t>::of(month);
         PartPaint label;
         label.family = ControlVisualRole::panel;
         label.role = PartRole::label;
@@ -654,12 +674,15 @@ void MonthCalendar::on_paint(Painter& painter, Rect) {
         label.bounds = parts.month_title.bounds;
         const std::string title = month_title_text(month);
         label.text = lend_paint_text(title);
+        label.key.set(PartKey{"month_title", month_id, month_index});
         paint_part(painter, *this, label);
         label.font = body_font;
         for (std::size_t column = 0U; column < grid_columns; ++column) {
             label.bounds = weekday_parts(month, column).weekday_label.bounds;
             const std::string name = weekday_text(column);
             label.text = lend_paint_text(name);
+            const std::string weekday_id = month_id + ".weekday." + std::to_string(column);
+            label.key.set(PartKey{"weekday_label", weekday_id, stxlib::Optional<std::size_t>::of(column)});
             paint_part(painter, *this, label);
         }
         label.text = {};
@@ -667,12 +690,15 @@ void MonthCalendar::on_paint(Painter& painter, Rect) {
         rule.family = ControlVisualRole::panel;
         rule.role = PartRole::divider;
         rule.bounds = parts.weekday_rule.bounds;
+        rule.key.set(PartKey{"weekday_rule", month_id, month_index});
         paint_part(painter, *this, rule);
         if (show_week_numbers.read()) {
             for (std::size_t row = 0U; row < week_rows(month); ++row) {
                 label.bounds = week_parts(month, row).week_label.bounds;
                 const std::string week = week_text(month, row);
                 label.text = lend_paint_text(week);
+                const std::string week_id = month_id + ".week." + std::to_string(row);
+                label.key.set(PartKey{"week_label", week_id, stxlib::Optional<std::size_t>::of(row)});
                 paint_part(painter, *this, label);
             }
             label.text = {};
@@ -688,19 +714,23 @@ void MonthCalendar::on_paint(Painter& painter, Rect) {
     arrow.role = PartRole::actuator;
     arrow.bounds = control.previous_arrow.bounds;
     arrow.states = control.previous_arrow.states;
+    arrow.key.set(PartKey{"previous_arrow", {}, {}});
     paint_part(painter, *this, arrow);
     arrow.role = PartRole::glyph;
     arrow.mark = PartMark::arrow_left;
     arrow.bounds = control.previous_glyph.bounds;
+    arrow.key.set(PartKey{"previous_glyph", {}, {}});
     paint_part(painter, *this, arrow);
     arrow.role = PartRole::actuator;
     arrow.mark = PartMark::none;
     arrow.bounds = control.next_arrow.bounds;
     arrow.states = control.next_arrow.states;
+    arrow.key.set(PartKey{"next_arrow", {}, {}});
     paint_part(painter, *this, arrow);
     arrow.role = PartRole::glyph;
     arrow.mark = PartMark::arrow_right;
     arrow.bounds = control.next_glyph.bounds;
+    arrow.key.set(PartKey{"next_glyph", {}, {}});
     paint_part(painter, *this, arrow);
     if (control.today_label.present) {
         PartPaint today;
@@ -710,6 +740,7 @@ void MonthCalendar::on_paint(Painter& painter, Rect) {
         today.bounds = control.today_label.bounds;
         const std::string text = today_text();
         today.text = lend_paint_text(text);
+        today.key.set(PartKey{"today_label", {}, {}});
         paint_part(painter, *this, today);
     }
 }
