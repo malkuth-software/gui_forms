@@ -606,10 +606,6 @@ void ScrollBar::written(const decltype(minimum_thumb_extent)&) {
 
 namespace scroll_bar_detail {
 
-namespace {
-
-// `states` with the press, capture and hover moved onto one part: each only
-// while its flag is true.
 AnatomyStateSet part_states(AnatomyStateSet states, bool pressed, bool captured, bool hot) {
     states.erase(AnatomyState::pressed);
     states.erase(AnatomyState::captured);
@@ -623,6 +619,8 @@ AnatomyStateSet part_states(AnatomyStateSet states, bool pressed, bool captured,
     return states;
 }
 
+namespace {
+
 bool track_part(ScrollBarPart part) noexcept {
     const bool track = part == ScrollBarPart::decrement_track || part == ScrollBarPart::increment_track;
     return track;
@@ -634,7 +632,12 @@ void paint_arrow_button(Painter& painter, const Control& control, const ScrollBa
                         Rect button, bool incrementing) {
     if (button.empty()) return;
     const ScrollBarPart part = incrementing ? ScrollBarPart::increment_button : ScrollBarPart::decrement_button;
-    const AnatomyStateSet states = part_states(drawn.states, drawn.pressed == part, false, drawn.hot == part);
+    AnatomyStateSet states{};
+    if (drawn.part_states_given) {
+        states = incrementing ? drawn.increment_states : drawn.decrement_states;
+    } else {
+        states = part_states(drawn.states, drawn.pressed == part, false, drawn.hot == part);
+    }
     PartPaint actuator;
     actuator.family = ControlVisualRole::button;
     actuator.role = PartRole::actuator;
@@ -686,7 +689,11 @@ void paint_scroll_bar_parts(Painter& painter, const Control& control, const Scro
     track.family = ControlVisualRole::editor;
     track.role = PartRole::track;
     track.bounds = drawn.track;
-    track.states = part_states(drawn.states, track_part(drawn.pressed), false, track_part(drawn.hot));
+    if (drawn.part_states_given) {
+        track.states = drawn.track_states;
+    } else {
+        track.states = part_states(drawn.states, track_part(drawn.pressed), false, track_part(drawn.hot));
+    }
     track.key.set(PartKey{"track", drawn.item, {}});
     track.control_type = drawn.control_type;
     paint_part(painter, control, track);
@@ -697,8 +704,12 @@ void paint_scroll_bar_parts(Painter& painter, const Control& control, const Scro
     thumb.family = ControlVisualRole::button;
     thumb.role = PartRole::thumb;
     thumb.bounds = drawn.thumb;
-    thumb.states = part_states(drawn.states, drawn.pressed == ScrollBarPart::thumb, drawn.thumb_captured,
-                               drawn.hot == ScrollBarPart::thumb);
+    if (drawn.part_states_given) {
+        thumb.states = drawn.thumb_states;
+    } else {
+        thumb.states = part_states(drawn.states, drawn.pressed == ScrollBarPart::thumb, drawn.thumb_captured,
+                                   drawn.hot == ScrollBarPart::thumb);
+    }
     thumb.key.set(PartKey{"thumb", drawn.item, {}});
     thumb.control_type = drawn.control_type;
     paint_part(painter, control, thumb);

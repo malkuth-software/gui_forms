@@ -39,7 +39,21 @@ struct ScrollBarPaintParts final {
     // The parts' keys' item, telling apart two bars one control draws
     // ("horizontal", "vertical"); empty for the standalone bar. Borrowed.
     std::string_view item{};
+    // The states of the track, the two arrow buttons (and their marks) and
+    // the thumb, as the painting control's part declaration gives them
+    // (PartGeometry::drawn_state_set), used when `part_states_given`;
+    // otherwise each is `states` with the press, capture and hover moved
+    // onto it as named above. The trough keeps `states` either way.
+    AnatomyStateSet track_states{};
+    AnatomyStateSet decrement_states{};
+    AnatomyStateSet increment_states{};
+    AnatomyStateSet thumb_states{};
+    bool part_states_given{};
 };
+
+// `states` with the press, capture and hover moved onto one part: each only
+// while its flag is true (a pressed part loses `normal`).
+[[nodiscard]] AnatomyStateSet part_states(AnatomyStateSet states, bool pressed, bool captured, bool hot);
 
 // The square an arrow button's mark fills, centred in `button` on whole
 // units; empty when the button is narrower or shorter than

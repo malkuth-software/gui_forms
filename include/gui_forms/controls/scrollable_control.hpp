@@ -297,8 +297,21 @@ private:
     void glide_stepped(const MotionStep& step);
     void notify_scroll(ScrollOrientation orientation, ScrollEventType type,
                        double old_value, double new_value);
+    // Which of the axis's bar parts its scroll bar draws pressed and hot,
+    // and whether its thumb is held (defined in scrollable_control.cpp):
+    // read by the part declaration (scrollable_parts) for the bar parts'
+    // drawn states.
+    struct AxisPress;
+    [[nodiscard]] AxisPress axis_press(ScrollOrientation orientation) const noexcept;
+    // Sets the drawn states of one axis's track, arrow buttons and thumb:
+    // the axis's enablement with `press` moved onto the part it names.
+    static void set_axis_drawn_states(PartGeometry& track, PartGeometry& decrement, PartGeometry& increment,
+                                      PartGeometry& thumb, bool enabled, const AxisPress& press);
+    // Draws the axis's bar: the trough at `geometry`'s bar, and the track,
+    // arrow buttons and thumb at their rectangles and drawn states in
+    // `declared` (scrollable_parts).
     void paint_axis(Painter& painter, ScrollOrientation orientation,
-                    const AxisGeometry& geometry) const;
+                    const AxisGeometry& geometry, const Parts& declared) const;
     // Press-and-hold of an arrow or the track (ADR-016, as ScrollBar): one
     // step on the press, then repeats on a UI timer, first after
     // scroll_repeat_delay_default and then every
