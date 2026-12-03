@@ -84,9 +84,9 @@ void SurfaceRoot::release_tree() noexcept {
 SurfaceRoot::~SurfaceRoot() {
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         const Control::Ptr overlay_root = (*overlay).overlay();
-        if (overlay_root && detail::ControlTreeAccess::indexed_by(*overlay_root, control_table())) forget_destroyed_subtree(*overlay_root);
+        if (overlay_root && detail::ControlTreeAccess::indexed_by(*overlay_root, segment())) forget_destroyed_subtree(*overlay_root);
     }
-    if (root_ && detail::ControlTreeAccess::indexed_by(*root_, control_table())) forget_destroyed_subtree(*root_);
+    if (root_ && detail::ControlTreeAccess::indexed_by(*root_, segment())) forget_destroyed_subtree(*root_);
 }
 
 void SurfaceRoot::shutdown_dispatcher() noexcept {
@@ -263,7 +263,7 @@ void SurfaceRoot::mark_resized_measure(Control& control, bool width_reaches, boo
     // add_dirty advances the measure generation, so a reached control's
     // cached measure answers (measure_for_layout) are not answered again.
     detail::ControlTreeAccess::add_dirty(control, Dirty::measure);
-    detail::ControlTreeAccess::subtree_dirty_(control) |= Dirty::measure;
+    detail::ControlTreeAccess::root_subtree_dirty(control) |= Dirty::measure;
     const bool child_width_reaches = width_reaches && detail::ControlTreeAccess::requested_bounds_(control).width <= 0.0;
     const bool child_height_reaches = height_reaches && detail::ControlTreeAccess::requested_bounds_(control).height <= 0.0;
     if (!child_width_reaches && !child_height_reaches) return;

@@ -78,7 +78,7 @@ public:
     using ChildList = Control::ChildList;
     // The root whose segment indexes the control's record, or null: read through the record's link. The root
     // writes the link (attach, detach, forget), never this answer.
-    [[nodiscard]] static SurfaceRoot* surface_root_(const Control& control) noexcept { return control.attached_root(); }
+    [[nodiscard]] static SurfaceRoot* indexing_root(const Control& control) noexcept { return control.attached_root(); }
     // The control's type constants, inline and by reference to the record's sampled ones; the slow path
     // (Control::checked_type_constants, out of line) only while not yet sampled or with published checking
     // on. And the root's sampling of them when a segment first indexes the control.
@@ -135,8 +135,8 @@ public:
         return control.added_at_revision_;
     }
     [[nodiscard]] static std::uint64_t subtree_size(const Control& control) noexcept { return control.subtree_size(); }
-    static tracker::Slot& surface_slot_(Control& control) noexcept { return tracker::link_of(record(control)).slot; }
-    static const tracker::Slot& surface_slot_(const Control& control) noexcept {
+    static tracker::Slot& link_slot(Control& control) noexcept { return tracker::link_of(record(control)).slot; }
+    static const tracker::Slot& link_slot(const Control& control) noexcept {
         return tracker::link_of(record(control)).slot;
     }
     static RuntimeId& runtime_id_(Control& control) noexcept { return control.runtime_id_; }
@@ -146,14 +146,14 @@ public:
 
     // --- Dirty state: the control's own and its subtree's invalidation marks.
     // The control's own marks are the root's records (stage C, 2.1).
-    static Dirty& dirty_(Control& control) noexcept { return tracker::root_records(record(control)).dirty; }
-    static const Dirty& dirty_(const Control& control) noexcept {
+    static Dirty& root_dirty(Control& control) noexcept { return tracker::root_records(record(control)).dirty; }
+    static const Dirty& root_dirty(const Control& control) noexcept {
         return tracker::root_records(record(control)).dirty;
     }
-    static Dirty& subtree_dirty_(Control& control) noexcept {
+    static Dirty& root_subtree_dirty(Control& control) noexcept {
         return tracker::root_records(record(control)).subtree_dirty;
     }
-    static const Dirty& subtree_dirty_(const Control& control) noexcept {
+    static const Dirty& root_subtree_dirty(const Control& control) noexcept {
         return tracker::root_records(record(control)).subtree_dirty;
     }
     static void add_dirty(Control& control, Dirty dirty) noexcept { control.add_dirty(dirty); }
@@ -169,46 +169,46 @@ public:
     static const Rect& arranged_bounds_(const Control& control) noexcept { return control.arranged_bounds_; }
     static Rect& requested_bounds_(Control& control) noexcept { return control.requested_bounds_; }
     static const Rect& requested_bounds_(const Control& control) noexcept { return control.requested_bounds_; }
-    static ScaleFrame& content_frame_(Control& control) noexcept {
+    static ScaleFrame& root_content_frame(Control& control) noexcept {
         return tracker::root_records(record(control)).content_frame;
     }
-    static const ScaleFrame& content_frame_(const Control& control) noexcept {
+    static const ScaleFrame& root_content_frame(const Control& control) noexcept {
         return tracker::root_records(record(control)).content_frame;
     }
-    static bool& layout_collapsed_(Control& control) noexcept {
+    static bool& granted_layout_collapsed(Control& control) noexcept {
         return tracker::granted_by_tree(record(control)).layout_collapsed;
     }
-    static const bool& layout_collapsed_(const Control& control) noexcept {
+    static const bool& granted_layout_collapsed(const Control& control) noexcept {
         return tracker::granted_by_tree(record(control)).layout_collapsed;
     }
     // The layout transaction is the root's records (stage C, 2.1).
-    static std::uint32_t& layout_suspend_depth_(Control& control) noexcept {
+    static std::uint32_t& root_layout_suspend_depth(Control& control) noexcept {
         return tracker::root_records(record(control)).layout_suspend_depth;
     }
-    static const std::uint32_t& layout_suspend_depth_(const Control& control) noexcept {
+    static const std::uint32_t& root_layout_suspend_depth(const Control& control) noexcept {
         return tracker::root_records(record(control)).layout_suspend_depth;
     }
-    static bool& layout_deferred_(Control& control) noexcept {
+    static bool& root_layout_deferred(Control& control) noexcept {
         return tracker::root_records(record(control)).layout_deferred;
     }
-    static const bool& layout_deferred_(const Control& control) noexcept {
+    static const bool& root_layout_deferred(const Control& control) noexcept {
         return tracker::root_records(record(control)).layout_deferred;
     }
-    static std::uint64_t& layout_requested_revision_(Control& control) noexcept {
+    static std::uint64_t& root_layout_requested_revision(Control& control) noexcept {
         return tracker::root_records(record(control)).layout_requested_revision;
     }
-    static const std::uint64_t& layout_requested_revision_(const Control& control) noexcept {
+    static const std::uint64_t& root_layout_requested_revision(const Control& control) noexcept {
         return tracker::root_records(record(control)).layout_requested_revision;
     }
-    static std::uint64_t& layout_committed_revision_(Control& control) noexcept {
+    static std::uint64_t& root_layout_committed_revision(Control& control) noexcept {
         return tracker::root_records(record(control)).layout_committed_revision;
     }
-    static const std::uint64_t& layout_committed_revision_(const Control& control) noexcept {
+    static const std::uint64_t& root_layout_committed_revision(const Control& control) noexcept {
         return tracker::root_records(record(control)).layout_committed_revision;
     }
     // Whether the arrange the root's pass last called reached Control::arrange: the control's mark equals
     // the root's count. The root counts each arrange it is about to call (note_arrange_called).
-    [[nodiscard]] static bool arranged_by_dock_layout_(const Control& control) noexcept {
+    [[nodiscard]] static bool arranged_by_dock_layout(const Control& control) noexcept {
         const std::uint64_t mark = tracker::own_facts(record(control)).dock_arrange_mark;
         const bool reached = mark == tracker::root_records(record(control)).arrange_calls;
         return reached;
@@ -219,10 +219,10 @@ public:
     static void note_arrange_called(Control& control) noexcept {
         ++tracker::root_records(record(control)).arrange_calls;
     }
-    static stxlib::Optional<Rect>& layout_slot_(Control& control) noexcept {
+    static stxlib::Optional<Rect>& granted_layout_slot(Control& control) noexcept {
         return tracker::granted_by_tree(record(control)).layout_slot;
     }
-    static const stxlib::Optional<Rect>& layout_slot_(const Control& control) noexcept {
+    static const stxlib::Optional<Rect>& granted_layout_slot(const Control& control) noexcept {
         return tracker::granted_by_tree(record(control)).layout_slot;
     }
     static Event<Rect>& arranged_bounds_changed_(Control& control) noexcept { return control.arranged_bounds_changed_; }
@@ -242,16 +242,16 @@ public:
     // --- Paint: the plane, the recorded display chunk, the visual outsets and the decorations the root paints.
     // The plane the root placed the control on (RootRecords::placed_plane); the control's authored plane is
     // its public paint_plane().
-    static PaintPlane& paint_plane_(Control& control) noexcept {
+    static PaintPlane& placed_plane(Control& control) noexcept {
         return tracker::root_records(record(control)).placed_plane;
     }
-    static const PaintPlane& paint_plane_(const Control& control) noexcept {
+    static const PaintPlane& placed_plane(const Control& control) noexcept {
         return tracker::root_records(record(control)).placed_plane;
     }
-    static std::shared_ptr<const detail::DisplayChunk>& display_chunk_(Control& control) noexcept {
+    static std::shared_ptr<const detail::DisplayChunk>& root_display_chunk(Control& control) noexcept {
         return tracker::root_records(record(control)).display_chunk;
     }
-    static const std::shared_ptr<const detail::DisplayChunk>& display_chunk_(const Control& control) noexcept {
+    static const std::shared_ptr<const detail::DisplayChunk>& root_display_chunk(const Control& control) noexcept {
         return tracker::root_records(record(control)).display_chunk;
     }
     // The visual outsets as published (stage C, 2.2): in the paint pass the sample, elsewhere the virtuals
@@ -266,22 +266,22 @@ public:
         guard_presenting(control, " geometry reports sampled while presenting");
         control.sample_geometry_reports();
     }
-    static Insets& last_painted_visual_outsets_(Control& control) noexcept {
+    static Insets& root_last_painted_visual_outsets(Control& control) noexcept {
         return tracker::root_records(record(control)).last_painted_visual_outsets;
     }
-    static const Insets& last_painted_visual_outsets_(const Control& control) noexcept {
+    static const Insets& root_last_painted_visual_outsets(const Control& control) noexcept {
         return tracker::root_records(record(control)).last_painted_visual_outsets;
     }
-    static double& last_painted_effect_reach_(Control& control) noexcept {
+    static double& root_last_painted_effect_reach(Control& control) noexcept {
         return tracker::root_records(record(control)).last_painted_effect_reach;
     }
-    static const double& last_painted_effect_reach_(const Control& control) noexcept {
+    static const double& root_last_painted_effect_reach(const Control& control) noexcept {
         return tracker::root_records(record(control)).last_painted_effect_reach;
     }
-    static double& recorded_frame_scale_(Control& control) noexcept {
+    static double& root_recorded_frame_scale(Control& control) noexcept {
         return tracker::root_records(record(control)).recorded_frame_scale;
     }
-    static const double& recorded_frame_scale_(const Control& control) noexcept {
+    static const double& root_recorded_frame_scale(const Control& control) noexcept {
         return tracker::root_records(record(control)).recorded_frame_scale;
     }
     static void on_paint_background(Control& control, PaintEventArgs& arguments) {
@@ -315,16 +315,16 @@ public:
     static const std::unique_ptr<Control::ActiveBorderState>& active_border_(const Control& control) noexcept {
         return control.active_border_;
     }
-    static std::shared_ptr<const PaintGroupEffect>& contrast_content_effect_(Control& control) noexcept {
+    static std::shared_ptr<const PaintGroupEffect>& root_contrast_content_effect(Control& control) noexcept {
         return tracker::root_records(record(control)).contrast_content_effect;
     }
-    static const std::shared_ptr<const PaintGroupEffect>& contrast_content_effect_(const Control& control) noexcept {
+    static const std::shared_ptr<const PaintGroupEffect>& root_contrast_content_effect(const Control& control) noexcept {
         return tracker::root_records(record(control)).contrast_content_effect;
     }
-    static std::shared_ptr<const PaintGroupEffect>& contrast_effect_source_(Control& control) noexcept {
+    static std::shared_ptr<const PaintGroupEffect>& root_contrast_effect_source(Control& control) noexcept {
         return tracker::root_records(record(control)).contrast_effect_source;
     }
-    static const std::shared_ptr<const PaintGroupEffect>& contrast_effect_source_(const Control& control) noexcept {
+    static const std::shared_ptr<const PaintGroupEffect>& root_contrast_effect_source(const Control& control) noexcept {
         return tracker::root_records(record(control)).contrast_effect_source;
     }
     static ControlVisualStatus& visual_status_(Control& control) noexcept { return control.visual_status_; }
@@ -393,10 +393,10 @@ public:
     static const Event<const PointerEvent&>& pointer_observed_(const Control& control) noexcept {
         return control.pointer_observed_;
     }
-    static bool& pointer_over_(Control& control) noexcept {
+    static bool& root_pointer_over(Control& control) noexcept {
         return tracker::root_records(record(control)).pointer_over;
     }
-    static const bool& pointer_over_(const Control& control) noexcept {
+    static const bool& root_pointer_over(const Control& control) noexcept {
         return tracker::root_records(record(control)).pointer_over;
     }
     static Event<const PointerEvent&>& pointer_preview_observed_(Control& control) noexcept {
@@ -421,10 +421,10 @@ public:
         control.on_detaching_from_window(former_window);
     }
     static void on_detached_from_window(Control& control) noexcept { control.on_detached_from_window(); }
-    static bool& lifecycle_notification_(Control& control) noexcept {
+    static bool& root_lifecycle_notification(Control& control) noexcept {
         return tracker::root_records(record(control)).lifecycle_notification;
     }
-    static const bool& lifecycle_notification_(const Control& control) noexcept {
+    static const bool& root_lifecycle_notification(const Control& control) noexcept {
         return tracker::root_records(record(control)).lifecycle_notification;
     }
     template <typename... EventArguments, typename... Values>

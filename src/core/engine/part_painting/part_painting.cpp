@@ -1,5 +1,5 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
-#include "gui_forms/engine/presenting/presenting_services.hpp"
+#include "gui_forms/engine/recording/recording_services.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 
 #include "built_in_recipe.hpp"
@@ -1567,9 +1567,9 @@ bool paint_light_plane_part(Painter& painter, const Control& control, const Part
     if (part_visual_context(control, part.states).high_contrast) return false;
     // The composite is the presenter's, kept per control and part in its
     // slot of the record (stage C, 2.7); a control in no surface keeps none.
-    detail::PresentingServices* const services = detail::presenting_services_of(control);
+    detail::RecordingServices* const services = detail::recording_services_of(control);
     if (services == nullptr) return false;
-    const double scale = (*services).presenting_scale();
+    const double scale = (*services).recording_surface_scale();
     const double device_width = std::round(part.bounds.width * scale);
     const double device_height = std::round(part.bounds.height * scale);
     // Checked before the conversion: PartRaster::create refuses a side past
@@ -1580,7 +1580,7 @@ bool paint_light_plane_part(Painter& painter, const Control& control, const Part
     }
     const DeviceExtent extent{static_cast<std::uint32_t>(device_width), static_cast<std::uint32_t>(device_height)};
     const std::string_view part_name = part.key.present() ? (*part.key.value()).part : std::string_view{};
-    engine_light::LightPlaneRaster* const kept = (*services).presenting_light_raster(control, part_name);
+    engine_light::LightPlaneRaster* const kept = (*services).recording_light_raster(control, part_name);
     if (kept == nullptr) return false;
     const std::shared_ptr<const PartRaster> raster =
         (*kept).composite(light.planes, light.down, light.drive, light.settings, extent, DeviceScale{scale});
@@ -1764,8 +1764,8 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
     // cover only when the face was drawn untranslated and unclipped.
     if (opaque_face) {
         // Through the root's presenting services (stage C, 2.7).
-        detail::PresentingServices* const services = detail::presenting_services_of(control);
-        if (services != nullptr) (*services).presenting_report_cover(control, painter, part.bounds);
+        detail::RecordingServices* const services = detail::recording_services_of(control);
+        if (services != nullptr) (*services).recording_report_cover(control, painter, part.bounds);
     }
     if (part.accent.absent() || !surface_role(part.role)) return;
     // Provisional accent (design language §8.5): the ramp colour, which

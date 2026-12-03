@@ -181,10 +181,10 @@ bool SurfaceRoot::store_specified_part(const Painter& painter, const Control& co
     // its recorder. Any other painter paints the part at once.
     const Painter* const recorder = recording_painter_;
     if (specifying_parts_ == nullptr || recorder != &painter) return false;
-    if (!detail::ControlTreeAccess::indexed_by(control, control_table_)) return false;
+    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return false;
     // The routine draws from its class's declaration (stage C, 2.10).
     if (detail::published_checking()) check_part_against_declaration(control, part);
-    const detail::tracker::Slot subject = detail::ControlTreeAccess::surface_slot_(control);
+    const detail::tracker::Slot subject = detail::ControlTreeAccess::link_slot(control);
     const std::size_t place = (*recording_painter_).command_count();
     const bool stored = (*specifying_parts_).append_part(part, subject, place);
     return stored;
@@ -211,7 +211,7 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
                                         const ScaleFrame& local_frame, const PaintPlane plane,
                                         const Rect logical_bounds, const bool invalidated,
                                         std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
-    if (paint_checkpointing_) paint_checkpoints_.push_back({control, detail::ControlTreeAccess::display_chunk_(*control)});
+    if (paint_checkpointing_) paint_checkpoints_.push_back({control, detail::ControlTreeAccess::root_display_chunk(*control)});
     detail::ControlTreeAccess::clear_dirty(*control, Dirty::paint);
     detail::tracker::SpecifiedParts& specification =
         detail::tracker::ensure_specified_parts(detail::ControlTreeAccess::record(*control));
@@ -249,10 +249,10 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
     // A specification at other logical bounds or another frame scale than
     // the chunk it replaces keeps no row and remembers no variant: both were
     // written at the old size (a resize carries no paint mark).
-    const std::shared_ptr<const detail::DisplayChunk>& previous = detail::ControlTreeAccess::display_chunk_(*control);
+    const std::shared_ptr<const detail::DisplayChunk>& previous = detail::ControlTreeAccess::root_display_chunk(*control);
     const bool resized = previous != nullptr &&
                          (!((*previous).logical_bounds() == logical_bounds) ||
-                          !(detail::ControlTreeAccess::recorded_frame_scale_(*control) == local_frame.scale));
+                          !(detail::ControlTreeAccess::root_recorded_frame_scale(*control) == local_frame.scale));
     if (localized || resized) specification.clear_keeping();
     // A block holding item pieces is never remembered (stage C, 2.9): its
     // piece table stays with the control.
@@ -277,7 +277,7 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
     specification.begin_pieces();
     const double recording_scale = scale() * local_frame.scale;
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{recording_scale});
-    if (expects_plain) recorder.inherit_caches(detail::ControlTreeAccess::display_chunk_(*control));
+    if (expects_plain) recorder.inherit_caches(detail::ControlTreeAccess::root_display_chunk(*control));
     recorder.set_deferring_materials(!expects_plain);
     recorder.set_automatic_cover(automatic_covers_ && !(*control).declares_clarity());
     recorder.refuse_stale_images(image_resources());
@@ -335,7 +335,7 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
 
         [[nodiscard]] bool operator()() const noexcept {
             const bool left = !(*control).is_alive() ||
-                              !detail::ControlTreeAccess::indexed_by(*control, root.control_table()) ||
+                              !detail::ControlTreeAccess::indexed_by(*control, root.segment()) ||
                               detail::ControlTreeAccess::parent_(*control).lock().get() != retained_parent;
             return left;
         }
@@ -364,7 +364,7 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
         metrics_.record_stale_image_refusals("draw", recorder.first_stale_image().value,
                                              recorder.stale_image_draws());
     }
-    const bool had_chunk = detail::ControlTreeAccess::display_chunk_(*control) != nullptr;
+    const bool had_chunk = detail::ControlTreeAccess::root_display_chunk(*control) != nullptr;
     std::shared_ptr<const detail::DisplayChunk> chunk{};
     const bool plain = specification.part_count() == 0U && recorder.deferred_materials() == 0U &&
                        specification.piece_entries() == 0U;
@@ -386,8 +386,8 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
         chunk = present_from_specification(*control, specification, local_frame, plane, logical_bounds,
                                            ++display_generation_);
     }
-    detail::ControlTreeAccess::display_chunk_(*control) = std::move(chunk);
-    detail::ControlTreeAccess::recorded_frame_scale_(*control) = local_frame.scale;
+    detail::ControlTreeAccess::root_display_chunk(*control) = std::move(chunk);
+    detail::ControlTreeAccess::root_recorded_frame_scale(*control) = local_frame.scale;
     note_display_chunk_change(*control, had_chunk);
     ++chunks_rebuilt;
     consumed_invalidations += invalidated ? 1U : 0U;
@@ -414,14 +414,14 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
 }
 
 std::uint8_t SurfaceRoot::framework_key_of(const Control& control) const noexcept {
-    const bool over = detail::ControlTreeAccess::pointer_over_(control);
+    const bool over = detail::ControlTreeAccess::root_pointer_over(control);
     const detail::tracker::Record* const own = &detail::ControlTreeAccess::record(control);
-    const bool focused = control_table_.surface_facts().focused == own;
+    const bool focused = segment_.surface_facts().focused == own;
     const bool cue = focused && focus_cue_visible_;
     // Enablement and activity (stage C, 2.6) reach a following type as
     // states-only marks.
     const bool enabled = control.effectively_enabled();
-    const bool active = control_table_.surface_facts().active;
+    const bool active = segment_.surface_facts().active;
     std::uint8_t key = 0U;
     if (over) key = static_cast<std::uint8_t>(key | 1U);
     if (focused) key = static_cast<std::uint8_t>(key | 2U);
@@ -437,7 +437,7 @@ void SurfaceRoot::mark_states(Control& control) {
     // a paint mark.
     detail::tracker::PendingTouch owed{};
     owed.states = true;
-    control_table_.touch(detail::ControlTreeAccess::surface_slot_(control), Dirty::none, owed);
+    segment_.touch(detail::ControlTreeAccess::link_slot(control), Dirty::none, owed);
     metrics_.record_mutation();
     touch_paint();
     if (in_layout_ || in_paint_) settle_dirty();
@@ -453,7 +453,7 @@ void SurfaceRoot::refresh_presented_effect(Control& control) {
     const Rect after = paint_damage_bounds_of(control);
     if (before == after || before.empty()) return;
     const DamageCauseScope cause(*this, InvalidationCause::control, &control);
-    add_damage(before, detail::ControlTreeAccess::paint_plane_(control));
+    add_damage(before, detail::ControlTreeAccess::placed_plane(control));
     metrics_.record_requested_damage(before.area());
 }
 
@@ -465,11 +465,11 @@ bool SurfaceRoot::settle_states(Control& control, const detail::tracker::StateOn
         detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
     // A current, presentable specification no other mark has touched since.
     const bool followable = follows && detail::retained_presenting() &&
-                            detail::ControlTreeAccess::indexed_by(control, control_table_) &&
+                            detail::ControlTreeAccess::indexed_by(control, segment_) &&
                             specification != nullptr && (*specification).specified() &&
                             (*specification).part_count() > 0U && !(*specification).painted_at_once() &&
                             (*specification).piece_entries() == 0U && !(*specification).localized_marked() &&
-                            !has_dirty(detail::ControlTreeAccess::dirty_(control), Dirty::paint) &&
+                            !has_dirty(detail::ControlTreeAccess::root_dirty(control), Dirty::paint) &&
                             detail::ControlTreeAccess::paint_mark_count(control) == (*specification).marks_seen();
     if (!followable) return false;
     // The final states, sampled once.
@@ -516,7 +516,7 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
     // A recording begins (the light-plane composites' ordinals).
     ++recording_serial_;
     detail::RecordingPainter presenter(text_metrics_provider_, DeviceScale{recording_scale});
-    presenter.inherit_caches(detail::ControlTreeAccess::display_chunk_(control));
+    presenter.inherit_caches(detail::ControlTreeAccess::root_display_chunk(control));
     presenter.set_automatic_cover(automatic_covers_ && !control.declares_clarity());
     presenter.refuse_stale_images(image_resources());
     // The recording identity is the control's, as for its recording, so that
@@ -588,7 +588,7 @@ void SurfaceRoot::present_entries(detail::RecordingPainter& presenter, const det
             continue;
         }
         // A subject released since (it left the surface) is not painted.
-        const Control* const subject = control_in(control_table_.record_at(entry.subject));
+        const Control* const subject = control_in(segment_.record_at(entry.subject));
         if (subject == nullptr) continue;
         const PartPaint part = block.part_at(index);
         paint_part(presenter, *subject, part);
@@ -596,7 +596,7 @@ void SurfaceRoot::present_entries(detail::RecordingPainter& presenter, const det
     for (; next < commands.size(); ++next) detail::replay_specified_command(commands[next], presenter);
 }
 
-bool SurfaceRoot::presenting_open_item_piece(const Painter& painter, const PartItemIdentity& identity, const Rect row,
+bool SurfaceRoot::specification_open_item_piece(const Painter& painter, const PartItemIdentity& identity, const Rect row,
                                              bool& keepable) {
     keepable = false;
     // Only the root's specifying recorder, outside another scope.
@@ -649,7 +649,7 @@ bool SurfaceRoot::presenting_open_item_piece(const Painter& painter, const PartI
     return true;
 }
 
-bool SurfaceRoot::presenting_keep_item_piece(const Painter& painter) noexcept {
+bool SurfaceRoot::specification_keep_item_piece(const Painter& painter) noexcept {
     detail::tracker::SpecifiedParts* const table = keep_table_;
     keep_table_ = nullptr;
     if (table == nullptr || recording_painter_ == nullptr ||
@@ -678,7 +678,7 @@ bool SurfaceRoot::presenting_keep_item_piece(const Painter& painter) noexcept {
     return true;
 }
 
-void SurfaceRoot::presenting_close_item_piece(const Painter& painter) noexcept {
+void SurfaceRoot::specification_close_item_piece(const Painter& painter) noexcept {
     // A keepable scope whose routine did not keep: nothing to close.
     keep_table_ = nullptr;
     detail::tracker::SpecifiedParts* const held = piece_table_;
@@ -717,7 +717,7 @@ void SurfaceRoot::mark_items_moved(Control& control) {
     } else {
         control.invalidate(Dirty::paint);
     }
-    if (!control.is_alive() || !detail::ControlTreeAccess::indexed_by(control, control_table_)) return;
+    if (!control.is_alive() || !detail::ControlTreeAccess::indexed_by(control, segment_)) return;
     if (specification == nullptr || !(*specification).specified()) return;
     // Keeping holds while no other paint mark comes (the count) and no row
     // changed its look by a localized mark (localized_marked, checked when
@@ -737,7 +737,7 @@ void SurfaceRoot::record_ahead_for_capture(const std::span<const Control::Ptr> r
     recorded_ahead_replayed_.clear();
     for (std::size_t index = 0; index < paint_plane_count; ++index) {
         for (const Control::Ptr& subtree : roots) {
-            if (!subtree || !(*subtree).is_alive() || !detail::ControlTreeAccess::indexed_by(*subtree, control_table())) {
+            if (!subtree || !(*subtree).is_alive() || !detail::ControlTreeAccess::indexed_by(*subtree, segment())) {
                 continue;
             }
             record_ahead_recursive(subtree, parent_frame_of(*subtree), area, static_cast<PaintPlane>(index),
@@ -753,7 +753,7 @@ void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) 
     const detail::tracker::SpecifiedParts* const specification =
         detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
     const bool presentable = detail::retained_presenting() &&
-                             detail::ControlTreeAccess::indexed_by(control, control_table_) &&
+                             detail::ControlTreeAccess::indexed_by(control, segment_) &&
                              specification != nullptr && (*specification).specified() &&
                              (*specification).part_count() > 0U && !(*specification).painted_at_once();
     if (!presentable) {
@@ -765,7 +765,7 @@ void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) 
         }
         return;
     }
-    control_table_.set_mark(detail::ControlTreeAccess::surface_slot_(control), detail::tracker::SlotMark::present_again);
+    segment_.set_mark(detail::ControlTreeAccess::link_slot(control), detail::tracker::SlotMark::present_again);
     // The damage now: the frame's rectangles are fixed before presenting.
     Rect window_damage{};
     if (local_damage.empty()) {
@@ -779,7 +779,7 @@ void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) 
     }
     if (!window_damage.empty()) {
         const DamageCauseScope cause(*this, InvalidationCause::control, &control);
-        add_damage(window_damage, detail::ControlTreeAccess::paint_plane_(control));
+        add_damage(window_damage, detail::ControlTreeAccess::placed_plane(control));
         metrics_.record_requested_damage(window_damage.area());
     }
     metrics_.record_mutation();
@@ -793,12 +793,12 @@ bool SurfaceRoot::present_again(const Control::Ptr& control, const ScaleFrame& l
     if (specification == nullptr || !(*specification).specified() || (*specification).part_count() == 0U) {
         return false;
     }
-    if (paint_checkpointing_) paint_checkpoints_.push_back({control, detail::ControlTreeAccess::display_chunk_(*control)});
-    const bool had_chunk = detail::ControlTreeAccess::display_chunk_(*control) != nullptr;
+    if (paint_checkpointing_) paint_checkpoints_.push_back({control, detail::ControlTreeAccess::root_display_chunk(*control)});
+    const bool had_chunk = detail::ControlTreeAccess::root_display_chunk(*control) != nullptr;
     std::shared_ptr<const detail::DisplayChunk> chunk = present_from_specification(
         *control, *specification, local_frame, plane, logical_bounds, ++display_generation_);
-    detail::ControlTreeAccess::display_chunk_(*control) = std::move(chunk);
-    detail::ControlTreeAccess::recorded_frame_scale_(*control) = local_frame.scale;
+    detail::ControlTreeAccess::root_display_chunk(*control) = std::move(chunk);
+    detail::ControlTreeAccess::root_recorded_frame_scale(*control) = local_frame.scale;
     note_display_chunk_change(*control, had_chunk);
     ++chunks_rebuilt;
     return true;

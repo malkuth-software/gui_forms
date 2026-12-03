@@ -147,19 +147,19 @@ void SurfaceRoot::queue_viewport_check(Control& owner) {
     // The mark is the owner's slot's in this root's segment, cleared at each
     // flush and released with the slot, so it never carries a pass of
     // another root.
-    const detail::tracker::Slot slot = detail::ControlTreeAccess::surface_slot_(owner);
-    if (control_table_.marked(slot, detail::tracker::SlotMark::viewport_check_queued)) return;
+    const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(owner);
+    if (segment_.marked(slot, detail::tracker::SlotMark::viewport_check_queued)) return;
     // Listed before it is marked, so a list that cannot grow leaves the
     // owner to be queued again by a later arrangement in this flush.
     const stxlib::OperationStatus listed = viewport_checks_.push(owner.weak_from_this());
     if (listed.failed()) return;
-    control_table_.set_mark(slot, detail::tracker::SlotMark::viewport_check_queued);
+    segment_.set_mark(slot, detail::tracker::SlotMark::viewport_check_queued);
 }
 
 void SurfaceRoot::check_viewports() {
     // The root first: its frame is the outermost scale every owner's floor
     // is measured against.
-    if (root_ && control_table_.marked(detail::ControlTreeAccess::surface_slot_(*root_),
+    if (root_ && segment_.marked(detail::ControlTreeAccess::link_slot(*root_),
                                        detail::tracker::SlotMark::viewport_check_queued)) {
         check_root_slot();
     }
@@ -168,7 +168,7 @@ void SurfaceRoot::check_viewports() {
     // storage stays the window's for the next flush.
     for (stxlib::usize index = 0U; index < viewport_checks_.count(); ++index) {
         const Control::Ptr owner = viewport_checks_[index].lock();
-        if (!owner || !(*owner).is_alive() || !detail::ControlTreeAccess::indexed_by(*owner, control_table())) continue;
+        if (!owner || !(*owner).is_alive() || !detail::ControlTreeAccess::indexed_by(*owner, segment())) continue;
         check_viewport_owner(owner);
     }
     viewport_checks_.clear();
@@ -179,7 +179,7 @@ void SurfaceRoot::requeue_framed_descendants(Control& owner) {
     // In fixed storage (the depth rule); listing changes no child list.
     detail::SubtreeWalk walk(owner);
     for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
-        if (current == &owner || is_identity_frame(detail::ControlTreeAccess::content_frame_(*current))) continue;
+        if (current == &owner || is_identity_frame(detail::ControlTreeAccess::root_content_frame(*current))) continue;
         // Listed whatever its pass: its floor and bounds are measured
         // against the scale above it, which has just changed. A list that
         // cannot grow leaves its frame until its next arrangement.
@@ -190,7 +190,7 @@ void SurfaceRoot::requeue_framed_descendants(Control& owner) {
 
 void SurfaceRoot::check_viewport_owner(const Control::Ptr& owner) {
     const Control& control = *owner;
-    const bool shown = control.visible.read() && !detail::ControlTreeAccess::layout_collapsed_(control);
+    const bool shown = control.visible.read() && !detail::ControlTreeAccess::granted_layout_collapsed(control);
     const Rect viewport = detail::ControlTreeAccess::child_viewport_rectangle(control);
     const Size viewport_extent{viewport.width, viewport.height};
     // Where the children were laid out: the viewport, or the design
@@ -209,8 +209,8 @@ void SurfaceRoot::check_viewport_owner(const Control::Ptr& owner) {
         for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
             // A child takes part in its parent's content while it is shown,
             // alive and laid out in this window.
-            if (!child || !(*child).is_alive() || !(*child).visible.read() || !detail::ControlTreeAccess::indexed_by(*child, control_table()) ||
-                detail::ControlTreeAccess::layout_collapsed_(*child)) {
+            if (!child || !(*child).is_alive() || !(*child).visible.read() || !detail::ControlTreeAccess::indexed_by(*child, segment()) ||
+                detail::ControlTreeAccess::granted_layout_collapsed(*child)) {
                 continue;
             }
             const Rect bounds = (*child).committed_arranged_bounds();
@@ -221,7 +221,7 @@ void SurfaceRoot::check_viewport_owner(const Control::Ptr& owner) {
             // A child the dock and anchor engine placed was placed by its
             // position; one a layout container placed did not fit after
             // reflow.
-            if (detail::ControlTreeAccess::arranged_by_dock_layout_(*child)) placed_child = true;
+            if (detail::ControlTreeAccess::arranged_by_dock_layout(*child)) placed_child = true;
         }
     }
     // The design size: content designed larger than the viewport, laid out
@@ -275,7 +275,7 @@ void SurfaceRoot::check_root_slot() {
     const Control::Ptr root = root_;
     const Rect slot = root_slot();
     const Rect arranged = (*root).committed_arranged_bounds();
-    const bool shown = (*root).visible.read() && !detail::ControlTreeAccess::layout_collapsed_(*root);
+    const bool shown = (*root).visible.read() && !detail::ControlTreeAccess::granted_layout_collapsed(*root);
     // The root is arranged at the slot; it is larger only where its minimum
     // size exceeds the slot (Control::arrange keeps the minimum), or where
     // it is laid out at its design size (root_layout_rectangle), and then
@@ -308,14 +308,14 @@ void SurfaceRoot::check_root_slot() {
 }
 
 void SurfaceRoot::set_content_frame(const Control::Ptr& owner, const ScaleFrame& frame) {
-    if (detail::ControlTreeAccess::content_frame_(*owner) == frame) return;
+    if (detail::ControlTreeAccess::root_content_frame(*owner) == frame) return;
     // Where the children were shown, then where they will be: both inside
     // the owner's child viewport, which is all they paint in. Each child is
     // recorded again at its new scale when it paints (recorded_frame_scale_)
     // and its semantic bounds move.
     const DamageCauseScope cause(*this, InvalidationCause::layout, owner.get());
     add_subtree_damage(owner);
-    detail::ControlTreeAccess::content_frame_(*owner) = frame;
+    detail::ControlTreeAccess::root_content_frame(*owner) = frame;
     settle_subtree(*owner, Dirty::paint | Dirty::hit_test | Dirty::semantics | Dirty::accessibility);
     ++semantic_generation_;
     requeue_framed_descendants(*owner);
@@ -398,7 +398,7 @@ void SurfaceRoot::fill_overlay_overflows() {
         const bool clipped = record.answered && record.answer == OverflowAnswer::clip;
         if (record.answered && !clipped) continue;
         const Control::Ptr owner = overflow_record_keys_[index].owner.lock();
-        if (!owner || !detail::ControlTreeAccess::indexed_by(*owner, control_table())) continue;
+        if (!owner || !detail::ControlTreeAccess::indexed_by(*owner, segment())) continue;
         OverflowOutline outline{};
         outline.kind = clipped ? OverflowOutlineKind::clipped : OverflowOutlineKind::unanswered;
         outline.bounds = overflow_record_keys_[index].scope == OverflowScope::root_slot
@@ -422,7 +422,7 @@ void SurfaceRoot::prune_overflow_records() noexcept {
     while (index > 0U) {
         --index;
         const Control::Ptr owner = overflow_record_keys_[index].owner.lock();
-        const bool attached = owner && (*owner).is_alive() && detail::ControlTreeAccess::indexed_by(*owner, control_table());
+        const bool attached = owner && (*owner).is_alive() && detail::ControlTreeAccess::indexed_by(*owner, segment());
         if (!attached) remove_overflow_record(index);
     }
 }

@@ -95,8 +95,8 @@ SurfaceRoot::EnginePaintPlace SurfaceRoot::engine_paint_place(const Control& con
 
 void SurfaceRoot::note_engine_paint(PartRecordHandle handle, std::uint64_t inputs_read, const Control& painted_by,
                                Rect extent) {
-    if (detail::ControlTreeAccess::indexed_by(painted_by, control_table())) {
-        const detail::tracker::Slot slot = detail::ControlTreeAccess::surface_slot_(painted_by);
+    if (detail::ControlTreeAccess::indexed_by(painted_by, segment())) {
+        const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(painted_by);
         const PartOwnerKey owner{slot.index, slot.generation};
         engine_parts_.note_paint(handle, inputs_read, painted_by.stable_id().value(), owner, extent);
         return;
@@ -122,12 +122,12 @@ bool SurfaceRoot::damage_engine_part(const EnginePartRecord& record, EngineDamag
     Control::Ptr recorded_by{};
     if (record.painted_by_owner_known) {
         const detail::tracker::Slot slot{record.painted_by_owner.index, record.painted_by_owner.generation};
-        detail::tracker::Record* const held = control_table_.record_at(slot);
+        detail::tracker::Record* const held = segment_.record_at(slot);
         if (held != nullptr) recorded_by = detail::ControlTreeAccess::control_of(*held).shared_from_this();
     } else {
         recorded_by = find(record.painted_by);
     }
-    if (!recorded_by || !detail::ControlTreeAccess::indexed_by(*recorded_by, control_table()) || !(*recorded_by).is_alive()) return false;
+    if (!recorded_by || !detail::ControlTreeAccess::indexed_by(*recorded_by, segment()) || !(*recorded_by).is_alive()) return false;
     const Rect extent = Rect::intersection(record.extent, (*recorded_by).client_rectangle());
     if (extent.empty()) return false;
     // A presenting mark (stage B, 2.4): the recording control is recorded
@@ -160,7 +160,7 @@ void SurfaceRoot::damage_backplane_readers(const Rect* damage) {
         if (record == nullptr || !(*record).reads_backplane) continue;
         if (damage != nullptr) {
             const Control::Ptr recorded_by = find((*record).painted_by);
-            if (!recorded_by || !detail::ControlTreeAccess::indexed_by(*recorded_by, control_table())) continue;
+            if (!recorded_by || !detail::ControlTreeAccess::indexed_by(*recorded_by, segment())) continue;
             const Rect extent = frame_to_outer(local_frame_of(*recorded_by), (*record).extent);
             if (Rect::intersection(extent, *damage).empty()) continue;
         }

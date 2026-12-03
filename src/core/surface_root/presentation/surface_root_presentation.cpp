@@ -100,7 +100,7 @@ SurfaceRoot::CapturePaintLease::~CapturePaintLease() {
 stxlib::Optional<ControlSnapshot> SurfaceRoot::snapshot_control(const Control::Ptr& control, const double scale) {
     require_root_thread("snapshot_control");
     if (in_paint_ || framebuffer_painter_ == nullptr || !control) return stxlib::Optional<ControlSnapshot>::none();
-    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table()) || !(*control).effectively_visible()) return stxlib::Optional<ControlSnapshot>::none();
+    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) || !(*control).effectively_visible()) return stxlib::Optional<ControlSnapshot>::none();
     if (!std::isfinite(scale) || scale <= 0.0 || scale > 8.0) return stxlib::Optional<ControlSnapshot>::none();
     const Rect bounds = absolute_bounds_of(*control);
     if (bounds.empty() || !bounds.finite()) return stxlib::Optional<ControlSnapshot>::none();
@@ -141,7 +141,7 @@ stxlib::Optional<ControlSnapshot> SurfaceRoot::snapshot_control(const Control::P
     std::vector<Control::Ptr> owned_overlays;
     gather_owned_overlays(*control, owned_overlays);
     for (const Control::Ptr& overlay : owned_overlays) {
-        if (!(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, control_table())) continue;
+        if (!(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, segment())) continue;
         for (std::size_t index = 0; index < paint_plane_count; ++index) {
             const PaintPlane plane = static_cast<PaintPlane>(index);
             paint_recursive(overlay, parent_frame_of(*overlay), candidate, bounds, plane, visited_nodes,
@@ -256,7 +256,7 @@ std::optional<WindowCapture> SurfaceRoot::capture_window(const WindowCaptureOpti
         }
     }
     for (const Control::Ptr& overlay : overlay_roots) {
-        if (!overlay || !(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, control_table())) continue;
+        if (!overlay || !(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, segment())) continue;
         for (std::size_t index = 0; index < paint_plane_count; ++index) {
             const PaintPlane plane = static_cast<PaintPlane>(index);
             paint_recursive(overlay, parent_frame_of(*overlay), candidate, window_bounds, plane, visited_nodes, painted_controls,
@@ -299,7 +299,7 @@ std::optional<WindowCapture> SurfaceRoot::capture_control(const Control::Ptr& co
     if (!std::isfinite(scale) || scale <= 0.0 || scale > 8.0) return std::nullopt;
     if (!std::isfinite(options.margin) || options.margin < 0.0) return std::nullopt;
     ensure_layout(true);
-    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table()) || !(*control).effectively_visible()) return std::nullopt;
+    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) || !(*control).effectively_visible()) return std::nullopt;
     const Rect bounds = absolute_bounds_of(*control);
     if (bounds.empty() || !bounds.finite()) return std::nullopt;
     // The control's bounds grown by the margin, clipped to the window.
@@ -357,7 +357,7 @@ std::optional<WindowCapture> SurfaceRoot::capture_control(const Control::Ptr& co
     std::vector<Control::Ptr> owned_overlays;
     if (options.include_overlays) gather_owned_overlays(*control, owned_overlays);
     for (const Control::Ptr& overlay : owned_overlays) {
-        if (!(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, control_table())) continue;
+        if (!(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, segment())) continue;
         for (std::size_t index = 0; index < paint_plane_count; ++index) {
             const PaintPlane plane = static_cast<PaintPlane>(index);
             paint_recursive(overlay, parent_frame_of(*overlay), candidate, area, plane, visited_nodes,
@@ -449,14 +449,14 @@ void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
          checkpoint != paint_checkpoints_.rend(); ++checkpoint) {
         const Control::Ptr& control = (*checkpoint).control;
         if (!control || !(*control).is_alive()) continue;
-        detail::ControlTreeAccess::display_chunk_(*control) = (*checkpoint).chunk;
+        detail::ControlTreeAccess::root_display_chunk(*control) = (*checkpoint).chunk;
         // Only the control's own flag: refresh_ancestor_summaries below
         // carries it up, and stops early where a summary already holds it.
-        detail::ControlTreeAccess::dirty_(*control) |= Dirty::paint;
+        detail::ControlTreeAccess::root_dirty(*control) |= Dirty::paint;
     }
     for (const PaintControlCheckpoint& checkpoint : paint_checkpoints_) {
         if (!checkpoint.control || !(*checkpoint.control).is_alive() ||
-            !detail::ControlTreeAccess::indexed_by(*checkpoint.control, control_table())) {
+            !detail::ControlTreeAccess::indexed_by(*checkpoint.control, segment())) {
             continue;
         }
         refresh_ancestor_summaries(*checkpoint.control);
@@ -520,8 +520,8 @@ bool SurfaceRoot::has_plane_damage() const noexcept {
 
 bool SurfaceRoot::paint_pending() const noexcept {
     if (dirty_after_render_) return true;
-    if (control_table_.pending(detail::tracker::DirtyKind::paint) ||
-        control_table_.pending(detail::tracker::DirtyKind::states) || !pending_local_damage_.empty() ||
+    if (segment_.pending(detail::tracker::DirtyKind::paint) ||
+        segment_.pending(detail::tracker::DirtyKind::states) || !pending_local_damage_.empty() ||
         !pending_content_gathers_.empty()) {
         return true;
     }
@@ -626,8 +626,8 @@ stxlib::Optional<PartRecordHandle> SurfaceRoot::note_engine_part(const Control& 
     if (specifying_parts_ != nullptr) note_specification_painted_at_once();
     // By owner key and part identity (stage B, 2.4): the subject's slot, so
     // that a fixed part's lookup builds no text.
-    const bool indexed = detail::ControlTreeAccess::indexed_by(control, control_table_);
-    const detail::tracker::Slot slot = detail::ControlTreeAccess::surface_slot_(control);
+    const bool indexed = detail::ControlTreeAccess::indexed_by(control, segment_);
+    const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
     const PartOwnerKey owner{slot.index, slot.generation};
     const PartRecordAcquisition acquired = indexed ? engine_parts_.acquire(owner, control.stable_id().value(), key)
                                                    : engine_parts_.acquire(control.stable_id().value(), key);
@@ -836,12 +836,12 @@ BlendHeatMapView SurfaceRoot::blend_heat_map() const& noexcept {
     return view;
 }
 
-void SurfaceRoot::presenting_report_cover(const Control& control, const Painter& painter, const Rect local) noexcept {
+void SurfaceRoot::recording_report_cover(const Control& control, const Painter& painter, const Rect local) noexcept {
     // A control declared clear covers nothing, so that the backdrop is drawn
     // beneath it; one that reports a cover painted a full face of its own,
     // which is warned of once (the flag is the presenter's, in its slot).
     if (control.declares_clarity()) {
-        if (!detail::ControlTreeAccess::indexed_by(control, control_table_)) return;
+        if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
         detail::tracker::PresenterRecords* records = nullptr;
         try {
             records = &detail::tracker::ensure_presenter_records(detail::ControlTreeAccess::record(control));
@@ -855,17 +855,17 @@ void SurfaceRoot::presenting_report_cover(const Control& control, const Painter&
     note_opaque_cover(control, painter, local);
 }
 
-const Control* SurfaceRoot::presenting_recording_control() const noexcept {
+const Control* SurfaceRoot::recording_subject() const noexcept {
     return recording_control_;
 }
 
-double SurfaceRoot::presenting_scale() const noexcept {
+double SurfaceRoot::recording_surface_scale() const noexcept {
     return scale_;
 }
 
-engine_light::LightPlaneRaster* SurfaceRoot::presenting_light_raster(const Control& control,
+engine_light::LightPlaneRaster* SurfaceRoot::recording_light_raster(const Control& control,
                                                                      const std::string_view part) {
-    if (!detail::ControlTreeAccess::indexed_by(control, control_table_)) return nullptr;
+    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return nullptr;
     detail::tracker::PresenterRecords& records =
         detail::tracker::ensure_presenter_records(detail::ControlTreeAccess::record(control));
     // The part's ordinal among the light-plane parts of `control` in this
@@ -1125,7 +1125,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         // Window-owned overlay roots are composited after all application
         // content, in opening order and independently of consumer layout.
         for (const Control::Ptr& overlay : overlay_roots) {
-            if (!overlay || !(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, control_table())) {
+            if (!overlay || !(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, segment())) {
                 continue;
             }
             for (std::size_t index = 0; index < paint_plane_count; ++index) {
@@ -1251,7 +1251,7 @@ void SurfaceRoot::settle_capture_for_presenting(const std::span<const Control::P
 }
 
 void SurfaceRoot::check_presenting_validity() {
-    if (control_table_.any_pending()) {
+    if (segment_.any_pending()) {
         detail::fail_fast("surface_root.published_checking",
                           "published checking: a touch is still pending at the handover to presenting");
     }
@@ -1263,14 +1263,14 @@ void SurfaceRoot::check_presenting_validity() {
     }
     for (Control* const subtree : subtrees) {
         if (subtree == nullptr || !(*subtree).is_alive() ||
-            !detail::ControlTreeAccess::indexed_by(*subtree, control_table_)) {
+            !detail::ControlTreeAccess::indexed_by(*subtree, segment_)) {
             continue;
         }
         detail::SubtreeWalk walk(*subtree);
         for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
             // What the presenter will not reach is not checked.
             if (!(*current).is_alive() || !(*current).visible.read() ||
-                detail::ControlTreeAccess::layout_collapsed_(*current)) {
+                detail::ControlTreeAccess::granted_layout_collapsed(*current)) {
                 walk.skip_children();
                 continue;
             }

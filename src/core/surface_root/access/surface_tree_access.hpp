@@ -63,11 +63,11 @@ public:
     // a fact of its segment's header (style_place.hpp).
     [[nodiscard]] static StyleRows& style_rows(const SurfaceRoot& root);
     [[nodiscard]] static std::uint64_t style_generation(const SurfaceRoot& root) noexcept {
-        const std::uint64_t generation = root.control_table_.style_generation();
+        const std::uint64_t generation = root.segment_.style_generation();
         return generation;
     }
     static void advance_style_generation(const SurfaceRoot& root) noexcept {
-        root.control_table_.advance_style_generation();
+        root.segment_.advance_style_generation();
     }
     // Whether the root is in a paint pass (paint, or a capture's lease): the
     // specification pass and presenting, where published states are read in

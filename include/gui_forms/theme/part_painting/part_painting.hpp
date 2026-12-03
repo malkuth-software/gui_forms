@@ -462,7 +462,7 @@ namespace detail {
 // bound. Defined with the surface root (surface_root_specification.cpp).
 [[nodiscard]] GUI_FORMS_API bool specified_part_stored(Painter& painter, const Control& control,
                                                        const PartPaint& part);
-class PresentingServices;
+class RecordingServices;
 // Item pieces' reference switch (structure refactor stage C, 2.9): on, a
 // PartItemScope makes its row an item piece of the specification, which a
 // scroll can keep; off, every scope is transparent and rows are specified
@@ -474,10 +474,10 @@ GUI_FORMS_API void set_item_pieces(bool pieces) noexcept;
 [[nodiscard]] GUI_FORMS_API bool item_pieces() noexcept;
 // The presenting services of the surface root whose segment indexes
 // `control` (stage C, 2.7; gui_forms/engine/presenting/
-// presenting_services.hpp): the cover report, the recording control, the
+// recording_services.hpp): the cover report, the recording control, the
 // scale and the light-plane composites. Null for a control in no surface.
 // Defined with the control (control.cpp), which reaches its record's link.
-[[nodiscard]] GUI_FORMS_API PresentingServices* presenting_services_of(const Control& control) noexcept;
+[[nodiscard]] GUI_FORMS_API RecordingServices* recording_services_of(const Control& control) noexcept;
 } // namespace detail
 
 // One row or item of a list, as its routine names it to a PartItemScope
@@ -528,7 +528,7 @@ public:
 
 private:
     Painter* painter_{};
-    detail::PresentingServices* services_{};
+    detail::RecordingServices* services_{};
     bool opened_{};
     bool keepable_{};
     bool asked_{};

@@ -1706,7 +1706,7 @@ __ZGVZN9gui_forms6detail15FailureSnapshot*
 __ZGVZN9gui_forms6detail16BorrowOwnerState*
 __ZGVZN9gui_forms6detail17ControlHelpFields*
 __ZGVZN9gui_forms6detail17FailureStatistics*
-__ZGVZN9gui_forms6detail18PresentingServices*
+__ZGVZN9gui_forms6detail17RecordingServices*
 __ZGVZN9gui_forms6detail18WindowHelpFallback*
 __ZGVZN9gui_forms6detail19NestedEmissionScope*
 __ZGVZN9gui_forms6detail20ControlStorageAccess*
@@ -3538,7 +3538,7 @@ __ZGVZNK9gui_forms6detail15FailureSnapshot*
 __ZGVZNK9gui_forms6detail16BorrowOwnerState*
 __ZGVZNK9gui_forms6detail17ControlHelpFields*
 __ZGVZNK9gui_forms6detail17FailureStatistics*
-__ZGVZNK9gui_forms6detail18PresentingServices*
+__ZGVZNK9gui_forms6detail17RecordingServices*
 __ZGVZNK9gui_forms6detail18WindowHelpFallback*
 __ZGVZNK9gui_forms6detail19NestedEmissionScope*
 __ZGVZNK9gui_forms6detail20ControlStorageAccess*
@@ -7132,6 +7132,7 @@ __ZN9gui_forms6detail16well_formed_textB*
 __ZN9gui_forms6detail16well_formed_textE*
 __ZN9gui_forms6detail17ControlHelpFields*
 __ZN9gui_forms6detail17FailureStatistics*
+__ZN9gui_forms6detail17RecordingServices*
 __ZN9gui_forms6detail17fail_fast_at_gateB*
 __ZN9gui_forms6detail17fail_fast_at_gateE*
 __ZN9gui_forms6detail17program_allocatorB*
@@ -7140,7 +7141,6 @@ __ZN9gui_forms6detail17teardown_allocateB*
 __ZN9gui_forms6detail17teardown_allocateE*
 __ZN9gui_forms6detail17toggle_rule_valueB*
 __ZN9gui_forms6detail17toggle_rule_valueE*
-__ZN9gui_forms6detail18PresentingServices*
 __ZN9gui_forms6detail18WindowHelpFallback*
 __ZN9gui_forms6detail18copy_record_framesB*
 __ZN9gui_forms6detail18copy_record_framesE*
@@ -7171,6 +7171,8 @@ __ZN9gui_forms6detail20property_write_epochB*
 __ZN9gui_forms6detail20property_write_epochE*
 __ZN9gui_forms6detail21premultiplied_channelB*
 __ZN9gui_forms6detail21premultiplied_channelE*
+__ZN9gui_forms6detail21recording_services_ofB*
+__ZN9gui_forms6detail21recording_services_ofE*
 __ZN9gui_forms6detail21specified_part_storedB*
 __ZN9gui_forms6detail21specified_part_storedE*
 __ZN9gui_forms6detail21teardown_reserve_ownsB*
@@ -7193,8 +7195,6 @@ __ZN9gui_forms6detail22library_teardown_begunB*
 __ZN9gui_forms6detail22library_teardown_begunE*
 __ZN9gui_forms6detail22note_program_allocatorB*
 __ZN9gui_forms6detail22note_program_allocatorE*
-__ZN9gui_forms6detail22presenting_services_ofB*
-__ZN9gui_forms6detail22presenting_services_ofE*
 __ZN9gui_forms6detail22set_published_checkingB*
 __ZN9gui_forms6detail22set_published_checkingE*
 __ZN9gui_forms6detail22set_resolution_keepingB*
@@ -9210,7 +9210,7 @@ __ZNK[RO]9gui_forms6detail15FailureSnapshot*
 __ZNK[RO]9gui_forms6detail16BorrowOwnerState*
 __ZNK[RO]9gui_forms6detail17ControlHelpFields*
 __ZNK[RO]9gui_forms6detail17FailureStatistics*
-__ZNK[RO]9gui_forms6detail18PresentingServices*
+__ZNK[RO]9gui_forms6detail17RecordingServices*
 __ZNK[RO]9gui_forms6detail18WindowHelpFallback*
 __ZNK[RO]9gui_forms6detail19NestedEmissionScope*
 __ZNK[RO]9gui_forms6detail20ControlStorageAccess*
@@ -11042,7 +11042,7 @@ __ZN[KRO]9gui_forms6detail15FailureSnapshot*
 __ZN[KRO]9gui_forms6detail16BorrowOwnerState*
 __ZN[KRO]9gui_forms6detail17ControlHelpFields*
 __ZN[KRO]9gui_forms6detail17FailureStatistics*
-__ZN[KRO]9gui_forms6detail18PresentingServices*
+__ZN[KRO]9gui_forms6detail17RecordingServices*
 __ZN[KRO]9gui_forms6detail18WindowHelpFallback*
 __ZN[KRO]9gui_forms6detail19NestedEmissionScope*
 __ZN[KRO]9gui_forms6detail20ControlStorageAccess*
@@ -12874,7 +12874,7 @@ __ZT[VIST]N9gui_forms6detail15FailureSnapshot*E
 __ZT[VIST]N9gui_forms6detail16BorrowOwnerState*E
 __ZT[VIST]N9gui_forms6detail17ControlHelpFields*E
 __ZT[VIST]N9gui_forms6detail17FailureStatistics*E
-__ZT[VIST]N9gui_forms6detail18PresentingServices*E
+__ZT[VIST]N9gui_forms6detail17RecordingServices*E
 __ZT[VIST]N9gui_forms6detail18WindowHelpFallback*E
 __ZT[VIST]N9gui_forms6detail19NestedEmissionScope*E
 __ZT[VIST]N9gui_forms6detail20ControlStorageAccess*E
@@ -14706,7 +14706,7 @@ __ZT[hvc]*9gui_forms6detail15FailureSnapshot*
 __ZT[hvc]*9gui_forms6detail16BorrowOwnerState*
 __ZT[hvc]*9gui_forms6detail17ControlHelpFields*
 __ZT[hvc]*9gui_forms6detail17FailureStatistics*
-__ZT[hvc]*9gui_forms6detail18PresentingServices*
+__ZT[hvc]*9gui_forms6detail17RecordingServices*
 __ZT[hvc]*9gui_forms6detail18WindowHelpFallback*
 __ZT[hvc]*9gui_forms6detail19NestedEmissionScope*
 __ZT[hvc]*9gui_forms6detail20ControlStorageAccess*
@@ -16538,7 +16538,7 @@ __ZZN9gui_forms6detail15FailureSnapshot*
 __ZZN9gui_forms6detail16BorrowOwnerState*
 __ZZN9gui_forms6detail17ControlHelpFields*
 __ZZN9gui_forms6detail17FailureStatistics*
-__ZZN9gui_forms6detail18PresentingServices*
+__ZZN9gui_forms6detail17RecordingServices*
 __ZZN9gui_forms6detail18WindowHelpFallback*
 __ZZN9gui_forms6detail19NestedEmissionScope*
 __ZZN9gui_forms6detail20ControlStorageAccess*
@@ -18370,7 +18370,7 @@ __ZZNK9gui_forms6detail15FailureSnapshot*
 __ZZNK9gui_forms6detail16BorrowOwnerState*
 __ZZNK9gui_forms6detail17ControlHelpFields*
 __ZZNK9gui_forms6detail17FailureStatistics*
-__ZZNK9gui_forms6detail18PresentingServices*
+__ZZNK9gui_forms6detail17RecordingServices*
 __ZZNK9gui_forms6detail18WindowHelpFallback*
 __ZZNK9gui_forms6detail19NestedEmissionScope*
 __ZZNK9gui_forms6detail20ControlStorageAccess*

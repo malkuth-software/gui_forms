@@ -146,12 +146,12 @@ bool SurfaceRoot::replay_backplane(Rect covered, const BackplaneRegion& region, 
 // recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
 void SurfaceRoot::replay_backplane_subtree(const Control::Ptr& control, Rect clip, Painter& painter) const {
     const Control& node = *control;
-    if (!node.is_alive() || !detail::ControlTreeAccess::indexed_by(node, control_table()) || !node.visible.read() || detail::ControlTreeAccess::layout_collapsed_(node)) return;
+    if (!node.is_alive() || !detail::ControlTreeAccess::indexed_by(node, segment()) || !node.visible.read() || detail::ControlTreeAccess::granted_layout_collapsed(node)) return;
     const Rect bounds = absolute_bounds_of(node);
     const Rect visual = visual_bounds_of(node, detail::ControlTreeAccess::effective_visual_outsets(node));
     const Rect drawn = Rect::intersection(visual, clip);
-    const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::display_chunk_(node);
-    if (!drawn.empty() && detail::ControlTreeAccess::paint_plane_(node) == PaintPlane::backplane && chunk &&
+    const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(node);
+    if (!drawn.empty() && detail::ControlTreeAccess::placed_plane(node) == PaintPlane::backplane && chunk &&
         (*chunk).plane() == PaintPlane::backplane) {
         // As the window paint replays a chunk: at the control's corner,
         // clipped to what it draws there.
@@ -177,12 +177,12 @@ void SurfaceRoot::replay_backplane_subtree(const Control::Ptr& control, Rect cli
 void SurfaceRoot::composite_backplane_subtree(const Control::Ptr& control, Rect clip, const BackplaneRegion& region,
                                          const PartRasterView& image, std::uint64_t& skipped) const {
     const Control& node = *control;
-    if (!node.is_alive() || !detail::ControlTreeAccess::indexed_by(node, control_table()) || !node.visible.read() || detail::ControlTreeAccess::layout_collapsed_(node)) return;
+    if (!node.is_alive() || !detail::ControlTreeAccess::indexed_by(node, segment()) || !node.visible.read() || detail::ControlTreeAccess::granted_layout_collapsed(node)) return;
     const Rect bounds = absolute_bounds_of(node);
     const Rect visual = visual_bounds_of(node, detail::ControlTreeAccess::effective_visual_outsets(node));
     const Rect drawn = Rect::intersection(visual, clip);
-    const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::display_chunk_(node);
-    if (!drawn.empty() && detail::ControlTreeAccess::paint_plane_(node) == PaintPlane::backplane && chunk &&
+    const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(node);
+    if (!drawn.empty() && detail::ControlTreeAccess::placed_plane(node) == PaintPlane::backplane && chunk &&
         (*chunk).plane() == PaintPlane::backplane) {
         skipped = skipped + detail::composite_backplane_chunk(*chunk, Point{bounds.x, bounds.y}, drawn, region, image);
     }

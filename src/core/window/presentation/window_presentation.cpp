@@ -192,7 +192,7 @@ bool Window::queue_live_surface_presentation(
     const Control::Ptr& control, std::shared_ptr<LiveSurface> surface) {
     require_root_thread("live-surface presentation");
     if (!control || !surface || !(*control).is_alive() ||
-        !detail::ControlTreeAccess::indexed_by(*control, control_table())) {
+        !detail::ControlTreeAccess::indexed_by(*control, segment())) {
         return false;
     }
     std::pair<
@@ -297,11 +297,11 @@ void Window::set_live_surface_idle_waiting(const bool waiting) {
 // recursion-bound: maximum_control_tree_depth; stack 96 bytes per level
 void Window::collect_visible_overlay_rectangles(
     const Control::Ptr& control, std::vector<Rect>& rectangles) const {
-    if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table()) ||
+    if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) ||
         !(*control).effectively_visible()) {
         return;
     }
-    if (detail::ControlTreeAccess::paint_plane_(*control) == PaintPlane::overlay) {
+    if (detail::ControlTreeAccess::placed_plane(*control) == PaintPlane::overlay) {
         const Rect bounds = Rect::intersection(
             absolute_bounds_of(*control),
             {0.0, 0.0, client_size_.width, client_size_.height});
@@ -318,7 +318,7 @@ void Window::collect_visible_overlay_rectangles(
 void Window::collect_overlay_attachment_cover(const Control& control, const Rect root_cover,
                                               std::vector<Rect>& rectangles) const {
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
-        if (!child || !(*child).is_alive() || !detail::ControlTreeAccess::indexed_by(*child, control_table()) || !(*child).visible.read()) continue;
+        if (!child || !(*child).is_alive() || !detail::ControlTreeAccess::indexed_by(*child, segment()) || !(*child).visible.read()) continue;
         const Rect cover = Rect::intersection(paint_damage_bounds_of(*child),
                                               {0.0, 0.0, client_size_.width, client_size_.height});
         if (!cover.empty() && !root_cover.contains(cover)) rectangles.push_back(cover);
@@ -379,7 +379,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
             if (!overlay) continue;
             const Control::Ptr overlay_root = (*overlay).overlay();
-            if (!overlay_root || !(*overlay_root).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay_root, control_table()) ||
+            if (!overlay_root || !(*overlay_root).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay_root, segment()) ||
                 !(*overlay_root).visible.read()) {
                 continue;
             }
@@ -396,7 +396,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
              live_surface_registrations_.begin();
          iterator != live_surface_registrations_.end();) {
         const Control::Ptr control = (*iterator).second.control.lock();
-        if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table()) ||
+        if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) ||
             !(*iterator).second.surface) {
             iterator = live_surface_registrations_.erase(iterator);
             continue;
@@ -445,7 +445,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         for (Control::Ptr ancestor = (*control).parent();
              ancestor && valid && !clip.empty();
              ancestor = (*ancestor).parent()) {
-            if (!(*ancestor).is_alive() || !detail::ControlTreeAccess::indexed_by(*ancestor, control_table()) ||
+            if (!(*ancestor).is_alive() || !detail::ControlTreeAccess::indexed_by(*ancestor, segment()) ||
                 !(*ancestor).visible.read()) {
                 valid = false;
                 break;

@@ -40,7 +40,7 @@ SurfaceRoot::SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<Ap
       lifetime_(gui_forms::detail::make_library_shared<detail::WindowLifetime>()) {
     // Part painting reaches the root's presenting services through its
     // segment's header (stage C, 2.7).
-    control_table_.set_presenting_services(this);
+    segment_.set_recording_services(this);
     // A theme with no light variant shows GUI.Forms' own light theme.
     if (resources_) theme_ = scheme_theme((*resources_).theme_ptr());
     // The part raster cache is sized for the client area it starts with.
@@ -49,7 +49,7 @@ SurfaceRoot::SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<Ap
 }
 
 void SurfaceRoot::publish_surface_facts() noexcept {
-    detail::tracker::SurfaceFacts& facts = control_table_.writable_surface_facts();
+    detail::tracker::SurfaceFacts& facts = segment_.writable_surface_facts();
     if (!(facts.presentation == presentation_settings_)) {
         facts.presentation = presentation_settings_;
         ++facts.presentation_serial;
@@ -64,7 +64,7 @@ void SurfaceRoot::publish_surface_facts() noexcept {
 }
 
 void SurfaceRoot::note_focused_record(const Control* const focused) noexcept {
-    detail::tracker::SurfaceFacts& facts = control_table_.writable_surface_facts();
+    detail::tracker::SurfaceFacts& facts = segment_.writable_surface_facts();
     facts.focused = focused == nullptr ? nullptr : &detail::ControlTreeAccess::record(*focused);
 }
 

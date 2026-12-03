@@ -6,7 +6,7 @@
 // resize registration, one pending bitset per kind of dirty work and one
 // bitset per scheduling mark (SlotMark).
 //
-// Owner: the surface root, one segment each (SurfaceRoot::control_table),
+// Owner: the surface root, one segment each (SurfaceRoot::segment),
 // which the segment names only as its SegmentOwner. Writer: the surface
 // root, while it attaches, detaches, marks and settles its controls.
 // Lifetime: the surface root's. A slot lives from the attach that assigns
@@ -38,7 +38,7 @@ class Theme;
 } // namespace gui_forms
 
 namespace gui_forms::detail {
-class PresentingServices;
+class RecordingServices;
 } // namespace gui_forms::detail
 
 namespace gui_forms::detail::tracker {
@@ -236,10 +236,10 @@ public:
     [[nodiscard]] const SurfaceFacts& surface_facts() const noexcept { return facts_; }
     [[nodiscard]] SurfaceFacts& writable_surface_facts() noexcept { return facts_; }
     // What part painting reaches of the owner while it records (stage C,
-    // 2.7; gui_forms/engine/presenting/presenting_services.hpp): set by the
+    // 2.7; gui_forms/engine/recording/recording_services.hpp): set by the
     // owner once, null for a segment of no surface.
-    [[nodiscard]] PresentingServices* presenting_services() const noexcept { return presenting_services_; }
-    void set_presenting_services(PresentingServices* services) noexcept { presenting_services_ = services; }
+    [[nodiscard]] RecordingServices* recording_services() const noexcept { return recording_services_; }
+    void set_recording_services(RecordingServices* services) noexcept { recording_services_ = services; }
 
     // Gives `record`, whose control has runtime identity `runtime_id`
     // (RuntimeId::value), a slot: a released one first (most recently
@@ -311,7 +311,7 @@ private:
     SurfaceFacts facts_{};
     // The owner's presenting services (observed; the owner outlives the
     // segment).
-    PresentingServices* presenting_services_{};
+    RecordingServices* recording_services_{};
     // By index: the record (null while released), its current generation,
     // the runtime identity it was assigned with, its resize registration
     // and its pending touch. The five have slot_count() elements.

@@ -4,7 +4,7 @@
 #include "gui_forms/allocation/counted_allocator/counted_allocator.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/surface_root/update_scope/update_scope.hpp"
-#include "gui_forms/engine/presenting/presenting_services.hpp"
+#include "gui_forms/engine/recording/recording_services.hpp"
 #include "gui_forms/tracker/segment/segment.hpp"
 
 #include "gui_forms/commands/command_route/command_route.hpp"
@@ -548,7 +548,7 @@ inline constexpr std::size_t maximum_overlay_depth = 16U;
 // (gui_forms/tracker/segment/segment.hpp) is how the root's segment names
 // its owner; it is empty.
 class GUI_FORMS_API SurfaceRoot : public LibraryAllocated, public detail::tracker::SegmentOwner,
-                                  private detail::PresentingServices {
+                                  private detail::RecordingServices {
 public:
     SurfaceRoot(const SurfaceRoot&) = delete;
     SurfaceRoot& operator=(const SurfaceRoot&) = delete;
@@ -1676,8 +1676,8 @@ public:
     // inspection: each attached control's slot, the controls touched since
     // the last settle and the containers' resize registrations. Borrowed
     // from this root.
-    [[nodiscard]] const detail::tracker::Segment& control_table() const& noexcept { return control_table_; }
-    [[nodiscard]] const detail::tracker::Segment& control_table() const&& = delete;
+    [[nodiscard]] const detail::tracker::Segment& segment() const& noexcept { return segment_; }
+    [[nodiscard]] const detail::tracker::Segment& segment() const&& = delete;
     // Containing-block dependencies (PLAN section 3.3), for inspection: how
     // many containers resolved an absolutely positioned child's containing
     // block through `watched` (the block's control, or one between it and
@@ -1816,7 +1816,7 @@ private:
     // style_place.hpp): made on first use by const resolution calls on the
     // root's thread, hence mutable. The deleter is defined where StyleRows
     // is complete. The style generation they stand on is the segment's
-    // (control_table_).
+    // (segment_).
     struct StyleRowsDelete final {
         void operator()(detail::StyleRows* rows) const noexcept;
     };
@@ -2744,17 +2744,17 @@ private:
     // routine that attaches an effect, ProgressBar's) the union of its
     // visual bounds under the old and the new outsets is damaged.
     void resample_reports_after_routine(Control& control);
-    // The presenting services (stage C, 2.7; detail::PresentingServices),
+    // The presenting services (stage C, 2.7; detail::RecordingServices),
     // which part painting reaches through the segment's header.
-    void presenting_report_cover(const Control& control, const Painter& painter, Rect local) noexcept override;
-    [[nodiscard]] const Control* presenting_recording_control() const noexcept override;
-    [[nodiscard]] double presenting_scale() const noexcept override;
-    [[nodiscard]] engine_light::LightPlaneRaster* presenting_light_raster(const Control& control,
+    void recording_report_cover(const Control& control, const Painter& painter, Rect local) noexcept override;
+    [[nodiscard]] const Control* recording_subject() const noexcept override;
+    [[nodiscard]] double recording_surface_scale() const noexcept override;
+    [[nodiscard]] engine_light::LightPlaneRaster* recording_light_raster(const Control& control,
                                                                           std::string_view part) override;
-    [[nodiscard]] bool presenting_open_item_piece(const Painter& painter, const PartItemIdentity& identity, Rect row,
+    [[nodiscard]] bool specification_open_item_piece(const Painter& painter, const PartItemIdentity& identity, Rect row,
                                                   bool& kept) override;
-    [[nodiscard]] bool presenting_keep_item_piece(const Painter& painter) noexcept override;
-    void presenting_close_item_piece(const Painter& painter) noexcept override;
+    [[nodiscard]] bool specification_keep_item_piece(const Painter& painter) noexcept override;
+    void specification_close_item_piece(const Painter& painter) noexcept override;
     // Control::mark_items_moved (stage C, 2.9): a paint mark of `control`,
     // in whose specification the rows it specified before may be kept, when
     // no other paint mark comes before it.
@@ -3492,7 +3492,7 @@ private:
     // 6 and 11): the controls touched since the last settle, by kind, and the
     // containers' resize registrations. A slot is assigned at attach and
     // released at detach.
-    detail::tracker::Segment control_table_{*this};
+    detail::tracker::Segment segment_{*this};
     // settle_dirty's index storage, reused across settles; reserved to the
     // table's slot count at attach, so a settle does not grow it.
     std::vector<std::uint32_t> settle_indices_;
@@ -3561,7 +3561,7 @@ private:
     Point keep_origin_{};
     std::size_t keep_commands_{};
     std::size_t keep_entries_{};
-    // Light-plane composites by ordinal (presenting_light_raster): a count
+    // Light-plane composites by ordinal (recording_light_raster): a count
     // of the recordings begun (present_from_specification and the immediate
     // path's record_display_chunk advance it), and the recording and
     // control whose light-plane parts are being counted.

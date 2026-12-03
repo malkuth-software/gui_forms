@@ -970,7 +970,7 @@ public:
     [[nodiscard]] Dirty dirty() const;
     [[nodiscard]] Dirty subtree_dirty() const;
     // This control's slot in its surface root's segment, for
-    // inspection (SurfaceRoot::control_table); unassigned while detached.
+    // inspection (SurfaceRoot::segment); unassigned while detached.
     [[nodiscard]] detail::tracker::Slot surface_slot() const noexcept { return detail::tracker::link_of(*this).slot; }
     [[nodiscard]] PaintPlane paint_plane() const noexcept { return detail::tracker::own_facts(*this).paint_plane; }
     void set_paint_plane(PaintPlane plane);

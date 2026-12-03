@@ -202,7 +202,7 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
         PendingInspectionNode current = std::move(pending.back());
         pending.pop_back();
         const Control::Ptr& control = current.control;
-        if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table())) {
+        if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment())) {
             continue;
         }
         ++snapshot.total_controls;
@@ -249,7 +249,7 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
             inspected.layout.ancestor_clip_count = current.ancestor_clip_count;
             inspected.layout.transaction = (*control).layout_transaction_state();
             inspected.layout.effective_scale = frame.scale;
-            inspected.layout.content_frame = detail::ControlTreeAccess::content_frame_(*control);
+            inspected.layout.content_frame = detail::ControlTreeAccess::root_content_frame(*control);
             for (stxlib::usize record = 0U; record < overflow_records_.count(); ++record) {
                 if (overflow_records_[record].owner != detail::ControlTreeAccess::runtime_id_(*control)) continue;
                 // Diagnostic: a record the snapshot cannot hold is left out.
@@ -259,7 +259,7 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
 
             inspected.state.visible = (*control).visible.read();
             inspected.state.layout_collapsed =
-                detail::ControlTreeAccess::layout_collapsed_(*control);
+                detail::ControlTreeAccess::granted_layout_collapsed(*control);
             inspected.state.effectively_visible =
                 (*control).effectively_visible();
             inspected.state.enabled = (*control).enabled.read();
@@ -278,21 +278,21 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
             inspected.state.window_active = active_;
             inspected.state.initializing = (*control).initializing();
             inspected.state.visual_status = detail::ControlTreeAccess::visual_status_(*control);
-            inspected.dirty = detail::ControlTreeAccess::dirty_(*control);
-            inspected.subtree_dirty = detail::ControlTreeAccess::subtree_dirty_(*control);
-            inspected.paint_plane = detail::ControlTreeAccess::paint_plane_(*control);
+            inspected.dirty = detail::ControlTreeAccess::root_dirty(*control);
+            inspected.subtree_dirty = detail::ControlTreeAccess::root_subtree_dirty(*control);
+            inspected.paint_plane = detail::ControlTreeAccess::placed_plane(*control);
             inspected.theme_id = std::string((*control).effective_theme().id());
             inspected.theme_override = static_cast<bool>(detail::ControlTreeAccess::theme_override_(*control));
             inspected.authored_material = detail::ControlTreeAccess::authored_surface_material_(*control);
 
             const std::shared_ptr<const detail::DisplayChunk> chunk =
-                detail::ControlTreeAccess::display_chunk_(*control);
+                detail::ControlTreeAccess::root_display_chunk(*control);
             if (chunk) {
                 inspected.display_chunk.set((*chunk).info());
                 inspected.total_display_operations = (*chunk).commands().size();
                 inspected.display_chunk_current =
-                    !has_dirty(detail::ControlTreeAccess::dirty_(*control), Dirty::paint) &&
-                    (*chunk).plane() == detail::ControlTreeAccess::paint_plane_(*control) &&
+                    !has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::paint) &&
+                    (*chunk).plane() == detail::ControlTreeAccess::placed_plane(*control) &&
                     (*chunk).logical_bounds() == Rect{0.0, 0.0,
                         detail::ControlTreeAccess::arranged_bounds_(*control).width,
                         detail::ControlTreeAccess::arranged_bounds_(*control).height};
@@ -320,7 +320,7 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
         for (ControlList::const_reverse_iterator iterator = children.rbegin();
              iterator != children.rend(); ++iterator) {
             const Control::Ptr& child = *iterator;
-            if (!child || !(*child).is_alive() || !detail::ControlTreeAccess::indexed_by(*child, control_table()) ||
+            if (!child || !(*child).is_alive() || !detail::ControlTreeAccess::indexed_by(*child, segment()) ||
                 detail::ControlTreeAccess::parent_(*child).lock().get() != control.get()) {
                 continue;
             }
