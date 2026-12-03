@@ -984,8 +984,16 @@ void TreeListView::set_top_row(std::size_t row) {
     if (clamped == top_row_ && clamped == placed.top_row) return;
     top_row_ = clamped;
     advance_layout_revision();
+    // With no hot row the scroll moves the rows and changes none: the rows
+    // specified before may be kept at their new places.
+    const bool hot_row = hot_row_.present();
     hot_row_.reset();
-    invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    if (hot_row) {
+        invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    } else {
+        invalidate(Dirty::hit_test | Dirty::semantics);
+        mark_items_moved();
+    }
     sync_scroll_bars(layout());
 }
 
@@ -1753,7 +1761,13 @@ void TreeListView::on_paint(Painter& painter, Rect) {
         painter.save();
         painter.clip_rect(details_detail::shown_rect(placed.viewport, placed.well, placed.mirrored));
         const std::size_t end = end_realized(placed);
-        for (std::size_t row = placed.top_row; row < end; ++row) paint_row(painter, placed, row);
+        for (std::size_t row = placed.top_row; row < end; ++row) {
+            // The row is its piece.
+            const Rect shown_row = details_detail::shown_rect(row_bounds(placed, row), placed.well, placed.mirrored);
+            PartItemScope scope(painter, *this, PartItemIdentity{row, 0U}, shown_row);
+            if (scope.keep()) continue;
+            paint_row(painter, placed, row);
+        }
         painter.restore();
     }
     if (!placed.corner.empty()) {
