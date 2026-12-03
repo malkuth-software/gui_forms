@@ -2136,6 +2136,9 @@ private:
     // own dirtiness goes through here so the measure cache cannot outlive
     // the invalidation that made it stale.
     void add_dirty(Dirty dirty) noexcept;
+    // Advances the paint-mark count for a paint kind and, for a style kind,
+    // the content-mark count and the process's style epoch.
+    void note_paint_and_content_marks(Dirty added) noexcept;
     void advance_measure_generation() noexcept;
     void set_provider_error(std::uint64_t provider_id, std::string error);
     void clear_provider_error(std::uint64_t provider_id);

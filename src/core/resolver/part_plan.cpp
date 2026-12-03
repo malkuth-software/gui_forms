@@ -115,6 +115,11 @@ ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint&
                                                 !detail::ancestor_states_match(control, entry.ancestor_states))) {
                 continue;
             }
+            if (detail::published_checking()) {
+                bool fresh_reads = false;
+                const PartPlan fresh = plan_from_rules(control, part, fresh_reads);
+                detail::check_kept_plan(control, entry, fresh);
+            }
             return entry.plan;
         }
         const PartPlan made = plan_from_rules(control, part, reads_ancestor_states);

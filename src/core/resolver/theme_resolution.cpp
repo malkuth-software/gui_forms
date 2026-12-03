@@ -429,6 +429,12 @@ ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole r
                                             !detail::ancestor_states_match(control, entry.ancestor_states))) {
             continue;
         }
+        if (detail::published_checking()) {
+            bool fresh_reads = false;
+            const ResolvedControlRecipe fresh =
+                resolve_from_rules(control, role, context, states, part, control_type, ThemeItem{}, fresh_reads);
+            detail::check_kept_recipe(control, entry, fresh);
+        }
         return entry.recipe;
     }
     bool reads_ancestor_states = false;

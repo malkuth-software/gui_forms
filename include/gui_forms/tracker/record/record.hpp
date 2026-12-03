@@ -186,6 +186,10 @@ struct GUI_FORMS_API StyleMarks final {
     // own facts marks Dirty::paint on it). Starts at 1, so a memo made
     // under 0 is stale.
     std::uint64_t paint_marks{1U};
+    // The content marks taken (Dirty::style: what the control's parts are
+    // made of changed). The control's kept resolutions stand on this count,
+    // not on paint_marks, so a state's paint mark keeps them. Starts at 1.
+    std::uint64_t content_marks{1U};
     // The changes of the control's own style facts (classes, inline style,
     // look, theme) and of its parent. Starts at 1, as above.
     std::uint64_t revision{1U};

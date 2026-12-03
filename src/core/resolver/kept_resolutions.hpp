@@ -6,12 +6,16 @@
 // resolves once.
 //
 // What a result depends on, and how a kept one is known to be current:
-// - the control's own facts. Every change to them marks Dirty::paint on the
-//   control (its count of such marks, tracker::StyleMarks::paint_marks in
-//   its record), and a table filled under another count is cleared before
-//   it is read. So are the
-//   inherited inputs (visibility, enabling, colours), by the process's
-//   inherited generation. Another control's paint marks clear nothing here;
+// - the control's own facts. Every change to what its parts are made of
+//   marks Dirty::style on the control (its count of such marks, tracker::
+//   StyleMarks::content_marks in its record), and a table filled under
+//   another count is cleared before it is read; a paint mark of a state or
+//   a value leaves the table (an entry is keyed by states and part size).
+//   So are the inherited inputs (visibility, enabling, colours), by the
+//   process's inherited generation. Another control's marks clear nothing
+//   here. Under published checking every kept answer used is compared with
+//   a fresh one (check_kept_recipe, check_kept_plan), which names a write
+//   that changed what parts are made of without marking style;
 // - where the control stands: the context above it (style_place.hpp),
 //   which each entry holds, or, where no context serves the resolving
 //   rules, the root's style generation (its segment's);
@@ -127,7 +131,7 @@ inline constexpr std::size_t maximum_kept_plans = 32U;
 
 struct KeptResolutions final {
 public:
-    // What the entries were made under: the control's root, its paint
+    // What the entries were made under: the control's root, its content
     // marks, the inherited generation, and outside a root the style epoch.
     const SurfaceRoot* root{};
     std::uint64_t marks{};
@@ -145,6 +149,13 @@ public:
 // `control`'s table as it is, made empty on first use (in the record's
 // resolver slot), without the check kept_resolutions_of makes.
 [[nodiscard]] KeptResolutions& kept_storage_of(const Control& control);
+
+// Under published checking: fails fast, naming `control` and the entry,
+// when a kept recipe or plan differs from the one resolved fresh in the
+// same facts (a write changed what parts are made of without marking
+// Dirty::style). Called only under published checking.
+void check_kept_recipe(const Control& control, const KeptRecipe& entry, const ResolvedControlRecipe& fresh);
+void check_kept_plan(const Control& control, const KeptPlan& entry, const ThemeEngine::PartPlan& fresh);
 
 // Where `control` is shown and stands, for an entry `rules` resolved.
 [[nodiscard]] KeptPlacement kept_placement_of(const Control& control, const CompiledThemeRules& rules);

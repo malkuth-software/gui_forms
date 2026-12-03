@@ -9,6 +9,11 @@ namespace gui_forms {
 // nothing read (text, style, resource; bits 4 to 6) are gone, and their bit
 // values are not reused. accessibility, like semantics, retires the
 // published semantic snapshot; the sealed catalogue keeps its number.
+// `style` (bit 9) is what the control's parts are made of: its classes,
+// inline style, look, theme or theme override, fonts, back and fore colour
+// or ceremonial surface changed. It always comes with `paint` (invalidate
+// adds it) and is what clears the control's kept resolutions; a mark of
+// paint alone (a state, a value) leaves them.
 enum class Dirty : std::uint16_t {
     none = 0,
     measure = 1U << 0U,
@@ -18,6 +23,7 @@ enum class Dirty : std::uint16_t {
     semantics = 1U << 7U,
     accessibility = 1U << 8U,
     layout = (1U << 0U) | (1U << 1U),
+    style = 1U << 9U,
 };
 
 [[nodiscard]] constexpr Dirty operator|(Dirty left, Dirty right) noexcept {
@@ -59,11 +65,14 @@ inline constexpr Dirty focus = Dirty::paint | Dirty::semantics | Dirty::accessib
 inline constexpr Dirty paint_only = Dirty::paint;
 inline constexpr Dirty text_content = Dirty::measure | Dirty::arrange | Dirty::paint |
                                       Dirty::hit_test | Dirty::semantics | Dirty::accessibility;
-inline constexpr Dirty style_only = Dirty::paint;
+inline constexpr Dirty style_only = Dirty::style | Dirty::paint;
+// What a write that changes what the parts are made of marks.
+inline constexpr Dirty content = Dirty::style | Dirty::paint;
 inline constexpr Dirty resource_content = Dirty::measure | Dirty::arrange | Dirty::paint;
 inline constexpr Dirty conservative_subtree = Dirty::measure | Dirty::arrange |
                                               Dirty::paint | Dirty::hit_test |
-                                              Dirty::semantics | Dirty::accessibility;
+                                              Dirty::semantics | Dirty::accessibility |
+                                              Dirty::style;
 
 } // namespace invalidation
 

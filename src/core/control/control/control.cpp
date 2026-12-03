@@ -2192,7 +2192,7 @@ void Control::commit_inline_restyles(std::vector<detail::InlineRestyle>& restyle
         (*restyle.control).inline_style_ = std::move(restyle.style);
         (*restyle.control).inline_style_lender_.invalidate();
         (*restyle.control).publish_authored_rules();
-        (*restyle.control).invalidate(Dirty::paint | (*restyle.control).refresh_text_font());
+        (*restyle.control).invalidate(invalidation::content | (*restyle.control).refresh_text_font());
     }
     restyles.clear();
 }
@@ -2216,7 +2216,7 @@ void Control::refresh_inline_style() {
     inline_style_ = std::move(compiled);
     inline_style_lender_.invalidate();
     publish_authored_rules();
-    invalidate(Dirty::paint | refresh_text_font());
+    invalidate(invalidation::content | refresh_text_font());
 }
 
 namespace detail {
@@ -3859,7 +3859,7 @@ void Control::prepare_write(const decltype(back_color)&, stxlib::Optional<Color>
 
 void Control::written(const decltype(back_color)&) {
     advance_inherited_generation();
-    invalidate_subtree(Dirty::paint);
+    invalidate_subtree(invalidation::content);
     on_back_color_changed();
 }
 
@@ -3874,7 +3874,7 @@ void Control::prepare_write(const decltype(fore_color)&, stxlib::Optional<Color>
 
 void Control::written(const decltype(fore_color)&) {
     advance_inherited_generation();
-    invalidate_subtree(Dirty::paint);
+    invalidate_subtree(invalidation::content);
     on_fore_color_changed();
 }
 
@@ -4568,7 +4568,7 @@ void Control::prepare_write(const decltype(classes)&, std::vector<std::string>& 
 }
 
 void Control::written(const decltype(classes)&) {
-    invalidate(Dirty::paint | refresh_text_font());
+    invalidate(invalidation::content | refresh_text_font());
     // A rule with ancestor compounds reads these classes from every
     // descendant (selector step 4): they resolve again.
     if (!children_.empty() && reads_ancestors()) restyle_descendants();
@@ -4592,7 +4592,7 @@ void Control::restyle_descendants() {
         detail::SubtreeWalk walk(*child);
         for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
             const Dirty font_dirty = (*current).refresh_text_font();
-            (*current).invalidate(Dirty::paint | font_dirty);
+            (*current).invalidate(invalidation::content | font_dirty);
         }
     }
 }
@@ -4604,7 +4604,7 @@ void Control::prepare_write(const decltype(ceremonial)&, bool&) {
 // The ambient effects' area cap is decided per part over the whole subtree.
 void Control::written(const decltype(ceremonial)&) {
     advance_inherited_generation();
-    invalidate_subtree(Dirty::paint);
+    invalidate_subtree(invalidation::content);
 }
 
 bool Control::on_ceremonial_surface() const noexcept {
@@ -4650,7 +4650,7 @@ InlineStyleResult Control::set_inline_style(std::string_view text) {
         publish_authored_rules();
         // The caches keyed by the style's address are dropped: a later
         // style may be allocated where this one was.
-        invalidate(Dirty::paint | refresh_text_font());
+        invalidate(invalidation::content | refresh_text_font());
         return InlineStyleResult::applied({});
     }
     const std::string file = "inline:" + std::string(stable_id().value());
@@ -4662,7 +4662,7 @@ InlineStyleResult Control::set_inline_style(std::string_view text) {
     inline_style_ = std::move(compiled);
     inline_style_lender_.invalidate();
     publish_authored_rules();
-    invalidate(Dirty::paint | refresh_text_font());
+    invalidate(invalidation::content | refresh_text_font());
     return InlineStyleResult::applied(std::move(diagnostics));
 }
 
@@ -4692,7 +4692,7 @@ void Control::set_composite_look(std::shared_ptr<detail::CompositeLook> look) {
     // Attached, the theme in effect is known now: prepared before any
     // resolution reads the look. Detached, attachment prepares it.
     if (attached_root() != nullptr) prepare_composite_look();
-    invalidate(Dirty::paint | refresh_text_font());
+    invalidate(invalidation::content | refresh_text_font());
 }
 
 void Control::prepare_composite_look() {
@@ -4790,7 +4790,7 @@ void Control::stop_inherited_colours() {
     if (stops_inherited_colours_) return;
     stops_inherited_colours_ = true;
     advance_inherited_generation();
-    invalidate_subtree(Dirty::paint);
+    invalidate_subtree(invalidation::content);
 }
 
 bool Control::effectively_visible() const noexcept {
@@ -4913,13 +4913,13 @@ void Control::invalidate(Dirty requested_dirty) {
     if (has_dirty(requested_dirty, Dirty::measure)) {
         requested_dirty |= Dirty::arrange;
     }
+    if (has_dirty(requested_dirty, Dirty::style)) {
+        requested_dirty |= Dirty::paint;
+    }
     if (initialization_depth_ != 0) {
         pending_initialization_dirty_ |= requested_dirty;
         // A resolution read before the deferred mark lands is not kept past it.
-        if (has_dirty(requested_dirty, Dirty::paint)) {
-            ++detail::tracker::style_marks(*this).paint_marks;
-            detail::advance_style_epoch();
-        }
+        note_paint_and_content_marks(requested_dirty);
         return;
     }
     if (attached_root() != nullptr) {
@@ -5076,13 +5076,13 @@ void Control::invalidate_subtree_marked(Dirty requested_dirty, const detail::tra
     if (has_dirty(requested_dirty, Dirty::measure)) {
         requested_dirty |= Dirty::arrange;
     }
+    if (has_dirty(requested_dirty, Dirty::style)) {
+        requested_dirty |= Dirty::paint;
+    }
     if (initialization_depth_ != 0) {
         pending_initialization_dirty_ |= requested_dirty;
         pending_initialization_subtree_ = true;
-        if (has_dirty(requested_dirty, Dirty::paint)) {
-            ++detail::tracker::style_marks(*this).paint_marks;
-            detail::advance_style_epoch();
-        }
+        note_paint_and_content_marks(requested_dirty);
         return;
     }
     if (attached_root() != nullptr) {
@@ -6210,18 +6210,27 @@ void Control::on_detaching_from_window(SurfaceRoot&) noexcept {}
 void Control::on_detached_from_window() noexcept {}
 
 void Control::clear_dirty(Dirty cleared) noexcept {
+    // A style mark rides with paint: it is settled when paint is.
+    if (has_dirty(cleared, Dirty::paint)) cleared |= Dirty::style;
     detail::ControlTreeAccess::root_dirty(*this) = without_dirty(detail::ControlTreeAccess::root_dirty(*this), cleared);
 }
 
 void Control::add_dirty(Dirty added) noexcept {
     detail::ControlTreeAccess::root_dirty(*this) |= added;
     ++detail::tracker::writable_layout_generations(*this).layout_revision;
-    if (has_dirty(added, Dirty::paint)) {
-        ++detail::tracker::style_marks(*this).paint_marks;
-        detail::advance_style_epoch();
-    }
+    note_paint_and_content_marks(added);
     if (has_dirty(added, Dirty::measure)) {
         advance_measure_generation();
+    }
+}
+
+void Control::note_paint_and_content_marks(const Dirty added) noexcept {
+    if (has_dirty(added, Dirty::paint)) ++detail::tracker::style_marks(*this).paint_marks;
+    // Only what the parts are made of moves the kept resolutions' count and
+    // the process's epoch (which a detached control's table stands on).
+    if (has_dirty(added, Dirty::style)) {
+        ++detail::tracker::style_marks(*this).content_marks;
+        detail::advance_style_epoch();
     }
 }
 
