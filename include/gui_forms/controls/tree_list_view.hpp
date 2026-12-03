@@ -613,6 +613,15 @@ private:
     [[nodiscard]] CellParts cell_parts(const Layout& placed, std::size_t row, std::size_t column,
                                        Rect clip) const;
     [[nodiscard]] ColumnParts column_parts(const Layout& placed, std::size_t column, Rect clip) const;
+    // The item declarations of a row, a cell and a column header, laid out
+    // in reading order before they are mirrored for publishing: what each
+    // publishes (clipped to the viewport or the header band), with where and
+    // in which states the paint draws each part (clipped to the row or the
+    // column's own cell; the drawn rectangles stay in reading order,
+    // mirrored where they are drawn, by paint_shown).
+    [[nodiscard]] RowParts declared_row_parts(const Layout& placed, std::size_t row) const;
+    [[nodiscard]] CellParts declared_cell_parts(const Layout& placed, std::size_t row, std::size_t column) const;
+    [[nodiscard]] ColumnParts declared_column_parts(const Layout& placed, std::size_t column) const;
     [[nodiscard]] AnatomyStateSet row_states(std::size_t row) const;
     [[nodiscard]] AnatomyStateSet cell_states(std::size_t row) const;
     [[nodiscard]] AnatomyStateSet column_states(std::size_t column) const;
