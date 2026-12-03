@@ -1727,6 +1727,7 @@ void ListView::paint_column(Painter& painter, const Layout& placed, std::size_t 
     part.role = PartRole::face;
     part.bounds = parts.column_header.drawn_bounds();
     part.states = parts.column_header.drawn_state_set();
+    part.key.set(PartKey{"column_header", column_id, column_index});
     paint_shown(painter, placed, part);
     part.role = PartRole::label;
     part.bounds = parts.column_label.drawn_bounds();
