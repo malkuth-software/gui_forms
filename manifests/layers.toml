@@ -49,6 +49,10 @@ forbidden = []
 "include/gui_forms/forms/" = "controls"
 "include/gui_forms/platform/" = "host"
 "include/gui_forms/c/" = "abi"
+# A header whose implementation lives under another folder name maps to
+# that implementation's layer (roadmap RESTRUCTURE_PLAN_R1_R5.md 1.4 (e)):
+# FormDocumentSource is src/controls/form_document_export/.
+"include/gui_forms/binding/form_document_export/" = "controls"
 # Any other include/gui_forms/<a>/ belongs where its implementation lives:
 # controls when src/controls/<a>/<b>/ (or src/controls/<a>/ and no
 # src/core/<a>/) exists, core otherwise. include/gui_forms/*.h is the C ABI;
