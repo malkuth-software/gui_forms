@@ -14,7 +14,7 @@
 #include "../../../core/damage/device_damage/device_damage.hpp"
 #include "../../../core/host/presentation/host_scroll.hpp"
 #include "../../../core/application/splashscreen_surface.hpp"
-#include "../../posix/fonts/sealed_pages_posix.hpp"
+#include "../../../render/skia/executor/sealed_pages.hpp"
 #include "../../../core/resources/fonts/bundled_font_set.hpp"
 #include "../../../host/linux/frame_sync/x11_frame_sync.hpp"
 #include "../locale/posix_locale.hpp"
