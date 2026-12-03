@@ -110,6 +110,18 @@ struct GUI_FORMS_API Link final {
 // itself through the same accessors, on the paths where no root marks for
 // it. Every member keeps its value across a detach unless the root resets
 // it there, so what survives a move survives it in the record.
+// Where a control is placed for describing and drawing (the three engines,
+// E-1). Writer: the surface root, at attach, at arrange and when a scaling
+// ancestor's frame changes; readers: the describe engine and collect.
+struct GUI_FORMS_API Placed final {
+    // The control's frame scale (decision 3): the product of its ancestors'
+    // content-frame scales, and the root frame's above the window's root;
+    // its description is recorded at the surface's scale times it. Written
+    // at attach and by a subtree walk when a scaling ancestor's frame
+    // changes (SurfaceRoot::refresh_frame_scale).
+    double frame_scale{1.0};
+};
+
 struct GUI_FORMS_API RootRecords final {
     // The control's own dirty marks (Control::dirty): the kinds of work owed
     // to the control itself. Set by the root's marks and settle (and a
@@ -143,6 +155,8 @@ struct GUI_FORMS_API RootRecords final {
     // paint_recursive records at the window's scale times it); a chunk
     // recorded at another is recorded again.
     double recorded_frame_scale{1.0};
+    // Where the control is placed for describing and drawing (Placed).
+    Placed placed{};
     // The visual outsets the control was last painted with, so that damage
     // covers what it painted even after they shrink.
     Insets last_painted_visual_outsets{};

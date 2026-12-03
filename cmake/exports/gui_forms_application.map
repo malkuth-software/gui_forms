@@ -1725,6 +1725,7 @@
     _ZGVZN9gui_forms6detail7tracker3Own*;
     _ZGVZN9gui_forms6detail7tracker4Link*;
     _ZGVZN9gui_forms6detail7tracker4Slot*;
+    _ZGVZN9gui_forms6detail7tracker6Placed*;
     _ZGVZN9gui_forms6detail7tracker7Granted*;
     _ZGVZN9gui_forms6detail7tracker7Segment*;
     _ZGVZN9gui_forms6detail7tracker8Authored*;
@@ -3557,6 +3558,7 @@
     _ZGVZNK9gui_forms6detail7tracker3Own*;
     _ZGVZNK9gui_forms6detail7tracker4Link*;
     _ZGVZNK9gui_forms6detail7tracker4Slot*;
+    _ZGVZNK9gui_forms6detail7tracker6Placed*;
     _ZGVZNK9gui_forms6detail7tracker7Granted*;
     _ZGVZNK9gui_forms6detail7tracker7Segment*;
     _ZGVZNK9gui_forms6detail7tracker8Authored*;
@@ -7247,6 +7249,7 @@
     _ZN9gui_forms6detail7tracker3Own*;
     _ZN9gui_forms6detail7tracker4Link*;
     _ZN9gui_forms6detail7tracker4Slot*;
+    _ZN9gui_forms6detail7tracker6Placed*;
     _ZN9gui_forms6detail7tracker7Granted*;
     _ZN9gui_forms6detail7tracker7Segment*;
     _ZN9gui_forms6detail7tracker8Authored*;
@@ -9229,6 +9232,7 @@
     _ZNK[RO]9gui_forms6detail7tracker3Own*;
     _ZNK[RO]9gui_forms6detail7tracker4Link*;
     _ZNK[RO]9gui_forms6detail7tracker4Slot*;
+    _ZNK[RO]9gui_forms6detail7tracker6Placed*;
     _ZNK[RO]9gui_forms6detail7tracker7Granted*;
     _ZNK[RO]9gui_forms6detail7tracker7Segment*;
     _ZNK[RO]9gui_forms6detail7tracker8Authored*;
@@ -11061,6 +11065,7 @@
     _ZN[KRO]9gui_forms6detail7tracker3Own*;
     _ZN[KRO]9gui_forms6detail7tracker4Link*;
     _ZN[KRO]9gui_forms6detail7tracker4Slot*;
+    _ZN[KRO]9gui_forms6detail7tracker6Placed*;
     _ZN[KRO]9gui_forms6detail7tracker7Granted*;
     _ZN[KRO]9gui_forms6detail7tracker7Segment*;
     _ZN[KRO]9gui_forms6detail7tracker8Authored*;
@@ -12893,6 +12898,7 @@
     _ZT[VIST]N9gui_forms6detail7tracker3Own*E;
     _ZT[VIST]N9gui_forms6detail7tracker4Link*E;
     _ZT[VIST]N9gui_forms6detail7tracker4Slot*E;
+    _ZT[VIST]N9gui_forms6detail7tracker6Placed*E;
     _ZT[VIST]N9gui_forms6detail7tracker7Granted*E;
     _ZT[VIST]N9gui_forms6detail7tracker7Segment*E;
     _ZT[VIST]N9gui_forms6detail7tracker8Authored*E;
@@ -14725,6 +14731,7 @@
     _ZT[hvc]*9gui_forms6detail7tracker3Own*;
     _ZT[hvc]*9gui_forms6detail7tracker4Link*;
     _ZT[hvc]*9gui_forms6detail7tracker4Slot*;
+    _ZT[hvc]*9gui_forms6detail7tracker6Placed*;
     _ZT[hvc]*9gui_forms6detail7tracker7Granted*;
     _ZT[hvc]*9gui_forms6detail7tracker7Segment*;
     _ZT[hvc]*9gui_forms6detail7tracker8Authored*;
@@ -16557,6 +16564,7 @@
     _ZZN9gui_forms6detail7tracker3Own*;
     _ZZN9gui_forms6detail7tracker4Link*;
     _ZZN9gui_forms6detail7tracker4Slot*;
+    _ZZN9gui_forms6detail7tracker6Placed*;
     _ZZN9gui_forms6detail7tracker7Granted*;
     _ZZN9gui_forms6detail7tracker7Segment*;
     _ZZN9gui_forms6detail7tracker8Authored*;
@@ -18389,6 +18397,7 @@
     _ZZNK9gui_forms6detail7tracker3Own*;
     _ZZNK9gui_forms6detail7tracker4Link*;
     _ZZNK9gui_forms6detail7tracker4Slot*;
+    _ZZNK9gui_forms6detail7tracker6Placed*;
     _ZZNK9gui_forms6detail7tracker7Granted*;
     _ZZNK9gui_forms6detail7tracker7Segment*;
     _ZZNK9gui_forms6detail7tracker8Authored*;

@@ -3265,6 +3265,11 @@ void SurfaceRoot::attach_subtree_state(const Control::Ptr& control,
     // The parent's record in the link (stage C, 2.8).
     Control* const parent_control = detail::ControlTreeAccess::parent_link_(*control);
     link.parent = parent_control == nullptr ? nullptr : &detail::ControlTreeAccess::record(*parent_control);
+    // What describing it needs and whether it hides itself (E-1): its frame
+    // scale from its parent's, written before its children's (pre-order).
+    // Out of view is known once it is arranged.
+    detail::ControlTreeAccess::root_frame_scale(*control) = frame_scale_from_parent(*control);
+    segment_.set_shown_bit(link.slot, detail::tracker::ShownBit::hidden, hidden_now(*control));
     detail::ControlTreeAccess::root_lifecycle_notification(*control) = true;
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(*control)) {
         attach_subtree_state(child, control, attached);
@@ -3448,7 +3453,10 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
         refresh_ancestor_summaries(*attached_parent);
     }
     update_display_cache_metrics();
-    mark_subtree_dirty(*control, invalidation::visual_tree);
+    // With the style kind: an attached control resolves in its new place
+    // (resolve_owed) and owes its description (describe_owed), both set at
+    // the subtree mark's settle.
+    mark_subtree_dirty(*control, invalidation::visual_tree | Dirty::style);
     // Theme sheets set while detached, or compiled into other resources,
     // compile once the attachment is committed. A handler of their event
     // may change the tree, so each is checked again before it compiles.
@@ -3741,6 +3749,8 @@ void SurfaceRoot::forget_hover() noexcept {
 void SurfaceRoot::publish_control_availability(Control& control) {
     require_root_thread("control availability publication");
     if (!control.is_alive() || !detail::ControlTreeAccess::indexed_by(control, segment())) return;
+    // Every visibility and collapse write publishes here (E-1).
+    refresh_hidden(control);
     const ControlAvailabilityChange change{
         control.runtime_id(), std::string(control.stable_id().value()),
         control.effectively_visible(), control.effectively_enabled()};
@@ -4205,6 +4215,7 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, const Dirty requested_di
     }
     detail::ControlTreeAccess::add_dirty(control, applied);
     detail::ControlTreeAccess::root_subtree_dirty(control) |= applied;
+    if (has_dirty(applied, Dirty::style)) note_resolve_owed(control);
     // The specification the pass writes for this paint mark is remembered
     // as asked (settle_states): the block accounts for this mark.
     if (has_dirty(applied, Dirty::paint)) {
@@ -4225,7 +4236,8 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, const Dirty requested_di
         // a descendant's rule reads a current ancestor, and before the
         // damage bounds, whose visual_outsets may resolve from them.
         detail::ControlTreeAccess::sample_published_states(control);
-        detail::ControlTreeAccess::sample_geometry_reports(control);
+        sample_reports_and_view(control);
+        note_describe_owed(control);
         // Audit B5: no fallback to requested_bounds_ (parent-relative, not a
         // window rectangle). Empty bounds are a control that paints nothing
         // or is not arranged; the arrange that places it damages where it
@@ -4576,7 +4588,7 @@ bool SurfaceRoot::opaque_fill_covers(const Control& control, Rect clip) const {
 bool SurfaceRoot::records_no_paint(const Control& control) const noexcept {
     const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
     const bool presenting =
-        segment_.marked(detail::ControlTreeAccess::link_slot(control), detail::tracker::SlotMark::present_again);
+        segment_.frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::present_owed);
     const bool nothing = chunk && !has_dirty(detail::ControlTreeAccess::root_dirty(control), Dirty::paint) && !presenting &&
                          (*chunk).commands().empty();
     return nothing;
@@ -4955,7 +4967,11 @@ void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch o
     if (has_dirty(owed.requested, Dirty::paint)) detail::ControlTreeAccess::sample_published_states(control);
     // The geometry reports at every touch the control keeps (stage C, 2.2):
     // a mark of any kind may come with a change of them (a viewport's).
-    detail::ControlTreeAccess::sample_geometry_reports(control);
+    sample_reports_and_view(control);
+    // The frame's bits (E-1): a paint mark owes the description, a style
+    // mark the resolution.
+    if (has_dirty(owed.requested, Dirty::paint)) note_describe_owed(control);
+    if (has_dirty(owed.requested, Dirty::style)) note_resolve_owed(control);
     // The order is mark_dirty's when it did this at the write.
     if (has_dirty(owed.requested, Dirty::layout)) {
         note_suspended_layout_request(control);
@@ -5371,6 +5387,9 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
         return;
     }
     ++visited_nodes;
+    // Whether this control was arranged in this descent: its children's
+    // out_of_view bits are written again after theirs (E-1).
+    bool arranged_here = false;
     if (!(*control).is_alive() || !(*control).visible.read() ||
         detail::ControlTreeAccess::granted_layout_collapsed(*control)) {
         clear_layout_dirty_subtree(control);
@@ -5446,6 +5465,14 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
         // size change carries no paint mark, and the type's arrange may
         // have changed its viewport.
         detail::ControlTreeAccess::sample_geometry_reports(*control);
+        // A new committed size owes the description (E-1, decision 2); a
+        // move alone does not (it is described in its own coordinates).
+        const Rect new_arranged = detail::ControlTreeAccess::arranged_bounds_(*control);
+        if (new_arranged.width != old_arranged.width || new_arranged.height != old_arranged.height) {
+            note_describe_owed(*control);
+        }
+        refresh_out_of_view(*control);
+        arranged_here = true;
         const Rect new_bounds = visual_bounds_of(
             *control, detail::ControlTreeAccess::effective_visual_outsets(*control));
         // A scrolling child moved by its scroller's recorded copy keeps
@@ -5477,6 +5504,9 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
     }
     // A recorded scroll copy's children are arranged.
     if (scroll_translating_ == control.get()) scroll_translating_ = nullptr;
+    if (arranged_here && (*control).is_alive() && detail::ControlTreeAccess::indexed_by(*control, segment())) {
+        refresh_children_out_of_view(*control);
+    }
     // The subtree flags summarised on the way back up (audit N85): a
     // control the descent did not reach kept its flags, so a pass needs no
     // walk of the whole tree afterwards. Measure reaches only controls the
@@ -5908,8 +5938,8 @@ void SurfaceRoot::clear_paint_dirty_subtree(const Control::Ptr& control) noexcep
         detail::ControlTreeAccess::clear_dirty(*current, Dirty::paint);
         detail::ControlTreeAccess::clear_subtree_dirty(*current, Dirty::paint);
         // Not shown: no presenting mark waits for it either (stage B).
-        segment_.reset_mark(detail::ControlTreeAccess::link_slot(*current),
-                                  detail::tracker::SlotMark::present_again);
+        segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(*current),
+                                 detail::tracker::FrameBit::present_owed);
     }
 }
 
@@ -6061,6 +6091,8 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
     if (!transient) {
         if (paint_checkpointing_) paint_checkpoints_.push_back({control, detail::ControlTreeAccess::root_display_chunk(*control)});
         detail::ControlTreeAccess::clear_dirty(*control, Dirty::paint);
+        segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(*control),
+                                 detail::tracker::FrameBit::describe_owed);
     }
     const double surface_scale = transient ? transient_recording_scale_ : scale();
     const double recording_scale = surface_scale * local_frame.scale;
@@ -6170,7 +6202,7 @@ void SurfaceRoot::record_ahead_recursive(const Control::Ptr& control, const Scal
         // A presenting mark (stage B, 2.4): recorded again here, before the
         // covers are decided, from the retained specification.
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(*control);
-        const bool presenting = segment_.marked(slot, detail::tracker::SlotMark::present_again);
+        const bool presenting = segment_.frame_bit(slot, detail::tracker::FrameBit::present_owed);
         const bool stale = !detail::ControlTreeAccess::root_display_chunk(*control) ||
                            (*detail::ControlTreeAccess::root_display_chunk(*control)).plane() != plane ||
                            (*detail::ControlTreeAccess::root_display_chunk(*control)).logical_bounds() != logical_bounds ||
@@ -6181,7 +6213,7 @@ void SurfaceRoot::record_ahead_recursive(const Control::Ptr& control, const Scal
         const bool initializing = detail::retained_presenting() && detail::ControlTreeAccess::initializing(*control);
         const bool rebuild = !already && !initializing && (invalidated || presenting || stale);
         if (rebuild) {
-            segment_.reset_mark(slot, detail::tracker::SlotMark::present_again);
+            segment_.reset_frame_bit(slot, detail::tracker::FrameBit::present_owed);
             const bool presented = !invalidated && !stale &&
                                    present_again(control, local_frame, plane, logical_bounds, chunks_rebuilt);
             if (!presented) {
@@ -6556,7 +6588,7 @@ void SurfaceRoot::resample_reports_after_routine(Control& control) {
     const detail::tracker::Own& own = detail::tracker::own_facts(detail::ControlTreeAccess::record(control));
     const bool held = own.reports_sampled;
     const Insets before = own.visual_outsets;
-    detail::ControlTreeAccess::sample_geometry_reports(control);
+    sample_reports_and_view(control);
     const Insets after = own.visual_outsets;
     if (!held || before == after) return;
     if (detail::ControlTreeAccess::arranged_bounds_(control).empty()) return;
@@ -6585,9 +6617,131 @@ void SurfaceRoot::refresh_window_following_outsets(const bool mark_all) {
             continue;
         }
         const Insets before = detail::tracker::own_facts(*record).visual_outsets;
-        detail::ControlTreeAccess::sample_geometry_reports(control);
+        sample_reports_and_view(control);
         const Insets after = detail::tracker::own_facts(*record).visual_outsets;
         if (!(before == after)) mark_dirty(control, Dirty::paint);
+    }
+}
+
+void SurfaceRoot::note_describe_owed(const Control& control) noexcept {
+    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
+    segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::describe_owed);
+}
+
+void SurfaceRoot::note_resolve_owed(const Control& control) noexcept {
+    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
+    segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::resolve_owed);
+}
+
+bool SurfaceRoot::hidden_now(const Control& control) const noexcept {
+    const bool hidden = !control.visible.read() || detail::ControlTreeAccess::granted_layout_collapsed(control);
+    return hidden;
+}
+
+bool SurfaceRoot::out_of_view_now(const Control& control) const noexcept {
+    const Control* const parent = detail::ControlTreeAccess::parent_link_(control);
+    if (parent == nullptr) return false;
+    // In the parent's own coordinates: the child's visual bounds through
+    // the parent's content frame, against the parent's child viewport,
+    // which is all the parent lets its children paint in.
+    const Rect viewport = detail::ControlTreeAccess::child_viewport_rectangle(*parent);
+    const ScaleFrame content = detail::ControlTreeAccess::root_content_frame(*parent);
+    const Rect visual = visual_bounds_at(control.committed_arranged_bounds(),
+                                         detail::ControlTreeAccess::effective_visual_outsets(control));
+    const Rect placed = frame_to_outer(content, visual);
+    if (!placed.finite() || !viewport.finite()) return false;
+    const bool outside = Rect::intersection(placed, viewport).empty();
+    return outside;
+}
+
+void SurfaceRoot::refresh_hidden(Control& control) noexcept {
+    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
+    const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
+    const bool now = hidden_now(control);
+    if (segment_.shown_bit(slot, detail::tracker::ShownBit::hidden) == now) return;
+    segment_.set_shown_bit(slot, detail::tracker::ShownBit::hidden, now);
+    if (!now) restore_deferred(control);
+}
+
+void SurfaceRoot::refresh_out_of_view(Control& control) noexcept {
+    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
+    const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
+    const bool now = out_of_view_now(control);
+    if (segment_.shown_bit(slot, detail::tracker::ShownBit::out_of_view) == now) return;
+    segment_.set_shown_bit(slot, detail::tracker::ShownBit::out_of_view, now);
+    if (!now) restore_deferred(control);
+}
+
+void SurfaceRoot::refresh_children_out_of_view(Control& parent) noexcept {
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(parent)) {
+        if (child && (*child).is_alive()) refresh_out_of_view(*child);
+    }
+}
+
+void SurfaceRoot::restore_deferred(Control& top) noexcept {
+    bool moved = false;
+    detail::SubtreeWalk walk(top);
+    for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
+        if (!detail::ControlTreeAccess::indexed_by(*current, segment_)) {
+            walk.skip_children();
+            continue;
+        }
+        const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(*current);
+        // A descendant that hides itself keeps its subtree deferred.
+        if (current != &top && (segment_.shown_bit(slot, detail::tracker::ShownBit::hidden) ||
+                                segment_.shown_bit(slot, detail::tracker::ShownBit::out_of_view))) {
+            walk.skip_children();
+            continue;
+        }
+        if (!segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred)) continue;
+        segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
+        segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
+        moved = true;
+    }
+    if (moved) touch_paint();
+}
+
+bool SurfaceRoot::shown_for_describe(const Control& control) const noexcept {
+    for (const Control* current = &control; current != nullptr;
+         current = detail::ControlTreeAccess::parent_link_(*current)) {
+        const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(*current);
+        if (segment_.shown_bit(slot, detail::tracker::ShownBit::hidden) ||
+            segment_.shown_bit(slot, detail::tracker::ShownBit::out_of_view)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+double SurfaceRoot::frame_scale_from_parent(const Control& control) const noexcept {
+    const Control* const parent = detail::ControlTreeAccess::parent_link_(control);
+    if (parent == nullptr) return &control == root_.get() ? root_frame_.scale : 1.0;
+    const double scale =
+        detail::ControlTreeAccess::root_frame_scale(*parent) * detail::ControlTreeAccess::root_content_frame(*parent).scale;
+    return scale;
+}
+
+void SurfaceRoot::sample_reports_and_view(Control& control) {
+    const detail::tracker::Own& own = detail::tracker::own_facts(detail::ControlTreeAccess::record(control));
+    const bool sampled_before = own.reports_sampled;
+    const Rect viewport_before = own.child_viewport;
+    const Insets outsets_before = own.visual_outsets;
+    detail::ControlTreeAccess::sample_geometry_reports(control);
+    if (!sampled_before || !(own.child_viewport == viewport_before)) refresh_children_out_of_view(control);
+    if (!sampled_before || !(own.visual_outsets == outsets_before)) refresh_out_of_view(control);
+}
+
+void SurfaceRoot::refresh_frame_scale(Control& top) noexcept {
+    detail::SubtreeWalk walk(top);
+    for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
+        if (!detail::ControlTreeAccess::indexed_by(*current, segment_)) {
+            walk.skip_children();
+            continue;
+        }
+        const double scale = frame_scale_from_parent(*current);
+        if (detail::ControlTreeAccess::root_frame_scale(*current) == scale) continue;
+        detail::ControlTreeAccess::root_frame_scale(*current) = scale;
+        note_describe_owed(*current);
     }
 }
 

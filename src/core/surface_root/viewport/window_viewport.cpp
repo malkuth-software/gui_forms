@@ -316,6 +316,8 @@ void SurfaceRoot::set_content_frame(const Control::Ptr& owner, const ScaleFrame&
     const DamageCauseScope cause(*this, InvalidationCause::layout, owner.get());
     add_subtree_damage(owner);
     detail::ControlTreeAccess::root_content_frame(*owner) = frame;
+    // The children's frame scale follows (E-1).
+    refresh_frame_scale(*owner);
     settle_subtree(*owner, Dirty::paint | Dirty::hit_test | Dirty::semantics | Dirty::accessibility);
     ++semantic_generation_;
     requeue_framed_descendants(*owner);
@@ -326,6 +328,7 @@ void SurfaceRoot::set_root_frame(const ScaleFrame& frame) {
     const DamageCauseScope cause(*this, InvalidationCause::layout, root_.get());
     add_subtree_damage(root_);
     root_frame_ = frame;
+    refresh_frame_scale(*root_);
     settle_subtree(*root_, Dirty::paint | Dirty::hit_test | Dirty::semantics | Dirty::accessibility);
     ++semantic_generation_;
     requeue_framed_descendants(*root_);

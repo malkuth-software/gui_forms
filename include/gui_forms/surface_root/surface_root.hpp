@@ -2763,6 +2763,40 @@ private:
     // names it (not counted as row changes).
     void note_scroll_copied(Control& control);
     const Control* scroll_bands_{};
+    // The three engines' bits (E-1; tracker::FrameBit, tracker::ShownBit).
+    // describe_owed and resolve_owed of `control`'s slot, set (a control
+    // this root does not index changes nothing).
+    void note_describe_owed(const Control& control) noexcept;
+    void note_resolve_owed(const Control& control) noexcept;
+    // Whether `control` hides itself (its own visible is false, or its
+    // parent collapsed it), and whether its visual bounds lie outside its
+    // parent's child viewport (never for a control with no parent).
+    [[nodiscard]] bool hidden_now(const Control& control) const noexcept;
+    [[nodiscard]] bool out_of_view_now(const Control& control) const noexcept;
+    // Writes `control`'s hidden or out_of_view bit from hidden_now or
+    // out_of_view_now; a bit that clears moves its subtree's deferred
+    // descriptions back to describe_owed (restore_deferred).
+    void refresh_hidden(Control& control) noexcept;
+    void refresh_out_of_view(Control& control) noexcept;
+    // refresh_out_of_view for each indexed child of `parent`.
+    void refresh_children_out_of_view(Control& parent) noexcept;
+    // Moves describe_deferred to describe_owed for `top` and every
+    // descendant not under a hidden or out_of_view control of its own.
+    void restore_deferred(Control& top) noexcept;
+    // Whether `control` is shown: neither bit set on it or any ancestor
+    // (a walk up the parent links).
+    [[nodiscard]] bool shown_for_describe(const Control& control) const noexcept;
+    // `control`'s frame scale from its parent's (tracker::RootRecords::
+    // frame_scale): the parent's times the parent's content-frame scale;
+    // the root frame's for the window's root; 1 for an overlay root.
+    [[nodiscard]] double frame_scale_from_parent(const Control& control) const noexcept;
+    // Samples `control`'s geometry reports; where its child viewport moved
+    // its children's out_of_view bits are written again, and where its
+    // outsets moved its own (E-1).
+    void sample_reports_and_view(Control& control);
+    // Writes the frame scale of `top` and its descendants again, in
+    // pre-order; a control whose scale changed owes its description.
+    void refresh_frame_scale(Control& top) noexcept;
     // Records `block`'s entries and commands into `presenter` as
     // present_from_specification does, its pieces from `table` (the
     // control's block) at their origins.

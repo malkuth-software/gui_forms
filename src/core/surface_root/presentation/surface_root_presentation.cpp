@@ -453,6 +453,8 @@ void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
         // Only the control's own flag: refresh_ancestor_summaries below
         // carries it up, and stops early where a summary already holds it.
         detail::ControlTreeAccess::root_dirty(*control) |= Dirty::paint;
+        // Its description is owed again (E-1).
+        note_describe_owed(*control);
     }
     for (const PaintControlCheckpoint& checkpoint : paint_checkpoints_) {
         if (!checkpoint.control || !(*checkpoint.control).is_alive() ||

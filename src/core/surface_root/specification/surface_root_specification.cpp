@@ -213,6 +213,9 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
                                         std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
     if (paint_checkpointing_) paint_checkpoints_.push_back({control, detail::ControlTreeAccess::root_display_chunk(*control)});
     detail::ControlTreeAccess::clear_dirty(*control, Dirty::paint);
+    // The description it owed is this one (E-1): cleared with the paint
+    // bit, before the routines, so that a mark they make stays owed.
+    segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(*control), detail::tracker::FrameBit::describe_owed);
     detail::tracker::SpecifiedParts& specification =
         detail::tracker::ensure_specified_parts(detail::ControlTreeAccess::record(*control));
     // A control whose last specification stored no part is expected to
@@ -474,7 +477,7 @@ bool SurfaceRoot::settle_states(Control& control, const detail::tracker::StateOn
     if (!followable) return false;
     // The final states, sampled once.
     detail::ControlTreeAccess::sample_published_states(control);
-    detail::ControlTreeAccess::sample_geometry_reports(control);
+    sample_reports_and_view(control);
     const AnatomyStateSet states =
         detail::tracker::own_facts(detail::ControlTreeAccess::record(control)).states;
     const std::uint8_t key = framework_key_of(control);
@@ -497,7 +500,7 @@ bool SurfaceRoot::settle_states(Control& control, const detail::tracker::StateOn
         detail::ControlTreeAccess::adopt_published_states(control, (*specification).written_states());
         // The geometry reports follow the facts now in force (stage C, 2.2),
         // before the presenting mark's damage reads them.
-        detail::ControlTreeAccess::sample_geometry_reports(control);
+        sample_reports_and_view(control);
         refresh_presented_effect(control);
         mark_present_again(control, Rect{});
         return true;
@@ -765,7 +768,7 @@ void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) 
         }
         return;
     }
-    segment_.set_mark(detail::ControlTreeAccess::link_slot(control), detail::tracker::SlotMark::present_again);
+    segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::present_owed);
     // The damage now: the frame's rectangles are fixed before presenting.
     Rect window_damage{};
     if (local_damage.empty()) {
@@ -794,6 +797,7 @@ bool SurfaceRoot::present_again(const Control::Ptr& control, const ScaleFrame& l
         return false;
     }
     if (paint_checkpointing_) paint_checkpoints_.push_back({control, detail::ControlTreeAccess::root_display_chunk(*control)});
+    segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(*control), detail::tracker::FrameBit::present_owed);
     const bool had_chunk = detail::ControlTreeAccess::root_display_chunk(*control) != nullptr;
     std::shared_ptr<const detail::DisplayChunk> chunk = present_from_specification(
         *control, *specification, local_frame, plane, logical_bounds, ++display_generation_);

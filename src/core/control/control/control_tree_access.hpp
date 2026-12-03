@@ -278,6 +278,12 @@ public:
     static const double& root_last_painted_effect_reach(const Control& control) noexcept {
         return tracker::root_records(record(control)).last_painted_effect_reach;
     }
+    static double& root_frame_scale(Control& control) noexcept {
+        return tracker::root_records(record(control)).placed.frame_scale;
+    }
+    static const double& root_frame_scale(const Control& control) noexcept {
+        return tracker::root_records(record(control)).placed.frame_scale;
+    }
     static double& root_recorded_frame_scale(Control& control) noexcept {
         return tracker::root_records(record(control)).recorded_frame_scale;
     }

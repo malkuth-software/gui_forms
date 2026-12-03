@@ -119,17 +119,56 @@ enum class SlotMark : std::uint8_t {
     // The surface root's deferred-layout list holds the control
     // (SurfaceRoot::list_layout_deferred); reset when its request commits.
     layout_deferred_listed,
-    // Present again (structure refactor stage B, 2.4): the control's chunk
-    // is recorded again from its retained specification at the next frame,
-    // without running its routines (a transition step, an ambient frame, an
-    // engine input a part reads, a remembered variant made current). Set
-    // with its damage; reset when the control is recorded, and for a
-    // subtree that is not shown.
-    present_again,
     count,
 };
 
 inline constexpr std::size_t slot_mark_count = static_cast<std::size_t>(SlotMark::count);
+
+// The work a frame owes a slot (the three engines, E-1): bitsets that
+// survive the settle and are walked by index, in slot order, by the frame's
+// engines (SurfaceRoot::prepare_frame). Who sets, clears and moves each is
+// listed at the bit; a slot's release clears every one.
+enum class FrameBit : std::uint8_t {
+    // The control's description is owed: set wherever its record's paint
+    // bit is set at the settle, and by the three causes that describe a
+    // control with no mark: its committed size changed at arrange, its
+    // frame scale changed, it was attached. Taken by the describe engine.
+    describe_owed,
+    // Owed, but the control is not shown (it or an ancestor is hidden or
+    // out of view): moved here from describe_owed by the describe engine,
+    // and back to describe_owed when a hidden or out_of_view bit of it or
+    // an ancestor clears, or when it ends its initialization.
+    describe_deferred,
+    // What the control's parts are made of changed (Dirty::style): set at
+    // the settle of a style mark and at attach; taken by the resolve engine.
+    resolve_owed,
+    // Present again: the control's chunk is recorded again from its
+    // retained specification, its routines not run (a transition step, an
+    // ambient frame, an engine input a part reads, a remembered variant
+    // made current). Set by SurfaceRoot::mark_present_again; taken by the
+    // present engine after describing.
+    present_owed,
+    count,
+};
+
+inline constexpr std::size_t frame_bit_count = static_cast<std::size_t>(FrameBit::count);
+
+// What the surface keeps of whether a control is shown (E-1, decision 4),
+// written where each is known: a control is shown when neither bit is set
+// on it or on any ancestor.
+enum class ShownBit : std::uint8_t {
+    // Its own visible is false, or its parent collapsed it: written by
+    // those writes (SurfaceRoot::refresh_hidden) and at attach.
+    hidden,
+    // Its visual bounds lie outside its parent's child viewport: written
+    // when it or its parent is arranged, and when its parent's child
+    // viewport or its own outsets are sampled anew
+    // (SurfaceRoot::refresh_out_of_view).
+    out_of_view,
+    count,
+};
+
+inline constexpr std::size_t shown_bit_count = static_cast<std::size_t>(ShownBit::count);
 
 // The surface's facts, held once in its segment's header for every control
 // the segment indexes: what a control reads of where it is shown. Written
@@ -291,6 +330,21 @@ public:
     // Resets `mark` for every slot; the capacity stays.
     void clear_marks(SlotMark mark) noexcept;
 
+    // A live slot's frame bits (FrameBit): set, reset and read one; a slot
+    // that is not live changes nothing and reads unset.
+    void set_frame_bit(Slot slot, FrameBit bit) noexcept;
+    void reset_frame_bit(Slot slot, FrameBit bit) noexcept;
+    [[nodiscard]] bool frame_bit(Slot slot, FrameBit bit) const noexcept;
+    // Whether any slot has `bit` set (one load).
+    [[nodiscard]] bool frame_bits_pending(FrameBit bit) const noexcept;
+    // Appends the indices with `bit` set (DirtyBitset::take) and clears
+    // them.
+    std::size_t take_frame_bits(FrameBit bit, std::vector<std::uint32_t>& indices);
+    // A live slot's shown bits (ShownBit); a slot that is not live changes
+    // nothing and reads unset.
+    void set_shown_bit(Slot slot, ShownBit bit, bool value) noexcept;
+    [[nodiscard]] bool shown_bit(Slot slot, ShownBit bit) const noexcept;
+
     // The resize registration of a live slot (ResizeAxes::none for others).
     [[nodiscard]] ResizeAxes resize_response(Slot slot) const noexcept;
     void set_resize_response(Slot slot, ResizeAxes axes) noexcept;
@@ -302,6 +356,7 @@ public:
 private:
     [[nodiscard]] bool live(Slot slot) const noexcept;
     void refresh_pending_kinds() noexcept;
+    void refresh_frame_kinds() noexcept;
 
     // The surface that owns this segment (observed; it owns the segment).
     SegmentOwner* owner_{};
@@ -329,6 +384,12 @@ private:
     // forget (recomputed, refresh_pending_kinds).
     std::uint8_t pending_kinds_{};
     std::array<DirtyBitset, slot_mark_count> marks_{};
+    std::array<DirtyBitset, frame_bit_count> frame_bits_{};
+    // Bit k is set exactly when frame_bits_[k] has a bit set, kept as
+    // pending_kinds_ is (set_frame_bit sets, take_frame_bits clears the bit
+    // it empties, reset_frame_bit and release recompute).
+    std::uint8_t frame_kinds_{};
+    std::array<DirtyBitset, shown_bit_count> shown_bits_{};
     // Runtime identity to live index; an entry per live slot, made at
     // assign and erased at release.
     std::unordered_map<std::uint64_t, std::uint32_t> runtime_indices_{};
