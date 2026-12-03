@@ -239,9 +239,10 @@ public:
         return keeping_requested_ && keeping_marks_ == marks;
     }
     void clear_keeping() noexcept { keeping_requested_ = false; }
-    // Localized paint marks since the last specification, the bands a
-    // scroll copy exposed excepted: any of them, before or after the items
-    // moved, means some row's look changed, so no row is kept.
+    // Localized paint marks since the last specification began, the bands
+    // a scroll copy exposed excepted: any of them, before or after the items
+    // moved, means some part's look changed, so no row is kept and no
+    // variant survives.
     void note_localized_mark() noexcept { localized_marks_ = true; }
     [[nodiscard]] bool localized_marked() const noexcept { return localized_marks_; }
     // Whether a scroll copy moved the control's pixels since its last
@@ -249,7 +250,7 @@ public:
     // damages nothing, the copy's bands being damaged already.
     void note_scroll_copied() noexcept { scroll_copied_ = true; }
     [[nodiscard]] bool scroll_copied() const noexcept { return scroll_copied_; }
-    // At the start of each specification of the control.
+    // Read and cleared at the start of each specification of the control.
     void clear_marks_since() noexcept {
         localized_marks_ = false;
         scroll_copied_ = false;

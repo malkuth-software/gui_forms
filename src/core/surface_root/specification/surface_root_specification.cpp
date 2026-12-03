@@ -238,10 +238,17 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
     // size must never be made current at the new one.
     const std::uint64_t marks = detail::ControlTreeAccess::paint_mark_count(*control);
     const std::size_t compared = specification.compared_variant();
+    // The localized paint marks since the last specification are read and
+    // cleared now, so that one made while this run goes on counts for the
+    // next: any of them changed what some part shows, so neither a variant
+    // nor a kept row survives it.
+    const bool localized = specification.localized_marked();
+    specification.clear_marks_since();
+    if (localized) specification.clear_keeping();
     // A block holding item pieces is never remembered (stage C, 2.9): its
     // piece table stays with the control.
     const bool followed = specification.remembering_requested() && marks == specification.marks_seen() &&
-                          specification.piece_entries() == 0U;
+                          !localized && specification.piece_entries() == 0U;
     if (followed) {
         specification.remember_current(compared);
     } else {
@@ -364,11 +371,10 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
     }
     specification.clear_remembering();
     // Pieces neither written nor kept are released; keeping ends with the
-    // specification it was allowed for, and the marks noted since the last
-    // specification are cleared.
+    // specification it was allowed for. Marks noted during the run stay for
+    // the next specification.
     specification.finish_pieces();
     specification.clear_keeping();
-    specification.clear_marks_since();
     specification.set_written_under(framework_key_of(*control),
                                     detail::tracker::own_facts(detail::ControlTreeAccess::record(*control)).states);
     specification.note_marks_seen(detail::ControlTreeAccess::paint_mark_count(*control));
