@@ -12,6 +12,7 @@
 #include "../../display/replay/replay_display_chunk.hpp"
 #include "../../tracker/parts/specified_parts.hpp"
 #include "../access/surface_engine_access.hpp"
+#include "../engines/engine_recorders.hpp"
 #include "../../failure/fail_fast.hpp"
 
 #include <algorithm>
