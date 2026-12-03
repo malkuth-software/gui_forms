@@ -710,6 +710,9 @@ void paint_scroll_bar_parts(Painter& painter, const Control& control, const Scro
     trough.role = PartRole::track;
     trough.bounds = drawn.bar;
     trough.states = part_states(drawn.states, false, false, false);
+    // The trough is no anatomy part: keyed outside the anatomy, so that the
+    // checked comparison passes it by.
+    trough.key.set(PartKey{"trough", drawn.item, {}});
     trough.control_type = drawn.control_type;
     paint_part(painter, control, trough);
     PartPaint track;
