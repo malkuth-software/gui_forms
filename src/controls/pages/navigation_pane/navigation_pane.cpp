@@ -975,6 +975,7 @@ void NavigationPane::paint_tab(Painter& painter, const TabSlot& slot) const {
         part.states = parts.nav_page_face.drawn_state_set();
         part.role = PartRole::face;
         part.bounds = parts.nav_page_face.bounds;
+        part.key.set(PartKey{"nav_page_face", tab_id, tab_index});
         paint_part(painter, *this, part);
         if (parts.nav_page_icon.present) {
             part.role = PartRole::icon;
@@ -1028,7 +1029,7 @@ void NavigationPane::on_paint(Painter& painter, Rect) {
     } else {
         part.role = PartRole::face;
         part.bounds = declared.header.bounds;
-        part.key.reset();
+        part.key.set(PartKey{"header", {}, {}});
         paint_part(painter, *this, part);
         const stxlib::Optional<std::size_t> selected = selected_position();
         if (!placed.header_icon.empty() && selected.present()) {
