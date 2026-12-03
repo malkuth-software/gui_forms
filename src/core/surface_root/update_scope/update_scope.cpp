@@ -1,6 +1,6 @@
 #include "gui_forms/surface_root/update_scope/update_scope.hpp"
 
-#include "gui_forms/window/window.hpp"
+#include "gui_forms/surface_root/surface_root.hpp"
 #include "../access/surface_handle_access.hpp"
 #include "../../failure/fail_fast.hpp"
 

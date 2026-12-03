@@ -14,7 +14,6 @@
 #include "../alerts/window_alerts.hpp"
 #include "../interaction/interaction_state.hpp"
 #include "../tool_tips/tool_tip_presenter.hpp"
-#include "../../window/toasts/toast_presenter.hpp"
 #include "../../resources/stock_icons/stock_icon_cache.hpp"
 #include "gui_forms/detail/process_static.hpp"
 

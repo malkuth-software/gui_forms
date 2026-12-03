@@ -3382,7 +3382,7 @@ Enumerations
 
 .. cpp:enum-class:: NativePopupRefusal
 
-   ``#include <gui_forms/window/native_popup/native_popup.hpp>`` (:src:`source <include/gui_forms/window/native_popup/native_popup.hpp>`)
+   ``#include <gui_forms/presentation/native_popup/native_popup_refusal.hpp>`` (:src:`source <include/gui_forms/presentation/native_popup/native_popup_refusal.hpp>`)
 
    .. cpp:enumerator:: none
 

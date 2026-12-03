@@ -33,6 +33,11 @@ struct NativePopupOptions;
 
 class Application;
 
+namespace detail {
+// A window's toasts (src/core/window/toasts/toast_presenter.hpp).
+class ToastPresenter;
+}
+
 // A top-level window: a SurfaceRoot (its control tree, thread and
 // dispatcher) presented through a native host.
 //

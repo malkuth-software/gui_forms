@@ -89,7 +89,6 @@ class RecordingPainter;
 class ToolTipPresenter;
 class PopupStandby;
 class ToolTipRoute;
-class ToastPresenter;
 class SubSurfaceToolTipRequester;
 class AlertRoute;
 class WindowAlerts;
