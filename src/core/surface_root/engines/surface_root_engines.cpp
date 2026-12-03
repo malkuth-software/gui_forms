@@ -179,6 +179,8 @@ bool SurfaceRoot::describe_control(Control& control, const detail::tracker::Slot
         }
         throw;
     }
+    engine_chunks_rebuilt_ += rebuilt;
+    engine_invalidations_consumed_ += consumed;
     if (!specified) return false;
     const detail::DisplayChunk* const current = detail::ControlTreeAccess::root_display_chunk(control).get();
     // A prepared text already stale when described is owed a new
@@ -275,6 +277,7 @@ void SurfaceRoot::run_present_engine() {
             continue;
         }
         ++frame_presented_;
+        engine_chunks_rebuilt_ += rebuilt;
         // An engine part may draw new pixels under the same raster: the
         // region is collected whether or not the commands compare equal.
         collect_region(control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(), true);
@@ -312,6 +315,10 @@ void SurfaceRoot::describe_for_capture(const std::span<const Control::Ptr> roots
         }
     }
     const FlagScope describing(describing_);
+    // A capture's descriptions are not the window's paint pass's: its
+    // counters stand as they were (engine_chunks_rebuilt_).
+    const std::uint64_t rebuilt_before = engine_chunks_rebuilt_;
+    const std::uint64_t consumed_before = engine_invalidations_consumed_;
     for (const std::uint32_t index : engine_indices_) {
         detail::tracker::Record* const record = segment_.record_at_index(index);
         if (record == nullptr) continue;
@@ -320,6 +327,8 @@ void SurfaceRoot::describe_for_capture(const std::span<const Control::Ptr> roots
         segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
         static_cast<void>(describe_control(control, slot, false));
     }
+    engine_chunks_rebuilt_ = rebuilt_before;
+    engine_invalidations_consumed_ = consumed_before;
     engine_indices_.clear();
     engine_recorders().specifying.reset(nullptr, DeviceScale{});
 }

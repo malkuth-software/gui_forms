@@ -4099,6 +4099,18 @@ private:
     std::uint64_t frame_described_{};
     std::uint64_t frame_presented_{};
     std::uint64_t frame_visited_{};
+    // The window's paint counters as the engines feed them (MetricsSnapshot
+    // display_chunks_rebuilt, paint_invalidations_consumed,
+    // display_chunks_reused): chunks the describe and present engines
+    // recorded and the marks they consumed since the last completed paint
+    // pass, and chunks that pass drew that no engine recorded in its frame.
+    // Recorded by the paint pass and zeroed there.
+    std::uint64_t engine_chunks_rebuilt_{};
+    std::uint64_t engine_invalidations_consumed_{};
+    std::uint64_t frame_chunks_reused_{};
+    // display_generation_ when the open frame began: a chunk of a later
+    // generation was recorded in this frame (not reused by its draw).
+    std::uint64_t frame_generation_floor_{};
     // Presenting (structure refactor stage C, 2.3): set when
     // settle_for_presenting returns, in retained presenting at the surface's
     // own scale, and cleared at the end of the frame's (or the capture's)

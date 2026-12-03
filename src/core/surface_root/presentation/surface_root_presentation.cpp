@@ -1284,7 +1284,10 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
                                                                    bool explicit_request) {
     // A paint no take_damage began begins its own frame (a host that only
     // paints): what was owed to it is owed now.
-    if (!frame_open_) advance_frame_bits();
+    if (!frame_open_) {
+        advance_frame_bits();
+        frame_generation_floor_ = display_generation_;
+    }
     frame_open_ = true;
     prepare_frame();
 
@@ -1550,6 +1553,15 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         }
     }
 
+    // What the engines recorded for this frame, and what the draw reused
+    // (retained presenting; the reference path counted its own as it
+    // recorded).
+    chunks_rebuilt += engine_chunks_rebuilt_;
+    consumed_invalidations += engine_invalidations_consumed_;
+    chunks_reused += frame_chunks_reused_;
+    engine_chunks_rebuilt_ = 0U;
+    engine_invalidations_consumed_ = 0U;
+    frame_chunks_reused_ = 0U;
     drawn.controls_scanned = visited_nodes;
     drawn.chunks_replayed = painted_controls;
     drawn.entries_rewritten = draw_entries_rewritten_;
@@ -1707,6 +1719,7 @@ DamageRegion SurfaceRoot::take_damage() {
     // owed now) and is prepared (settle, resolve, layout, describe, collect;
     // E-3), so the region is exact and complete.
     advance_frame_bits();
+    if (!frame_open_) frame_generation_floor_ = display_generation_;
     frame_open_ = true;
     prepare_frame();
     DamageRegion result;
@@ -1726,6 +1739,7 @@ DamageRegion SurfaceRoot::take_damage(PaintPlane plane) {
         throw std::invalid_argument("invalid paint plane");
     }
     advance_frame_bits();
+    if (!frame_open_) frame_generation_floor_ = display_generation_;
     frame_open_ = true;
     prepare_frame();
     const std::size_t index = paint_plane_index(plane);

@@ -7137,6 +7137,8 @@ void SurfaceRoot::draw_entry(const detail::DrawEntry& entry, Control& control, c
     if (shown.extent().has_value()) drawn = Rect::intersection(drawn, frame_to_outer(entry.frame, *shown.extent()));
     detail::ControlTreeAccess::root_last_painted_visual_outsets(control) = entry.outsets;
     ++painted_controls;
+    // Reused: recorded before this frame began (frame_generation_floor_).
+    if (shown.info().generation <= frame_generation_floor_) ++frame_chunks_reused_;
     if (drawn.empty()) return;
     batch_chunk(chunk, entry.frame, drawn, frame_to_inner(entry.frame, drawn), &control);
 }
