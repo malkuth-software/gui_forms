@@ -112,6 +112,8 @@ PageView::PageView(StableId stable_id, PageViewOptions options)
 PageView::PageView(StableId stable_id, PageSetOptions options)
     : Control(std::move(stable_id)), pages_(options) {
     follow_framework_states(typeid(PageView));
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(PageView));
     set_paint_plane(PaintPlane::control);
     // Registered first, before the strip's and the application's handlers,
     // so the view shows the new page before anyone else hears of it.
@@ -393,15 +395,13 @@ void PageView::arrange(Rect final_bounds) {
 }
 
 void PageView::on_paint(Painter& painter, Rect) {
-    const Rect surface = client_rectangle();
-    const Areas areas = areas_for(Size{surface.width, surface.height});
     // The content well carries its anatomy name (cp29), so a
     // `page-view::part(content)` rule reaches it; rules naming no part
     // reach it as before.
     PartPaint part{};
     part.family = ControlVisualRole::panel;
     part.role = PartRole::well;
-    part.bounds = areas.content;
+    part.bounds = parts().content.bounds;
     part.key.set(PartKey{"content", {}, {}});
     paint_part(painter, *this, part);
 }
