@@ -2424,6 +2424,9 @@ void DataGridView::scroll_moved(const GridLayout& layout, std::size_t former_fir
     const bool copy = !rows_drawn_by_program();
     bool repainted = false;
     if (moved_y != 0.0) {
+        // A copied vertical scroll with no sideways move changes only which
+        // rows are shown and where (stage C, 2.9): the row bands stay.
+        if (copy && moved_x == 0.0) mark_items_moved();
         // The scrolling rows, with their row headers and the frozen
         // columns' cells, move up or down; the frozen rows stay.
         const Rect band = Rect::united(layout.data, layout.row_header_band.empty() ? layout.data : layout.row_header_band);

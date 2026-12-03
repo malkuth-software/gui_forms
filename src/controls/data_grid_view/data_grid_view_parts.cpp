@@ -2141,13 +2141,22 @@ void DataGridView::on_paint(Painter& painter, Rect) {
             {0U, rows.frozen_end, 0U, displays.frozen_end, true, true},
         }};
         bool unchanged = true;
-        for (const PaneRange& pane : panes) {
+        for (std::size_t pane_index = 0U; pane_index < panes.size(); ++pane_index) {
+            const PaneRange& pane = panes[pane_index];
             if (!unchanged) break;
             if (pane.row_begin >= pane.row_end || pane.display_begin >= pane.display_end) continue;
             painter.save();
-            painter.clip_rect(row_pane(pane.rows_frozen, column_pane(pane.columns_frozen, layout.data, layout), layout));
+            const Rect pane_clip = row_pane(pane.rows_frozen, column_pane(pane.columns_frozen, layout.data, layout), layout);
+            painter.clip_rect(pane_clip);
             for (std::size_t position = pane.row_begin; unchanged && position < pane.row_end; ++position) {
                 const DataGridViewRowPosition row{position};
+                // The row's band in this pane is an item piece (stage C,
+                // 2.9): a vertical scroll keeps the bands it specified before.
+                const Rect first_cell = cell_bounds(row, shown_order_[pane.display_begin], layout);
+                const Rect row_band{pane_clip.x, first_cell.y, pane_clip.width, first_cell.height};
+                PartItemScope scope(painter, *this, PartItemIdentity{position * 4U + pane_index, structure_revision_},
+                                    row_band);
+                if (scope.keep()) continue;
                 for (std::size_t display = pane.display_begin; unchanged && display < pane.display_end; ++display) {
                     unchanged = paint_cell(painter, row, shown_order_[display], layout);
                 }
