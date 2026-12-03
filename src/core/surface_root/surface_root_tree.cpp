@@ -573,7 +573,10 @@ void SurfaceRoot::FocusChangePublication::operator()() const {
         const Dirty invalidation = detail::ControlTreeAccess::type_constants(*control).focus_invalidation;
         // A type whose focus change marks no paint is sampled here: its
         // published states hold focused and focus_visible (stage B, 2.5).
-        if (!has_dirty(invalidation, Dirty::paint)) detail::ControlTreeAccess::sample_published_states(*control);
+        if (!has_dirty(invalidation, Dirty::paint)) {
+            detail::ControlTreeAccess::sample_published_states(*control);
+            detail::ControlTreeAccess::sample_geometry_reports(*control);
+        }
         // For a type that follows the framework's states, the paint part
         // takes the following path (stage B, 2.6) and the other kinds
         // (semantics, accessibility) stay marks; every other type is marked
@@ -591,6 +594,7 @@ void SurfaceRoot::FocusChangePublication::operator()() const {
         (*root).focused_.reset();
         (*root).note_focused_record(nullptr);
         detail::ControlTreeAccess::sample_published_states(*control);
+        detail::ControlTreeAccess::sample_geometry_reports(*control);
     }
 }
 
@@ -3245,6 +3249,7 @@ void SurfaceRoot::attach_subtree_state(const Control::Ptr& control,
     // The type constants, once, when a segment first indexes the control;
     // and the control is placed on the plane it asks for.
     detail::ControlTreeAccess::sample_type_constants(*control);
+    if (detail::ControlTreeAccess::type_constants(*control).outsets_follow_window) window_following_outsets_ = true;
     detail::ControlTreeAccess::paint_plane_(*control) = (*control).paint_plane();
     detail::tracker::Link& link = tracker_link(*control);
     link.slot = control_table_.assign(detail::ControlTreeAccess::record(*control), (*control).runtime_id().value);
@@ -3712,8 +3717,10 @@ void SurfaceRoot::set_pointer_over(Control& control, bool over) {
         return;
     }
     // Not marked, but base_anatomy_states reports hot for every type: the
-    // published states follow the fact (stage B, 2.5).
+    // published states follow the fact (stage B, 2.5), and the geometry
+    // reports with them (stage C, 2.2).
     detail::ControlTreeAccess::sample_published_states(control);
+    detail::ControlTreeAccess::sample_geometry_reports(control);
 }
 
 void SurfaceRoot::forget_hover() noexcept {
@@ -4161,6 +4168,7 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, Dirty requested_dirty,
         // a descendant's rule reads a current ancestor, and before the
         // damage bounds, whose visual_outsets may resolve from them.
         detail::ControlTreeAccess::sample_published_states(control);
+        detail::ControlTreeAccess::sample_geometry_reports(control);
         // Audit B5: no fallback to requested_bounds_ (parent-relative, not a
         // window rectangle). Empty bounds are a control that paints nothing
         // or is not arranged; the arrange that places it damages where it
@@ -4859,6 +4867,9 @@ void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch o
     // container's subtree walk): the published states, before the damage
     // bounds below (stage B, 2.5).
     if (has_dirty(owed.requested, Dirty::paint)) detail::ControlTreeAccess::sample_published_states(control);
+    // The geometry reports at every touch the control keeps (stage C, 2.2):
+    // a mark of any kind may come with a change of them (a viewport's).
+    detail::ControlTreeAccess::sample_geometry_reports(control);
     // The order is mark_dirty's when it did this at the write.
     if (has_dirty(owed.requested, Dirty::layout)) {
         note_suspended_layout_request(control);
@@ -5064,6 +5075,8 @@ void SurfaceRoot::flush_layout_in_frame() {
                         overlay_layout_dirty;
         hit_test_dirty_ = layout_dirty_;
         in_layout_ = false;
+        // A flush may have moved a control whose outsets follow the window.
+        refresh_window_following_outsets(false);
     } catch (...) {
         // A user layout callback may fail. Preserve dirty state for an
         // explicit later retry and always release the re-entry guard.
@@ -5313,6 +5326,10 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
         if (!containing_block_watches_.empty() && detail::ControlTreeAccess::arranged_bounds_(*control) != old_arranged) {
             mark_containing_block_dependents(*control);
         }
+        // The geometry reports as the arrange left them (stage C, 2.2): a
+        // size change carries no paint mark, and the type's arrange may
+        // have changed its viewport.
+        detail::ControlTreeAccess::sample_geometry_reports(*control);
         const Rect new_bounds = visual_bounds_of(
             *control, detail::ControlTreeAccess::effective_visual_outsets(*control));
         // A scrolling child moved by its scroller's recorded copy keeps
@@ -5967,6 +5984,8 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
     detail::ControlTreeAccess::paint_owned_decorations(*control, recorder, logical_bounds,
         OwnerDecorationLayer::after_content);
     detail::ControlTreeAccess::paint_active_border(*control, recorder);
+    // The routines may have changed the geometry reports (stage C, 2.2).
+    if (!transient) resample_reports_after_routine(*control);
     if (transient) {
         // Shown by this capture alone; the generation is not
         // advanced, as the capture's own recording does not.
@@ -6408,6 +6427,45 @@ Rect SurfaceRoot::visual_bounds_of(const Control& control, Insets outsets) const
     const Rect bounds = frame_to_outer(parent_frame, detail::ControlTreeAccess::arranged_bounds_(control));
     const Rect result = visual_bounds_at(bounds, outsets_at_scale(outsets, parent_frame.scale));
     return result;
+}
+
+void SurfaceRoot::resample_reports_after_routine(Control& control) {
+    const detail::tracker::Own& own = detail::tracker::own_facts(detail::ControlTreeAccess::record(control));
+    const bool held = own.reports_sampled;
+    const Insets before = own.visual_outsets;
+    detail::ControlTreeAccess::sample_geometry_reports(control);
+    const Insets after = own.visual_outsets;
+    if (!held || before == after) return;
+    if (detail::ControlTreeAccess::arranged_bounds_(control).empty()) return;
+    const ScaleFrame parent_frame = parent_frame_of(control);
+    const Rect placed = frame_to_outer(parent_frame, detail::ControlTreeAccess::arranged_bounds_(control));
+    const Rect old_visual = visual_bounds_at(placed, outsets_at_scale(before, parent_frame.scale));
+    const Rect new_visual = visual_bounds_at(placed, outsets_at_scale(after, parent_frame.scale));
+    const Rect united = Rect::united(old_visual, new_visual);
+    if (united.empty()) return;
+    const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+    add_damage(united, detail::ControlTreeAccess::paint_plane_(control));
+    metrics_.record_requested_damage(united.area());
+    touch_paint();
+}
+
+void SurfaceRoot::refresh_window_following_outsets(const bool mark_all) {
+    if (!window_following_outsets_) return;
+    const std::size_t count = control_table_.slot_count();
+    for (std::size_t index = 0U; index < count; ++index) {
+        detail::tracker::Record* const record = control_table_.record_at_index(static_cast<std::uint32_t>(index));
+        if (record == nullptr) continue;
+        Control& control = detail::ControlTreeAccess::control_of(*record);
+        if (!detail::ControlTreeAccess::type_constants(control).outsets_follow_window) continue;
+        if (mark_all) {
+            mark_dirty(control, Dirty::paint);
+            continue;
+        }
+        const Insets before = detail::tracker::own_facts(*record).visual_outsets;
+        detail::ControlTreeAccess::sample_geometry_reports(control);
+        const Insets after = detail::tracker::own_facts(*record).visual_outsets;
+        if (!(before == after)) mark_dirty(control, Dirty::paint);
+    }
 }
 
 Rect SurfaceRoot::paint_damage_bounds_of(const Control& control) const {

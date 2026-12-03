@@ -125,6 +125,8 @@ bool SurfaceRoot::resize_surface(Size client_size) {
             mark_subtree_dirty(*overlay_root, invalidation::bounds);
         }
     }
+    // Outsets that reach the window's edges follow its size (stage C, 2.2).
+    refresh_window_following_outsets(true);
     return true;
 }
 

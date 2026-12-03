@@ -198,6 +198,8 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
             OwnerDecorationLayer::after_content);
         detail::ControlTreeAccess::paint_active_border(*control, recorder);
     }
+    // The routines may have changed the geometry reports (stage C, 2.2).
+    resample_reports_after_routine(*control);
     // Refusals are counted once, here, never again when presenting.
     if (recorder.group_refusals() > 0U) metrics_.record_paint_group_refusals(recorder.group_refusals());
     if (recorder.stale_image_draws() > 0U) {
@@ -282,6 +284,9 @@ void SurfaceRoot::follow_framework_change(Control& control) {
     if (presentable && !detail::published_checking()) {
         (*specification).make_variant_current(found);
         detail::ControlTreeAccess::adopt_published_states(control, (*specification).written_states());
+        // The geometry reports follow the framework's facts now in force
+        // (stage C, 2.2), before the presenting mark's damage reads them.
+        detail::ControlTreeAccess::sample_geometry_reports(control);
         mark_present_again(control, Rect{});
         return;
     }

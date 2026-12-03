@@ -216,8 +216,10 @@ public:
     static const Event<Rect>& arranged_bounds_changed_(const Control& control) noexcept {
         return control.arranged_bounds_changed_;
     }
+    // The child viewport as published (stage C, 2.2): in the paint pass the sample, elsewhere the virtual
+    // (Control::published_child_viewport).
     [[nodiscard]] static Rect child_viewport_rectangle(const Control& control) noexcept {
-        return control.child_viewport_rectangle();
+        return control.published_child_viewport();
     }
     static void on_layout(Control& control) { control.on_layout(); }
 
@@ -236,9 +238,15 @@ public:
     static const std::shared_ptr<const detail::DisplayChunk>& display_chunk_(const Control& control) noexcept {
         return tracker::root_records(record(control)).display_chunk;
     }
+    // The visual outsets as published (stage C, 2.2): in the paint pass the sample, elsewhere the virtuals
+    // (Control::published_visual_outsets). The root samples both geometry reports (sample_geometry_reports)
+    // at the settle of each touch of the control, at each subtree mark over it, after its arrange step,
+    // after each run of its routines, where the framework's changes sample its states, and after a layout
+    // flush for a type whose outsets follow the window.
     [[nodiscard]] static Insets effective_visual_outsets(const Control& control) noexcept {
-        return control.effective_visual_outsets();
+        return control.published_visual_outsets();
     }
+    static void sample_geometry_reports(Control& control) noexcept { control.sample_geometry_reports(); }
     static Insets& last_painted_visual_outsets_(Control& control) noexcept {
         return tracker::root_records(record(control)).last_painted_visual_outsets;
     }

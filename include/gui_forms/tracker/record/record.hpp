@@ -250,6 +250,12 @@ struct GUI_FORMS_API TypeConstants final {
     // focus cue, so that a change of those three may present a remembered
     // specification instead of running the routine. Off unless declared.
     bool follows_framework_states{};
+    // Whether the type's visual outsets depend on the window (its client
+    // size and the control's place in it; stage C, 2.2: BusinessCard's hand
+    // presentation), declared by Control::outsets_follow_window. The root
+    // marks such a control's paint when the client size changes and samples
+    // its outsets again after each layout flush. Off unless declared.
+    bool outsets_follow_window{};
     // The type's anatomy, which lives for the program (a static descriptor).
     const ControlAnatomy* anatomy{};
 };
@@ -314,6 +320,21 @@ struct GUI_FORMS_API Own final {
     ControlVisualStatus visual_status{ControlVisualStatus::normal};
     AnatomyStateSet specimen_states{};
     bool application_colours_suspended{};
+
+    // The geometry reports (structure refactor stage C, 2.2): what
+    // Control::effective_visual_outsets() and child_viewport_rectangle()
+    // answered when last sampled (Control::sample_geometry_reports): at the
+    // settle of every touch of the control and at every subtree mark over
+    // it, where its states are sampled at the framework's changes, when its
+    // arrange commits its bounds and after the root's arrange step, after
+    // each run of its routines, and after a layout flush for a type whose
+    // outsets follow the window. Read in the paint pass in place of the
+    // virtuals (ControlTreeAccess::effective_visual_outsets,
+    // child_viewport_rectangle). `reports_sampled` is false before the
+    // first sample.
+    bool reports_sampled{};
+    Insets visual_outsets{};
+    Rect child_viewport{};
 };
 
 class RecordStorage;

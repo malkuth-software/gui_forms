@@ -30,6 +30,7 @@
 #include <string>
 #include <string_view>
 #include <stxlib/threads.hpp>
+#include <typeinfo>
 #include <utility>
 #include <vector>
 
@@ -389,6 +390,10 @@ BusinessCard::BusinessCard(StableId stable_id, BusinessCardPresentation presenta
     focusable = true;
     tab_stop = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
+    // In the hand presentation the outsets reach the window's edges, so the
+    // root samples them again when the window or the card's place in it
+    // changes (stage C, 2.2).
+    outsets_follow_window(typeid(BusinessCard));
     // Radians, settled to within half a device pixel of arc at the card's
     // edge (half its width from the axis).
     static_cast<void>(turn_.set_extent(hand_card_size.width * 0.5));
@@ -818,11 +823,11 @@ Insets BusinessCard::visual_outsets() const noexcept {
     const SurfaceRoot* const root = attached_surface_root();
     if (presentation_ != BusinessCardPresentation::hand || root == nullptr) return Control::visual_outsets();
     const Size client = (*root).client_size();
-    // The window's client area in this card's coordinates: the outsets
-    // reach its edges.
-    const stxlib::Optional<Rect> mapped = hit_rectangle_from_window(Rect{0.0, 0.0, client.width, client.height});
-    if (mapped.absent()) return Control::visual_outsets();
-    const Rect window_area = (*mapped.value());
+    // The window's client area in this card's coordinates, through the
+    // committed window frame (never the layout read barrier: the root asks
+    // while laying out and painting): the outsets reach its edges.
+    const ScaleFrame frame = committed_window_frame();
+    const Rect window_area = frame_to_inner(frame, Rect{0.0, 0.0, client.width, client.height});
     const Rect own = client_rectangle();
     const Insets outsets{std::max(0.0, own.x - window_area.x), std::max(0.0, own.y - window_area.y),
                          std::max(0.0, window_area.right() - own.right()),

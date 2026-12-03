@@ -1313,6 +1313,14 @@ public:
     // Bounded decoration may paint outside arranged bounds without changing
     // layout or hit testing. Parents still clip descendants to their client
     // rectangle. The compositor uses these outsets for damage and replay.
+    // The contract for an override (stage C, 2.2): the answer is published,
+    // sampled by the root at the control's marks, at its arrange and after
+    // its routines run, and read from the sample while painting; so it may
+    // change only together with a mark on the control (an invalidate of
+    // any kind) or with its arranged size, never on a state of its own that
+    // changes without one. Under published checking a painting read compares
+    // the sample with the answer and fails fast on a difference. A type
+    // whose answer depends on the window declares outsets_follow_window.
     [[nodiscard]] virtual Insets visual_outsets() const noexcept;
     // One ambient frame of the window's motion clock, for a control that
     // enlisted itself (MotionClock::enlist_control_ambient): advance what
@@ -1749,6 +1757,21 @@ protected:
     void follow_framework_states(const std::type_info& declaring_type) noexcept {
         following_type_ = &declaring_type;
     }
+    // Declares that this type's visual_outsets depend on the window: its
+    // client size, and this control's place in it (stage C, 2.2). The root
+    // then marks the control's paint when the client size changes and
+    // samples its outsets again after each layout flush. Call it from the
+    // constructor with the declaring class's own type, as
+    // follow_framework_states. A type constant; off by default.
+    void outsets_follow_window(const std::type_info& declaring_type) noexcept {
+        window_outsets_type_ = &declaring_type;
+    }
+    // The window frame from committed geometry (stage C, 2.2): this
+    // control's frame in its window as the last finished layout placed it,
+    // never forcing the layout read barrier (window_frame does). For an
+    // override of visual_outsets, which the root samples while laying out
+    // and painting. Detached: composed up the chain, as window_frame.
+    [[nodiscard]] ScaleFrame committed_window_frame() const noexcept;
     // Whether the framework's pointer-over fact (base_anatomy_states' hot)
     // holds for this control: the root sets it before the control's enter
     // and leave handlers run. False while no segment indexes the control.
@@ -1806,6 +1829,9 @@ protected:
     // and hit testing are clipped to the local child viewport, letting a
     // retained scroll container reserve its bars without a platform HWND.
     virtual void on_paint_overlay(Painter& painter, Rect local_damage);
+    // Published as visual_outsets is (stage C, 2.2), under the same
+    // contract: the answer may change only together with a mark on the
+    // control or inside its arrange.
     [[nodiscard]] virtual Rect child_viewport_rectangle() const noexcept {
         return client_rectangle();
     }
@@ -2308,6 +2334,20 @@ private:
     // A remembered variant made current (stage B, 2.6): its sample becomes
     // the published states, the routines not run.
     void adopt_published_states(AnatomyStateSet states) noexcept;
+    // The geometry reports (tracker::Own::visual_outsets, child_viewport;
+    // stage C, 2.2): sampled from effective_visual_outsets() and
+    // child_viewport_rectangle() by the root (ControlTreeAccess::
+    // sample_geometry_reports) and by arrange_self when it commits bounds.
+    // Read by published_visual_outsets and published_child_viewport: in the
+    // paint pass the sample, outside it, or while none is held, the
+    // virtuals; with published checking on, a sample read in the paint pass
+    // is compared with the virtual and a difference fails fast.
+    void sample_geometry_reports() noexcept;
+    [[nodiscard]] Insets published_visual_outsets() const noexcept;
+    [[nodiscard]] Rect published_child_viewport() const noexcept;
+    // The type outsets_follow_window named, or null; sampled, as
+    // following_type_, into tracker::TypeConstants::outsets_follow_window.
+    const std::type_info* window_outsets_type_{};
     // The type follow_framework_states named, or null; the control follows
     // when it is the control's own dynamic type (sampled into
     // tracker::TypeConstants::follows_framework_states).

@@ -1612,6 +1612,7 @@ detail::tracker::TypeConstants Control::asked_type_constants() const noexcept {
     asked.focus_invalidation = focus_invalidation();
     asked.child_touch_escalation = child_touch_escalation();
     asked.follows_framework_states = following_type_ != nullptr && *following_type_ == typeid(*this);
+    asked.outsets_follow_window = window_outsets_type_ != nullptr && *window_outsets_type_ == typeid(*this);
     asked.anatomy = &anatomy();
     return asked;
 }
@@ -1643,6 +1644,7 @@ const char* differing_type_question(const detail::tracker::TypeConstants& sample
     if (sampled.focus_invalidation != asked.focus_invalidation) return "focus_invalidation";
     if (sampled.child_touch_escalation != asked.child_touch_escalation) return "child_touch_escalation";
     if (sampled.follows_framework_states != asked.follows_framework_states) return "follows_framework_states";
+    if (sampled.outsets_follow_window != asked.outsets_follow_window) return "outsets_follow_window";
     if (sampled.anatomy != asked.anatomy) return "anatomy";
     return nullptr;
 }
@@ -1701,6 +1703,59 @@ AnatomyStateSet Control::published_anatomy_states() const {
         }
     }
     return own.states;
+}
+
+void Control::sample_geometry_reports() noexcept {
+    detail::tracker::Own& own = detail::tracker::writable_own_facts(*this);
+    const Insets outsets = effective_visual_outsets();
+    const Rect viewport = child_viewport_rectangle();
+    own.visual_outsets = outsets;
+    own.child_viewport = viewport;
+    own.reports_sampled = true;
+}
+
+namespace {
+
+// Whether a geometry report read now takes the sample: inside the paint
+// pass of the root that indexes the control, with one held.
+bool reads_published_reports(const SurfaceRoot* root, const detail::tracker::Own& own) noexcept {
+    const bool painting = root != nullptr && detail::SurfaceTreeAccess::painting(*root);
+    const bool published = painting && own.reports_sampled;
+    return published;
+}
+
+} // namespace
+
+Insets Control::published_visual_outsets() const noexcept {
+    const detail::tracker::Own& own = detail::tracker::own_facts(*this);
+    if (!reads_published_reports(attached_root(), own)) {
+        const Insets asked = effective_visual_outsets();
+        return asked;
+    }
+    if (detail::published_checking()) {
+        const Insets asked = effective_visual_outsets();
+        if (!(asked == own.visual_outsets)) {
+            fail_published_check(anatomy().control_id,
+                                 std::string_view{" visual outsets differ from its published outsets in the paint pass"});
+        }
+    }
+    return own.visual_outsets;
+}
+
+Rect Control::published_child_viewport() const noexcept {
+    const detail::tracker::Own& own = detail::tracker::own_facts(*this);
+    if (!reads_published_reports(attached_root(), own)) {
+        const Rect asked = child_viewport_rectangle();
+        return asked;
+    }
+    if (detail::published_checking()) {
+        const Rect asked = child_viewport_rectangle();
+        if (!(asked == own.child_viewport)) {
+            fail_published_check(anatomy().control_id,
+                                 std::string_view{" child viewport differs from its published viewport in the paint pass"});
+        }
+    }
+    return own.child_viewport;
 }
 
 const detail::tracker::TypeConstants& Control::checked_type_constants() const noexcept {
@@ -3588,6 +3643,9 @@ void Control::arrange_self(Rect final_bounds) noexcept {
         final_bounds.height = std::min(final_bounds.height, maximum_size.read().height);
     }
     arranged_bounds_ = final_bounds;
+    // The geometry reports follow the committed bounds (stage C, 2.2):
+    // outsets that scale with the size, and the default child viewport.
+    sample_geometry_reports();
 }
 
 void Control::set_auto_scroll_offset(Point offset) {
@@ -4267,6 +4325,38 @@ struct InvalidationCall final {
 };
 
 } // namespace
+
+namespace {
+
+// The committed window frame read behind the fail-fast gate (Control::
+// committed_window_frame): no layout.
+struct CommittedFrameRead final {
+    const Control* control{};
+    const SurfaceRoot* root{};
+
+    ScaleFrame operator()() const {
+        const ScaleFrame placed = detail::SurfaceTreeAccess::local_frame_of(*root, *control);
+        return placed;
+    }
+};
+
+} // namespace
+
+ScaleFrame Control::committed_window_frame() const noexcept {
+    const SurfaceRoot* const root = attached_root();
+    if (root != nullptr) {
+        const CommittedFrameRead read{this, root};
+        const ScaleFrame placed = detail::call_object_failing_fast("control.committed_window_frame", read);
+        return placed;
+    }
+    ScaleFrame frame{Point{arranged_bounds_.x, arranged_bounds_.y}, 1.0};
+    for (const Control* ancestor = parent_link_; ancestor != nullptr; ancestor = (*ancestor).parent_link_) {
+        const ScaleFrame placed{Point{(*ancestor).arranged_bounds_.x, (*ancestor).arranged_bounds_.y}, 1.0};
+        const ScaleFrame ancestor_frame = compose_frames(placed, detail::ControlTreeAccess::content_frame_(*ancestor));
+        frame = compose_frames(ancestor_frame, frame);
+    }
+    return frame;
+}
 
 stxlib::Optional<ScaleFrame> Control::hit_frame() const noexcept {
     if (!is_alive()) return stxlib::Optional<ScaleFrame>::none();
