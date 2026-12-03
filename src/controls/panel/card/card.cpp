@@ -39,6 +39,7 @@ CardLayout themed_card_layout(const ThemeStructureTokens& structure) noexcept {
 
 Card::Card(StableId stable_id) : Panel(std::move(stable_id)) {
     visual_role = ControlVisualRole::card;
+    paint_declared_parts(typeid(Card));
 }
 
 Control::Ptr Card::replace_section(Control::Ptr& slot,
@@ -218,28 +219,25 @@ void Card::on_paint(Painter& painter, Rect local_damage) {
         Panel::on_paint(painter, local_damage);
         return;
     }
-    const Rect arranged = committed_arranged_bounds();
-    const Rect bounds{0.0, 0.0, arranged.width, arranged.height};
     // The card's face and focus ring are parts the theme's engine draws, hot,
-    // pressed and selected as the card is.
-    AnatomyStateSet states{};
-    if (hovered_) states.insert(AnatomyState::hot);
-    if (pressed_visual()) states.insert(AnatomyState::pressed);
-    if (selected.read()) states.insert(AnatomyState::selected);
+    // pressed and selected as the card is, at the rectangles and in the
+    // states its part declaration gives them.
+    const Panel::Parts declared = parts();
+    const Rect bounds = declared.face.bounds;
     PartPaint face;
     face.family = ControlVisualRole::card;
     face.role = PartRole::face;
     face.bounds = bounds;
-    face.states = states;
+    face.states = declared.face.drawn_state_set();
     face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
     if (focused_ && bounds.width > 8.0 && bounds.height > 8.0) {
         PartPaint ring;
         ring.family = ControlVisualRole::card;
         ring.role = PartRole::focus;
-        ring.bounds = {2.5, 2.5, bounds.width - 5.0, bounds.height - 5.0};
-        ring.states = states;
-        ring.states.insert(AnatomyState::focus_visible);
+        ring.bounds = declared.scrollable.focus.drawn_bounds();
+        ring.states = declared.scrollable.focus.drawn_state_set();
+        ring.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, ring);
     }
 }
@@ -394,6 +392,18 @@ void Card::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record;
     record.scrollable = scrollable_parts();
     record.face = PartGeometry::from_bounds(client_rectangle());
+    // Drawn (on_paint) hot, pressed and selected as the card is; the focus
+    // ring inset 2.5 in those states, focus visible.
+    const Rect client = client_rectangle();
+    AnatomyStateSet drawn_states{};
+    if (hovered_) drawn_states.insert(AnatomyState::hot);
+    if (pressed_visual()) drawn_states.insert(AnatomyState::pressed);
+    if (selected.read()) drawn_states.insert(AnatomyState::selected);
+    record.face.drawn_states.set(drawn_states);
+    record.scrollable.focus.drawn.set(Rect{2.5, 2.5, client.width - 5.0, client.height - 5.0});
+    AnatomyStateSet ring_states = drawn_states;
+    ring_states.insert(AnatomyState::focus_visible);
+    record.scrollable.focus.drawn_states.set(ring_states);
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), panel_detail::extra_fields, record, geometry);
 }
