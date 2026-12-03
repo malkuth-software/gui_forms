@@ -129,7 +129,7 @@ stxlib::Optional<ControlSnapshot> SurfaceRoot::snapshot_control(const Control::P
         std::vector<Control::Ptr> specified{};
         gather_owned_overlays(*control, specified);
         specified.insert(specified.begin(), control);
-        settle_capture_for_presenting(specified, bounds, false, consumed_invalidations, chunks_rebuilt);
+        settle_capture_for_presenting(specified, false);
     }
     candidate.save();
     candidate.translate({-bounds.x, -bounds.y});
@@ -152,7 +152,6 @@ stxlib::Optional<ControlSnapshot> SurfaceRoot::snapshot_control(const Control::P
         }
     }
     candidate.restore();
-    clear_recorded_ahead();
     const Rect local{0.0, 0.0, logical.width, logical.height};
     const std::shared_ptr<const detail::DisplayChunk> recorded =
         candidate.finish(display_generation_, PaintPlane::control, local);
@@ -233,8 +232,7 @@ std::optional<WindowCapture> SurfaceRoot::capture_window(const WindowCaptureOpti
                 specified.push_back((*overlay).overlay());
             }
         }
-        settle_capture_for_presenting(specified, window_bounds, options.include_model_sign, consumed_invalidations,
-                                      chunks_rebuilt);
+        settle_capture_for_presenting(specified, options.include_model_sign);
     } else if (options.include_model_sign) {
         gather_model_veil_if_due();
     }
@@ -271,7 +269,6 @@ std::optional<WindowCapture> SurfaceRoot::capture_window(const WindowCaptureOpti
         const std::array<Rect, 1> whole{window_bounds};
         paint_band(candidate, whole);
     }
-    clear_recorded_ahead();
     const std::shared_ptr<const detail::DisplayChunk> recorded =
         candidate.finish(display_generation_, PaintPlane::control, window_bounds);
     // Rebuilt chunks consumed their paint dirt without reaching the screen.
@@ -333,8 +330,7 @@ std::optional<WindowCapture> SurfaceRoot::capture_control(const Control::Ptr& co
         std::vector<Control::Ptr> specified{};
         if (options.include_overlays) gather_owned_overlays(*control, specified);
         specified.insert(specified.begin(), control);
-        settle_capture_for_presenting(specified, area, options.include_model_sign, consumed_invalidations,
-                                      chunks_rebuilt);
+        settle_capture_for_presenting(specified, options.include_model_sign);
     } else if (options.include_model_sign) {
         gather_model_veil_if_due();
     }
@@ -372,7 +368,6 @@ std::optional<WindowCapture> SurfaceRoot::capture_control(const Control::Ptr& co
         }
     }
     candidate.restore();
-    clear_recorded_ahead();
     const Rect local{0.0, 0.0, logical.width, logical.height};
     const std::shared_ptr<const detail::DisplayChunk> recorded =
         candidate.finish(display_generation_, PaintPlane::control, local);
@@ -450,7 +445,6 @@ void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
     // Presenting ends with the abandoned pass (stage C, 2.3).
     presenting_ = false;
     paint_checkpointing_ = false;
-    clear_recorded_ahead();
     for (PaintControlCheckpointList::reverse_iterator checkpoint = paint_checkpoints_.rbegin();
          checkpoint != paint_checkpoints_.rend(); ++checkpoint) {
         const Control::Ptr& control = (*checkpoint).control;
@@ -1077,7 +1071,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         // at another scale records transient chunks as it paints instead.
         // The handover (stage C, 2.3): from its return to the end of this
         // frame no control code runs and no control memory is written.
-        settle_for_presenting(painted, explicit_request, consumed_invalidations, chunks_rebuilt);
+        settle_for_presenting();
         // The opaque cover hint (owner, 2026-10-28). Where a control's
         // current display chunk leaves a whole painted rectangle opaque in a
         // plane that paints all of it, the backplane and the earlier planes
@@ -1186,7 +1180,6 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     }
 
     // The pass is complete: the checkpoints release their controls.
-    clear_recorded_ahead();
     paint_checkpoints_.clear();
     paint_checkpointing_ = false;
     in_paint_ = false;
@@ -1234,31 +1227,21 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     return result;
 }
 
-void SurfaceRoot::settle_for_presenting(const std::span<const Rect> painted, const bool explicit_request,
-                                        std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
+void SurfaceRoot::settle_for_presenting() {
     settle_dirty();
-    if (transient_recording_scale_ > 0.0) {
-        // A capture at another scale records as it paints: no handover.
-        clear_recorded_ahead();
-        gather_model_veil_if_due();
-        return;
-    }
-    // In retained presenting the engines described what is owed before the
-    // pass (prepare_frame, E-3); the reference path records ahead here.
-    if (!detail::retained_presenting()) record_ahead(painted, explicit_request, consumed_invalidations, chunks_rebuilt);
     gather_model_veil_if_due();
-    // With retained presenting off the walk still records what was marked
-    // after the pass, running routines: it does not present.
-    if (!detail::retained_presenting()) return;
+    // A capture at another scale, and the reference path (retained
+    // presenting off), record as the walk paints: no handover. In retained
+    // presenting the engines described what is owed before the pass
+    // (prepare_frame).
+    if (transient_recording_scale_ > 0.0 || !detail::retained_presenting()) return;
     if (detail::published_checking()) check_presenting_validity();
     presenting_ = true;
 }
 
-void SurfaceRoot::settle_capture_for_presenting(const std::span<const Control::Ptr> roots, const Rect area,
-                                                const bool with_veil, std::uint64_t& consumed_invalidations,
-                                                std::uint64_t& chunks_rebuilt) {
+void SurfaceRoot::settle_capture_for_presenting(const std::span<const Control::Ptr> roots, const bool with_veil) {
     settle_dirty();
-    record_ahead_for_capture(roots, area, consumed_invalidations, chunks_rebuilt);
+    describe_for_capture(roots);
     if (with_veil) gather_model_veil_if_due();
     if (transient_recording_scale_ > 0.0 || !detail::retained_presenting()) return;
     if (detail::published_checking()) check_presenting_validity();

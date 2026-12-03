@@ -20,6 +20,7 @@
 
 #include "engine_recorders.hpp"
 #include "../../control/control/control_tree_access.hpp"
+#include "../../control/control/control_tree_walk.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/tracker/record/record.hpp"
@@ -27,6 +28,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace gui_forms {
@@ -200,6 +202,57 @@ void SurfaceRoot::run_present_engine() {
     }
     engine_indices_.clear();
     engine_recorders().presenting.reset(nullptr, DeviceScale{});
+}
+
+void SurfaceRoot::describe_for_capture(const std::span<const Control::Ptr> roots) {
+    if (!detail::retained_presenting() || transient_recording_scale_ > 0.0) return;
+    // First the controls the capture shows that owe a description, by slot
+    // (no routine runs while the tree is walked); then each is described.
+    engine_indices_.clear();
+    for (const Control::Ptr& subtree : roots) {
+        if (!subtree || !(*subtree).is_alive() || !detail::ControlTreeAccess::indexed_by(*subtree, segment_)) continue;
+        detail::SubtreeWalk walk(*subtree);
+        for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
+            if (!detail::ControlTreeAccess::indexed_by(*current, segment_) || hidden_now(*current)) {
+                walk.skip_children();
+                continue;
+            }
+            const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(*current);
+            const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(*current);
+            const Rect arranged = (*current).committed_arranged_bounds();
+            const Rect logical{0.0, 0.0, arranged.width, arranged.height};
+            // Shown is forced for what the capture shows: a deferred
+            // description is owed here too.
+            const bool owed = segment_.frame_bit(slot, detail::tracker::FrameBit::describe_owed) ||
+                              segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred) || !chunk ||
+                              !((*chunk).logical_bounds() == logical) ||
+                              !(detail::ControlTreeAccess::root_recorded_frame_scale(*current) ==
+                                detail::ControlTreeAccess::root_frame_scale(*current));
+            if (!owed || detail::ControlTreeAccess::initializing(*current)) continue;
+            engine_indices_.push_back(slot.index);
+        }
+    }
+    const FlagScope describing(describing_);
+    for (const std::uint32_t index : engine_indices_) {
+        detail::tracker::Record* const record = segment_.record_at_index(index);
+        if (record == nullptr) continue;
+        Control& control = detail::ControlTreeAccess::control_of(*record);
+        const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
+        segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
+        segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
+        const std::shared_ptr<const detail::DisplayChunk> previous = detail::ControlTreeAccess::root_display_chunk(control);
+        const Rect arranged = control.committed_arranged_bounds();
+        const Rect logical{0.0, 0.0, arranged.width, arranged.height};
+        std::uint64_t consumed = 0U;
+        std::uint64_t rebuilt = 0U;
+        const bool specified =
+            specify_display_chunk(control, detail::ControlTreeAccess::root_frame_scale(control),
+                                  detail::ControlTreeAccess::placed_plane(control), logical, false, consumed, rebuilt);
+        if (!specified) continue;
+        collect_region(control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(), false);
+    }
+    engine_indices_.clear();
+    engine_recorders().specifying.reset(nullptr, DeviceScale{});
 }
 
 } // namespace gui_forms

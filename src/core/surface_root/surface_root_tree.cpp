@@ -6073,11 +6073,6 @@ void SurfaceRoot::paint_from_cover(const std::span<const Control::Ptr> path,
                             painted_controls, consumed_invalidations, chunks_rebuilt, chunks_reused,
                             commands_replayed);
         }
-        if (!(*ancestor).is_alive() || !detail::ControlTreeAccess::indexed_by(*ancestor, segment()) ||
-            detail::ControlTreeAccess::parent_(*ancestor).lock().get() != retained_parents[level - 1U]) {
-            continue;
-        }
-        summarize_subtree_paint(*ancestor);
     }
 }
 
@@ -6086,14 +6081,6 @@ Rect SurfaceRoot::absolute_child_viewport_of(const Control& control) const {
     const Rect local = detail::ControlTreeAccess::child_viewport_rectangle(control);
     const Rect viewport = frame_to_outer(frame, local);
     return viewport;
-}
-
-void SurfaceRoot::summarize_subtree_paint(Control& control) const noexcept {
-    Dirty paint_summary = detail::ControlTreeAccess::root_dirty(control) & Dirty::paint;
-    for (const std::shared_ptr<gui_forms::Control>& child : detail::ControlTreeAccess::children_(control)) {
-        paint_summary |= detail::ControlTreeAccess::root_subtree_dirty(*child) & Dirty::paint;
-    }
-    detail::ControlTreeAccess::root_subtree_dirty(control) = without_dirty(detail::ControlTreeAccess::root_subtree_dirty(control), Dirty::paint) | paint_summary;
 }
 
 // Records `control`'s display chunk for `plane` afresh (its on_paint_background,
@@ -6108,14 +6095,6 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
                                        std::shared_ptr<const detail::DisplayChunk>& transient_chunk,
                                        std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
     detail::ControlTreeAccess::guard_presenting(*control, " on_paint while presenting");
-    // Retained presenting (stage B): the routines specify, the chunk is
-    // recorded from the specification. A capture at another scale stays on
-    // the immediate path and touches no specification.
-    if (!transient && detail::retained_presenting()) {
-        const bool specified = specify_display_chunk(*control, local_frame.scale, plane, logical_bounds, invalidated,
-                                                     consumed_invalidations, chunks_rebuilt);
-        return specified;
-    }
     if (!transient) {
         if (paint_checkpointing_) paint_checkpoints_.push_back({control, detail::ControlTreeAccess::root_display_chunk(*control)});
         detail::ControlTreeAccess::clear_dirty(*control, Dirty::paint);
@@ -6188,155 +6167,6 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
-// recursion-bound: maximum_control_tree_depth; stack 512 bytes per level
-void SurfaceRoot::record_ahead_recursive(const Control::Ptr& control, const ScaleFrame& parent_frame,
-                                         Rect window_damage, const PaintPlane plane,
-                                         std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
-    // The controls paint_recursive(control, ..., window_damage, plane) would
-    // reach and record, culled the same way; nothing is replayed here.
-    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) || !(*control).visible.read() ||
-        detail::ControlTreeAccess::granted_layout_collapsed(*control)) {
-        return;
-    }
-    Control* const retained_parent = detail::ControlTreeAccess::parent_(*control).lock().get();
-    const Rect bounds = placed_bounds(*control, parent_frame);
-    const ScaleFrame local_frame = local_frame_at(*control, parent_frame);
-    const Rect arranged = (*control).committed_arranged_bounds();
-    const Insets current_outsets = detail::ControlTreeAccess::effective_visual_outsets(*control);
-    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) ||
-        detail::ControlTreeAccess::parent_(*control).lock().get() != retained_parent) {
-        return;
-    }
-    const Rect visual_bounds = visual_bounds_at(bounds, outsets_at_scale(current_outsets, local_frame.scale));
-    const std::shared_ptr<const PaintGroupEffect> content_effect =
-        detail::ControlTreeAccess::placed_plane(*control) == plane ? painted_content_effect(*control) : nullptr;
-    const double effect_reach = content_effect ? paint_group_effect_reach(*content_effect) : 0.0;
-    if (effect_reach > 0.0) {
-        window_damage = Rect{window_damage.x - effect_reach, window_damage.y - effect_reach,
-                             window_damage.width + 2.0 * effect_reach, window_damage.height + 2.0 * effect_reach};
-    }
-    const Rect paint_intersection = Rect::intersection(visual_bounds, window_damage);
-    const Rect child_viewport = frame_to_outer(local_frame, detail::ControlTreeAccess::child_viewport_rectangle(*control));
-    const Rect child_intersection = Rect::intersection(child_viewport, window_damage);
-    if (paint_intersection.empty() && child_intersection.empty()) return;
-    if (detail::ControlTreeAccess::placed_plane(*control) == plane && !paint_intersection.empty()) {
-        const Rect logical_bounds{0.0, 0.0, arranged.width, arranged.height};
-        const bool invalidated = has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::paint);
-        // Recorded once a frame: a control already recorded for an earlier
-        // rectangle or plane is not recorded again, though its own callback
-        // marked it again (paint_recursive keeps the same rule).
-        const bool already = std::find(recorded_ahead_.begin(), recorded_ahead_.end(), control.get()) !=
-                             recorded_ahead_.end();
-        // A presenting mark (stage B, 2.4): recorded again here, before the
-        // covers are decided, from the retained specification.
-        const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(*control);
-        const bool presenting = segment_.frame_bit(slot, detail::tracker::FrameBit::present_owed);
-        const bool stale = !detail::ControlTreeAccess::root_display_chunk(*control) ||
-                           (*detail::ControlTreeAccess::root_display_chunk(*control)).plane() != plane ||
-                           (*detail::ControlTreeAccess::root_display_chunk(*control)).logical_bounds() != logical_bounds ||
-                           detail::ControlTreeAccess::root_recorded_frame_scale(*control) != local_frame.scale;
-        // A control being initialized keeps its last specification until
-        // end_init (stage C, 2.3): the walk replays its chunk, or shows
-        // nothing when it never had one, and its marks stay.
-        const bool initializing = detail::retained_presenting() && detail::ControlTreeAccess::initializing(*control);
-        const bool rebuild = !already && !initializing && (invalidated || presenting || stale);
-        if (rebuild) {
-            segment_.reset_frame_bit(slot, detail::tracker::FrameBit::present_owed);
-            const bool presented = !invalidated && !stale &&
-                                   present_again(*control, local_frame.scale, plane, logical_bounds, chunks_rebuilt);
-            if (!presented) {
-                std::shared_ptr<const detail::DisplayChunk> unused{};
-                if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, false,
-                                          invalidated, unused, consumed_invalidations, chunks_rebuilt)) {
-                    return;
-                }
-            }
-            recorded_ahead_.push_back(control.get());
-        }
-    }
-    if (child_intersection.empty()) {
-        summarize_subtree_paint(*control);
-        return;
-    }
-    const ScaleFrame origin = children_frame_at(*control, local_frame);
-    std::uint64_t revision = detail::ControlTreeAccess::children_revision_(*control);
-    const std::uint64_t walk_start = revision;
-    for (std::size_t position = 0U; position < detail::ControlTreeAccess::children_(*control).size();) {
-        const Control::Ptr child = detail::ControlTreeAccess::children_(*control)[position];
-        if (child && (*child).is_alive() && detail::ControlTreeAccess::parent_(*child).lock().get() == control.get() &&
-            detail::ControlTreeAccess::indexed_by(*child, segment()) && detail::ControlTreeAccess::added_at_revision_(*child) <= walk_start) {
-            record_ahead_recursive(child, origin, child_intersection, plane, consumed_invalidations, chunks_rebuilt);
-        }
-        position = next_child_position(*control, child.get(), position, revision);
-    }
-    // The subtree's paint summary follows the dirt the recordings cleared,
-    // as paint_recursive keeps it, also where a cover then skips the replay.
-    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) ||
-        detail::ControlTreeAccess::parent_(*control).lock().get() != retained_parent) {
-        return;
-    }
-    summarize_subtree_paint(*control);
-}
-
-void SurfaceRoot::record_ahead(const std::span<const Rect> painted, const bool explicit_request,
-                               std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
-    recorded_ahead_.clear();
-    recorded_ahead_replayed_.clear();
-    for (std::size_t index = 0; index < paint_plane_count; ++index) {
-        for (const Rect rectangle : painted) {
-            const Rect plane_bounds = plane_paint_bounds(index, rectangle, explicit_request);
-            if (plane_bounds.empty() || !(*root_).is_alive()) continue;
-            record_ahead_recursive(root_, parent_frame_of(*root_), plane_bounds, static_cast<PaintPlane>(index),
-                                   consumed_invalidations, chunks_rebuilt);
-        }
-    }
-    // In retained presenting the overlay roots are specified ahead too, in
-    // the order the frame paints them (after the application root, every
-    // plane), so that the paint walk records nothing (stage B, 2.2).
-    if (detail::retained_presenting()) {
-        ahead_overlay_roots_.clear();
-        for (const std::shared_ptr<detail::OverlayAttachment>& overlay : overlays_) {
-            ahead_overlay_roots_.push_back((*overlay).overlay());
-        }
-        for (const Control::Ptr& overlay : ahead_overlay_roots_) {
-            if (!overlay || !(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, segment())) {
-                continue;
-            }
-            for (std::size_t index = 0; index < paint_plane_count; ++index) {
-                for (const Rect rectangle : painted) {
-                    const Rect plane_bounds = plane_paint_bounds(index, rectangle, explicit_request);
-                    if (plane_bounds.empty()) continue;
-                    record_ahead_recursive(overlay, parent_frame_of(*overlay), plane_bounds,
-                                           static_cast<PaintPlane>(index), consumed_invalidations, chunks_rebuilt);
-                }
-            }
-        }
-        ahead_overlay_roots_.clear();
-    }
-    // std::less: a total order over pointers, which `<` does not promise.
-    std::sort(recorded_ahead_.begin(), recorded_ahead_.end(), std::less<const Control*>{});
-    recorded_ahead_.erase(std::unique(recorded_ahead_.begin(), recorded_ahead_.end()), recorded_ahead_.end());
-    recorded_ahead_replayed_.assign(recorded_ahead_.size(), 0U);
-}
-
-bool SurfaceRoot::forget_recorded_ahead(const Control& control, bool& first_replay) noexcept {
-    first_replay = false;
-    const std::vector<const Control*>::iterator found =
-        std::lower_bound(recorded_ahead_.begin(), recorded_ahead_.end(), &control, std::less<const Control*>{});
-    if (found == recorded_ahead_.end() || *found != &control) return false;
-    const std::size_t index = static_cast<std::size_t>(found - recorded_ahead_.begin());
-    first_replay = recorded_ahead_replayed_[index] == 0U;
-    recorded_ahead_replayed_[index] = 1U;
-    return true;
-}
-
-void SurfaceRoot::clear_recorded_ahead() noexcept {
-    recorded_ahead_.clear();
-    recorded_ahead_replayed_.clear();
-}
-
-// Recurses once per control level: bounded by maximum_control_tree_depth
-// (control.hpp), within its stack budget of 4 KiB per level.
 // recursion-bound: maximum_control_tree_depth; stack 944 bytes per level
 void SurfaceRoot::paint_recursive(const Control::Ptr& control,
                              const ScaleFrame& parent_frame,
@@ -6350,9 +6180,13 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
                              std::uint64_t& chunks_reused,
                              std::uint64_t& commands_replayed) {
     ++visited_nodes;
+    // The reference path (retained presenting off) and a capture at another
+    // scale record chunks as the walk reaches them; in retained presenting
+    // the walk only replays what the engines described (E-4).
+    const bool records = transient_recording_scale_ > 0.0 || !detail::retained_presenting();
     if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) ||
         !(*control).visible.read() || detail::ControlTreeAccess::granted_layout_collapsed(*control)) {
-        clear_paint_dirty_subtree(control);
+        if (records) clear_paint_dirty_subtree(control);
         return;
     }
     Control* const retained_parent = detail::ControlTreeAccess::parent_(*control).lock().get();
@@ -6413,57 +6247,46 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
         // alone (transient_recording_scale_).
         const bool transient = transient_recording_scale_ > 0.0;
         std::shared_ptr<const detail::DisplayChunk> transient_chunk{};
-        const bool invalidated = !transient && has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::paint);
-        // Recorded ahead in this frame (record_ahead): its callbacks ran
-        // once this frame and are not run again, as a control's ran at most
-        // once a frame before; a handler that changed its content then
-        // (a list view's items, a tab strip) ended that paint, and the dirt
-        // it left is painted by the next frame. Its chunk of this frame is
-        // replayed, and it was counted as rebuilt.
-        bool first_replay = false;
-        const bool recorded_ahead = !transient && forget_recorded_ahead(*control, first_replay);
-        const bool replayable = detail::ControlTreeAccess::root_display_chunk(*control) != nullptr &&
-                                (*detail::ControlTreeAccess::root_display_chunk(*control)).plane() == plane;
-        const bool rebuild =
-            recorded_ahead ? !replayable
-                           : transient || invalidated || !detail::ControlTreeAccess::root_display_chunk(*control) ||
-                                 (*detail::ControlTreeAccess::root_display_chunk(*control)).plane() != plane ||
-                                 (*detail::ControlTreeAccess::root_display_chunk(*control)).logical_bounds() != logical_bounds ||
+        const std::shared_ptr<const detail::DisplayChunk>& retained_chunk =
+            detail::ControlTreeAccess::root_display_chunk(*control);
+        const bool replayable = retained_chunk != nullptr && (*retained_chunk).plane() == plane;
+        if (records) {
+            const bool invalidated = !transient && has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::paint);
+            const bool rebuild = transient || invalidated || !replayable ||
+                                 (*retained_chunk).logical_bounds() != logical_bounds ||
                                  detail::ControlTreeAccess::root_recorded_frame_scale(*control) != local_frame.scale;
-        // In retained presenting the paint walk runs no control code (stage
-        // B, 2.2): a control to rebuild that the pass did not specify (marked
-        // since by another control's callback, or added during the walk)
-        // replays its last recording, or shows nothing, and keeps its mark
-        // for the next frame. A capture at another scale records as today.
-        const bool deferred = rebuild && !transient && detail::retained_presenting();
-        if (deferred) {
-            if (replayable) ++chunks_reused;
-            // One that no mark asked for (its bounds or scale changed since
-            // its recording) has nothing to bring it back next frame: the
-            // mark is made here, with its damage, so the next pass specifies
-            // it.
-            if (!invalidated) (*control).invalidate(Dirty::paint);
-        } else if (rebuild) {
-            if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, transient,
-                                      invalidated, transient_chunk, consumed_invalidations, chunks_rebuilt)) {
-                if (grouped) {
-                    painter.end_group();
-                    painter.restore();
+            if (rebuild) {
+                if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, transient,
+                                          invalidated, transient_chunk, consumed_invalidations, chunks_rebuilt)) {
+                    if (grouped) {
+                        painter.end_group();
+                        painter.restore();
+                    }
+                    return;
                 }
-                return;
+            } else {
+                ++chunks_reused;
             }
-        } else if (!recorded_ahead || !first_replay) {
-            // A chunk recorded ahead for this frame was counted as rebuilt
-            // then; its first replay is not a reuse.
+        } else if (replayable) {
             ++chunks_reused;
         }
-
-        const bool shows = transient ? transient_chunk != nullptr : (!deferred || replayable);
         const detail::DisplayChunk* const shown_chunk =
-            !shows ? nullptr : (transient ? transient_chunk.get() : detail::ControlTreeAccess::root_display_chunk(*control).get());
-        const Rect local_damage = frame_to_inner(local_frame, paint_intersection);
-        if (shown_chunk == nullptr) {
-            // Deferred with nothing recorded: nothing to show this frame.
+            transient ? transient_chunk.get()
+                      : (detail::ControlTreeAccess::root_display_chunk(*control) != nullptr &&
+                                 (*detail::ControlTreeAccess::root_display_chunk(*control)).plane() == plane
+                             ? detail::ControlTreeAccess::root_display_chunk(*control).get()
+                             : nullptr);
+        // A chunk is culled and clipped by where it draws (E-4): its extent,
+        // within its visual bounds, on both paths, so that the reference
+        // path replays with the same clips.
+        Rect drawn_intersection = paint_intersection;
+        if (shown_chunk != nullptr && (*shown_chunk).extent().has_value()) {
+            drawn_intersection =
+                Rect::intersection(paint_intersection, frame_to_outer(local_frame, *(*shown_chunk).extent()));
+        }
+        const Rect local_damage = frame_to_inner(local_frame, drawn_intersection);
+        if (shown_chunk == nullptr || drawn_intersection.empty()) {
+            // Nothing described, or nothing drawn here: nothing to show.
         } else if (local_frame.scale == 1.0) {
             const detail::DisplayChunk& shown = *shown_chunk;
             painter.save();
@@ -6511,13 +6334,6 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
         painter.end_group();
         painter.restore();
     }
-
-    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) ||
-        detail::ControlTreeAccess::parent_(*control).lock().get() != retained_parent) {
-        return;
-    }
-
-    summarize_subtree_paint(*control);
 }
 
 std::uint64_t SurfaceRoot::display_cache_entries(const Control::Ptr& control) const noexcept {

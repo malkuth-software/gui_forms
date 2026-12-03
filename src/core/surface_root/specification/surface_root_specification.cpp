@@ -744,24 +744,6 @@ void SurfaceRoot::note_scroll_copied(Control& control) {
     if (specification != nullptr) (*specification).note_scroll_copied();
 }
 
-void SurfaceRoot::record_ahead_for_capture(const std::span<const Control::Ptr> roots, const Rect area,
-                                           std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
-    recorded_ahead_.clear();
-    recorded_ahead_replayed_.clear();
-    for (std::size_t index = 0; index < paint_plane_count; ++index) {
-        for (const Control::Ptr& subtree : roots) {
-            if (!subtree || !(*subtree).is_alive() || !detail::ControlTreeAccess::indexed_by(*subtree, segment())) {
-                continue;
-            }
-            record_ahead_recursive(subtree, parent_frame_of(*subtree), area, static_cast<PaintPlane>(index),
-                                   consumed_invalidations, chunks_rebuilt);
-        }
-    }
-    std::sort(recorded_ahead_.begin(), recorded_ahead_.end(), std::less<const Control*>{});
-    recorded_ahead_.erase(std::unique(recorded_ahead_.begin(), recorded_ahead_.end()), recorded_ahead_.end());
-    recorded_ahead_replayed_.assign(recorded_ahead_.size(), 0U);
-}
-
 void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) {
     const detail::tracker::SpecifiedParts* const specification =
         detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));

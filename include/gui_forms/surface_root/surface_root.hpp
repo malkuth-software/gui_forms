@@ -93,7 +93,7 @@ class DisplayChunk;
 // The describe engine's two recorders (src/core/surface_root/engines/
 // engine_recorders.hpp), made at first use and destroyed by this function.
 struct EngineRecorders;
-void destroy_engine_recorders(EngineRecorders* recorders) noexcept;
+GUI_FORMS_API void destroy_engine_recorders(EngineRecorders* recorders) noexcept;
 namespace tracker {
 class SpecifiedParts;
 } // namespace tracker
@@ -2680,41 +2680,27 @@ private:
                           std::uint64_t& chunks_rebuilt,
                           std::uint64_t& chunks_reused,
                           std::uint64_t& commands_replayed);
-    // Recomputes `control`'s subtree paint-dirty summary from its own flag
-    // and its children's summaries, after painting it.
-    void summarize_subtree_paint(Control& control) const noexcept;
     // `control`'s child viewport in window coordinates.
     [[nodiscard]] Rect absolute_child_viewport_of(const Control& control) const;
-    // Records `control`'s chunk for `plane` afresh, as paint_recursive does
-    // before replaying it: into its retained chunk, clearing its paint dirt
-    // and counting it (chunks_rebuilt, consumed_invalidations), or, when
-    // `transient`, into `transient_chunk` alone. False when a callback
-    // detached or moved the control.
+    // Records `control`'s chunk for `plane` afresh on the reference path
+    // (retained presenting off) and for a capture at another scale, as
+    // paint_recursive does before replaying it: into its retained chunk,
+    // clearing its paint dirt and counting it (chunks_rebuilt,
+    // consumed_invalidations), or, when `transient`, into `transient_chunk`
+    // alone. False when a callback detached or moved the control.
     [[nodiscard]] bool record_display_chunk(const Control::Ptr& control, Control* retained_parent,
                                             const ScaleFrame& local_frame, PaintPlane plane, Rect logical_bounds,
                                             bool transient, bool invalidated,
                                             std::shared_ptr<const detail::DisplayChunk>& transient_chunk,
                                             std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt);
-    // Records ahead, before a frame decides its covers (owner, 2026-12-02:
-    // a control repainting every frame covers in that frame, exactly):
-    // every chunk paint_recursive would rebuild for `plane` in
-    // `window_damage` under `control` is recorded now, nothing replayed.
-    void record_ahead_recursive(const Control::Ptr& control, const ScaleFrame& parent_frame, Rect window_damage,
-                                PaintPlane plane, std::uint64_t& consumed_invalidations,
-                                std::uint64_t& chunks_rebuilt);
-    // record_ahead_recursive from the root over every plane of each painted
-    // rectangle (plane_paint_bounds); the recorded controls are listed in
-    // recorded_ahead_.
-    void record_ahead(std::span<const Rect> painted, bool explicit_request, std::uint64_t& consumed_invalidations,
-                      std::uint64_t& chunks_rebuilt);
-    // As record_ahead over one area for a capture at the surface's own scale
-    // in retained presenting (stage B, 2.2): every chunk paint_recursive
-    // would rebuild under each of `roots` (a subtree and the overlays it
-    // owns, or the root and the window's overlays) in `area`, every plane,
-    // is specified and recorded now, before the capture's walk.
-    void record_ahead_for_capture(std::span<const Control::Ptr> roots, Rect area,
-                                  std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt);
-    // record_display_chunk's retained path (stage B, 2.2 to 2.4): runs the
+    // A capture at the surface's own scale in retained presenting (E-4):
+    // every control under `roots` (a subtree and the overlays it owns, or
+    // the root and the window's overlays) that is not hidden and owes a
+    // description (owed or deferred: shown is forced for what the capture
+    // shows), has none, or has one at another size or frame scale, is
+    // described through the describe engine's path, its region collected.
+    void describe_for_capture(std::span<const Control::Ptr> roots);
+    // The describe engine's step (stage B, 2.2 to 2.4; E-3): runs the
     // control's paint routines in a specification run (its retained
     // specification written, parts stored, not painted), then records its
     // chunk from that specification (present_from_specification), or, when
@@ -2853,22 +2839,20 @@ private:
     void present_entries(detail::RecordingPainter& presenter, const detail::tracker::SpecifiedParts& block,
                          const detail::tracker::SpecifiedParts& table, bool in_piece);
     // The handover (stage C, 2.3): the presenter comes to work through this
-    // function. It settles the pending touches, runs the specification pass
-    // over what `painted` reaches (record_ahead: the root and, in retained
-    // presenting, the overlay roots), gathers the model veil when due, and
-    // under published checking verifies what the presenter will reach; then,
-    // in retained presenting at the surface's own scale, sets presenting_.
+    // function. The frame was prepared first (prepare_frame: what is owed
+    // described, its regions collected); it settles what arrived since,
+    // gathers the model veil when due, and under published checking verifies
+    // what the presenter will reach; then, in retained presenting at the
+    // surface's own scale, sets presenting_.
     // The thread check ("paint") and the layout flush (ensure_layout(true))
     // precede it in paint_rectangles, before in_paint_ is set, so that a
     // layout mark made while laying out is not taken for one made in paint.
-    void settle_for_presenting(std::span<const Rect> painted, bool explicit_request,
-                               std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt);
+    void settle_for_presenting();
     // The handover of a capture at the surface's own scale: the subtrees in
-    // `roots` specified over `area` (record_ahead_for_capture), the veil
-    // gathered when `with_veil`, the check, presenting_. A capture at
-    // another scale records as it paints and does not present.
-    void settle_capture_for_presenting(std::span<const Control::Ptr> roots, Rect area, bool with_veil,
-                                       std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt);
+    // `roots` described (describe_for_capture), the veil gathered when
+    // `with_veil`, the check, presenting_. A capture at another scale
+    // records as it paints and does not present.
+    void settle_capture_for_presenting(std::span<const Control::Ptr> roots, bool with_veil);
     // Published checking's verification at the handover (stage C, 2.3):
     // nothing pending in the segment, and every control the presenter will
     // reach holding published states and geometry reports equal to its
@@ -2891,12 +2875,6 @@ private:
     [[nodiscard]] std::shared_ptr<const detail::DisplayChunk> present_from_specification(
         const Control& control, const detail::tracker::SpecifiedParts& specification, double frame_scale,
         PaintPlane plane, Rect logical_bounds, std::uint64_t generation);
-    // Whether `control` was recorded ahead in this frame, whose callbacks
-    // then do not run again in it; `first_replay` says whether this is its
-    // chunk's first replay since, and marks it replayed. A chunk recorded
-    // ahead was counted as rebuilt, so its first replay is not a reuse.
-    [[nodiscard]] bool forget_recorded_ahead(const Control& control, bool& first_replay) noexcept;
-    void clear_recorded_ahead() noexcept;
     void paint_recursive(const Control::Ptr& control,
                          const ScaleFrame& parent_frame,
                          Painter& painter,
@@ -3199,8 +3177,8 @@ private:
     // covered): a control's recording turns them on (RecordingPainter::
     // set_automatic_cover) unless its theme declares it clear. A cover is
     // taken only from a current chunk, as an explicit one is
-    // (find_paint_cover); a pass records every dirty chunk it paints before
-    // deciding (record_ahead), so a control repainting this frame covers
+    // (find_paint_cover); the frame describes every owed control before the
+    // pass decides (prepare_frame), so a control repainting this frame covers
     // with this frame's recording. Off only for the tests and the benchmark
     // that compare against painting without them (SurfaceTreeAccess).
     bool automatic_covers_{true};
@@ -3795,15 +3773,6 @@ private:
     PaintControlCheckpointList paint_checkpoints_{};
     bool paint_checkpointing_{};
     std::vector<Rect> painted_rectangles_{};
-    // The controls the pass recorded ahead (record_ahead), sorted by
-    // address for lookup only (never dereferenced), and whether each has
-    // been replayed since; cleared, keeping capacity, by every pass.
-    std::vector<const Control*> recorded_ahead_{};
-    // record_ahead's scratch for the overlay roots it specifies in retained
-    // presenting (gathered first: a callback may close one); empty between
-    // calls.
-    std::vector<Control::Ptr> ahead_overlay_roots_{};
-    std::vector<std::uint8_t> recorded_ahead_replayed_{};
     bool inline_with_theme_reported_{};
     std::uint64_t content_revision_{1U};
     std::uint64_t rendered_revision_{};

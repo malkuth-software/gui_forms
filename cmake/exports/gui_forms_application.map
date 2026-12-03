@@ -7213,6 +7213,8 @@
     _ZN9gui_forms6detail23set_retained_presentingE*;
     _ZN9gui_forms6detail23thread_failure_snapshotB*;
     _ZN9gui_forms6detail23thread_failure_snapshotE*;
+    _ZN9gui_forms6detail24destroy_engine_recordersB*;
+    _ZN9gui_forms6detail24destroy_engine_recordersE*;
     _ZN9gui_forms6detail24fail_retained_enumeratorB*;
     _ZN9gui_forms6detail24fail_retained_enumeratorE*;
     _ZN9gui_forms6detail24set_exception_reflectionB*;
