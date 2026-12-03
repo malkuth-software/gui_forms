@@ -1486,9 +1486,9 @@ ScrollableControl::Parts ScrollableControl::scrollable_parts() const {
 
 void ScrollableControl::set_axis_drawn_states(PartGeometry& track, PartGeometry& decrement,
                                               PartGeometry& increment, PartGeometry& thumb,
-                                              bool enabled, const AxisPress& press) {
+                                              bool axis_enabled, const AxisPress& press) {
     AnatomyStateSet bar{};
-    bar.insert(enabled ? AnatomyState::normal : AnatomyState::disabled);
+    bar.insert(axis_enabled ? AnatomyState::normal : AnatomyState::disabled);
     const bool track_pressed = press.pressed == ScrollBarPart::decrement_track ||
         press.pressed == ScrollBarPart::increment_track;
     const bool track_hot = press.hot == ScrollBarPart::decrement_track ||

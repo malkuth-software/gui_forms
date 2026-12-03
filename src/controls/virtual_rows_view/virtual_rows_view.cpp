@@ -1180,7 +1180,7 @@ void VirtualRowsView::on_paint(Painter& painter, Rect) {
                 painter.save();
                 painter.clip_rect(bounds);
                 {
-                    const CallbackScope scope(*this);
+                    const CallbackScope callback_scope(*this);
                     callbacks_.paint(request);
                 }
                 painter.restore();

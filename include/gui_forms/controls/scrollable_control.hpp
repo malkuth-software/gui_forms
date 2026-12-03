@@ -306,7 +306,7 @@ private:
     // Sets the drawn states of one axis's track, arrow buttons and thumb:
     // the axis's enablement with `press` moved onto the part it names.
     static void set_axis_drawn_states(PartGeometry& track, PartGeometry& decrement, PartGeometry& increment,
-                                      PartGeometry& thumb, bool enabled, const AxisPress& press);
+                                      PartGeometry& thumb, bool axis_enabled, const AxisPress& press);
     // Draws the axis's bar: the trough at `geometry`'s bar, and the track,
     // arrow buttons and thumb at their rectangles and drawn states in
     // `declared` (scrollable_parts).

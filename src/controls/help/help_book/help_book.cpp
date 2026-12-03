@@ -18,6 +18,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <span>
 #include <typeinfo>
 #include <utility>
 
@@ -2322,6 +2323,9 @@ void HelpBook::publish_part_geometry(std::span<PartGeometry> geometry) const {
     std::array<PartGeometry*, 6> box_parts{{&record.code_span, &record.signature, &record.signature_bar,
                                             &record.table_header, &record.table_cell, &record.card}};
     std::array<bool, 6> box_seen{};
+    // Read once: the loops below store through the part pointers, which
+    // the compiler cannot tell from this control's members.
+    const stxlib::Optional<std::size_t> hovered_link = hovered_link_;
     for (const LaidBox& box : layout_.boxes) {
         const std::size_t kind = static_cast<std::size_t>(box.kind);
         if (kind >= box_parts.size() || box_seen[kind]) continue;
@@ -2329,14 +2333,15 @@ void HelpBook::publish_part_geometry(std::span<PartGeometry> geometry) const {
         *box_parts[kind] = PartGeometry::from_bounds(
             Rect{box.bounds.x + offset.x, box.bounds.y + offset.y, box.bounds.width, box.bounds.height});
         // The first card is drawn hot while its link is under the pointer.
-        if (box.kind == BoxKind::card && box.link.present() && hovered_link_ == box.link) {
+        if (box.kind == BoxKind::card && box.link.present() && hovered_link == box.link) {
             AnatomyStateSet hot_states{};
             hot_states.insert(AnatomyState::hot);
             (*box_parts[kind]).drawn_states.set(hot_states);
         }
     }
+    const std::span<const HelpPageBlock> page_blocks(page_.blocks);
     for (const LaidBlock& laid_block : layout_.blocks) {
-        if (laid_block.face.width <= 0.0 || page_.blocks[laid_block.block].kind != HelpPageBlockKind::code) continue;
+        if (laid_block.face.width <= 0.0 || page_blocks[laid_block.block].kind != HelpPageBlockKind::code) continue;
         record.code_block = PartGeometry::from_bounds(Rect{laid_block.face.x + offset.x, laid_block.face.y + offset.y,
                                                            laid_block.face.width, laid_block.face.height});
         break;
@@ -2437,12 +2442,12 @@ void HelpBook::publish_realized_item_geometry(std::size_t item, std::span<PartGe
                 Rect{laid_block.expander.x + offset.x, laid_block.expander.y + offset.y, laid_block.expander.width,
                      laid_block.expander.height});
         }
-        AnatomyStateSet topic_states{};
-        topic_states.insert(section_open(stop.index) ? AnatomyState::open : AnatomyState::closed);
-        if (holds(hovered_section_, stop.index)) topic_states.insert(AnatomyState::hot);
-        if (holds(pressed_section_, stop.index)) topic_states.insert(AnatomyState::pressed);
-        record.topic_bar.drawn_states.set(topic_states);
-        record.expander.drawn_states.set(topic_states);
+        AnatomyStateSet drawn_topic_states{};
+        drawn_topic_states.insert(section_open(stop.index) ? AnatomyState::open : AnatomyState::closed);
+        if (holds(hovered_section_, stop.index)) drawn_topic_states.insert(AnatomyState::hot);
+        if (holds(pressed_section_, stop.index)) drawn_topic_states.insert(AnatomyState::pressed);
+        record.topic_bar.drawn_states.set(drawn_topic_states);
+        record.expander.drawn_states.set(drawn_topic_states);
         write_item_parts(help_book_item_systems[0], topic_part_fields, record, geometry);
         return;
     }
@@ -2450,10 +2455,10 @@ void HelpBook::publish_realized_item_geometry(std::size_t item, std::span<PartGe
     const stxlib::Optional<Rect> found_bounds = link_bounds(stop.index);
     const Rect* const bounds = found_bounds.value();
     if (bounds != nullptr) record.link_text = PartGeometry::from_bounds(*bounds);
-    AnatomyStateSet link_states{};
-    if (holds(hovered_link_, stop.index)) link_states.insert(AnatomyState::hot);
-    if (holds(pressed_link_, stop.index)) link_states.insert(AnatomyState::pressed);
-    record.link_text.drawn_states.set(link_states);
+    AnatomyStateSet drawn_link_states{};
+    if (holds(hovered_link_, stop.index)) drawn_link_states.insert(AnatomyState::hot);
+    if (holds(pressed_link_, stop.index)) drawn_link_states.insert(AnatomyState::pressed);
+    record.link_text.drawn_states.set(drawn_link_states);
     write_item_parts(help_book_item_systems[1], link_part_fields, record, geometry);
 }
 

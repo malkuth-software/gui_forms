@@ -633,17 +633,17 @@ void ScrollBar::written(const decltype(minimum_thumb_extent)&) {
 
 namespace scroll_bar_detail {
 
-AnatomyStateSet part_states(AnatomyStateSet states, bool pressed, bool captured, bool hot) {
-    states.erase(AnatomyState::pressed);
-    states.erase(AnatomyState::captured);
-    states.erase(AnatomyState::hot);
+AnatomyStateSet part_states(AnatomyStateSet control_states, bool pressed, bool captured, bool hot) {
+    control_states.erase(AnatomyState::pressed);
+    control_states.erase(AnatomyState::captured);
+    control_states.erase(AnatomyState::hot);
     if (pressed) {
-        states.erase(AnatomyState::normal);
-        states.insert(AnatomyState::pressed);
+        control_states.erase(AnatomyState::normal);
+        control_states.insert(AnatomyState::pressed);
     }
-    if (captured) states.insert(AnatomyState::captured);
-    if (hot) states.insert(AnatomyState::hot);
-    return states;
+    if (captured) control_states.insert(AnatomyState::captured);
+    if (hot) control_states.insert(AnatomyState::hot);
+    return control_states;
 }
 
 namespace {

@@ -305,8 +305,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     // Restores the recording identity and ends the run on every exit; the
     // run's commands go back to the specification unless the chunk took them.
     // Declared after the recorder it names, so it is destroyed first.
-    class SpecificationRun final {
-    public:
+    struct SpecificationRun final {
         SpecificationRun(SurfaceRoot& root_in, detail::RecordingPainter& recorder_in,
                          detail::tracker::SpecifiedParts& specification_in) noexcept
             : root(root_in), recorder(recorder_in), specification(specification_in),

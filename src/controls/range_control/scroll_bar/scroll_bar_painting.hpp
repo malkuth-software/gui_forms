@@ -51,9 +51,9 @@ struct ScrollBarPaintParts final {
     bool part_states_given{};
 };
 
-// `states` with the press, capture and hover moved onto one part: each only
+// `control_states` with the press, capture and hover moved onto one part: each only
 // while its flag is true (a pressed part loses `normal`).
-[[nodiscard]] AnatomyStateSet part_states(AnatomyStateSet states, bool pressed, bool captured, bool hot);
+[[nodiscard]] AnatomyStateSet part_states(AnatomyStateSet control_states, bool pressed, bool captured, bool hot);
 
 // The square an arrow button's mark fills, centred in `button` on whole
 // units; empty when the button is narrower or shorter than
