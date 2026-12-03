@@ -4501,7 +4501,7 @@ void Control::set_paint_plane(PaintPlane plane) {
         return;
     }
     paint_plane_ = plane;
-    display_chunk_.reset();
+    detail::ControlTreeAccess::display_chunk_(*this).reset();
     invalidate(invalidation::paint_only);
 }
 
@@ -4526,8 +4526,8 @@ void Control::refresh_theme_content_effect() {
 }
 
 stxlib::Optional<DisplayChunkInfo> Control::display_chunk_info() const noexcept {
-    if (!display_chunk_) return stxlib::Optional<DisplayChunkInfo>::none();
-    return stxlib::Optional<DisplayChunkInfo>::of((*display_chunk_).info());
+    if (!detail::ControlTreeAccess::display_chunk_(*this)) return stxlib::Optional<DisplayChunkInfo>::none();
+    return stxlib::Optional<DisplayChunkInfo>::of((*detail::ControlTreeAccess::display_chunk_(*this)).info());
 }
 
 void Control::invalidate(Dirty requested_dirty) {
@@ -5911,7 +5911,7 @@ void Control::on_dispose() noexcept {
     std::vector<Ptr> visual_children = std::move(children_);
     children_.clear();
     ++children_revision_;
-    display_chunk_.reset();
+    detail::ControlTreeAccess::display_chunk_(*this).reset();
     detail::advance_style_epoch();
     detail::StylePlaceAccess::style_changed(*this);
     // Disposal recurses once per control level (dispose, on_dispose, the

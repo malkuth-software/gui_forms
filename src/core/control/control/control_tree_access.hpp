@@ -164,27 +164,31 @@ public:
     static PaintPlane& paint_plane_(Control& control) noexcept { return control.paint_plane_; }
     static const PaintPlane& paint_plane_(const Control& control) noexcept { return control.paint_plane_; }
     static std::shared_ptr<const detail::DisplayChunk>& display_chunk_(Control& control) noexcept {
-        return control.display_chunk_;
+        return tracker::root_records(record(control)).display_chunk;
     }
     static const std::shared_ptr<const detail::DisplayChunk>& display_chunk_(const Control& control) noexcept {
-        return control.display_chunk_;
+        return tracker::root_records(record(control)).display_chunk;
     }
     [[nodiscard]] static Insets effective_visual_outsets(const Control& control) noexcept {
         return control.effective_visual_outsets();
     }
     static Insets& last_painted_visual_outsets_(Control& control) noexcept {
-        return control.last_painted_visual_outsets_;
+        return tracker::root_records(record(control)).last_painted_visual_outsets;
     }
     static const Insets& last_painted_visual_outsets_(const Control& control) noexcept {
-        return control.last_painted_visual_outsets_;
+        return tracker::root_records(record(control)).last_painted_visual_outsets;
     }
-    static double& last_painted_effect_reach_(Control& control) noexcept { return control.last_painted_effect_reach_; }
+    static double& last_painted_effect_reach_(Control& control) noexcept {
+        return tracker::root_records(record(control)).last_painted_effect_reach;
+    }
     static const double& last_painted_effect_reach_(const Control& control) noexcept {
-        return control.last_painted_effect_reach_;
+        return tracker::root_records(record(control)).last_painted_effect_reach;
     }
-    static double& recorded_frame_scale_(Control& control) noexcept { return control.recorded_frame_scale_; }
+    static double& recorded_frame_scale_(Control& control) noexcept {
+        return tracker::root_records(record(control)).recorded_frame_scale;
+    }
     static const double& recorded_frame_scale_(const Control& control) noexcept {
-        return control.recorded_frame_scale_;
+        return tracker::root_records(record(control)).recorded_frame_scale;
     }
     static void on_paint_background(Control& control, PaintEventArgs& arguments) {
         control.on_paint_background(arguments);
@@ -212,16 +216,16 @@ public:
         return control.active_border_;
     }
     static std::shared_ptr<const PaintGroupEffect>& contrast_content_effect_(Control& control) noexcept {
-        return control.contrast_content_effect_;
+        return tracker::root_records(record(control)).contrast_content_effect;
     }
     static const std::shared_ptr<const PaintGroupEffect>& contrast_content_effect_(const Control& control) noexcept {
-        return control.contrast_content_effect_;
+        return tracker::root_records(record(control)).contrast_content_effect;
     }
     static std::shared_ptr<const PaintGroupEffect>& contrast_effect_source_(Control& control) noexcept {
-        return control.contrast_effect_source_;
+        return tracker::root_records(record(control)).contrast_effect_source;
     }
     static const std::shared_ptr<const PaintGroupEffect>& contrast_effect_source_(const Control& control) noexcept {
-        return control.contrast_effect_source_;
+        return tracker::root_records(record(control)).contrast_effect_source;
     }
     static ControlVisualStatus& visual_status_(Control& control) noexcept { return control.visual_status_; }
     static const ControlVisualStatus& visual_status_(const Control& control) noexcept { return control.visual_status_; }

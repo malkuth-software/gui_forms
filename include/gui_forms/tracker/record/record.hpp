@@ -30,6 +30,16 @@
 #include "gui_forms/dirty.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/tracker/segment/segment.hpp"
+#include "gui_forms/types/geometry/geometry.hpp"
+
+#include <memory>
+
+namespace gui_forms {
+struct PaintGroupEffect;
+namespace detail {
+class DisplayChunk;
+} // namespace detail
+} // namespace gui_forms
 
 namespace gui_forms::detail::tracker {
 
@@ -53,6 +63,27 @@ struct GUI_FORMS_API RootRecords final {
     // subtree summary the mark and settle walks keep and the layout and
     // paint walks read. A new control is dirty in every kind.
     Dirty subtree_dirty{Dirty::layout | Dirty::paint | Dirty::hit_test | Dirty::semantics};
+
+    // The kept drawing record. The display chunk the root's paint last
+    // recorded for the control (null until one is), which survives a move;
+    // the root counts the attached controls that hold one
+    // (SurfaceRoot::display_cache_entries) at attach, detach and forget.
+    std::shared_ptr<const DisplayChunk> display_chunk{};
+    // The window-frame scale the chunk was recorded at (SurfaceRoot::
+    // paint_recursive records at the window's scale times it); a chunk
+    // recorded at another is recorded again.
+    double recorded_frame_scale{1.0};
+    // The visual outsets the control was last painted with, so that damage
+    // covers what it painted even after they shrink.
+    Insets last_painted_visual_outsets{};
+    // The reach of the content effect last painted, so that a smaller or
+    // removed effect still damages what the larger one spread over.
+    double last_painted_effect_reach{};
+    // Under forced high contrast, the shown content effect without its
+    // colour stages (SurfaceRoot::painted_content_effect), and the shown
+    // effect it was made from; replaced when that changes.
+    std::shared_ptr<const PaintGroupEffect> contrast_content_effect{};
+    std::shared_ptr<const PaintGroupEffect> contrast_effect_source{};
 };
 
 class Record;

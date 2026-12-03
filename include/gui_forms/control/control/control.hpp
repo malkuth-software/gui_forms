@@ -2261,21 +2261,13 @@ private:
     bool arranged_by_dock_layout_{};
     Dirty dirty_{Dirty::layout | Dirty::paint | Dirty::hit_test | Dirty::semantics};
     PaintPlane paint_plane_{PaintPlane::control};
-    std::shared_ptr<const detail::DisplayChunk> display_chunk_;
-    Insets last_painted_visual_outsets_{};
-    // The content effects (set_content_effect): the one set in code, the
+    // The content effects (set_content_effect): the one set in code and the
     // theme's (refresh_theme_content_effect, where the control's paint
-    // damage is owed),
-    // and the reach of the one last painted, so that a smaller or removed
-    // effect still damages what the larger one spread over.
+    // damage is owed). The reach of the one last painted, which lets a
+    // smaller or removed effect still damage what the larger one spread
+    // over, is the root's record (tracker::RootRecords).
     std::shared_ptr<const PaintGroupEffect> content_effect_{};
     std::shared_ptr<const PaintGroupEffect> theme_content_effect_{};
-    // Under forced high contrast, the shown effect without its colour
-    // stages (SurfaceRoot::painted_content_effect), and the shown effect it
-    // was made from; replaced when that changes.
-    std::shared_ptr<const PaintGroupEffect> contrast_content_effect_{};
-    std::shared_ptr<const PaintGroupEffect> contrast_effect_source_{};
-    double last_painted_effect_reach_{};
     bool layout_collapsed_{};
     // The window's last viewport check of this control as an owner
     // (SurfaceRoot::check_viewports): the layout pass sequence it was
@@ -2285,10 +2277,6 @@ private:
     // while it carries out a contain or cover (SurfaceRoot::
     // check_viewport_owner); the identity otherwise.
     ScaleFrame content_frame_{};
-    // The window-frame scale this control's display chunk was recorded at
-    // (SurfaceRoot::paint_recursive records at the window's scale times
-    // it); a chunk recorded at another is recorded again.
-    double recorded_frame_scale_{1.0};
     // Whether this is its window's hovered control, the one the pointer was
     // last over (stage T4, hot states). Only the window sets it, before the
     // control sees the enter or leave; base_anatomy_states reports it as
