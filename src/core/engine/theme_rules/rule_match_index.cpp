@@ -44,9 +44,6 @@ namespace {
 // Whether every cascade is to use the reference (use_reference_matching).
 constinit std::atomic<bool> reference_matching{false};
 
-// The rules tested for one part, at most.
-constexpr std::size_t candidate_capacity = 256U;
-
 // The most rules an index numbers: a position is 32 bits.
 constexpr std::size_t maximum_indexed_rules = 0xFFFF'FFFEU;
 
@@ -63,12 +60,13 @@ void note_name(std::vector<std::string>& names, const std::string& name) {
 
 // Adds the rules filed under `number` to the candidates; false when they
 // do not fit.
+template <std::size_t Capacity>
 [[nodiscard]] bool take_filed(const std::vector<std::uint32_t>& filed_begin, const std::vector<std::uint32_t>& filed,
-                              const std::uint32_t number, std::array<std::uint32_t, candidate_capacity>& candidates,
+                              const std::uint32_t number, std::array<std::uint32_t, Capacity>& candidates,
                               std::size_t& count) noexcept {
     const std::size_t first = filed_begin[number];
     const std::size_t end = filed_begin[static_cast<std::size_t>(number) + 1U];
-    if (end - first > candidate_capacity - count) return false;
+    if (end - first > Capacity - count) return false;
     for (std::size_t position = first; position < end; ++position) {
         candidates[count] = filed[position];
         count = count + 1U;
@@ -263,7 +261,7 @@ bool CompiledThemeRules::indexed_exclusion_matches(const IndexedExclusion& exclu
 // facts hold that no rule writes has number 0, and a selector's name is
 // never 0 where it writes one, so the two differ as the texts do.
 bool CompiledThemeRules::indexed_match(const std::size_t position, const IndexedFacts& indexed,
-                                       const PartFacts& facts) const noexcept {
+                                       const PartFacts& facts, const bool states) const noexcept {
     const CompiledRule& rule = rules_[position];
     const RuleSelector& selector = rule.selector;
     const IndexedSelector& numbers = index_selectors_[position];
@@ -273,10 +271,12 @@ bool CompiledThemeRules::indexed_match(const std::size_t position, const Indexed
     if (numbers.stable_id != 0U && numbers.stable_id != indexed.stable_id) return false;
     if (numbers.part != 0U && numbers.part != indexed.part) return false;
     if (selector.role.present() && *selector.role.value() != facts.role) return false;
-    const std::uint64_t needed = rule.states.standard_bits();
-    if ((facts.states.standard_bits() & needed) != needed) return false;
-    const std::uint16_t needed_custom = rule.states.custom_bits();
-    if ((facts.states.custom_bits() & needed_custom) != needed_custom) return false;
+    if (states) {
+        const std::uint64_t needed = rule.states.standard_bits();
+        if ((facts.states.standard_bits() & needed) != needed) return false;
+        const std::uint16_t needed_custom = rule.states.custom_bits();
+        if ((facts.states.custom_bits() & needed_custom) != needed_custom) return false;
+    }
     const std::span<const NameNumber> held(indexed.classes.data(), indexed.class_count);
     for (std::size_t offset = 0U; offset < numbers.class_count; ++offset) {
         const NameNumber wanted = index_classes_[static_cast<std::size_t>(numbers.classes_begin) + offset];
@@ -291,10 +291,76 @@ bool CompiledThemeRules::indexed_match(const std::size_t position, const Indexed
     }
     for (std::size_t offset = 0U; offset < numbers.exclusion_count; ++offset) {
         const std::size_t place = static_cast<std::size_t>(numbers.exclusions_begin) + offset;
-        if (indexed_exclusion_matches(index_exclusions_[place], indexed, facts)) return false;
+        const IndexedExclusion& exclusion = index_exclusions_[place];
+        // An argument that names states excludes in some states only.
+        if (!states && (exclusion.standard_states != 0U || exclusion.custom_states != 0U)) continue;
+        if (indexed_exclusion_matches(exclusion, indexed, facts)) return false;
     }
     if (!selector.ancestors.empty() && !ancestors_match(rule, facts)) return false;
     return true;
+}
+
+// The candidates: the rules filed under no name, and under each name the
+// part holds. A rule is filed once, but two of the part's names may be one
+// number (a part named as its control type is), so the sorted candidates
+// may repeat a position.
+bool CompiledThemeRules::gather_candidates(const IndexedFacts& indexed,
+                                           std::array<std::uint32_t, candidate_capacity>& candidates,
+                                           std::size_t& count) const noexcept {
+    count = 0U;
+    if (!take_filed(index_filed_begin_, index_filed_, 0U, candidates, count)) return false;
+    const std::array<NameNumber, 5> single{indexed.stable_id, indexed.control_type, indexed.part, indexed.family,
+                                           indexed.item_id};
+    for (const NameNumber number : single) {
+        if (number == 0U) continue;
+        if (!take_filed(index_filed_begin_, index_filed_, number, candidates, count)) return false;
+    }
+    for (std::size_t index = 0U; index < indexed.class_count; ++index) {
+        if (!take_filed(index_filed_begin_, index_filed_, indexed.classes[index], candidates, count)) return false;
+    }
+    for (std::size_t index = 0U; index < indexed.item_class_count; ++index) {
+        if (!take_filed(index_filed_begin_, index_filed_, indexed.item_classes[index], candidates, count)) return false;
+    }
+    std::sort(candidates.begin(), candidates.begin() + static_cast<std::ptrdiff_t>(count));
+    return true;
+}
+
+void CompiledThemeRules::add_tested_states(const PartFacts& facts, TestedStates& tested) const noexcept {
+    if (index_selectors_.size() != rules_.size()) {
+        tested.complete = false;
+        return;
+    }
+    if (rules_.empty()) return;
+    IndexedFacts indexed{};
+    std::array<std::uint32_t, candidate_capacity> candidates{};
+    std::size_t count = 0U;
+    if (!index_facts(facts, indexed) || !gather_candidates(indexed, candidates, count)) {
+        tested.complete = false;
+        return;
+    }
+    // A repeated position adds the same bits twice.
+    for (std::size_t index = 0U; index < count; ++index) {
+        const std::size_t position = candidates[index];
+        if (!indexed_match(position, indexed, facts, false)) continue;
+        tested.standard = tested.standard | rules_[position].states.standard_bits();
+        tested.custom = static_cast<std::uint16_t>(tested.custom | rules_[position].states.custom_bits());
+        const IndexedSelector& numbers = index_selectors_[position];
+        for (std::size_t offset = 0U; offset < numbers.exclusion_count; ++offset) {
+            const IndexedExclusion& exclusion =
+                index_exclusions_[static_cast<std::size_t>(numbers.exclusions_begin) + offset];
+            tested.standard = tested.standard | exclusion.standard_states;
+            tested.custom = static_cast<std::uint16_t>(tested.custom | exclusion.custom_states);
+        }
+    }
+}
+
+CompiledThemeRules::TestedStates CompiledThemeRules::tested_states(const PartFacts& facts) const noexcept {
+    TestedStates tested{};
+    add_tested_states(facts, tested);
+    if (facts.user_rules != nullptr) (*facts.user_rules).add_tested_states(facts, tested);
+    if (facts.look_rules != nullptr) (*facts.look_rules).add_tested_states(facts, tested);
+    if (facts.inline_rules != nullptr) (*facts.inline_rules).add_tested_states(facts, tested);
+    return tested;
 }
 
 void CompiledThemeRules::pick_matches(const PartFacts& facts, SetMatches& picked) const noexcept {
@@ -309,26 +375,9 @@ void CompiledThemeRules::pick_matches(const PartFacts& facts, SetMatches& picked
     IndexedFacts indexed{};
     if (!index_facts(facts, indexed)) return;
 
-    // The candidates: the rules filed under no name, and under each name
-    // the facts hold. A rule is filed once, but two of the facts' names
-    // may be one number (a part named as its control type is), so the
-    // candidates are sorted and each kept once.
     std::array<std::uint32_t, candidate_capacity> candidates{};
     std::size_t count = 0U;
-    if (!take_filed(index_filed_begin_, index_filed_, 0U, candidates, count)) return;
-    const std::array<NameNumber, 5> single{indexed.stable_id, indexed.control_type, indexed.part, indexed.family,
-                                           indexed.item_id};
-    for (const NameNumber number : single) {
-        if (number == 0U) continue;
-        if (!take_filed(index_filed_begin_, index_filed_, number, candidates, count)) return;
-    }
-    for (std::size_t index = 0U; index < indexed.class_count; ++index) {
-        if (!take_filed(index_filed_begin_, index_filed_, indexed.classes[index], candidates, count)) return;
-    }
-    for (std::size_t index = 0U; index < indexed.item_class_count; ++index) {
-        if (!take_filed(index_filed_begin_, index_filed_, indexed.item_classes[index], candidates, count)) return;
-    }
-    std::sort(candidates.begin(), candidates.begin() + static_cast<std::ptrdiff_t>(count));
+    if (!gather_candidates(indexed, candidates, count)) return;
 
     std::uint32_t previous = 0U;
     bool first = true;
@@ -337,7 +386,7 @@ void CompiledThemeRules::pick_matches(const PartFacts& facts, SetMatches& picked
         if (!first && position == previous) continue;
         first = false;
         previous = position;
-        if (!indexed_match(position, indexed, facts)) continue;
+        if (!indexed_match(position, indexed, facts, true)) continue;
         if (picked.count == SetMatches::capacity) {
             picked.count = 0U;
             return;

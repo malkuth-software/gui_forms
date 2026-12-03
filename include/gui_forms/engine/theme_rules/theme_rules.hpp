@@ -2358,6 +2358,20 @@ public:
     // user theme, look and inline style. Linear in the number of rules;
     // tests and tools call it, paint never does.
     [[nodiscard]] bool index_agrees(const PartFacts& facts) const noexcept;
+    // The states a part's matching can turn on (style resolver, step 2):
+    // every state a rule or one of its `:not()` arguments names, among the
+    // rules (these, and the facts' user theme, look and inline style) that
+    // match `facts` whatever the facts' states are. Two parts whose facts
+    // differ only in states outside these bits match the same rules, so a
+    // row kept for one is the other's. `complete` is false where a set
+    // could not be indexed for the facts; every state may matter then.
+    struct GUI_FORMS_API TestedStates final {
+        std::uint64_t standard{};
+        std::uint16_t custom{};
+        bool complete{true};
+    };
+    [[nodiscard]] TestedStates tested_states(const PartFacts& facts) const noexcept;
+
     // Makes every cascade of the process find its rules by the reference
     // (true) or by the index (false, the default): the same binary then
     // measures both, and a test compares their results.
@@ -2635,9 +2649,19 @@ private:
     // classes matter than IndexedFacts holds.
     [[nodiscard]] bool index_facts(const PartFacts& facts, IndexedFacts& indexed) const noexcept;
     // Whether the rule at `position` matches: matches() with the names
-    // compared as numbers.
-    [[nodiscard]] bool indexed_match(std::size_t position, const IndexedFacts& indexed,
-                                     const PartFacts& facts) const noexcept;
+    // compared as numbers. With `states` false, whether it could match in
+    // some states: its own states and its `:not()` arguments that name
+    // states are passed over.
+    [[nodiscard]] bool indexed_match(std::size_t position, const IndexedFacts& indexed, const PartFacts& facts,
+                                     bool states) const noexcept;
+    // The rules a part with `indexed` names is tested against, sorted
+    // (a position may repeat); false when they exceed `candidates`.
+    static constexpr std::size_t candidate_capacity = 256U;
+    [[nodiscard]] bool gather_candidates(const IndexedFacts& indexed,
+                                         std::array<std::uint32_t, candidate_capacity>& candidates,
+                                         std::size_t& count) const noexcept;
+    // Adds this set's share of tested_states.
+    void add_tested_states(const PartFacts& facts, TestedStates& tested) const noexcept;
     [[nodiscard]] bool indexed_exclusion_matches(const IndexedExclusion& exclusion, const IndexedFacts& indexed,
                                                  const PartFacts& facts) const noexcept;
     // This set's rules matching `facts`, by the index; `scan` where a
