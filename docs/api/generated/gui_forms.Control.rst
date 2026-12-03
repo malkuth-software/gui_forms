@@ -418,7 +418,7 @@ gui_forms::Control
          The invalidation flags pending on this control or any descendant.
 
       **surface_slot** : ``detail::tracker::Slot``, read-only
-         This control's slot in its surface root's segment, for inspection (SurfaceRoot::control_table); unassigned while detached.
+         This control's slot in its surface root's segment, for inspection (SurfaceRoot::segment); unassigned while detached.
 
       **paint_plane** : ``PaintPlane``, default ``PaintPlane::control``
          The compositing plane the control paints into. Panels use
@@ -1362,7 +1362,7 @@ gui_forms::Control
 
    .. cpp:function:: detail::tracker::Slot surface_slot() const noexcept
 
-      This control's slot in its surface root's segment, for inspection (SurfaceRoot::control_table); unassigned while detached.
+      This control's slot in its surface root's segment, for inspection (SurfaceRoot::segment); unassigned while detached.
 
    .. cpp:function:: PaintPlane paint_plane() const noexcept
 
@@ -1973,7 +1973,7 @@ gui_forms::Control
 
    .. cpp:function:: virtual Insets visual_outsets() const noexcept
 
-      Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay.
+      Bounded decoration may paint outside arranged bounds without changing layout or hit testing. Parents still clip descendants to their client rectangle. The compositor uses these outsets for damage and replay. The contract for an override (stage C, 2.2): the answer is published, sampled by the root at the control's marks, at its arrange and after its routines run, and read from the sample while painting; so it may change only together with a mark on the control (an invalidate of any kind) or with its arranged size, never on a state of its own that changes without one. Under published checking a painting read compares the sample with the answer and fails fast on a difference. A type whose answer depends on the window declares outsets_follow_window.
 
    .. cpp:function:: virtual bool on_ambient_frame(FrameTime now)
 
@@ -2427,6 +2427,40 @@ gui_forms::Control
 
       Declares that this type follows the framework's states (structure refactor stage B, 2.6): what its paint routines draw depends only on its own state and on three facts the framework keeps, pointer over (hot), focused and the focus cue (focus_visible). Then a hover, focus or cue change shows a specification the control already wrote in those states, if it has one, without running its routines again. A type may declare it only when its routines, and everything they and visual_outsets call, read pointer over and focus from the framework's facts (base_anatomy_states, focused_in_surface, surface_focus_cue_visible) and never from members its own handlers keep; its pointer and focus handlers do not invalidate paint; and its routines read no clock and run no application code. Call it from the constructor with the declaring class's own type, typeid(Class): the declaration holds only for an object of exactly that type, so that a class derived from it (an application's, whose routines may read anything) does not follow unless it declares so itself. It is a type constant, sampled when a surface first indexes the control. Off by default.
 
+   .. cpp:function:: void decline_enablement_following() noexcept
+
+      *Protected.*
+
+      Declares that this type's visual_outsets depend on the window: its client size, and this control's place in it (stage C, 2.2). The root then marks the control's paint when the client size changes and samples its outsets again after each layout flush. Call it from the constructor with the declaring class's own type, as follow_framework_states. A type constant; off by default. Declines the enablement half of following (stage C, 2.6): a type that follows the framework's states but whose look on an enablement change is not a function of its states alone (Button restarts its danger glow) has every enablement change marked paint. Call it from the constructor; a type constant (TypeConstants::follows_enablement).
+
+   .. cpp:function:: void paint_declared_parts(const std::type_info& declaring_type) noexcept
+
+      *Protected.*
+
+      Declares that this type's paint routine reads each part's rectangle and states from its part declaration (parts(), drawn_bounds(), drawn_state_set()) and keys every part it draws (stage C, 2.10). Under published checking each part entry its specification stores is then compared with the declaration, and an unkeyed one fails. Call it from the constructor with the declaring class's own type, as follow_framework_states. A type constant; off by default.
+
+   .. cpp:function:: void invalidate_states()
+
+      *Protected.*
+
+      State-only mark (stage C, 2.6): this control's published states changed (its anatomy_states answer) and nothing else its routines read did. Recorded on the control's pending touch and decided once at the settle, from the control's final state: for a type that follows the framework's states, with a current specification, unchanged states cost nothing, states a remembered specification was written under present it (no routine run), and new states are a paint mark whose specification is remembered; any other control gets a paint mark. Several state changes before the settle (a click's release and check) are one decision. Detached, or while being initialized, it is invalidate(Dirty::paint). A change that starts a motion, or that any routine reads besides the states, is a paint mark.
+
+   .. cpp:function:: void mark_items_moved()
+
+      *Protected.*
+
+      Items moved (stage C, 2.9): a scroll changed only which of this list's items are shown and where, not any item's content, states or width. A paint mark, in whose specification the routine may keep the rows it specified before (PartItemScope::keep), unless any other paint mark comes with it. Detached, or with retained presenting or item pieces off, it is invalidate(Dirty::paint).
+
+   .. cpp:function:: void outsets_follow_window(const std::type_info& declaring_type) noexcept
+
+      *Protected.*
+
+   .. cpp:function:: ScaleFrame committed_window_frame() const noexcept
+
+      *Protected.*
+
+      The window frame from committed geometry (stage C, 2.2): this control's frame in its window as the last finished layout placed it, never forcing the layout read barrier (window_frame does). For an override of visual_outsets, which the root samples while laying out and painting. Detached: composed up the chain, as window_frame.
+
    .. cpp:function:: bool pointer_over_in_surface() const noexcept
 
       *Protected.*
@@ -2513,6 +2547,8 @@ gui_forms::Control
    .. cpp:function:: virtual Rect child_viewport_rectangle() const noexcept
 
       *Protected.*
+
+      Published as visual_outsets is (stage C, 2.2), under the same contract: the answer may change only together with a mark on the control or inside its arrange.
 
    .. cpp:function:: bool prepare_command_activation()
 
@@ -2625,7 +2661,7 @@ gui_forms::Control
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Control``. Members declared here and by the counterpart: 265 supported, 0 deferred, 12 excluded, 324 unclassified; 244 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Control``. Members declared here and by the counterpart: 267 supported, 0 deferred, 12 excluded, 322 unclassified; 244 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -4819,7 +4855,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 265 supp
    * - method
      - GUI.Forms-only
      - ``paints_content``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``perform_dialog_command``
@@ -4851,7 +4887,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 265 supp
    * - method
      - GUI.Forms-only
      - ``publish_part_geometry``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``publish_realized_item_geometry``

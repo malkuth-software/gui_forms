@@ -9,7 +9,7 @@ gui_forms::SurfaceRoot
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: SurfaceRoot : public LibraryAllocated, public detail::tracker::SegmentOwner
+.. cpp:class:: SurfaceRoot : public LibraryAllocated, public detail::tracker::SegmentOwner, private detail::RecordingServices
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
 
@@ -382,7 +382,7 @@ gui_forms::SurfaceRoot
       **unanswered_overflow_count** : ``std::size_t``, read-only
          The records whose answer is not carried out. The guarantee's evidence: a window whose every overflow is answered reports zero.
 
-      **control_table** : ``detail::tracker::Segment``, read-only
+      **segment** : ``detail::tracker::Segment``, read-only
          The segment (property-capabilities study, decision 6), for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
 
       **containing_block_watch_count** : ``std::size_t``, read-only
@@ -1222,7 +1222,7 @@ gui_forms::SurfaceRoot
 
       The records whose answer is not carried out. The guarantee's evidence: a window whose every overflow is answered reports zero.
 
-   .. cpp:function:: const detail::tracker::Segment& control_table() const& noexcept
+   .. cpp:function:: const detail::tracker::Segment& segment() const& noexcept
 
       The segment (property-capabilities study, decision 6), for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
 

@@ -404,6 +404,10 @@ Types
      - What a generator keeps between rasters of one part while a control moves one of its numbers (PartGeneratorInputs::moving): planes derived from everything but the moving numbers, with the key they were derived for.
    * - :cpp:class:`PartHitRegion <gui_forms::PartHitRegion>`
      - A part's hit region (T1's hand-off): its shape in its bounds, never less than the minimum target.
+   * - :cpp:class:`PartItemIdentity <gui_forms::PartItemIdentity>`
+     - One row or item of a list, as its routine names it to a PartItemScope (stage C, 2.9): the row's index, or a stable identity the list keeps per item, and the list's item or model revision where it has one (else 0).
+   * - :cpp:class:`PartItemScope <gui_forms::PartItemScope>`
+     - An item scope (structure refactor stage C, 2.9): opened by a list's paint routine around one row, naming the row and its rectangle (in the routine's coordinates).
    * - :cpp:class:`PartKey <gui_forms::PartKey>`
      - A painted part's identity from frame to frame (T2 GIVEN H3-1), which lets the engine keep a record for it: its states and when it entered them, its transitions, its preparation and its cached raster.
    * - :cpp:class:`PartLightPlanes <gui_forms::PartLightPlanes>`
@@ -3133,7 +3137,7 @@ Types
 
    .. cpp:function:: virtual Insets content_insets(const PrimitiveParameterBlock& parameters, Size logical, DeviceScale scale, double text_scale) const noexcept
 
-      How far inside a part of ``logical`` size, at display ``scale`` and the window's ``text_scale``, its text may begin (E8, T1's hand-off: text is published as a layout slot, ThemeEngine::text_slot). In logical units; the slot inside them lies within the shape the primitive draws. None unless the primitive says otherwise. ``parameters`` match the declarations; ``logical`` and ``scale`` are positive and finite.
+      How far inside a part of ``logical`` size, at display ``scale`` and the window's ``text_scale``, its text may begin (E8, T1's hand-off: the slot a layout may lay the part's text in). In logical units; the slot inside them lies within the shape the primitive draws. None unless the primitive says otherwise. ``parameters`` match the declarations; ``logical`` and ``scale`` are positive and finite.
 
    .. cpp:function:: virtual stxlib::Optional<ControlVisualRole> theme_material(const PrimitiveParameterBlock& parameters, ControlVisualRole family) const noexcept
 
@@ -6304,6 +6308,38 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: PartItemIdentity final
+
+   ``#include <gui_forms/theme/part_painting/part_painting.hpp>`` (:src:`source <include/gui_forms/theme/part_painting/part_painting.hpp>`)
+
+   One row or item of a list, as its routine names it to a PartItemScope (stage C, 2.9): the row's index, or a stable identity the list keeps per item, and the list's item or model revision where it has one (else 0).
+
+   .. cpp:member:: std::size_t id
+
+   .. cpp:member:: std::uint64_t revision
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: PartItemScope final
+
+   ``#include <gui_forms/theme/part_painting/part_painting.hpp>`` (:src:`source <include/gui_forms/theme/part_painting/part_painting.hpp>`)
+
+   An item scope (structure refactor stage C, 2.9): opened by a list's paint routine around one row, naming the row and its rectangle (in the routine's coordinates). While the routine runs in its surface root's specification, what it specifies inside the scope is that row's item piece, replayed at its place in the control's sequence; a scroll that moves rows (Control::mark_items_moved, and no other paint mark) lets the routine keep a row it specified before, unchanged, at its new place: PartItemScope scope(painter, *this, PartItemIdentity{row, 0U}, bounds); if (scope.keep()) continue; keep() is true only then, for a row whose piece exists and was specified wholly inside the clips in force and lies wholly inside them again, at the same extent. keep() decides: it appends the kept piece, so it is asked once, before anything is drawn inside the scope (asked after, it answers false; under published checking it fails fast). A routine that never asks draws the row, which is then specified in the control's own block: a row is never both kept and drawn. The routine and its delegates draw at the control's coordinates as before: the scope moves nothing. On any other painter (the immediate path, a print, a capture at another scale), with item pieces off, inside another scope, or for a control in no surface, the scope does nothing and keep() is false. ``control`` names the row's control (its surface root's specification is the one written); the piece belongs to the control whose routine runs. Scopes do not nest. Not copied or moved.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: PartItemScope(Painter& painter, const Control& control, PartItemIdentity identity, Rect row)
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: bool keep() noexcept
+
+      Whether the routine keeps the row it specified before: it then draws nothing for it. Answered once; a later call repeats the answer.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: PartKey final
 
    ``#include <gui_forms/engine/types/engine_types.hpp>`` (:src:`source <include/gui_forms/engine/types/engine_types.hpp>`)
@@ -6340,10 +6376,6 @@ Types
    .. cpp:member:: engine_light::LampDrive drive
 
    .. cpp:member:: engine_light::LightComposite settings
-
-   .. cpp:member:: engine_light::LightPlaneRaster* raster
-
-      The control's kept composite (a member of the control), borrowed for the call; with none the part takes its recipe.
 
 .. cpp:namespace:: gui_forms
 
@@ -8654,14 +8686,6 @@ Types
    .. cpp:function:: bool paint_finish_tiles(Painter& painter, const Control& control, const FinishTiles& tiles) const
 
       Paints ``tiles.finish`` over ``tiles.area`` of ``control`` from the window's world finish tiles (EnginePartTable::finish_tile; cp31): - The finish is evaluated at world device pixels, at the window's scale times the zoom, on the lattice of finish_tile_side-pixel tiles through world (0, 0) (snapped to the nearest device pixel, so tiles land on whole pixels). Each tile is the kernel at those pixels, so adjacent tiles join exactly: no period, and no seam. Each raster carries an apron of the world beyond its square (finish_tile_apron), drawn over the edge of the tile before it, so no edge composited short (resampled, antialiased or rounded to the other pixel) shows the surface beneath. - A tile not held is queued for an idle frame and its place left bare; once the queue is painted the window repaints the area (the record ``tiles.key`` names). Panning reuses the tiles held; a new zoom or scale names new tiles, painted again in idle frames. - Cost: one draw_part_raster per tile meeting the area, inside one save, clip_rect and restore; nothing is painted inside the paint. Draws nothing and returns false for a control in no window, an empty or non-finite area, anchor or zoom, or no finish; otherwise returns whether every tile was held. Not reentrant, as paint is not.
-
-   .. cpp:function:: PartHitRegion hit_region(const Control& control, const PartPaint& part) const noexcept
-
-      The hit region of one part of ``control`` (E8, T1's hand-off): the part's bounds and the shape its primitive draws there, as plan() decides it. A part the built-in recipe draws, for any reason, has a rectangle. Themes choose a primitive's shape; they never set a hit region (design language §7.4 rule 1). Test a point with part_hit.
-
-   .. cpp:function:: Rect text_slot(const Control& control, const PartPaint& part) const noexcept
-
-      Where one part of ``control`` lays out its text (E8, T1's hand-off): the part's bounds less its primitive's content insets at the window's scale and text scale, as plan() decides it. Where the insets leave no room across or down, the slot shrinks to the bounds' centre line on that axis, so it never leaves the part. A part the built-in recipe draws has its bounds. Like the hit region, it ignores the presentational scale.
 
 .. cpp:namespace:: gui_forms
 

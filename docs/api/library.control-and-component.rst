@@ -3137,6 +3137,17 @@ Related types
    One declared part as published: its geometry in the control's local coordinate space after layout, and its own active states. ``present`` is false when the part does not exist in the control's current configuration (a track bar's fill in the classic style); ``bounds`` is then empty. Presence does not depend on transient state: a focus part is present while the control is unfocused. ``states`` holds only states the part's declaration lists, and no custom states.
 
 
+   .. rubric:: Properties
+
+   .. cpp:function:: Rect drawn_bounds() const noexcept
+
+      The rectangle the routine draws the part at: ``drawn`` when set, else ``bounds``.
+
+   .. cpp:function:: AnatomyStateSet drawn_state_set() const noexcept
+
+      The states the routine draws the part with: ``drawn_states`` when set, else ``states``.
+
+
    .. rubric:: Methods
 
    .. cpp:function:: static constexpr PartGeometry from_bounds(Rect bounds) noexcept
@@ -3162,6 +3173,12 @@ Related types
       The colours the application authored for the part, or none (PartPaint::authored_background and authored_foreground; owner decision T4-1).
 
    .. cpp:member:: stxlib::Optional<Color> authored_foreground
+
+   .. cpp:member:: stxlib::Optional<Rect> drawn
+
+      Where and in which states the class's paint routine draws the part, when that differs from what it publishes (structure refactor stage C, 2.10): set by the class's part declaration (publish_part_geometry, publish_realized_item_geometry) to what the routine computes, and read by the routine through drawn_bounds() and drawn_state_set(). Facts for the routine and the checked comparison only: no answer carries them (operator== ignores them, fill_part_geometry and fill_realized_item_geometry hand them to no caller).
+
+   .. cpp:member:: stxlib::Optional<AnatomyStateSet> drawn_states
 
 .. cpp:namespace:: gui_forms
 
