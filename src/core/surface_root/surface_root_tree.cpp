@@ -3926,6 +3926,13 @@ void SurfaceRoot::mark_paint_dirty(Control& control, Rect local_damage) {
 
     // The only allocation of the mark, before anything changes.
     pending_local_damage_.push_back(PendingLocalDamage{detail::ControlTreeAccess::surface_slot_(control), local_damage});
+    // A localized mark is a change of some row's look, unless it is a
+    // scroll copy's band (stage C, 2.9): no row is kept then.
+    if (scroll_bands_ != &control) {
+        detail::tracker::SpecifiedParts* const specification =
+            detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
+        if (specification != nullptr) (*specification).note_localized_mark();
+    }
     detail::ControlTreeAccess::dirty_(control) |= Dirty::paint;
     detail::ControlTreeAccess::subtree_dirty_(control) |= Dirty::paint;
     const detail::tracker::PendingTouch owed{Dirty::paint, false, false};

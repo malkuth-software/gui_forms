@@ -10,6 +10,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "../control/control_tree_access.hpp"
 #include "../../engine/part_painting/record_painting.hpp"
+#include "gui_forms/engine/presenting/presenting_services.hpp"
 
 #include <utility>
 
@@ -43,6 +44,21 @@ CanvasLook resolve_canvas_look(const Theme& theme, const Control& canvas, Contro
 void paint_canvas_background(Painter& painter, const Control& canvas, const CanvasLook& look, Rect area,
                              CanvasView view) {
     detail::paint_canvas_background_of(painter, detail::ControlTreeAccess::record(canvas), look, area, view);
+}
+
+PartItemScope::PartItemScope(Painter& painter, const Control& control, const PartItemIdentity identity, const Rect row)
+    : painter_(&painter) {
+    if (!detail::item_pieces()) return;
+    detail::PresentingServices* const services = detail::presenting_services_of(control);
+    if (services == nullptr) return;
+    bool kept = false;
+    opened_ = (*services).presenting_open_item_piece(painter, identity, row, kept);
+    kept_ = kept;
+    if (opened_) services_ = services;
+}
+
+PartItemScope::~PartItemScope() {
+    if (opened_) (*services_).presenting_close_item_piece(*painter_);
 }
 
 } // namespace gui_forms

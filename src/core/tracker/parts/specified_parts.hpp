@@ -44,6 +44,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <string_view>
 #include <vector>
@@ -57,7 +58,10 @@ struct ArenaText final {
     std::size_t length{};
 };
 
-enum class SpecifiedKind : std::uint8_t { part, cover };
+// part: a part painted through paint_part; cover: a rectangle declared
+// opaque; piece (stage C, 2.9): a list row's item piece, replayed at its
+// origin from the block's piece table.
+enum class SpecifiedKind : std::uint8_t { part, cover, piece };
 
 struct SpecifiedEntry final {
     SpecifiedKind kind{SpecifiedKind::part};
@@ -74,6 +78,10 @@ struct SpecifiedEntry final {
     ArenaText control_type{};
     bool has_generator{};
     PartGeneratorInputs generator{};
+    // piece: its index in the block's piece table and the origin it is
+    // replayed at, in the recording control's coordinates.
+    std::uint32_t piece{};
+    Point piece_origin{};
 };
 
 class SpecifiedParts final {
@@ -180,6 +188,73 @@ public:
         remember_pending_ = false;
         compared_variant_ = maximum_variants;
     }
+    // --- Item pieces (stage C, 2.9). A list's routine opens a PartItemScope
+    // around each row; what it specifies inside is the row's piece, a block
+    // of its own in this block's piece table, and this block holds a piece
+    // entry at the place the scope opened. The table lives across
+    // specifications: a specification marks its pieces used, and at its
+    // finish the unused ones are released (their storage kept for reuse).
+    static constexpr std::uint32_t no_piece = std::numeric_limits<std::uint32_t>::max();
+    // Appends a piece entry for table entry `piece` at `origin`, after
+    // `command_index` commands; false past the bound, as append_part.
+    [[nodiscard]] bool append_piece(std::uint32_t piece, Point origin, std::size_t command_index);
+    // Piece entries in the current specification.
+    [[nodiscard]] std::size_t piece_entries() const noexcept { return piece_entries_; }
+    // A specification of the block starts or finishes (the table's
+    // bookkeeping; begin() and finish() of the block's contents stay apart,
+    // so that a variant or a piece never touches the table).
+    void begin_pieces() noexcept;
+    void finish_pieces() noexcept;
+    // The unused piece written under `identity`, or no_piece.
+    [[nodiscard]] std::uint32_t find_piece(const PartItemIdentity& identity) const noexcept;
+    // The piece to write for `identity`: its unused one, else a released
+    // one, else a new one (std::bad_alloc for a new one's first storage). It
+    // is marked used; its content is begun by the caller.
+    [[nodiscard]] std::uint32_t claim_piece(const PartItemIdentity& identity);
+    // A kept piece, reused unchanged at a new origin, is marked used.
+    void use_piece(std::uint32_t piece) noexcept;
+    [[nodiscard]] SpecifiedParts& piece_content(std::uint32_t piece) noexcept { return *pieces_[piece].content; }
+    [[nodiscard]] const SpecifiedParts& piece_content(std::uint32_t piece) const noexcept {
+        return *pieces_[piece].content;
+    }
+    // Where a piece was specified (the row's origin then) and whether it was
+    // specified clipped (a row not wholly inside the clips in force), which
+    // is never kept.
+    void place_piece(std::uint32_t piece, Point origin, bool clip_dependent) noexcept;
+    [[nodiscard]] Point piece_specified_origin(std::uint32_t piece) const noexcept {
+        return pieces_[piece].specified_origin;
+    }
+    [[nodiscard]] bool piece_clip_dependent(std::uint32_t piece) const noexcept {
+        return pieces_[piece].clip_dependent;
+    }
+    // Keeping rows (stage C, 2.9): allowed only in the specification an
+    // "items moved" mark asked for (Control::mark_items_moved) and no other
+    // paint mark: `marks` is the control's paint-mark count after that
+    // mark, and a specification keeps rows only while the count is still it.
+    void allow_keeping(std::uint64_t marks) noexcept {
+        keeping_marks_ = marks;
+        keeping_requested_ = true;
+    }
+    [[nodiscard]] bool keeping_allowed(std::uint64_t marks) const noexcept {
+        return keeping_requested_ && keeping_marks_ == marks;
+    }
+    void clear_keeping() noexcept { keeping_requested_ = false; }
+    // Localized paint marks since the last specification, the bands a
+    // scroll copy exposed excepted: any of them, before or after the items
+    // moved, means some row's look changed, so no row is kept.
+    void note_localized_mark() noexcept { localized_marks_ = true; }
+    [[nodiscard]] bool localized_marked() const noexcept { return localized_marks_; }
+    // Whether a scroll copy moved the control's pixels since its last
+    // specification (Control::scroll_content): its items-moved mark then
+    // damages nothing, the copy's bands being damaged already.
+    void note_scroll_copied() noexcept { scroll_copied_ = true; }
+    [[nodiscard]] bool scroll_copied() const noexcept { return scroll_copied_; }
+    // At the start of each specification of the control.
+    void clear_marks_since() noexcept {
+        localized_marks_ = false;
+        scroll_copied_ = false;
+    }
+
     // Whether `other` holds the same entries and commands as this block:
     // the checked build's one compare of specifications (a variant made
     // current against the routine run again). Command payloads are compared
@@ -193,6 +268,15 @@ private:
     // Exchanges every specified content (entries, arena, commands, counts,
     // notes, key and sample) with `other`; variants stay where they are.
     void swap_contents(SpecifiedParts& other) noexcept;
+
+    struct Piece final {
+        PartItemIdentity identity{};
+        Point specified_origin{};
+        bool clip_dependent{};
+        bool used{};
+        bool live{};
+        std::unique_ptr<SpecifiedParts> content{};
+    };
 
     struct RememberedVariant final {
         std::unique_ptr<SpecifiedParts> parts{};
@@ -215,6 +299,12 @@ private:
     std::size_t compared_variant_{maximum_variants};
     std::array<RememberedVariant, maximum_variants> variants_{};
     std::uint64_t variant_clock_{};
+    std::size_t piece_entries_{};
+    std::vector<Piece> pieces_{};
+    std::uint64_t keeping_marks_{};
+    bool keeping_requested_{};
+    bool localized_marks_{};
+    bool scroll_copied_{};
 };
 
 // The control's block, or null before its first specification.

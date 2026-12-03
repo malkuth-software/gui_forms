@@ -436,6 +436,7 @@
     _ZGVZN9gui_forms13PaintPathView*;
     _ZGVZN9gui_forms13ParagraphLine*;
     _ZGVZN9gui_forms13PartHitRegion*;
+    _ZGVZN9gui_forms13PartItemScope*;
     _ZGVZN9gui_forms13PlotLinkGroup*;
     _ZGVZN9gui_forms13PlotPointPick*;
     _ZGVZN9gui_forms13PresentedArea*;
@@ -803,6 +804,7 @@
     _ZGVZN9gui_forms16ParagraphBuffers*;
     _ZGVZN9gui_forms16ParagraphMetrics*;
     _ZGVZN9gui_forms16ParagraphStorage*;
+    _ZGVZN9gui_forms16PartItemIdentity*;
     _ZGVZN9gui_forms16PartRasterResult*;
     _ZGVZN9gui_forms16PartRecordHandle*;
     _ZGVZN9gui_forms16PlotCustomExtent*;
@@ -2266,6 +2268,7 @@
     _ZGVZNK9gui_forms13PaintPathView*;
     _ZGVZNK9gui_forms13ParagraphLine*;
     _ZGVZNK9gui_forms13PartHitRegion*;
+    _ZGVZNK9gui_forms13PartItemScope*;
     _ZGVZNK9gui_forms13PlotLinkGroup*;
     _ZGVZNK9gui_forms13PlotPointPick*;
     _ZGVZNK9gui_forms13PresentedArea*;
@@ -2633,6 +2636,7 @@
     _ZGVZNK9gui_forms16ParagraphBuffers*;
     _ZGVZNK9gui_forms16ParagraphMetrics*;
     _ZGVZNK9gui_forms16ParagraphStorage*;
+    _ZGVZNK9gui_forms16PartItemIdentity*;
     _ZGVZNK9gui_forms16PartRasterResult*;
     _ZGVZNK9gui_forms16PartRecordHandle*;
     _ZGVZNK9gui_forms16PlotCustomExtent*;
@@ -4336,6 +4340,7 @@
     _ZN9gui_forms13PaintPathView*;
     _ZN9gui_forms13ParagraphLine*;
     _ZN9gui_forms13PartHitRegion*;
+    _ZN9gui_forms13PartItemScope*;
     _ZN9gui_forms13PlotLinkGroup*;
     _ZN9gui_forms13PlotPointPick*;
     _ZN9gui_forms13PresentedArea*;
@@ -4839,6 +4844,7 @@
     _ZN9gui_forms16ParagraphBuffers*;
     _ZN9gui_forms16ParagraphMetrics*;
     _ZN9gui_forms16ParagraphStorage*;
+    _ZN9gui_forms16PartItemIdentity*;
     _ZN9gui_forms16PartRasterResult*;
     _ZN9gui_forms16PartRecordHandle*;
     _ZN9gui_forms16PlotCustomExtent*;
@@ -7098,6 +7104,8 @@
     _ZN9gui_forms6detail11DirtyBitset*;
     _ZN9gui_forms6detail11fail_borrowB*;
     _ZN9gui_forms6detail11fail_borrowE*;
+    _ZN9gui_forms6detail11item_piecesB*;
+    _ZN9gui_forms6detail11item_piecesE*;
     _ZN9gui_forms6detail12BorrowLender*;
     _ZN9gui_forms6detail13AscendingLess*;
     _ZN9gui_forms6detail13DispatchOwner*;
@@ -7113,6 +7121,8 @@
     _ZN9gui_forms6detail15frame_of_recordE*;
     _ZN9gui_forms6detail15library_releaseB*;
     _ZN9gui_forms6detail15library_releaseE*;
+    _ZN9gui_forms6detail15set_item_piecesB*;
+    _ZN9gui_forms6detail15set_item_piecesE*;
     _ZN9gui_forms6detail16BorrowOwnerState*;
     _ZN9gui_forms6detail16count_allocationB*;
     _ZN9gui_forms6detail16count_allocationE*;
@@ -7930,6 +7940,7 @@
     _ZNK[RO]9gui_forms13PaintPathView*;
     _ZNK[RO]9gui_forms13ParagraphLine*;
     _ZNK[RO]9gui_forms13PartHitRegion*;
+    _ZNK[RO]9gui_forms13PartItemScope*;
     _ZNK[RO]9gui_forms13PlotLinkGroup*;
     _ZNK[RO]9gui_forms13PlotPointPick*;
     _ZNK[RO]9gui_forms13PresentedArea*;
@@ -8297,6 +8308,7 @@
     _ZNK[RO]9gui_forms16ParagraphBuffers*;
     _ZNK[RO]9gui_forms16ParagraphMetrics*;
     _ZNK[RO]9gui_forms16ParagraphStorage*;
+    _ZNK[RO]9gui_forms16PartItemIdentity*;
     _ZNK[RO]9gui_forms16PartRasterResult*;
     _ZNK[RO]9gui_forms16PartRecordHandle*;
     _ZNK[RO]9gui_forms16PlotCustomExtent*;
@@ -9760,6 +9772,7 @@
     _ZN[KRO]9gui_forms13PaintPathView*;
     _ZN[KRO]9gui_forms13ParagraphLine*;
     _ZN[KRO]9gui_forms13PartHitRegion*;
+    _ZN[KRO]9gui_forms13PartItemScope*;
     _ZN[KRO]9gui_forms13PlotLinkGroup*;
     _ZN[KRO]9gui_forms13PlotPointPick*;
     _ZN[KRO]9gui_forms13PresentedArea*;
@@ -10127,6 +10140,7 @@
     _ZN[KRO]9gui_forms16ParagraphBuffers*;
     _ZN[KRO]9gui_forms16ParagraphMetrics*;
     _ZN[KRO]9gui_forms16ParagraphStorage*;
+    _ZN[KRO]9gui_forms16PartItemIdentity*;
     _ZN[KRO]9gui_forms16PartRasterResult*;
     _ZN[KRO]9gui_forms16PartRecordHandle*;
     _ZN[KRO]9gui_forms16PlotCustomExtent*;
@@ -11590,6 +11604,7 @@
     _ZT[VIST]N9gui_forms13PaintPathView*E;
     _ZT[VIST]N9gui_forms13ParagraphLine*E;
     _ZT[VIST]N9gui_forms13PartHitRegion*E;
+    _ZT[VIST]N9gui_forms13PartItemScope*E;
     _ZT[VIST]N9gui_forms13PlotLinkGroup*E;
     _ZT[VIST]N9gui_forms13PlotPointPick*E;
     _ZT[VIST]N9gui_forms13PresentedArea*E;
@@ -11957,6 +11972,7 @@
     _ZT[VIST]N9gui_forms16ParagraphBuffers*E;
     _ZT[VIST]N9gui_forms16ParagraphMetrics*E;
     _ZT[VIST]N9gui_forms16ParagraphStorage*E;
+    _ZT[VIST]N9gui_forms16PartItemIdentity*E;
     _ZT[VIST]N9gui_forms16PartRasterResult*E;
     _ZT[VIST]N9gui_forms16PartRecordHandle*E;
     _ZT[VIST]N9gui_forms16PlotCustomExtent*E;
@@ -13420,6 +13436,7 @@
     _ZT[hvc]*9gui_forms13PaintPathView*;
     _ZT[hvc]*9gui_forms13ParagraphLine*;
     _ZT[hvc]*9gui_forms13PartHitRegion*;
+    _ZT[hvc]*9gui_forms13PartItemScope*;
     _ZT[hvc]*9gui_forms13PlotLinkGroup*;
     _ZT[hvc]*9gui_forms13PlotPointPick*;
     _ZT[hvc]*9gui_forms13PresentedArea*;
@@ -13787,6 +13804,7 @@
     _ZT[hvc]*9gui_forms16ParagraphBuffers*;
     _ZT[hvc]*9gui_forms16ParagraphMetrics*;
     _ZT[hvc]*9gui_forms16ParagraphStorage*;
+    _ZT[hvc]*9gui_forms16PartItemIdentity*;
     _ZT[hvc]*9gui_forms16PartRasterResult*;
     _ZT[hvc]*9gui_forms16PartRecordHandle*;
     _ZT[hvc]*9gui_forms16PlotCustomExtent*;
@@ -15250,6 +15268,7 @@
     _ZZN9gui_forms13PaintPathView*;
     _ZZN9gui_forms13ParagraphLine*;
     _ZZN9gui_forms13PartHitRegion*;
+    _ZZN9gui_forms13PartItemScope*;
     _ZZN9gui_forms13PlotLinkGroup*;
     _ZZN9gui_forms13PlotPointPick*;
     _ZZN9gui_forms13PresentedArea*;
@@ -15617,6 +15636,7 @@
     _ZZN9gui_forms16ParagraphBuffers*;
     _ZZN9gui_forms16ParagraphMetrics*;
     _ZZN9gui_forms16ParagraphStorage*;
+    _ZZN9gui_forms16PartItemIdentity*;
     _ZZN9gui_forms16PartRasterResult*;
     _ZZN9gui_forms16PartRecordHandle*;
     _ZZN9gui_forms16PlotCustomExtent*;
@@ -17080,6 +17100,7 @@
     _ZZNK9gui_forms13PaintPathView*;
     _ZZNK9gui_forms13ParagraphLine*;
     _ZZNK9gui_forms13PartHitRegion*;
+    _ZZNK9gui_forms13PartItemScope*;
     _ZZNK9gui_forms13PlotLinkGroup*;
     _ZZNK9gui_forms13PlotPointPick*;
     _ZZNK9gui_forms13PresentedArea*;
@@ -17447,6 +17468,7 @@
     _ZZNK9gui_forms16ParagraphBuffers*;
     _ZZNK9gui_forms16ParagraphMetrics*;
     _ZZNK9gui_forms16ParagraphStorage*;
+    _ZZNK9gui_forms16PartItemIdentity*;
     _ZZNK9gui_forms16PartRasterResult*;
     _ZZNK9gui_forms16PartRecordHandle*;
     _ZZNK9gui_forms16PlotCustomExtent*;

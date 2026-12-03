@@ -22,6 +22,7 @@
 namespace gui_forms {
 class Control;
 class Painter;
+struct PartItemIdentity;
 namespace engine_light {
 class LightPlaneRaster;
 } // namespace engine_light
@@ -50,6 +51,15 @@ public:
     // valid for the paint call it is asked in.
     [[nodiscard]] virtual engine_light::LightPlaneRaster* presenting_light_raster(const Control& control,
                                                                                   std::string_view part) = 0;
+    // An item scope opens on `painter` (stage C, 2.9; PartItemScope): when
+    // `painter` is the root's specifying recorder, a piece for `identity`
+    // at `row` (the painter's coordinates) is opened and true answered,
+    // unless the row is kept (`kept` set, nothing opened: the routine draws
+    // nothing for it). False, `kept` false, on any other painter.
+    [[nodiscard]] virtual bool presenting_open_item_piece(const Painter& painter, const PartItemIdentity& identity,
+                                                          Rect row, bool& kept) = 0;
+    // The piece the last open opened closes.
+    virtual void presenting_close_item_piece(const Painter& painter) noexcept = 0;
 
 protected:
     PresentingServices() noexcept = default;

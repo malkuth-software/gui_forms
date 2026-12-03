@@ -1790,6 +1790,13 @@ protected:
     // initialized, it is invalidate(Dirty::paint). A change that starts a
     // motion, or that any routine reads besides the states, is a paint mark.
     void invalidate_states();
+    // Items moved (stage C, 2.9): a scroll changed only which of this list's
+    // items are shown and where, not any item's content, states or width. A
+    // paint mark, in whose specification the routine may keep the rows it
+    // specified before (PartItemScope::keep), unless any other paint mark
+    // comes with it. Detached, or with retained presenting or item pieces
+    // off, it is invalidate(Dirty::paint).
+    void mark_items_moved();
     void outsets_follow_window(const std::type_info& declaring_type) noexcept {
         window_outsets_type_ = &declaring_type;
     }

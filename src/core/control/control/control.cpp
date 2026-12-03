@@ -4949,6 +4949,27 @@ void Control::invalidate_if_alive(Dirty requested_dirty) noexcept {
     detail::call_object_failing_fast("control.invalidate", call);
 }
 
+namespace {
+
+// Names the control whose scroll-copy bands its root is marking, for the
+// length of scroll_content's band marks (stage C, 2.9).
+class ScrollBands final {
+public:
+    ScrollBands(SurfaceRoot& root, const Control& control) noexcept : root_(root) {
+        detail::SurfaceTreeAccess::set_scroll_bands(root_, &control);
+    }
+    ScrollBands(const ScrollBands&) = delete;
+    ScrollBands& operator=(const ScrollBands&) = delete;
+    ScrollBands(ScrollBands&&) = delete;
+    ScrollBands& operator=(ScrollBands&&) = delete;
+    ~ScrollBands() { detail::SurfaceTreeAccess::set_scroll_bands(root_, nullptr); }
+
+private:
+    SurfaceRoot& root_;
+};
+
+} // namespace
+
 bool Control::scroll_content(Rect area, Point offset) {
     require_mutable();
     if (!area.finite() || !std::isfinite(offset.x) || !std::isfinite(offset.y)) {
@@ -4964,7 +4985,10 @@ bool Control::scroll_content(Rect area, Point offset) {
         return false;
     }
     // Recorded again, its damage only the bands the copy exposed (already
-    // damaged by the copy), in this control's coordinates.
+    // damaged by the copy), in this control's coordinates. The bands are
+    // the copy's, not a change of any item (stage C, 2.9).
+    detail::SurfaceTreeAccess::note_scroll_copied(*owning_root, *this);
+    const ScrollBands bands(*owning_root, *this);
     const double band_x = offset.x < 0.0 ? visible.right() + offset.x : visible.x;
     const double band_y = offset.y < 0.0 ? visible.bottom() + offset.y : visible.y;
     if (offset.x != 0.0) invalidate(Rect{band_x, visible.y, std::abs(offset.x), visible.height});
@@ -5028,6 +5052,17 @@ void Control::invalidate_states() {
         return;
     }
     detail::SurfaceTreeAccess::follow_framework_change(*owning_root, *this);
+}
+
+void Control::mark_items_moved() {
+    require_mutable();
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root == nullptr || initialization_depth_ != 0 || !detail::retained_presenting() ||
+        !detail::item_pieces()) {
+        invalidate(Dirty::paint);
+        return;
+    }
+    detail::SurfaceTreeAccess::mark_items_moved(*owning_root, *this);
 }
 
 void Control::invalidate_subtree_marked(Dirty requested_dirty, const detail::tracker::StateOnlyMark states_only) {
