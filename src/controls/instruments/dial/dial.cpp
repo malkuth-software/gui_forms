@@ -267,7 +267,7 @@ void Dial::on_mouse_down(MouseEventArgs& arguments) {
         tracking_ = true;
         set_value_from_input(value_from_window_point(arguments.window_position, value.read()),
                              RangeAction::thumb_track);
-        invalidate(Dirty::paint);
+        invalidate_states();
         arguments.handled = true;
     }
     RangeControl::on_mouse_down(arguments);
@@ -287,7 +287,7 @@ void Dial::on_mouse_up(MouseEventArgs& arguments) {
         tracking_ = false;
         set_value_from_input(value_from_window_point(arguments.window_position, value.read()),
                              RangeAction::thumb_position);
-        invalidate(Dirty::paint);
+        invalidate_states();
         arguments.handled = true;
     }
     RangeControl::on_mouse_up(arguments);
@@ -300,7 +300,7 @@ void Dial::on_mouse_capture_changed() {
     RangeControl::on_mouse_capture_changed();
     if (!tracking_) return;
     tracking_ = false;
-    invalidate(Dirty::paint);
+    invalidate_states();
 }
 
 void Dial::on_key_down(KeyEventArgs& arguments) {
