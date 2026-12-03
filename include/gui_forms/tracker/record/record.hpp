@@ -30,6 +30,12 @@
 // - granted (granted_by_tree): what the control's container and the tree grant
 //   it: the effective values a parent passes down. Written by the tree code
 //   (Control's own, on the control's thread); read by everyone.
+// - authored (writable_authored_facts, authored_facts; stage C, 2.8): what
+//   the control's author set that the resolver and the engine read: its
+//   stable identity, classes, inline style rules, composite look, authored
+//   back colour (views of the control's own storage, which lives as long
+//   as the record) and its committed arranged size. Written by the control;
+//   read by the resolver, the engine and the surface root.
 // - style (style_marks): the control's count of whole-control paint marks
 //   and its style revision. Written by the control; read by the resolver.
 // - resolver (resolver_slot): one owned, type-erased object, the
@@ -67,14 +73,19 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
 #include <stxlib/optional.hpp>
 
 namespace gui_forms {
 struct ControlAnatomy;
 struct PaintGroupEffect;
 class Theme;
+class CompiledThemeRules;
 namespace detail {
 class DisplayChunk;
+class CompositeLook;
 } // namespace detail
 } // namespace gui_forms
 
@@ -87,6 +98,10 @@ namespace gui_forms::detail::tracker {
 struct GUI_FORMS_API Link final {
     LendingPointer<Segment> segment{};
     Slot slot{};
+    // The record of the control's parent while the segment indexes both
+    // (stage C, 2.8): set at attach, cleared at detach, by the segment's
+    // owner. Observed; null for the surface's root and while detached.
+    const RecordStorage* parent{};
 };
 
 // The surface root's records about a control: what the root keeps per
@@ -174,6 +189,30 @@ struct GUI_FORMS_API StyleMarks final {
     // The changes of the control's own style facts (classes, inline style,
     // look, theme) and of its parent. Starts at 1, as above.
     std::uint64_t revision{1U};
+};
+
+// What the control's author set that the theme side reads (stage C, 2.8).
+// Written by the control (at construction, and where each fact changes);
+// read by the resolver, the engine and the surface root. The pointers view
+// the control's own storage and are valid for the record's life; a null
+// pointer is a fact the control does not have (no inline style, no
+// composite look).
+struct GUI_FORMS_API Authored final {
+    // The control's stable identity's text (Control::stable_id().value()),
+    // a view of the control's own identity, which never changes.
+    std::string_view stable_id{};
+    // Its style classes, in order (Control::classes).
+    const std::vector<std::string>* classes{};
+    // Its compiled inline style rules (Control::inline_style_rules).
+    const CompiledThemeRules* inline_style_rules{};
+    // Its composite look, whose rules are compiled per theme
+    // (Control::look_rules).
+    const detail::CompositeLook* composite_look{};
+    // Its own back colour (Control::back_color), none for none.
+    const stxlib::Optional<Color>* back_color{};
+    // The size its last finished arrange committed (Control::
+    // committed_arranged_bounds).
+    Size arranged_size{};
 };
 
 // The control's layout generations (stage C, 2.1). Written by the control
@@ -363,6 +402,10 @@ using Record = RecordStorage;
 // The control's sampling of its type constants from a const read, while
 // not yet sampled (the own section is mutable for this one use).
 [[nodiscard]] inline Own& sampling_own_facts(const Record& record) noexcept;
+// What the control's author set: the control's writable view, and the
+// read-only one.
+[[nodiscard]] inline Authored& writable_authored_facts(Record& record) noexcept;
+[[nodiscard]] inline const Authored& authored_facts(const Record& record) noexcept;
 // The control's layout generations: the control's writable view, and the
 // read-only one (two names, as own's).
 [[nodiscard]] inline LayoutGenerations& writable_layout_generations(Record& record) noexcept;
@@ -400,6 +443,8 @@ private:
     friend Own& writable_own_facts(Record& record) noexcept;
     friend Own& sampling_own_facts(const Record& record) noexcept;
     friend const Own& own_facts(const Record& record) noexcept;
+    friend Authored& writable_authored_facts(Record& record) noexcept;
+    friend const Authored& authored_facts(const Record& record) noexcept;
     friend LayoutGenerations& writable_layout_generations(Record& record) noexcept;
     friend const LayoutGenerations& layout_generations(const Record& record) noexcept;
     friend StyleMarks& style_marks(Record& record) noexcept;
@@ -418,6 +463,7 @@ private:
     mutable Own tracker_own_{};
     // Mutable: the effective values are made again from const reads.
     mutable Granted tracker_granted_{};
+    Authored tracker_authored_{};
     LayoutGenerations tracker_layout_{};
     StyleMarks tracker_style_{};
     // Mutable: made on first use from const resolution calls (resolver_slot).
@@ -436,6 +482,8 @@ inline Granted& granted_by_tree(const Record& record) noexcept { return record.t
 inline Own& writable_own_facts(Record& record) noexcept { return record.tracker_own_; }
 inline Own& sampling_own_facts(const Record& record) noexcept { return record.tracker_own_; }
 inline const Own& own_facts(const Record& record) noexcept { return record.tracker_own_; }
+inline Authored& writable_authored_facts(Record& record) noexcept { return record.tracker_authored_; }
+inline const Authored& authored_facts(const Record& record) noexcept { return record.tracker_authored_; }
 inline LayoutGenerations& writable_layout_generations(Record& record) noexcept { return record.tracker_layout_; }
 inline const LayoutGenerations& layout_generations(const Record& record) noexcept { return record.tracker_layout_; }
 inline StyleMarks& style_marks(Record& record) noexcept { return record.tracker_style_; }

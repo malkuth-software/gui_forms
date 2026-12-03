@@ -1928,6 +1928,9 @@ private:
     // painted a full-face fill of its own. Once per control: the presenter
     // keeps whether it was written, in its slot of the record (stage C, 2.7).
     void write_clear_face_warning() const noexcept;
+    // The inline style rules and the composite look published to the
+    // record's authored section (stage C, 2.8), after either changes.
+    void publish_authored_rules() noexcept;
     // After the control's classes or inline style change: resolves the
     // primary font again, and returns Dirty::layout where it resolves
     // differently from the last answer (a font is a layout input), else

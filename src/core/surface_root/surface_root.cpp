@@ -58,6 +58,9 @@ void SurfaceRoot::publish_surface_facts() noexcept {
     facts.scale = scale_;
     facts.active = active_;
     facts.focus_cue_visible = focus_cue_visible_;
+    // The theme choice (stage C, 2.8).
+    facts.theme_override = overrides_ != nullptr && (*overrides_).theme ? (*overrides_).theme.get() : nullptr;
+    facts.resources = resources_.get();
 }
 
 void SurfaceRoot::note_focused_record(const Control* const focused) noexcept {

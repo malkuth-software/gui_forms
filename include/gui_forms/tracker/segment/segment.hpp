@@ -32,6 +32,11 @@
 #include <unordered_map>
 #include <vector>
 
+namespace gui_forms {
+class ApplicationResources;
+class Theme;
+} // namespace gui_forms
+
 namespace gui_forms::detail {
 class PresentingServices;
 } // namespace gui_forms::detail
@@ -138,6 +143,14 @@ struct GUI_FORMS_API SurfaceFacts final {
     bool active{true};
     // Whether the focused control shows its focus cue.
     bool focus_cue_visible{};
+    // The surface's theme choice (stage C, 2.8): a control's chosen theme is
+    // its nearest own override, else the window's theme override, else the
+    // application theme of the window's resources (read live), else the
+    // default. Both observed: the window's overrides keep the override (the
+    // root writes it again at each change), and the resources outlive the
+    // window. Null for none.
+    const Theme* theme_override{};
+    const ApplicationResources* resources{};
     // The record of the surface's focused control, or null. Observed: the
     // root clears it before that control leaves the surface (detach,
     // dispose, forget), so it never names a record the segment does not

@@ -527,6 +527,8 @@ void SurfaceRoot::set_theme_override(std::shared_ptr<const Theme> theme) {
         (*overrides_).theme = nullptr;
         release_empty_overrides();
     }
+    // The header's theme choice follows at once (stage C, 2.8).
+    publish_surface_facts();
     if (!resources_) return;
     show_theme(scheme_theme(followed_theme()));
 }
