@@ -942,17 +942,11 @@ Utf8Offset TextBox::position_at(double local_x) const noexcept {
     return position;
 }
 
-void TextBox::on_paint(Painter& painter, Rect damage) {
-    caret_painted_ = true;
-    if (caret_waiting_for_paint_) {
-        caret_waiting_for_paint_ = false;
-        schedule_caret_blink();
-    }
-    caret_damage_.valid = false;
-    const Rect bounds = local_bounds();
-    const bool themed = !has_background_override() && !has_style_override();
-    // The field is the editor's well, drawn by the theme's engine; an
-    // overridden field keeps the panel's own paint.
+// The field is the editor's well, drawn by the theme's engine; an
+// overridden field keeps the panel's own paint. Drawn first by on_paint,
+// after the single-line layout is settled: the declaration read with the
+// well's part is the one every later part is drawn from.
+void TextBox::paint_field(Painter& painter, Rect damage, bool themed) {
     if (themed) {
         // BorderStyle::none is a field without a frame, as in Windows Forms:
         // the well's ground only. Composites that hold a borderless TextBox
@@ -973,7 +967,19 @@ void TextBox::on_paint(Painter& painter, Rect damage) {
     } else {
         Panel::on_paint(painter, damage);
     }
+}
+
+void TextBox::on_paint(Painter& painter, Rect damage) {
+    caret_painted_ = true;
+    if (caret_waiting_for_paint_) {
+        caret_waiting_for_paint_ = false;
+        schedule_caret_blink();
+    }
+    caret_damage_.valid = false;
+    const Rect bounds = local_bounds();
+    const bool themed = !has_background_override() && !has_style_override();
     if (multiline.read()) {
+        paint_field(painter, damage, themed);
         const Rect caret_bounds = paint_multiline(painter);
         const Rect text_clip = multiline_text_rectangle();
         retain_caret_damage(caret_bounds, text_clip);
@@ -1078,6 +1084,7 @@ void TextBox::on_paint(Painter& painter, Rect damage) {
         horizontal_offset_ = placed_alignment == HorizontalAlignment::center ? -slack * 0.5 : -slack;
     }
 
+    paint_field(painter, damage, themed);
     const double origin_x = text_left_ - horizontal_offset_;
     // Read after the layout is settled: the caret and the selection follow
     // it.
@@ -1726,6 +1733,9 @@ void TextBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
                 // The one-unit caret stroke is centred on its boundary.
                 const Rect caret{x - 0.5, y, 1.0, line_height_};
                 record.caret = PartGeometry::from_bounds(Rect::intersection(caret, viewport));
+                // Drawn uncut, as set above for every caret.
+                record.caret.drawn.set(Rect{caret_x - 0.5, caret_y, 1.0, line_height_});
+                record.caret.drawn_states.set(text_states());
             } else {
                 // The union of the selected rows' highlights, as paint draws them.
                 const FontSpec content_font = text_font(font.read());

@@ -287,6 +287,9 @@ private:
     void paint_selection_band(Painter& painter, Rect band, AnatomyStateSet states, PartKey key) const;
     // The caret at `caret` in `states` (the declaration's drawn facts).
     void paint_caret(Painter& painter, Rect caret, AnatomyStateSet states) const;
+    // The field's well (or the panel's paint for an overridden field),
+    // drawn first by on_paint.
+    void paint_field(Painter& painter, Rect damage, bool themed);
     [[nodiscard]] Rect paint_multiline(Painter& painter);
     // Showing the caret (reveal_pending_), never from paint, which reads the
     // scroll position: reveal_multiline_caret at a caret move over current
