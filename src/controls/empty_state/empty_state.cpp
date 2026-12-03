@@ -64,6 +64,7 @@ Rect centred(double width, double top, Size size) noexcept {
 
 EmptyState::EmptyState(StableId stable_id) : Control(std::move(stable_id)) {
     follow_framework_states(typeid(EmptyState));
+    paint_declared_parts(typeid(EmptyState));
 }
 
 Control::Ptr EmptyState::set_action(Control::Ptr control) {
@@ -194,32 +195,40 @@ void EmptyState::arrange(Rect final_bounds) {
 }
 
 void EmptyState::on_paint(Painter& painter, Rect) {
-    const Rect client = client_rectangle();
-    const Placement placed = placement(Size{client.width, client.height});
-    const AnatomyStateSet states = anatomy_states();
+    const EmptyState::Parts declared = parts();
     const ImageId picture = image.read();
     if (picture.value != 0U) {
-        PartPaint icon{.role = PartRole::icon, .bounds = placed.icon, .states = states, .family = ControlVisualRole::panel};
+        PartPaint icon{.role = PartRole::icon,
+                       .bounds = declared.icon.bounds,
+                       .states = declared.icon.drawn_state_set(),
+                       .family = ControlVisualRole::panel};
         icon.image = picture;
+        icon.key.set(PartKey{"icon", {}, {}});
         paint_part(painter, *this, icon);
     }
     const std::string& heading = title.read();
     if (!heading.empty()) {
-        PartPaint caption{.role = PartRole::caption, .bounds = placed.caption, .states = states,
+        PartPaint caption{.role = PartRole::caption,
+                          .bounds = declared.caption.bounds,
+                          .states = declared.caption.drawn_state_set(),
                           .family = ControlVisualRole::panel};
         caption.text = lend_paint_text(heading);
         caption.font = title_font();
         caption.alignment = PartTextAlignment::center;
+        caption.key.set(PartKey{"caption", {}, {}});
         paint_part(painter, *this, caption);
     }
     const std::string& body = description.read();
     if (!body.empty()) {
-        PartPaint label{.role = PartRole::label, .bounds = placed.label, .states = states,
+        PartPaint label{.role = PartRole::label,
+                        .bounds = declared.label.bounds,
+                        .states = declared.label.drawn_state_set(),
                         .family = ControlVisualRole::panel};
         label.text = lend_paint_text(body);
         label.font = description_font();
         label.alignment = PartTextAlignment::center;
         label.tone = PartTextTone::secondary;
+        label.key.set(PartKey{"label", {}, {}});
         paint_part(painter, *this, label);
     }
 }
@@ -251,6 +260,10 @@ void EmptyState::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.caption = PartGeometry::from_bounds(placed.caption);
     record.label = PartGeometry::from_bounds(placed.label);
     record.content = PartGeometry::from_bounds(placed.content);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.icon.drawn_states.set(drawn_states);
+    record.caption.drawn_states.set(drawn_states);
+    record.label.drawn_states.set(drawn_states);
     write_parts(anatomy(), empty_state_part_fields, record, geometry);
 }
 
