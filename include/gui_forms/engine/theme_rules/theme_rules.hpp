@@ -2392,6 +2392,16 @@ public:
     // user theme, look and inline style. Linear in the number of rules;
     // tests and tools call it, paint never does.
     [[nodiscard]] bool index_agrees(const PartFacts& facts) const noexcept;
+    // Whether these rules' names are numbered (the match index was built).
+    [[nodiscard]] bool names_numbered() const noexcept { return index_selectors_.size() == rules_.size(); }
+    // The number these rules know `name` by, or 0 for the empty name and
+    // for a name no selector of theirs writes as a control type, stable
+    // ID, class, part, family or item name. Where names_numbered, two
+    // parts whose names have the same numbers match the same of these
+    // rules' selectors (their ancestor compounds apart, which read the
+    // ancestors' own names): a selector compares a name only with one it
+    // writes. Meaningless where the names are not numbered.
+    [[nodiscard]] std::uint32_t number_of_name(std::string_view name) const noexcept;
     // Whether the facts' ancestor states and their ancestors give every
     // rule with ancestor compounds the same answer, in each given set:
     // the proof of the states against the walk. The facts carry both.

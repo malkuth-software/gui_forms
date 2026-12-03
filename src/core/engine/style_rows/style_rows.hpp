@@ -54,6 +54,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
+#include <string>
 #include <string_view>
 
 namespace gui_forms::detail {
@@ -182,6 +184,18 @@ private:
                                             std::uint32_t word) noexcept;
     [[nodiscard]] static std::uint32_t step_wide(stxlib::HashIndex& chain, std::uint32_t from,
                                                  std::uint64_t word) noexcept;
+
+    // `from` stepped by a control's or an item's names as the facts' four
+    // rule sets see them: each set's serial, then the numbers it knows the
+    // type, the ID and the classes by. A name no selector of a set writes
+    // is no name to it, so parts that differ only in such names fold to
+    // the same number, and share their rows. A set whose names are not
+    // numbered, or more known classes than the fold holds, folds the names
+    // themselves. no_key where a name cannot have a symbol.
+    static constexpr std::size_t maximum_folded_classes = 16U;
+    [[nodiscard]] std::uint32_t fold_names(std::uint32_t from, const CompiledThemeRules& rules,
+                                           const CompiledThemeRules::PartFacts& facts, std::string_view type,
+                                           std::string_view id, std::span<const std::string> classes) noexcept;
 
     // A context's states: the theme's rules', then the user theme's.
     struct ContextStates final {

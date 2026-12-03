@@ -202,6 +202,64 @@ const CompiledThemeRules::PartFacts& StyleRows::placed(const CompiledThemeRules&
     return held.facts;
 }
 
+std::uint32_t StyleRows::fold_names(const std::uint32_t from, const CompiledThemeRules& rules,
+                                    const CompiledThemeRules::PartFacts& facts, const std::string_view type,
+                                    const std::string_view id, const std::span<const std::string> classes) noexcept {
+    const std::array<const CompiledThemeRules*, 4> sets{&rules, facts.user_rules, facts.look_rules,
+                                                        facts.inline_rules};
+    std::uint32_t key = from;
+    for (const CompiledThemeRules* const set : sets) {
+        if (set == nullptr) {
+            key = step_wide(chain_, key, 0U);
+            continue;
+        }
+        key = step_wide(chain_, key, (*set).serial());
+        // The classes the set knows, sorted and once each: selectors test
+        // only whether a class is held.
+        std::array<std::uint32_t, maximum_folded_classes> known{};
+        std::size_t count = 0U;
+        bool numbered = (*set).names_numbered();
+        if (numbered) {
+            for (const std::string& name : classes) {
+                const std::uint32_t number = (*set).number_of_name(name);
+                if (number == 0U) continue;
+                std::size_t place = 0U;
+                while (place < count && known[place] < number) place = place + 1U;
+                if (place < count && known[place] == number) continue;
+                if (count == maximum_folded_classes) {
+                    numbered = false;
+                    break;
+                }
+                for (std::size_t moved = count; moved > place; --moved) known[moved] = known[moved - 1U];
+                known[place] = number;
+                count = count + 1U;
+            }
+        }
+        if (numbered) {
+            key = step(chain_, key, 1U);
+            key = step(chain_, key, (*set).number_of_name(type));
+            key = step(chain_, key, (*set).number_of_name(id));
+            key = step(chain_, key, static_cast<std::uint32_t>(count));
+            for (std::size_t index = 0U; index < count; ++index) key = step(chain_, key, known[index]);
+            continue;
+        }
+        // The names themselves.
+        const std::uint32_t type_symbol = symbol(type);
+        const std::uint32_t id_symbol = symbol(id);
+        if (type_symbol == no_key || id_symbol == no_key) return no_key;
+        key = step(chain_, key, 2U);
+        key = step(chain_, key, type_symbol);
+        key = step(chain_, key, id_symbol);
+        key = step(chain_, key, static_cast<std::uint32_t>(classes.size()));
+        for (const std::string& name : classes) {
+            const std::uint32_t named = symbol(name);
+            if (named == no_key) return no_key;
+            key = step(chain_, key, named);
+        }
+    }
+    return key;
+}
+
 StyleRows::Subject StyleRows::subject_of(const CompiledThemeRules& rules, const CompiledThemeRules::PartFacts& facts,
                                          const Context above) noexcept {
     Subject result{};
@@ -209,24 +267,10 @@ StyleRows::Subject StyleRows::subject_of(const CompiledThemeRules& rules, const 
     result.above = above;
     // At the last generation nothing more is keyed (clear).
     if (generation_ == last_generation) return result;
-    const std::uint32_t type = symbol(facts.control_type);
-    const std::uint32_t id = symbol(facts.stable_id);
-    if (type == no_key || id == no_key) return result;
     // Every list is preceded by its length, so that no two different
     // facts fold to the same sequence of words.
-    std::uint32_t key = first_key;
-    key = step_wide(chain_, key, rules.serial());
-    key = step_wide(chain_, key, facts.user_rules == nullptr ? 0U : (*facts.user_rules).serial());
-    key = step_wide(chain_, key, facts.look_rules == nullptr ? 0U : (*facts.look_rules).serial());
-    key = step_wide(chain_, key, facts.inline_rules == nullptr ? 0U : (*facts.inline_rules).serial());
-    key = step(chain_, key, type);
-    key = step(chain_, key, id);
-    key = step(chain_, key, static_cast<std::uint32_t>(facts.classes.size()));
-    for (const std::string& name : facts.classes) {
-        const std::uint32_t named = symbol(name);
-        if (named == no_key) return result;
-        key = step(chain_, key, named);
-    }
+    std::uint32_t key = fold_names(first_key, rules, facts, facts.control_type, facts.stable_id, facts.classes);
+    if (key == no_key) return result;
     std::uint32_t media = 0U;
     if (facts.media.dark_scheme) media = media | 1U;
     if (facts.media.forced_colours) media = media | 2U;
@@ -286,18 +330,12 @@ const StyleRows::Entry* StyleRows::entry(const CompiledThemeRules& rules, const 
     const bool itemed = !facts.item_id.empty() || !facts.item_classes.empty();
     if (!facts.family.empty() || itemed) {
         const std::uint32_t family = symbol(facts.family);
-        const std::uint32_t item = symbol(facts.item_id);
-        if (family == no_key || item == no_key) return nullptr;
+        if (family == no_key) return nullptr;
         // An odd count for these chains, so that none is a subject's.
         from = step(chain_, from, 0xFFFF'FFFFU);
         from = step(chain_, from, family);
-        from = step(chain_, from, item);
-        from = step(chain_, from, static_cast<std::uint32_t>(facts.item_classes.size()));
-        for (const std::string& name : facts.item_classes) {
-            const std::uint32_t named = symbol(name);
-            if (named == no_key) return nullptr;
-            from = step(chain_, from, named);
-        }
+        // The item's names as the rule sets see them, as a control's are.
+        from = fold_names(from, rules, facts, std::string_view{}, facts.item_id, facts.item_classes);
         if (from == no_key) return nullptr;
     }
     const std::uint32_t role = static_cast<std::uint32_t>(facts.role);

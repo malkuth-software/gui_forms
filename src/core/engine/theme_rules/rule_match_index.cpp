@@ -97,6 +97,10 @@ CompiledThemeRules::NameNumber CompiledThemeRules::name_number(const std::string
     return 0U;
 }
 
+std::uint32_t CompiledThemeRules::number_of_name(const std::string_view name) const noexcept {
+    return name_number(name);
+}
+
 void CompiledThemeRules::index_rules() {
     // The rules with ancestor compounds, numbered (ancestor states). The
     // numbering holds whether or not the rest is indexed.
