@@ -70,6 +70,8 @@ Rect joined(Rect left, Rect right) noexcept {
 
 LinearGauge::LinearGauge(StableId stable_id) : GaugeBase(std::move(stable_id)) {
     follow_framework_states(typeid(LinearGauge));
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(LinearGauge));
 }
 
 double LinearGauge::caption_size() const noexcept {
@@ -168,48 +170,52 @@ Size LinearGauge::measure(Size available) {
 void LinearGauge::on_paint(Painter& painter, Rect) {
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint plot{.role = PartRole::plot, .bounds = placed_rect(placed, placed.plot), .states = states,
+    const LinearGauge::Parts declared = parts();
+    PartPaint plot{.role = PartRole::plot, .bounds = declared.plot.bounds, .states = declared.plot.drawn_state_set(),
                    .family = ControlVisualRole::progress};
     plot.key.set(PartKey{"plot", {}, {}});
     paint_part(painter, *this, plot);
 
-    // The alarm ranges, over the field and under the reading.
-    AnatomyStateSet alarm_states = states;
-    alarm_states.insert(AnatomyState::invalid);
+    // The alarm ranges, over the field and under the reading: pieces of
+    // the alarm zone (whose rectangle is their union), told apart by index.
+    const AnatomyStateSet alarm_states = declared.alarm_zone.drawn_state_set();
     PartPaint alarm{.role = PartRole::track, .states = alarm_states, .family = ControlVisualRole::progress};
-    alarm.key.set(PartKey{"alarm_zone", {}, {}});
     const double* low = low_alarm.read().value();
     const double* high = high_alarm.read().value();
     if (low != nullptr && ratio_of(*low) > 0.0) {
         alarm.bounds = zone_between(placed, 0.0, ratio_of(*low));
+        alarm.key.set(PartKey{"alarm_zone", {}, stxlib::Optional<std::size_t>::of(0U)});
         paint_part(painter, *this, alarm);
     }
     if (high != nullptr && ratio_of(*high) < 1.0) {
         alarm.bounds = zone_between(placed, ratio_of(*high), 1.0);
+        alarm.key.set(PartKey{"alarm_zone", {}, stxlib::Optional<std::size_t>::of(1U)});
         paint_part(painter, *this, alarm);
     }
 
-    PartPaint trace{.role = PartRole::trace, .bounds = placed_rect(placed, placed.trace), .states = reading_states(),
+    PartPaint trace{.role = PartRole::trace, .bounds = declared.trace.bounds, .states = declared.trace.drawn_state_set(),
                     .family = ControlVisualRole::progress};
     trace.key.set(PartKey{"trace", {}, {}});
     paint_part(painter, *this, trace);
 
-    PartPaint tick{.role = PartRole::graticule, .states = states, .family = ControlVisualRole::progress};
-    tick.key.set(PartKey{"graticule", {}, {}});
+    // The ticks are pieces of the graticule, told apart by index.
+    PartPaint tick{.role = PartRole::graticule, .states = declared.graticule.drawn_state_set(),
+                   .family = ControlVisualRole::progress};
     const std::vector<double> ratios = tick_ratios();
-    for (const double ratio : ratios) {
-        tick.bounds = mark_at(placed, ratio);
+    for (std::size_t index = 0U; index < ratios.size(); ++index) {
+        tick.bounds = mark_at(placed, ratios[index]);
+        tick.key.set(PartKey{"graticule", {}, stxlib::Optional<std::size_t>::of(index)});
         paint_part(painter, *this, tick);
     }
 
-    if (!placed.caption.empty()) {
+    if (!declared.caption.bounds.empty()) {
         const std::string shown = value_text();
-        PartPaint caption{.role = PartRole::caption, .bounds = placed_rect(placed, placed.caption), .states = states,
-                          .family = ControlVisualRole::panel};
+        PartPaint caption{.role = PartRole::caption, .bounds = declared.caption.bounds,
+                          .states = declared.caption.drawn_state_set(), .family = ControlVisualRole::panel};
         caption.text = lend_paint_text(shown);
         caption.font = value_font(caption_size());
         caption.alignment = PartTextAlignment::center;
+        caption.key.set(PartKey{"caption", {}, {}});
         paint_part(painter, *this, caption);
     }
 }
@@ -233,6 +239,16 @@ void LinearGauge::publish_part_geometry(std::span<PartGeometry> geometry) const 
     if (high != nullptr && ratio_of(*high) < 1.0) alarms = joined(alarms, zone_between(placed, ratio_of(*high), 1.0));
     record.alarm_zone = PartGeometry::from_bounds(alarms);
     record.caption = PartGeometry::from_bounds(placed_rect(placed, placed.caption));
+    // Drawn in the gauge's states; the alarm zone also invalid, the trace
+    // in the reading's states.
+    const AnatomyStateSet drawn_states = anatomy_states();
+    AnatomyStateSet alarm_states = drawn_states;
+    alarm_states.insert(AnatomyState::invalid);
+    record.plot.drawn_states.set(drawn_states);
+    record.graticule.drawn_states.set(drawn_states);
+    record.caption.drawn_states.set(drawn_states);
+    record.alarm_zone.drawn_states.set(alarm_states);
+    record.trace.drawn_states.set(reading_states());
     write_parts(anatomy(), linear_gauge_part_fields, record, geometry);
 }
 
