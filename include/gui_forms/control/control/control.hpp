@@ -2203,18 +2203,13 @@ private:
     // step, not a walk to the root. `theme_override` is the nearest theme
     // override at or above the control (null for none); its owner keeps
     // it, and dropping it advances the generation.
-    struct InheritedValues final {
-        std::uint64_t generation{};
-        const Theme* theme_override{};
-        stxlib::Optional<Color> back_color{};
-        stxlib::Optional<Color> fore_color{};
-        CursorKind cursor{CursorKind::arrow};
-        bool visible{};
-        bool enabled{};
-        bool ceremonial{};
-    };
-    // Written only by inherited_values(), on the control's thread.
-    mutable InheritedValues inherited_{};
+    // The values live in the record's granted section
+    // (tracker::GrantedValues), written only by inherited_values(), on the
+    // control's thread.
+    using InheritedValues = detail::tracker::GrantedValues;
+    // After a change of this control's own enabled: marks each descendant
+    // whose effective enablement changed with it (invalidation::enabled).
+    void mark_descendants_enablement();
     // Set by stop_inherited_colours: the parent's back_color and fore_color
     // are not inherited here.
     bool stops_inherited_colours_{};

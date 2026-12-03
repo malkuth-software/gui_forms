@@ -22,6 +22,9 @@
 // - own (own_facts): what the control answers of itself, sampled from its
 //   public virtuals. Written by the control; read by the surface root, its
 //   window and the resolver.
+// - granted (granted): what the control's container and the tree grant
+//   it: the effective values a parent passes down. Written by the tree code
+//   (Control's own, on the control's thread); read by everyone.
 // - style (style_marks): the control's count of whole-control paint marks
 //   and its style revision. Written by the control; read by the resolver.
 // - resolver (resolver_slot): one owned, type-erased object, the
@@ -40,14 +43,17 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/tracker/segment/segment.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
+#include "gui_forms/types/paint_types/paint_types.hpp"
 #include "gui_forms/types/scale_frame/scale_frame.hpp"
 
 #include <cstdint>
 #include <memory>
+#include <stxlib/optional.hpp>
 
 namespace gui_forms {
 struct ControlAnatomy;
 struct PaintGroupEffect;
+class Theme;
 namespace detail {
 class DisplayChunk;
 } // namespace detail
@@ -176,6 +182,28 @@ struct GUI_FORMS_API TypeConstants final {
     const ControlAnatomy* anatomy{};
 };
 
+// The values a parent passes down, combined with the control's own
+// properties (Control::inherited_values): the effective values. Made again
+// from the parent's when `generation` is older than the generation the
+// reader holds, so a read costs one step, not a walk to the root.
+// `theme_override` is the nearest theme override at or above the control
+// (null for none); its owner keeps it.
+struct GUI_FORMS_API GrantedValues final {
+    std::uint64_t generation{};
+    const Theme* theme_override{};
+    stxlib::Optional<Color> back_color{};
+    stxlib::Optional<Color> fore_color{};
+    CursorKind cursor{CursorKind::arrow};
+    bool visible{};
+    bool enabled{};
+    bool ceremonial{};
+};
+
+// What the control's container and the tree grant it.
+struct GUI_FORMS_API Granted final {
+    GrantedValues values{};
+};
+
 // What the control publishes of itself. Written by the control only.
 struct GUI_FORMS_API Own final {
     // Whether `constants` holds the sampled answers; until then a reader
@@ -193,6 +221,9 @@ using Record = RecordStorage;
 // The surface root's records about the control.
 [[nodiscard]] inline RootRecords& root_records(Record& record) noexcept;
 [[nodiscard]] inline const RootRecords& root_records(const Record& record) noexcept;
+// What the tree grants the control. Mutable through a const record: the
+// effective values are made again from const reads.
+[[nodiscard]] inline Granted& granted(const Record& record) noexcept;
 // What the control publishes of itself.
 [[nodiscard]] inline Own& own_facts(Record& record) noexcept;
 [[nodiscard]] inline const Own& own_facts(const Record& record) noexcept;
@@ -216,6 +247,7 @@ private:
     friend const Link& link_of(const Record& record) noexcept;
     friend RootRecords& root_records(Record& record) noexcept;
     friend const RootRecords& root_records(const Record& record) noexcept;
+    friend Granted& granted(const Record& record) noexcept;
     friend Own& own_facts(Record& record) noexcept;
     friend const Own& own_facts(const Record& record) noexcept;
     friend StyleMarks& style_marks(Record& record) noexcept;
@@ -228,6 +260,8 @@ private:
     Link tracker_link_{};
     RootRecords tracker_root_{};
     Own tracker_own_{};
+    // Mutable: the effective values are made again from const reads.
+    mutable Granted tracker_granted_{};
     StyleMarks tracker_style_{};
     // Mutable: made on first use from const resolution calls (resolver_slot).
     mutable OwnedSlot tracker_resolver_{};
@@ -237,6 +271,7 @@ inline Link& link_of(Record& record) noexcept { return record.tracker_link_; }
 inline const Link& link_of(const Record& record) noexcept { return record.tracker_link_; }
 inline RootRecords& root_records(Record& record) noexcept { return record.tracker_root_; }
 inline const RootRecords& root_records(const Record& record) noexcept { return record.tracker_root_; }
+inline Granted& granted(const Record& record) noexcept { return record.tracker_granted_; }
 inline Own& own_facts(Record& record) noexcept { return record.tracker_own_; }
 inline const Own& own_facts(const Record& record) noexcept { return record.tracker_own_; }
 inline StyleMarks& style_marks(Record& record) noexcept { return record.tracker_style_; }

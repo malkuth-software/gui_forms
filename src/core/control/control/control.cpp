@@ -3586,6 +3586,7 @@ void Control::written(const decltype(enabled)&) {
     }
     if (!is_alive()) return;
     invalidate_declared(invalidation::enabled);
+    mark_descendants_enablement();
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) detail::SurfaceTreeAccess::publish_control_availability(*owning_root, *this);
     if (!is_alive()) return;
@@ -4532,13 +4533,14 @@ CursorKind Control::effective_cursor() const noexcept {
 
 // recursion-bound: maximum_control_tree_depth; stack 112 bytes per level
 const Control::InheritedValues& Control::inherited_values() const noexcept {
+    InheritedValues& kept = detail::tracker::granted(*this).values;
     const std::uint64_t now = current_inherited_generation();
     // The kept values are a copy, so they are used only while current and
     // while they claim no more than the control's own facts allow: kept
     // visible or enabled with the control's own fact false is a stale or
     // corrupted copy, and the values are derived again (bit-flip run 7, F4).
-    const bool claims_allowed = (!inherited_.visible || visible.read()) && (!inherited_.enabled || enabled.read());
-    if (inherited_.generation == now && claims_allowed) return inherited_;
+    const bool claims_allowed = (!kept.visible || visible.read()) && (!kept.enabled || enabled.read());
+    if (kept.generation == now && claims_allowed) return kept;
     InheritedValues computed{};
     computed.theme_override = theme_override_.get();
     computed.back_color = back_color.read();
@@ -4561,8 +4563,28 @@ const Control::InheritedValues& Control::inherited_values() const noexcept {
         computed.cursor = cursor.read().value_or(CursorKind::arrow);
     }
     computed.generation = now;
-    inherited_ = computed;
-    return inherited_;
+    kept = computed;
+    return kept;
+}
+
+void Control::mark_descendants_enablement() {
+    // This control's own enabled just changed. A descendant's effective
+    // enablement changed with it exactly when everything above this control
+    // is enabled and every control from this one's child down to the
+    // descendant is enabled by its own property: those are marked, as this
+    // control is. Walked in fixed storage (the depth rule); a mark runs no
+    // code that changes the tree.
+    const Ptr above = parent_.lock();
+    if (above && !(*above).effectively_enabled()) return;
+    detail::SubtreeWalk walk(*this);
+    for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
+        if (current == this) continue;
+        if (!(*current).enabled.read() || !(*current).is_alive()) {
+            walk.skip_children();
+            continue;
+        }
+        (*current).invalidate(invalidation::enabled);
+    }
 }
 
 void Control::stop_inherited_colours() {
