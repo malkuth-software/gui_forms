@@ -17,6 +17,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::dial;
@@ -86,6 +87,7 @@ Rect centred_square(Point centre, double half) noexcept {
 } // namespace
 
 Dial::Dial(StableId stable_id) : RangeControl(std::move(stable_id)) {
+    follow_framework_states(typeid(Dial));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
 }
@@ -236,7 +238,7 @@ void Dial::on_paint(Painter& painter, Rect) {
     needle.key.set(PartKey{"needle", {}, {}});
     paint_part(painter, *this, needle);
 
-    if (focused_) {
+    if (focused_in_surface()) {
         PartPaint focus = thumb;
         focus.role = PartRole::focus;
         focus.states.insert(AnatomyState::focus_visible);
@@ -340,9 +342,12 @@ void Dial::on_key_down(KeyEventArgs& arguments) {
 }
 
 void Dial::on_focus_changed(bool focused) {
-    focused_ = focused;
-    if (!focused) tracking_ = false;
-    invalidate(Dirty::paint | Dirty::semantics);
+    Dirty changed = Dirty::semantics;
+    if (!focused) {
+        if (tracking_) changed |= Dirty::paint;
+        tracking_ = false;
+    }
+    invalidate(changed);
 }
 
 SemanticDescriptor Dial::semantic_descriptor() const {
