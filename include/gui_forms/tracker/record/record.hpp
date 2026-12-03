@@ -161,6 +161,8 @@ public:
     OwnedSlot() noexcept = default;
     OwnedSlot(const OwnedSlot&) = delete;
     OwnedSlot& operator=(const OwnedSlot&) = delete;
+    OwnedSlot(OwnedSlot&&) = delete;
+    OwnedSlot& operator=(OwnedSlot&&) = delete;
     ~OwnedSlot() { reset(); }
 
     // The object held, or null.
@@ -314,6 +316,8 @@ public:
     RecordStorage() noexcept = default;
     RecordStorage(const RecordStorage&) = delete;
     RecordStorage& operator=(const RecordStorage&) = delete;
+    RecordStorage(RecordStorage&&) = delete;
+    RecordStorage& operator=(RecordStorage&&) = delete;
     ~RecordStorage() = default;
 
 private:

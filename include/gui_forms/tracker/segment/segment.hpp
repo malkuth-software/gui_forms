@@ -46,12 +46,14 @@ using Record = RecordStorage;
 // root, by one named downcast (SurfaceTreeAccess::root_of).
 //
 // It has no state, no virtual functions and adds nothing to the root's
-// size: it is an empty base. Copying and destroying are the derived class's.
+// size: it is an empty base. Copying, moving and destroying are the derived class's.
 class GUI_FORMS_API SegmentOwner {
 protected:
     SegmentOwner() = default;
     SegmentOwner(const SegmentOwner&) = default;
     SegmentOwner& operator=(const SegmentOwner&) = default;
+    SegmentOwner(SegmentOwner&&) = default;
+    SegmentOwner& operator=(SegmentOwner&&) = default;
     ~SegmentOwner() = default;
 };
 
@@ -172,6 +174,9 @@ public:
     explicit Segment(SegmentOwner& owner) noexcept : owner_(&owner) {}
     Segment(const Segment&) = delete;
     Segment& operator=(const Segment&) = delete;
+    Segment(Segment&&) = delete;
+    Segment& operator=(Segment&&) = delete;
+    ~Segment() = default;
 
     // The header: the surface's facts, held once for every record the
     // segment indexes.
