@@ -275,8 +275,7 @@ void NodeCanvas::on_paint(Painter& painter, Rect) {
     if (focused_node_.present()) {
         node_carries_focus = std::binary_search(visible_nodes_.begin(), visible_nodes_.end(), (*focused_node_.value()).index);
     }
-    const Window* const host = attached_window();
-    if (focused_ && !node_carries_focus && host != nullptr && (*host).focus_cue_visible()) {
+    if (focused_ && !node_carries_focus && surface_focus_cue_visible()) {
         const double inset = canvas_focus_gap + std::max(minimum_canvas_focus_width, look_.focus.stroke_width);
         const Rect inside{client.x + inset, client.y + inset, std::max(0.0, client.width - 2.0 * inset),
                           std::max(0.0, client.height - 2.0 * inset)};
@@ -354,9 +353,7 @@ void NodeCanvas::paint_flow(Painter& painter) {
     const SurfaceRoot* const root = attached_surface_root();
     const bool suppressed = root != nullptr && (*root).motion_clock().ambient_suppressed();
     const bool still = !flow_moves() || suppressed;
-    const Window* const host = attached_window();
-    const double scale = host != nullptr ? (*host).scale() : 1.0;
-    flow_.paint(painter, client_rectangle(), scale, still, flow_view_);
+    flow_.paint(painter, client_rectangle(), surface_scale(), still, flow_view_);
     statistics_.flow_links_painted += flow_view_.links.count;
 }
 
@@ -493,9 +490,8 @@ void NodeCanvas::paint_ports(Painter& painter, std::uint32_t slot, const NodeRec
     label_base.size = label_size;
     const FontSpec label_font = effective_font(label_base);
     const Rect rect = view_.rect_to_view(node.bounds);
-    const Window* const host = attached_window();
     const bool node_focus_cue = focused_node_.present() && (*focused_node_.value()).index == slot && focused_ &&
-                                host != nullptr && (*host).focus_cue_visible();
+                                surface_focus_cue_visible();
     for (std::size_t port = 0U; port < node.ports.size(); ++port) {
         const PortRecord& record = node.ports[port];
         const Point anchor = view_.to_view(port_world(node, record));
@@ -584,9 +580,8 @@ void NodeCanvas::paint_overlay(Painter& painter) {
 // -- flow motion ----------------------------------------------------------------------------
 
 bool NodeCanvas::flow_moves() const noexcept {
-    const SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr || flow_.entry() == nullptr) return false;
-    const PresentationSettings& settings = (*root).presentation_settings();
+    if (attached_surface_root() == nullptr || flow_.entry() == nullptr) return false;
+    const PresentationSettings settings = surface_presentation();
     if (!settings.ambient_motion) return false;
     return link_flow_wants_frames(flow_view_, settings.reduced_motion);
 }

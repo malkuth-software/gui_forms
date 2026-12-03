@@ -789,8 +789,7 @@ void TabControl::on_key_preview(KeyEvent& event) {
 // the controls around it, as is a context request (none reaches the strip).
 void TabControl::on_key_down(KeyEventArgs& arguments) {
     ContainerControl::on_key_down(arguments);
-    if (arguments.handled || !strip_ || window() == nullptr ||
-        (*window()).focused_control().get() != this) return;
+    if (arguments.handled || !strip_ || !focused_in_surface()) return;
     const KeyMap& keys = effective_key_map();
     // The key command table matches the routed form.
     const KeyEvent pressed = key_event_of(arguments, KeyAction::down);

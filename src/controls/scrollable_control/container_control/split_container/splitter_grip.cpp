@@ -231,8 +231,7 @@ Size SplitterGrip::target_actuator_size() const noexcept {
     // The owner publishes pressed/dragging immediately before capture in the
     // same routed event. Geometry may retarget from those retained flags; the
     // painted engaged state still requires actual capture below.
-    const bool focus_cue = focused_ && window() != nullptr &&
-        (*window()).focus_cue_visible();
+    const bool focus_cue = focused_ && surface_focus_cue_visible();
     if (hot_ || dragging_ || actuator_pressed_ || focus_cue) {
         return {expanded_actuator_width, expanded_actuator_extent};
     }
@@ -278,8 +277,7 @@ void SplitterGrip::retarget_transition() {
     if (target == transition_to_ && transition_active_) return;
     transition_from_ = presented_actuator_;
     transition_to_ = target;
-    const bool reduced = window() != nullptr &&
-        (*window()).presentation_settings().reduced_motion;
+    const bool reduced = surface_presentation().reduced_motion;
     if (transition_from_ == transition_to_ || window() == nullptr || reduced ||
         transition_duration_ == FrameInterval::zero()) {
         complete_transition();
@@ -308,8 +306,7 @@ void SplitterGrip::on_detached_from_window() noexcept {
 
 void SplitterGrip::advance_animation(FrameTime now) {
     if (!transition_active_) return;
-    if (window() != nullptr &&
-        (*window()).presentation_settings().reduced_motion) {
+    if (surface_presentation().reduced_motion) {
         complete_transition();
         invalidate(Dirty::paint);
         return;

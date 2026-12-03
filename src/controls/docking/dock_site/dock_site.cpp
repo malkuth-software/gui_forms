@@ -1417,8 +1417,7 @@ void DockSite::refresh_caption_text(StackSlot& slot) {
 // -- states --------------------------------------------------------------------
 
 bool DockSite::focus_cue() const noexcept {
-    const Window* const host = attached_window();
-    const bool cue = focused_ && host != nullptr && (*host).focus_cue_visible();
+    const bool cue = focused_ && surface_focus_cue_visible();
     return cue;
 }
 

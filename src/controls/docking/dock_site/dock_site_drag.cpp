@@ -199,8 +199,7 @@ bool DockSite::dragged_out(DockNodeId stack, const DockPanelId& panel) const noe
 }
 
 bool DockSite::motion_reduced() const noexcept {
-    const Window* const host = attached_window();
-    const bool reduced = host != nullptr && (*host).presentation_settings().reduced_motion;
+    const bool reduced = surface_presentation().reduced_motion;
     return reduced;
 }
 
@@ -302,7 +301,7 @@ bool DockSite::begin_drag(const DockSubject& subject, DockNodeId source_stack, b
     // The panel's picture before it leaves its place: its view (tabs and
     // content; a tool stack's caption is drawn by role above it), at the
     // window's own scale so the stamp only ever shrinks it.
-    if ((*slot).view) session.picture = (*host).snapshot_control((*slot).view, (*host).scale());
+    if ((*slot).view) session.picture = (*host).snapshot_control((*slot).view, surface_scale());
     reset_drag();
     drag_ = std::move(session);
     // The subject leaves an open flyout with it (the stack stays auto-hidden
@@ -1292,9 +1291,8 @@ bool DockSite::drop_pulse_running() const noexcept {
 }
 
 bool DockSite::DragLayer::pulse_moves() const noexcept {
-    const SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr || pulse_.entry() == nullptr) return false;
-    const PresentationSettings& settings = (*root).presentation_settings();
+    if (attached_surface_root() == nullptr || pulse_.entry() == nullptr) return false;
+    const PresentationSettings settings = surface_presentation();
     const bool moves = settings.ambient_motion && !settings.reduced_motion;
     return moves;
 }
@@ -1335,10 +1333,8 @@ void DockSite::DragLayer::paint_drop_pulse(Painter& painter, Rect highlight) {
     colours.secondary = accent;
     pulse_.set_colours(colours);
     const bool still = !pulse_moves() || suppressed;
-    const Window* const host = attached_window();
-    const double scale = host != nullptr ? (*host).scale() : 1.0;
     const EffectView<DockSite> view{};
-    pulse_.paint(painter, highlight, scale, still, view);
+    pulse_.paint(painter, highlight, surface_scale(), still, view);
 }
 
 bool DockSite::DragLayer::on_ambient_frame(FrameTime now) {

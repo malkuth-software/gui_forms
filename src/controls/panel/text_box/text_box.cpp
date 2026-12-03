@@ -420,12 +420,9 @@ void TextBox::rebuild_multiline_rows(const double width) {
     // Device-pixel rounding can change logical advances/ascent while the
     // provider address, authored font and logical viewport remain unchanged.
     const Window* owner = window();
-    double device_scale = 1.0;
+    const double device_scale = surface_scale();
     const TextMetricsProvider* provider = nullptr;
-    if (owner != nullptr) {
-        device_scale = (*owner).scale();
-        provider = (*owner).text_metrics_provider();
-    }
+    if (owner != nullptr) provider = (*owner).text_metrics_provider();
     if (!visual_lines_.empty() && multiline_revision_ == (*editing_).store().revision() &&
         multiline_font_ == content_font && multiline_width_ == width &&
         multiline_provider_ == provider && multiline_device_scale_ == device_scale &&
@@ -981,9 +978,8 @@ void TextBox::on_paint(Painter& painter, Rect damage) {
     // scales, so a paint that changes none of them (a caret blink, a
     // selection or scroll change) reuses them instead of measuring again
     // (A-gf-controls-09-F4).
-    const Window* const painted_window = window();
     const std::uint64_t measured_with = painter.measurement_identity();
-    const double device_scale = painted_window == nullptr ? 1.0 : (*painted_window).scale();
+    const double device_scale = surface_scale();
     const double text_scale = effective_text_scale();
     const std::size_t count = (*editing_).store().grapheme_count().value();
     const std::uint64_t revision = (*editing_).store().revision();
@@ -1451,7 +1447,7 @@ void TextBox::toggle_caret() {
 void TextBox::retain_caret_damage(const Rect line_bounds, const Rect clip) {
     const Window* owner = window();
     if (!focused_ || owner == nullptr || !line_bounds.finite() || line_bounds.height <= 0.0) return;
-    const double scale = (*owner).scale();
+    const double scale = surface_scale();
     if (!std::isfinite(scale) || scale <= 0.0) return;
     // Half of the one-DIP stroke plus one device pixel for antialiasing,
     // including both endpoint caps. The same text clip constrains actual ink.
@@ -1484,7 +1480,7 @@ bool TextBox::caret_damage_current() const {
         caret_damage_.font == text_font(font.read()) &&
         caret_damage_.selection == (*editing_).selection() && caret_damage_.scroll == scroll &&
         caret_damage_.provider == (*owner).text_metrics_provider() &&
-        caret_damage_.revision == (*editing_).store().revision() && caret_damage_.scale == (*owner).scale();
+        caret_damage_.revision == (*editing_).store().revision() && caret_damage_.scale == surface_scale();
     return current;
 }
 

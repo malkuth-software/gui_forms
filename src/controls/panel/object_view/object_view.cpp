@@ -1064,7 +1064,7 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
             if (label.truncated) {
                 painted_truncated_.push_back(index);
                 if (hovered_index_ == stxlib::Optional<std::size_t>::of(index)) hovered_truncated.set(index);
-                if (active && (window() != nullptr) && (*window()).focus_cue_visible()) {
+                if (active && surface_focus_cue_visible()) {
                     focused_truncated.set(index);
                 }
             }
@@ -1109,7 +1109,7 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
             if (name_truncated) {
                 painted_truncated_.push_back(index);
                 if (hovered_index_ == stxlib::Optional<std::size_t>::of(index)) hovered_truncated.set(index);
-                if (active && (window() != nullptr) && (*window()).focus_cue_visible()) {
+                if (active && surface_focus_cue_visible()) {
                     focused_truncated.set(index);
                 }
             }
@@ -1132,7 +1132,7 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
             rule.states = states;
             paint_shown(painter, rule);
         }
-        if (active && (window() != nullptr) && (*window()).focus_cue_visible()) paint_focus_ring_part(painter, cell);
+        if (active && surface_focus_cue_visible()) paint_focus_ring_part(painter, cell);
         painter.restore();
     }
     const stxlib::Optional<std::size_t> inspection = hovered_truncated.present()
@@ -2071,7 +2071,7 @@ void ObjectView::paint_details(Painter& painter) {
                              std::max(0.0, cell.x + cell.width - 6.0 - origin));
             painter.restore();
         }
-        if (focused_ && !header_focused_ && item.stable_id == focused_id_ && (window() != nullptr) && (*window()).focus_cue_visible()) {
+        if (focused_ && !header_focused_ && item.stable_id == focused_id_ && surface_focus_cue_visible()) {
             paint_focus_ring_part(painter, row);
         }
     }
