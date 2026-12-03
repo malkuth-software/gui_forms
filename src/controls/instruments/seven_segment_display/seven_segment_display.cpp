@@ -13,6 +13,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::seven_segment_display;
@@ -151,7 +152,9 @@ std::uint8_t seven_segment_pattern(char32_t character) noexcept {
     return (*found).segments;
 }
 
-SevenSegmentDisplay::SevenSegmentDisplay(StableId stable_id) : Control(std::move(stable_id)) {}
+SevenSegmentDisplay::SevenSegmentDisplay(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(SevenSegmentDisplay));
+}
 
 std::vector<SevenSegmentCell> SevenSegmentDisplay::reading_cells() const {
     const std::string& reading = text.read();

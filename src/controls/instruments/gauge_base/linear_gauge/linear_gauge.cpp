@@ -10,6 +10,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -67,7 +68,9 @@ Rect joined(Rect left, Rect right) noexcept {
 
 } // namespace
 
-LinearGauge::LinearGauge(StableId stable_id) : GaugeBase(std::move(stable_id)) {}
+LinearGauge::LinearGauge(StableId stable_id) : GaugeBase(std::move(stable_id)) {
+    follow_framework_states(typeid(LinearGauge));
+}
 
 double LinearGauge::caption_size() const noexcept {
     const double size = caption_font_size;

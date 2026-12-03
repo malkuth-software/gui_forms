@@ -21,6 +21,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::sparkline;
@@ -164,6 +165,7 @@ void paint_sparkline(Painter& painter, Rect plot, plots::SeriesSpans<double> val
 Sparkline::Sparkline(StableId stable_id)
     : Control(std::move(stable_id)),
       values_(plots::SeriesMode::ring, 120U, plots::XOrder::unordered) {
+    follow_framework_states(typeid(Sparkline));
     focusable = false;
 }
 

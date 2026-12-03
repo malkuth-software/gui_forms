@@ -15,6 +15,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::badge;
@@ -64,7 +65,9 @@ constexpr ControlAnatomy badge_anatomy{
 
 } // namespace
 
-Badge::Badge(StableId stable_id) : Control(std::move(stable_id)) {}
+Badge::Badge(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(Badge));
+}
 
 std::string Badge::display_text() const {
     if (!showing() || mode.read() == BadgeMode::dot) return std::string{};

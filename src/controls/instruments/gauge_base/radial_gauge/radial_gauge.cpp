@@ -12,6 +12,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -95,7 +96,9 @@ PartArc arc_between(double first, double last) noexcept {
 
 } // namespace
 
-RadialGauge::RadialGauge(StableId stable_id) : GaugeBase(std::move(stable_id)) {}
+RadialGauge::RadialGauge(StableId stable_id) : GaugeBase(std::move(stable_id)) {
+    follow_framework_states(typeid(RadialGauge));
+}
 
 RadialGauge::Face RadialGauge::face(Size size) const noexcept {
     Face placed;

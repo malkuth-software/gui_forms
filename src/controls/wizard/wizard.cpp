@@ -18,6 +18,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::wizard;
@@ -64,6 +65,7 @@ constexpr ControlAnatomy wizard_anatomy{
 } // namespace
 
 Wizard::Wizard(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(Wizard));
     focusable = false;
     const std::string prefix((*this).stable_id().value());
     indicator_ = make_control<StepIndicator>(StableId(prefix + ".steps"));

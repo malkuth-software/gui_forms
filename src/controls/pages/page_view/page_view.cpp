@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <stdexcept>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -110,6 +111,7 @@ PageView::PageView(StableId stable_id, PageViewOptions options)
 
 PageView::PageView(StableId stable_id, PageSetOptions options)
     : Control(std::move(stable_id)), pages_(options) {
+    follow_framework_states(typeid(PageView));
     set_paint_plane(PaintPlane::control);
     // Registered first, before the strip's and the application's handlers,
     // so the view shows the new page before anyone else hears of it.

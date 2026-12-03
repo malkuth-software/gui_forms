@@ -27,6 +27,7 @@
 #include <stxlib/optional.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/unique.hpp>
+#include <typeinfo>
 
 namespace gui_forms {
 
@@ -256,6 +257,7 @@ public:
 } // namespace
 
 TaskDialog::TaskDialog(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(TaskDialog));
     set_paint_plane(PaintPlane::overlay);
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
 }

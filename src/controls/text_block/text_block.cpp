@@ -21,6 +21,7 @@
 #include <optional>
 #include <stdexcept>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -77,6 +78,7 @@ constexpr PropertySpec text_block_fore_color_spec{
 
 TextBlock::TextBlock(StableId stable_id, std::string initial_text)
     : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(TextBlock));
     text = std::move(initial_text);
 }
 

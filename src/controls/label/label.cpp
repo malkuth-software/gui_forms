@@ -20,6 +20,7 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::label;
@@ -83,6 +84,7 @@ std::shared_ptr<const PropertyEnumDescriptor> label_detail::horizontal_alignment
 }
 
 Label::Label(StableId stable_id, std::string initial_text) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(Label));
     text = std::move(initial_text);
 }
 

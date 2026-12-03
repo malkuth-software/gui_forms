@@ -12,6 +12,7 @@
 #include <optional>
 #include <stdexcept>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -40,6 +41,7 @@ double strip_thickness(ToolStrip& strip, bool vertical, Size available) {
 } // namespace
 
 ToolStripPanel::ToolStripPanel(StableId stable_id, ToolStripPanelEdge initial_edge) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(ToolStripPanel));
     edge = initial_edge;
     set_paint_plane(PaintPlane::control);
 }

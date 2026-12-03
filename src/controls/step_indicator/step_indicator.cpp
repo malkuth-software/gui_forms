@@ -18,6 +18,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::step_indicator;
@@ -84,6 +85,7 @@ std::string decimal(std::size_t number) {
 } // namespace
 
 StepIndicator::StepIndicator(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(StepIndicator));
     focusable = false;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
 }

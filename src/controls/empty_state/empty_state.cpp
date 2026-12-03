@@ -14,6 +14,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -61,7 +62,9 @@ Rect centred(double width, double top, Size size) noexcept {
 
 } // namespace
 
-EmptyState::EmptyState(StableId stable_id) : Control(std::move(stable_id)) {}
+EmptyState::EmptyState(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(EmptyState));
+}
 
 Control::Ptr EmptyState::set_action(Control::Ptr control) {
     require_mutable();
