@@ -163,6 +163,7 @@ void RichTextBox::paint_bar(Painter& painter) const {
     for (std::size_t index = 0U; index < rich_text_bar_button_count; ++index) {
         const ItemParts declared_button = bar_item_parts(index);
         const Rect button = declared_button.button.bounds;
+        PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, button);
         const AnatomyStateSet states = declared_button.button.drawn_state_set();
         const std::string button_id = realized_item_stable_id(index);
         const stxlib::Optional<std::size_t> button_index = stxlib::Optional<std::size_t>::of(index);
