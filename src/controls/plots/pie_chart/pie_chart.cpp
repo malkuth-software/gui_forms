@@ -454,7 +454,10 @@ void PieChart::on_paint(Painter& painter, Rect) {
     part.bounds = declared.plot.bounds;
     part.key.set(PartKey{"plot", {}, {}});
     paint_part(painter, *this, part);
-    for (std::size_t slice = 0; slice < slices_.size(); ++slice) paint_slice(painter, placed, slice, scale);
+    for (std::size_t slice = 0; slice < slices_.size(); ++slice) {
+        PartItemScope scope(painter, *this, PartItemIdentity{slice, 0U}, slice_parts(placed, slice).slice.bounds);
+        paint_slice(painter, placed, slice, scale);
+    }
     part.family = ControlVisualRole::panel;
     if (!placed.legend.empty()) {
         part.role = PartRole::legend;
