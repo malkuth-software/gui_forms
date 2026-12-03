@@ -685,7 +685,9 @@ bool RibbonColorPicker::open_palette(MenuOpenMode mode) {
         return false;
     }
     (*presentation_.open_state()).lease.scope = started;
-    invalidate(Dirty::paint | Dirty::semantics);
+    // State-only (stage C, 2.6): the arrow's open state.
+    invalidate(Dirty::semantics);
+    invalidate_states();
     palette_open_changed_.emit(true);
     return true;
 }
@@ -762,7 +764,8 @@ void RibbonColorPicker::close_palette() noexcept {
     palette_focused_ = false;
     if (!is_alive()) return;
     try {
-        invalidate(Dirty::paint | Dirty::semantics);
+        invalidate(Dirty::semantics);
+        invalidate_states();
         palette_open_changed_.emit(false);
     } catch (...) {
     }
@@ -780,7 +783,8 @@ void RibbonColorPicker::on_overlay_revoked() {
     presentation_.finish_closing();
     hot_entry_.reset();
     palette_focused_ = false;
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     palette_open_changed_.emit(false);
 }
 
