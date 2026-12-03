@@ -6,7 +6,7 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/window/window.hpp"
-#include "../../theme/part_painting/built_in_recipe.hpp"
+#include "../part_painting/built_in_recipe.hpp"
 #include "../../theme/dark_variant/dark_variant.hpp"
 #include "../../theme/theme/forced_high_contrast.hpp"
 #include "../../surface_root/access/surface_engine_access.hpp"
@@ -606,22 +606,6 @@ double granted_scale(Rect bounds, Insets overflow) noexcept {
     return granted;
 }
 
-// `bounds` less `insets`, each axis shrinking to the centre line of
-// `bounds` where the insets leave no room on it.
-Rect slot_within(Rect bounds, Insets insets) noexcept {
-    Rect slot{bounds.x + insets.left, bounds.y + insets.top, bounds.width - insets.left - insets.right,
-              bounds.height - insets.top - insets.bottom};
-    if (!(slot.width > 0.0)) {
-        slot.x = bounds.x + bounds.width * 0.5;
-        slot.width = 0.0;
-    }
-    if (!(slot.height > 0.0)) {
-        slot.y = bounds.y + bounds.height * 0.5;
-        slot.height = 0.0;
-    }
-    return slot;
-}
-
 // `bounds` at `scale` about its centre.
 Rect scaled_about_centre(Rect bounds, double scale) noexcept {
     const double width = bounds.width * scale;
@@ -931,28 +915,6 @@ CompiledThemeRules compiled_as(const ThemeRuleSheet& sheet, ThemeRuleSet set, co
 
 ThemeEngine::ThemeEngine(const ThemeRuleSheet& sheet, ThemeRuleSet set)
     : registry_(&builtin_primitive_registry()), rules_(compiled_as(sheet, set, *registry_)) {}
-
-PartHitRegion ThemeEngine::hit_region(const Control& control, const PartPaint& part) const noexcept {
-    PartHitRegion region{};
-    region.bounds = part.bounds;
-    const PartPlan decided = plan(control, part);
-    if (decided.drawing == PartDrawing::primitive) {
-        region.shape = (*decided.resolution.primitive).shape(decided.resolution.parameters);
-    }
-    return region;
-}
-
-Rect ThemeEngine::text_slot(const Control& control, const PartPaint& part) const noexcept {
-    const PartPlan decided = plan(control, part);
-    if (decided.drawing != PartDrawing::primitive) return part.bounds;
-    const SurfaceRoot* const window = control.attached_surface_root();
-    const double text_scale = (*window).presentation_settings().text_scale;
-    const Size logical{part.bounds.width, part.bounds.height};
-    const Insets insets = (*decided.resolution.primitive)
-                              .content_insets(decided.resolution.parameters, logical, decided.scale, text_scale);
-    const Rect slot = slot_within(part.bounds, insets);
-    return slot;
-}
 
 void ThemeEngine::paint(Painter& painter, const Control& control, const PartPaint& part) const {
     paint_clipped(painter, control, part, std::span<const Rect>{});

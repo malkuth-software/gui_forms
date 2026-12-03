@@ -1031,7 +1031,7 @@
       "reason": "a validation pass; one order test per glyph in the request's direction"
     },
     {
-      "path": "src/core/theme/part_painting/part_painting.cpp",
+      "path": "src/core/engine/part_painting/part_painting.cpp",
       "function": "gui_forms::fill_arrow_strips",
       "condition": "horizontal_strips",
       "decision": "keep",

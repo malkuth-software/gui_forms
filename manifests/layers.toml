@@ -30,20 +30,11 @@ forbidden = [
     "core/dispatcher -> core/window",
 ]
 
-# Recorded remainders (style resolver move, 2026-12-03; the baseline holds
-# their counts):
-# - core/theme -> core/control and core/theme -> core/surface_root: part
-#   painting and canvas look (src/core/theme/part_painting/,
-#   src/core/theme/canvas_look/ and their public headers). Painting and
-#   restyling reach; painting downstream of control is its own design item
-#   (R4), not a relocation. Removed in refactor plan stage 4 (the presenter).
-# - core/theme -> core/control and core/theme -> core/window:
-#   include/gui_forms/theme/theme/theme.hpp and
-#   include/gui_forms/theme/owner_draw/owner_draw.hpp, public declarations
-#   whose definitions live downstream (core/resolver); the header names
-#   Control, and theme.hpp Window, by forward declaration only. They are
-#   removed when controls read resolved values from the product and stop
-#   asking Theme (refactor plan, stage 5).
+# The theme area's references to the control area and the window are the
+# named exception E7 (structure refactor stage C, 2.8): public declarations
+# whose definitions are downstream (core/control, core/resolver). No source
+# of the theme area includes a control, surface root or window header or
+# names Control, SurfaceRoot or Window (check_layers.py, declaration rule).
 
 [paths]
 # src/<top>/ and src/core/<sub>/ map by these rules; a longer prefix wins.
@@ -128,6 +119,30 @@ from = "core/*"
 to = "render"
 names = ["OffscreenRasterAccess", "Parts"]
 reason = "The renderer-backed offscreen raster's private parts (pimpl): named, never called"
+
+[[exception]]
+id = "E7"
+from = "core/theme"
+to = "core/control"
+names = ["Control"]
+headers = ["include/gui_forms/theme/theme/theme.hpp", "include/gui_forms/theme/owner_draw/owner_draw.hpp", "include/gui_forms/theme/part_painting/part_painting.hpp", "include/gui_forms/theme/canvas_look/canvas_look.hpp"]
+reason = "core/theme names Control in public declarations whose definitions are in core/control (part painting, canvas look: src/core/control/theme_calls) or core/resolver (Theme's members, item_content_text); consumers call them there"
+
+[[exception]]
+id = "E7"
+from = "core/theme"
+to = "core/window"
+names = ["Window"]
+headers = ["include/gui_forms/theme/theme/theme.hpp"]
+reason = "Theme's window_backdrop_chain and window_band declare a Window; defined in core/resolver"
+
+[[exception]]
+id = "E7"
+from = "core/theme"
+to = "core/surface_root"
+names = ["SurfaceRoot"]
+headers = []
+reason = "The theme area names no surface root at all: checked as E7's other rows"
 
 [[exception]]
 id = "E6"

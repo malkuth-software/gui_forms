@@ -1,11 +1,13 @@
 #include "gui_forms/theme/canvas_look/canvas_look.hpp"
+#include "../part_painting/record_painting.hpp"
+#include "../../control/control/control_tree_access.hpp"
 
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 
-#include "../dark_variant/dark_variant.hpp"
+#include "../../theme/dark_variant/dark_variant.hpp"
 
 #include <algorithm>
 #include <array>
@@ -709,14 +711,17 @@ namespace {
 
 } // namespace
 
-CanvasLook resolve_canvas_look(const Theme& theme, const Control& canvas, ControlVisualContext context) {
+CanvasLook detail::resolve_canvas_look_of(const Theme& theme, const detail::tracker::Record& record,
+                                          ControlVisualContext context) {
+    const Control& canvas = detail::ControlTreeAccess::control_of(record);
     const CanvasResolver resolver{theme, canvas, ThemeItem{}};
     const CanvasLook look = resolve_look_for(resolver, context);
     return look;
 }
 
-CanvasLook resolve_canvas_look(const Theme& theme, const Control& canvas, ControlVisualContext context,
-                               const CanvasItem& item) {
+CanvasLook detail::resolve_canvas_look_of(const Theme& theme, const detail::tracker::Record& record,
+                                          ControlVisualContext context, const CanvasItem& item) {
+    const Control& canvas = detail::ControlTreeAccess::control_of(record);
     const CanvasResolver resolver{theme, canvas, ThemeItem{item.id, item.classes}};
     const CanvasLook look = resolve_look_for(resolver, context);
     return look;
@@ -738,8 +743,9 @@ ProceduralFill canvas_texture_fill(const CanvasTextureLayer& layer, CanvasTextur
     return fill;
 }
 
-void paint_canvas_background(Painter& painter, const Control& canvas, const CanvasLook& look, Rect area,
-                             CanvasView view) {
+void detail::paint_canvas_background_of(Painter& painter, const detail::tracker::Record& record,
+                                        const CanvasLook& look, Rect area, CanvasView view) {
+    const Control& canvas = detail::ControlTreeAccess::control_of(record);
     if (area.empty()) return;
     if (look.background.fill.alpha > 0U) painter.fill_rect(area, look.background.fill);
     const bool placed = std::isfinite(view.origin.x) && std::isfinite(view.origin.y) && std::isfinite(view.zoom) &&

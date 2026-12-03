@@ -9,7 +9,7 @@
 #include "kept_resolutions.hpp"
 #include "style_place.hpp"
 #include "../engine/theme_engine/theme_engine_helpers.hpp"
-#include "../theme/part_painting/built_in_recipe.hpp"
+#include "../engine/part_painting/built_in_recipe.hpp"
 #include "../theme/dark_variant/dark_variant.hpp"
 #include "../theme/theme/forced_high_contrast.hpp"
 #include "../failure/fail_fast.hpp"
@@ -94,9 +94,8 @@ ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint&
         return unkept;
     }
     // The control's kept plan in these facts (N1), else the cascade's, kept
-    // for the next call. paint, text_slot and hit_region each ask for the
-    // same part's plan. Keeping allocates; where it cannot, the plan is
-    // made and not kept.
+    // for the next call: each paint asks for the same part's plan.
+    // Keeping allocates; where it cannot, the plan is made and not kept.
     try {
         detail::KeptResolutions& kept = detail::kept_resolutions_of(control);
         const detail::KeptPlacement placement = detail::kept_placement_of(control, rules_);

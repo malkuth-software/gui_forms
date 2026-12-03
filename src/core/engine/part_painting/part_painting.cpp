@@ -3,6 +3,8 @@
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 
 #include "built_in_recipe.hpp"
+#include "record_painting.hpp"
+#include "../../control/control/control_tree_access.hpp"
 #include "../../types/painter/text_turn.hpp"
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
@@ -1161,7 +1163,9 @@ bool authored_background_applies(const PartPaint& part) noexcept {
     return applies;
 }
 
-ControlVisualContext part_visual_context(const Control& control, AnatomyStateSet states) noexcept {
+ControlVisualContext detail::part_visual_context_of(const detail::tracker::Record& record,
+                                                    AnatomyStateSet states) noexcept {
+    const Control& control = detail::ControlTreeAccess::control_of(record);
     VisualInteraction interaction{};
     interaction.hovered = states.contains(AnatomyState::hot);
     interaction.pressed = any_state(states, AnatomyState::pressed, AnatomyState::captured);
@@ -1215,7 +1219,8 @@ std::string_view part_mark_name(PartMark mark) noexcept {
     return {};
 }
 
-Insets overlay_shadow_outsets(const Control& control) noexcept {
+Insets detail::overlay_shadow_outsets_of(const detail::tracker::Record& record) noexcept {
+    const Control& control = detail::ControlTreeAccess::control_of(record);
     const ControlVisualContext context = part_visual_context(control, AnatomyStateSet{});
     const Theme& theme = control.effective_theme();
     const Insets result = box_shadow_visual_outsets(theme.overlay_shadow(context.high_contrast));
@@ -1671,7 +1676,8 @@ void paint_part_clipped(Painter& painter, const Control& control, const PartPain
 
 } // namespace
 
-void paint_part(Painter& painter, const Control& control, const PartPaint& part) {
+void detail::paint_part_of(Painter& painter, const detail::tracker::Record& record, const PartPaint& part) {
+    const Control& control = detail::ControlTreeAccess::control_of(record);
     // In a specification run the part is retained, not painted (stage B):
     // the test is here and never in paint_part_clipped, which the pointed
     // and profiled parts re-enter while presenting.
@@ -1679,8 +1685,9 @@ void paint_part(Painter& painter, const Control& control, const PartPaint& part)
     paint_part_clipped(painter, control, part, std::span<const Rect>{});
 }
 
-void paint_text_part_at(Painter& painter, const Control& control, PartPaint part, Point origin,
-                        double width) {
+void detail::paint_text_part_at_of(Painter& painter, const detail::tracker::Record& record, PartPaint part,
+                                   Point origin, double width) {
+    const Control& control = detail::ControlTreeAccess::control_of(record);
     if (part.text.empty()) return;
     // The line box paint_text centres the text in: its height and ascent.
     const Size measured = part.measured_text.present() ? *part.measured_text.value()

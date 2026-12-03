@@ -96,6 +96,11 @@ class LayerException:
     names: frozenset[str]
     include: str
     reason: str
+    # A declarations-only exception (E7): the headers whose public
+    # declarations may name `names`, only in declarations; every other file of
+    # the source area may name none of them.
+    headers: frozenset[str] = frozenset()
+    declarations_only: bool = False
 
 
 @dataclasses.dataclass
@@ -113,7 +118,8 @@ def load_table(path: Path) -> Table:
     exceptions: list[LayerException] = []
     for row in data.get("exception", []):
         exceptions.append(LayerException(row["id"], row["from"], row["to"], frozenset(row.get("names", [])),
-                                     row.get("include", ""), row["reason"]))
+                                     row.get("include", ""), row["reason"], frozenset(row.get("headers", [])),
+                                     "headers" in row))
     return Table(list(data["layers"]), list(data["core_order"]), dict(data["paths"]), exceptions,
                  set(data.get("forbidden", [])))
 
@@ -495,6 +501,52 @@ def section_problems(result: Scan, table: Table, names: list[RestrictedName]) ->
     return problems
 
 
+def declaration_problems(result: Scan, table: Table, root: Path) -> list[str]:
+    """The declarations-only exceptions (E7): their names only in declarations of their headers.
+
+    In a listed header, each use of a name must be a forward declaration
+    (`class Name;`) or a parameter or return of reference or pointer type
+    (`Name&`, `const Name&`, `Name*`). In any other file of the exception's
+    source area, a use of the name, or an include of a header of the target
+    area, fails.
+    """
+    problems: list[str] = []
+    for exception in table.exceptions:
+        if not exception.declarations_only:
+            continue
+        for relative, file in sorted(result.facts.items()):
+            labels = {file.area.label(table)}
+            if file.area.layer == "core" and file.area.core:
+                labels.add("core/" + file.area.core)
+            if exception.source not in labels:
+                continue
+            for include in file.includes:
+                resolved = resolve_include(root, relative, include)
+                target_file = result.facts.get(resolved) if resolved else None
+                if target_file is None:
+                    continue
+                target_labels = {target_file.area.label(table)}
+                if target_file.area.layer == "core" and target_file.area.core:
+                    target_labels.add("core/" + target_file.area.core)
+                if exception.target in target_labels:
+                    problems.append(f"{exception.identifier}: {relative} includes {resolved} ({exception.target})")
+            for name in sorted(exception.names):
+                for use in re.finditer(r"\b" + re.escape(name) + r"\b", file.code):
+                    if relative not in exception.headers:
+                        allowed = ", ".join(sorted(exception.headers)) or "no file"
+                        problems.append(f"{exception.identifier}: {relative} names {name}; only declarations in "
+                                        f"{allowed} may")
+                        break
+                    before = file.code[max(0, use.start() - 20):use.start()]
+                    after = file.code[use.end():use.end() + 20]
+                    forward = re.search(r"\bclass\s+$", before) is not None and re.match(r"\s*;", after) is not None
+                    reference = re.match(r"\s*(?:const\s*)?[&*]", after) is not None
+                    if not (forward or reference):
+                        line = file.code.count("\n", 0, use.start()) + 1
+                        problems.append(f"{exception.identifier}: {relative}:{line} names {name} outside a declaration")
+    return problems
+
+
 HANDOVER_CALL = re.compile(r"\brequire_root_thread\s*\(")
 # A function definition's head: a return type (or qualifiers), the name,
 # the parameters and what follows them up to the opening brace.
@@ -655,6 +707,7 @@ def main(argv: list[str] | None = None) -> int:
         sections_path = arguments.sections if arguments.sections.is_absolute() else root / arguments.sections
         if sections_path.exists():
             problems.extend(section_problems(result, table, load_sections(sections_path)))
+        problems.extend(declaration_problems(result, table, root))
         handover_path = arguments.handover if arguments.handover.is_absolute() else root / arguments.handover
         if handover_path.exists():
             problems.extend(handover_problems(result, load_handover_points(handover_path)))
