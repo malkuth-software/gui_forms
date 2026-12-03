@@ -574,6 +574,10 @@ void SurfaceRoot::note_inline_with_theme(const Control& control) {
 
 stxlib::Optional<PartRecordHandle> SurfaceRoot::note_engine_part(const Control& control, const PartKey& key,
                                                          AnatomyStateSet states) {
+    // A keyed part noted during a specification run was painted at once
+    // (past the bound, through a painter wrapping the specifying one): its
+    // transitions cannot advance from the entries (stage B, 2.4).
+    if (specifying_parts_ != nullptr) note_specification_painted_at_once();
     const PartRecordAcquisition acquired = engine_parts_.acquire(control.stable_id().value(), key);
     if (acquired.created) metrics_.record_engine_part_created(key.index_fallback(), engine_parts_.record_count());
     if (acquired.evicted > 0U) metrics_.record_engine_parts_evicted(acquired.evicted, engine_parts_.record_count());
@@ -784,6 +788,9 @@ void SurfaceRoot::note_opaque_cover(const Control& control, const Painter& paint
     const Painter* const recorder = recording_painter_;
     if (recording_control_ != &control || recorder != &painter) return;
     (*recording_painter_).mark_opaque_cover(local);
+    // In a specification run the cover is also an entry at its place, so
+    // that a recording from the entries reports it where the routine did.
+    if (specifying_parts_ != nullptr) note_specified_cover(local);
 }
 
 stxlib::Optional<PaintReceipt> SurfaceRoot::paint(Painter& painter,

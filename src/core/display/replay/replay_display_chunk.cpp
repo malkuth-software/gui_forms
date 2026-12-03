@@ -341,4 +341,27 @@ std::uint64_t replay_display_chunk_occluded(const DisplayChunk& chunk, Painter& 
     return replayed;
 }
 
+void replay_specified_command(const DisplayCommand& command, Painter& painter) {
+    const bool horizontal_text = command.operation == DisplayOperation::draw_text_utf8 &&
+                                 command.text_degrees == 0.0 &&
+                                 command.text_orientation == TextOrientation::horizontal;
+    if (horizontal_text) {
+        painter.draw_text_utf8(command.first, command.text, command.font, command.color);
+        return;
+    }
+    if (command.operation == DisplayOperation::draw_box_shadow) {
+        painter.draw_box_shadow(command.rect, command.scalar, command.first, command.secondary_scalar,
+                                command.tertiary_scalar, command.color);
+        return;
+    }
+    const bool deferred_material = command.operation == DisplayOperation::draw_part_raster &&
+                                   command.surface_material && !command.part_raster;
+    if (deferred_material) {
+        const Rect box{command.first.x, command.first.y, command.second.x, command.second.y};
+        painter.draw_surface_material(box, *command.surface_material);
+        return;
+    }
+    replay_command(command, painter);
+}
+
 } // namespace gui_forms::detail

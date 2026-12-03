@@ -701,7 +701,33 @@ void RecordingPainter::draw_part_raster(const std::shared_ptr<const PartRaster>&
     commands_.push_back(std::move(command));
 }
 
+void RecordingPainter::adopt_commands(DisplayCommandList& storage) noexcept {
+    // The lent list's commands end; its capacity becomes this recording's.
+    storage.clear();
+    commands_.swap(storage);
+}
+
+void RecordingPainter::release_commands(DisplayCommandList& storage) noexcept {
+    storage.swap(commands_);
+    commands_.clear();
+}
+
 void RecordingPainter::draw_surface_material(Rect bounds, const SurfaceMaterial& authored) {
+    if (deferring_materials_ && raster_scale_ && material_painting(authored) != MaterialPainting::layers) {
+        // Kept as the call: a draw_part_raster with the material and its box
+        // and no raster, which a replay draws through
+        // draw_baked_surface_material, and so draw_surface_material.
+        DisplayCommand command;
+        command.operation = DisplayOperation::draw_part_raster;
+        command.first = Point{bounds.x, bounds.y};
+        command.second = Point{bounds.width, bounds.height};
+        command.secondary_scalar = 0.0;
+        command.scalar = 1.0;
+        command.surface_material = gui_forms::detail::make_library_shared<const SurfaceMaterial>(authored);
+        commands_.push_back(std::move(command));
+        ++deferred_materials_;
+        return;
+    }
     if (!raster_scale_ || material_painting(authored) == MaterialPainting::layers) {
         paint_material_layers(*this, bounds, authored);
         return;

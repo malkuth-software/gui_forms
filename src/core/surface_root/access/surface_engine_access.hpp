@@ -47,6 +47,13 @@ public:
         const stxlib::Optional<PartRecordHandle> result = root.note_engine_part(control, key, states);
         return result;
     }
+    // Stores a part as an entry of the specification being run, when one is
+    // (SurfaceRoot::store_specified_part).
+    [[nodiscard]] static bool store_specified_part(SurfaceRoot& root, const Painter& painter, const Control& control,
+                                                   const PartPaint& part) {
+        const bool stored = root.store_specified_part(painter, control, part);
+        return stored;
+    }
     // Where a part drawn with `painter` lands (SurfaceRoot::engine_paint_place).
     [[nodiscard]] static PaintPlace paint_place(const SurfaceRoot& root, const Control& control,
                                                 const Painter& painter) {

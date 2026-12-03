@@ -78,6 +78,9 @@ stxlib::Optional<double> SurfaceRoot::published_value(std::string_view name) con
 }
 
 SurfaceRoot::EnginePaintPlace SurfaceRoot::engine_paint_place(const Control& control, const Painter& painter) const {
+    // Asked during a specification run, the engine is painting at once (an
+    // effect instance, a part past the bound): noted (stage B, 2.4).
+    if (specifying_parts_ != nullptr) note_specification_painted_at_once();
     EnginePaintPlace place{};
     const Painter* const recorder = recording_painter_;
     if (recording_control_ != nullptr && recorder == &painter) {

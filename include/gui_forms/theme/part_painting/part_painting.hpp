@@ -452,6 +452,19 @@ struct GUI_FORMS_API PartPaint final {
 // role but a well.
 GUI_FORMS_API void paint_part(Painter& painter, const Control& control, const PartPaint& part);
 
+namespace detail {
+// paint_part's first step (structure refactor stage B, 2.3): while the
+// surface root of `control` runs a control's specification and `painter` is
+// that run's recorder (the identity test engine_paint_place makes), the part
+// is stored as an entry of the specification, and true is answered: paint_part
+// then paints nothing now. False for any other painter (an application
+// painter that wraps the one it was handed among them, whose parts paint at
+// once into it), for a control in no surface, and past the specification's
+// bound. Defined with the surface root (surface_root_specification.cpp).
+[[nodiscard]] GUI_FORMS_API bool specified_part_stored(Painter& painter, const Control& control,
+                                                       const PartPaint& part);
+} // namespace detail
+
 // A text part (label, caption or content) placed by its baseline, as
 // controls that lay out text by baseline draw it: `part`'s bounds become
 // its line box with the text starting at `origin` (a point on the

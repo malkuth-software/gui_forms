@@ -1665,6 +1665,10 @@ void paint_part_clipped(Painter& painter, const Control& control, const PartPain
 } // namespace
 
 void paint_part(Painter& painter, const Control& control, const PartPaint& part) {
+    // In a specification run the part is retained, not painted (stage B):
+    // the test is here and never in paint_part_clipped, which the pointed
+    // and profiled parts re-enter while presenting.
+    if (detail::specified_part_stored(painter, control, part)) return;
     paint_part_clipped(painter, control, part, std::span<const Rect>{});
 }
 

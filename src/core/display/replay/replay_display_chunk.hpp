@@ -36,4 +36,12 @@ namespace gui_forms::detail {
 // state behind.
 [[nodiscard]] bool display_state_only(DisplayOperation operation) noexcept;
 
+// Replays one command of a control's retained specification (stage B, 2.4)
+// as the painter call that recorded it, into the presenting recording:
+// horizontal text and box shadows without their caches, so that the
+// presenting recording pairs them with the previous chunk's by its own
+// ordinals; a material kept as a call (no raster) through
+// draw_surface_material; everything else as replay_display_chunk replays it.
+void replay_specified_command(const DisplayCommand& command, Painter& painter);
+
 } // namespace gui_forms::detail

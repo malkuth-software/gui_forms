@@ -7151,6 +7151,8 @@
     _ZN9gui_forms6detail20property_write_epochE*;
     _ZN9gui_forms6detail21premultiplied_channelB*;
     _ZN9gui_forms6detail21premultiplied_channelE*;
+    _ZN9gui_forms6detail21specified_part_storedB*;
+    _ZN9gui_forms6detail21specified_part_storedE*;
     _ZN9gui_forms6detail21teardown_reserve_ownsB*;
     _ZN9gui_forms6detail21teardown_reserve_ownsE*;
     _ZN9gui_forms6detail21teardown_reserve_usedB*;

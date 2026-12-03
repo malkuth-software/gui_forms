@@ -75,6 +75,7 @@ class BindingContext;
 class LiveSurface;
 class PaintFramebuffer;
 struct HelpRequestEvent;
+struct PartPaint;
 class RuleSet;
 // The internal drag engine (src/core/drag_engine/drag_engine.hpp).
 class DragEngine;
@@ -87,6 +88,9 @@ struct LiveSurfaceIdleWake;
 class OverlayAttachment;
 class AcceleratorAttachment;
 class RecordingPainter;
+namespace tracker {
+class SpecifiedParts;
+} // namespace tracker
 class ToolTipPresenter;
 class PopupStandby;
 class ToolTipRoute;
@@ -2115,6 +2119,21 @@ private:
     // display chunk being recorded, when `control` is recording it into
     // `painter` (RecordingPainter::mark_opaque_cover).
     void note_opaque_cover(const Control& control, const Painter& painter, Rect local) noexcept;
+    // Called by paint_part (through detail::specified_part_stored) for a part
+    // of `control` painted with `painter`: while the root runs a control's
+    // specification (stage B, 2.3) and `painter` is its specifying recorder,
+    // stores the part as an entry of the recording control's specification
+    // and answers true, so that it is not painted now. False otherwise, and
+    // past the specification's bound (the part is then painted at once into
+    // the recording).
+    [[nodiscard]] bool store_specified_part(const Painter& painter, const Control& control, const PartPaint& part);
+    // The specification run's notes (specifying_parts_ not null): a cover
+    // the routine reported, as an entry at its place (dropped when it cannot
+    // be stored: a cover is a saving, never a pixel); and an engine part
+    // painted at once. Const and noexcept: called from const and noexcept
+    // paint paths; the block they write is the recording control's.
+    void note_specified_cover(Rect local) const noexcept;
+    void note_specification_painted_at_once() const noexcept;
     // Called by ThemeEngine::paint: the part's raster from its record's
     // cache (EnginePartTable::raster_for), on the paint in progress.
     [[nodiscard]] PartRasterResult engine_part_raster(PartRecordHandle handle, const PartRasterRequest& request);
@@ -3367,6 +3386,11 @@ private:
     // of the paint that records.
     const Control* recording_control_{};
     detail::RecordingPainter* recording_painter_{};
+    // While a control's specification runs (stage B, 2.3): the recording
+    // control's retained specification, which store_specified_part and
+    // note_opaque_cover write; null otherwise. Observing: the block is the
+    // recording control's, alive for the run.
+    detail::tracker::SpecifiedParts* specifying_parts_{};
     // Shared with every window constructed with the same resources; this
     // window is registered with them from construction to destruction.
     std::shared_ptr<ApplicationResources> resources_;

@@ -227,6 +227,23 @@ public:
     // when this one replaces it.
     void inherit_caches(std::shared_ptr<const DisplayChunk> previous);
 
+    // The specifying mode (structure refactor stage B, 2.3), used for a
+    // control's specification run: the surface root lends the control's
+    // retained command list for the run (adopt_commands) and takes it back
+    // after (release_commands), so its capacity is reused; the commands
+    // recorded so far (command_count) place each part entry the root stores
+    // instead of painting. With deferred materials, draw_surface_material
+    // records the call (the material as authored and its box, with no
+    // raster) instead of baking it, so that the presenting recording bakes
+    // it, or takes the previous chunk's raster by ordinal, when the run is
+    // replayed as calls (replay_specified_command); deferred_materials()
+    // counts those.
+    void adopt_commands(DisplayCommandList& storage) noexcept;
+    void release_commands(DisplayCommandList& storage) noexcept;
+    [[nodiscard]] std::size_t command_count() const noexcept { return commands_.size(); }
+    void set_deferring_materials(bool deferring) noexcept { deferring_materials_ = deferring; }
+    [[nodiscard]] std::size_t deferred_materials() const noexcept { return deferred_materials_; }
+
 private:
     // The cache the command `recorded` may take from the previous chunk
     // (inherit_caches): the one of the previous command at `ordinal` in
@@ -300,6 +317,9 @@ private:
     std::vector<Point> saved_origins_;
     TextMetricsProvider* text_metrics_{};
     std::optional<PreparedTextStatus> prepared_failure_{};
+    // The specifying mode's materials kept as calls (set_deferring_materials).
+    bool deferring_materials_{};
+    std::size_t deferred_materials_{};
 };
 
 } // namespace gui_forms::detail
