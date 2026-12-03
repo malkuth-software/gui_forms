@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <unordered_set>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -78,6 +79,8 @@ std::string hosted_key(const RibbonCommandSpec& command) {
 Ribbon::Ribbon(StableId ribbon_id) : Control(std::move(ribbon_id)) {
     focusable = true;
     set_paint_plane(PaintPlane::control);
+    // Its routines draw the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(Ribbon));
     overlay_ = std::make_unique<ContextMenu>(std::string(stable_id().value()) + ".menu");
     overlay_invoked_ = (*overlay_).item_invoked().subscribe(
         *this, Delegate<const MenuItemInvocation&>::bind<Ribbon, &Ribbon::on_overlay_item_invoked>(*this));
@@ -1156,6 +1159,20 @@ Ribbon::TabParts Ribbon::tab_parts(const Layout& placed, std::size_t tab) const 
     parts.tab_label = PartGeometry::from_bounds(
         {bounds.x + padding, bounds.y, std::max(0.0, bounds.width - padding * 2.0), bounds.height});
     parts.tab_focus = PartGeometry::from_bounds(bounds);
+    // Drawn in the tab's states; the hover layer short of a shaped tab's
+    // taper, in the states a hover reads, pressed while the tab is held
+    // under the pointer.
+    const AnatomyStateSet drawn_states = tab_states(tab);
+    parts.tab.drawn_states.set(drawn_states);
+    parts.tab_label.drawn_states.set(drawn_states);
+    parts.tab_focus.drawn_states.set(drawn_states);
+    const ControlPartMetrics metrics = part_metrics("tab", ControlVisualRole::menu_item, drawn_states);
+    const bool shaped = metrics.taper > 0.0 || metrics.flare > 0.0 || metrics.edge_shadow_width > 0.0;
+    const double taper = shaped ? std::clamp(metrics.taper * effective_text_scale(), 0.0, bounds.width) : 0.0;
+    parts.tab_hover.drawn.set(Rect{bounds.x, bounds.y, bounds.width - taper, bounds.height});
+    AnatomyStateSet hover = hover_layer_states(drawn_states);
+    if (holds(held_tab_, tab) && drawn_states.contains(AnatomyState::hot)) hover.insert(AnatomyState::pressed);
+    parts.tab_hover.drawn_states.set(hover);
     return parts;
 }
 
@@ -1207,6 +1224,15 @@ Ribbon::GroupParts Ribbon::group_parts(const Layout& placed, std::size_t group) 
         parts.group_button_label.states = states;
         parts.group_button_glyph.states = states;
         parts.group_button_focus.states = states;
+        // With its group open over the plane the button shows the dent, as
+        // a command with its menu open does: drawn pressed too.
+        AnatomyStateSet drawn = states;
+        if (drawn.contains(AnatomyState::open)) drawn.insert(AnatomyState::pressed);
+        parts.group_button.drawn_states.set(drawn);
+        parts.group_button_icon.drawn_states.set(drawn);
+        parts.group_button_label.drawn_states.set(drawn);
+        parts.group_button_glyph.drawn_states.set(drawn);
+        parts.group_button_focus.drawn_states.set(drawn);
         return parts;
     }
     const double caption_height = caption_extent * scale;
@@ -1265,6 +1291,7 @@ Ribbon::CommandParts Ribbon::command_parts(const Layout& placed, CommandAddress 
         if (spec.kind == RibbonCommandKind::gallery) parts.command_gallery = control;
         if (spec.kind == RibbonCommandKind::font_control) parts.command_font_control = control;
         if (spec.kind == RibbonCommandKind::color_picker) parts.command_color_picker = control;
+        parts.command_label.drawn_states.set(command_states(address));
         return parts;
     }
     if (text_only(spec.kind)) {
@@ -1272,6 +1299,7 @@ Ribbon::CommandParts Ribbon::command_parts(const Layout& placed, CommandAddress 
         const double inset = icon_gap * scale * 2.0;
         const Rect label{bounds.x + inset, bounds.y, std::max(0.0, bounds.width - inset), bounds.height};
         parts.command_label = PartGeometry::from_bounds(Rect::intersection(label, visible));
+        parts.command_label.drawn_states.set(command_states(address));
         return parts;
     }
     const RibbonGroupLayout& group_layout =
@@ -1326,13 +1354,25 @@ Ribbon::CommandParts Ribbon::command_parts(const Layout& placed, CommandAddress 
     parts.command_arrow = PartGeometry::from_bounds(Rect::intersection(arrow, visible));
     parts.command_arrow_glyph = PartGeometry::from_bounds(Rect::intersection(glyph, visible));
     parts.command_focus = PartGeometry::from_bounds(visible);
+    const AnatomyStateSet states = command_states(address);
     if (parts.command_arrow.present) {
-        const AnatomyStateSet states = command_states(address);
         if (states.contains(AnatomyState::hot)) parts.command_arrow.states.insert(AnatomyState::hot);
         if (holds(pressed_command_, address) && pressed_zone_ == CommandZone::arrow) {
             parts.command_arrow.states.insert(AnatomyState::pressed);
         }
     }
+    // Drawn in the command's states. Pressed, or with its menu open, the
+    // face shows the dent; a held split's face covers the whole button
+    // (its focus rectangle), the arrow left out.
+    const bool held = states.contains(AnatomyState::pressed) || states.contains(AnatomyState::open);
+    AnatomyStateSet face_states = states;
+    if (held) face_states.insert(AnatomyState::pressed);
+    parts.command_face.drawn_states.set(face_states);
+    if (held && spec.kind == RibbonCommandKind::split) parts.command_face.drawn.set(parts.command_focus.bounds);
+    parts.command_icon.drawn_states.set(states);
+    parts.command_label.drawn_states.set(states);
+    parts.command_arrow_glyph.drawn_states.set(states);
+    parts.command_focus.drawn_states.set(states);
     return parts;
 }
 
@@ -1475,8 +1515,11 @@ void Ribbon::on_paint(Painter& painter, Rect) {
     part.text = {};
     part.role = PartRole::focus;
     part.bounds = placed.application;
-    part.key.reset();
+    // The File tab's focus ring is no part of the anatomy: keyed by what it
+    // draws (stage C, 2.10).
+    part.key.set(PartKey{"application_focus", {}, {}});
     paint_part(painter, *this, part);
+    part.key.reset();
     for (std::size_t index = tabs_.size(); index > 0U; --index) {
         const std::size_t tab = index - 1U;
         if (!shown(tab) || selected_tab_ == stxlib::Optional<std::size_t>::of(tab)) continue;
@@ -1505,23 +1548,24 @@ void Ribbon::on_paint(Painter& painter, Rect) {
     part.alignment = PartTextAlignment::start;
     part.font = label_font;
     const bool plane = !placed.plane.empty() && selected_tab_.present();
-    if (plane) paint_plane(painter, part, placed, own);
+    if (plane) paint_plane(painter, part, placed, own, std::string_view{});
     if (selected_tab_.present() && shown(*selected_tab_.value())) paint_tab(painter, part, placed, *selected_tab_.value());
     if (!plane) return;
     part.alignment = PartTextAlignment::start;
     part.font = label_font;
-    paint_scroll_buttons(painter, part, own);
+    paint_scroll_buttons(painter, part, own, std::string_view{});
 }
 
 // The plane's face and its groups (clipped to the groups' area), in the
 // ribbon or in the minimized ribbon's popup.
-void Ribbon::paint_plane(Painter& painter, PartPaint& part, const Layout& placed, const Parts& own) const {
+void Ribbon::paint_plane(Painter& painter, PartPaint& part, const Layout& placed, const Parts& own,
+                         std::string_view item) const {
     part.states = {};
     part.family = ControlVisualRole::panel;
     part.role = PartRole::face;
     part.bounds = placed.plane;
     part.accent = own.command_plane.accent;
-    part.key.set(PartKey{"command_plane", {}, {}});
+    part.key.set(PartKey{"command_plane", item, {}});
     paint_part(painter, *this, part);
     part.accent.reset();
     part.key.reset();
@@ -1532,18 +1576,18 @@ void Ribbon::paint_plane(Painter& painter, PartPaint& part, const Layout& placed
 }
 
 // The scroll buttons, over the plane's ends (menu-item family, flat at rest).
-void Ribbon::paint_scroll_buttons(Painter& painter, PartPaint& part, const Parts& own) const {
+void Ribbon::paint_scroll_buttons(Painter& painter, PartPaint& part, const Parts& own, std::string_view item) const {
     part.family = ControlVisualRole::menu_item;
     if (own.scroll_left.present) {
         part.role = PartRole::actuator;
         part.states = own.scroll_left.states;
         part.bounds = own.scroll_left.bounds;
-        part.key.set(PartKey{"scroll_left", {}, {}});
+        part.key.set(PartKey{"scroll_left", item, {}});
         paint_part(painter, *this, part);
         part.role = PartRole::glyph;
         part.bounds = own.scroll_left_glyph.bounds;
         part.mark = PartMark::arrow_left;
-        part.key.set(PartKey{"scroll_left_glyph", {}, {}});
+        part.key.set(PartKey{"scroll_left_glyph", item, {}});
         paint_part(painter, *this, part);
     }
     if (own.scroll_right.present) {
@@ -1551,12 +1595,12 @@ void Ribbon::paint_scroll_buttons(Painter& painter, PartPaint& part, const Parts
         part.states = own.scroll_right.states;
         part.bounds = own.scroll_right.bounds;
         part.mark = PartMark::none;
-        part.key.set(PartKey{"scroll_right", {}, {}});
+        part.key.set(PartKey{"scroll_right", item, {}});
         paint_part(painter, *this, part);
         part.role = PartRole::glyph;
         part.bounds = own.scroll_right_glyph.bounds;
         part.mark = PartMark::arrow_right;
-        part.key.set(PartKey{"scroll_right_glyph", {}, {}});
+        part.key.set(PartKey{"scroll_right_glyph", item, {}});
         paint_part(painter, *this, part);
     }
 }
@@ -1572,7 +1616,7 @@ void Ribbon::paint_tab(Painter& painter, PartPaint& part, const Layout& placed, 
     const AnatomyStateSet states = tab_states(tab);
     const std::string_view id = tabs_[tab].stable_id;
     part.family = ControlVisualRole::menu_item;
-    part.states = states;
+    part.states = parts.tab.drawn_state_set();
     part.role = PartRole::face;
     part.bounds = parts.tab.bounds;
     part.accent = parts.tab.accent;
@@ -1604,14 +1648,11 @@ void Ribbon::paint_tab(Painter& painter, PartPaint& part, const Layout& placed, 
     // A tab held under the pointer adds `pressed` to its layer alone, so
     // the rise shows the dithered dent (rendering reference §2) while the
     // face keeps its own states.
-    const double taper = shaped ? std::clamp(metrics.taper * effective_text_scale(), 0.0, parts.tab_hover.bounds.width) : 0.0;
-    const Rect hover = parts.tab_hover.bounds;
-    part.bounds = {hover.x, hover.y, hover.width - taper, hover.height};
-    part.states = hover_layer_states(states);
-    if (holds(held_tab_, tab) && states.contains(AnatomyState::hot)) part.states.insert(AnatomyState::pressed);
+    part.bounds = parts.tab_hover.drawn_bounds();
+    part.states = parts.tab_hover.drawn_state_set();
     part.key.set(PartKey{"tab_hover", id, {}});
     paint_part(painter, *this, part);
-    part.states = states;
+    part.states = parts.tab_label.drawn_state_set();
     const std::string label = parse_mnemonic_text(tabs_[tab].text).display_text;
     part.role = PartRole::label;
     part.bounds = parts.tab_label.bounds;
@@ -1650,10 +1691,10 @@ void Ribbon::paint_groups(Painter& painter, const Layout& placed) const {
         paint_part(painter, *this, part);
         if (group_collapsed(placed, group)) {
             part.family = ControlVisualRole::menu_item;
-            part.states = parts.group_button.states;
             // With its group open over the plane it shows the dent, as a
-            // command with its menu open does.
-            if (part.states.contains(AnatomyState::open)) part.states.insert(AnatomyState::pressed);
+            // command with its menu open does (the declaration's drawn
+            // states).
+            part.states = parts.group_button.drawn_state_set();
             part.role = PartRole::face;
             part.bounds = parts.group_button.bounds;
             // The engine's built-in rules raise its dithered bulge while it
@@ -1723,35 +1764,33 @@ void Ribbon::paint_groups(Painter& painter, const Layout& placed) const {
             if (hosted(spec.kind) && command_part.command_label.present) {
                 part.family = ControlVisualRole::menu_item;
                 part.role = PartRole::label;
-                part.states = command_states(address);
+                part.states = command_part.command_label.drawn_state_set();
                 part.bounds = command_part.command_label.bounds;
                 // part.text views the label: it lives here until the paint.
                 const std::string label = command_text(spec);
                 part.text = lend_paint_text(label);
+                part.key.set(PartKey{"command_label", spec.stable_id, {}});
                 paint_part(painter, *this, part);
                 part.text = {};
             }
             if (text_only(spec.kind) && command_part.command_label.present) {
-                paint_label_command(painter, part, spec, command_part, command_states(address));
+                paint_label_command(painter, part, spec, command_part, command_part.command_label.drawn_state_set());
                 continue;
             }
             if (hosted(spec.kind) || !command_part.command_face.present) continue;
             const std::string_view command_id = spec.stable_id;
-            const AnatomyStateSet states = command_states(address);
             // Pressed, or with its menu open, a command shows the dent
             // (rendering reference §2, "Pressed is a dent"; owner,
             // 2026-11-22): its face is painted pressed. A split shows it
             // over the whole button, both halves, whichever half was
             // pressed: the face takes the command's full bounds and the
-            // arrow is left out. The published parts keep their own bounds.
-            const bool held = states.contains(AnatomyState::pressed) || states.contains(AnatomyState::open);
-            const bool split_held = held && spec.kind == RibbonCommandKind::split;
-            AnatomyStateSet face_states = states;
-            if (held) face_states.insert(AnatomyState::pressed);
+            // arrow is left out. The published parts keep their own bounds;
+            // the declaration's drawn facts carry these (command_parts).
+            const bool split_held = command_part.command_face.drawn.present();
             part.family = ControlVisualRole::menu_item;
             part.role = PartRole::face;
-            part.states = face_states;
-            part.bounds = split_held ? command_part.command_focus.bounds : command_part.command_face.bounds;
+            part.states = command_part.command_face.drawn_state_set();
+            part.bounds = command_part.command_face.drawn_bounds();
             // The engine's built-in rules draw its dithered bulge, flat at
             // rest and rising while it is hot (GIVEN D3-1, G4-1), unless a
             // theme authors the face (defect 2).
@@ -1764,7 +1803,7 @@ void Ribbon::paint_groups(Painter& painter, const Layout& placed) const {
                 part.key.set(PartKey{"command_arrow", command_id, {}});
                 paint_part(painter, *this, part);
             }
-            part.states = states;
+            part.states = command_part.command_icon.drawn_state_set();
             if (command_part.command_icon.present) {
                 part.role = PartRole::icon;
                 part.bounds = command_part.command_icon.bounds;
@@ -2980,9 +3019,9 @@ void Ribbon::popup_paint(Painter& painter, Rect panel) const {
     const Parts own = control_parts(placed);
     PartPaint part;
     part.font = text_font(font.read());
-    paint_plane(painter, part, placed, own);
+    paint_plane(painter, part, placed, own, "popup");
     part.alignment = PartTextAlignment::start;
-    paint_scroll_buttons(painter, part, own);
+    paint_scroll_buttons(painter, part, own, "popup");
 }
 
 void Ribbon::popup_pointer(PointerEvent& event, Rect panel) {

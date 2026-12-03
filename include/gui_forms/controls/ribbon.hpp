@@ -1099,8 +1099,12 @@ private:
     void paint_label_command(Painter& painter, PartPaint& part, const RibbonCommandSpec& spec,
                              const CommandParts& command_part, AnatomyStateSet states) const;
     void paint_tab(Painter& painter, PartPaint& part, const Layout& placed, std::size_t tab) const;
-    void paint_plane(Painter& painter, PartPaint& part, const Layout& placed, const Parts& own) const;
-    void paint_scroll_buttons(Painter& painter, PartPaint& part, const Parts& own) const;
+    // `item` names the parts' place: empty for the ribbon's own plane and
+    // scroll buttons, "popup" for the minimized ribbon's popup, whose parts
+    // are not the ribbon's in place (their keys carry it, stage C, 2.10).
+    void paint_plane(Painter& painter, PartPaint& part, const Layout& placed, const Parts& own,
+                     std::string_view item) const;
+    void paint_scroll_buttons(Painter& painter, PartPaint& part, const Parts& own, std::string_view item) const;
     void append_group_node(SemanticNode& parent, const Layout& placed, std::size_t group, Rect absolute) const;
     [[nodiscard]] std::vector<Group> groups_of(const Layout& placed) const;
     [[nodiscard]] std::vector<CommandItem> commands_of(const Layout& placed) const;
