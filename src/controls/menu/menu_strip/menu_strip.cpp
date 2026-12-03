@@ -480,6 +480,7 @@ void MenuStrip::on_paint(Painter& painter, Rect) {
     face.family = ControlVisualRole::panel;
     face.role = PartRole::face;
     face.bounds = declared.face.bounds;
+    face.states = declared.face.drawn_state_set();
     face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
     PartPaint rule;
@@ -1111,6 +1112,7 @@ void MenuStrip::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record;
     record.region = PartGeometry::from_bounds(surface);
     record.face = PartGeometry::from_bounds(surface);
+    record.face.drawn_states.set(anatomy_states());
     // The one-unit rule along the strip's bottom.
     const Rect rule{0.0, std::max(0.0, surface.height - 1.5), surface.width, 1.0};
     record.divider = PartGeometry::from_bounds(Rect::intersection(rule, surface));
