@@ -90,17 +90,30 @@ void append_rect(std::array<char, 320>& message, std::size_t& length, const Rect
     append_text(message, length, ")");
 }
 
-// Published checking (stage C, 2.10): a keyed part entry of a class whose
-// declaration sets drawn facts must lie where, and in the states, its
-// declaration says the routine draws it. A text part placed by its baseline
+// Published checking (stage C, 2.10): a part entry of a class that paints
+// its declared parts (Control::paint_declared_parts) or whose declaration
+// sets drawn facts must lie where, and in the states, its declaration says
+// the routine draws it. A text part placed by its baseline
 // (paint_text_part_at) is compared by its line box, which the declaration
 // computes with the control's own text layout. Fails fast naming the class,
-// the part and both rectangles. An item's part (an item key) is not
-// compared here.
+// the part and both rectangles; for a class that declares it paints its
+// declared parts, an unkeyed entry fails naming the class and the entry's
+// rectangle. An item's part (an item key) is not compared here.
 void check_part_against_declaration(const Control& control, const PartPaint& part) noexcept {
+    const bool declares = detail::ControlTreeAccess::type_constants(control).paints_declared_parts;
     const PartKey* const key = part.key.value();
-    if (key == nullptr || !(*key).item.empty() || (*key).item_index.present()) return;
     const ControlAnatomy& anatomy = control.anatomy();
+    if (key == nullptr) {
+        if (!declares) return;
+        std::array<char, 320> unkeyed{};
+        std::size_t used = 0U;
+        append_text(unkeyed, used, "published checking: ");
+        append_text(unkeyed, used, anatomy.control_id);
+        append_text(unkeyed, used, " drew an unkeyed part at ");
+        append_rect(unkeyed, used, part.bounds);
+        detail::fail_fast("surface_root.published_checking", std::string_view{unkeyed.data(), used});
+    }
+    if (!(*key).item.empty() || (*key).item_index.present()) return;
     const stxlib::Optional<PartIndex> found = find_part(anatomy, (*key).part);
     const PartIndex* const index = found.value();
     if (index == nullptr) return;
@@ -112,7 +125,7 @@ void check_part_against_declaration(const Control& control, const PartPaint& par
         return;
     }
     const std::span<const PartGeometry> parts = declared.parts();
-    bool converted = false;
+    bool converted = declares;
     for (const PartGeometry& geometry : parts) {
         if (geometry.declares_drawn()) converted = true;
     }

@@ -1780,6 +1780,16 @@ protected:
     // glow) has every enablement change marked paint. Call it from the
     // constructor; a type constant (TypeConstants::follows_enablement).
     void decline_enablement_following() noexcept { enablement_declined_ = true; }
+    // Declares that this type's paint routine reads each part's rectangle
+    // and states from its part declaration (parts(), drawn_bounds(),
+    // drawn_state_set()) and keys every part it draws (stage C, 2.10). Under
+    // published checking each part entry its specification stores is then
+    // compared with the declaration, and an unkeyed one fails. Call it from
+    // the constructor with the declaring class's own type, as
+    // follow_framework_states. A type constant; off by default.
+    void paint_declared_parts(const std::type_info& declaring_type) noexcept {
+        declared_parts_type_ = &declaring_type;
+    }
     // State-only mark (stage C, 2.6): this control's published states
     // changed (its anatomy_states answer) and nothing else its routines
     // read did. For a type that follows the framework's states, attached,
@@ -2397,6 +2407,9 @@ private:
     const std::type_info* window_outsets_type_{};
     // decline_enablement_following was called.
     bool enablement_declined_{};
+    // The type paint_declared_parts named, or null (sampled into
+    // tracker::TypeConstants::paints_declared_parts).
+    const std::type_info* declared_parts_type_{};
     // invalidate_subtree's work, with the subtree mark's states-only kind
     // (stage C, 2.6: written(enabled) marks enablement).
     void invalidate_subtree_marked(Dirty dirty, detail::tracker::StateOnlyMark states_only);

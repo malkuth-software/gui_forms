@@ -307,6 +307,12 @@ struct GUI_FORMS_API TypeConstants final {
     // marks such a control's paint when the client size changes and samples
     // its outsets again after each layout flush. Off unless declared.
     bool outsets_follow_window{};
+    // Whether the type's paint routine draws its parts from its part
+    // declaration, each keyed (stage C, 2.10), declared by Control::
+    // paint_declared_parts: under published checking every part entry its
+    // specification stores is compared with the declaration, and an unkeyed
+    // one is a finding. Off unless declared.
+    bool paints_declared_parts{};
     // The type's anatomy, which lives for the program (a static descriptor).
     const ControlAnatomy* anatomy{};
 };

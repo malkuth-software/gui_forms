@@ -1628,6 +1628,7 @@ detail::tracker::TypeConstants Control::asked_type_constants() const noexcept {
     asked.follows_framework_states = following_type_ != nullptr && *following_type_ == typeid(*this);
     asked.outsets_follow_window = window_outsets_type_ != nullptr && *window_outsets_type_ == typeid(*this);
     asked.follows_enablement = asked.follows_framework_states && !enablement_declined_;
+    asked.paints_declared_parts = declared_parts_type_ != nullptr && *declared_parts_type_ == typeid(*this);
     asked.anatomy = &anatomy();
     return asked;
 }
@@ -1661,6 +1662,7 @@ const char* differing_type_question(const detail::tracker::TypeConstants& sample
     if (sampled.follows_framework_states != asked.follows_framework_states) return "follows_framework_states";
     if (sampled.outsets_follow_window != asked.outsets_follow_window) return "outsets_follow_window";
     if (sampled.follows_enablement != asked.follows_enablement) return "follows_enablement";
+    if (sampled.paints_declared_parts != asked.paints_declared_parts) return "paints_declared_parts";
     if (sampled.anatomy != asked.anatomy) return "anatomy";
     return nullptr;
 }
