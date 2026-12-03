@@ -255,6 +255,8 @@ void DropDownButton::on_paint(Painter& painter, const Rect local_damage) {
         divider.states = states;
         divider.bounds = bottom ? Rect{3.0, start - 0.5, std::max(0.0, bounds.width - 6.0), 1.0}
                                 : Rect{start - 0.5, 3.0, 1.0, std::max(0.0, bounds.height - 6.0)};
+        // Not in the anatomy: keyed by what it draws (stage C, 2.10).
+        divider.key.set(PartKey{"split_divider", {}, {}});
         paint_part(painter, *this, divider);
     }
     // The 7 x 4 arrow. The arrow mark draws half its square's side in rows,
@@ -274,6 +276,7 @@ void DropDownButton::on_paint(Painter& painter, const Rect local_damage) {
         seam.role = PartRole::seam;
         seam.states = states;
         seam.bounds = {1.0, std::max(0.0, bounds.height - 3.0), std::max(0.0, bounds.width - 2.0), 2.0};
+        seam.key.set(PartKey{"open_seam", {}, {}});
         paint_part(painter, *this, seam);
     }
 }

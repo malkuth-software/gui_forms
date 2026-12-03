@@ -563,6 +563,8 @@ void ButtonBase::paint_leading_mark(Painter& painter, Rect face, PartMark mark, 
     glyph.mark = mark;
     glyph.states = states;
     glyph.bounds = Rect{mark_left + offset.x, mark_top + offset.y, side, side};
+    // Not in the anatomy: keyed by what it draws (stage C, 2.10).
+    glyph.key.set(PartKey{"leading_mark", {}, {}});
     paint_part(painter, *this, glyph);
 }
 
@@ -730,8 +732,9 @@ void ButtonBase::paint_button_content(Painter& painter, const PartGeometry& icon
             label.font = resolved_font;
             label.bounds = {x, baseline - box_ascent, right - x, box_height};
             label.authored_foreground = ink.authored;
-            // Further lines are lines of the same part.
-            if (index == 0U) label.key.set(PartKey{"label", {}, {}});
+            // Each line is a line of the label part, told apart by its
+            // index; the part's rectangle is the whole text block.
+            label.key.set(PartKey{"label", {}, stxlib::Optional<std::size_t>::of(index)});
             paint_part(painter, *this, label);
         }
     }
@@ -1001,9 +1004,13 @@ void ButtonBase::paint_themed_button(Painter& painter,
             cue.bounds = visual_bounds;
             cue.states = states;
             cue.corner_radius.set(0.0);
+            // A joined segment's cues are not the control's own preselect
+            // and focus parts: keyed apart (stage C, 2.10).
             cue.role = PartRole::preselect;
+            cue.key.set(PartKey{"joined_cue", {}, stxlib::Optional<std::size_t>::of(0U)});
             paint_part(painter, *this, cue);
             cue.role = PartRole::focus;
+            cue.key.set(PartKey{"joined_cue", {}, stxlib::Optional<std::size_t>::of(1U)});
             paint_part(painter, *this, cue);
         }
     }
