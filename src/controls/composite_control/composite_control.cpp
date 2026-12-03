@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 #include <variant>
 
@@ -174,6 +175,7 @@ CompositeControl::CompositeControl(StableId stable_id, std::shared_ptr<const Com
     // The definition compiled its look once, for every instance.
     statistics_.look_compiles = (*definition_).look_compiles;
     register_properties();
+    paint_declared_parts(typeid(CompositeControl));
     if ((*definition_).focus.target == control_language::ControlFocusTarget::self) focusable = true;
     if (!(*definition_).drags.empty()) {
         drag_ = std::make_unique<DragTracker>(*this);
@@ -673,12 +675,35 @@ AnatomyStateSet CompositeControl::part_states(const std::size_t part) const {
 
 void CompositeControl::publish_part_geometry(const std::span<PartGeometry> geometry) const {
     ensure_geometry();
+    const AnatomyStateSet control_states = anatomy_states();
     const std::size_t count = std::min(geometry.size(), geometry_.count);
     for (std::size_t index = 0U; index < count; ++index) {
         PartGeometry record{};
         record.bounds = geometry_.present[index] ? geometry_.published[index] : Rect{};
         record.present = geometry_.present[index] && !record.bounds.empty();
         record.states = part_states(index);
+        // Drawn facts (stage C, 2.10): a part is drawn with the control's
+        // states, its own hot and pressed replacing the control's for a part
+        // that lists them (a stepper's arrows are hot one at a time), and
+        // disabled where its rule disables it; the focus cue (part 1) over
+        // the part the document names.
+        AnatomyStateSet drawn_states = control_states;
+        if (index >= 2U) {
+            const CompositePartDefinition& part = (*definition_).parts[index];
+            for (const AnatomyState state : part.states) {
+                drawn_states.erase(state);
+                if (record.states.contains(state)) drawn_states.insert(state);
+            }
+            if (geometry_.disabled[index]) {
+                drawn_states.erase(AnatomyState::enabled);
+                drawn_states.insert(AnatomyState::disabled);
+            }
+        }
+        record.drawn_states.set(drawn_states);
+        const bool cue_named = (*definition_).focus.visible_cue.has_value();
+        if (index == 1U && cue_named && *(*definition_).focus.visible_cue < geometry_.count) {
+            record.drawn.set(geometry_.published[*(*definition_).focus.visible_cue]);
+        }
         geometry[index] = record;
     }
 }
@@ -695,23 +720,13 @@ Rect CompositeControl::part_bounds(const std::string_view part) const {
 void CompositeControl::on_paint(Painter& painter, const Rect local_damage) {
     UserControl::on_paint(painter, local_damage);
     ensure_geometry();
+    const PartGeometryBuffer declared = published_part_geometry();
     const AnatomyStateSet control_states = anatomy_states();
     const FontSpec font = text_font(FontSpec{});
     for (std::size_t index = 2U; index < geometry_.count; ++index) {
         if (!geometry_.present[index]) continue;
         const CompositePartDefinition& part = (*definition_).parts[index];
-        // The part's own hot and pressed replace the control's for a part
-        // that lists them (a stepper's arrows are hot one at a time).
-        AnatomyStateSet states = control_states;
-        const AnatomyStateSet own = part_states(index);
-        for (const AnatomyState state : part.states) {
-            states.erase(state);
-            if (own.contains(state)) states.insert(state);
-        }
-        if (geometry_.disabled[index]) {
-            states.erase(AnatomyState::enabled);
-            states.insert(AnatomyState::disabled);
-        }
+        const PartGeometry& declared_part = declared.geometry[index];
         if (part.paint_hook) {
             std::string hooked{};
             if (part.text_property) {
@@ -721,13 +736,15 @@ void CompositeControl::on_paint(Painter& painter, const Rect local_damage) {
             }
             CompositePaintHook hook{};
             hook.part = part.name;
-            hook.bounds = geometry_.published[index];
-            hook.states = states;
+            hook.bounds = declared_part.drawn_bounds();
+            hook.states = declared_part.drawn_state_set();
             hook.text = hooked;
             paint_hook(painter, hook);
             continue;
         }
-        PartPaint paint{.role = part.role, .bounds = geometry_.published[index], .states = states,
+        PartPaint paint{.role = part.role,
+                        .bounds = declared_part.drawn_bounds(),
+                        .states = declared_part.drawn_state_set(),
                         .family = (*definition_).family};
         paint.mark = part.mark;
         paint.corner_radius = paint_radius(part, paint.bounds);
@@ -745,8 +762,9 @@ void CompositeControl::on_paint(Painter& painter, const Rect local_damage) {
     // The focus cue, where the document names one.
     const bool cue = (*definition_).focus.visible_cue.has_value() && control_states.contains(AnatomyState::focus_visible);
     if (cue && *(*definition_).focus.visible_cue < geometry_.count) {
-        const std::size_t part = *(*definition_).focus.visible_cue;
-        PartPaint focus{.role = PartRole::focus, .bounds = geometry_.published[part], .states = control_states,
+        PartPaint focus{.role = PartRole::focus,
+                        .bounds = declared.geometry[1].drawn_bounds(),
+                        .states = declared.geometry[1].drawn_state_set(),
                         .family = (*definition_).family};
         focus.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, focus);
