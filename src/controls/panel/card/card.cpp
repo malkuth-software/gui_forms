@@ -40,6 +40,9 @@ CardLayout themed_card_layout(const ThemeStructureTokens& structure) noexcept {
 Card::Card(StableId stable_id) : Panel(std::move(stable_id)) {
     visual_role = ControlVisualRole::card;
     paint_declared_parts(typeid(Card));
+    // Its routines read the framework's facts and its published states;
+    // its own hover and press marks are paint marks or state-only marks.
+    follow_framework_states(typeid(Card));
 }
 
 Control::Ptr Card::replace_section(Control::Ptr& slot,
@@ -278,7 +281,7 @@ void Card::on_mouse_leave() {
 void Card::on_mouse_down(MouseEventArgs& arguments) {
     if (interactive.read() && arguments.button == PointerButton::primary) {
         pointer_pressed_ = true;
-        invalidate(Dirty::paint);
+        invalidate_states();
         arguments.handled = true;
     }
     Control::on_mouse_down(arguments);
@@ -287,7 +290,7 @@ void Card::on_mouse_down(MouseEventArgs& arguments) {
 void Card::on_mouse_up(MouseEventArgs& arguments) {
     if (interactive.read() && arguments.button == PointerButton::primary) {
         pointer_pressed_ = false;
-        invalidate(Dirty::paint);
+        invalidate_states();
         arguments.handled = true;
     }
     Control::on_mouse_up(arguments);
@@ -300,7 +303,7 @@ void Card::on_key_down(KeyEventArgs& arguments) {
                             arguments.physical_key == PhysicalKey::enter;
     if (!activation || arguments.repeat || pressed_key_.present()) return;
     pressed_key_.set(arguments.physical_key);
-    invalidate(Dirty::paint);
+    invalidate_states();
     arguments.handled = true;
 }
 
@@ -311,7 +314,7 @@ void Card::on_key_up(KeyEventArgs& arguments) {
     if (arguments.handled || arguments.released_by_deactivation || !interactive.read()) return;
     if (pressed_key_ != stxlib::Optional<std::uint32_t>::of(arguments.physical_key)) return;
     pressed_key_.reset();
-    invalidate(Dirty::paint);
+    invalidate_states();
     arguments.handled = true;
     on_activate();
 }
