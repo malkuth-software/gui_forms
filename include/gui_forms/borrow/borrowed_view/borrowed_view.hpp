@@ -805,6 +805,16 @@ template <typename Target>
     return borrowed;
 }
 
+// A checked copy of `target`, a pointer the owner of `link` reads through
+// it (a control's surface root, read through its segment link): it carries
+// the link's stamp, so the link's next assignment, or its owner's death,
+// ends it, as a copy of the link itself would end.
+template <typename Target, typename LinkTarget>
+[[nodiscard]] BorrowedPointer<Target> lend_pointer_through(const LendingPointer<LinkTarget>& link, Target* target) {
+    BorrowedPointer<Target> borrowed(target, link.lender().stamp());
+    return borrowed;
+}
+
 // Records a reorder of `storage` made through its mutable iterators.
 template <typename Element>
 void note_reordered(LendingVector<Element>& storage) noexcept {
@@ -972,6 +982,13 @@ template <typename Element>
 template <typename Target>
 [[nodiscard]] inline BorrowedPointer<Target> lend_pointer(LendingPointer<Target> link) noexcept {
     return link;
+}
+
+template <typename Target, typename LinkTarget>
+[[nodiscard]] inline BorrowedPointer<Target> lend_pointer_through(LendingPointer<LinkTarget> link,
+                                                                  Target* target) noexcept {
+    static_cast<void>(link);
+    return target;
 }
 
 template <typename Element>

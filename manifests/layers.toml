@@ -111,7 +111,7 @@ id = "E2"
 from = "core/control"
 to = "core/window"
 names = ["Window"]
-reason = "Control's window_ and attached_window(): a control naming its window is a real relation (decision D2)"
+reason = "Control's window() and attached_window(): a control naming its window is a real relation (decision D2)"
 
 [[exception]]
 id = "E3"

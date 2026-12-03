@@ -19,7 +19,9 @@
 //
 // Stale use: the holder reaches only controls attached to it (it checks
 // surface_root_ against itself first, as every call site does), or a
-// control it is attaching or detaching under its lifecycle guard. The
+// control it is attaching or detaching under its lifecycle guard.
+// surface_root_ answers from the control's tracker record: the owner of the
+// segment that indexes it. The
 // functions are static, inline, one call each and keep nothing: Release
 // builds inline every call, so the generated code is the code friendship
 // gave (section 3.4, checked with compare_codegen.py).
@@ -56,20 +58,15 @@ public:
         return control;
     }
 
-    // --- Tree links: the control's root, window, parent and children, its slot in the root's segment,
+    // --- Tree links: the control's root, parent and children, its slot in the root's segment,
     // and its identities.
     using ChildList = Control::ChildList;
-    static detail::LendingPointer<SurfaceRoot>& surface_root_(Control& control) noexcept {
-        return control.surface_root_;
-    }
-    static const detail::LendingPointer<SurfaceRoot>& surface_root_(const Control& control) noexcept {
-        return control.surface_root_;
-    }
+    // The root whose segment indexes the control's record, or null: read through the record's link. The root
+    // writes the link (attach, detach, forget), never this answer.
+    [[nodiscard]] static SurfaceRoot* surface_root_(const Control& control) noexcept { return control.attached_root(); }
     [[nodiscard]] static BorrowedPointer<SurfaceRoot> surface_root(const Control& control) noexcept {
         return control.surface_root();
     }
-    static detail::LendingPointer<Window>& window_(Control& control) noexcept { return control.window_; }
-    static const detail::LendingPointer<Window>& window_(const Control& control) noexcept { return control.window_; }
     static Control::WeakPtr& parent_(Control& control) noexcept { return control.parent_; }
     static const Control::WeakPtr& parent_(const Control& control) noexcept { return control.parent_; }
     static Control*& parent_link_(Control& control) noexcept { return control.parent_link_; }

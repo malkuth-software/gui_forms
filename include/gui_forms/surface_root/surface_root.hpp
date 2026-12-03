@@ -3382,8 +3382,8 @@ private:
     bool in_frame_poll_{};
     std::shared_ptr<detail::WindowLifetime> lifetime_;
     // The Window this root is, set first by Window's constructor; null for a
-    // root presented some other way (a sub-surface, stage S2). Attached
-    // controls copy it into Control::window(); nothing else reads it.
+    // root presented some other way (a sub-surface, stage S2). An attached
+    // control's window() reads it through its segment's owner.
     detail::LendingPointer<Window> presenting_window_{};
     std::uint64_t update_depth_{};
     bool layout_dirty_{true};

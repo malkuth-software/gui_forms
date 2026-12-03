@@ -11,8 +11,9 @@
 //
 // Holder: Control (the cover switch: tests and benchmarks).
 //
-// Stale use: a control reaches its root only through its own surface_root_,
-// which the root sets at attach and clears at detach (or forgets in
+// Stale use: a control reaches its root only through its record's segment
+// link (Control::attached_root: the segment's owner, by root_of), which the
+// root sets at attach and clears at detach (or forgets in
 // forget_destroyed_subtree), so a control never calls into a root it is not
 // attached to; every call site checks the pointer first. The functions are
 // static and keep nothing.
@@ -39,6 +40,13 @@ public:
     [[nodiscard]] static const SurfaceRoot& root_of(const tracker::SegmentOwner& owner) noexcept {
         const SurfaceRoot& root = static_cast<const SurfaceRoot&>(owner);
         return root;
+    }
+    // The window that presents `root`, or null for a root presented some
+    // other way (a sub-surface): Control::window()'s answer, read through
+    // the control's segment.
+    [[nodiscard]] static Window* presenting_window(const SurfaceRoot& root) noexcept {
+        Window* const window = root.presenting_window_;
+        return window;
     }
 
     // std::logic_error naming `operation` off the root's thread.

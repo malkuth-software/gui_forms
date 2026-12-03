@@ -3224,8 +3224,6 @@ void SurfaceRoot::attach_subtree_state(const Control::Ptr& control,
     link.segment = &control_table_;
     if (detail::ControlTreeAccess::display_chunk_(*control)) ++display_cache_entries_;
     if (detail::ControlTreeAccess::gesture_input_(*control)) ++gesture_input_controls_;
-    detail::ControlTreeAccess::window_(*control) = presenting_window_;
-    detail::ControlTreeAccess::surface_root_(*control) = this;
     // A request deferred while detached commits in this root's passes.
     if (detail::ControlTreeAccess::layout_deferred_(*control)) list_layout_deferred(*control);
     {
@@ -3259,8 +3257,6 @@ void SurfaceRoot::detach_subtree_state(const Control::Ptr& control,
     // Detached, the control shows no theme: its look's compilation is no
     // longer held for it.
     detail::ControlTreeAccess::release_composite_look(*control);
-    detail::ControlTreeAccess::window_(*control) = nullptr;
-    detail::ControlTreeAccess::surface_root_(*control) = nullptr;
     detail::ControlTreeAccess::layout_deferred_listed_in_(*control) = nullptr;
     // The window's frame of its children goes with it (stage VA).
     detail::ControlTreeAccess::content_frame_(*control) = ScaleFrame{};
@@ -3301,8 +3297,6 @@ void SurfaceRoot::forget_destroyed_subtree(Control& root) noexcept {
         control_table_.release(link.slot);
         link.slot = {};
         link.segment = nullptr;
-        detail::ControlTreeAccess::window_(control) = nullptr;
-        detail::ControlTreeAccess::surface_root_(control) = nullptr;
         {
             const stxlib::ScopedLock lock(detail::ControlTreeAccess::dispatcher_mutex_(control));
             detail::ControlTreeAccess::dispatcher_state_(control).reset();
@@ -3364,8 +3358,6 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
     } catch (...) {
         for (ControlList::reverse_iterator current = controls.rbegin();
              current != controls.rend(); ++current) {
-            detail::ControlTreeAccess::window_(*(*current)) = nullptr;
-            detail::ControlTreeAccess::surface_root_(*(*current)) = nullptr;
             if (detail::ControlTreeAccess::display_chunk_(*(*current)) && display_cache_entries_ > 0U) --display_cache_entries_;
             if (detail::ControlTreeAccess::gesture_input_(*(*current)) && gesture_input_controls_ > 0U) --gesture_input_controls_;
             detail::tracker::Link& link = tracker_link(*(*current));

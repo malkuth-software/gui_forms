@@ -471,7 +471,7 @@ public:
     // order, a disposal), so a walk that indexes the live list instead of
     // copying it can tell that a callback changed it meanwhile (audit N84).
     [[nodiscard]] std::uint64_t children_revision() const noexcept { return children_revision_; }
-    [[nodiscard]] bool attached() const noexcept { return surface_root_ != nullptr; }
+    [[nodiscard]] bool attached() const noexcept { return detail::tracker::link_of(*this).segment != nullptr; }
 
     // Refuses, before any change, a null child, this control, a disposed
     // child, a cycle, a child of another window, and (ControlTreeDepthError)
@@ -559,13 +559,14 @@ public:
     void send_to_back();
     // Borrowed back links: checked in the sanitizer tree, plain pointers
     // otherwise. A detach (or this control's death) ends the copies lent.
-    [[nodiscard]] BorrowedPointer<Window> attached_window() const noexcept { return detail::lend_pointer(window_); }
-    // The surface root whose table holds this control (null while detached).
+    // Both are read through the control's segment link (its tracker record):
+    // the surface root is the segment's owner, the window the window that
+    // presents it.
+    [[nodiscard]] BorrowedPointer<Window> attached_window() const noexcept;
+    // The surface root whose segment holds this control (null while detached).
     // Inside a sub-surface attached_window() is null and this is not. Its
     // scale() is the device scale the control paints at (1 while detached).
-    [[nodiscard]] BorrowedPointer<SurfaceRoot> attached_surface_root() const noexcept {
-        return detail::lend_pointer(surface_root_);
-    }
+    [[nodiscard]] BorrowedPointer<SurfaceRoot> attached_surface_root() const noexcept;
     // Resolves the authored font against the attached window's presentation
     // text scale. Custom controls should use this for both measurement and
     // painting so text, wrapping, hit geometry, and carets remain coherent.
@@ -1697,12 +1698,10 @@ protected:
     // The base states every control shares: normal, enabled or disabled,
     // focused and focus-visible. Overrides start from this and add their own.
     [[nodiscard]] AnatomyStateSet base_anatomy_states() const;
-    [[nodiscard]] BorrowedPointer<Window> window() const noexcept { return detail::lend_pointer(window_); }
+    [[nodiscard]] BorrowedPointer<Window> window() const noexcept;
     // The surface root whose segment holds this control; null while
     // detached. Set and cleared together with window().
-    [[nodiscard]] BorrowedPointer<SurfaceRoot> surface_root() const noexcept {
-        return detail::lend_pointer(surface_root_);
-    }
+    [[nodiscard]] BorrowedPointer<SurfaceRoot> surface_root() const noexcept;
     // Chooses where this type's tooltip shows (ToolTipPresentation); bubble
     // by default. Call it from the constructor, or when the control changes
     // what it is (a ComboBox gaining or losing its edit field).
@@ -2232,8 +2231,11 @@ private:
     // Invalidates and announces (on_right_to_left_changed) each control of
     // `announcements` that is alive and still unannounced, in order.
     static void announce_direction_changes(const std::vector<Ptr>& announcements);
-    detail::LendingPointer<Window> window_{};
-    detail::LendingPointer<SurfaceRoot> surface_root_{};
+    // The surface root whose segment indexes this control's record (the
+    // segment's owner), or null while no segment does. Unchecked: the
+    // control's own reads, as its root pointer's were; borrowed copies are
+    // lent through the segment link (attached_surface_root).
+    [[nodiscard]] SurfaceRoot* attached_root() const noexcept;
     // Control::set_gesture_input; counted by the root it is attached to.
     bool gesture_input_{};
     // dispatcher_mutex_ guards dispatcher_state_: BeginInvoke reads it from a

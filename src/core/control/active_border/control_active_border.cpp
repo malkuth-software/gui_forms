@@ -80,8 +80,8 @@ void Control::paint_active_border(Painter& painter) {
     conditions.theme_colour = style.accent;
     conditions.high_contrast_colour = style.text;
     conditions.rest = true;
-    if (surface_root_ != nullptr) {
-        const SurfaceRoot& root = *surface_root_;
+    if (attached_root() != nullptr) {
+        const SurfaceRoot& root = *attached_root();
         // Reduced motion, an occluded window or the motion switch off.
         conditions.rest = root.motion_clock().ambient_suppressed();
         conditions.high_contrast = root.presentation_settings().high_contrast;
@@ -93,7 +93,7 @@ void Control::paint_active_border(Painter& painter) {
         state.timer.stop();
     } else if (changed || !state.timer.started()) {
         // The motion starts lit, now.
-        const FrameTime now = surface_root_ != nullptr ? (*surface_root_).motion_clock().now() : FrameClock::now();
+        const FrameTime now = attached_root() != nullptr ? (*attached_root()).motion_clock().now() : FrameClock::now();
         state.start = now;
         state.shown = now;
         const std::weak_ptr<Control> observed = shared_from_this();
