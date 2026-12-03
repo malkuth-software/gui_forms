@@ -1929,7 +1929,6 @@ if(GUI_FORMS_ENABLE_SKIA)
         target_sources(gui_drawing_skia PRIVATE src/surface/windows/fonts/gdi_font_bytes.cpp)
         set_source_files_properties(src/surface/windows/fonts/gdi_font_bytes.cpp PROPERTIES
             COMPILE_DEFINITIONS "${GUI_FORMS_WINDOWS_DEFINITIONS}")
-        target_include_directories(gui_drawing_skia PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/surface/windows/fonts)
     endif()
     target_include_directories(gui_drawing_skia
         PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/render/skia/executor

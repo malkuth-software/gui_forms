@@ -74,13 +74,6 @@
    "names": [
     "Window"
    ]
-  },
-  "render -> surface": {
-   "include_edges": 0,
-   "name_edges": 1,
-   "names": [
-    "GdiFontBytes"
-   ]
   }
  }
 }
