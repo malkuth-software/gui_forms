@@ -470,7 +470,9 @@ void RibbonGallery::on_paint(Painter& painter, Rect) {
     part.family = ControlVisualRole::editor;
     part.role = PartRole::well;
     part.bounds = own.well.bounds;
+    part.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, part);
+    part.key.reset();
     const Realized shown = realized(layout);
     painter.save();
     painter.clip_rect(layout.viewport);
