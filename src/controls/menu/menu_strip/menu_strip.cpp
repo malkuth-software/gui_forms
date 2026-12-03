@@ -832,7 +832,7 @@ bool MenuStrip::keyboard_cues_shown() const {
     Window* const host = window();
     if (host == nullptr) return false;
     const bool alt_held = (*host).is_key_down(PhysicalKey::left_alt) || (*host).is_key_down(PhysicalKey::right_alt);
-    const bool keyboard_focus = focused_ && (*host).focus_cue_visible();
+    const bool keyboard_focus = focused_ && surface_focus_cue_visible();
     return alt_held || keyboard_focus;
 }
 

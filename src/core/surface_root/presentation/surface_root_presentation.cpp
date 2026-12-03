@@ -95,7 +95,7 @@ SurfaceRoot::CapturePaintLease::~CapturePaintLease() {
 stxlib::Optional<ControlSnapshot> SurfaceRoot::snapshot_control(const Control::Ptr& control, const double scale) {
     require_root_thread("snapshot_control");
     if (in_paint_ || framebuffer_painter_ == nullptr || !control) return stxlib::Optional<ControlSnapshot>::none();
-    if (!(*control).is_alive() || detail::ControlTreeAccess::surface_root_(*control) != this || !(*control).effectively_visible()) return stxlib::Optional<ControlSnapshot>::none();
+    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table()) || !(*control).effectively_visible()) return stxlib::Optional<ControlSnapshot>::none();
     if (!std::isfinite(scale) || scale <= 0.0 || scale > 8.0) return stxlib::Optional<ControlSnapshot>::none();
     const Rect bounds = absolute_bounds_of(*control);
     if (bounds.empty() || !bounds.finite()) return stxlib::Optional<ControlSnapshot>::none();
@@ -126,7 +126,7 @@ stxlib::Optional<ControlSnapshot> SurfaceRoot::snapshot_control(const Control::P
     std::vector<Control::Ptr> owned_overlays;
     gather_owned_overlays(*control, owned_overlays);
     for (const Control::Ptr& overlay : owned_overlays) {
-        if (!(*overlay).is_alive() || detail::ControlTreeAccess::surface_root_(*overlay) != this) continue;
+        if (!(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, control_table())) continue;
         for (std::size_t index = 0; index < paint_plane_count; ++index) {
             const PaintPlane plane = static_cast<PaintPlane>(index);
             paint_recursive(overlay, parent_frame_of(*overlay), candidate, bounds, plane, visited_nodes,
@@ -226,7 +226,7 @@ std::optional<WindowCapture> SurfaceRoot::capture_window(const WindowCaptureOpti
         }
     }
     for (const Control::Ptr& overlay : overlay_roots) {
-        if (!overlay || !(*overlay).is_alive() || detail::ControlTreeAccess::surface_root_(*overlay) != this) continue;
+        if (!overlay || !(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, control_table())) continue;
         for (std::size_t index = 0; index < paint_plane_count; ++index) {
             const PaintPlane plane = static_cast<PaintPlane>(index);
             paint_recursive(overlay, parent_frame_of(*overlay), candidate, window_bounds, plane, visited_nodes, painted_controls,
@@ -268,7 +268,7 @@ std::optional<WindowCapture> SurfaceRoot::capture_control(const Control::Ptr& co
     if (!std::isfinite(scale) || scale <= 0.0 || scale > 8.0) return std::nullopt;
     if (!std::isfinite(options.margin) || options.margin < 0.0) return std::nullopt;
     ensure_layout(true);
-    if (!(*control).is_alive() || detail::ControlTreeAccess::surface_root_(*control) != this || !(*control).effectively_visible()) return std::nullopt;
+    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table()) || !(*control).effectively_visible()) return std::nullopt;
     const Rect bounds = absolute_bounds_of(*control);
     if (bounds.empty() || !bounds.finite()) return std::nullopt;
     // The control's bounds grown by the margin, clipped to the window.
@@ -315,7 +315,7 @@ std::optional<WindowCapture> SurfaceRoot::capture_control(const Control::Ptr& co
     std::vector<Control::Ptr> owned_overlays;
     if (options.include_overlays) gather_owned_overlays(*control, owned_overlays);
     for (const Control::Ptr& overlay : owned_overlays) {
-        if (!(*overlay).is_alive() || detail::ControlTreeAccess::surface_root_(*overlay) != this) continue;
+        if (!(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, control_table())) continue;
         for (std::size_t index = 0; index < paint_plane_count; ++index) {
             const PaintPlane plane = static_cast<PaintPlane>(index);
             paint_recursive(overlay, parent_frame_of(*overlay), candidate, area, plane, visited_nodes,
@@ -411,7 +411,7 @@ void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
     }
     for (const PaintControlCheckpoint& checkpoint : paint_checkpoints_) {
         if (!checkpoint.control || !(*checkpoint.control).is_alive() ||
-            detail::ControlTreeAccess::surface_root_(*checkpoint.control) != this) {
+            !detail::ControlTreeAccess::indexed_by(*checkpoint.control, control_table())) {
             continue;
         }
         refresh_ancestor_summaries(*checkpoint.control);
@@ -475,7 +475,7 @@ bool SurfaceRoot::has_plane_damage() const noexcept {
 
 bool SurfaceRoot::paint_pending() const noexcept {
     if (dirty_after_render_) return true;
-    if (control_table_.pending(detail::DirtyKind::paint) || !pending_local_damage_.empty() ||
+    if (control_table_.pending(detail::tracker::DirtyKind::paint) || !pending_local_damage_.empty() ||
         !pending_content_gathers_.empty()) {
         return true;
     }
@@ -1008,7 +1008,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         // Window-owned overlay roots are composited after all application
         // content, in opening order and independently of consumer layout.
         for (const Control::Ptr& overlay : overlay_roots) {
-            if (!overlay || !(*overlay).is_alive() || detail::ControlTreeAccess::surface_root_(*overlay) != this) {
+            if (!overlay || !(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, control_table())) {
                 continue;
             }
             for (std::size_t index = 0; index < paint_plane_count; ++index) {

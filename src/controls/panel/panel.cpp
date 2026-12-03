@@ -58,8 +58,7 @@ stxlib::Optional<Color> Panel::face_colour() const noexcept {
     if (background_override_.present()) return background_override_;
     const stxlib::Optional<Color> own = back_color.read();
     if (own.absent()) return own;
-    const Window* const attached = window();
-    const bool high_contrast = attached != nullptr && (*attached).presentation_settings().high_contrast;
+    const bool high_contrast = surface_presentation().high_contrast;
     if (high_contrast) return stxlib::Optional<Color>::none();
     return own;
 }

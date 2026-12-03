@@ -531,7 +531,7 @@ void ToolStripContainer::begin_drag() {
     drag_.source = local_bounds_of(*strip);
     drag_.grab = drag_gesture::grab_of(drag_.source, drag_.press);
     drag_.stamp = drag_.source;
-    drag_.picture = (*host).snapshot_control(strip, (*host).scale());
+    drag_.picture = (*host).snapshot_control(strip, surface_scale());
     drag_.focus_before = (*host).focused_control();
     drag_.focusable_before = focusable.read();
     focusable = true;

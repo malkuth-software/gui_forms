@@ -256,7 +256,7 @@ Related types
    * - :cpp:class:`WindowOverrides <gui_forms::WindowOverrides>`
      - What one window overrides of what it would otherwise read from its owner (APP_WINDOW_RULES_DESIGN K.1): its application, or for a popup or floating window the window that opened it, which shares its table.
    * - :cpp:class:`WindowRef <gui_forms::WindowRef>`
-     - The root of one retained control tree and the thread that owns it (the threaded sub-surfaces design, stage S1): the control table, the dirty structure, update scopes and flushes, layout, paint, focus, input routing, the motion clock, the dispatcher queue its thread drains, and the counters its work reports into.
+     - The root of one retained control tree and the thread that owns it (the threaded sub-surfaces design, stage S1): the segment, the dirty structure, update scopes and flushes, layout, paint, focus, input routing, the motion clock, the dispatcher queue its thread drains, and the counters its work reports into.
    * - :cpp:class:`WindowShapingReport <gui_forms::WindowShapingReport>`
      - What a window's shaping can rely on (Window::shaping_report; the owner's approval of 2026-11-13: the host capability reported).
    * - :cpp:class:`WindowShowInTaskbarCapability <gui_forms::WindowShowInTaskbarCapability>`
@@ -2989,7 +2989,7 @@ Related types
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
 
-   The root of one retained control tree and the thread that owns it (the threaded sub-surfaces design, stage S1): the control table, the dirty structure, update scopes and flushes, layout, paint, focus, input routing, the motion clock, the dispatcher queue its thread drains, and the counters its work reports into. A Window is a SurfaceRoot with a native host (the host cluster: cursor, presentation declaration, live-surface composition, host key-map seeding, resize and scale); a sub-surface (stage S2) is one whose output is a LiveSurface. The root is bound to the thread that constructs it and never changes thread. A weak handle on a Window, for a holder that keeps it across callbacks (borrow sanitizer study, section 2.5: retention is not a borrow). Built on the root's lifetime record (detail::WindowLifetime), which the Window clears in its destructor and releases with itself, so a holder never reads a freed window. Made by SurfaceRoot::window_ref(); UI thread only.
+   The root of one retained control tree and the thread that owns it (the threaded sub-surfaces design, stage S1): the segment, the dirty structure, update scopes and flushes, layout, paint, focus, input routing, the motion clock, the dispatcher queue its thread drains, and the counters its work reports into. A Window is a SurfaceRoot with a native host (the host cluster: cursor, presentation declaration, live-surface composition, host key-map seeding, resize and scale); a sub-surface (stage S2) is one whose output is a LiveSurface. The root is bound to the thread that constructs it and never changes thread. A weak handle on a Window, for a holder that keeps it across callbacks (borrow sanitizer study, section 2.5: retention is not a borrow). Built on the root's lifetime record (detail::WindowLifetime), which the Window clears in its destructor and releases with itself, so a holder never reads a freed window. Made by SurfaceRoot::window_ref(); UI thread only.
 
 
    .. rubric:: Construction

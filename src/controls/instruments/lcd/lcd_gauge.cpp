@@ -290,8 +290,7 @@ void LcdGauge::on_paint(Painter& painter, Rect) {
     lamp_timer_.note_painted();
     const Rect client = client_rectangle();
     if (client.empty()) return;
-    const SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr) return;
+    if (attached_surface_root() == nullptr) return;
     if (part_visual_context(*this, base_anatomy_states()).high_contrast) {
         paint_plain(painter, client);
         return;
@@ -303,7 +302,7 @@ void LcdGauge::on_paint(Painter& painter, Rect) {
     const LcdBacklight mode = backlight.read();
     const bool steady_now = !lamp_timer_.started() && mode != LcdBacklight::timed;
     if (steady_now && lcd_lamp_changes(mode, 0.0, detail::lcd_reduced_motion(*this), timing_)) restart_lamp();
-    const double scale = (*root).scale();
+    const double scale = surface_scale();
     const DeviceExtent extent = detail::lcd_device_extent(Size{client.width, client.height}, scale);
     if (extent.width == 0U || extent.height == 0U) return;
     if (!settings.themed || !refresh_scale(scale_key(extent, scale, settings))) {

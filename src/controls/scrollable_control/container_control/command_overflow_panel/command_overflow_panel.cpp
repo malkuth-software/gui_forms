@@ -344,7 +344,7 @@ CommandOverflowPanel::LayoutResult CommandOverflowPanel::layout_groups(
         measured.push_back(solver_extent(item.desired.width + horizontal_extent(item.margin)));
     }
     Window* const owner = attached_window();
-    const double device_scale = owner == nullptr ? 1.0 : (*owner).scale();
+    const double device_scale = surface_scale();
     const Control::Ptr focused = owner == nullptr ? Control::Ptr{}
                                                    : (*owner).focused_control();
     std::vector<std::size_t> protected_tracks;

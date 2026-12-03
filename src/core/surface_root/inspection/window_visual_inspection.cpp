@@ -202,7 +202,7 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
         PendingInspectionNode current = std::move(pending.back());
         pending.pop_back();
         const Control::Ptr& control = current.control;
-        if (!control || !(*control).is_alive() || detail::ControlTreeAccess::surface_root_(*control) != this) {
+        if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table())) {
             continue;
         }
         ++snapshot.total_controls;
@@ -320,7 +320,7 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
         for (ControlList::const_reverse_iterator iterator = children.rbegin();
              iterator != children.rend(); ++iterator) {
             const Control::Ptr& child = *iterator;
-            if (!child || !(*child).is_alive() || detail::ControlTreeAccess::surface_root_(*child) != this ||
+            if (!child || !(*child).is_alive() || !detail::ControlTreeAccess::indexed_by(*child, control_table()) ||
                 detail::ControlTreeAccess::parent_(*child).lock().get() != control.get()) {
                 continue;
             }

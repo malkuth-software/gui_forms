@@ -347,9 +347,7 @@ Rect Plot3DView::axis_bounds(plots::Plot3DAxis axis) const noexcept {
 }
 
 double Plot3DView::device_scale() const noexcept {
-    const SurfaceRoot* const root = surface_root();
-    const double scale = root != nullptr ? (*root).scale() : 1.0;
-    return scale;
+    return surface_scale();
 }
 
 bool Plot3DView::render_picture(const plots::Plot3DFrame& frame) {

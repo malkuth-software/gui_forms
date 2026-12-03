@@ -621,7 +621,7 @@ ImageId NavigationPane::page_image(std::size_t position) const {
         return {};
     }
     const ImageListResolution resolved = (*image_list.read()).resolve(record.image_key, ImageVisualState::normal,
-                                                               (*host).scale());
+                                                               surface_scale());
     return resolved.image;
 }
 
@@ -921,8 +921,7 @@ AnatomyStateSet NavigationPane::target_states(const Target& target) const {
     if (target.kind == TargetKind::grip && grip_captured_) states.insert(AnatomyState::captured);
     if (target.kind == TargetKind::configure && configure_menu_open()) states.insert(AnatomyState::open);
     if (target.kind == TargetKind::caption && presentation_.is_open()) states.insert(AnatomyState::open);
-    const Window* const host = attached_window();
-    if (focused_ && stop_ == target && host != nullptr && (*host).focus_cue_visible()) {
+    if (focused_ && stop_ == target && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
     return states;
@@ -1089,8 +1088,7 @@ void NavigationPane::on_paint(Painter& painter, Rect) {
     focus.family = ControlVisualRole::panel;
     focus.role = PartRole::focus;
     focus.bounds = target_bounds(placed, stop);
-    const Window* const host = attached_window();
-    if (focused_ && host != nullptr && (*host).focus_cue_visible()) focus.states.insert(AnatomyState::focus_visible);
+    if (focused_ && surface_focus_cue_visible()) focus.states.insert(AnatomyState::focus_visible);
     paint_part(painter, *this, focus);
 }
 

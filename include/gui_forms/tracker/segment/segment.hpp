@@ -1,0 +1,279 @@
+#pragma once
+
+// The tracker's index of one surface (structure refactor, stage 1; the
+// tracker design, option A): a slot for each control record the surface
+// indexes, each slot's generation, runtime identity, pending touch and
+// resize registration, one pending bitset per kind of dirty work and one
+// bitset per scheduling mark (SlotMark).
+//
+// Owner: the surface root, one segment each (SurfaceRoot::control_table),
+// which the segment names only as its SegmentOwner. Writer: the surface
+// root, while it attaches, detaches, marks and settles its controls.
+// Lifetime: the surface root's. A slot lives from the attach that assigns
+// it to the detach that releases it; a released slot's generation
+// advances, so that a kept copy is refused.
+// Threads: the surface root's thread only; nothing here is synchronized.
+//
+// The tracker names no control, surface root, window or resolver: the
+// segment indexes records (gui_forms/tracker/record/record.hpp) and knows
+// its owner as an empty base.
+
+#include "gui_forms/export/application_export.hpp"
+#include "gui_forms/dirty.hpp"
+#include "gui_forms/engine/theme_rules/cascade_facts.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
+#include "gui_forms/layout/resize_axes/resize_axes.hpp"
+#include "gui_forms/types/dirty_bitset/dirty_bitset.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <unordered_map>
+#include <vector>
+
+namespace gui_forms::detail::tracker {
+
+// A control's record (record.hpp). Record is the name everything uses; the
+// class is RecordStorage so that classes derived from Control, which has it
+// as a base, do not see the common name Record as that base.
+class RecordStorage;
+using Record = RecordStorage;
+
+// What a segment knows of the surface that owns it: an empty base of
+// SurfaceRoot, so that the segment can say whose it is without naming
+// SurfaceRoot. Only the root's access class turns an owner back into its
+// root, by one named downcast (SurfaceTreeAccess::root_of).
+//
+// It has no state, no virtual functions and adds nothing to the root's
+// size: it is an empty base. Copying, moving and destroying are the derived class's.
+class GUI_FORMS_API SegmentOwner {
+protected:
+    SegmentOwner() = default;
+    SegmentOwner(const SegmentOwner&) = default;
+    SegmentOwner& operator=(const SegmentOwner&) = default;
+    SegmentOwner(SegmentOwner&&) = default;
+    SegmentOwner& operator=(SegmentOwner&&) = default;
+    ~SegmentOwner() = default;
+};
+
+// A record's place in its surface root's segment (property-
+// capabilities study, decisions 6 and 11): a dense index, assigned at
+// attach and released at detach, and the generation the slot had when it
+// was assigned. A released slot's generation advances, so a slot kept past
+// its control's detach is rejected (Segment::record_at answers null).
+struct GUI_FORMS_API Slot final {
+    static constexpr std::uint32_t unassigned = std::numeric_limits<std::uint32_t>::max();
+
+    std::uint32_t index{unassigned};
+    std::uint32_t generation{};
+
+    [[nodiscard]] bool assigned() const noexcept { return index != unassigned; }
+
+    friend bool operator==(const Slot& left, const Slot& right) noexcept {
+        return left.index == right.index && left.generation == right.generation;
+    }
+};
+
+// The kinds the segment keeps a bitset for. The exact Dirty bits stay with
+// the control; a kind's bit says only that the control has some of them
+// pending.
+enum class DirtyKind : std::uint8_t {
+    // Dirty::measure or Dirty::arrange.
+    layout,
+    // Dirty::paint.
+    paint,
+    // Every other kind: hit test, semantics, accessibility.
+    other,
+    // A subtree mark (M0.3): the control and every descendant are redone
+    // for the kinds in its pending touch's `subtree`. Reached by no Dirty
+    // value; set by a touch that owes a subtree.
+    subtree,
+    count,
+};
+
+inline constexpr std::size_t dirty_kind_count = static_cast<std::size_t>(DirtyKind::count);
+
+// The marks the segment keeps one bit of per slot for its surface root's
+// scheduling: facts about a control that hold while it is indexed here and
+// end with its slot.
+enum class SlotMark : std::uint8_t {
+    // The control is queued for this layout flush's viewport check
+    // (SurfaceRoot::queue_viewport_check), so one flush checks each owner
+    // once. The surface root clears every slot's bit at each flush.
+    viewport_check_queued,
+    // The surface root's deferred-layout list holds the control
+    // (SurfaceRoot::list_layout_deferred); reset when its request commits.
+    layout_deferred_listed,
+    count,
+};
+
+inline constexpr std::size_t slot_mark_count = static_cast<std::size_t>(SlotMark::count);
+
+// The surface's facts, held once in its segment's header for every control
+// the segment indexes: what a control reads of where it is shown. Written
+// by the surface root only, in the functions that change each fact
+// (SurfaceRoot::publish_surface_facts after each of them); read by the
+// controls through their link (Control's surface helpers).
+struct GUI_FORMS_API SurfaceFacts final {
+    // The root's presentation settings, and a count of their changes.
+    PresentationSettings presentation{};
+    std::uint64_t presentation_serial{};
+    // The media facts the theme's media queries test (window_media_facts).
+    MediaFacts media{};
+    // Device pixels per logical unit.
+    double scale{1.0};
+    // Whether the surface is the active one.
+    bool active{true};
+    // Whether the focused control shows its focus cue.
+    bool focus_cue_visible{};
+    // The record of the surface's focused control, or null. Observed: the
+    // root clears it before that control leaves the surface (detach,
+    // dispose, forget), so it never names a record the segment does not
+    // index.
+    const Record* focused{};
+};
+
+// The settlement a touch owes, kept per slot until the next settle (M0.2):
+// SurfaceRoot::settle_dirty does at the settle what mark_dirty once did at
+// the write. Touches between two settles merge: the kinds unite and each
+// piece of work is owed once.
+struct GUI_FORMS_API PendingTouch final {
+    // The kinds to add to every ancestor's subtree flags.
+    Dirty requested{Dirty::none};
+    // Whether the layout ancestors are marked (SurfaceRoot::
+    // mark_layout_ancestors) and suspended ancestors note a request.
+    bool marks_layout_ancestors{};
+    // Whether the control's paint bounds, as they are at the settle, are
+    // added to the damage.
+    bool damages_bounds{};
+    // The kinds the control and every descendant are marked with at the
+    // settle (SurfaceRoot::mark_subtree_dirty), with the subtree's damage.
+    Dirty subtree{Dirty::none};
+};
+
+// The segment of one surface root: one slot per indexed record, the
+// per-kind pending bitsets, the scheduling marks and each slot's resize
+// registration. It
+// observes its records (each control owns its own): a slot is released
+// before its control leaves the surface, so a live slot's pointer is valid.
+// Used only on the surface root's thread.
+class GUI_FORMS_API Segment final {
+public:
+    // A segment of no surface, for tests of the index alone.
+    Segment() noexcept = default;
+    // The segment of `owner`, which outlives it (the root holds it as a
+    // member).
+    explicit Segment(SegmentOwner& owner) noexcept : owner_(&owner) {}
+    Segment(const Segment&) = delete;
+    Segment& operator=(const Segment&) = delete;
+    Segment(Segment&&) = delete;
+    Segment& operator=(Segment&&) = delete;
+    ~Segment() = default;
+
+    // The header: the surface's facts, held once for every record the
+    // segment indexes.
+    // The surface that owns this segment; null for a segment of no surface.
+    [[nodiscard]] SegmentOwner* owner() const noexcept { return owner_; }
+    // The surface's style generation: how many style changes the surface
+    // has seen (a control's classes, inline style, look or theme changing,
+    // a control moving in the tree, the resolver starting its rows again).
+    // What the resolver keeps for a place in the tree stands while the
+    // generation does. Never zero.
+    [[nodiscard]] std::uint64_t style_generation() const noexcept { return style_generation_; }
+    // Advances the style generation. Const: the resolver advances it from
+    // const resolution calls, and a control through its link.
+    void advance_style_generation() const noexcept { ++style_generation_; }
+    // The surface's facts (SurfaceFacts); the owner writes them.
+    [[nodiscard]] const SurfaceFacts& surface_facts() const noexcept { return facts_; }
+    [[nodiscard]] SurfaceFacts& writable_surface_facts() noexcept { return facts_; }
+
+    // Gives `record`, whose control has runtime identity `runtime_id`
+    // (RuntimeId::value), a slot: a released one first (most recently
+    // released first), else a new one at the end. The slot's bits are
+    // clear. std::length_error when every index is taken; a failure leaves
+    // the segment as it was.
+    [[nodiscard]] Slot assign(Record& record, std::uint64_t runtime_id);
+    // Clears the slot's bits and registration, advances its generation and
+    // keeps it for reuse. A slot that is not live changes nothing.
+    void release(Slot slot) noexcept;
+    // The record holding `slot`, or null when the slot was released since.
+    [[nodiscard]] Record* record_at(Slot slot) const noexcept;
+    // The live record whose control has runtime identity `runtime_id`, or
+    // null when none holds a slot (audit N79: a semantic action finds its
+    // control without walking the tree).
+    [[nodiscard]] Record* record_with_runtime_id(std::uint64_t runtime_id) const noexcept;
+    // The runtime identity a live slot was assigned with; zero for others
+    // (no control has runtime identity zero).
+    [[nodiscard]] std::uint64_t runtime_id_at(Slot slot) const noexcept;
+    // Sets, for a live slot, the bit of every kind `dirty` reaches (and the
+    // subtree bit when `owed.subtree` is not empty), and merges `owed` into
+    // the slot's pending touch.
+    void touch(Slot slot, Dirty dirty, PendingTouch owed) noexcept;
+    // Returns the pending touch of a live index and clears it (the bits
+    // stay; take() clears them). A released index answers an empty touch.
+    [[nodiscard]] PendingTouch take_touch(std::uint32_t index) noexcept;
+    // Whether any kind has a bit set.
+    [[nodiscard]] bool any_pending() const noexcept;
+    // The pending touch of a live slot, unchanged (an empty one for others).
+    [[nodiscard]] PendingTouch pending_touch(Slot slot) const noexcept;
+    // Clears a live slot's bits and pending touch: its work is covered by
+    // an enclosing subtree mark.
+    void forget(Slot slot) noexcept;
+    [[nodiscard]] bool pending(DirtyKind kind) const noexcept;
+    [[nodiscard]] bool pending(Slot slot, DirtyKind kind) const noexcept;
+    // Appends the indices pending `kind` (see DirtyBitset::take) and clears
+    // them.
+    std::size_t take(DirtyKind kind, std::vector<std::uint32_t>& indices);
+    // The record at a live index, as take() reports them; null for a
+    // released one.
+    [[nodiscard]] Record* record_at_index(std::uint32_t index) const noexcept;
+
+    // A live slot's scheduling marks: set, reset and read one; a slot that
+    // is not live changes nothing and reads unmarked. A released slot's
+    // marks are reset, so no mark survives the control's detach.
+    void set_mark(Slot slot, SlotMark mark) noexcept;
+    void reset_mark(Slot slot, SlotMark mark) noexcept;
+    [[nodiscard]] bool marked(Slot slot, SlotMark mark) const noexcept;
+    // Resets `mark` for every slot; the capacity stays.
+    void clear_marks(SlotMark mark) noexcept;
+
+    // The resize registration of a live slot (ResizeAxes::none for others).
+    [[nodiscard]] ResizeAxes resize_response(Slot slot) const noexcept;
+    void set_resize_response(Slot slot, ResizeAxes axes) noexcept;
+
+    // Slots in use, and slots ever made (live plus released).
+    [[nodiscard]] std::size_t live_count() const noexcept { return live_; }
+    [[nodiscard]] std::size_t slot_count() const noexcept { return records_.size(); }
+
+private:
+    [[nodiscard]] bool live(Slot slot) const noexcept;
+
+    // The surface that owns this segment (observed; it owns the segment).
+    SegmentOwner* owner_{};
+    // The style generation (style_generation); mutable for the reason at
+    // advance_style_generation. 2^64 advances do not occur.
+    mutable std::uint64_t style_generation_{1U};
+    SurfaceFacts facts_{};
+    // By index: the record (null while released), its current generation,
+    // the runtime identity it was assigned with, its resize registration
+    // and its pending touch. The five have slot_count() elements.
+    std::vector<Record*> records_{};
+    std::vector<std::uint32_t> generations_{};
+    std::vector<std::uint64_t> runtime_ids_{};
+    std::vector<ResizeAxes> responses_{};
+    std::vector<PendingTouch> touches_{};
+    // Released indices, reused last in, first out.
+    std::vector<std::uint32_t> free_{};
+    std::array<DirtyBitset, dirty_kind_count> pending_{};
+    std::array<DirtyBitset, slot_mark_count> marks_{};
+    // Runtime identity to live index; an entry per live slot, made at
+    // assign and erased at release.
+    std::unordered_map<std::uint64_t, std::uint32_t> runtime_indices_{};
+    std::size_t live_{};
+};
+
+// The kinds `dirty` reaches.
+[[nodiscard]] GUI_FORMS_API bool dirty_reaches(Dirty dirty, DirtyKind kind) noexcept;
+
+} // namespace gui_forms::detail::tracker

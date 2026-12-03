@@ -190,7 +190,7 @@ void SweepScope::publish_part_geometry(std::span<PartGeometry> geometry) const {
 
 AnatomyStateSet SweepScope::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (window() != nullptr && (*window()).presentation_settings().reduced_motion) {
+    if (surface_presentation().reduced_motion) {
         states.insert(AnatomyState::reduced_motion);
     }
     return states;
@@ -213,7 +213,7 @@ SweepScope::States SweepScope::states() const {
 
 bool SweepScope::sweep_moves() const noexcept {
     if (window() == nullptr || effect_instance_.entry() == nullptr) return false;
-    const PresentationSettings& settings = (*window()).presentation_settings();
+    const PresentationSettings settings = surface_presentation();
     const bool moves = !settings.reduced_motion && settings.ambient_motion;
     return moves;
 }
@@ -317,7 +317,7 @@ void SweepScope::on_paint(Painter& painter, Rect) {
     view.period_seconds = std::chrono::duration<double>(sweep_period.read()).count();
     const bool suppressed = window() != nullptr && (*window()).motion_clock().ambient_suppressed();
     const bool still = !sweep_moves() || suppressed;
-    const double scale = window() != nullptr ? (*window()).scale() : 1.0;
+    const double scale = surface_scale();
     effect_instance_.paint(painter, plot, scale, still, view);
 }
 

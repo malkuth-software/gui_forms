@@ -156,8 +156,7 @@ const ControlAnatomy& Spinner::anatomy() const noexcept {
 
 AnatomyStateSet Spinner::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    const Window* const window = attached_window();
-    if (window != nullptr && (*window).presentation_settings().reduced_motion) {
+    if (surface_presentation().reduced_motion) {
         states.insert(AnatomyState::reduced_motion);
     }
     return states;

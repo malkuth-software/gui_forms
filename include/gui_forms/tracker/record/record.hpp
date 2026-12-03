@@ -1,0 +1,328 @@
+#pragma once
+
+// A control's tracker record (structure refactor, stage 1; the tracker
+// design, option A): the state the tracker keeps for one control, in the
+// control's own allocation. Control derives from Record (a private base,
+// declared as RecordStorage), so a record lives exactly as long as its
+// control, in a surface or not, and keeps its address for the control's
+// whole life; a move between surfaces changes which segment indexes it,
+// never where it is.
+//
+// The record is made of sections, each a plain struct with one stated
+// writer, reached only through a named function of this header, so that
+// tools/check_layers.py can hold each section to the areas allowed to use
+// it (manifests/tracker_sections.toml):
+// - link (link_of): the segment that indexes the record and the slot it
+//   has there. Written by the segment's owner, the surface root, at attach
+//   and detach; read by everyone.
+// - root (root_records): the surface root's records about the control.
+//   Written and read by the surface root (and its window), through
+//   ControlTreeAccess; a detached control's own marks write them through
+//   the same accessors.
+// - own (writable_own_facts, own_facts): what the control answers of itself, sampled from its
+//   public virtuals. Written by the control; read by the surface root, its
+//   window and the resolver.
+// - granted (granted_by_tree): what the control's container and the tree grant
+//   it: the effective values a parent passes down. Written by the tree code
+//   (Control's own, on the control's thread); read by everyone.
+// - style (style_marks): the control's count of whole-control paint marks
+//   and its style revision. Written by the control; read by the resolver.
+// - resolver (resolver_slot): one owned, type-erased object, the
+//   resolver's per-control memo. Made, read and written by the resolver
+//   only; destroyed with the record.
+//
+// Owner: the control, as its base. Who reaches a record: the control
+// itself, and holders of ControlTreeAccess::record. The segment holds a
+// record's address while it indexes it, and lets go before the control
+// leaves its surface.
+// Threads: the record is used on the thread that uses its control; an
+// indexed record only on its segment's surface root's thread.
+
+#include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
+#include "gui_forms/dirty.hpp"
+#include "gui_forms/display/types/display_types.hpp"
+#include "gui_forms/export/application_export.hpp"
+#include "gui_forms/tracker/segment/segment.hpp"
+#include "gui_forms/types/geometry/geometry.hpp"
+#include "gui_forms/types/paint_types/paint_types.hpp"
+#include "gui_forms/types/scale_frame/scale_frame.hpp"
+
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <stxlib/optional.hpp>
+
+namespace gui_forms {
+struct ControlAnatomy;
+struct PaintGroupEffect;
+class Theme;
+namespace detail {
+class DisplayChunk;
+} // namespace detail
+} // namespace gui_forms
+
+namespace gui_forms::detail::tracker {
+
+// Where a record is indexed: the segment and the slot it has there. Both
+// are empty while no segment indexes the record. In the sanitizer tree
+// (GUI_FORMS_CHECKED_BORROWS) the segment pointer lends checked borrows,
+// and every attach and detach ends the copies lent before.
+struct GUI_FORMS_API Link final {
+    LendingPointer<Segment> segment{};
+    Slot slot{};
+};
+
+// The surface root's records about a control: what the root keeps per
+// control between its passes. Written and read by the surface root,
+// through ControlTreeAccess; a control outside any surface writes them
+// itself through the same accessors, on the paths where no root marks for
+// it. Every member keeps its value across a detach unless the root resets
+// it there, so what survives a move survives it in the record.
+struct GUI_FORMS_API RootRecords final {
+    // The kinds of dirty work pending in the control or below it: the
+    // subtree summary the mark and settle walks keep and the layout and
+    // paint walks read. A new control is dirty in every kind.
+    Dirty subtree_dirty{Dirty::layout | Dirty::paint | Dirty::hit_test | Dirty::semantics};
+
+    // The kept drawing record. The display chunk the root's paint last
+    // recorded for the control (null until one is), which survives a move;
+    // the root counts the attached controls that hold one
+    // (SurfaceRoot::display_cache_entries) at attach, detach and forget.
+    std::shared_ptr<const DisplayChunk> display_chunk{};
+    // The window-frame scale the chunk was recorded at (SurfaceRoot::
+    // paint_recursive records at the window's scale times it); a chunk
+    // recorded at another is recorded again.
+    double recorded_frame_scale{1.0};
+    // The visual outsets the control was last painted with, so that damage
+    // covers what it painted even after they shrink.
+    Insets last_painted_visual_outsets{};
+    // The reach of the content effect last painted, so that a smaller or
+    // removed effect still damages what the larger one spread over.
+    double last_painted_effect_reach{};
+    // Under forced high contrast, the shown content effect without its
+    // colour stages (SurfaceRoot::painted_content_effect), and the shown
+    // effect it was made from; replaced when that changes.
+    std::shared_ptr<const PaintGroupEffect> contrast_content_effect{};
+    std::shared_ptr<const PaintGroupEffect> contrast_effect_source{};
+
+    // The arranges the root's layout pass has called on the control,
+    // counted just before each call. With the control's own mark
+    // (Own::dock_arrange_mark) it says whether the arrange the pass last
+    // called reached Control::arrange.
+    std::uint64_t arrange_calls{};
+    // The paint plane the root has placed the control on: the control's
+    // authored plane (Own::paint_plane) from its attach and each
+    // SurfaceRoot::change_paint_plane.
+    PaintPlane placed_plane{PaintPlane::control};
+    // Whether the control is its window's hovered control, the one the
+    // pointer was last over (stage T4, hot states). Only the root sets it,
+    // before the control sees the enter or leave; Control::
+    // base_anatomy_states reports it as hot.
+    bool pointer_over{};
+    // Whether the root is telling the control of an attach or a detach, when
+    // its tree may not change: the guard the control's tree edits check
+    // even after the root's own flag has gone (on_detached_from_window).
+    bool lifecycle_notification{};
+    // The window's map of the control's children into its own coordinates
+    // while it carries out a contain or cover (SurfaceRoot::
+    // check_viewport_owner); the identity otherwise, and from every detach.
+    ScaleFrame content_frame{};
+};
+
+// The control's own style counts, which the resolver reads to know whether
+// what it kept for the control still stands. Written by the control only.
+struct GUI_FORMS_API StyleMarks final {
+    // The whole-control paint marks taken (every change of the control's
+    // own facts marks Dirty::paint on it). Starts at 1, so a memo made
+    // under 0 is stale.
+    std::uint64_t paint_marks{1U};
+    // The changes of the control's own style facts (classes, inline style,
+    // look, theme) and of its parent. Starts at 1, as above.
+    std::uint64_t revision{1U};
+};
+
+// One owned object of a type the tracker does not know: an object pointer
+// and the function that destroys it. The slot destroys what it holds when
+// it is given another object, when it is reset and when it ends (with its
+// record). Only the object's maker reads it, and converts the pointer back
+// to the type it made (static_cast from void*). Not copied: it owns.
+class GUI_FORMS_API OwnedSlot final {
+public:
+    // Destroys an object of the maker's type; never throws.
+    using Destroy = void (*)(void* object) noexcept;
+
+    OwnedSlot() noexcept = default;
+    OwnedSlot(const OwnedSlot&) = delete;
+    OwnedSlot& operator=(const OwnedSlot&) = delete;
+    OwnedSlot(OwnedSlot&&) = delete;
+    OwnedSlot& operator=(OwnedSlot&&) = delete;
+    ~OwnedSlot() { reset(); }
+
+    // The object held, or null.
+    [[nodiscard]] void* get() const noexcept { return object_; }
+    // Takes ownership of `object`, which `destroy` (not null when `object`
+    // is not) destroys; the object held before is destroyed first. A null
+    // `object` only resets.
+    void adopt(void* object, Destroy destroy) noexcept {
+        reset();
+        if (object == nullptr) return;
+        object_ = object;
+        destroy_ = destroy;
+    }
+    // Destroys the object held, if any; the slot is empty after.
+    void reset() noexcept {
+        void* const held = object_;
+        const Destroy destroy = destroy_;
+        object_ = nullptr;
+        destroy_ = nullptr;
+        if (held != nullptr && destroy != nullptr) destroy(held);
+    }
+
+private:
+    void* object_{};
+    Destroy destroy_{};
+};
+
+// The record's class is RecordStorage, so that the name a class derived
+// from Control sees injected from this base is RecordStorage, not a name
+// as common as Record; everyone else says Record.
+// The answers a control type gives that never change for an object of that
+// type (Control's virtual type questions), sampled once, when a segment
+// first indexes the control.
+struct GUI_FORMS_API TypeConstants final {
+    bool paints_content{};
+    bool shows_media_content{};
+    bool size_depends_on_content{};
+    bool sizes_children_from_content{};
+    bool measures_children_in_arrange{};
+    bool scales_design_space{};
+    bool clicks_primary_button_only{};
+    bool supports_dialog_command{};
+    Dirty focus_invalidation{Dirty::none};
+    Dirty child_touch_escalation{Dirty::none};
+    // The type's anatomy, which lives for the program (a static descriptor).
+    const ControlAnatomy* anatomy{};
+};
+
+// The values a parent passes down, combined with the control's own
+// properties (Control::inherited_values): the effective values. Made again
+// from the parent's when `generation` is older than the generation the
+// reader holds, so a read costs one step, not a walk to the root.
+// `theme_override` is the nearest theme override at or above the control
+// (null for none); its owner keeps it.
+struct GUI_FORMS_API GrantedValues final {
+    std::uint64_t generation{};
+    const Theme* theme_override{};
+    stxlib::Optional<Color> back_color{};
+    stxlib::Optional<Color> fore_color{};
+    CursorKind cursor{CursorKind::arrow};
+    bool visible{};
+    bool enabled{};
+    bool ceremonial{};
+};
+
+// What the control's container and the tree grant it.
+struct GUI_FORMS_API Granted final {
+    GrantedValues values{};
+    // The slot the control's layout container assigns it (Control::
+    // set_child_layout), without touching its authored requested bounds;
+    // empty for an unmanaged child, and from every change of its parent.
+    stxlib::Optional<Rect> layout_slot{};
+    // Whether its layout container collapsed it (Control::
+    // set_child_layout_collapsed): out of the effective surface until the
+    // parent reveals it.
+    bool layout_collapsed{};
+};
+
+// What the control publishes of itself. Written by the control only.
+struct GUI_FORMS_API Own final {
+    // Whether `constants` holds the sampled answers; until then a reader
+    // asks the virtuals.
+    bool sampled{};
+    TypeConstants constants{};
+    // The paint plane the control asks for (Control::set_paint_plane,
+    // paint_plane()).
+    PaintPlane paint_plane{PaintPlane::control};
+    // The root's arrange count (RootRecords::arrange_calls) when
+    // Control::arrange last ran; none before it first runs.
+    std::uint64_t dock_arrange_mark{std::numeric_limits<std::uint64_t>::max()};
+};
+
+class RecordStorage;
+using Record = RecordStorage;
+
+// The record's link: where it is indexed.
+[[nodiscard]] inline Link& link_of(Record& record) noexcept;
+[[nodiscard]] inline const Link& link_of(const Record& record) noexcept;
+// The surface root's records about the control.
+[[nodiscard]] inline RootRecords& root_records(Record& record) noexcept;
+[[nodiscard]] inline const RootRecords& root_records(const Record& record) noexcept;
+// What the tree grants the control. Mutable through a const record: the
+// effective values are made again from const reads.
+[[nodiscard]] inline Granted& granted_by_tree(const Record& record) noexcept;
+// What the control publishes of itself: the control's writable view, and
+// everyone's read-only one (two names, so that the section check can hold
+// the writes to the control).
+[[nodiscard]] inline Own& writable_own_facts(Record& record) noexcept;
+[[nodiscard]] inline const Own& own_facts(const Record& record) noexcept;
+// The control's sampling of its type constants from a const read, while
+// not yet sampled (the own section is mutable for this one use).
+[[nodiscard]] inline Own& sampling_own_facts(const Record& record) noexcept;
+// The control's style counts.
+[[nodiscard]] inline StyleMarks& style_marks(Record& record) noexcept;
+[[nodiscard]] inline const StyleMarks& style_marks(const Record& record) noexcept;
+// The resolver's slot. Mutable through a const record: the resolver makes
+// its memo on first use from const resolution calls.
+[[nodiscard]] inline OwnedSlot& resolver_slot(const Record& record) noexcept;
+
+// A control's tracker record. Not copied: a record is its control's.
+class GUI_FORMS_API RecordStorage {
+public:
+    RecordStorage() noexcept = default;
+    RecordStorage(const RecordStorage&) = delete;
+    RecordStorage& operator=(const RecordStorage&) = delete;
+    RecordStorage(RecordStorage&&) = delete;
+    RecordStorage& operator=(RecordStorage&&) = delete;
+    ~RecordStorage() = default;
+
+private:
+    friend Link& link_of(Record& record) noexcept;
+    friend const Link& link_of(const Record& record) noexcept;
+    friend RootRecords& root_records(Record& record) noexcept;
+    friend const RootRecords& root_records(const Record& record) noexcept;
+    friend Granted& granted_by_tree(const Record& record) noexcept;
+    friend Own& writable_own_facts(Record& record) noexcept;
+    friend Own& sampling_own_facts(const Record& record) noexcept;
+    friend const Own& own_facts(const Record& record) noexcept;
+    friend StyleMarks& style_marks(Record& record) noexcept;
+    friend const StyleMarks& style_marks(const Record& record) noexcept;
+    friend OwnedSlot& resolver_slot(const Record& record) noexcept;
+
+    // The sections. Their storage names carry the tracker prefix so that
+    // no name of a class derived from Control is hidden by them or meets
+    // them in an ambiguous lookup.
+    Link tracker_link_{};
+    RootRecords tracker_root_{};
+    // Mutable: the type constants may be sampled from a const read
+    // (sampling_own_facts).
+    mutable Own tracker_own_{};
+    // Mutable: the effective values are made again from const reads.
+    mutable Granted tracker_granted_{};
+    StyleMarks tracker_style_{};
+    // Mutable: made on first use from const resolution calls (resolver_slot).
+    mutable OwnedSlot tracker_resolver_{};
+};
+
+inline Link& link_of(Record& record) noexcept { return record.tracker_link_; }
+inline const Link& link_of(const Record& record) noexcept { return record.tracker_link_; }
+inline RootRecords& root_records(Record& record) noexcept { return record.tracker_root_; }
+inline const RootRecords& root_records(const Record& record) noexcept { return record.tracker_root_; }
+inline Granted& granted_by_tree(const Record& record) noexcept { return record.tracker_granted_; }
+inline Own& writable_own_facts(Record& record) noexcept { return record.tracker_own_; }
+inline Own& sampling_own_facts(const Record& record) noexcept { return record.tracker_own_; }
+inline const Own& own_facts(const Record& record) noexcept { return record.tracker_own_; }
+inline StyleMarks& style_marks(Record& record) noexcept { return record.tracker_style_; }
+inline const StyleMarks& style_marks(const Record& record) noexcept { return record.tracker_style_; }
+inline OwnedSlot& resolver_slot(const Record& record) noexcept { return record.tracker_resolver_; }
+
+} // namespace gui_forms::detail::tracker

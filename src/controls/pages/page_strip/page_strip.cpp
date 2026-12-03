@@ -1059,8 +1059,7 @@ PageStrip::Parts PageStrip::strip_parts() const {
 // -- states --------------------------------------------------------------------
 
 bool PageStrip::focus_cue() const noexcept {
-    const Window* const host = attached_window();
-    const bool result = focused_ && host != nullptr && (*host).focus_cue_visible();
+    const bool result = focused_ && surface_focus_cue_visible();
     return result;
 }
 
@@ -1177,7 +1176,7 @@ void PageStrip::on_paint(Painter& painter, Rect) {
     // Labels and the hidden count turn on a side strip (owner decision
     // DK-42); every other part reads the orientation not at all.
     part.orientation = label_orientation();
-    const double scale = window() != nullptr ? (*window()).scale() : 1.0;
+    const double scale = surface_scale();
     // The dragged tab of a live reorder is painted last, over the tabs it
     // passes.
     const bool sliding = drag_.phase == DragState::Phase::sliding;

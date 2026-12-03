@@ -368,8 +368,7 @@ AnatomyStateSet RibbonColorPicker::entry_states(const std::vector<Cell>& all, st
     AnatomyStateSet states;
     if (hot_entry_ == stxlib::Optional<std::size_t>::of(entry)) states.insert(AnatomyState::hot);
     if (current_entry(all) == stxlib::Optional<std::size_t>::of(entry)) states.insert(AnatomyState::selected);
-    const Window* const host = attached_window();
-    if (palette_focused_ && focus_entry_ == stxlib::Optional<std::size_t>::of(entry) && host != nullptr && (*host).focus_cue_visible()) {
+    if (palette_focused_ && focus_entry_ == stxlib::Optional<std::size_t>::of(entry) && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
     return states;
@@ -418,8 +417,7 @@ void RibbonColorPicker::on_paint(Painter& painter, Rect) {
     paint_part(painter, *this, part);
     part.mark = PartMark::none;
     AnatomyStateSet focus;
-    const Window* const host = attached_window();
-    if (focused_ && host != nullptr && (*host).focus_cue_visible()) focus.insert(AnatomyState::focus_visible);
+    if (focused_ && surface_focus_cue_visible()) focus.insert(AnatomyState::focus_visible);
     part.role = PartRole::focus;
     part.states = focus;
     part.bounds = own.focus.bounds;

@@ -800,6 +800,7 @@ add_library(gui_forms_core STATIC
     src/core/layout/diagnostics/pointer_motion_probe.cpp
     src/core/layout/viewport_fit/viewport_fit.cpp
     src/core/types/scale_frame/scale_frame.cpp
+    src/core/types/dirty_bitset/dirty_bitset.cpp
     src/core/diagnostics/shadow_frames/shadow_frames.cpp
     src/core/diagnostics/blend_study/blend_study.cpp
     src/core/diagnostics/blend_study/count_display_blend.cpp
@@ -945,7 +946,7 @@ add_library(gui_forms_core STATIC
     src/core/surface_root/sub_surface/sub_surface_alerts.cpp
     src/core/surface_root/requests/surface_alerts.cpp
     src/core/surface_root/alerts/window_alerts.cpp
-    src/core/surface_root/control_table/control_table.cpp
+    src/core/tracker/segment/segment.cpp
     src/core/surface_root/control_lookup/control_lookup.cpp
     src/core/window/lifecycle/window_lifecycle.cpp
     src/core/surface_root/lifecycle/surface_root_lifecycle.cpp

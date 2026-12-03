@@ -11,8 +11,9 @@
 //
 // Holder: Control (the cover switch: tests and benchmarks).
 //
-// Stale use: a control reaches its root only through its own surface_root_,
-// which the root sets at attach and clears at detach (or forgets in
+// Stale use: a control reaches its root only through its record's segment
+// link (Control::attached_root: the segment's owner, by root_of), which the
+// root sets at attach and clears at detach (or forgets in
 // forget_destroyed_subtree), so a control never calls into a root it is not
 // attached to; every call site checks the pointer first. The functions are
 // static and keep nothing.
@@ -28,6 +29,26 @@ class SurfaceTreeAccess final {
 public:
     SurfaceTreeAccess() = delete;
 
+    // The surface root a segment's owner is: the one named downcast from a
+    // tracker::SegmentOwner. Every SegmentOwner is a SurfaceRoot's base
+    // (its constructor is protected and nothing else names it as a base),
+    // so the downcast is exact.
+    [[nodiscard]] static SurfaceRoot& root_of(tracker::SegmentOwner& owner) noexcept {
+        SurfaceRoot& root = static_cast<SurfaceRoot&>(owner);
+        return root;
+    }
+    [[nodiscard]] static const SurfaceRoot& root_of(const tracker::SegmentOwner& owner) noexcept {
+        const SurfaceRoot& root = static_cast<const SurfaceRoot&>(owner);
+        return root;
+    }
+    // The window that presents `root`, or null for a root presented some
+    // other way (a sub-surface): Control::window()'s answer, read through
+    // the control's segment.
+    [[nodiscard]] static Window* presenting_window(const SurfaceRoot& root) noexcept {
+        Window* const window = root.presenting_window_;
+        return window;
+    }
+
     // std::logic_error naming `operation` off the root's thread.
     // Whether the root has dispatched a pointer event: before one, a
     // control's pointer_location is all zero, as its window's is.
@@ -38,14 +59,16 @@ public:
     static void require_root_thread(SurfaceRoot& root, std::string_view operation) {
         root.require_root_thread(operation);
     }
-    // The root's style rows, made on first use, and its style generation
-    // (style_place.hpp).
+    // The root's style rows, made on first use, and its style generation,
+    // a fact of its segment's header (style_place.hpp).
     [[nodiscard]] static StyleRows& style_rows(const SurfaceRoot& root);
     [[nodiscard]] static std::uint64_t style_generation(const SurfaceRoot& root) noexcept {
-        const std::uint64_t generation = root.style_generation_;
+        const std::uint64_t generation = root.control_table_.style_generation();
         return generation;
     }
-    static void advance_style_generation(const SurfaceRoot& root) noexcept { ++root.style_generation_; }
+    static void advance_style_generation(const SurfaceRoot& root) noexcept {
+        root.control_table_.advance_style_generation();
+    }
     // Whether the root is telling controls of an attach or a detach, when the
     // tree may not change.
     [[nodiscard]] static bool in_lifecycle_notification(const SurfaceRoot& root) noexcept {

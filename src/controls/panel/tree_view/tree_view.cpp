@@ -467,7 +467,7 @@ void TreeView::on_paint(Painter& painter, Rect damage) {
                 : selected ? ImageVisualState::selected
                 : hovered_row_ == stxlib::Optional<std::size_t>::of(row) ? ImageVisualState::hot
                                       : ImageVisualState::normal;
-            const double scale = (window() != nullptr) ? (*window()).scale() : 1.0;
+            const double scale = surface_scale();
             const ImageListResolution resolved =
                 (*image_list.read()).resolve(item.image_key, state, scale);
             const Size logical = (*image_list.read()).image_size();

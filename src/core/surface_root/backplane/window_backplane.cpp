@@ -146,7 +146,7 @@ bool SurfaceRoot::replay_backplane(Rect covered, const BackplaneRegion& region, 
 // recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
 void SurfaceRoot::replay_backplane_subtree(const Control::Ptr& control, Rect clip, Painter& painter) const {
     const Control& node = *control;
-    if (!node.is_alive() || detail::ControlTreeAccess::surface_root_(node) != this || !node.visible.read() || detail::ControlTreeAccess::layout_collapsed_(node)) return;
+    if (!node.is_alive() || !detail::ControlTreeAccess::indexed_by(node, control_table()) || !node.visible.read() || detail::ControlTreeAccess::layout_collapsed_(node)) return;
     const Rect bounds = absolute_bounds_of(node);
     const Rect visual = visual_bounds_of(node, detail::ControlTreeAccess::effective_visual_outsets(node));
     const Rect drawn = Rect::intersection(visual, clip);
@@ -177,7 +177,7 @@ void SurfaceRoot::replay_backplane_subtree(const Control::Ptr& control, Rect cli
 void SurfaceRoot::composite_backplane_subtree(const Control::Ptr& control, Rect clip, const BackplaneRegion& region,
                                          const PartRasterView& image, std::uint64_t& skipped) const {
     const Control& node = *control;
-    if (!node.is_alive() || detail::ControlTreeAccess::surface_root_(node) != this || !node.visible.read() || detail::ControlTreeAccess::layout_collapsed_(node)) return;
+    if (!node.is_alive() || !detail::ControlTreeAccess::indexed_by(node, control_table()) || !node.visible.read() || detail::ControlTreeAccess::layout_collapsed_(node)) return;
     const Rect bounds = absolute_bounds_of(node);
     const Rect visual = visual_bounds_of(node, detail::ControlTreeAccess::effective_visual_outsets(node));
     const Rect drawn = Rect::intersection(visual, clip);

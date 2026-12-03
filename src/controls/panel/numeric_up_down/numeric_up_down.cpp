@@ -373,10 +373,8 @@ void NumericUpDown::on_paint_overlay(Painter& painter, Rect local_damage) {
     scrub_glow_effect_.set_transition(scrub_glow_);
     const SurfaceRoot* const root = attached_surface_root();
     const bool still = root == nullptr || (*root).motion_clock().suppressed();
-    const Window* const host = attached_window();
-    const double scale = host != nullptr ? (*host).scale() : 1.0;
     const EffectView<NumericUpDown> view{};
-    scrub_glow_effect_.paint(painter, field_bounds_, scale, still, view);
+    scrub_glow_effect_.paint(painter, field_bounds_, surface_scale(), still, view);
 }
 
 // -- the scrub glow --------------------------------------------------------------

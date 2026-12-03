@@ -61,7 +61,7 @@ bool TextBox::multiline_layout_current() const {
     const Size client{bounds.width, bounds.height};
     const FontSpec content_font = text_font(font.read());
     const Window* owner = window();
-    const double scale = owner == nullptr ? 1.0 : (*owner).scale();
+    const double scale = surface_scale();
     const TextMetricsProvider* provider = owner == nullptr ? nullptr : (*owner).text_metrics_provider();
     const bool current = !visual_lines_.empty() && multiline_width_ >= 0.0 &&
         multiline_revision_ == (*editing_).store().revision() && multiline_font_ == content_font &&

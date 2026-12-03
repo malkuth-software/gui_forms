@@ -390,8 +390,7 @@ AnatomyStateSet RibbonGallery::item_states(std::size_t position) const {
     if (holds_position(hot_, position)) states.insert(AnatomyState::hot);
     if (holds_position(pressed_, position)) states.insert(AnatomyState::pressed);
     if (holds_position(focused_, position)) states.insert(AnatomyState::current);
-    const Window* const host = attached_window();
-    if (has_focus_ && holds_position(focused_, position) && host != nullptr && (*host).focus_cue_visible()) {
+    if (has_focus_ && holds_position(focused_, position) && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
     return states;

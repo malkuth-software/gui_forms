@@ -234,8 +234,7 @@ void Sparkline::on_paint(Painter& painter, Rect) {
     part.role = PartRole::plot;
     part.bounds = plot;
     paint_part(painter, *this, part);
-    const SurfaceRoot* const root = attached_surface_root();
-    const double scale = root != nullptr ? (*root).scale() : 1.0;
+    const double scale = surface_scale();
     SparklineStyle style{};
     style.line = effective_theme().accent(line_accent);
     style.line.alpha = 255U;

@@ -101,8 +101,7 @@ SemanticDescriptor ErrorGlyph::semantic_descriptor() const {
 }
 
 void ErrorGlyph::advance_blink() {
-    Window* owner = attached_window();
-    if ((owner == nullptr) || (*owner).presentation_settings().reduced_motion ||
+    if ((attached_surface_root() == nullptr) || surface_presentation().reduced_motion ||
         style_ == ErrorBlinkStyle::never_blink) {
         phase_visible_ = true;
         blink_timer_.stop();
@@ -136,8 +135,7 @@ void ErrorGlyph::on_detached_from_window() noexcept {
 
 void ErrorGlyph::refresh_schedule() {
     blink_timer_.stop();
-    Window* owner = attached_window();
-    if ((owner == nullptr) || (*owner).presentation_settings().reduced_motion ||
+    if ((attached_surface_root() == nullptr) || surface_presentation().reduced_motion ||
         style_ == ErrorBlinkStyle::never_blink ||
         (style_ == ErrorBlinkStyle::blink_if_different_error &&
          transitions_remaining_ == 0U)) {

@@ -1,4 +1,5 @@
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "../control/control/control_tree_access.hpp"
 #include "gui_forms/component/failures/component_failures.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "../drag_engine/drag_engine.hpp"
@@ -41,6 +42,24 @@ SurfaceRoot::SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<Ap
     if (resources_) theme_ = scheme_theme((*resources_).theme_ptr());
     // The part raster cache is sized for the client area it starts with.
     refresh_raster_cache_budget();
+    publish_surface_facts();
+}
+
+void SurfaceRoot::publish_surface_facts() noexcept {
+    detail::tracker::SurfaceFacts& facts = control_table_.writable_surface_facts();
+    if (!(facts.presentation == presentation_settings_)) {
+        facts.presentation = presentation_settings_;
+        ++facts.presentation_serial;
+    }
+    facts.media = window_media_facts(*this);
+    facts.scale = scale_;
+    facts.active = active_;
+    facts.focus_cue_visible = focus_cue_visible_;
+}
+
+void SurfaceRoot::note_focused_record(const Control* const focused) noexcept {
+    detail::tracker::SurfaceFacts& facts = control_table_.writable_surface_facts();
+    facts.focused = focused == nullptr ? nullptr : &detail::ControlTreeAccess::record(*focused);
 }
 
 Window* WindowRef::get() const noexcept {

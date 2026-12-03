@@ -59,7 +59,7 @@ stxlib::Optional<FrameTime> SurfaceRoot::earliest_wake(bool settling) const noex
             continue;
         }
         const std::shared_ptr<gui_forms::Control> target = (*request).target.lock();
-        if (!target || !(*target).is_alive() || detail::ControlTreeAccess::surface_root_(*target) != this ||
+        if (!target || !(*target).is_alive() || !detail::ControlTreeAccess::indexed_by(*target, control_table()) ||
             !(*target).effectively_visible()) {
             continue;
         }
@@ -73,7 +73,7 @@ stxlib::Optional<FrameTime> SurfaceRoot::earliest_wake(bool settling) const noex
 FrameRequestToken SurfaceRoot::schedule_paint(const Control::Ptr& control,
                                          FrameTime deadline) {
     require_root_thread("frame deadline scheduling");
-    if (!control || !(*control).is_alive() || detail::ControlTreeAccess::surface_root_(*control) != this) {
+    if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table())) {
         throw std::logic_error("GUI.Forms frame deadline requires an attached control");
     }
     compact_frame_requests();
@@ -380,7 +380,7 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             continue;
         }
         const std::shared_ptr<gui_forms::Control> target = (*request).target.lock();
-        if (!target || !(*target).is_alive() || detail::ControlTreeAccess::surface_root_(*target) != this) {
+        if (!target || !(*target).is_alive() || !detail::ControlTreeAccess::indexed_by(*target, control_table())) {
             (*request).disconnect();
             continue;
         }

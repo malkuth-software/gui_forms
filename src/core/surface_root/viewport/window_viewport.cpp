@@ -72,7 +72,7 @@ struct OwnerAnswer final {
 // valid.
 ViewportFit floored_fit(const Control& owner, double content_floor) noexcept {
     ViewportFit fit = owner.viewport_fit.read();
-    if (!owner.shows_media_content()) fit.minimum_scale = std::max(fit.minimum_scale, content_floor);
+    if (!detail::ControlTreeAccess::type_constants(owner).shows_media_content) fit.minimum_scale = std::max(fit.minimum_scale, content_floor);
     fit.maximum_scale = std::max(fit.maximum_scale, fit.minimum_scale);
     return fit;
 }
@@ -144,24 +144,31 @@ Control::Ptr SurfaceRoot::overflow_owner(const OverflowRecord& record) const {
 }
 
 void SurfaceRoot::queue_viewport_check(Control& owner) {
-    if (detail::ControlTreeAccess::viewport_check_pass_(owner) == viewport_check_sequence_) return;
+    // The mark is the owner's slot's in this root's segment, cleared at each
+    // flush and released with the slot, so it never carries a pass of
+    // another root.
+    const detail::tracker::Slot slot = detail::ControlTreeAccess::surface_slot_(owner);
+    if (control_table_.marked(slot, detail::tracker::SlotMark::viewport_check_queued)) return;
     // Listed before it is marked, so a list that cannot grow leaves the
     // owner to be queued again by a later arrangement in this flush.
     const stxlib::OperationStatus listed = viewport_checks_.push(owner.weak_from_this());
     if (listed.failed()) return;
-    detail::ControlTreeAccess::viewport_check_pass_(owner) = viewport_check_sequence_;
+    control_table_.set_mark(slot, detail::tracker::SlotMark::viewport_check_queued);
 }
 
 void SurfaceRoot::check_viewports() {
     // The root first: its frame is the outermost scale every owner's floor
     // is measured against.
-    if (root_ && detail::ControlTreeAccess::viewport_check_pass_(*root_) == viewport_check_sequence_) check_root_slot();
+    if (root_ && control_table_.marked(detail::ControlTreeAccess::surface_slot_(*root_),
+                                       detail::tracker::SlotMark::viewport_check_queued)) {
+        check_root_slot();
+    }
     // By index, the count read each step: a frame that changes lists the
     // framed owners below it again (requeue_framed_descendants). The list's
     // storage stays the window's for the next flush.
     for (stxlib::usize index = 0U; index < viewport_checks_.count(); ++index) {
         const Control::Ptr owner = viewport_checks_[index].lock();
-        if (!owner || !(*owner).is_alive() || detail::ControlTreeAccess::surface_root_(*owner) != this) continue;
+        if (!owner || !(*owner).is_alive() || !detail::ControlTreeAccess::indexed_by(*owner, control_table())) continue;
         check_viewport_owner(owner);
     }
     viewport_checks_.clear();
@@ -202,7 +209,7 @@ void SurfaceRoot::check_viewport_owner(const Control::Ptr& owner) {
         for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
             // A child takes part in its parent's content while it is shown,
             // alive and laid out in this window.
-            if (!child || !(*child).is_alive() || !(*child).visible.read() || detail::ControlTreeAccess::surface_root_(*child) != this ||
+            if (!child || !(*child).is_alive() || !(*child).visible.read() || !detail::ControlTreeAccess::indexed_by(*child, control_table()) ||
                 detail::ControlTreeAccess::layout_collapsed_(*child)) {
                 continue;
             }
@@ -391,7 +398,7 @@ void SurfaceRoot::fill_overlay_overflows() {
         const bool clipped = record.answered && record.answer == OverflowAnswer::clip;
         if (record.answered && !clipped) continue;
         const Control::Ptr owner = overflow_record_keys_[index].owner.lock();
-        if (!owner || detail::ControlTreeAccess::surface_root_(*owner) != this) continue;
+        if (!owner || !detail::ControlTreeAccess::indexed_by(*owner, control_table())) continue;
         OverflowOutline outline{};
         outline.kind = clipped ? OverflowOutlineKind::clipped : OverflowOutlineKind::unanswered;
         outline.bounds = overflow_record_keys_[index].scope == OverflowScope::root_slot
@@ -415,7 +422,7 @@ void SurfaceRoot::prune_overflow_records() noexcept {
     while (index > 0U) {
         --index;
         const Control::Ptr owner = overflow_record_keys_[index].owner.lock();
-        const bool attached = owner && (*owner).is_alive() && detail::ControlTreeAccess::surface_root_(*owner) == this;
+        const bool attached = owner && (*owner).is_alive() && detail::ControlTreeAccess::indexed_by(*owner, control_table());
         if (!attached) remove_overflow_record(index);
     }
 }

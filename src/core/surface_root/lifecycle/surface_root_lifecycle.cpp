@@ -84,9 +84,9 @@ void SurfaceRoot::release_tree() noexcept {
 SurfaceRoot::~SurfaceRoot() {
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         const Control::Ptr overlay_root = (*overlay).overlay();
-        if (overlay_root && detail::ControlTreeAccess::surface_root_(*overlay_root) == this) forget_destroyed_subtree(*overlay_root);
+        if (overlay_root && detail::ControlTreeAccess::indexed_by(*overlay_root, control_table())) forget_destroyed_subtree(*overlay_root);
     }
-    if (root_ && detail::ControlTreeAccess::surface_root_(*root_) == this) forget_destroyed_subtree(*root_);
+    if (root_ && detail::ControlTreeAccess::indexed_by(*root_, control_table())) forget_destroyed_subtree(*root_);
 }
 
 void SurfaceRoot::shutdown_dispatcher() noexcept {
@@ -194,7 +194,7 @@ Rect SurfaceRoot::root_layout_rectangle() const {
     const bool scales = answer == OverflowAnswer::contain || answer == OverflowAnswer::cover;
     // A root that maps its own design space (decision 10's stretch) fills
     // the slot; VA's designed contain is for the roots that declare none.
-    if (!designed || !scales || root.scales_design_space()) return slot;
+    if (!designed || !scales || detail::ControlTreeAccess::type_constants(root).scales_design_space) return slot;
     const Rect laid_out{slot.x, slot.y, design.width, design.height};
     return laid_out;
 }
@@ -279,6 +279,7 @@ bool SurfaceRoot::set_surface_scale(double scale) {
         return false;
     }
     scale_ = scale;
+    publish_surface_facts();
     refresh_raster_cache_budget();
     // A resolution media query may give the window another backdrop.
     lower_theme_backdrop_chain();
@@ -422,6 +423,7 @@ void SurfaceRoot::apply_presentation(PresentationSettings settings) {
         settings.reduced_transparency != presentation_settings_.reduced_transparency;
     const bool scheme_switched = settings.colour_scheme != presentation_settings_.colour_scheme;
     presentation_settings_ = settings;
+    publish_surface_facts();
     // Transient overlays own geometry resolved for the opening text metrics.
     // A text-scale transition dismisses them deterministically; reopening
     // rebuilds rows, hit regions, focus scope, and screen-edge placement from
@@ -593,6 +595,7 @@ void SurfaceRoot::set_active(bool active) {
         if ((*lifetime).window != presenting) return;
     }
     active_ = active;
+    publish_surface_facts();
     // A modal window over this one (or the platform taking the keyboard)
     // ends the pointer sequences in progress (input order rule 5).
     if (!active) break_pointer_sequences();

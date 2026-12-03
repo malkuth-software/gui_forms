@@ -470,9 +470,11 @@ Rect ButtonBase::local_bounds() const noexcept {
 
 bool ButtonBase::focus_cue_visible() const noexcept {
     if (!focused_) return false;
-    Window* owner = window();
-    return owner == nullptr || (*owner).focused_control().get() != this ||
-           (*owner).focus_cue_visible();
+    // The surface's facts, from the segment that indexes the button: in a
+    // window or a sub-surface alike. Shown while no surface says otherwise.
+    if (!attached()) return true;
+    const bool shown = !focused_in_surface() || surface_focus_cue_visible();
+    return shown;
 }
 
 ImageListResolution ButtonBase::resolved_button_image(bool selected) const noexcept {
@@ -484,7 +486,7 @@ ImageListResolution ButtonBase::resolved_button_image(bool selected) const noexc
         : selected ? ImageVisualState::selected
                    : ImageVisualState::normal;
     result.requested_state = state;
-    result.requested_scale = (window() != nullptr) ? (*window()).scale() : 1.0;
+    result.requested_scale = surface_scale();
     if (is_stock_icon_image(image_)) {
         // A stock icon (E10) is drawn by paint_part from its vectors, at
         // the window's scale: no registry entry, no image-list state.
@@ -507,11 +509,11 @@ ImageListResolution ButtonBase::resolved_button_image(bool selected) const noexc
     if (!image_list_ || !(*image_list_).is_alive() || window() == nullptr ||
         !(*image_list_).belongs_to(*window())) return result;
     if (!image_key_.empty()) {
-        return (*image_list_).resolve(image_key_, state, (*window()).scale());
+        return (*image_list_).resolve(image_key_, state, surface_scale());
     }
     if (image_index_ >= 0) {
         return (*image_list_).resolve(static_cast<std::size_t>(image_index_), state,
-                                    (*window()).scale());
+                                    surface_scale());
     }
     return result;
 }

@@ -218,8 +218,7 @@ void ContentSurface::forward_key(KeyEventArgs& arguments, KeyAction action) {
 
 void ContentSurface::forward_pointer(MouseEventArgs& arguments) {
     if (!forwarding_ || arguments.handled || !is_alive()) return;
-    Window* const window = attached_window();
-    const double scale = window != nullptr ? (*window).scale() : 1.0;
+    const double scale = surface_scale();
     const PointerEvent event = pointer_event_of(arguments);
     const Point device_position{arguments.location.x * scale, arguments.location.y * scale};
     static_cast<void>(hosted_input_.send_pointer(event, device_position));
@@ -515,10 +514,9 @@ void ContentSurface::schedule_watchdog() {
 
 void ContentSurface::update_request() {
     if (!channel_) return;
-    Window* const window = attached_window();
-    if (window == nullptr) return;
+    if (attached_window() == nullptr) return;
     const Rect bounds = committed_arranged_bounds();
-    const double scale = (*window).scale();
+    const double scale = surface_scale();
     const ContentPixelSize size{content_device_extent(bounds.width, scale), content_device_extent(bounds.height, scale)};
     static_cast<void>(detail::set_content_request(*channel_, size, scale));
 }

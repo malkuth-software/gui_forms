@@ -239,8 +239,7 @@ bool SearchField::on_ambient_frame(FrameTime now) {
 }
 
 bool SearchField::focus_visible() const noexcept {
-    const Window* const host = window();
-    const bool result = editor_focused_ && host != nullptr && (*host).focus_cue_visible();
+    const bool result = editor_focused_ && surface_focus_cue_visible();
     return result;
 }
 

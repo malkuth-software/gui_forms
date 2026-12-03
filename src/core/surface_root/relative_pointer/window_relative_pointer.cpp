@@ -129,7 +129,7 @@ RelativePointerGrant SurfaceRoot::begin_relative_pointer(const Control::Ptr& own
         grant.result = RelativePointerResult::invalid_request;
         return grant;
     }
-    if (!owner || detail::ControlTreeAccess::surface_root_(*owner) != this || !eligible(owner)) {
+    if (!owner || !detail::ControlTreeAccess::indexed_by(*owner, control_table()) || !eligible(owner)) {
         grant.result = RelativePointerResult::detached;
         return grant;
     }

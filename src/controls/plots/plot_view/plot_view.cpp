@@ -370,9 +370,7 @@ const plots::PlotViewModel& PlotView::view_model() const {
 }
 
 double PlotView::device_scale() const noexcept {
-    const SurfaceRoot* const root = surface_root();
-    const double scale = root != nullptr ? (*root).scale() : 1.0;
-    return scale;
+    return surface_scale();
 }
 
 void PlotView::raise_outcome(bool view, bool selection, const stxlib::Optional<PlotPointPick>& pick,

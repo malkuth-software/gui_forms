@@ -173,8 +173,7 @@ void Ribbon::on_presentation_changed(const PresentationSettings& settings) {
 // ribbon's theme to its overlays, and invalidates every view.
 void Ribbon::follow_theme() {
     followed_theme_ = &effective_theme();
-    const Window* const host = attached_window();
-    if (host != nullptr) followed_scheme_ = (*host).presentation_settings().colour_scheme;
+    if (attached_surface_root() != nullptr) followed_scheme_ = surface_presentation().colour_scheme;
     scaling_key_ = ScalingKey{};
     advance_layout_revision();
     for (TabSetState& state : set_states_) {
@@ -1386,8 +1385,7 @@ Ribbon::Parts Ribbon::control_parts(const Layout& placed) const {
 // Whether `stop` shows the focus cue: the ribbon's own stop while it has
 // focus, or the overlay's stop while the overlay has focus.
 bool Ribbon::stop_focus_visible(const Stop& stop) const {
-    const Window* const host = attached_window();
-    if (host == nullptr || !(*host).focus_cue_visible()) return false;
+    if (!surface_focus_cue_visible()) return false;
     const bool own = focused_ && holds(stop_, stop);
     const bool overlay = overlay_focused_ && holds(overlay_stop_, stop);
     return own || overlay;
@@ -2514,8 +2512,7 @@ void Ribbon::on_focus_changed(bool focused) {
     // The stop shows focus only with the focus cue (stop_focus_visible); a
     // pointer press that focuses the ribbon changes no pixel. The window
     // repaints the focused control when the cue appears.
-    const Window* const host = attached_window();
-    if (host != nullptr && (*host).focus_cue_visible()) repaint_stop(stop_);
+    if (surface_focus_cue_visible()) repaint_stop(stop_);
 }
 
 Dirty Ribbon::focus_invalidation() const noexcept {

@@ -433,8 +433,7 @@ struct ColorPicker::HsvPixels final {
 // part, whose content rule leaves its background transparent and draws the
 // frame and edges over them.
 void ColorPicker::paint_hsv_areas(Painter& painter, const Layout& layout, const AnatomyStateSet& states) {
-    const SurfaceRoot* const root = attached_surface_root();
-    const double scale = root != nullptr ? (*root).scale() : 1.0;
+    const double scale = surface_scale();
     const DeviceScale device{scale};
     PartPaint pixels{.role = PartRole::image, .states = states, .family = ControlVisualRole::editor};
     // Made at the first paint; when it cannot be, neither area is drawn and

@@ -190,7 +190,14 @@ void Theme::provenance(const Control& control, ControlVisualRole role, ControlVi
 }
 
 ResolvedFont Theme::resolve_font(const Control& control, FontSpec own) const noexcept {
+    // The control's effective theme keeps its answer with the control's
+    // place (style_place.hpp); another theme resolves afresh and keeps
+    // nothing, since the place's answers are the effective theme's.
+    const bool effective = this == &control.effective_theme();
+    ResolvedFont kept{};
+    if (effective && detail::StylePlaceAccess::kept_font(control, own, kept)) return kept;
     const ResolvedFont result = resolve_font(control, own, {}, detail::visual_context_states(ControlVisualContext{}));
+    if (effective) detail::StylePlaceAccess::keep_font(control, own, result);
     return result;
 }
 
@@ -341,7 +348,11 @@ std::shared_ptr<const PaintGroupEffect> Theme::control_content_effect(const Cont
     return shared;
 }
 
-bool Theme::declares_clarity(const Control& control) const noexcept {
+namespace {
+
+// Whether `rules`' cascade for `control` declares the control clear
+// (Theme::declares_clarity), from the control's kept row.
+bool clarity_declared(const Control& control, const CompiledThemeRules& rules) noexcept {
     CompiledThemeRules::PartFacts facts{};
     facts.control_type = control.anatomy().control_id;
     facts.stable_id = control.stable_id().value();
@@ -358,7 +369,7 @@ bool Theme::declares_clarity(const Control& control) const noexcept {
     std::vector<AncestorFacts> ancestors{};
     CompiledThemeRules::Resolution fresh{};
     const CompiledThemeRules::Resolution& resolution = detail::kept_part_failing_fast(
-        control, engine_.rules(), facts, ancestors, fresh, "theme.declares_clarity");
+        control, rules, facts, ancestors, fresh, "theme.declares_clarity");
     if (!resolution.materials_authored) return false;
     const MaterialDeclaration* const colour =
         resolution.materials[static_cast<std::size_t>(MaterialField::background_colour)];
@@ -371,6 +382,20 @@ bool Theme::declares_clarity(const Control& control) const noexcept {
         if (!invisible) return false;
     }
     return true;
+}
+
+} // namespace
+
+bool Theme::declares_clarity(const Control& control) const noexcept {
+    // The control's effective theme keeps its answer with the control's
+    // place (style_place.hpp), as resolve_font does; another theme
+    // resolves afresh and keeps nothing.
+    const bool effective = this == &control.effective_theme();
+    bool kept = false;
+    if (effective && detail::StylePlaceAccess::kept_clarity(control, kept)) return kept;
+    const bool clear = clarity_declared(control, engine_.rules());
+    if (effective) detail::StylePlaceAccess::keep_clarity(control, clear);
+    return clear;
 }
 
 ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole role, ControlVisualContext context,

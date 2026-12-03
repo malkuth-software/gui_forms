@@ -299,8 +299,7 @@ MotionPolicy ProgressBar::read_view(const decltype(motion_policy)&) const {
 
 MotionPolicy ProgressBar::effective_motion_policy() const noexcept {
     MotionPolicy policy = motion_policy_;
-    if (window() != nullptr &&
-        (*window()).presentation_settings().reduced_motion) {
+    if (surface_presentation().reduced_motion) {
         policy.reduced = true;
     }
     return policy;
@@ -415,7 +414,7 @@ void sync_instance(EffectInstance& instance, const EffectEntry* wanted,
 void ProgressBar::sync_effects(FrameTime now) {
     const RequestedEffect requested = requested_effect();
     const Rect bounds = local_bounds();
-    const double scale = window() != nullptr ? (*window()).scale() : 1.0;
+    const double scale = surface_scale();
     const EffectEntry* selected = nullptr;
     const EffectSelectionOutcome outcome =
         check_effect_selection(built_in_effect_registry(), requested.name, requested.source,
@@ -546,7 +545,7 @@ FrameInterval ProgressBar::animation_interval() const noexcept {
         // and scales the speed.
         const double presented_travel = policy.reduced ? travel * 0.5 : travel;
         const double period = std::chrono::duration<double>(animation_period.read()).count();
-        const double scale = window() != nullptr ? (*window()).scale() : 1.0;
+        const double scale = surface_scale();
         double device_speed = period > 0.0
             ? presented_travel * scale * policy.speed_scale() / period : 0.0;
         // The stripes travel their own pace: their speed in pitches a second,
@@ -917,7 +916,7 @@ void ProgressBar::on_paint(Painter& painter, Rect) {
                                view.appearance.stripe_color, speed);
     const bool suppressed = window() != nullptr && (*window()).motion_clock().ambient_suppressed();
     const bool still = !animation_enabled.read() || policy.reduced || suppressed;
-    const double scale = window() != nullptr ? (*window()).scale() : 1.0;
+    const double scale = surface_scale();
     effect_instance_.paint(painter, bounds, scale, still, view, track_shape, this);
     overlay_instance_.paint(painter, bounds, scale, still, view, track_shape, this);
 }

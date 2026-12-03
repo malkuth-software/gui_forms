@@ -104,8 +104,7 @@ void RasterCanvas::set_view(double zoom, gui_drawing::PointF origin) {
 }
 
 double RasterCanvas::device_scale() const noexcept {
-    const SurfaceRoot* const owner = surface_root();
-    return owner != nullptr ? (*owner).scale() : 1.0;
+    return surface_scale();
 }
 
 bool RasterCanvas::binary_view() const noexcept {

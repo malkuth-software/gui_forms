@@ -1652,8 +1652,7 @@ AnatomyStateSet ListView::item_states(std::size_t index, bool checked) const {
     if (focused_index_ == stxlib::Optional<std::size_t>::of(index)) states.insert(AnatomyState::current);
     if (check_boxes.read() && checked) states.insert(AnatomyState::checked);
     if (!effectively_enabled()) states.insert(AnatomyState::disabled);
-    const Window* const host = attached_window();
-    if (focused_ && focused_index_ == stxlib::Optional<std::size_t>::of(index) && host != nullptr && (*host).focus_cue_visible()) {
+    if (focused_ && focused_index_ == stxlib::Optional<std::size_t>::of(index) && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
     return states;
@@ -1811,8 +1810,7 @@ bool ListView::paint_item(Painter& painter, const Layout& placed, std::size_t in
     if (default_content && parts.icon.present && !item.image_key.empty()) {
         const std::shared_ptr<ImageList>& images =
             view.read() == ListViewView::large_icon || view.read() == ListViewView::tile ? large_image_list.read() : small_image_list.read();
-        const Window* const host = attached_window();
-        const double density = host != nullptr ? (*host).scale() : 1.0;
+        const double density = surface_scale();
         const ImageListResolution resolved = (*images).resolve(item.image_key, image_state(states), density);
         if (resolved) {
             part.role = PartRole::icon;
@@ -1982,8 +1980,7 @@ ListView::GroupParts ListView::group_parts(const Layout& placed, std::size_t ban
 void ListView::on_paint(Painter& painter, Rect) {
     const Layout placed = layout();
     AnatomyStateSet control_states;
-    const Window* const host = attached_window();
-    if (focused_ && host != nullptr && (*host).focus_cue_visible()) {
+    if (focused_ && surface_focus_cue_visible()) {
         control_states.insert(AnatomyState::focus_visible);
     }
     PartPaint well;
@@ -2764,7 +2761,7 @@ struct ListView::LabelClickElapsed final {
 void ListView::schedule_label_click(std::size_t index) {
     Window* const host = window();
     if (host == nullptr) return;
-    const std::chrono::milliseconds wait((*host).presentation_settings().double_click_milliseconds);
+    const std::chrono::milliseconds wait(surface_presentation().double_click_milliseconds);
     label_click_.set(PendingLabelClick{index, model_revision_});
     const std::weak_ptr<Control> weak = shared_from_this();
     label_click_timer_ = (*host).schedule_ui_timer(*this, std::chrono::hours(24), FrameClock::now() + wait,

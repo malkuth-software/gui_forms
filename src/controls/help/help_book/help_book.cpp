@@ -1416,7 +1416,7 @@ void HelpBook::relayout() {
     layout_font_ = body_font();
     const Window* owner = window();
     layout_provider_ = owner == nullptr ? nullptr : (*owner).text_metrics_provider();
-    layout_scale_ = owner == nullptr ? 1.0 : (*owner).scale();
+    layout_scale_ = surface_scale();
     const Size previous{layout_.extent, layout_.height};
     lay_out(width, LayoutMode{false}, layout_);
     ++layout_passes_;
@@ -1439,7 +1439,7 @@ void HelpBook::relayout_if_changed() {
     const double width = viewport.width > 0.0 ? viewport.width : client_rectangle().width;
     const Window* owner = window();
     const TextMetricsProvider* provider = owner == nullptr ? nullptr : (*owner).text_metrics_provider();
-    const double scale = owner == nullptr ? 1.0 : (*owner).scale();
+    const double scale = surface_scale();
     if (std::abs(width - layout_.width) <= 0.5 && body_font() == layout_font_ && provider == layout_provider_ &&
         scale == layout_scale_) return;
     relayout();

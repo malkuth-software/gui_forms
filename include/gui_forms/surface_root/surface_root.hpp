@@ -4,6 +4,7 @@
 #include "gui_forms/allocation/counted_allocator/counted_allocator.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/surface_root/update_scope/update_scope.hpp"
+#include "gui_forms/tracker/segment/segment.hpp"
 
 #include "gui_forms/commands/command_route/command_route.hpp"
 
@@ -490,7 +491,7 @@ struct GUI_FORMS_API WindowCapture final {
 [[nodiscard]] GUI_FORMS_API bool encode_window_capture_png(const WindowCapture& capture, std::vector<std::byte>& png);
 
 // The root of one retained control tree and the thread that owns it (the
-// threaded sub-surfaces design, stage S1): the control table, the dirty
+// threaded sub-surfaces design, stage S1): the segment, the dirty
 // structure, update scopes and flushes, layout, paint, focus, input
 // routing, the motion clock, the dispatcher queue its thread drains, and
 // the counters its work reports into. A Window is a SurfaceRoot with a
@@ -528,8 +529,10 @@ inline constexpr std::size_t maximum_overlay_depth = 16U;
 
 // LibraryAllocated (allocation/library_memory): every window, and every
 // class derived from it, takes its storage from GUI.Forms' allocator
-// whoever creates it, and its delete releases it there.
-class GUI_FORMS_API SurfaceRoot : public LibraryAllocated {
+// whoever creates it, and its delete releases it there. SegmentOwner
+// (gui_forms/tracker/segment/segment.hpp) is how the root's segment names
+// its owner; it is empty.
+class GUI_FORMS_API SurfaceRoot : public LibraryAllocated, public detail::tracker::SegmentOwner {
 public:
     SurfaceRoot(const SurfaceRoot&) = delete;
     SurfaceRoot& operator=(const SurfaceRoot&) = delete;
@@ -1653,12 +1656,12 @@ public:
     // The control a record names, while it is attached to this window;
     // empty otherwise.
     [[nodiscard]] Control::Ptr overflow_owner(const OverflowRecord& record) const;
-    // The control table (property-capabilities study, decision 6), for
+    // The segment (property-capabilities study, decision 6), for
     // inspection: each attached control's slot, the controls touched since
     // the last settle and the containers' resize registrations. Borrowed
     // from this root.
-    [[nodiscard]] const detail::ControlTable& control_table() const& noexcept { return control_table_; }
-    [[nodiscard]] const detail::ControlTable& control_table() const&& = delete;
+    [[nodiscard]] const detail::tracker::Segment& control_table() const& noexcept { return control_table_; }
+    [[nodiscard]] const detail::tracker::Segment& control_table() const&& = delete;
     // Containing-block dependencies (PLAN section 3.3), for inspection: how
     // many containers resolved an absolutely positioned child's containing
     // block through `watched` (the block's control, or one between it and
@@ -1757,6 +1760,13 @@ protected:
     // Sizes the part raster cache to the client's device area at the
     // window's scale (raster_cache_budget_for); called when either changes.
     void refresh_raster_cache_budget() noexcept;
+    // Writes the surface's facts into the segment's header (tracker::
+    // SurfaceFacts) from the root's own: called after each function that
+    // changes the presentation settings, the scale, the activity or the
+    // focus cue, and once at construction. The focused record is written
+    // where the focus owner changes (note_focused_record).
+    void publish_surface_facts() noexcept;
+    void note_focused_record(const Control* focused) noexcept;
     // The owner's teardown of the tree, on the root's thread: stops paint
     // and host wakes, tells the controls everything (popups, accelerators,
     // focus scopes, the motion clock and frame requests go; the tree is
@@ -1786,15 +1796,15 @@ private:
     friend class detail::SurfaceHelpAccess;
     friend class detail::SurfaceMouseRuleAccess;
     friend struct detail::SurfaceRootLayoutProbe;
-    // The root's kept cascades and its style generation (style resolver;
-    // style_rows.hpp, style_place.hpp): made on first use by const
-    // resolution calls on the root's thread, hence mutable. The deleter is
-    // defined where StyleRows is complete.
+    // The root's kept cascades (style resolver; style_rows.hpp,
+    // style_place.hpp): made on first use by const resolution calls on the
+    // root's thread, hence mutable. The deleter is defined where StyleRows
+    // is complete. The style generation they stand on is the segment's
+    // (control_table_).
     struct StyleRowsDelete final {
         void operator()(detail::StyleRows* rows) const noexcept;
     };
     mutable std::unique_ptr<detail::StyleRows, StyleRowsDelete> style_rows_{};
-    mutable std::uint64_t style_generation_{1U};
     // Key and text forwarding to a warm Popup window (Window::
     // forward_input_to_popup_window): while set, dispatch_key and
     // dispatch_text offer each event to the model of slot
@@ -2424,7 +2434,7 @@ private:
     // Whether a touch is waiting for settle_dirty.
     [[nodiscard]] bool settle_pending() const noexcept;
     // One control's owed bookkeeping (settle_dirty's body).
-    void settle_touch(Control& control, detail::PendingTouch owed);
+    void settle_touch(Control& control, detail::tracker::PendingTouch owed);
     // A subtree mark's settle: every control of the subtree takes `kinds`
     // (apply_subtree_dirty, which also forgets the descendants' touches it
     // covers), the ancestors' flags and suspended notes, the layout
@@ -2699,7 +2709,7 @@ private:
     void drop_unconverged_layout(const Control::Ptr& control) noexcept;
     // The visible-area guarantee's checks (stage VA; window_viewport.cpp).
     // queue_viewport_check lists `owner` for this flush's check, once per
-    // flush (Control::viewport_check_pass_); an owner the list has no room
+    // flush (the segment's viewport_check_queued mark); an owner the list has no room
     // for is not checked this flush. check_viewports runs after the
     // layout passes: it checks each listed owner still attached here, the
     // root against its slot when the root was arranged, then drops the
@@ -3307,7 +3317,7 @@ private:
     // 6 and 11): the controls touched since the last settle, by kind, and the
     // containers' resize registrations. A slot is assigned at attach and
     // released at detach.
-    detail::ControlTable control_table_;
+    detail::tracker::Segment control_table_{*this};
     // settle_dirty's index storage, reused across settles; reserved to the
     // table's slot count at attach, so a settle does not grow it.
     std::vector<std::uint32_t> settle_indices_;
@@ -3326,7 +3336,7 @@ private:
     // client coordinates, placed in the window at the settle. In mark order.
     // Counted under AllocationSubsystem::damage_lists.
     struct PendingLocalDamage final {
-        detail::ControlSlot slot{};
+        detail::tracker::Slot slot{};
         Rect local_damage{};
     };
     std::vector<PendingLocalDamage,
@@ -3336,8 +3346,8 @@ private:
     // in note order; a control may appear more than once. gather_slots_ is
     // the gather's swapped-in copy, so a gather that notes again appends to
     // an empty list; both keep their storage across flushes.
-    std::vector<detail::ControlSlot> pending_content_gathers_;
-    std::vector<detail::ControlSlot> gather_slots_;
+    std::vector<detail::tracker::Slot> pending_content_gathers_;
+    std::vector<detail::tracker::Slot> gather_slots_;
     // gather_content_regions is running (its reentry guard).
     bool gathering_regions_{};
     // settle_dirty is running (its reentry guard).
@@ -3379,8 +3389,8 @@ private:
     bool in_frame_poll_{};
     std::shared_ptr<detail::WindowLifetime> lifetime_;
     // The Window this root is, set first by Window's constructor; null for a
-    // root presented some other way (a sub-surface, stage S2). Attached
-    // controls copy it into Control::window(); nothing else reads it.
+    // root presented some other way (a sub-surface, stage S2). An attached
+    // control's window() reads it through its segment's owner.
     detail::LendingPointer<Window> presenting_window_{};
     std::uint64_t update_depth_{};
     bool layout_dirty_{true};
@@ -3413,15 +3423,14 @@ private:
     std::uint64_t dropped_layout_diagnostics_{};
     // The visible-area guarantee (stage VA). The owners queued for this
     // flush's check (observing references, cleared after it, capacity
-    // kept); the flush's check sequence, advanced at each flush, which
-    // Control::viewport_check_pass_ compares with (zero is never a flush's);
-    // the records now and, at the same index, whose and which kind each is.
+    // kept; each queued owner's slot carries the segment's
+    // viewport_check_queued mark, cleared at each flush); the records now
+    // and, at the same index, whose and which kind each is.
     struct OverflowRecordKey final {
         Control::WeakPtr owner{};
         OverflowScope scope{OverflowScope::children};
     };
     stxlib::Vector<Control::WeakPtr> viewport_checks_{};
-    std::uint64_t viewport_check_sequence_{};
     stxlib::Vector<OverflowRecord> overflow_records_{};
     stxlib::Vector<OverflowRecordKey> overflow_record_keys_{};
     std::uint64_t dropped_overflow_records_{};

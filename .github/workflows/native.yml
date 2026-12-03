@@ -195,7 +195,8 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_check_platform_headers.py
           python3 -B tools/check_platform_headers.py check
           # STXC R5: no reference points up the layer table (manifests/layers.toml; the
-          # baseline, manifests/layers_baseline.json, only shrinks; exceptions E1-E6).
+          # baseline, manifests/layers_baseline.json, only shrinks; exceptions E1-E6), and
+          # the tracker's section names stay in their areas (manifests/tracker_sections.toml).
           python3 -B -m unittest discover -s tools -p test_check_layers.py
           python3 -B tools/check_layers.py check --table manifests/layers.toml --baseline manifests/layers_baseline.json
           # The restructure's codegen comparison (P3, run by the integrator on two builds):

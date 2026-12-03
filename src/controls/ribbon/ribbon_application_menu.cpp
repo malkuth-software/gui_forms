@@ -225,8 +225,7 @@ Size RibbonApplicationMenu::measure(Size available) {
 void RibbonApplicationMenu::on_paint(Painter& painter, Rect) {
     if (!ribbon_alive() || mode_ == Mode::catcher) return;
     const Layout placed = layout();
-    const Window* const host = attached_window();
-    const bool cue = host != nullptr && (*host).focus_cue_visible();
+    const bool cue = surface_focus_cue_visible();
     PartPaint part;
     part.font = effective_font((*ribbon_).font.read());
     part.family = ControlVisualRole::panel;

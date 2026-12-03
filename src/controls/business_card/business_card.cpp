@@ -471,8 +471,7 @@ Rect BusinessCard::close_mark_bounds() const noexcept {
 }
 
 bool BusinessCard::reduced_motion() const noexcept {
-    const SurfaceRoot* const root = attached_surface_root();
-    const bool reduced = root != nullptr && (*root).presentation_settings().reduced_motion;
+    const bool reduced = surface_presentation().reduced_motion;
     return reduced;
 }
 
@@ -553,7 +552,7 @@ bool BusinessCard::render_faces() {
     SurfaceRoot* const root = attached_surface_root();
     const Layout placed = layout();
     if (root == nullptr || placed.card.empty()) return false;
-    const double scale = (*root).scale();
+    const double scale = surface_scale();
     const Point back_to_origin{-placed.card.x, -placed.card.y};
     Layout at_origin = placed;
     at_origin.card = offset_rect(placed.card, back_to_origin);
@@ -695,8 +694,7 @@ void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offs
 // drawn turned and lit into the kept picture, shown by the image role.
 // Without faces at this scale, the flat card at its rest.
 void BusinessCard::paint_turned(Painter& painter, const Layout& placed) {
-    const SurfaceRoot* const root = attached_surface_root();
-    const double scale = root != nullptr ? (*root).scale() : 1.0;
+    const double scale = surface_scale();
     const AnatomyStateSet states = anatomy_states();
     const double height = placed.card.height;
     const detail::CardTurnPose pose = turn_pose(placed.card, turn_.current(), pitch_.current());

@@ -1,7 +1,7 @@
 #pragma once
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/runtime_id/runtime_id.hpp"
-#include "gui_forms/surface_root/control_table/control_table.hpp"
+#include "gui_forms/tracker/record/record.hpp"
 #include "gui_forms/types/cursor_image/cursor_image.hpp"
 
 #include "gui_forms/anatomy.hpp"
@@ -92,9 +92,6 @@ class ControlProviderAccess;
 // The root's authority over its controls (src/core/control/control/control_tree_access.hpp).
 class ControlTreeAccess;
 class DisplayChunk;
-struct KeptResolutions;
-// The control's kept cascade results (src/core/resolver/kept_resolutions.hpp).
-[[nodiscard]] GUI_FORMS_API KeptResolutions& kept_resolutions_of(const Control& control);
 // Whether controls keep their layouts (S5); on by default. Off, every
 // layout is made afresh: for tests that compare kept layouts with fresh ones.
 GUI_FORMS_API void set_layout_keeping(bool keeping) noexcept;
@@ -103,6 +100,15 @@ GUI_FORMS_API void set_layout_keeping(bool keeping) noexcept;
 // control's ancestors: for tests that compare kept results with fresh ones.
 GUI_FORMS_API void set_resolution_keeping(bool keeping) noexcept;
 [[nodiscard]] GUI_FORMS_API bool resolution_keeping() noexcept;
+// Whether every read of an answer the framework sampled from a control's
+// virtuals (its type constants, tracker::TypeConstants) also asks the
+// virtual and ends the process, naming the control's type and the
+// question, when the two differ; off by default. For tests: the suite runs
+// once with it on. It is also on when the environment variable
+// GUI_FORMS_PUBLISHED_CHECKING is set at the first query (not in a
+// high-integrity build).
+GUI_FORMS_API void set_published_checking(bool checking) noexcept;
+[[nodiscard]] GUI_FORMS_API bool published_checking() noexcept;
 struct DispatcherState;
 struct ControlInlineStyle;
 struct ControlThemeSheet;
@@ -400,12 +406,18 @@ constexpr ControlStyles& operator|=(ControlStyles& left,
 // (Control::release_children_iteratively).
 inline constexpr std::size_t maximum_control_tree_depth = 64U;
 
+// The tracker record (gui_forms/tracker/record/record.hpp, tracker::Record,
+// declared as RecordStorage so that classes derived from Control see no
+// injected name Record) is a private base: the control's own state for its
+// surface root, reached by the root and the resolver only through
+// ControlTreeAccess::record.
 // ic: gui_forms::Control: generated from include/gui_forms/control/control/control.ic.toml by tools/ic_declarations.py;
 // ic: edit the declaration, not these lines. Thread: ui, unless a call says otherwise.
 class GUI_FORMS_API Control : public Component,
                 public std::enable_shared_from_this<Control>,
                 public ControlCapabilities<Control>,
-                public detail::DispatchOwner {
+                public detail::DispatchOwner,
+                private detail::tracker::RecordStorage {
 public:
     using Ptr = std::shared_ptr<Control>;
     using WeakPtr = std::weak_ptr<Control>;
@@ -467,7 +479,7 @@ public:
     // order, a disposal), so a walk that indexes the live list instead of
     // copying it can tell that a callback changed it meanwhile (audit N84).
     [[nodiscard]] std::uint64_t children_revision() const noexcept { return children_revision_; }
-    [[nodiscard]] bool attached() const noexcept { return surface_root_ != nullptr; }
+    [[nodiscard]] bool attached() const noexcept { return detail::tracker::link_of(*this).segment != nullptr; }
 
     // Refuses, before any change, a null child, this control, a disposed
     // child, a cycle, a child of another window, and (ControlTreeDepthError)
@@ -509,7 +521,7 @@ public:
     // offsets this, never the committed bounds, which already carry its
     // previous offset.
     [[nodiscard]] Rect pending_layout_bounds() const noexcept {
-        return layout_slot_.value_or(arranged_bounds_);
+        return detail::tracker::granted_by_tree(*this).layout_slot.value_or(arranged_bounds_);
     }
     [[nodiscard]] Rect client_rectangle() const noexcept {
         return {0.0, 0.0, arranged_bounds_.width, arranged_bounds_.height};
@@ -533,7 +545,7 @@ public:
     // viewport owner carrying out a contain or cover (stage VA): their
     // coordinates into this control's. The identity otherwise. Set by the
     // window's viewport check after each layout flush.
-    [[nodiscard]] ScaleFrame content_frame() const noexcept { return content_frame_; }
+    [[nodiscard]] ScaleFrame content_frame() const noexcept;
     [[nodiscard]] Point point_to_window(Point local) const;
     [[nodiscard]] Point point_from_window(Point window_point) const;
     [[nodiscard]] Rect rectangle_to_window(Rect local) const;
@@ -555,13 +567,14 @@ public:
     void send_to_back();
     // Borrowed back links: checked in the sanitizer tree, plain pointers
     // otherwise. A detach (or this control's death) ends the copies lent.
-    [[nodiscard]] BorrowedPointer<Window> attached_window() const noexcept { return detail::lend_pointer(window_); }
-    // The surface root whose table holds this control (null while detached).
+    // Both are read through the control's segment link (its tracker record):
+    // the surface root is the segment's owner, the window the window that
+    // presents it.
+    [[nodiscard]] BorrowedPointer<Window> attached_window() const noexcept;
+    // The surface root whose segment holds this control (null while detached).
     // Inside a sub-surface attached_window() is null and this is not. Its
     // scale() is the device scale the control paints at (1 while detached).
-    [[nodiscard]] BorrowedPointer<SurfaceRoot> attached_surface_root() const noexcept {
-        return detail::lend_pointer(surface_root_);
-    }
+    [[nodiscard]] BorrowedPointer<SurfaceRoot> attached_surface_root() const noexcept;
     // Resolves the authored font against the attached window's presentation
     // text scale. Custom controls should use this for both measurement and
     // painting so text, wrapping, hit geometry, and carets remain coherent.
@@ -763,7 +776,7 @@ public:
     // not mutate authored visibility, but it removes the subtree from the
     // effective visual/input/semantic surface until the parent reveals it.
     [[nodiscard]] bool layout_collapsed() const noexcept {
-        return layout_collapsed_;
+        return detail::tracker::granted_by_tree(*this).layout_collapsed;
     }
     [[nodiscard]] Event<bool>& causes_validation_changed() noexcept {
         return causes_validation_changed_;
@@ -944,10 +957,10 @@ public:
     // ancestor's flags are set by its descendants' touches at the settle.
     [[nodiscard]] Dirty dirty() const;
     [[nodiscard]] Dirty subtree_dirty() const;
-    // This control's slot in its surface root's control table, for
+    // This control's slot in its surface root's segment, for
     // inspection (SurfaceRoot::control_table); unassigned while detached.
-    [[nodiscard]] detail::ControlSlot surface_slot() const noexcept { return surface_slot_; }
-    [[nodiscard]] PaintPlane paint_plane() const noexcept { return paint_plane_; }
+    [[nodiscard]] detail::tracker::Slot surface_slot() const noexcept { return detail::tracker::link_of(*this).slot; }
+    [[nodiscard]] PaintPlane paint_plane() const noexcept { return detail::tracker::own_facts(*this).paint_plane; }
     void set_paint_plane(PaintPlane plane);
     [[nodiscard]] stxlib::Optional<DisplayChunkInfo> display_chunk_info() const noexcept;
     // The control's content effect (capability review decision 1, owner
@@ -1316,7 +1329,7 @@ public:
     // The axes of the control's own size along which its children's layout
     // changes: a resize along another axis leaves every child where it was.
     // Read by the arrange pass when the control's size changes and kept as
-    // its resize registration in the control table, for resize damage and
+    // its resize registration in the segment, for resize damage and
     // the resize_relayouts counter; arrange runs either way (reduced M0.4).
     // When the last arrange ran Control::arrange (the dock and anchor
     // layout), the default reads that layout over the visible children:
@@ -1502,6 +1515,17 @@ public:
         std::size_t item) const;
 
 protected:
+    // The surface's facts as the segment that indexes this control holds
+    // them (its header, tracker::SurfaceFacts): the same answers in a window
+    // and in a sub-surface, where window() is null. While no segment
+    // indexes the control: scale 1, inactive, no focus cue, not focused,
+    // and the default presentation settings.
+    [[nodiscard]] double surface_scale() const noexcept;
+    [[nodiscard]] bool surface_active() const noexcept;
+    [[nodiscard]] bool surface_focus_cue_visible() const noexcept;
+    // Whether this control is its surface's focused control.
+    [[nodiscard]] bool focused_in_surface() const noexcept;
+    [[nodiscard]] PresentationSettings surface_presentation() const noexcept;
     // Raised after a changed write of the property, its touch and side
     // effects done (P-8, option 1b; Windows Forms' OnVisibleChanged and
     // the others). The base raises the property's change event where the
@@ -1693,12 +1717,10 @@ protected:
     // The base states every control shares: normal, enabled or disabled,
     // focused and focus-visible. Overrides start from this and add their own.
     [[nodiscard]] AnatomyStateSet base_anatomy_states() const;
-    [[nodiscard]] BorrowedPointer<Window> window() const noexcept { return detail::lend_pointer(window_); }
-    // The surface root whose control table holds this control; null while
+    [[nodiscard]] BorrowedPointer<Window> window() const noexcept;
+    // The surface root whose segment holds this control; null while
     // detached. Set and cleared together with window().
-    [[nodiscard]] BorrowedPointer<SurfaceRoot> surface_root() const noexcept {
-        return detail::lend_pointer(surface_root_);
-    }
+    [[nodiscard]] BorrowedPointer<SurfaceRoot> surface_root() const noexcept;
     // Chooses where this type's tooltip shows (ToolTipPresentation); bubble
     // by default. Call it from the constructor, or when the control changes
     // what it is (a ComboBox gaining or losing its edit field).
@@ -1897,7 +1919,7 @@ private:
     // (src/core/control/control/control_input_access.hpp).
     friend class detail::ControlInputAccess;
     // The root's reads, writes and hooks (holders SurfaceRoot and Window),
-    // and the style resolver's kept state.
+    // and the control's tracker record (ControlTreeAccess::record).
     friend class detail::ControlTreeAccess;
     // A content region's gather request (control_container_access.hpp).
     friend class detail::ControlContainerAccess;
@@ -2006,7 +2028,6 @@ private:
     friend class detail::ControlProviderAccess;
 
     void clear_dirty(Dirty dirty) noexcept;
-    void clear_subtree_dirty(Dirty dirty) noexcept;
     // Adds `dirty` to this control's own flags and, when it carries
     // Dirty::measure, advances the measure generation. Every addition of
     // own dirtiness goes through here so the measure cache cannot outlive
@@ -2044,6 +2065,13 @@ private:
     // One timer tick: the border's time moves to `now` and the control
     // repaints. False when there is no border.
     bool on_active_border_tick(FrameTime now);
+    // The visual outsets as painted: visual_outsets() with the surface
+    // material's, the active border's and the owner decorations' reach.
+    // Asked each time, not sampled: they depend on the arranged size, which
+    // the root's arrange pass changes and reads (arrange_dirty_recursive)
+    // before any mark of the control, and on live states and the resolved
+    // look, so a sample taken at the control's last paint mark or style
+    // place could be older than the answer a reader asks for.
     [[nodiscard]] Insets effective_visual_outsets() const noexcept;
     void validate_authored_surface_material_images(
         const SurfaceMaterial& material) const;
@@ -2142,6 +2170,12 @@ private:
     // on any thread; a control on another thread then only computes its
     // values again. Relaxed: each control is read and written on its own
     // thread, which also made the write.
+    // It stays process-wide for controls in a segment too. A per-segment
+    // stamp would also have to tell a stamp made in a loose tree from one
+    // made in the segment the control was then attached to (a moved subtree
+    // keeps its stamps), and the resolver keys its kept tables on the same
+    // generation (kept_resolutions_of); neither was shown to invalidate
+    // everything the process-wide counter does.
     static std::atomic<std::uint64_t> inherited_generation_;
     static void advance_inherited_generation() noexcept;
     [[nodiscard]] static std::uint64_t current_inherited_generation() noexcept;
@@ -2182,18 +2216,10 @@ private:
     // step, not a walk to the root. `theme_override` is the nearest theme
     // override at or above the control (null for none); its owner keeps
     // it, and dropping it advances the generation.
-    struct InheritedValues final {
-        std::uint64_t generation{};
-        const Theme* theme_override{};
-        stxlib::Optional<Color> back_color{};
-        stxlib::Optional<Color> fore_color{};
-        CursorKind cursor{CursorKind::arrow};
-        bool visible{};
-        bool enabled{};
-        bool ceremonial{};
-    };
-    // Written only by inherited_values(), on the control's thread.
-    mutable InheritedValues inherited_{};
+    // The values live in the record's granted section
+    // (tracker::GrantedValues), written only by inherited_values(), on the
+    // control's thread.
+    using InheritedValues = detail::tracker::GrantedValues;
     // Set by stop_inherited_colours: the parent's back_color and fore_color
     // are not inherited here.
     bool stops_inherited_colours_{};
@@ -2228,23 +2254,38 @@ private:
     // Invalidates and announces (on_right_to_left_changed) each control of
     // `announcements` that is alive and still unannounced, in order.
     static void announce_direction_changes(const std::vector<Ptr>& announcements);
-    detail::LendingPointer<Window> window_{};
-    detail::LendingPointer<SurfaceRoot> surface_root_{};
+    // The surface root whose segment indexes this control's record (the
+    // segment's owner), or null while no segment does. Unchecked: the
+    // control's own reads, as its root pointer's were; borrowed copies are
+    // lent through the segment link (attached_surface_root).
+    [[nodiscard]] SurfaceRoot* attached_root() const noexcept;
+    // The type constants (tracker::TypeConstants): sampled into the
+    // record's own section when a segment first indexes the control
+    // (sample_type_constants, called by the root at attach), and read inline
+    // from there (ControlTreeAccess::type_constants). checked_type_constants
+    // is the slow path, taken only while not yet sampled (the virtuals'
+    // answers) or with published checking on (a sampled read compared with
+    // the virtuals).
+    void sample_type_constants() noexcept;
+    [[nodiscard]] const detail::tracker::TypeConstants& checked_type_constants() const noexcept;
+    [[nodiscard]] detail::tracker::TypeConstants asked_type_constants() const noexcept;
+    // The facts in the header of the segment that indexes this control, or
+    // null while none does.
+    [[nodiscard]] const detail::tracker::SurfaceFacts* surface_facts() const noexcept;
+    // A style fact of this control changed, or a child came or went: the
+    // style generation of the segment that indexes this control advances.
+    // Nothing for a control no segment indexes.
+    void advance_style_generation() const noexcept;
     // Control::set_gesture_input; counted by the root it is attached to.
     bool gesture_input_{};
-    // This control's slot in its surface root's control table while it is
-    // attached (assigned and released with surface_root_); unassigned
-    // otherwise.
-    detail::ControlSlot surface_slot_{};
     // dispatcher_mutex_ guards dispatcher_state_: BeginInvoke reads it from a
     // worker while the UI thread attaches or detaches this control.
     mutable Mutex dispatcher_mutex_;
     std::shared_ptr<detail::DispatcherState> dispatcher_state_;
     Rect requested_bounds_{};
     Rect arranged_bounds_{};
-    // A layout container assigns this slot without destroying the child's
-    // authored/preferred requested bounds. Unmanaged children leave it empty.
-    stxlib::Optional<Rect> layout_slot_;
+    // The layout slot and the collapsed flag a container grants this control
+    // live in the record's granted section (tracker::Granted).
     struct AnchorReference final {
         Rect bounds;
         Rect client;
@@ -2254,47 +2295,24 @@ private:
     // and its attached parent are arranged, captures the current one.
     void recapture_anchor_reference();
     Point auto_scroll_offset_{};
-    // Whether the arrange the pass last called reached Control::arrange:
-    // cleared by the arrange pass before it calls arrange, set by
-    // Control::arrange (layout_resize_response's default).
-    bool arranged_by_dock_layout_{};
+    // Whether the arrange the pass last called reached Control::arrange
+    // (layout_resize_response's default) is kept in two halves, one writer
+    // each: the root's count of arranges it called (RootRecords::
+    // arrange_calls) and the control's mark of that count when
+    // Control::arrange ran (Own::dock_arrange_mark).
     Dirty dirty_{Dirty::layout | Dirty::paint | Dirty::hit_test | Dirty::semantics};
-    Dirty subtree_dirty_{Dirty::layout | Dirty::paint | Dirty::hit_test |
-                         Dirty::semantics};
-    PaintPlane paint_plane_{PaintPlane::control};
-    std::shared_ptr<const detail::DisplayChunk> display_chunk_;
-    Insets last_painted_visual_outsets_{};
-    // The content effects (set_content_effect): the one set in code, the
+    // The paint plane, in two halves: the control's authored plane
+    // (Own::paint_plane) and the plane the root placed it on
+    // (RootRecords::placed_plane).
+    // The content effects (set_content_effect): the one set in code and the
     // theme's (refresh_theme_content_effect, where the control's paint
-    // damage is owed),
-    // and the reach of the one last painted, so that a smaller or removed
-    // effect still damages what the larger one spread over.
+    // damage is owed). The reach of the one last painted, which lets a
+    // smaller or removed effect still damage what the larger one spread
+    // over, is the root's record (tracker::RootRecords).
     std::shared_ptr<const PaintGroupEffect> content_effect_{};
     std::shared_ptr<const PaintGroupEffect> theme_content_effect_{};
-    // Under forced high contrast, the shown effect without its colour
-    // stages (SurfaceRoot::painted_content_effect), and the shown effect it
-    // was made from; replaced when that changes.
-    std::shared_ptr<const PaintGroupEffect> contrast_content_effect_{};
-    std::shared_ptr<const PaintGroupEffect> contrast_effect_source_{};
-    double last_painted_effect_reach_{};
-    bool layout_collapsed_{};
-    // The window's last viewport check of this control as an owner
-    // (SurfaceRoot::check_viewports): the layout pass sequence it was
-    // queued in, so one flush checks each owner once.
-    std::uint64_t viewport_check_pass_{};
-    // The window's map of this control's children into its own coordinates
-    // while it carries out a contain or cover (SurfaceRoot::
-    // check_viewport_owner); the identity otherwise.
-    ScaleFrame content_frame_{};
-    // The window-frame scale this control's display chunk was recorded at
-    // (SurfaceRoot::paint_recursive records at the window's scale times
-    // it); a chunk recorded at another is recorded again.
-    double recorded_frame_scale_{1.0};
-    // Whether this is its window's hovered control, the one the pointer was
-    // last over (stage T4, hot states). Only the window sets it, before the
-    // control sees the enter or leave; base_anatomy_states reports it as
-    // hot.
-    bool pointer_over_{};
+    // Whether this is its window's hovered control: the root's record
+    // (RootRecords::pointer_over).
     // resize_redraw is on by default (unlike Windows Forms): a control
     // repaints all of itself when its size changes unless it, or its
     // application, clears it, or it overrides paint_depends_on_size.
@@ -2398,17 +2416,6 @@ private:
     Event<HelpRequestEvent&> help_requested_;
     BindablePropertyMap bindable_properties_;
     mutable std::unique_ptr<ControlBindingsCollection> data_bindings_;
-    // The recipes and part plans the cascade gave this control, kept
-    // while the style epoch stands (kept_resolutions.hpp); made on first
-    // use by the const resolution calls, hence mutable.
-    mutable std::unique_ptr<detail::KeptResolutions> kept_resolutions_;
-    // The whole-control paint marks taken: the control's kept resolutions
-    // are cleared when it moves (kept_resolutions.hpp).
-    std::uint64_t style_marks_{1U};
-    // The changes of the control's own style facts (classes, inline style,
-    // look, theme): its style place is made again when it moves
-    // (style_place.hpp).
-    std::uint64_t style_revision_{1U};
     // The form bindings' links, in the order they were made. Declared after
     // the events they subscribe to, so they end first.
     std::vector<std::unique_ptr<PropertyLink>> property_links_;
@@ -2416,7 +2423,8 @@ private:
     std::uint64_t initialization_depth_{};
     bool pending_initialization_subtree_{};
     DeferredInitializationChangeList pending_initialization_changes_;
-    bool lifecycle_notification_{};
+    // The lifecycle guard is the root's record (RootRecords::
+    // lifecycle_notification).
     // One stored measure_for_layout answer. A generation of zero is never
     // current, so a value-initialized entry is empty.
     struct MeasureCacheEntry final {
@@ -2436,10 +2444,6 @@ private:
     std::uint64_t measure_pass_callbacks_{};
     std::uint32_t layout_suspend_depth_{};
     bool layout_deferred_{};
-    // The surface root whose deferred-layout list holds this control
-    // (SurfaceRoot::list_layout_deferred), or null; cleared when the
-    // request commits and when the control leaves that root.
-    SurfaceRoot* layout_deferred_listed_in_{};
     std::uint64_t layout_requested_revision_{};
     std::uint64_t layout_committed_revision_{};
     // Advanced by every invalidation and by advance_layout_revision (LayoutKey).
