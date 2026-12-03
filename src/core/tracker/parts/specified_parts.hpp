@@ -249,8 +249,14 @@ public:
     // a scroll copy exposed excepted: any of them, before or after the items
     // moved, means some part's look changed, so no row is kept and no
     // variant survives.
-    void note_localized_mark() noexcept { localized_marks_ = true; }
+    // `local` is the mark's rectangle in the control's coordinates; the
+    // union of them since the last specification is kept (localized_area).
+    void note_localized_mark(const Rect local) noexcept {
+        localized_area_ = localized_marks_ ? Rect::united(localized_area_, local) : local;
+        localized_marks_ = true;
+    }
     [[nodiscard]] bool localized_marked() const noexcept { return localized_marks_; }
+    [[nodiscard]] Rect localized_area() const noexcept { return localized_area_; }
     // Whether a scroll copy moved the control's pixels since its last
     // specification (Control::scroll_content): its items-moved mark then
     // damages nothing, the copy's bands being damaged already.
@@ -259,6 +265,7 @@ public:
     // Read and cleared at the start of each specification of the control.
     void clear_marks_since() noexcept {
         localized_marks_ = false;
+        localized_area_ = Rect{};
         scroll_copied_ = false;
     }
 
@@ -312,6 +319,7 @@ private:
     std::uint64_t keeping_marks_{};
     bool keeping_requested_{};
     bool localized_marks_{};
+    Rect localized_area_{};
     bool scroll_copied_{};
 };
 

@@ -59,6 +59,25 @@ struct DisplayExtentLevel final {
 [[nodiscard]] std::optional<Rect> display_commands_extent(const DisplayCommandList& commands, Painter& measurer,
                                                           std::vector<DisplayExtentLevel>& levels);
 
+// A drawing command of a list and where it lands (same_outside): its index,
+// its placed reach in the list's coordinates, and whether anything bounds
+// it.
+struct PlacedCommand final {
+    std::size_t index{};
+    Rect placed{};
+    bool bounded{true};
+};
+
+// Whether two command lists draw the same outside `region` (their own
+// coordinates): the drawing commands whose placed reach does not lie wholly
+// inside it (an unbounded one counts as outside) are, in order, the same
+// commands landing at the same places. Published checking's test of a
+// localized mark: the change it stated lies inside its rectangles. The
+// three vectors are the caller's storage.
+[[nodiscard]] bool same_outside(const DisplayCommandList& first, const DisplayCommandList& second, Rect region,
+                                Painter& measurer, std::vector<DisplayExtentLevel>& levels,
+                                std::vector<PlacedCommand>& first_outside, std::vector<PlacedCommand>& second_outside);
+
 // Whether two command lists draw the same: the same operations with the
 // same arguments, text, fonts, stops and patterns, and the same shared
 // payloads (part rasters, materials, prepared texts, live surfaces, group

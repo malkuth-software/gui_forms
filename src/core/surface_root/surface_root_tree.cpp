@@ -3939,7 +3939,7 @@ void SurfaceRoot::mark_paint_dirty(Control& control, Rect local_damage) {
     if (scroll_bands_ != &control) {
         detail::tracker::SpecifiedParts* const specification =
             detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
-        if (specification != nullptr) (*specification).note_localized_mark();
+        if (specification != nullptr) (*specification).note_localized_mark(local_damage);
     }
     detail::ControlTreeAccess::root_dirty(control) |= Dirty::paint;
     detail::ControlTreeAccess::root_subtree_dirty(control) |= Dirty::paint;

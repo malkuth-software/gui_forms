@@ -2735,9 +2735,20 @@ private:
     // its slot (index and generation) with the one read before the first
     // routine: a detach or a reparent releases the slot. The recorders are
     // the engine's two (EngineRecorders), reset for each run.
+    // Whether a description's regions are explicit ones already placed, so
+    // that collect adds nothing: every paint mark since the last description
+    // was localized (`area`, the union of their rectangles, in the control's
+    // coordinates), or the only change was a scroll copy's (its bands
+    // damaged when it was accepted). Set by specify_display_chunk.
+    struct ExplicitRegions final {
+        bool localized{};
+        bool scroll_copied{};
+        Rect area{};
+    };
     [[nodiscard]] bool specify_display_chunk(Control& control, double frame_scale, PaintPlane plane,
                                              Rect logical_bounds, bool invalidated,
-                                             std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt);
+                                             std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt,
+                                             ExplicitRegions& explicit_regions);
     // Records `control`'s chunk from its retained specification at
     // `local_frame`'s scale, under `generation`: the routine's own commands
     // replayed as painter calls, each part painted through the engine for
@@ -2846,6 +2857,13 @@ private:
     // exception goes on. False when a routine took it from its place. The
     // describe engine and describe_for_capture both describe through here.
     [[nodiscard]] bool describe_control(Control& control, detail::tracker::Slot slot, bool invalidated);
+    // Published checking's test of a localized description (E-3 fix): the
+    // old and the new chunk draw the same outside `area` (the union of the
+    // localized rectangles, in the control's coordinates); a difference
+    // fails fast naming the control, whose invalidate(Rect) understated its
+    // change.
+    void check_localized_claim(const Control& control, const detail::DisplayChunk& previous,
+                               const detail::DisplayChunk& current, Rect area);
     // Collect (decision 6): the union of `previous`'s and `current`'s
     // extents through `control`'s window frame, each within the visual
     // bounds it was or is drawn with, grown by the content effects above

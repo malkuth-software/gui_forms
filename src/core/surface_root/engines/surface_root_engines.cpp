@@ -21,6 +21,7 @@
 #include "engine_recorders.hpp"
 #include "../../control/control/control_tree_access.hpp"
 #include "../../control/control/control_tree_walk.hpp"
+#include "../../failure/fail_fast.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/tracker/record/record.hpp"
@@ -29,6 +30,7 @@
 #include <cstdint>
 #include <memory>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace gui_forms {
@@ -156,8 +158,10 @@ bool SurfaceRoot::describe_control(Control& control, const detail::tracker::Slot
     std::uint64_t consumed = 0U;
     std::uint64_t rebuilt = 0U;
     bool specified = false;
+    ExplicitRegions explicit_regions{};
     try {
-        specified = specify_display_chunk(control, frame_scale, plane, logical, invalidated, consumed, rebuilt);
+        specified = specify_display_chunk(control, frame_scale, plane, logical, invalidated, consumed, rebuilt,
+                                          explicit_regions);
     } catch (...) {
         // A routine that throws leaves the control's old description, its
         // paint bit and its describe_owed bit (decision 7): the run cleared
@@ -171,8 +175,36 @@ bool SurfaceRoot::describe_control(Control& control, const detail::tracker::Slot
         throw;
     }
     if (!specified) return false;
-    collect_region(control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(), false);
+    const detail::DisplayChunk* const current = detail::ControlTreeAccess::root_display_chunk(control).get();
+    if (explicit_regions.localized || explicit_regions.scroll_copied) {
+        // The rectangles the caller stated (or the copy's bands) are on the
+        // repaint list already. Under published checking the claim is
+        // verified: outside the localized rectangles the two chunks draw
+        // the same.
+        if (explicit_regions.localized && detail::published_checking() && previous != nullptr && current != nullptr) {
+            check_localized_claim(control, *previous, *current, explicit_regions.area);
+        }
+        return true;
+    }
+    collect_region(control, previous.get(), current, false);
     return true;
+}
+
+void SurfaceRoot::check_localized_claim(const Control& control, const detail::DisplayChunk& previous,
+                                        const detail::DisplayChunk& current, const Rect area) {
+    detail::RecordingPainter& measurer = engine_recorders().presenting;
+    measurer.reset(text_metrics_provider_, DeviceScale{scale()});
+    std::vector<detail::DisplayExtentLevel> levels{};
+    std::vector<detail::PlacedCommand> before{};
+    std::vector<detail::PlacedCommand> after{};
+    const bool same =
+        detail::same_outside(previous.commands(), current.commands(), area, measurer, levels, before, after);
+    measurer.reset(nullptr, DeviceScale{});
+    if (same) return;
+    std::string message = "published checking: control '";
+    message += control.stable_id().value();
+    message += "' changed outside the rectangles its invalidate(Rect) named";
+    detail::fail_fast("surface_root.localized_mark", message);
 }
 
 void SurfaceRoot::run_present_engine() {

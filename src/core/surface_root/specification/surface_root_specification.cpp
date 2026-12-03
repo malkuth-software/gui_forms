@@ -209,7 +209,9 @@ void SurfaceRoot::note_specification_painted_at_once() const noexcept {
 // immediate path records), else from the specification.
 bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_scale, const PaintPlane plane,
                                         const Rect logical_bounds, const bool invalidated,
-                                        std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
+                                        std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt,
+                                        ExplicitRegions& explicit_regions) {
+    explicit_regions = ExplicitRegions{};
     // The specifying recorder is the root's one (EngineRecorders): a run
     // inside a run would reset it under the outer one. None can happen. The
     // callers are the describe engine and describe_for_capture, both with
@@ -264,6 +266,15 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     // next: any of them changed what some part shows, so neither a variant
     // nor a kept row survives it.
     const bool localized = specification.localized_marked();
+    const Rect localized_area = specification.localized_area();
+    // What the marks since the last description were, read before they are
+    // cleared: no whole-control paint mark (the paint-mark count stands
+    // where that description left it) and no state mark made a paint mark
+    // (remembering requested); a scroll copy with only its items-moved mark
+    // since (keeping allowed for the count now).
+    const bool no_whole_mark = marks == specification.marks_seen() && !specification.remembering_requested();
+    const bool copied_only = specification.scroll_copied() && specification.keeping_allowed(marks) &&
+                             !specification.remembering_requested();
     specification.clear_marks_since();
     // A specification at other logical bounds or another frame scale than
     // the chunk it replaces keeps no row and remembers no variant: both were
@@ -273,6 +284,17 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
                          (!((*previous).logical_bounds() == logical_bounds) ||
                           !(detail::ControlTreeAccess::root_recorded_frame_scale(control) == frame_scale));
     if (localized || resized) specification.clear_keeping();
+    // The regions are the explicit ones already placed (the localized
+    // rectangles, a scroll copy's bands): the size and scale stand, the
+    // control had a description, and nothing else changed (E-3 fix).
+    if (previous != nullptr && !resized) {
+        if (localized && no_whole_mark) {
+            explicit_regions.localized = true;
+            explicit_regions.area = localized_area;
+        } else if (copied_only && !localized) {
+            explicit_regions.scroll_copied = true;
+        }
+    }
     // A block holding item pieces is never remembered (stage C, 2.9): its
     // piece table stays with the control.
     const bool followed = specification.remembering_requested() && marks == specification.marks_seen() &&
