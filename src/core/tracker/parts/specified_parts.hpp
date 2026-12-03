@@ -217,10 +217,12 @@ public:
     [[nodiscard]] const SpecifiedParts& piece_content(std::uint32_t piece) const noexcept {
         return *pieces_[piece].content;
     }
-    // Where a piece was specified (the row's origin then) and whether it was
-    // specified clipped (a row not wholly inside the clips in force), which
-    // is never kept.
-    void place_piece(std::uint32_t piece, Point origin, bool clip_dependent) noexcept;
+    // Where a piece was specified (the row's origin then), its row's extent,
+    // and whether it was specified clipped (a row not wholly inside the
+    // clips in force), which is never kept. A row is kept only at the same
+    // extent.
+    void place_piece(std::uint32_t piece, Point origin, Size extent, bool clip_dependent) noexcept;
+    [[nodiscard]] Size piece_extent(std::uint32_t piece) const noexcept { return pieces_[piece].extent; }
     [[nodiscard]] Point piece_specified_origin(std::uint32_t piece) const noexcept {
         return pieces_[piece].specified_origin;
     }
@@ -273,6 +275,7 @@ private:
     struct Piece final {
         PartItemIdentity identity{};
         Point specified_origin{};
+        Size extent{};
         bool clip_dependent{};
         bool used{};
         bool live{};

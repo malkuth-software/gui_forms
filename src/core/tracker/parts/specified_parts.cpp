@@ -157,8 +157,10 @@ void SpecifiedParts::use_piece(const std::uint32_t piece) noexcept {
     pieces_[piece].used = true;
 }
 
-void SpecifiedParts::place_piece(const std::uint32_t piece, const Point origin, const bool clip_dependent) noexcept {
+void SpecifiedParts::place_piece(const std::uint32_t piece, const Point origin, const Size extent,
+                                 const bool clip_dependent) noexcept {
     pieces_[piece].specified_origin = origin;
+    pieces_[piece].extent = extent;
     pieces_[piece].clip_dependent = clip_dependent;
 }
 

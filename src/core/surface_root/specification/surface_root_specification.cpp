@@ -244,11 +244,18 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
     // nor a kept row survives it.
     const bool localized = specification.localized_marked();
     specification.clear_marks_since();
-    if (localized) specification.clear_keeping();
+    // A specification at other logical bounds or another frame scale than
+    // the chunk it replaces keeps no row and remembers no variant: both were
+    // written at the old size (a resize carries no paint mark).
+    const std::shared_ptr<const detail::DisplayChunk>& previous = detail::ControlTreeAccess::display_chunk_(*control);
+    const bool resized = previous != nullptr &&
+                         (!((*previous).logical_bounds() == logical_bounds) ||
+                          !(detail::ControlTreeAccess::recorded_frame_scale_(*control) == local_frame.scale));
+    if (localized || resized) specification.clear_keeping();
     // A block holding item pieces is never remembered (stage C, 2.9): its
     // piece table stays with the control.
     const bool followed = specification.remembering_requested() && marks == specification.marks_seen() &&
-                          !localized && specification.piece_entries() == 0U;
+                          !localized && !resized && specification.piece_entries() == 0U;
     if (followed) {
         specification.remember_current(compared);
     } else {
@@ -586,7 +593,10 @@ bool SurfaceRoot::presenting_open_item_piece(const Painter& painter, const PartI
     const std::uint32_t found = table.find_piece(identity);
     const bool keeping = table.keeping_allowed(detail::ControlTreeAccess::paint_mark_count(*recording_control_)) &&
                          !table.localized_marked();
-    if (keeping && found != detail::tracker::SpecifiedParts::no_piece && inside && !table.piece_clip_dependent(found)) {
+    const bool same_extent = found != detail::tracker::SpecifiedParts::no_piece &&
+                             table.piece_extent(found) == Size{row.width, row.height};
+    if (keeping && found != detail::tracker::SpecifiedParts::no_piece && same_extent && inside &&
+        !table.piece_clip_dependent(found)) {
         // Kept: the row's piece, specified before, at its new origin.
         if (table.append_piece(found, placed, recorder.command_count())) {
             table.use_piece(found);
@@ -602,7 +612,7 @@ bool SurfaceRoot::presenting_open_item_piece(const Painter& painter, const PartI
         return false;
     }
     if (piece == detail::tracker::SpecifiedParts::no_piece) return false;
-    table.place_piece(piece, placed, !inside);
+    table.place_piece(piece, placed, Size{row.width, row.height}, !inside);
     detail::tracker::SpecifiedParts& content = table.piece_content(piece);
     // The recording writes the piece's own list until the scope closes.
     recorder.release_commands(table.commands());
