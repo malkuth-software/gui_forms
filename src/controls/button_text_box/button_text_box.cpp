@@ -487,6 +487,7 @@ void ButtonTextBox::on_paint(Painter& painter, Rect) {
     paint_part(painter, *this, well);
     for (const std::size_t button : State::visible_order(*this)) {
         const ButtonParts parts = button_parts(placed, button);
+        PartItemScope scope(painter, *this, PartItemIdentity{button, 0U}, parts.button.bounds);
         const std::string_view id = buttons_[button].stable_id;
         const stxlib::Optional<std::size_t> index = stxlib::Optional<std::size_t>::of(button);
         PartPaint face{.role = PartRole::face, .bounds = parts.button.bounds, .states = parts.button.states,
