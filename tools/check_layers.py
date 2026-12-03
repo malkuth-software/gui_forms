@@ -501,14 +501,67 @@ def section_problems(result: Scan, table: Table, names: list[RestrictedName]) ->
     return problems
 
 
+CLASS_OR_NAMESPACE_BRACE = re.compile(r"\b(?:class|struct|union|enum|namespace)\b")
+
+
+def outside_function_bodies(code: str, offset: int) -> bool:
+    """Whether `offset` lies at namespace or class scope: every brace open there opens a namespace, a class,
+    a struct, a union, an enumeration or an extern block (told by the text since the previous `;`, `{` or
+    `}`), never a function body or an initializer."""
+    stack: list[bool] = []
+    start = 0
+    for index in range(offset):
+        character = code[index]
+        if character == "{":
+            head = code[start:index]
+            stack.append(CLASS_OR_NAMESPACE_BRACE.search(head) is not None or "extern" in head)
+            start = index + 1
+        elif character == "}":
+            if stack:
+                stack.pop()
+            start = index + 1
+        elif character == ";":
+            start = index + 1
+    return all(stack)
+
+
+def declaration_use(code: str, start: int, end: int) -> bool:
+    """Whether the use of a name at [start, end) is one E7 admits (declaration_problems)."""
+    before = code[max(0, start - 20):start]
+    after = code[end:end + 20]
+    if re.search(r"\bclass\s+$", before) is not None and re.match(r"\s*;", after) is not None:
+        return outside_function_bodies(code, start)
+    if re.match(r"\s*(?:const\s*)?[&*]", after) is None:
+        return False
+    if re.search(r"<\s*(?:const\s+)?$", before) is not None:
+        return False
+    if not outside_function_bodies(code, start):
+        return False
+    statement_start = max(code.rfind(";", 0, start), code.rfind("{", 0, start), code.rfind("}", 0, start)) + 1
+    if "=" in code[statement_start:start]:
+        return False
+    following = [position for position in (code.find(";", end), code.find("{", end)) if position >= 0]
+    if not following:
+        return False
+    first = min(following)
+    # A member's empty brace initializer (`const Name* name_{};`) is still a
+    # declaration.
+    if code[first] == "{" and re.match(r"\{\s*\}\s*;", code[first:first + 16]) is not None:
+        return True
+    return code[first] == ";"
+
+
 def declaration_problems(result: Scan, table: Table, root: Path) -> list[str]:
     """The declarations-only exceptions (E7): their names only in declarations of their headers.
 
     In a listed header, each use of a name must be a forward declaration
-    (`class Name;`) or a parameter or return of reference or pointer type
-    (`Name&`, `const Name&`, `Name*`). In any other file of the exception's
-    source area, a use of the name, or an include of a header of the target
-    area, fails.
+    (`class Name;`) or a reference or pointer type (`Name&`, `const Name&`,
+    `Name*`) in a declaration: at namespace or class scope, never inside a
+    function body; in a statement that ends with `;` (a declaration, not
+    the head of an inline definition); not after `<` (a template argument
+    or a cast) and not after an `=` (an initializer or a default argument).
+    In any other file of the exception's source area, a use of the name, or
+    an include of a header of the target area, fails.
     """
     problems: list[str] = []
     for exception in table.exceptions:
@@ -537,11 +590,7 @@ def declaration_problems(result: Scan, table: Table, root: Path) -> list[str]:
                         problems.append(f"{exception.identifier}: {relative} names {name}; only declarations in "
                                         f"{allowed} may")
                         break
-                    before = file.code[max(0, use.start() - 20):use.start()]
-                    after = file.code[use.end():use.end() + 20]
-                    forward = re.search(r"\bclass\s+$", before) is not None and re.match(r"\s*;", after) is not None
-                    reference = re.match(r"\s*(?:const\s*)?[&*]", after) is not None
-                    if not (forward or reference):
+                    if not declaration_use(file.code, use.start(), use.end()):
                         line = file.code.count("\n", 0, use.start()) + 1
                         problems.append(f"{exception.identifier}: {relative}:{line} names {name} outside a declaration")
     return problems

@@ -393,6 +393,34 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(status, 1, out)
         self.assertIn("E7: include/gui_forms/theme/paint.hpp:3 names Control outside a declaration", out)
 
+    def test_an_inline_definition_naming_the_control_fails(self) -> None:
+        root = self.tree({"include/gui_forms/theme/paint.hpp": "namespace gui_forms {\nclass Control;\n"
+                                                               "inline void paint(const Control& control) "
+                                                               "{ control.repaint(); }\n}\n"})
+        status, out = run(root, "check")
+        self.assertEqual(status, 1, out)
+        self.assertIn("E7: include/gui_forms/theme/paint.hpp:3 names Control outside a declaration", out)
+
+    def test_a_cast_or_template_argument_naming_the_control_fails(self) -> None:
+        root = self.tree({"include/gui_forms/theme/paint.hpp": "namespace gui_forms {\nclass Control;\n"
+                                                               "void paint(const Control& control);\n"
+                                                               "inline const Control* held = static_cast<const Control*>"
+                                                               "(nullptr);\n"
+                                                               "void walk(Span<const Control*> controls);\n}\n"})
+        status, out = run(root, "check")
+        self.assertEqual(status, 1, out)
+        self.assertIn("E7: include/gui_forms/theme/paint.hpp:4 names Control outside a declaration", out)
+        self.assertIn("E7: include/gui_forms/theme/paint.hpp:5 names Control outside a declaration", out)
+        self.assertNotIn("paint.hpp:3", out)
+
+    def test_class_scope_declarations_pass(self) -> None:
+        root = self.tree({"include/gui_forms/theme/paint.hpp": "namespace gui_forms {\nclass Control;\n"
+                                                               "class Scope final {\npublic:\n"
+                                                               "    Scope(const Control& control);\n"
+                                                               "private:\n    const Control* control_{};\n};\n}\n"})
+        status, out = run(root, "check")
+        self.assertEqual(status, 0, out)
+
     def test_a_theme_source_including_a_control_header_fails(self) -> None:
         root = self.tree({"src/core/theme/painting.cpp": '#include "gui_forms/control/control.hpp"\n'})
         status, out = run(root, "check")
