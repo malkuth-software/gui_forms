@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for check_layers.py: areas, include and name edges, namespace-aware
 attribution, the exceptions, the shrink-only baseline, the tracker's
-restricted section names, and a calibration against the ecosystem audit's
+restricted section names, the handover points, and a calibration against the ecosystem audit's
 upward class targets."""
 from __future__ import annotations
 
@@ -279,6 +279,68 @@ class SectionTests(unittest.TestCase):
         (root / "manifests" / "tracker_sections.toml").unlink()
         status, out = run(root, "check")
         self.assertEqual(status, 0, out)
+
+
+HANDOVER: str = """format = 1
+
+[[point]]
+file = "src/core/window/root.cpp"
+functions = ["Root::paint"]
+"""
+
+HANDOVER_FILES: dict[str, str] = {
+    "src/core/window/root.cpp": "namespace gui_forms {\n"
+                                "void Root::require_root_thread(std::string_view operation) {}\n"
+                                "void Root::paint() {\n    require_root_thread(\"paint\");\n"
+                                "    if (ready) {\n        draw();\n    }\n}\n"
+                                "void Root::mark() {\n    // require_root_thread(\"no\") in a comment\n}\n}\n",
+    "src/core/control/control.cpp": "namespace gui_forms {\n"
+                                    "void Control::require_mutable() {\n    root.require_root_thread(\"x\");\n}\n"
+                                    "void Control::measure_for_layout() const {\n"
+                                    "    root.require_root_thread(\"y\");\n}\n}\n",
+}
+
+
+class HandoverTests(unittest.TestCase):
+    """The handover points: require_root_thread only in listed functions and the always-checking ones."""
+
+    def tree(self, extra: dict[str, str] | None = None) -> Path:
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        files = dict(HANDOVER_FILES)
+        files.update(extra or {})
+        root = make_tree(Path(self.directory.name), files)
+        (root / "manifests" / "handover_points.toml").write_text(HANDOVER, encoding="utf-8")
+        self.assertEqual(run(root, "record", "--accept-rise", "first")[0], 0)
+        return root
+
+    def test_listed_points_and_the_always_checking_pass(self) -> None:
+        root = self.tree()
+        status, out = run(root, "check")
+        self.assertEqual(status, 0, out)
+
+    def test_a_check_outside_the_points_fails(self) -> None:
+        root = self.tree({"src/core/window/mark.cpp": "namespace gui_forms {\n"
+                                                      "void Root::mark_dirty(Control& control) {\n"
+                                                      "    require_root_thread(\"dirty\");\n}\n}\n"})
+        status, out = run(root, "check")
+        self.assertEqual(status, 1, out)
+        self.assertIn("handover point: require_root_thread called in Root::mark_dirty (src/core/window/mark.cpp)",
+                      out)
+
+    def test_a_listed_point_without_its_check_fails(self) -> None:
+        root = self.tree({"src/core/window/root.cpp": "namespace gui_forms {\nvoid Root::paint() {\n}\n}\n"})
+        status, out = run(root, "check")
+        self.assertEqual(status, 1, out)
+        self.assertIn("handover point: Root::paint (src/core/window/root.cpp) is listed but calls "
+                      "require_root_thread no more", out)
+
+    def test_the_manifest_printed_is_the_tree_s(self) -> None:
+        root = self.tree()
+        status, out = run(root, "handover")
+        self.assertEqual(status, 0, out)
+        self.assertIn('file = "src/core/window/root.cpp"\nfunctions = ["Root::paint"]', out)
+        self.assertNotIn("control/control.cpp", out)
 
 
 class CalibrationTests(unittest.TestCase):

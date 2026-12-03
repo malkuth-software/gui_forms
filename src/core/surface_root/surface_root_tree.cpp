@@ -683,6 +683,9 @@ void SurfaceRoot::repaint_for_image_replacement() {
 }
 
 void SurfaceRoot::relayout_for_resource_content() {
+    // A public entry for the application's resources (stage C, 2.5: the
+    // check its mark made).
+    require_root_thread("resource relayout");
     if (root_ && (*root_).is_alive()) mark_subtree_dirty(*root_, invalidation::resource_content);
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         if (const Control::Ptr overlay_root = (*overlay).overlay()) {
@@ -692,6 +695,8 @@ void SurfaceRoot::relayout_for_resource_content() {
 }
 
 void SurfaceRoot::repaint_for_image_removal() {
+    // A public entry for the application's resources (stage C, 2.5).
+    require_root_thread("image removal repaint");
     // The unscoped removal API cannot know which retained display chunks
     // reference this generational ID. Conservatively retire all cached paint
     // chunks so a dead ImageId is never replayed into any renderer. Scoped
@@ -3805,7 +3810,8 @@ void SurfaceRoot::unregister_subtree(const Control::Ptr& control) {
 }
 
 void SurfaceRoot::mark_dirty(Control& control, Dirty requested_dirty) {
-    require_root_thread("dirty mutation");
+    // No check of its own (stage C, 2.5): every caller is behind a checked
+    // entry (Control::invalidate's require_mutable, or the root's own).
     if (has_dirty(requested_dirty, Dirty::measure)) {
         requested_dirty |= Dirty::arrange;
     }
@@ -3895,7 +3901,8 @@ void SurfaceRoot::gather_content_regions() {
 }
 
 void SurfaceRoot::mark_paint_dirty(Control& control, Rect local_damage) {
-    require_root_thread("localized paint mutation");
+    // No check of its own (stage C, 2.5): reached from Control::invalidate
+    // (require_mutable) and the root's checked resource patch.
     if (!detail::ControlTreeAccess::indexed_by(control, control_table())) {
         throw std::invalid_argument(
             "localized paint mutation requires an attached control");
@@ -3916,7 +3923,8 @@ void SurfaceRoot::mark_paint_dirty(Control& control, Rect local_damage) {
 }
 
 void SurfaceRoot::mark_child_layout_slot(Control& control) {
-    require_root_thread("child layout-slot mutation");
+    // No check of its own (stage C, 2.5): reached from Control::
+    // set_child_layout (require_mutable) and the root's checked entries.
     constexpr Dirty effects = Dirty::arrange | Dirty::hit_test |
                               Dirty::semantics | Dirty::accessibility;
     detail::ControlTreeAccess::dirty_(control) |= effects;
@@ -4189,7 +4197,8 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, Dirty requested_dirty,
 }
 
 void SurfaceRoot::mark_subtree_dirty(Control& control, Dirty requested_dirty) {
-    require_root_thread("subtree dirty mutation");
+    // No check of its own (stage C, 2.5): reached from Control::
+    // invalidate_subtree (require_mutable) and the root's checked entries.
     if (has_dirty(requested_dirty, Dirty::measure)) {
         requested_dirty |= Dirty::arrange;
     }
