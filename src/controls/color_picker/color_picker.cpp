@@ -543,17 +543,23 @@ void ColorPicker::on_paint(Painter& painter, Rect) {
     well.content_color.set(shown);
     paint_part(painter, *this, well);
 
+    // Only the dragged thumb is pressed (stage C, 2.11 fix 3): the others
+    // take the control's states without the drag's (its base states, as
+    // anatomy_states answers them with no drag).
+    const AnatomyStateSet resting = base_anatomy_states();
     PartPaint thumb;
     thumb.family = ControlVisualRole::button;
     thumb.role = PartRole::thumb;
-    thumb.states = states;
+    thumb.states = dragged_ == ColorPickerPart::field ? states : resting;
     thumb.bounds = field_thumb_bounds(layout);
     thumb.key.set(PartKey{"field_thumb", {}, {}});
     paint_part(painter, *this, thumb);
+    thumb.states = dragged_ == ColorPickerPart::hue ? states : resting;
     thumb.bounds = hue_thumb_bounds(layout);
     thumb.key.set(PartKey{"hue_thumb", {}, {}});
     paint_part(painter, *this, thumb);
     if (alpha_enabled.read()) {
+        thumb.states = dragged_ == ColorPickerPart::alpha ? states : resting;
         thumb.bounds = alpha_thumb_bounds(layout);
         thumb.key.set(PartKey{"alpha_thumb", {}, {}});
         paint_part(painter, *this, thumb);
