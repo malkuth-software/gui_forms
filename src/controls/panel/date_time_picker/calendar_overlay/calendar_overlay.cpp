@@ -98,6 +98,8 @@ void CalendarOverlay::on_paint(Painter& painter, Rect) {
         const bool in_month = date.month == display_month_ && date.year == display_year_;
         const bool selected = date.year == selected_.year && date.month == selected_.month &&
                               date.day == selected_.day;
+        PartItemScope scope(painter, *this, PartItemIdentity{cell, 0U},
+                            calendar_detail::month_grid_cell_bounds(calendar_overlay_grid, cell, s));
         day.states = {};
         if (selected) day.states.insert(AnatomyState::selected);
         if (!selected && in_range && hovered_cell_ == cell) day.states.insert(AnatomyState::hot);
