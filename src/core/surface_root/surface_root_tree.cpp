@@ -1,5 +1,6 @@
 #include "../failure/fail_fast.hpp"
 #include "model_sign/model_sign_state.hpp"
+#include "native_popup/popup_standby.hpp"
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
 #include "gui_forms/help/help_request/help_request.hpp"
 #include "gui_forms/window.hpp"
