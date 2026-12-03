@@ -801,7 +801,9 @@ void ToolStrip::on_paint(Painter& painter, Rect) {
         paint_part(painter, *this, strip);
     }
     for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (!placed.items[index].empty()) paint_item(painter, index, placed.items[index]);
+        if (placed.items[index].empty()) continue;
+        PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, placed.items[index]);
+        paint_item(painter, index, placed.items[index]);
     }
     if (!placed.overflow_button.empty()) {
         PartPaint overflow;
