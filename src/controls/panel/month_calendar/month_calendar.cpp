@@ -706,6 +706,10 @@ void MonthCalendar::on_paint(Painter& painter, Rect) {
         const DateTimeValue start = month_start(month);
         const std::size_t days = days_in_month(start.year, start.month);
         for (std::size_t day_index = 0U; day_index < days; ++day_index) {
+            // A day is its piece (months are 64 identities apart; a month has
+            // at most 31 days).
+            PartItemScope scope(painter, *this, PartItemIdentity{month * 64U + day_index, 0U},
+                                day_parts(month, day_index).day_face.bounds);
             paint_day(painter, month, day_index);
         }
     }
