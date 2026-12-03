@@ -77,7 +77,6 @@ private:
     [[nodiscard]] double value_from_window_point(Point point, double previous) const noexcept;
 
     bool tracking_{};
-    bool focused_{};
     // property_codemod begin TrackBar (tools/property_families/track_bar.json; generated, do not edit)
 public:
     // TrackBar's property table: RangeControl's entries, then its own.

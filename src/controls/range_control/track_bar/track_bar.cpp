@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::track_bar;
@@ -32,6 +33,7 @@ constexpr PropertyEnumerationSource track_bar_visual_style_enum = &property_enum
 
 TrackBar::TrackBar(StableId stable_id)
     : RangeControl(std::move(stable_id)) {
+    follow_framework_states(typeid(TrackBar));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
 }
@@ -282,7 +284,7 @@ void TrackBar::on_paint(Painter& painter, Rect) {
     thumb.states = states;
     thumb.key.set(PartKey{"thumb", {}, {}});
     paint_part(painter, *this, thumb);
-    if (focused_) {
+    if (focused_in_surface()) {
         PartPaint focus = thumb;
         focus.role = PartRole::focus;
         focus.states.insert(AnatomyState::focus_visible);
@@ -409,11 +411,12 @@ void TrackBar::on_key_down(KeyEventArgs& arguments) {
 }
 
 void TrackBar::on_focus_changed(bool focused) {
-    focused_ = focused;
+    Dirty changed = Dirty::semantics;
     if (!focused) {
+        if (tracking_) changed |= Dirty::paint;
         tracking_ = false;
     }
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(changed);
 }
 
 SemanticDescriptor TrackBar::semantic_descriptor() const {
