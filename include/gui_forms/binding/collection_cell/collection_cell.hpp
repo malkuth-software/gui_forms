@@ -4,7 +4,7 @@
 #include "gui_forms/binding/property_cell/property_cell.hpp"
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 
-#include "gui_forms/surface_root/control_table/control_table.hpp"
+#include "gui_forms/types/dirty_bitset/dirty_bitset.hpp"
 
 #include <stxlib/casts.hpp>
 #include <stxlib/optional.hpp>
@@ -70,7 +70,7 @@ private:
 };
 
 // A collection's pending damage between two settles (design: settled at
-// flush, like the control table's DirtyBitset): the replaced positions, as
+// flush, like the segment's DirtyBitset): the replaced positions, as
 // bits, and a structural watermark, the lowest position an insertion,
 // erasure or assignment touched. Every position at or past the watermark
 // is dirty (its element moved or is new), so a bit there says nothing more

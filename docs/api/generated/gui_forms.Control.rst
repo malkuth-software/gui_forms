@@ -417,8 +417,8 @@ gui_forms::Control
       **subtree_dirty** : ``Dirty``, read-only
          The invalidation flags pending on this control or any descendant.
 
-      **surface_slot** : ``detail::ControlSlot``, read-only
-         This control's slot in its surface root's control table, for inspection (SurfaceRoot::control_table); unassigned while detached.
+      **surface_slot** : ``detail::tracker::Slot``, read-only
+         This control's slot in its surface root's segment, for inspection (SurfaceRoot::control_table); unassigned while detached.
 
       **paint_plane** : ``PaintPlane``, default ``PaintPlane::control``
          The compositing plane the control paints into. Panels use
@@ -1360,9 +1360,9 @@ gui_forms::Control
 
       The invalidation flags pending on this control or any descendant.
 
-   .. cpp:function:: detail::ControlSlot surface_slot() const noexcept
+   .. cpp:function:: detail::tracker::Slot surface_slot() const noexcept
 
-      This control's slot in its surface root's control table, for inspection (SurfaceRoot::control_table); unassigned while detached.
+      This control's slot in its surface root's segment, for inspection (SurfaceRoot::control_table); unassigned while detached.
 
    .. cpp:function:: PaintPlane paint_plane() const noexcept
 

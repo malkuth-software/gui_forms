@@ -382,7 +382,7 @@ gui_forms::SurfaceRoot
       **unanswered_overflow_count** : ``std::size_t``, read-only
          The records whose answer is not carried out. The guarantee's evidence: a window whose every overflow is answered reports zero.
 
-      **control_table** : ``detail::ControlTable``, read-only
+      **control_table** : ``detail::tracker::Segment``, read-only
          The control table (property-capabilities study, decision 6), for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
 
       **containing_block_watch_count** : ``std::size_t``, read-only
@@ -1222,7 +1222,7 @@ gui_forms::SurfaceRoot
 
       The records whose answer is not carried out. The guarantee's evidence: a window whose every overflow is answered reports zero.
 
-   .. cpp:function:: const detail::ControlTable& control_table() const& noexcept
+   .. cpp:function:: const detail::tracker::Segment& control_table() const& noexcept
 
       The control table (property-capabilities study, decision 6), for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
 

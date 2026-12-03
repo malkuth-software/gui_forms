@@ -6,7 +6,7 @@
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 // Complete Window: a control's back link is still its Window (stage S1
-// moves it to the surface root with the control table).
+// moves it to the surface root with the segment).
 #include "gui_forms/window.hpp"
 
 #include <algorithm>

@@ -41,7 +41,7 @@ class ControlTreeAccess final {
 public:
     ControlTreeAccess() = delete;
 
-    // --- Tree links: the control's root, window, parent and children, its slot in the root's control table,
+    // --- Tree links: the control's root, window, parent and children, its slot in the root's segment,
     // and its identities.
     using ChildList = Control::ChildList;
     static detail::LendingPointer<SurfaceRoot>& surface_root_(Control& control) noexcept {
@@ -70,8 +70,8 @@ public:
         return control.added_at_revision_;
     }
     [[nodiscard]] static std::uint64_t subtree_size(const Control& control) noexcept { return control.subtree_size(); }
-    static detail::ControlSlot& surface_slot_(Control& control) noexcept { return control.surface_slot_; }
-    static const detail::ControlSlot& surface_slot_(const Control& control) noexcept { return control.surface_slot_; }
+    static detail::tracker::Slot& surface_slot_(Control& control) noexcept { return control.surface_slot_; }
+    static const detail::tracker::Slot& surface_slot_(const Control& control) noexcept { return control.surface_slot_; }
     static RuntimeId& runtime_id_(Control& control) noexcept { return control.runtime_id_; }
     static const RuntimeId& runtime_id_(const Control& control) noexcept { return control.runtime_id_; }
     static StableId& stable_id_(Control& control) noexcept { return control.stable_id_; }

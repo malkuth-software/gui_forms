@@ -1,7 +1,7 @@
 #pragma once
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/runtime_id/runtime_id.hpp"
-#include "gui_forms/surface_root/control_table/control_table.hpp"
+#include "gui_forms/tracker/segment/segment.hpp"
 #include "gui_forms/types/cursor_image/cursor_image.hpp"
 
 #include "gui_forms/anatomy.hpp"
@@ -944,9 +944,9 @@ public:
     // ancestor's flags are set by its descendants' touches at the settle.
     [[nodiscard]] Dirty dirty() const;
     [[nodiscard]] Dirty subtree_dirty() const;
-    // This control's slot in its surface root's control table, for
+    // This control's slot in its surface root's segment, for
     // inspection (SurfaceRoot::control_table); unassigned while detached.
-    [[nodiscard]] detail::ControlSlot surface_slot() const noexcept { return surface_slot_; }
+    [[nodiscard]] detail::tracker::Slot surface_slot() const noexcept { return surface_slot_; }
     [[nodiscard]] PaintPlane paint_plane() const noexcept { return paint_plane_; }
     void set_paint_plane(PaintPlane plane);
     [[nodiscard]] stxlib::Optional<DisplayChunkInfo> display_chunk_info() const noexcept;
@@ -1316,7 +1316,7 @@ public:
     // The axes of the control's own size along which its children's layout
     // changes: a resize along another axis leaves every child where it was.
     // Read by the arrange pass when the control's size changes and kept as
-    // its resize registration in the control table, for resize damage and
+    // its resize registration in the segment, for resize damage and
     // the resize_relayouts counter; arrange runs either way (reduced M0.4).
     // When the last arrange ran Control::arrange (the dock and anchor
     // layout), the default reads that layout over the visible children:
@@ -1694,7 +1694,7 @@ protected:
     // focused and focus-visible. Overrides start from this and add their own.
     [[nodiscard]] AnatomyStateSet base_anatomy_states() const;
     [[nodiscard]] BorrowedPointer<Window> window() const noexcept { return detail::lend_pointer(window_); }
-    // The surface root whose control table holds this control; null while
+    // The surface root whose segment holds this control; null while
     // detached. Set and cleared together with window().
     [[nodiscard]] BorrowedPointer<SurfaceRoot> surface_root() const noexcept {
         return detail::lend_pointer(surface_root_);
@@ -2232,10 +2232,10 @@ private:
     detail::LendingPointer<SurfaceRoot> surface_root_{};
     // Control::set_gesture_input; counted by the root it is attached to.
     bool gesture_input_{};
-    // This control's slot in its surface root's control table while it is
+    // This control's slot in its surface root's segment while it is
     // attached (assigned and released with surface_root_); unassigned
     // otherwise.
-    detail::ControlSlot surface_slot_{};
+    detail::tracker::Slot surface_slot_{};
     // dispatcher_mutex_ guards dispatcher_state_: BeginInvoke reads it from a
     // worker while the UI thread attaches or detaches this control.
     mutable Mutex dispatcher_mutex_;

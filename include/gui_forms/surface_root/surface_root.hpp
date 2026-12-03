@@ -490,7 +490,7 @@ struct GUI_FORMS_API WindowCapture final {
 [[nodiscard]] GUI_FORMS_API bool encode_window_capture_png(const WindowCapture& capture, std::vector<std::byte>& png);
 
 // The root of one retained control tree and the thread that owns it (the
-// threaded sub-surfaces design, stage S1): the control table, the dirty
+// threaded sub-surfaces design, stage S1): the segment, the dirty
 // structure, update scopes and flushes, layout, paint, focus, input
 // routing, the motion clock, the dispatcher queue its thread drains, and
 // the counters its work reports into. A Window is a SurfaceRoot with a
@@ -1653,12 +1653,12 @@ public:
     // The control a record names, while it is attached to this window;
     // empty otherwise.
     [[nodiscard]] Control::Ptr overflow_owner(const OverflowRecord& record) const;
-    // The control table (property-capabilities study, decision 6), for
+    // The segment (property-capabilities study, decision 6), for
     // inspection: each attached control's slot, the controls touched since
     // the last settle and the containers' resize registrations. Borrowed
     // from this root.
-    [[nodiscard]] const detail::ControlTable& control_table() const& noexcept { return control_table_; }
-    [[nodiscard]] const detail::ControlTable& control_table() const&& = delete;
+    [[nodiscard]] const detail::tracker::Segment& control_table() const& noexcept { return control_table_; }
+    [[nodiscard]] const detail::tracker::Segment& control_table() const&& = delete;
     // Containing-block dependencies (PLAN section 3.3), for inspection: how
     // many containers resolved an absolutely positioned child's containing
     // block through `watched` (the block's control, or one between it and
@@ -2424,7 +2424,7 @@ private:
     // Whether a touch is waiting for settle_dirty.
     [[nodiscard]] bool settle_pending() const noexcept;
     // One control's owed bookkeeping (settle_dirty's body).
-    void settle_touch(Control& control, detail::PendingTouch owed);
+    void settle_touch(Control& control, detail::tracker::PendingTouch owed);
     // A subtree mark's settle: every control of the subtree takes `kinds`
     // (apply_subtree_dirty, which also forgets the descendants' touches it
     // covers), the ancestors' flags and suspended notes, the layout
@@ -3307,7 +3307,7 @@ private:
     // 6 and 11): the controls touched since the last settle, by kind, and the
     // containers' resize registrations. A slot is assigned at attach and
     // released at detach.
-    detail::ControlTable control_table_;
+    detail::tracker::Segment control_table_;
     // settle_dirty's index storage, reused across settles; reserved to the
     // table's slot count at attach, so a settle does not grow it.
     std::vector<std::uint32_t> settle_indices_;
@@ -3326,7 +3326,7 @@ private:
     // client coordinates, placed in the window at the settle. In mark order.
     // Counted under AllocationSubsystem::damage_lists.
     struct PendingLocalDamage final {
-        detail::ControlSlot slot{};
+        detail::tracker::Slot slot{};
         Rect local_damage{};
     };
     std::vector<PendingLocalDamage,
@@ -3336,8 +3336,8 @@ private:
     // in note order; a control may appear more than once. gather_slots_ is
     // the gather's swapped-in copy, so a gather that notes again appends to
     // an empty list; both keep their storage across flushes.
-    std::vector<detail::ControlSlot> pending_content_gathers_;
-    std::vector<detail::ControlSlot> gather_slots_;
+    std::vector<detail::tracker::Slot> pending_content_gathers_;
+    std::vector<detail::tracker::Slot> gather_slots_;
     // gather_content_regions is running (its reentry guard).
     bool gathering_regions_{};
     // settle_dirty is running (its reentry guard).

@@ -11,11 +11,15 @@ format = 1
 layers = ["threading", "core", "audio", "drawing", "render", "plots", "controls", "host", "automation", "surface",
           "runtime", "abi"]
 
+# tracker (src/core/tracker/, the state tracker: a surface's segment, its
+# slots and each control's record) ranks below control: it names no control,
+# surface root, window or resolver (refactor plan, stage 1).
 # resolver (src/core/resolver/, the style resolver) is ranked last, after
 # window, for now: it reads controls, roots and windows. Its rank falls as its
 # reaches into surface_root and window are replaced (refactor plan, stages 1
 # to 5).
-core_order = ["presentation", "theme", "display", "dispatcher", "control", "surface_root", "window", "resolver"]
+core_order = ["presentation", "theme", "display", "dispatcher", "tracker", "control", "surface_root", "window",
+              "resolver"]
 
 # Pairs that must hold no upward reference at all, whatever the baseline says
 # (`from -> to`, as `report` prints them). Build 2 emptied the dispatcher's
@@ -92,7 +96,7 @@ forbidden = [
 id = "E1"
 from = "core/control"
 to = "core/surface_root"
-names = ["SurfaceRoot", "SurfaceTreeAccess", "SurfaceMouseRuleAccess", "ControlSlot", "MouseRuleEvent", "WindowOverrides"]
+names = ["SurfaceRoot", "SurfaceTreeAccess", "SurfaceMouseRuleAccess", "MouseRuleEvent", "WindowOverrides"]
 reason = "A control tree and its root are mutual by design (ledger B8); the name list is frozen (decision D1)"
 
 [[exception]]

@@ -3746,7 +3746,7 @@ void SurfaceRoot::mark_dirty(Control& control, Dirty requested_dirty) {
     if (without_dirty(requested_dirty, Dirty::paint) != Dirty::none) ++mutation_sequence_;
     const bool layout_requested = has_dirty(requested_dirty, Dirty::layout);
     const bool paint_requested = has_dirty(requested_dirty, Dirty::paint);
-    const detail::PendingTouch owed{requested_dirty, layout_requested, paint_requested};
+    const detail::tracker::PendingTouch owed{requested_dirty, layout_requested, paint_requested};
     control_table_.touch(detail::ControlTreeAccess::surface_slot_(control), requested_dirty, owed);
     metrics_.record_mutation();
     // The mark is counted now; its damage area when it settles.
@@ -3816,7 +3816,7 @@ void SurfaceRoot::gather_content_regions() {
     gather_slots_.swap(pending_content_gathers_);
     // A slot released since its note belongs to a detached control, whose
     // regions were folded at the detach.
-    for (const detail::ControlSlot slot : gather_slots_) {
+    for (const detail::tracker::Slot slot : gather_slots_) {
         Control* const control = control_table_.control_at(slot);
         if (control == nullptr) continue;
         (*control).gather_content_regions();
@@ -3838,7 +3838,7 @@ void SurfaceRoot::mark_paint_dirty(Control& control, Rect local_damage) {
     pending_local_damage_.push_back(PendingLocalDamage{detail::ControlTreeAccess::surface_slot_(control), local_damage});
     detail::ControlTreeAccess::dirty_(control) |= Dirty::paint;
     detail::ControlTreeAccess::subtree_dirty_(control) |= Dirty::paint;
-    const detail::PendingTouch owed{Dirty::paint, false, false};
+    const detail::tracker::PendingTouch owed{Dirty::paint, false, false};
     control_table_.touch(detail::ControlTreeAccess::surface_slot_(control), Dirty::paint, owed);
     metrics_.record_mutation();
     metrics_.record_dirty_mark(0.0);
@@ -3854,7 +3854,7 @@ void SurfaceRoot::mark_child_layout_slot(Control& control) {
     detail::ControlTreeAccess::subtree_dirty_(control) |= effects;
     // The suspended-layout notes and the ancestors' flags are owed, the
     // layout ancestors are not: the slot's parent is laying out already.
-    const detail::PendingTouch owed{effects, false, false};
+    const detail::tracker::PendingTouch owed{effects, false, false};
     control_table_.touch(detail::ControlTreeAccess::surface_slot_(control), effects, owed);
     layout_dirty_ = true;
     hit_test_dirty_ = true;
@@ -4053,7 +4053,7 @@ SemanticTextResult SurfaceRoot::set_semantic_text_selection(RuntimeId control_id
     return result;
 }
 
-// The control table indexes its live slots by runtime identity (audit
+// The segment indexes its live slots by runtime identity (audit
 // N79), so a semantic action's lookup costs one hash probe, not a walk of
 // the root and every overlay.
 Control::Ptr SurfaceRoot::find_runtime_control(RuntimeId control) const {
@@ -4079,7 +4079,7 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, Dirty requested_dirty,
                                  double& requested_damage_area) {
     // A pending touch inside the subtree whose kinds the mark covers is
     // redone by this walk; its own settle would only repeat it.
-    const detail::PendingTouch pending = control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(control));
+    const detail::tracker::PendingTouch pending = control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(control));
     const Dirty pending_kinds = pending.requested | pending.subtree;
     const bool damage_covered = !pending.damages_bounds || has_dirty(requested_dirty, Dirty::paint);
     if (without_dirty(pending_kinds, requested_dirty) == Dirty::none && damage_covered) {
@@ -4121,7 +4121,7 @@ void SurfaceRoot::mark_subtree_dirty(Control& control, Dirty requested_dirty) {
     // The subtree's root stands for the subtree in the table; the walk over
     // the subtree, the ancestors and the damage wait for the settle
     // (settle_subtree).
-    detail::PendingTouch owed{};
+    detail::tracker::PendingTouch owed{};
     owed.subtree = requested_dirty;
     control_table_.touch(detail::ControlTreeAccess::surface_slot_(control), Dirty::none, owed);
     // Subtree mutation has the same semantic-generation contract as a
@@ -4168,7 +4168,7 @@ void SurfaceRoot::settle_subtree(Control& control, Dirty kinds) {
 
 bool SurfaceRoot::covered_by_pending_subtree(const Control& control, Dirty kinds) const {
     for (const Control* ancestor = detail::ControlTreeAccess::parent_link_(control); ancestor != nullptr; ancestor = detail::ControlTreeAccess::parent_link_(*ancestor)) {
-        const detail::PendingTouch pending = control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(*ancestor));
+        const detail::tracker::PendingTouch pending = control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(*ancestor));
         if (without_dirty(kinds, pending.subtree) == Dirty::none) return true;
     }
     return false;
@@ -4766,7 +4766,7 @@ bool SurfaceRoot::settle_pending() const noexcept {
     return pending;
 }
 
-void SurfaceRoot::settle_touch(Control& control, detail::PendingTouch owed) {
+void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch owed) {
     // A container escalating some of the touch's kinds takes them as its
     // own subtree mark (decision 9); the control keeps its own flags, set
     // at the write, and the escalated walk covers its ancestors' flags.
@@ -4823,13 +4823,13 @@ void SurfaceRoot::settle_dirty() {
     // the outcome does not depend on index order; applying a mark forgets
     // the descendants' touches it covers, whose later take_touch is empty.
     settle_indices_.clear();
-    static_cast<void>(control_table_.take(detail::DirtyKind::subtree, settle_indices_));
+    static_cast<void>(control_table_.take(detail::tracker::DirtyKind::subtree, settle_indices_));
     for (const std::uint32_t index : settle_indices_) {
         Control* const control = control_table_.control_at_index(index);
         if (control == nullptr) continue;
-        const detail::PendingTouch pending = control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(*control));
+        const detail::tracker::PendingTouch pending = control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(*control));
         if (covered_by_pending_subtree(*control, pending.subtree)) {
-            detail::PendingTouch reduced = control_table_.take_touch(index);
+            detail::tracker::PendingTouch reduced = control_table_.take_touch(index);
             reduced.subtree = Dirty::none;
             control_table_.touch(detail::ControlTreeAccess::surface_slot_(*control), Dirty::none, reduced);
         }
@@ -4837,7 +4837,7 @@ void SurfaceRoot::settle_dirty() {
     for (const std::uint32_t index : settle_indices_) {
         Control* const control = control_table_.control_at_index(index);
         if (control == nullptr) continue;
-        detail::PendingTouch pending = control_table_.take_touch(index);
+        detail::tracker::PendingTouch pending = control_table_.take_touch(index);
         const Dirty kinds = pending.subtree;
         pending.subtree = Dirty::none;
         // The control's own touch stays for its kind's pass below.
@@ -4845,12 +4845,12 @@ void SurfaceRoot::settle_dirty() {
         if (kinds != Dirty::none) settle_subtree(*control, kinds);
     }
     // Then each other kind's touched indices, in index order.
-    for (std::size_t kind = 0U; kind < detail::dirty_kind_count; ++kind) {
-        if (static_cast<detail::DirtyKind>(kind) == detail::DirtyKind::subtree) continue;
+    for (std::size_t kind = 0U; kind < detail::tracker::dirty_kind_count; ++kind) {
+        if (static_cast<detail::tracker::DirtyKind>(kind) == detail::tracker::DirtyKind::subtree) continue;
         settle_indices_.clear();
-        static_cast<void>(control_table_.take(static_cast<detail::DirtyKind>(kind), settle_indices_));
+        static_cast<void>(control_table_.take(static_cast<detail::tracker::DirtyKind>(kind), settle_indices_));
         for (const std::uint32_t index : settle_indices_) {
-            const detail::PendingTouch owed = control_table_.take_touch(index);
+            const detail::tracker::PendingTouch owed = control_table_.take_touch(index);
             Control* const control = control_table_.control_at_index(index);
             if (control == nullptr) continue;
             settle_touch(*control, owed);
