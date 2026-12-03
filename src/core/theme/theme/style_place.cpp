@@ -130,11 +130,15 @@ StylePlace* StylePlaceAccess::place_of(const Control& control, const Theme& effe
         // A subject that folds the ancestors themselves is of the old
         // generation's ancestors.
         if (place.subject_by_ancestors) place.subject_made = false;
-        // The kept answers read what the place does not hold (an ancestor's
-        // own font): they are of the old generation.
-        place.clarity_known = false;
-        place.font_known = false;
         place.reads_further = reads_ancestors(here.look_rules()) || reads_ancestors(here.inline_style_rules());
+        // The kept answers are cascades of the control's own facts under
+        // the context above it. A place that comes out as it was, under a
+        // context that serves its rules, leaves them standing; where the
+        // ancestors themselves are read, they are of the old generation.
+        if (!same || !place.above_serves || place.reads_further) {
+            place.clarity_known = false;
+            place.font_known = false;
+        }
         place.generation = generation;
         parent = &here;
     }

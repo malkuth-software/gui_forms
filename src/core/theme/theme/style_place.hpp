@@ -78,10 +78,12 @@ struct StylePlace final {
     std::uint64_t subject_inline{};
     std::string subject_type;
     // The control's clarity and primary text font as the theme last gave
-    // them under this place. They stand while the place does: each is
-    // forgotten whenever the place is made or checked again under a new
-    // style generation, and when the window's media or the control's look
-    // or inline style are other rules than they were answered under.
+    // them under this place. Each is a cascade of the control's own facts
+    // under the context above it, so they stand while the place does. They
+    // are forgotten when the place is made again, when a new style
+    // generation finds no context serving it (its ancestors are then read
+    // themselves), and when the window's media or the control's look or
+    // inline style are other rules than they were answered under.
     bool clarity_known{};
     bool clarity{};
     bool font_known{};
