@@ -383,6 +383,7 @@ void TokenBox::on_paint(Painter& painter, Rect) {
     const FontSpec token_font = text_font(font.read());
     for (const TokenPlacement& placement : placed.tokens) {
         const Token& token = tokens_[placement.index];
+        PartItemScope scope(painter, *this, PartItemIdentity{placement.index, 0U}, placement.face);
         // The token's states, as the item declaration draws its face, label
         // and focus with (the same function).
         const AnatomyStateSet states = token_states(placement.index);
