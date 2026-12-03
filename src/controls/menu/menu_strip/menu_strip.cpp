@@ -493,6 +493,7 @@ void MenuStrip::on_paint(Painter& painter, Rect) {
     for (const Item& entry : declared_items) {
         const std::size_t index = entry.index;
         const Rect item = entry.parts.menu_focus.bounds;
+        PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, item);
         const stxlib::Optional<std::size_t> item_index = stxlib::Optional<std::size_t>::of(index);
         const bool active = holds(active_index_, index);
         const bool selected = selected_item_id_ == items_[index].stable_id;
