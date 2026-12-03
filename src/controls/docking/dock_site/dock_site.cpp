@@ -1544,6 +1544,7 @@ void DockSite::on_paint(Painter& painter, Rect) {
     for (std::size_t index = 0; index < stacks_.size(); ++index) {
         const StackSlot& slot = stacks_[index];
         if (slot.collapsed || slot.kind != DockNodeKind::tool_stack || slot.caption.empty()) continue;
+        PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, slot.caption);
         paint_caption(painter, *this, slot, index, Point{});
     }
 }
