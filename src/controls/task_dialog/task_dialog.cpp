@@ -258,6 +258,7 @@ public:
 
 TaskDialog::TaskDialog(StableId stable_id) : Control(std::move(stable_id)) {
     follow_framework_states(typeid(TaskDialog));
+    paint_declared_parts(typeid(TaskDialog));
     set_paint_plane(PaintPlane::overlay);
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
 }
@@ -993,8 +994,7 @@ void TaskDialog::paint_icon(Painter& painter, TaskDialogIcon icon, const PartGeo
 }
 
 void TaskDialog::on_paint(Painter& painter, Rect) {
-    const Layout placed = layout(client_rectangle().width);
-    const Parts& parts = placed.parts;
+    const TaskDialog::Parts parts = (*this).parts();
     // The face and the caption band are the in-window frames' shared
     // chrome (frame_chrome.hpp), as an MDI document frame's.
     frame_chrome::FrameChromePaint chrome{};
@@ -1005,6 +1005,9 @@ void TaskDialog::on_paint(Painter& painter, Rect) {
         chrome.label = parts.caption.bounds;
         chrome.title = page_.caption;
     }
+    // The chrome's pieces are keyed outside the anatomy (frame_face and the
+    // rest): the shared chrome names no part of this dialog's.
+    chrome.keyed = true;
     frame_chrome::paint_frame_chrome(painter, *this, chrome);
     PartPaint part;
     part.font = text_font(font_);
@@ -1013,8 +1016,10 @@ void TaskDialog::on_paint(Painter& painter, Rect) {
         part.role = PartRole::icon;
         part.bounds = parts.icon_image.bounds;
         part.image = page_.icon_image;
+        part.key.set(PartKey{"icon_image", {}, {}});
         paint_part(painter, *this, part);
         part.image = {};
+        part.key.reset();
     } else {
         paint_icon(painter, page_.icon, parts.icon_image);
     }
@@ -1023,16 +1028,20 @@ void TaskDialog::on_paint(Painter& painter, Rect) {
         part.bounds = parts.expander_glyph.bounds;
         part.mark = expanded.read() ? PartMark::chevron_down : PartMark::chevron_right;
         if (expanded.read()) part.states.insert(AnatomyState::open);
+        part.key.set(PartKey{"expander_glyph", {}, {}});
         paint_part(painter, *this, part);
         part.mark = PartMark::none;
         part.states = {};
+        part.key.reset();
     }
     part.role = PartRole::face;
     part.bounds = parts.button_band.bounds;
     paint_part(painter, *this, part);
     part.role = PartRole::divider;
     part.bounds = parts.button_divider.bounds;
+    part.key.set(PartKey{"button_divider", {}, {}});
     paint_part(painter, *this, part);
+    part.key.reset();
     if (parts.footnote_band.present) {
         part.role = PartRole::face;
         part.bounds = parts.footnote_band.bounds;
