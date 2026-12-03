@@ -4195,10 +4195,13 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, const Dirty requested_di
     const Dirty pending_kinds = pending.requested | pending.subtree;
     // A paint mark of the control's own, pending or set, wins over a
     // states-only mark (stage C, 2.6).
-    const bool own_paint = has_dirty(pending.requested, Dirty::paint) ||
+    const bool own_paint = has_dirty(pending.requested, Dirty::paint) || has_dirty(pending.subtree, Dirty::paint) ||
                            has_dirty(detail::ControlTreeAccess::dirty_(control), Dirty::paint);
     const bool damage_covered = !pending.damages_bounds || has_dirty(requested_dirty, Dirty::paint);
-    if (without_dirty(pending_kinds, requested_dirty) == Dirty::none && damage_covered) {
+    // A states-only walk redoes no real mark: the control's own touch stays
+    // for its settle.
+    if (states_only == detail::tracker::StateOnlyMark::none &&
+        without_dirty(pending_kinds, requested_dirty) == Dirty::none && damage_covered) {
         control_table_.forget(detail::ControlTreeAccess::surface_slot_(control));
     }
     // States only, for a type that follows: a remembered variant may stand
@@ -4315,6 +4318,10 @@ bool SurfaceRoot::covered_by_pending_subtree(const Control& control, Dirty kinds
     for (const Control* ancestor = detail::ControlTreeAccess::parent_link_(control); ancestor != nullptr; ancestor = detail::ControlTreeAccess::parent_link_(*ancestor)) {
         const detail::tracker::PendingTouch pending =
             control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(*ancestor));
+        // A states-only subtree mark (activity, enablement) covers no real
+        // mark below it: its walk may present variants where the
+        // descendant's mark must run the routine (stage C, 2.6).
+        if (pending.subtree_states_only != detail::tracker::StateOnlyMark::none) continue;
         if (without_dirty(kinds, pending.subtree) == Dirty::none) return true;
     }
     return false;
