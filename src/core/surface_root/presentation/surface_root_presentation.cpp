@@ -1282,6 +1282,10 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles(
 // The paint pass itself, inside paint_rectangles' frame.
 stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& painter, std::span<const Rect> rectangles,
                                                                    bool explicit_request) {
+    // A paint no take_damage began begins its own frame (a host that only
+    // paints): what was owed to it is owed now.
+    if (!frame_open_) advance_frame_bits();
+    frame_open_ = true;
     prepare_frame();
 
     if (!(*root_).is_alive()) {
@@ -1517,8 +1521,10 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     // Presenting ends with the pass: the bookkeeping and the deferred image
     // fills below are neither (stage C, 2.3).
     presenting_ = false;
-    // The frame ends: what was owed to the next one is owed now.
-    advance_frame_bits();
+    // The frame ends: what a routine owed to the next one stays owed to it
+    // until that frame begins (take_damage, or a paint with no frame open),
+    // so a capture between frames does not describe it.
+    frame_open_ = false;
     if (invalidation_overlay_ != nullptr) attribute_painted_damage(painted);
     ++paint_leases_completed_;
     // The settling work asked for before the pass is drawn; work asked for
@@ -1701,6 +1707,7 @@ DamageRegion SurfaceRoot::take_damage() {
     // owed now) and is prepared (settle, resolve, layout, describe, collect;
     // E-3), so the region is exact and complete.
     advance_frame_bits();
+    frame_open_ = true;
     prepare_frame();
     DamageRegion result;
     for (DamageRegion& plane : plane_damage_) {
@@ -1719,6 +1726,7 @@ DamageRegion SurfaceRoot::take_damage(PaintPlane plane) {
         throw std::invalid_argument("invalid paint plane");
     }
     advance_frame_bits();
+    frame_open_ = true;
     prepare_frame();
     const std::size_t index = paint_plane_index(plane);
     DamageRegion result = std::move(plane_damage_[index]);

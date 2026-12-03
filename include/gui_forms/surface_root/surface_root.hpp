@@ -3008,8 +3008,8 @@ private:
     [[nodiscard]] const detail::DrawEntry* draw_entry_of(const Control& control) const noexcept;
     // The frame boundary (E-3 fix): what was owed to the next frame
     // (describe_next) becomes owed (describe_owed). At the start of
-    // take_damage and at the end of a completed paint pass; not for a
-    // capture.
+    // take_damage, and at the start of a paint pass when no take_damage
+    // opened the frame (frame_open_); never for a capture.
     void advance_frame_bits();
     void note_resolve_owed(const Control& control) noexcept;
     // Whether `control` hides itself (its own visible is false, or its
@@ -4001,6 +4001,10 @@ private:
     bool describing_{};
     // prepare_frame is running: a second call inside it returns at once.
     bool preparing_frame_{};
+    // A host frame is open: take_damage began it (advance_frame_bits), and
+    // the completed paint pass that follows ends it. A paint with no frame
+    // open begins its own.
+    bool frame_open_{};
     // Holes the draw walk found and repaired (check_frame_hole).
     std::uint64_t frame_holes_{};
     // What the last completed paint pass drew (frame_draw_counts); written

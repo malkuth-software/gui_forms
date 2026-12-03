@@ -151,10 +151,10 @@ enum class FrameBit : std::uint8_t {
     // Owed to the next frame: a description (or a presentation, folded into
     // a description) asked for while the engines describe, by a routine's
     // mark that settles at once. Moved into describe_owed at the frame
-    // boundary (SurfaceRoot::advance_frame_bits: the start of take_damage
-    // and the end of a completed paint pass), so that a routine marking its
+    // boundary (SurfaceRoot::advance_frame_bits: the start of take_damage,
+    // or of a paint no take_damage began), so that a routine marking its
     // own control is described once a frame however often the frame is
-    // prepared.
+    // prepared, and a capture between frames does not describe it.
     describe_next,
     count,
 };
