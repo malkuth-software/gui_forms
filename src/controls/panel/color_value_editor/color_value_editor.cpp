@@ -24,6 +24,9 @@ ColorValueEditor::ColorValueEditor(StableId stable_id, Color initial_value)
     set_paint_plane(PaintPlane::control);
     border_style = BorderStyle::none;
     paint_declared_parts(typeid(ColorValueEditor));
+    // Its routine reads its published states, its value and the built-in
+    // scroll bars, whose hover changes with paint marks.
+    follow_framework_states(typeid(ColorValueEditor));
 }
 
 void ColorValueEditor::initialize_control_tree() {
@@ -224,7 +227,8 @@ bool ColorValueEditor::open_picker() {
         return true;
     }
     (*presentation_.open_state()).lease.scope = started;
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     return true;
 }
 
@@ -246,7 +250,8 @@ void ColorValueEditor::close_picker() noexcept {
     presentation_.finish_closing();
     if (!is_alive()) return;
     try {
-        invalidate(Dirty::paint | Dirty::semantics);
+        invalidate(Dirty::semantics);
+        invalidate_states();
     } catch (...) {
     }
 }
@@ -265,7 +270,8 @@ void ColorValueEditor::on_layer_dismissed(OverlayDismissReason) {
 void ColorValueEditor::on_overlay_revoked() {
     if (!presentation_.is_shown()) return;
     presentation_.finish_closing();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
 }
 
 void ColorValueEditor::on_mouse_down(MouseEventArgs& arguments) {
