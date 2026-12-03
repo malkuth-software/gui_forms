@@ -3071,7 +3071,8 @@ bool CompiledThemeRules::ancestors_hold(const CompiledRule& rule, const PartFact
     const std::span<const std::uint8_t> states = (*facts.ancestor_states).sets[set];
     const std::size_t compounds = rule.selector.ancestors.size();
     if (rule.ancestor_ordinal >= states.size() || compounds > maximum_ancestor_state_bits) return false;
-    return ((states[rule.ancestor_ordinal] >> (compounds - 1U)) & 1U) != 0U;
+    const std::uint32_t state = states[rule.ancestor_ordinal];
+    return ((state >> (compounds - 1U)) & 1U) != 0U;
 }
 
 // One step of every rule's chain, from the farthest compound to the
