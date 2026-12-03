@@ -97,6 +97,7 @@ private:
 TabControl::TabControl(StableId stable_id)
     : ContainerControl(std::move(stable_id)), tab_set_(tab_set_options()) {
     focusable = true;
+    paint_declared_parts(typeid(TabControl));
     // The tab strip and the page frame are drawn to the control's size
     // (ScrollableControl clears resize_redraw).
     Control::set_style(ControlStyles::resize_redraw, true);
@@ -728,13 +729,16 @@ void TabControl::arrange(Rect final_bounds) {
 // control drew its square frame around the display's rounded corners,
 // leaving notches there).
 void TabControl::on_paint(Painter& painter, Rect) {
+    const TabControl::Parts declared = parts();
     PartPaint part{};
     part.family = ControlVisualRole::panel;
     part.role = PartRole::face;
-    part.bounds = header_bounds();
+    part.bounds = declared.face.bounds;
+    part.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, part);
     part.family = ControlVisualRole::card;
-    part.bounds = display_bounds();
+    part.bounds = declared.display.bounds;
+    part.key.set(PartKey{"display", {}, {}});
     paint_part(painter, *this, part);
 }
 
