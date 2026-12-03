@@ -3992,6 +3992,16 @@ void SurfaceRoot::append_drag_announcements(SemanticSnapshot& snapshot) const {
     ++snapshot.node_count;
 }
 
+void SurfaceRoot::clear_semantic_dirt(const std::vector<Control::Ptr>& roots) noexcept {
+    for (const Control::Ptr& root : roots) {
+        if (!root || !(*root).is_alive() || !detail::ControlTreeAccess::indexed_by(*root, control_table())) continue;
+        detail::SubtreeWalk walk(*root);
+        for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
+            detail::ControlTreeAccess::clear_dirty(*current, Dirty::semantics | Dirty::accessibility);
+        }
+    }
+}
+
 SemanticSnapshot SurfaceRoot::semantic_snapshot() {
     require_root_thread("semantic snapshot");
     if (in_semantic_snapshot_) {
@@ -4029,6 +4039,9 @@ SemanticSnapshot SurfaceRoot::semantic_snapshot() {
         }
         append_drag_announcements(snapshot);
         if (generation == semantic_generation_) {
+            // The stable pass covered every control of the walked trees: their
+            // semantics and accessibility dirt is settled (stage C, 2.11 fix 1).
+            clear_semantic_dirt(roots);
             return snapshot;
         }
         metrics_.record_callback_arbitration_retry(

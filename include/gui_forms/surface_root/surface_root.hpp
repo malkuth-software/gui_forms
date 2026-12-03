@@ -2463,6 +2463,10 @@ private:
     // (a virtual asked during the settle reading a control's flags) returns
     // at once; the touch it would see is the one being settled.
     void settle_dirty();
+    // Clears Dirty::semantics and Dirty::accessibility on every control of
+    // `roots`' trees: the window's semantic snapshot reached its stable pass
+    // over them (stage C, 2.11 fix 1).
+    void clear_semantic_dirt(const std::vector<Control::Ptr>& roots) noexcept;
     // The named settle for a control's reads (stage C, 2.4): `marks`
     // settles the pending touches on the root's thread, and off it does
     // nothing but count a wrong-thread rejection (a mark read from another
