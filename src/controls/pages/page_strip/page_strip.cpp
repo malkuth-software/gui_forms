@@ -20,6 +20,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -91,6 +92,8 @@ PageStrip::PageStrip(StableId stable_id, PageSet& pages) : Control(std::move(sta
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
     set_paint_plane(PaintPlane::control);
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(PageStrip));
     pages_changed_token_ = (*pages_).pages_changed().subscribe(
         *this, Delegate<const PageSetChange&>::bind<PageStrip, &PageStrip::on_pages_changed>(*this));
     selection_token_ = (*pages_).selected_page_changed().subscribe(
@@ -996,6 +999,15 @@ PageStrip::ItemParts PageStrip::tab_parts_as(std::size_t position, bool hot) con
     const Rect focus{bounds.x + inset, bounds.y + inset, std::max(0.0, bounds.width - inset * 2.0),
                      std::max(0.0, bounds.height - inset * 2.0)};
     parts.tab_focus = PartGeometry::from_bounds(focus);
+    // Face, icon, label, modified dot, seam and focus are drawn in the
+    // tab's states (close and pin in their own, as published).
+    const AnatomyStateSet drawn_states = tab_states(position);
+    parts.tab.drawn_states.set(drawn_states);
+    parts.tab_icon.drawn_states.set(drawn_states);
+    parts.tab_label.drawn_states.set(drawn_states);
+    parts.tab_modified.drawn_states.set(drawn_states);
+    parts.tab_seam.drawn_states.set(drawn_states);
+    parts.tab_focus.drawn_states.set(drawn_states);
     return parts;
 }
 
@@ -1156,11 +1168,12 @@ AnatomyStateSet PageStrip::button_states(Zone zone) const {
 // for the call).
 void PageStrip::on_paint(Painter& painter, Rect) {
     const Layout& placed = layout();
+    const PageStrip::Parts own = parts();
     PartPaint part{};
     part.font = text_font(font.read());
     part.family = ControlVisualRole::panel;
     part.role = PartRole::face;
-    part.bounds = placed.rail;
+    part.bounds = own.rail.bounds;
     // Each part is keyed by its anatomy name (and a tab's by its page ID),
     // so that a theme's `page-strip::part(...)` rules select it.
     part.key.set(PartKey{"rail", {}, {}});
@@ -1187,20 +1200,18 @@ void PageStrip::on_paint(Painter& painter, Rect) {
         if (!paint_tab(painter, part, position, scale)) return;
     }
     if (sliding && !paint_tab(painter, part, drag_.origin, scale)) return;
-    const Rect mark = insertion_mark_bounds();
+    const Rect mark = own.insertion_mark.bounds;
     if (!mark.empty()) {
         // The drop role has no recipe of its own until T2: a button plate.
         PartPaint bar = part;
         bar.family = ControlVisualRole::button;
         bar.role = PartRole::drop;
         bar.bounds = mark;
-        bar.states = {};
-        bar.states.insert(AnatomyState::drop_accepted);
+        bar.states = own.insertion_mark.drawn_state_set();
         bar.key.set(PartKey{"insertion_mark", {}, {}});
         paint_part(painter, *this, bar);
     }
     if (!placed.overflow) return;
-    const Parts own = strip_parts();
     const std::array<const PartGeometry*, 3> buttons{&own.scroll_back, &own.scroll_forward, &own.list_button};
     const std::array<const PartGeometry*, 3> glyphs{&own.scroll_back_glyph, &own.scroll_forward_glyph,
                                                     &own.list_glyph};
@@ -1253,7 +1264,7 @@ bool PageStrip::paint_tab(Painter& painter, PartPaint& part, std::size_t positio
     // The strip's own copy of the page ID: the parts' keys borrow it, and it
     // stays valid while a handler below changes the set.
     paint_stable_id_ = (*pages_).record_at(PagePosition{position}).id.value;
-    part.states = states;
+    part.states = parts.tab.drawn_state_set();
     part.role = PartRole::face;
     part.bounds = parts.tab.bounds;
     part.key.set(PartKey{"tab", paint_stable_id_, {}});
@@ -1333,7 +1344,7 @@ bool PageStrip::paint_tab(Painter& painter, PartPaint& part, std::size_t positio
         paint_part(painter, *this, part);
         part.mark = PartMark::none;
     }
-    part.states = states;
+    part.states = parts.tab_modified.drawn_state_set();
     if (parts.tab_modified.present) {
         // The modified dot: a filled round mark, the nearest admitted
         // mark (there is no `modified` mark; DK-35 gave the state only).
