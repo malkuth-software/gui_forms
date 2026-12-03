@@ -6281,6 +6281,12 @@ std::atomic<std::uint64_t> style_epoch_counter{1U};
 
 namespace {
 // Starts at 1 so that a kept layout made before any write (epoch 0) is stale.
+// Process-wide, also for controls in a segment: a property cell does not
+// know its control or segment (some cells are not a control's at all), and
+// the kept layouts (ListView, TreeListView, ToolStrip, Ribbon,
+// NavigationPane) read their items' and children's properties, which may
+// be objects outside the control's segment, so a per-segment counter could
+// miss a write a kept layout depends on.
 std::atomic<std::uint64_t> property_write_counter{1U};
 } // namespace
 

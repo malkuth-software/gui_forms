@@ -2163,6 +2163,12 @@ private:
     // on any thread; a control on another thread then only computes its
     // values again. Relaxed: each control is read and written on its own
     // thread, which also made the write.
+    // It stays process-wide for controls in a segment too. A per-segment
+    // stamp would also have to tell a stamp made in a loose tree from one
+    // made in the segment the control was then attached to (a moved subtree
+    // keeps its stamps), and the resolver keys its kept tables on the same
+    // generation (kept_resolutions_of); neither was shown to invalidate
+    // everything the process-wide counter does.
     static std::atomic<std::uint64_t> inherited_generation_;
     static void advance_inherited_generation() noexcept;
     [[nodiscard]] static std::uint64_t current_inherited_generation() noexcept;
