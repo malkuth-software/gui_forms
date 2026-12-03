@@ -7,13 +7,14 @@
 //
 // What a result depends on, and how a kept one is known to be current:
 // - the control's own facts. Every change to them marks Dirty::paint on the
-//   control (its count of such marks, Control::style_marks_), and a table
-//   filled under another count is cleared before it is read. So are the
+//   control (its count of such marks, tracker::StyleMarks::paint_marks in
+//   its record), and a table filled under another count is cleared before
+//   it is read. So are the
 //   inherited inputs (visibility, enabling, colours), by the process's
 //   inherited generation. Another control's paint marks clear nothing here;
 // - where the control stands: the context above it (style_place.hpp),
 //   which each entry holds, or, where no context serves the resolving
-//   rules, the root's style generation;
+//   rules, the root's style generation (its segment's);
 // - what its ancestors pass down (an inherited text colour or font): such
 //   an entry holds the states of every ancestor and the root's style
 //   generation, and is current only while they are the same;
@@ -22,14 +23,17 @@
 // - the call's own arguments (role, visual context, states, part, control
 //   type; for a plan the part's role, family and size), held per entry.
 // A control outside a root has no place: its table stands on the process's
-// style epoch, as every table once did.
+// style epoch.
 //
-// Ownership: the control owns its table (Control::kept_resolutions_), which
-// ends with it. The table is read and written on the control's root thread
-// only, from const resolution calls; the epoch is atomic because controls on
-// different threads share it.
+// Ownership: the control's tracker record owns its table, in the record's
+// resolver slot (tracker::resolver_slot), which ends with the control. Only
+// this area makes, reads and converts what the slot holds. The table is
+// read and written on the control's root thread only, from const
+// resolution calls; the epoch (style_epoch.hpp) is atomic because controls
+// on different threads share it.
 
 #include "gui_forms/control/control/control.hpp"
+#include "../control/control/style_epoch.hpp"
 #include "style_place.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
@@ -46,12 +50,6 @@ class Theme;
 } // namespace gui_forms
 
 namespace gui_forms::detail {
-
-// The process's style epoch: advanced on every Dirty::paint mark and every
-// change of a control's parent. Never zero, so a new table (epoch 0) is
-// always stale.
-[[nodiscard]] std::uint64_t style_epoch() noexcept;
-void advance_style_epoch() noexcept;
 
 // The facts both kinds of entry share: where the control is shown.
 struct KeptPlacement final {
@@ -144,6 +142,9 @@ public:
 // `control`'s table, made on first use, cleared when what it was filled
 // under has moved.
 [[nodiscard]] KeptResolutions& kept_resolutions_of(const Control& control);
+// `control`'s table as it is, made empty on first use (in the record's
+// resolver slot), without the check kept_resolutions_of makes.
+[[nodiscard]] KeptResolutions& kept_storage_of(const Control& control);
 
 // Where `control` is shown and stands, for an entry `rules` resolved.
 [[nodiscard]] KeptPlacement kept_placement_of(const Control& control, const CompiledThemeRules& rules);

@@ -9,7 +9,8 @@
 //
 // Holder: SurfaceRoot (src/core/surface_root/**), Window (its
 // presentation's reads of the tree, src/core/window/presentation/) and the
-// style resolver (its kept state, section "Style resolution" below).
+// style resolver (a control's tracker record, and the inherited generation,
+// section "Style resolution" below).
 //
 // Rights: a field function returns the field itself, by reference, so the
 // holder reads and writes it as it did through friendship; a hook function
@@ -367,18 +368,9 @@ public:
         return control.process_mnemonic_self(character);
     }
 
-    // --- Style resolution: the control's kept cascade results and style place, which the resolver
-    // makes on first use (kept_resolutions.hpp, style_place.hpp; made from const resolution calls,
-    // hence the mutable field), and the counts that say when they stand: the control's whole-control
-    // paint marks, its own style revision and the process's inherited-value generation. The resolver
-    // writes only the kept table.
-    static std::unique_ptr<detail::KeptResolutions>& kept_resolutions_(const Control& control) noexcept {
-        return control.kept_resolutions_;
-    }
-    [[nodiscard]] static std::uint64_t style_marks_(const Control& control) noexcept { return control.style_marks_; }
-    [[nodiscard]] static std::uint64_t style_revision_(const Control& control) noexcept {
-        return control.style_revision_;
-    }
+    // --- Style resolution: the process's inherited-value generation, one of the counts that say whether what
+    // the resolver kept for a control stands. (The resolver's memo and the control's own style counts are
+    // sections of the control's tracker record: tracker::resolver_slot and tracker::style_marks.)
     [[nodiscard]] static std::uint64_t inherited_generation() noexcept {
         return Control::inherited_generation_.load(std::memory_order_relaxed);
     }

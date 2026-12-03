@@ -21,7 +21,7 @@
 #include "../../surface_root/access/surface_tree_access.hpp"
 #include "inline_restyle.hpp"
 #include "../../theme/theme_compiler/control_inline_style.hpp"
-#include "../../resolver/kept_resolutions.hpp"
+#include "style_epoch.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
@@ -1546,6 +1546,11 @@ SurfaceRoot* Control::attached_root() const noexcept {
     return &root;
 }
 
+void Control::advance_style_generation() const noexcept {
+    detail::tracker::Segment* const segment = detail::tracker::link_of(*this).segment;
+    if (segment != nullptr) (*segment).advance_style_generation();
+}
+
 ScaleFrame Control::content_frame() const noexcept {
     const ScaleFrame frame = detail::ControlTreeAccess::content_frame_(*this);
     return frame;
@@ -1668,13 +1673,10 @@ ResolvedFont Control::resolved_text_font(FontSpec own) const noexcept {
         coded.from_code = true;
         return coded;
     }
-    // The answer kept with the control's place, else the theme's, whose font
-    // fields are the control's kept row (Theme::resolve_font).
-    ResolvedFont resolved{};
-    if (!detail::StylePlaceAccess::kept_font(*this, own, resolved)) {
-        resolved = effective_theme().resolve_font(*this, own);
-        detail::StylePlaceAccess::keep_font(*this, own, resolved);
-    }
+    // The theme's answer, whose font fields are the control's kept row; the
+    // effective theme keeps the answer with the control's place
+    // (Theme::resolve_font).
+    const ResolvedFont resolved = effective_theme().resolve_font(*this, own);
     last_text_font_.answered = true;
     last_text_font_.own = own;
     last_text_font_.resolved = resolved;
@@ -1693,12 +1695,9 @@ void Control::set_font_from_code(bool from_code) noexcept {
 }
 
 bool Control::declares_clarity() const noexcept {
-    // The answer kept with the control's place, else the theme's, from the
-    // control's kept row (Theme::declares_clarity).
-    bool clear = false;
-    if (detail::StylePlaceAccess::kept_clarity(*this, clear)) return clear;
-    clear = effective_theme().declares_clarity(*this);
-    detail::StylePlaceAccess::keep_clarity(*this, clear);
+    // The theme's answer, from the control's kept row; the effective theme
+    // keeps the answer with the control's place (Theme::declares_clarity).
+    const bool clear = effective_theme().declares_clarity(*this);
     return clear;
 }
 
@@ -1706,8 +1705,8 @@ Dirty Control::refresh_text_font() noexcept {
     // A style fact of the control changed (its classes, inline style, look
     // or theme): its place is made again, and so is every place in its
     // root that is next asked for (style_place.hpp).
-    ++style_revision_;
-    detail::StylePlaceAccess::style_changed(*this);
+    ++detail::tracker::style_marks(*this).revision;
+    advance_style_generation();
     // A font no one has asked the theme for owes nothing.
     if (!last_text_font_.answered) return Dirty::none;
     const ResolvedFont before = last_text_font_.resolved;
@@ -3007,8 +3006,8 @@ void Control::attach_child(Ptr child, std::size_t index) {
     // The child's ancestors changed: every kept resolution may read them,
     // and the places below it are made again.
     detail::advance_style_epoch();
-    ++(*child).style_revision_;
-    detail::StylePlaceAccess::style_changed(*this);
+    ++detail::tracker::style_marks(*child).revision;
+    advance_style_generation();
     (*child).layout_slot_.reset();
     (*child).anchor_reference_.reset();
     // WinForms index zero is topmost. GUI.Forms paints from front to back,
@@ -3173,8 +3172,8 @@ Control::Ptr Control::remove_child(RuntimeId child_id) {
     std::vector<Ptr> announcements{};
     (*removed).refresh_resolved_direction(DirectionWalk::changed_branches, announcements);
     detail::advance_style_epoch();
-    ++(*removed).style_revision_;
-    detail::StylePlaceAccess::style_changed(*this);
+    ++detail::tracker::style_marks(*removed).revision;
+    advance_style_generation();
     (*removed).layout_slot_.reset();
     (*removed).anchor_reference_.reset();
     // Only this control's ancestor chain loses the removed subtree's flags
@@ -4548,7 +4547,7 @@ void Control::invalidate(Dirty requested_dirty) {
         pending_initialization_dirty_ |= requested_dirty;
         // A resolution read before the deferred mark lands is not kept past it.
         if (has_dirty(requested_dirty, Dirty::paint)) {
-            ++style_marks_;
+            ++detail::tracker::style_marks(*this).paint_marks;
             detail::advance_style_epoch();
         }
         return;
@@ -4659,7 +4658,7 @@ void Control::invalidate_subtree(Dirty requested_dirty) {
         pending_initialization_dirty_ |= requested_dirty;
         pending_initialization_subtree_ = true;
         if (has_dirty(requested_dirty, Dirty::paint)) {
-            ++style_marks_;
+            ++detail::tracker::style_marks(*this).paint_marks;
             detail::advance_style_epoch();
         }
         return;
@@ -5778,7 +5777,7 @@ void Control::add_dirty(Dirty added) noexcept {
     dirty_ |= added;
     ++layout_revision_;
     if (has_dirty(added, Dirty::paint)) {
-        ++style_marks_;
+        ++detail::tracker::style_marks(*this).paint_marks;
         detail::advance_style_epoch();
     }
     if (has_dirty(added, Dirty::measure)) {
@@ -5918,7 +5917,7 @@ void Control::on_dispose() noexcept {
     ++children_revision_;
     detail::ControlTreeAccess::display_chunk_(*this).reset();
     detail::advance_style_epoch();
-    detail::StylePlaceAccess::style_changed(*this);
+    advance_style_generation();
     // Disposal recurses once per control level (dispose, on_dispose, the
     // child's dispose): bounded by maximum_control_tree_depth (control.hpp),
     // within its stack budget of 4 KiB per level. It stays recursive

@@ -18,6 +18,11 @@
 //   Written and read by the surface root (and its window), through
 //   ControlTreeAccess; a detached control's own marks write them through
 //   the same accessors.
+// - style (style_marks): the control's count of whole-control paint marks
+//   and its style revision. Written by the control; read by the resolver.
+// - resolver (resolver_slot): one owned, type-erased object, the
+//   resolver's per-control memo. Made, read and written by the resolver
+//   only; destroyed with the record.
 //
 // Owner: the control, as its base. Who reaches a record: the control
 // itself, and holders of ControlTreeAccess::record. The segment holds a
@@ -33,6 +38,7 @@
 #include "gui_forms/types/geometry/geometry.hpp"
 #include "gui_forms/types/scale_frame/scale_frame.hpp"
 
+#include <cstdint>
 #include <memory>
 
 namespace gui_forms {
@@ -92,6 +98,58 @@ struct GUI_FORMS_API RootRecords final {
     ScaleFrame content_frame{};
 };
 
+// The control's own style counts, which the resolver reads to know whether
+// what it kept for the control still stands. Written by the control only.
+struct GUI_FORMS_API StyleMarks final {
+    // The whole-control paint marks taken (every change of the control's
+    // own facts marks Dirty::paint on it). Starts at 1, so a memo made
+    // under 0 is stale.
+    std::uint64_t paint_marks{1U};
+    // The changes of the control's own style facts (classes, inline style,
+    // look, theme) and of its parent. Starts at 1, as above.
+    std::uint64_t revision{1U};
+};
+
+// One owned object of a type the tracker does not know: an object pointer
+// and the function that destroys it. The slot destroys what it holds when
+// it is given another object, when it is reset and when it ends (with its
+// record). Only the object's maker reads it, and converts the pointer back
+// to the type it made (static_cast from void*). Not copied: it owns.
+class GUI_FORMS_API OwnedSlot final {
+public:
+    // Destroys an object of the maker's type; never throws.
+    using Destroy = void (*)(void* object) noexcept;
+
+    OwnedSlot() noexcept = default;
+    OwnedSlot(const OwnedSlot&) = delete;
+    OwnedSlot& operator=(const OwnedSlot&) = delete;
+    ~OwnedSlot() { reset(); }
+
+    // The object held, or null.
+    [[nodiscard]] void* get() const noexcept { return object_; }
+    // Takes ownership of `object`, which `destroy` (not null when `object`
+    // is not) destroys; the object held before is destroyed first. A null
+    // `object` only resets.
+    void adopt(void* object, Destroy destroy) noexcept {
+        reset();
+        if (object == nullptr) return;
+        object_ = object;
+        destroy_ = destroy;
+    }
+    // Destroys the object held, if any; the slot is empty after.
+    void reset() noexcept {
+        void* const held = object_;
+        const Destroy destroy = destroy_;
+        object_ = nullptr;
+        destroy_ = nullptr;
+        if (held != nullptr && destroy != nullptr) destroy(held);
+    }
+
+private:
+    void* object_{};
+    Destroy destroy_{};
+};
+
 class Record;
 
 // The record's link: where it is indexed.
@@ -100,6 +158,12 @@ class Record;
 // The surface root's records about the control.
 [[nodiscard]] inline RootRecords& root_records(Record& record) noexcept;
 [[nodiscard]] inline const RootRecords& root_records(const Record& record) noexcept;
+// The control's style counts.
+[[nodiscard]] inline StyleMarks& style_marks(Record& record) noexcept;
+[[nodiscard]] inline const StyleMarks& style_marks(const Record& record) noexcept;
+// The resolver's slot. Mutable through a const record: the resolver makes
+// its memo on first use from const resolution calls.
+[[nodiscard]] inline OwnedSlot& resolver_slot(const Record& record) noexcept;
 
 // A control's tracker record. Not copied: a record is its control's.
 class GUI_FORMS_API Record {
@@ -114,17 +178,26 @@ private:
     friend const Link& link_of(const Record& record) noexcept;
     friend RootRecords& root_records(Record& record) noexcept;
     friend const RootRecords& root_records(const Record& record) noexcept;
+    friend StyleMarks& style_marks(Record& record) noexcept;
+    friend const StyleMarks& style_marks(const Record& record) noexcept;
+    friend OwnedSlot& resolver_slot(const Record& record) noexcept;
 
     // The sections. Their storage names carry the tracker prefix so that
     // no name of a class derived from Control is hidden by them or meets
     // them in an ambiguous lookup.
     Link tracker_link_{};
     RootRecords tracker_root_{};
+    StyleMarks tracker_style_{};
+    // Mutable: made on first use from const resolution calls (resolver_slot).
+    mutable OwnedSlot tracker_resolver_{};
 };
 
 inline Link& link_of(Record& record) noexcept { return record.tracker_link_; }
 inline const Link& link_of(const Record& record) noexcept { return record.tracker_link_; }
 inline RootRecords& root_records(Record& record) noexcept { return record.tracker_root_; }
 inline const RootRecords& root_records(const Record& record) noexcept { return record.tracker_root_; }
+inline StyleMarks& style_marks(Record& record) noexcept { return record.tracker_style_; }
+inline const StyleMarks& style_marks(const Record& record) noexcept { return record.tracker_style_; }
+inline OwnedSlot& resolver_slot(const Record& record) noexcept { return record.tracker_resolver_; }
 
 } // namespace gui_forms::detail::tracker

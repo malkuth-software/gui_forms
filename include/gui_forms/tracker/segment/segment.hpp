@@ -136,8 +136,19 @@ public:
     Segment(const Segment&) = delete;
     Segment& operator=(const Segment&) = delete;
 
+    // The header: the surface's facts, held once for every record the
+    // segment indexes.
     // The surface that owns this segment; null for a segment of no surface.
     [[nodiscard]] SegmentOwner* owner() const noexcept { return owner_; }
+    // The surface's style generation: how many style changes the surface
+    // has seen (a control's classes, inline style, look or theme changing,
+    // a control moving in the tree, the resolver starting its rows again).
+    // What the resolver keeps for a place in the tree stands while the
+    // generation does. Never zero.
+    [[nodiscard]] std::uint64_t style_generation() const noexcept { return style_generation_; }
+    // Advances the style generation. Const: the resolver advances it from
+    // const resolution calls, and a control through its link.
+    void advance_style_generation() const noexcept { ++style_generation_; }
 
     // Gives `record`, whose control has runtime identity `runtime_id`
     // (RuntimeId::value), a slot: a released one first (most recently
@@ -202,6 +213,9 @@ private:
 
     // The surface that owns this segment (observed; it owns the segment).
     SegmentOwner* owner_{};
+    // The style generation (style_generation); mutable for the reason at
+    // advance_style_generation. 2^64 advances do not occur.
+    mutable std::uint64_t style_generation_{1U};
     // By index: the record (null while released), its current generation,
     // the runtime identity it was assigned with, its resize registration
     // and its pending touch. The five have slot_count() elements.

@@ -1709,6 +1709,7 @@
     _ZGVZN9gui_forms6detail19NestedEmissionScope*;
     _ZGVZN9gui_forms6detail20ControlStorageAccess*;
     _ZGVZN9gui_forms6detail20RichTextSourceChange*;
+    _ZGVZN9gui_forms6detail7tracker10StyleMarks*;
     _ZGVZN9gui_forms6detail7tracker11RootRecords*;
     _ZGVZN9gui_forms6detail7tracker12PendingTouch*;
     _ZGVZN9gui_forms6detail7tracker12SegmentOwner*;
@@ -1716,6 +1717,7 @@
     _ZGVZN9gui_forms6detail7tracker4Slot*;
     _ZGVZN9gui_forms6detail7tracker6Record*;
     _ZGVZN9gui_forms6detail7tracker7Segment*;
+    _ZGVZN9gui_forms6detail7tracker9OwnedSlot*;
     _ZGVZN9gui_forms6detail8GateSite*;
     _ZGVZN9gui_forms6detail9Revocable*;
     _ZGVZN9gui_forms7Binding*;
@@ -3528,6 +3530,7 @@
     _ZGVZNK9gui_forms6detail19NestedEmissionScope*;
     _ZGVZNK9gui_forms6detail20ControlStorageAccess*;
     _ZGVZNK9gui_forms6detail20RichTextSourceChange*;
+    _ZGVZNK9gui_forms6detail7tracker10StyleMarks*;
     _ZGVZNK9gui_forms6detail7tracker11RootRecords*;
     _ZGVZNK9gui_forms6detail7tracker12PendingTouch*;
     _ZGVZNK9gui_forms6detail7tracker12SegmentOwner*;
@@ -3535,6 +3538,7 @@
     _ZGVZNK9gui_forms6detail7tracker4Slot*;
     _ZGVZNK9gui_forms6detail7tracker6Record*;
     _ZGVZNK9gui_forms6detail7tracker7Segment*;
+    _ZGVZNK9gui_forms6detail7tracker9OwnedSlot*;
     _ZGVZNK9gui_forms6detail8GateSite*;
     _ZGVZNK9gui_forms6detail9Revocable*;
     _ZGVZNK9gui_forms7Binding*;
@@ -7121,8 +7125,6 @@
     _ZN9gui_forms6detail18write_code_addressB*;
     _ZN9gui_forms6detail18write_code_addressE*;
     _ZN9gui_forms6detail19NestedEmissionScope*;
-    _ZN9gui_forms6detail19kept_resolutions_ofB*;
-    _ZN9gui_forms6detail19kept_resolutions_ofE*;
     _ZN9gui_forms6detail20ControlStorageAccess*;
     _ZN9gui_forms6detail20RichTextSourceChange*;
     _ZN9gui_forms6detail20decode_clipboard_dibB*;
@@ -7189,6 +7191,7 @@
     _ZN9gui_forms6detail35premultiplied_bgra_to_straight_bgraE*;
     _ZN9gui_forms6detail62stable_id_literal_is_not_dot_separated_lowercase_dash_segmentsB*;
     _ZN9gui_forms6detail62stable_id_literal_is_not_dot_separated_lowercase_dash_segmentsE*;
+    _ZN9gui_forms6detail7tracker10StyleMarks*;
     _ZN9gui_forms6detail7tracker11RootRecords*;
     _ZN9gui_forms6detail7tracker12PendingTouch*;
     _ZN9gui_forms6detail7tracker12SegmentOwner*;
@@ -7198,6 +7201,7 @@
     _ZN9gui_forms6detail7tracker4Slot*;
     _ZN9gui_forms6detail7tracker6Record*;
     _ZN9gui_forms6detail7tracker7Segment*;
+    _ZN9gui_forms6detail7tracker9OwnedSlot*;
     _ZN9gui_forms6detail8GateSite*;
     _ZN9gui_forms6detail9Revocable*;
     _ZN9gui_forms6sha256B*;
@@ -9128,6 +9132,7 @@
     _ZNK[RO]9gui_forms6detail19NestedEmissionScope*;
     _ZNK[RO]9gui_forms6detail20ControlStorageAccess*;
     _ZNK[RO]9gui_forms6detail20RichTextSourceChange*;
+    _ZNK[RO]9gui_forms6detail7tracker10StyleMarks*;
     _ZNK[RO]9gui_forms6detail7tracker11RootRecords*;
     _ZNK[RO]9gui_forms6detail7tracker12PendingTouch*;
     _ZNK[RO]9gui_forms6detail7tracker12SegmentOwner*;
@@ -9135,6 +9140,7 @@
     _ZNK[RO]9gui_forms6detail7tracker4Slot*;
     _ZNK[RO]9gui_forms6detail7tracker6Record*;
     _ZNK[RO]9gui_forms6detail7tracker7Segment*;
+    _ZNK[RO]9gui_forms6detail7tracker9OwnedSlot*;
     _ZNK[RO]9gui_forms6detail8GateSite*;
     _ZNK[RO]9gui_forms6detail9Revocable*;
     _ZNK[RO]9gui_forms7Binding*;
@@ -10947,6 +10953,7 @@
     _ZN[KRO]9gui_forms6detail19NestedEmissionScope*;
     _ZN[KRO]9gui_forms6detail20ControlStorageAccess*;
     _ZN[KRO]9gui_forms6detail20RichTextSourceChange*;
+    _ZN[KRO]9gui_forms6detail7tracker10StyleMarks*;
     _ZN[KRO]9gui_forms6detail7tracker11RootRecords*;
     _ZN[KRO]9gui_forms6detail7tracker12PendingTouch*;
     _ZN[KRO]9gui_forms6detail7tracker12SegmentOwner*;
@@ -10954,6 +10961,7 @@
     _ZN[KRO]9gui_forms6detail7tracker4Slot*;
     _ZN[KRO]9gui_forms6detail7tracker6Record*;
     _ZN[KRO]9gui_forms6detail7tracker7Segment*;
+    _ZN[KRO]9gui_forms6detail7tracker9OwnedSlot*;
     _ZN[KRO]9gui_forms6detail8GateSite*;
     _ZN[KRO]9gui_forms6detail9Revocable*;
     _ZN[KRO]9gui_forms7Binding*;
@@ -12766,6 +12774,7 @@
     _ZT[VIST]N9gui_forms6detail19NestedEmissionScope*E;
     _ZT[VIST]N9gui_forms6detail20ControlStorageAccess*E;
     _ZT[VIST]N9gui_forms6detail20RichTextSourceChange*E;
+    _ZT[VIST]N9gui_forms6detail7tracker10StyleMarks*E;
     _ZT[VIST]N9gui_forms6detail7tracker11RootRecords*E;
     _ZT[VIST]N9gui_forms6detail7tracker12PendingTouch*E;
     _ZT[VIST]N9gui_forms6detail7tracker12SegmentOwner*E;
@@ -12773,6 +12782,7 @@
     _ZT[VIST]N9gui_forms6detail7tracker4Slot*E;
     _ZT[VIST]N9gui_forms6detail7tracker6Record*E;
     _ZT[VIST]N9gui_forms6detail7tracker7Segment*E;
+    _ZT[VIST]N9gui_forms6detail7tracker9OwnedSlot*E;
     _ZT[VIST]N9gui_forms6detail8GateSite*E;
     _ZT[VIST]N9gui_forms6detail9Revocable*E;
     _ZT[VIST]N9gui_forms7Binding*E;
@@ -14585,6 +14595,7 @@
     _ZT[hvc]*9gui_forms6detail19NestedEmissionScope*;
     _ZT[hvc]*9gui_forms6detail20ControlStorageAccess*;
     _ZT[hvc]*9gui_forms6detail20RichTextSourceChange*;
+    _ZT[hvc]*9gui_forms6detail7tracker10StyleMarks*;
     _ZT[hvc]*9gui_forms6detail7tracker11RootRecords*;
     _ZT[hvc]*9gui_forms6detail7tracker12PendingTouch*;
     _ZT[hvc]*9gui_forms6detail7tracker12SegmentOwner*;
@@ -14592,6 +14603,7 @@
     _ZT[hvc]*9gui_forms6detail7tracker4Slot*;
     _ZT[hvc]*9gui_forms6detail7tracker6Record*;
     _ZT[hvc]*9gui_forms6detail7tracker7Segment*;
+    _ZT[hvc]*9gui_forms6detail7tracker9OwnedSlot*;
     _ZT[hvc]*9gui_forms6detail8GateSite*;
     _ZT[hvc]*9gui_forms6detail9Revocable*;
     _ZT[hvc]*9gui_forms7Binding*;
@@ -16404,6 +16416,7 @@
     _ZZN9gui_forms6detail19NestedEmissionScope*;
     _ZZN9gui_forms6detail20ControlStorageAccess*;
     _ZZN9gui_forms6detail20RichTextSourceChange*;
+    _ZZN9gui_forms6detail7tracker10StyleMarks*;
     _ZZN9gui_forms6detail7tracker11RootRecords*;
     _ZZN9gui_forms6detail7tracker12PendingTouch*;
     _ZZN9gui_forms6detail7tracker12SegmentOwner*;
@@ -16411,6 +16424,7 @@
     _ZZN9gui_forms6detail7tracker4Slot*;
     _ZZN9gui_forms6detail7tracker6Record*;
     _ZZN9gui_forms6detail7tracker7Segment*;
+    _ZZN9gui_forms6detail7tracker9OwnedSlot*;
     _ZZN9gui_forms6detail8GateSite*;
     _ZZN9gui_forms6detail9Revocable*;
     _ZZN9gui_forms7Binding*;
@@ -18223,6 +18237,7 @@
     _ZZNK9gui_forms6detail19NestedEmissionScope*;
     _ZZNK9gui_forms6detail20ControlStorageAccess*;
     _ZZNK9gui_forms6detail20RichTextSourceChange*;
+    _ZZNK9gui_forms6detail7tracker10StyleMarks*;
     _ZZNK9gui_forms6detail7tracker11RootRecords*;
     _ZZNK9gui_forms6detail7tracker12PendingTouch*;
     _ZZNK9gui_forms6detail7tracker12SegmentOwner*;
@@ -18230,6 +18245,7 @@
     _ZZNK9gui_forms6detail7tracker4Slot*;
     _ZZNK9gui_forms6detail7tracker6Record*;
     _ZZNK9gui_forms6detail7tracker7Segment*;
+    _ZZNK9gui_forms6detail7tracker9OwnedSlot*;
     _ZZNK9gui_forms6detail8GateSite*;
     _ZZNK9gui_forms6detail9Revocable*;
     _ZZNK9gui_forms7Binding*;

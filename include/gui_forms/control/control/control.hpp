@@ -92,9 +92,6 @@ class ControlProviderAccess;
 // The root's authority over its controls (src/core/control/control/control_tree_access.hpp).
 class ControlTreeAccess;
 class DisplayChunk;
-struct KeptResolutions;
-// The control's kept cascade results (src/core/resolver/kept_resolutions.hpp).
-[[nodiscard]] GUI_FORMS_API KeptResolutions& kept_resolutions_of(const Control& control);
 // Whether controls keep their layouts (S5); on by default. Off, every
 // layout is made afresh: for tests that compare kept layouts with fresh ones.
 GUI_FORMS_API void set_layout_keeping(bool keeping) noexcept;
@@ -1900,7 +1897,7 @@ private:
     // (src/core/control/control/control_input_access.hpp).
     friend class detail::ControlInputAccess;
     // The root's reads, writes and hooks (holders SurfaceRoot and Window),
-    // and the style resolver's kept state.
+    // and the control's tracker record (ControlTreeAccess::record).
     friend class detail::ControlTreeAccess;
     // A content region's gather request (control_container_access.hpp).
     friend class detail::ControlContainerAccess;
@@ -2235,6 +2232,10 @@ private:
     // control's own reads, as its root pointer's were; borrowed copies are
     // lent through the segment link (attached_surface_root).
     [[nodiscard]] SurfaceRoot* attached_root() const noexcept;
+    // A style fact of this control changed, or a child came or went: the
+    // style generation of the segment that indexes this control advances.
+    // Nothing for a control no segment indexes.
+    void advance_style_generation() const noexcept;
     // Control::set_gesture_input; counted by the root it is attached to.
     bool gesture_input_{};
     // dispatcher_mutex_ guards dispatcher_state_: BeginInvoke reads it from a
@@ -2377,17 +2378,6 @@ private:
     Event<HelpRequestEvent&> help_requested_;
     BindablePropertyMap bindable_properties_;
     mutable std::unique_ptr<ControlBindingsCollection> data_bindings_;
-    // The recipes and part plans the cascade gave this control, kept
-    // while the style epoch stands (kept_resolutions.hpp); made on first
-    // use by the const resolution calls, hence mutable.
-    mutable std::unique_ptr<detail::KeptResolutions> kept_resolutions_;
-    // The whole-control paint marks taken: the control's kept resolutions
-    // are cleared when it moves (kept_resolutions.hpp).
-    std::uint64_t style_marks_{1U};
-    // The changes of the control's own style facts (classes, inline style,
-    // look, theme): its style place is made again when it moves
-    // (style_place.hpp).
-    std::uint64_t style_revision_{1U};
     // The form bindings' links, in the order they were made. Declared after
     // the events they subscribe to, so they end first.
     std::vector<std::unique_ptr<PropertyLink>> property_links_;

@@ -59,14 +59,16 @@ public:
     static void require_root_thread(SurfaceRoot& root, std::string_view operation) {
         root.require_root_thread(operation);
     }
-    // The root's style rows, made on first use, and its style generation
-    // (style_place.hpp).
+    // The root's style rows, made on first use, and its style generation,
+    // a fact of its segment's header (style_place.hpp).
     [[nodiscard]] static StyleRows& style_rows(const SurfaceRoot& root);
     [[nodiscard]] static std::uint64_t style_generation(const SurfaceRoot& root) noexcept {
-        const std::uint64_t generation = root.style_generation_;
+        const std::uint64_t generation = root.control_table_.style_generation();
         return generation;
     }
-    static void advance_style_generation(const SurfaceRoot& root) noexcept { ++root.style_generation_; }
+    static void advance_style_generation(const SurfaceRoot& root) noexcept {
+        root.control_table_.advance_style_generation();
+    }
     // Whether the root is telling controls of an attach or a detach, when the
     // tree may not change.
     [[nodiscard]] static bool in_lifecycle_notification(const SurfaceRoot& root) noexcept {

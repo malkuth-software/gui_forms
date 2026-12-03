@@ -10,7 +10,7 @@
 // under), and its subject.
 //
 // How a place stays true. A root counts its style changes (its style
-// generation): a control's classes, inline style, look or theme changing,
+// generation, kept in its segment's header): a control's classes, inline style, look or theme changing,
 // and a control moving in the tree. A place is current while it was made
 // under the root's present generation; otherwise it is made again when it
 // is next asked for, after its ancestors' places, each from its parent's.
@@ -122,7 +122,8 @@ public:
     // (Theme::resolve_font for `own`) as kept with its place: false where
     // none is kept, or the control has no place. keep_ records an answer
     // just resolved. None of them fails: where a place cannot be had,
-    // nothing is kept.
+    // nothing is kept. Only the control's effective theme keeps and reads
+    // these answers (theme_resolution.cpp).
     [[nodiscard]] static bool kept_clarity(const Control& control, bool& clear) noexcept;
     static void keep_clarity(const Control& control, bool clear) noexcept;
     [[nodiscard]] static bool kept_font(const Control& control, const FontSpec& own, ResolvedFont& resolved) noexcept;
@@ -140,10 +141,6 @@ public:
     [[nodiscard]] static const CompiledThemeRules::RecipeResolution& recipe(
         const Control& control, const CompiledThemeRules& rules, CompiledThemeRules::PartFacts& facts,
         std::vector<AncestorFacts>& chain, CompiledThemeRules::RecipeResolution& scratch);
-    // A style fact of `control` changed, or it moved: its root's style
-    // generation advances. Nothing for a control outside a root.
-    static void style_changed(const Control& control) noexcept;
-
 private:
     [[nodiscard]] static StylePlace& stored(const Control& control);
     [[nodiscard]] static bool current(const StylePlace& place, const Control& control, const Theme& effective,
