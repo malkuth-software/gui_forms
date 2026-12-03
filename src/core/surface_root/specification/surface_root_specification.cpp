@@ -270,11 +270,14 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     // What the marks since the last description were, read before they are
     // cleared: no whole-control paint mark (the paint-mark count stands
     // where that description left it) and no state mark made a paint mark
-    // (remembering requested); a scroll copy with only its items-moved mark
-    // since (keeping allowed for the count now).
+    // (remembering requested); a scroll copy with no whole-control mark
+    // since but its own bands, or, for a list that keeps rows, its
+    // items-moved mark (keeping allowed for the count now). A control that
+    // copies without item scopes (a panned canvas) makes no items-moved
+    // mark: its bands alone stand.
     const bool no_whole_mark = marks == specification.marks_seen() && !specification.remembering_requested();
-    const bool copied_only = specification.scroll_copied() && specification.keeping_allowed(marks) &&
-                             !specification.remembering_requested();
+    const bool copied_only = specification.scroll_copied() && !specification.remembering_requested() &&
+                             (marks == specification.marks_seen() || specification.keeping_allowed(marks));
     specification.clear_marks_since();
     // A specification at other logical bounds or another frame scale than
     // the chunk it replaces keeps no row and remembers no variant: both were
