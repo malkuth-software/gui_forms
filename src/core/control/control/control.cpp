@@ -4171,7 +4171,7 @@ Size Control::get_preferred_size(Size proposed) {
 
 Rect Control::arranged_bounds() const {
     if (attached_root() != nullptr) {
-        detail::SurfaceTreeAccess::ensure_layout(*attached_root(), true);
+        detail::SurfaceTreeAccess::settle_for_read(*attached_root(), detail::ReadSettle::geometry);
     }
     return arranged_bounds_;
 }
@@ -4183,7 +4183,7 @@ void Control::suspend_layout() {
     }
     // The subtree's layout flags are read; touches below settle first.
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
     if (detail::ControlTreeAccess::layout_suspend_depth_(*this) == 0U &&
         has_dirty(detail::ControlTreeAccess::subtree_dirty_(*this), Dirty::layout)) {
         detail::ControlTreeAccess::layout_deferred_(*this) = true;
@@ -4201,14 +4201,14 @@ void Control::resume_layout(bool perform_pending_layout) {
     // The pending touches note their requests while this control is still
     // suspended, as they did at their writes.
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
     --detail::ControlTreeAccess::layout_suspend_depth_(*this);
     if (detail::ControlTreeAccess::layout_suspend_depth_(*this) != 0U || !perform_pending_layout ||
         !detail::ControlTreeAccess::layout_deferred_(*this)) {
         return;
     }
     if (attached_root() != nullptr) {
-        detail::SurfaceTreeAccess::ensure_layout(*attached_root(), false);
+        detail::SurfaceTreeAccess::settle_for_read(*attached_root(), detail::ReadSettle::layout_now);
     }
 }
 
@@ -4225,13 +4225,13 @@ void Control::perform_layout() {
     invalidate(Dirty::measure | Dirty::arrange | Dirty::hit_test |
                Dirty::semantics | Dirty::accessibility);
     if (attached_root() != nullptr && detail::ControlTreeAccess::layout_suspend_depth_(*this) == 0U) {
-        detail::SurfaceTreeAccess::ensure_layout(*attached_root(), false);
+        detail::SurfaceTreeAccess::settle_for_read(*attached_root(), detail::ReadSettle::layout_now);
     }
 }
 
 LayoutTransactionState Control::layout_transaction_state() const {
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
     return {detail::ControlTreeAccess::layout_suspend_depth_(*this), detail::ControlTreeAccess::layout_deferred_(*this),
             detail::ControlTreeAccess::layout_requested_revision_(*this),
             detail::ControlTreeAccess::layout_committed_revision_(*this)};
@@ -4243,19 +4243,19 @@ Dirty Control::child_touch_escalation() const noexcept {
 
 Dirty Control::dirty() const {
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
     return detail::ControlTreeAccess::dirty_(*this);
 }
 
 std::uint64_t Control::measure_generation() const {
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
     return detail::tracker::layout_generations(*this).measure_generation;
 }
 
 Dirty Control::subtree_dirty() const {
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
     return detail::ControlTreeAccess::subtree_dirty_(*this);
 }
 
@@ -4268,7 +4268,7 @@ Rect Control::absolute_bounds() const {
 
 ScaleFrame Control::window_frame() const {
     if (attached_root() != nullptr) {
-        detail::SurfaceTreeAccess::ensure_layout(*attached_root(), true);
+        detail::SurfaceTreeAccess::settle_for_read(*attached_root(), detail::ReadSettle::geometry);
         const ScaleFrame placed = detail::SurfaceTreeAccess::local_frame_of(*attached_root(), *this);
         return placed;
     }
@@ -4427,7 +4427,7 @@ Control::Ptr Control::get_child_at_point(
             "GUI.Forms GetChildAtPointSkip contains unknown flags");
     }
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::ensure_layout(*owning_root, true);
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::geometry);
     if (!child_viewport_rectangle().contains(client_point)) return {};
     for (ChildList::const_reverse_iterator current = children_.rbegin();
          current != children_.rend();
@@ -5178,7 +5178,7 @@ Size Control::measure_for_layout(const LayoutConstraint& constraint) {
     // A descendant's pending touch advances this control's generation at
     // the settle (mark_layout_ancestors).
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
     const std::uint64_t generation = detail::tracker::layout_generations(*this).measure_generation;
     for (const MeasureCacheEntry& entry : measure_cache_) {
         if (entry.generation == generation && entry.constraint == constraint) {

@@ -110,6 +110,17 @@ GUI_FORMS_API void set_resolution_keeping(bool keeping) noexcept;
 // high-integrity build).
 GUI_FORMS_API void set_published_checking(bool checking) noexcept;
 [[nodiscard]] GUI_FORMS_API bool published_checking() noexcept;
+// What a control's getter or layout entry needs settled before it reads
+// (structure refactor stage C, 2.4; SurfaceRoot::settle_for_read,
+// reached through SurfaceTreeAccess::settle_for_read): its
+// marks (the pending touches settled; off the root's thread nothing is
+// done and the stored value is read), its geometry (the layout read
+// barrier: ensure_layout(true)), or a layout now (ensure_layout(false)).
+enum class ReadSettle : std::uint8_t {
+    marks,
+    geometry,
+    layout_now,
+};
 struct DispatcherState;
 struct ControlInlineStyle;
 struct ControlThemeSheet;

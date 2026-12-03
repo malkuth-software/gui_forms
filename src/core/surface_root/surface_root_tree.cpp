@@ -4974,6 +4974,28 @@ void SurfaceRoot::reset_activity_metrics() {
     metrics_.reset_activity();
 }
 
+void SurfaceRoot::settle_for_read(const detail::ReadSettle kind) {
+    switch (kind) {
+    case detail::ReadSettle::marks:
+        // Off the root's thread a mark read changes nothing: the getter
+        // returns the stored value, and the read is counted.
+        if (!check_access()) {
+            metrics_.record_wrong_thread_rejection();
+            return;
+        }
+        settle_dirty();
+        return;
+    case detail::ReadSettle::geometry:
+        ensure_layout(true);
+        return;
+    case detail::ReadSettle::layout_now:
+        ensure_layout(false);
+        return;
+    }
+    // An unnamed kind: the strongest read, the barrier.
+    ensure_layout(true);
+}
+
 void SurfaceRoot::ensure_layout(bool read_barrier) {
     require_root_thread("layout");
     // No layout while presenting (stage C, 2.3): committed geometry, as
