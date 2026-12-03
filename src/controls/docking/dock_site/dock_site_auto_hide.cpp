@@ -1012,15 +1012,17 @@ void DockSite::paint_flyout(Painter& painter, const Control& surface) const {
     if (index >= stacks_.size()) return;
     const FlyoutGeometry placed = flyout_geometry();
     const Point offset{-placed.revealed.x, -placed.revealed.y};
+    const DockSite::Parts declared = parts();
     PartPaint part{};
     part.family = ControlVisualRole::panel;
     part.role = PartRole::shadow;
-    part.bounds = moved(placed.full, offset);
+    part.bounds = declared.flyout_shadow.drawn_bounds();
     part.corner_radius.set(0.0);
     part.key.set(PartKey{"flyout_shadow", {}, {}});
     paint_part(painter, surface, part);
     part.corner_radius.reset();
     part.role = PartRole::face;
+    part.bounds = declared.flyout_face.drawn_bounds();
     part.key.set(PartKey{"flyout_face", {}, {}});
     paint_part(painter, surface, part);
     paint_caption(painter, surface, stacks_[index], index, offset);
@@ -1028,10 +1030,9 @@ void DockSite::paint_flyout(Painter& painter, const Control& surface) const {
     grip.family = ControlVisualRole::panel;
     grip.role = PartRole::grip;
     grip.mark = PartMark::grip_dots;
-    grip.bounds = moved(placed.grip, offset);
+    grip.bounds = declared.flyout_grip.drawn_bounds();
     grip.key.set(PartKey{"flyout_grip", {}, {}});
-    if (hot_.zone == Zone::grip) grip.states.insert(AnatomyState::hot);
-    if (grip_captured_) grip.states.insert(AnatomyState::captured);
+    grip.states = declared.flyout_grip.drawn_state_set();
     paint_part(painter, surface, grip);
 }
 

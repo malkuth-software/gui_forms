@@ -1285,6 +1285,9 @@ private:
     // A tile's glyph: the tile less a fifth of its side all round.
     [[nodiscard]] static Rect tile_glyph_bounds(Rect tile) noexcept;
     [[nodiscard]] AnatomyStateSet tile_states(const TileSlot& tile) const;
+    // A tile's item parts, as published and as drawn (in the tile's
+    // states): the item declaration and the drag layer's paint read it.
+    [[nodiscard]] TileParts tile_item_parts(const TileSlot& tile) const;
     [[nodiscard]] std::string tile_identity(const TileSlot& tile) const;
     [[nodiscard]] std::string describe_target(const DockDropTarget& target) const;
     void announce_drag();

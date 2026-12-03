@@ -813,16 +813,18 @@ Rect DockSite::drop_cue_bounds() const noexcept {
 // pane's cross, then the edges), the cue. The stamp's text shrinks with it.
 void DockSite::paint_drag_layer(Painter& painter) {
     if (drag_.phase != DockDragPhase::dragging && drag_.phase != DockDragPhase::settling) return;
+    const DockSite::Parts declared = parts();
     PartPaint part{};
     const stxlib::Optional<DockDropTarget> target = drag_target();
     if (target.present()) {
         part.family = ControlVisualRole::panel;
         part.role = PartRole::drop;
-        part.bounds = ((*target.value())).highlight;
+        part.bounds = declared.drop_area.bounds;
         part.states.insert(AnatomyState::drop_accepted);
         // The translucent blue tint with its edge (T3-1) is the theme's;
         // today's accent ramp gives the tint.
         part.accent.set(AccentIndex{0U});
+        part.key.set(PartKey{"drop_area", {}, {}});
         paint_part(painter, *this, part);
         part.accent.reset();
         part.states = {};
@@ -832,13 +834,17 @@ void DockSite::paint_drag_layer(Painter& painter) {
     if (!drag_.stamp.empty() && !drag_.stamp_hidden) {
         part.family = ControlVisualRole::card;
         part.role = PartRole::face;
-        part.bounds = drag_.stamp;
+        part.bounds = declared.drag_stamp.bounds;
+        part.key.set(PartKey{"drag_stamp", {}, {}});
         paint_part(painter, *this, part);
-        const Rect label = drag_label_bounds();
+        const Rect label = declared.drag_stamp_label.bounds;
         part.family = ControlVisualRole::panel;
         part.states.insert(AnatomyState::current);
         part.role = PartRole::face;
         part.bounds = label;
+        // The plate under the label is no part of the anatomy: keyed by
+        // what it draws (stage C, 2.10).
+        part.key.set(PartKey{"stamp_plate", {}, {}});
         paint_part(painter, *this, part);
         part.states = {};
         FontSpec font = caption_font();
@@ -846,22 +852,26 @@ void DockSite::paint_drag_layer(Painter& painter) {
         part.font = font;
         part.role = PartRole::label;
         part.text = lend_paint_text(drag_.title);
+        part.key.set(PartKey{"drag_stamp_label", {}, {}});
         paint_part(painter, *this, part);
         part.text = {};
-        part.bounds = drag_image_bounds();
+        part.bounds = declared.drag_stamp_image.drawn_bounds();
         if (drag_.picture.present()) {
             // The panel's picture, scaled with the stamp: content, drawn as
             // given (the image role, T2 GIVEN H1-1).
             part.role = PartRole::image;
             part.image = (*drag_.picture.value()).image;
+            part.key.set(PartKey{"drag_stamp_image", {}, {}});
             paint_part(painter, *this, part);
             part.image = {};
         } else {
             // Without a picture the content well stands in (headless, or a
-            // host that cannot snapshot).
+            // host that cannot snapshot): no part of the anatomy.
             part.role = PartRole::well;
+            part.key.set(PartKey{"stamp_well", {}, {}});
             paint_part(painter, *this, part);
         }
+        part.key.reset();
     }
     const std::size_t tiles = tile_count();
     for (std::size_t index = 0; index < tiles; ++index) {
@@ -873,16 +883,18 @@ void DockSite::paint_drag_layer(Painter& painter) {
         // C2-1): keyed by the tile's identity, a tile entering `expanding`
         // fades in by the built-in rules.
         const std::string identity = tile_identity(tile);
+        const TileParts parts = tile_item_parts(tile);
         part.family = ControlVisualRole::button;
-        part.states = tile_states(tile);
+        part.states = parts.tile.drawn_state_set();
         part.role = PartRole::actuator;
-        part.bounds = tile.bounds;
+        part.bounds = parts.tile.bounds;
         part.key.set(PartKey{"tile", identity, {}});
         paint_part(painter, *this, part);
         part.role = PartRole::glyph;
         part.mark = PartMark::dock_shape;
         part.dock_region = region_of(tile.zone);
-        part.bounds = tile_glyph_bounds(tile.bounds);
+        part.bounds = parts.tile_glyph.bounds;
+        part.states = parts.tile_glyph.drawn_state_set();
         part.key.set(PartKey{"tile_glyph", identity, {}});
         paint_part(painter, *this, part);
         part.key.reset();
@@ -895,7 +907,8 @@ void DockSite::paint_drag_layer(Painter& painter) {
         part.states.insert(AnatomyState::drop_rejected);
         part.role = PartRole::indicator;
         part.mark = PartMark::close;
-        part.bounds = cue;
+        part.bounds = declared.drop_cue.bounds;
+        part.key.set(PartKey{"drop_cue", {}, {}});
         paint_part(painter, *this, part);
         part.mark = PartMark::none;
     }

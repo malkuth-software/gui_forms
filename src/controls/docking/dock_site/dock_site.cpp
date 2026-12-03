@@ -23,6 +23,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -113,6 +114,8 @@ DockSite::DockSite(StableId stable_id, DockWorkspace& workspace, DockSiteId floa
       flyout_slide_(*this, MotionCurve::timed(flyout_slide_duration, MotionEasing::linear), 1.0) {
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
     set_paint_plane(PaintPlane::control);
+    // Its routines draw the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(DockSite));
     stamp_motion_.set_listener(MotionListener::bind<DockSite, &DockSite::on_drag_motion>(*this));
     tile_fade_.set_listener(MotionListener::bind<DockSite, &DockSite::on_drag_motion>(*this));
     flyout_slide_.set_listener(MotionListener::bind<DockSite, &DockSite::on_slide_motion>(*this));
@@ -1511,7 +1514,7 @@ void DockSite::on_paint(Painter& painter, Rect) {
     part.font = caption_font();
     part.family = ControlVisualRole::panel;
     part.role = PartRole::well;
-    part.bounds = document_area_;
+    part.bounds = parts().document_area.bounds;
     // The workspace's area colour (DockBackColor) is the well's authored
     // background; the theme engine paints it (and withdraws it under high
     // contrast).
@@ -1525,7 +1528,7 @@ void DockSite::on_paint(Painter& painter, Rect) {
         const SeamParts parts = seam_parts(seam);
         const std::string& item = seams_[seam].item;
         part.family = ControlVisualRole::panel;
-        part.states = seam_states(seam);
+        part.states = parts.seam_bar.drawn_state_set();
         part.role = PartRole::seam;
         part.bounds = parts.seam_bar.bounds;
         part.key.set(PartKey{"seam_bar", item, {}});
@@ -1549,8 +1552,7 @@ void DockSite::on_paint(Painter& painter, Rect) {
 // `offset` into the surface's (the site's own, or the flyout's).
 void DockSite::paint_caption(Painter& painter, const Control& surface, const StackSlot& slot, std::size_t index,
                              Point offset) const {
-    const CaptionGeometry placed = caption_geometry(slot.caption, slot.pin_visible, slot.close_visible);
-    const AnatomyStateSet states = stack_states(slot);
+    const StackParts declared = stack_parts(slot, index);
     // The stack item's identity: its node's, so that each part carries its
     // anatomy name (the `stack` item system's) and theme rules reach it.
     const std::string& item = slot.item;
@@ -1560,25 +1562,25 @@ void DockSite::paint_caption(Painter& painter, const Control& surface, const Sta
     // and the line are the default theme's (T4, decision DK-41); today's
     // panel recipe draws its selected face.
     part.family = ControlVisualRole::panel;
-    part.states = states;
+    part.states = declared.caption.drawn_state_set();
     part.role = PartRole::face;
-    part.bounds = moved(placed.caption, offset);
+    part.bounds = moved(declared.caption.drawn_bounds(), offset);
     part.key.set(PartKey{"caption", item, {}});
     paint_part(painter, surface, part);
-    if (states.contains(AnatomyState::current)) {
+    if (declared.caption.drawn_state_set().contains(AnatomyState::current)) {
         part.role = PartRole::keyline;
-        part.bounds = moved(placed.accent, offset);
+        part.bounds = moved(declared.caption_accent.drawn_bounds(), offset);
         part.key.set(PartKey{"caption_accent", item, {}});
         part.accent.set(AccentIndex{0U});
         paint_part(painter, surface, part);
         part.accent.reset();
     }
     part.role = PartRole::chip;
-    part.bounds = moved(placed.key, offset);
+    part.bounds = moved(declared.caption_key.drawn_bounds(), offset);
     part.key.set(PartKey{"caption_key", item, {}});
     paint_part(painter, surface, part);
     part.role = PartRole::caption;
-    part.bounds = moved(placed.label, offset);
+    part.bounds = moved(declared.caption_label.drawn_bounds(), offset);
     part.key.set(PartKey{"caption_label", item, {}});
     // The title as refresh_caption_text left it: whole, or shortened with
     // an ellipsis.
@@ -1589,7 +1591,7 @@ void DockSite::paint_caption(Painter& painter, const Control& surface, const Sta
     // mark in the caption's muted ink. A sheet hides it with a transparent
     // ink, `dock-site::part(caption-grip) { muted-color: transparent; }`
     // (owner, 2026-11-11).
-    const Rect grip = caption_grip(slot, placed);
+    const Rect grip = declared.caption_grip.drawn_bounds();
     if (!grip.empty()) {
         part.role = PartRole::grip;
         part.bounds = moved(grip, offset);
@@ -1599,21 +1601,24 @@ void DockSite::paint_caption(Painter& painter, const Control& surface, const Sta
     // The buttons: flat at rest with a plate when hot (the menu-item family,
     // as the tool strip's).
     const std::array<Zone, 3> zones{Zone::menu, Zone::pin, Zone::close};
-    const std::array<Rect, 3> buttons{placed.menu, placed.pin, placed.close};
-    const std::array<Rect, 3> glyphs{placed.menu_glyph, placed.pin_glyph, placed.close_glyph};
+    const std::array<const PartGeometry*, 3> buttons{&declared.caption_menu, &declared.caption_pin,
+                                                     &declared.caption_close};
+    const std::array<const PartGeometry*, 3> glyphs{&declared.caption_menu_glyph, &declared.caption_pin_glyph,
+                                                    &declared.caption_close_glyph};
     const std::array<PartMark, 3> marks{PartMark::chevron_down, PartMark::pin, PartMark::close};
     const std::array<std::string_view, 3> button_names{"caption_menu", "caption_pin", "caption_close"};
     const std::array<std::string_view, 3> glyph_names{"caption_menu_glyph", "caption_pin_glyph", "caption_close_glyph"};
     part.family = ControlVisualRole::menu_item;
     for (std::size_t button = 0; button < zones.size(); ++button) {
-        if (buttons[button].empty()) continue;
-        part.states = button_states(index, zones[button]);
+        if ((*buttons[button]).drawn_bounds().empty()) continue;
+        part.states = (*buttons[button]).drawn_state_set();
         part.role = PartRole::actuator;
-        part.bounds = moved(buttons[button], offset);
+        part.bounds = moved((*buttons[button]).drawn_bounds(), offset);
         part.key.set(PartKey{button_names[button], item, {}});
         paint_part(painter, surface, part);
         part.role = PartRole::glyph;
-        part.bounds = moved(glyphs[button], offset);
+        part.bounds = moved((*glyphs[button]).drawn_bounds(), offset);
+        part.states = (*glyphs[button]).drawn_state_set();
         part.mark = marks[button];
         part.key.set(PartKey{glyph_names[button], item, {}});
         paint_part(painter, surface, part);
@@ -3010,6 +3015,8 @@ void DockSite::publish_part_geometry(std::span<PartGeometry> geometry) const {
         record.drag_stamp = PartGeometry::from_bounds(drag_.stamp);
         record.drag_stamp_label = PartGeometry::from_bounds(drag_label_bounds());
         if (drag_.picture.present()) record.drag_stamp_image = PartGeometry::from_bounds(drag_image_bounds());
+        // Without a picture the content well stands in, drawn there.
+        record.drag_stamp_image.drawn.set(drag_image_bounds());
     }
     const stxlib::Optional<DockDropTarget> target = drag_target();
     if (target.present()) {
@@ -3029,6 +3036,13 @@ void DockSite::publish_part_geometry(std::span<PartGeometry> geometry) const {
         if (hot_.zone == Zone::grip) grip.insert(AnatomyState::hot);
         if (grip_captured_) grip.insert(AnatomyState::captured);
         record.flyout_grip = with_states(placed.grip, grip, flyout_grip_states);
+        // Drawn on the flyout, in its coordinates; the grip in all its
+        // states.
+        const Point offset{-placed.revealed.x, -placed.revealed.y};
+        record.flyout_shadow.drawn.set(moved(placed.full, offset));
+        record.flyout_face.drawn.set(moved(placed.full, offset));
+        record.flyout_grip.drawn.set(moved(placed.grip, offset));
+        record.flyout_grip.drawn_states.set(grip);
     }
     write_parts(anatomy(), site_part_fields, record, geometry);
 }
@@ -3048,6 +3062,10 @@ DockSite::SeamParts DockSite::seam_parts(std::size_t seam) const {
     const double length = std::min(seam_grip_length, horizontal ? slot.bar.height : slot.bar.width);
     const Rect grip = horizontal ? centred(slot.bar, slot.bar.width, length) : centred(slot.bar, length, slot.bar.height);
     record.seam_grip = PartGeometry::from_bounds(grip);
+    // Drawn in the seam's states.
+    const AnatomyStateSet drawn_states = seam_states(seam);
+    record.seam_bar.drawn_states.set(drawn_states);
+    record.seam_grip.drawn_states.set(drawn_states);
     return record;
 }
 
@@ -3056,6 +3074,11 @@ DockSite::StackParts DockSite::stack_parts(const StackSlot& slot, std::size_t in
     record.stack_area = PartGeometry::from_bounds(slot.bounds);
     if (slot.kind != DockNodeKind::tool_stack || slot.caption.empty()) return record;
     const CaptionGeometry placed = caption_geometry(slot.caption, pin_shown(slot), close_shown(slot));
+    // Drawn from the caption's last refresh (its cached button flags),
+    // which equals the live layout whenever those are current; the buttons
+    // in their zones' states unfiltered.
+    const CaptionGeometry drawn = caption_geometry(slot.caption, slot.pin_visible, slot.close_visible);
+    const AnatomyStateSet drawn_states = stack_states(slot);
     record.caption = PartGeometry::from_bounds(placed.caption);
     if (stack_current(slot)) record.caption_accent = PartGeometry::from_bounds(placed.accent);
     record.caption_key = PartGeometry::from_bounds(placed.key);
@@ -3070,6 +3093,28 @@ DockSite::StackParts DockSite::stack_parts(const StackSlot& slot, std::size_t in
     record.caption_pin_glyph = with_states(placed.pin_glyph, pin, pin_glyph_states);
     record.caption_close = with_states(placed.close, close, close_button_states);
     record.caption_close_glyph = with_states(placed.close_glyph, close, glyph_states);
+    record.caption.drawn.set(drawn.caption);
+    record.caption_accent.drawn.set(drawn.accent);
+    record.caption_key.drawn.set(drawn.key);
+    record.caption_label.drawn.set(drawn.label);
+    record.caption_grip.drawn.set(caption_grip(slot, drawn));
+    record.caption_menu.drawn.set(drawn.menu);
+    record.caption_menu_glyph.drawn.set(drawn.menu_glyph);
+    record.caption_pin.drawn.set(drawn.pin);
+    record.caption_pin_glyph.drawn.set(drawn.pin_glyph);
+    record.caption_close.drawn.set(drawn.close);
+    record.caption_close_glyph.drawn.set(drawn.close_glyph);
+    record.caption.drawn_states.set(drawn_states);
+    record.caption_accent.drawn_states.set(drawn_states);
+    record.caption_key.drawn_states.set(drawn_states);
+    record.caption_label.drawn_states.set(drawn_states);
+    record.caption_grip.drawn_states.set(drawn_states);
+    record.caption_menu.drawn_states.set(menu);
+    record.caption_menu_glyph.drawn_states.set(menu);
+    record.caption_pin.drawn_states.set(pin);
+    record.caption_pin_glyph.drawn_states.set(pin);
+    record.caption_close.drawn_states.set(close);
+    record.caption_close_glyph.drawn_states.set(close);
     return record;
 }
 
@@ -3139,15 +3184,24 @@ void DockSite::publish_realized_item_geometry(std::size_t item, std::span<PartGe
     const std::size_t first_tile = seams_.size() + visible_stack_count();
     if (item >= first_tile) {
         const TileSlot tile = tile_at(item - first_tile);
-        TileParts record{};
-        record.tile = PartGeometry::from_bounds(tile.bounds);
-        record.tile_glyph = PartGeometry::from_bounds(tile_glyph_bounds(tile.bounds));
+        const TileParts record = tile_item_parts(tile);
         write_declared_parts(tile_parts_declared, tile_part_fields, record, geometry);
         return;
     }
     const std::size_t index = visible_stack_at(item - seams_.size());
     const StackParts record = stack_parts(stacks_[index], index);
     write_declared_parts(stack_parts_declared, stack_part_fields, record, geometry);
+}
+
+DockSite::TileParts DockSite::tile_item_parts(const TileSlot& tile) const {
+    TileParts record{};
+    record.tile = PartGeometry::from_bounds(tile.bounds);
+    record.tile_glyph = PartGeometry::from_bounds(tile_glyph_bounds(tile.bounds));
+    // Drawn in the tile's states.
+    const AnatomyStateSet drawn_states = tile_states(tile);
+    record.tile.drawn_states.set(drawn_states);
+    record.tile_glyph.drawn_states.set(drawn_states);
+    return record;
 }
 
 std::vector<DockSite::Seam> DockSite::realized_seams() const {
