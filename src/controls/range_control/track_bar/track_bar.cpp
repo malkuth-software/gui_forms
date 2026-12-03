@@ -34,6 +34,7 @@ constexpr PropertyEnumerationSource track_bar_visual_style_enum = &property_enum
 TrackBar::TrackBar(StableId stable_id)
     : RangeControl(std::move(stable_id)) {
     follow_framework_states(typeid(TrackBar));
+    paint_declared_parts(typeid(TrackBar));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
 }
@@ -200,6 +201,20 @@ void TrackBar::publish_part_geometry(std::span<PartGeometry> geometry) const {
     }
     // The track bar shows focus on its thumb.
     record.focus = PartGeometry::from_bounds(thumb);
+    // Where and in which states on_paint draws them: the track over the
+    // value span in the classic style; every part in the control's states,
+    // the fill selected and the focus ring focus visible.
+    record.track.drawn.set(visual_style.read() == TrackBarVisualStyle::classic ? value_span_bounds() : track_bounds());
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.track.drawn_states.set(drawn_states);
+    AnatomyStateSet lit = drawn_states;
+    lit.insert(AnatomyState::selected);
+    record.fill.drawn_states.set(lit);
+    record.ticks.drawn_states.set(drawn_states);
+    record.thumb.drawn_states.set(drawn_states);
+    AnatomyStateSet focus_states = drawn_states;
+    focus_states.insert(AnatomyState::focus_visible);
+    record.focus.drawn_states.set(focus_states);
     write_parts(anatomy(), track_bar_part_fields, record, geometry);
 }
 
@@ -232,23 +247,22 @@ TrackBar::States TrackBar::states() const {
 // modern style the full track and the filled part of it.
 void TrackBar::on_paint(Painter& painter, Rect) {
     const bool horizontal = orientation.read() == Orientation::horizontal;
+    const TrackBar::Parts declared = parts();
     const Rect span = value_span_bounds();
-    const AnatomyStateSet states = anatomy_states();
     const bool classic = visual_style.read() == TrackBarVisualStyle::classic;
     PartPaint track;
     track.family = ControlVisualRole::progress;
     track.role = PartRole::track;
-    track.bounds = classic ? span : track_bounds();
-    track.states = states;
+    track.bounds = declared.track.drawn_bounds();
+    track.states = declared.track.drawn_state_set();
     track.key.set(PartKey{"track", {}, {}});
     paint_part(painter, *this, track);
     if (!classic) {
         PartPaint fill;
         fill.family = ControlVisualRole::progress;
         fill.role = PartRole::fill;
-        fill.bounds = fill_bounds();
-        fill.states = states;
-        fill.states.insert(AnatomyState::selected);
+        fill.bounds = declared.fill.bounds;
+        fill.states = declared.fill.drawn_state_set();
         fill.key.set(PartKey{"fill", {}, {}});
         paint_part(painter, *this, fill);
     }
@@ -261,7 +275,7 @@ void TrackBar::on_paint(Painter& painter, Rect) {
         PartPaint tick;
         tick.family = ControlVisualRole::panel;
         tick.role = PartRole::divider;
-        tick.states = states;
+        tick.states = declared.ticks.drawn_state_set();
         for (std::size_t index = 0; index <= bounded_count; ++index) {
             const double ratio = bounded_count == 0U
                 ? 0.0 : static_cast<double>(index) /
@@ -273,6 +287,8 @@ void TrackBar::on_paint(Painter& painter, Rect) {
                 const double y = span.y + (1.0 - ratio) * span.height;
                 tick.bounds = {span.x + span.width + 2.0, y - 0.5, 3.0, 1.0};
             }
+            // One piece of the ticks part per tick, keyed by its index.
+            tick.key.set(PartKey{"ticks", {}, stxlib::Optional<std::size_t>::of(index)});
             paint_part(painter, *this, tick);
         }
     }
@@ -280,14 +296,15 @@ void TrackBar::on_paint(Painter& painter, Rect) {
     PartPaint thumb;
     thumb.family = ControlVisualRole::button;
     thumb.role = PartRole::thumb;
-    thumb.bounds = thumb_bounds();
-    thumb.states = states;
+    thumb.bounds = declared.thumb.bounds;
+    thumb.states = declared.thumb.drawn_state_set();
     thumb.key.set(PartKey{"thumb", {}, {}});
     paint_part(painter, *this, thumb);
     if (focused_in_surface()) {
         PartPaint focus = thumb;
         focus.role = PartRole::focus;
-        focus.states.insert(AnatomyState::focus_visible);
+        focus.bounds = declared.focus.bounds;
+        focus.states = declared.focus.drawn_state_set();
         focus.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, focus);
     }
