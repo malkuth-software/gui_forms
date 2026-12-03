@@ -11,7 +11,9 @@
 #     (CMake 3.29 and later), must be LLD;
 #   - on every CMake, the link the compiler driver plans for this
 #     configure's linker flags (clang -###, which runs nothing) must run
-#     GUI_FORMS_LLD itself, by the path the toolchain file gave. A
+#     GUI_FORMS_LLD itself: the path the toolchain file gave, or the same
+#     program elsewhere (same real path or same SHA-256, as an installed
+#     SDK's consumer gets the pinned linker in its own cache). A
 #     -DCMAKE_EXE_LINKER_FLAGS with a -fuse-ld or --ld-path of its own, or a
 #     CMAKE_LINKER_TYPE naming another linker, is caught here.
 include_guard(GLOBAL)
@@ -80,7 +82,31 @@ if(NOT _gf_check_result EQUAL 0 OR NOT _gf_check_linker)
     message(FATAL_ERROR "GUI.Forms could not ask ${_gf_check_driver} which linker its links run "
                         "(cmake/llvm22-check-linker.cmake): ${_gf_check_jobs}")
 endif()
-if(NOT _gf_check_linker STREQUAL GUI_FORMS_LLD)
+# The planned linker is GUI_FORMS_LLD when it is the same program, not only
+# the same path: a consumer configured through an installed SDK gets the
+# pinned ld64.lld (checked against the pin's SHA-256 by cmake/llvm22.cmake)
+# in its own build tree's cache, while its toolchain flags may name the copy
+# another cache holds. The same path, the same file through links, or the
+# same SHA-256 is the same linker.
+set(_gf_check_same_linker FALSE)
+if(_gf_check_linker STREQUAL GUI_FORMS_LLD)
+    set(_gf_check_same_linker TRUE)
+elseif(EXISTS "${_gf_check_linker}" AND EXISTS "${GUI_FORMS_LLD}")
+    file(REAL_PATH "${_gf_check_linker}" _gf_check_linker_real)
+    file(REAL_PATH "${GUI_FORMS_LLD}" _gf_check_lld_real)
+    if(_gf_check_linker_real STREQUAL _gf_check_lld_real)
+        set(_gf_check_same_linker TRUE)
+    else()
+        file(SHA256 "${_gf_check_linker_real}" _gf_check_linker_sha256)
+        file(SHA256 "${_gf_check_lld_real}" _gf_check_lld_sha256)
+        if(_gf_check_linker_sha256 STREQUAL _gf_check_lld_sha256)
+            set(_gf_check_same_linker TRUE)
+            message(STATUS "GUI.Forms: the links run ${_gf_check_linker}, the same program as ${GUI_FORMS_LLD} "
+                           "(SHA-256 ${_gf_check_lld_sha256})")
+        endif()
+    endif()
+endif()
+if(NOT _gf_check_same_linker)
     message(FATAL_ERROR "GUI.Forms links with lld of the compiler's release, ${GUI_FORMS_LLD} "
                         "(cmake/llvm22.cmake), but this configure's links run ${_gf_check_linker}. Remove the "
                         "setting that chooses it (CMAKE_LINKER_TYPE, -fuse-ld or --ld-path in "
