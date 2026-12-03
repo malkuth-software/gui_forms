@@ -76,6 +76,12 @@ public:
         const bool result = root.in_paint_;
         return result;
     }
+    // Whether the root is presenting (stage C, 2.3): after the handover, where
+    // no control code may run (Control::check_not_presenting).
+    [[nodiscard]] static bool presenting(const SurfaceRoot& root) noexcept {
+        const bool result = root.presenting_;
+        return result;
+    }
     // Whether the root is telling controls of an attach or a detach, when the
     // tree may not change.
     [[nodiscard]] static bool in_lifecycle_notification(const SurfaceRoot& root) noexcept {

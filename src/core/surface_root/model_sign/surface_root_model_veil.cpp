@@ -169,12 +169,19 @@ void SurfaceRoot::damage_veil(const detail::ModelSignState& sign) {
     for (const Rect& rect : sign.veil_rects) add_damage_all_planes(rect);
 }
 
-void SurfaceRoot::paint_model_veil(detail::RecordingPainter& candidate, std::span<const Rect> painted) {
+void SurfaceRoot::gather_model_veil_if_due() {
     if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) return;
     detail::ModelSignState& sign = *model_sign_;
     if (sign.veil_semantics != semantic_generation_ || sign.veil_layout != layout_pass_sequence_) {
         gather_veil_surfaces(sign);
     }
+}
+
+void SurfaceRoot::paint_model_veil(detail::RecordingPainter& candidate, std::span<const Rect> painted) {
+    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) return;
+    // Drawn from the last gather (gather_model_veil_if_due, at the
+    // handover): the semantic descriptors are application code.
+    const detail::ModelSignState& sign = *model_sign_;
     if (sign.veil_rects.empty()) return;
     const bool dark = presentation_settings_.colour_scheme == ColourScheme::dark;
     const Color colour = dark ? veil_dark : veil_light;

@@ -2343,6 +2343,15 @@ private:
     // virtuals; with published checking on, a sample read in the paint pass
     // is compared with the virtual and a difference fails fast.
     void sample_geometry_reports() noexcept;
+    // Published checking at the handover (stage C, 2.3): fails fast when a
+    // published fact held (the states, the outsets, the child viewport)
+    // differs from the virtual's answer now, in the words the paint pass's
+    // own checks use.
+    void check_published_facts() const;
+    // Under published checking, fails fast naming `hook` when this
+    // control's root is presenting (stage C, 2.3): the root's call sites of
+    // control code (ControlTreeAccess's hooks) are wrapped with it.
+    void check_not_presenting(std::string_view hook) const noexcept;
     [[nodiscard]] Insets published_visual_outsets() const noexcept;
     [[nodiscard]] Rect published_child_viewport() const noexcept;
     // The type outsets_follow_window named, or null; sampled, as

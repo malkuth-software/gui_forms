@@ -4976,6 +4976,12 @@ void SurfaceRoot::reset_activity_metrics() {
 
 void SurfaceRoot::ensure_layout(bool read_barrier) {
     require_root_thread("layout");
+    // No layout while presenting (stage C, 2.3): committed geometry, as
+    // inside an update scope; a read that would have flushed is counted.
+    if (presenting_) {
+        if (layout_dirty_) ++layout_reads_while_presenting_;
+        return;
+    }
     settle_dirty();
     if (!(*root_).is_alive()) {
         layout_dirty_ = false;
@@ -5933,6 +5939,7 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
                                        const Rect logical_bounds, const bool transient, const bool invalidated,
                                        std::shared_ptr<const detail::DisplayChunk>& transient_chunk,
                                        std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
+    detail::ControlTreeAccess::guard_presenting(*control, " on_paint while presenting");
     // Retained presenting (stage B): the routines specify, the chunk is
     // recorded from the specification. A capture at another scale stays on
     // the immediate path and touches no specification.
@@ -6056,7 +6063,11 @@ void SurfaceRoot::record_ahead_recursive(const Control::Ptr& control, const Scal
                            (*detail::ControlTreeAccess::display_chunk_(*control)).plane() != plane ||
                            (*detail::ControlTreeAccess::display_chunk_(*control)).logical_bounds() != logical_bounds ||
                            detail::ControlTreeAccess::recorded_frame_scale_(*control) != local_frame.scale;
-        const bool rebuild = !already && (invalidated || presenting || stale);
+        // A control being initialized keeps its last specification until
+        // end_init (stage C, 2.3): the walk replays its chunk, or shows
+        // nothing when it never had one, and its marks stay.
+        const bool initializing = detail::retained_presenting() && detail::ControlTreeAccess::initializing(*control);
+        const bool rebuild = !already && !initializing && (invalidated || presenting || stale);
         if (rebuild) {
             control_table_.reset_mark(slot, detail::tracker::SlotMark::present_again);
             const bool presented = !invalidated && !stale &&
