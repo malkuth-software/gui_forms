@@ -188,9 +188,8 @@ private:
     AnimationTimer sparkle_timer_;
     stxlib::Optional<FrameTime> sparkle_since_{};
     engine_light::LampGlints glints_{};
-    // The baked lens's last composite, kept between paints; released when
-    // the lamp leaves its window.
-    engine_light::LightPlaneRaster baked_lens_{};
+    // The baked lens's last composite is the presenter's, in its slot of the
+    // lamp's record (stage C, 2.7), released when the lamp leaves its window.
     // property_codemod begin IndicatorLamp (tools/property_families/indicator_lamp.json; generated, do not edit)
 public:
     // IndicatorLamp's property table: Control's entries, then its own.

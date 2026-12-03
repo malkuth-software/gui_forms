@@ -4,6 +4,7 @@
 #include "gui_forms/allocation/counted_allocator/counted_allocator.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/surface_root/update_scope/update_scope.hpp"
+#include "gui_forms/engine/presenting/presenting_services.hpp"
 #include "gui_forms/tracker/segment/segment.hpp"
 
 #include "gui_forms/commands/command_route/command_route.hpp"
@@ -546,7 +547,8 @@ inline constexpr std::size_t maximum_overlay_depth = 16U;
 // whoever creates it, and its delete releases it there. SegmentOwner
 // (gui_forms/tracker/segment/segment.hpp) is how the root's segment names
 // its owner; it is empty.
-class GUI_FORMS_API SurfaceRoot : public LibraryAllocated, public detail::tracker::SegmentOwner {
+class GUI_FORMS_API SurfaceRoot : public LibraryAllocated, public detail::tracker::SegmentOwner,
+                                  private detail::PresentingServices {
 public:
     SurfaceRoot(const SurfaceRoot&) = delete;
     SurfaceRoot& operator=(const SurfaceRoot&) = delete;
@@ -2720,6 +2722,13 @@ private:
     // routine that attaches an effect, ProgressBar's) the union of its
     // visual bounds under the old and the new outsets is damaged.
     void resample_reports_after_routine(Control& control);
+    // The presenting services (stage C, 2.7; detail::PresentingServices),
+    // which part painting reaches through the segment's header.
+    void presenting_report_cover(const Control& control, const Painter& painter, Rect local) noexcept override;
+    [[nodiscard]] const Control* presenting_recording_control() const noexcept override;
+    [[nodiscard]] double presenting_scale() const noexcept override;
+    [[nodiscard]] engine_light::LightPlaneRaster* presenting_light_raster(const Control& control,
+                                                                          std::string_view part) override;
     // The handover (stage C, 2.3): the presenter comes to work through this
     // function. It settles the pending touches, runs the specification pass
     // over what `painted` reaches (record_ahead: the root and, in retained

@@ -16,6 +16,7 @@
 #include "../drag_engine/drag_engine.hpp"
 #include "../display/chunk/display_chunk.hpp"
 #include "../control/control/control_tree_walk.hpp"
+#include "../tracker/presenter/presenter_records.hpp"
 #include "../display/recording_painter/recording_painter.hpp"
 #include "../display/replay/replay_display_chunk.hpp"
 #include "../scheduler/request/scheduled_frame_request.hpp"
@@ -3307,6 +3308,8 @@ void SurfaceRoot::detach_subtree_state(const Control::Ptr& control,
         note_focused_record(nullptr);
     }
     detail::tracker::Link& link = tracker_link(*control);
+    // The presenter's records go with the slot (stage C, 2.7).
+    detail::tracker::release_presenter_records(detail::ControlTreeAccess::record(*control));
     control_table_.release(link.slot);
     link.slot = {};
     link.segment = nullptr;
@@ -3341,6 +3344,8 @@ void SurfaceRoot::forget_destroyed_subtree(Control& root) noexcept {
             note_focused_record(nullptr);
         }
         detail::tracker::Link& link = tracker_link(control);
+        // The presenter's records go with the slot (stage C, 2.7).
+        detail::tracker::release_presenter_records(detail::ControlTreeAccess::record(control));
         control_table_.release(link.slot);
         link.slot = {};
         link.segment = nullptr;
@@ -3408,6 +3413,8 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
             if (detail::ControlTreeAccess::display_chunk_(*(*current)) && display_cache_entries_ > 0U) --display_cache_entries_;
             if (detail::ControlTreeAccess::gesture_input_(*(*current)) && gesture_input_controls_ > 0U) --gesture_input_controls_;
             detail::tracker::Link& link = tracker_link(*(*current));
+            // The presenter's records go with the slot (stage C, 2.7).
+            detail::tracker::release_presenter_records(detail::ControlTreeAccess::record(*(*current)));
             control_table_.release(link.slot);
             link.slot = {};
             link.segment = nullptr;

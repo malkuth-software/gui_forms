@@ -10,9 +10,9 @@
 //   memory made owned: its text, its key's part and item names and its
 //   control type are copied into the block's text arena, and its generator
 //   inputs into the entry; shared handles (rasters, live surfaces, light
-//   planes) are shared; light_planes.raster stays a raw pointer into the
-//   control (the control keeps that raster while its record keeps the entry;
-//   stage C revisits it). The subject is the control the part was painted
+//   planes) are shared; the light-plane composite is the presenter's, kept
+//   in the subject's record (stage C, 2.7), so an entry holds no pointer
+//   into a control. The subject is the control the part was painted
 //   for, by its slot in the segment: the recording control itself, or one
 //   painted on its behalf.
 // - cover: a rectangle the routine declared opaque (Control::

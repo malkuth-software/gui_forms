@@ -118,6 +118,40 @@ declared_in = "src/core/tracker/parts/specified_parts.hpp"
 areas = ["core/tracker", "core/surface_root"]
 reason = "The retained specification's type, as specified_parts_of"
 
+# presenter: what the presenter keeps per control (stage C, 2.7). The
+# tracker's presenter block makes and reads it through the slot; the
+# surface root's presenting services reach it through that block's
+# functions.
+[[name]]
+name = "presenter_slot"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/tracker"]
+reason = "Made and read by the tracker's presenter block only"
+
+[[name]]
+name = "presenter_records_of"
+declared_in = "src/core/tracker/presenter/presenter_records.hpp"
+areas = ["core/tracker", "core/surface_root"]
+reason = "Written and read by the surface root's presenting services"
+
+[[name]]
+name = "ensure_presenter_records"
+declared_in = "src/core/tracker/presenter/presenter_records.hpp"
+areas = ["core/tracker", "core/surface_root"]
+reason = "Made on first use by the presenting services"
+
+[[name]]
+name = "release_presenter_records"
+declared_in = "src/core/tracker/presenter/presenter_records.hpp"
+areas = ["core/tracker", "core/surface_root"]
+reason = "Released when the control leaves its surface"
+
+[[name]]
+name = "PresenterRecords"
+declared_in = "src/core/tracker/presenter/presenter_records.hpp"
+areas = ["core/tracker", "core/surface_root"]
+reason = "The presenter records' type"
+
 # The named conversions. ControlTreeAccess::record (the upcast) is not
 # restricted: holding a record gives no section by itself.
 [[name]]

@@ -66,9 +66,8 @@ private:
     Event<bool> checked_changed_;
     // The checked view's storage.
     bool checked_{};
-    // The lamp look's last composite, kept between paints (one for the
-    // dark jewel and the lit one alike: a choice changes it).
-    engine_light::LightPlaneRaster lamp_raster_{};
+    // The lamp look's last composite is the presenter's, in its slot of the
+    // button's record (stage C, 2.7), released when it leaves its window.
     // property_codemod begin RadioButton (tools/property_families/radio_button.json; generated, do not edit)
 public:
     // RadioButton's property table: ButtonBase's entries, then its own.

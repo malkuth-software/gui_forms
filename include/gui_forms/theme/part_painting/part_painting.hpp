@@ -174,9 +174,8 @@ struct GUI_FORMS_API PartLightPlanes final {
     std::shared_ptr<const engine_light::LightPlanes> down{};
     engine_light::LampDrive drive{};
     engine_light::LightComposite settings{};
-    // The control's kept composite (a member of the control), borrowed for
-    // the call; with none the part takes its recipe.
-    engine_light::LightPlaneRaster* raster{};
+    // The composite is kept by the presenter, per control and part name, in
+    // the presenter's slot of the control's record (stage C, 2.7), not here.
 };
 
 // PartPaint::text is lent for one paint call (borrow sanitizer study,
@@ -463,6 +462,13 @@ namespace detail {
 // bound. Defined with the surface root (surface_root_specification.cpp).
 [[nodiscard]] GUI_FORMS_API bool specified_part_stored(Painter& painter, const Control& control,
                                                        const PartPaint& part);
+class PresentingServices;
+// The presenting services of the surface root whose segment indexes
+// `control` (stage C, 2.7; gui_forms/engine/presenting/
+// presenting_services.hpp): the cover report, the recording control, the
+// scale and the light-plane composites. Null for a control in no surface.
+// Defined with the control (control.cpp), which reaches its record's link.
+[[nodiscard]] GUI_FORMS_API PresentingServices* presenting_services_of(const Control& control) noexcept;
 } // namespace detail
 
 // A text part (label, caption or content) placed by its baseline, as
