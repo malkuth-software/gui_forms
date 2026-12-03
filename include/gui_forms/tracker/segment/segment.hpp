@@ -34,7 +34,11 @@
 
 namespace gui_forms::detail::tracker {
 
-class Record;
+// A control's record (record.hpp). Record is the name everything uses; the
+// class is RecordStorage so that classes derived from Control, which has it
+// as a base, do not see the common name Record as that base.
+class RecordStorage;
+using Record = RecordStorage;
 
 // What a segment knows of the surface that owns it: an empty base of
 // SurfaceRoot, so that the segment can say whose it is without naming
