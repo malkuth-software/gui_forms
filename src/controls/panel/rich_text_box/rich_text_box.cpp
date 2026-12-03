@@ -124,6 +124,7 @@ RichTextBox::RichTextBox(StableId stable_id, std::string_view markdown)
     border_style = BorderStyle::sunken;
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::text);
+    paint_declared_parts(typeid(RichTextBox));
     set_tool_tip_presentation(ToolTipPresentation::field_hint);
     Panel::auto_scroll = true;
     reparse();
@@ -669,18 +670,17 @@ void RichTextBox::on_paint(Painter& painter, Rect damage) {
         caret_waiting_for_paint_ = false;
         schedule_caret_blink();
     }
-    const Rect bounds = local_bounds();
+    const RichTextBox::Parts declared = parts();
     const bool themed = !has_background_override() && !has_style_override();
     // The field is the editor's well and its focus ring a part, drawn by
     // the theme's engine; an overridden field keeps the panel's own paint.
-    AnatomyStateSet states = anatomy_states();
-    states.erase(AnatomyState::hot);
     if (themed) {
         PartPaint well;
         well.family = ControlVisualRole::editor;
         well.role = PartRole::well;
-        well.bounds = bounds;
-        well.states = states;
+        well.bounds = declared.well.bounds;
+        well.states = declared.well.drawn_state_set();
+        well.key.set(PartKey{"well", {}, {}});
         paint_part(painter, *this, well);
     } else {
         Panel::on_paint(painter, damage);
@@ -691,9 +691,9 @@ void RichTextBox::on_paint(Painter& painter, Rect damage) {
     PartPaint ring;
     ring.family = ControlVisualRole::editor;
     ring.role = PartRole::focus;
-    ring.bounds = {1.0, 1.0, std::max(0.0, bounds.width - 2.0), std::max(0.0, bounds.height - 2.0)};
-    ring.states = states;
-    ring.states.insert(AnatomyState::focus_visible);
+    ring.bounds = declared.scrollable.focus.drawn_bounds();
+    ring.states = declared.scrollable.focus.drawn_state_set();
+    ring.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, ring);
 }
 
@@ -903,6 +903,29 @@ void RichTextBox::publish_part_geometry(std::span<PartGeometry> geometry) const 
             if (any) record.selection = PartGeometry::from_bounds(Rect::intersection(united, viewport));
         }
     }
+    // Where and in which states on_paint draws them: the field in the
+    // control's states without hot; the focus ring inset 1, focus visible;
+    // the caret uncut, whenever the caret is drawn (with or without a
+    // selection); the selection's plates selected.
+    AnatomyStateSet field_states = anatomy_states();
+    field_states.erase(AnatomyState::hot);
+    record.well.drawn_states.set(field_states);
+    record.scrollable.focus.drawn.set(Rect{1.0, 1.0, std::max(0.0, bounds.width - 2.0),
+                                           std::max(0.0, bounds.height - 2.0)});
+    AnatomyStateSet ring_states = field_states;
+    ring_states.insert(AnatomyState::focus_visible);
+    record.scrollable.focus.drawn_states.set(ring_states);
+    if (!rows_.empty()) {
+        const Point offset = scroll_offset();
+        const Point origin{text_left_ - offset.x, viewport.y - offset.y};
+        const Row& caret_row_ref = rows_[caret_row()];
+        const double caret_x = origin.x + boundary_x(caret_row_ref, (*editing_).selection().caret);
+        record.caret.drawn.set(Rect{caret_x - 0.5, origin.y + caret_row_ref.y, 1.0, caret_row_ref.height});
+        record.caret.drawn_states.set(field_states);
+    }
+    AnatomyStateSet selected_states = field_states;
+    selected_states.insert(AnatomyState::selected);
+    record.selection.drawn_states.set(selected_states);
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), rich_text_box_extra_part_fields, record, geometry);
 }
