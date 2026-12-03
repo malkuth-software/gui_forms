@@ -388,6 +388,9 @@ gui_forms::SurfaceRoot
       **frame_holes** : ``std::uint64_t``, read-only
          How many times the draw walk found a control the engines should have described and did not (a hole; repaired at the next frame).
 
+      **frame_stale_texts** : ``std::uint64_t``, read-only
+         How many times a control's description came out with a stale prepared text twice in a row (it is then not owed again until it is next marked).
+
       **frame_draw_counts** : ``FrameDrawCounts``, read-only
          What the last completed paint pass drew (FrameDrawCounts).
 
@@ -690,6 +693,8 @@ gui_forms::SurfaceRoot
         -  
       * - :cpp:func:`overflow_owner <gui_forms::SurfaceRoot::overflow_owner>`
         - The control a record names, while it is attached to this window; empty otherwise.
+      * - :cpp:func:`draw_order <gui_forms::SurfaceRoot::draw_order>`
+        - The kept draw order of ``plane`` (D-2), for inspection and tests: the root tree's entries in drawing order.
       * - :cpp:func:`containing_block_dependent_count <gui_forms::SurfaceRoot::containing_block_dependent_count>`
         - Containing-block dependencies (PLAN section 3.3), for inspection: how many containers resolved an absolutely positioned child's containing block through ``watched`` (the block's control, or one between it and the container), the number of controls watched, and how many times a watched control over maximum_containing_block_dependents marked its whole subtree for arrange instead.
       * - :cpp:func:`visual_inspection_snapshot <gui_forms::SurfaceRoot::visual_inspection_snapshot>`
@@ -1238,6 +1243,10 @@ gui_forms::SurfaceRoot
    .. cpp:function:: std::uint64_t frame_holes() const noexcept
 
       How many times the draw walk found a control the engines should have described and did not (a hole; repaired at the next frame).
+
+   .. cpp:function:: std::uint64_t frame_stale_texts() const noexcept
+
+      How many times a control's description came out with a stale prepared text twice in a row (it is then not owed again until it is next marked).
 
    .. cpp:function:: FrameDrawCounts frame_draw_counts() const noexcept
 
@@ -1869,6 +1878,10 @@ gui_forms::SurfaceRoot
    .. cpp:function:: Control::Ptr overflow_owner(const OverflowRecord& record) const
 
       The control a record names, while it is attached to this window; empty otherwise.
+
+   .. cpp:function:: std::span<const detail::DrawEntry> draw_order(PaintPlane plane) const noexcept
+
+      The kept draw order of ``plane`` (D-2), for inspection and tests: the root tree's entries in drawing order. Current after a frame was prepared.
 
    .. cpp:function:: std::size_t containing_block_dependent_count(RuntimeId watched) const noexcept
 

@@ -513,9 +513,16 @@ Rect SurfaceRoot::plane_paint_bounds(std::size_t index, Rect rectangle,
     return plane;
 }
 
-bool SurfaceRoot::frame_takes_transaction() const noexcept {
-    const bool takes = detail::live_surface_chunks() != 0U || blend_study_mode() != BlendStudyMode::off;
-    return takes;
+bool SurfaceRoot::frame_takes_transaction(const std::span<const Rect> painted) const {
+    if (blend_study_mode() != BlendStudyMode::off) return true;
+    // No chunk anywhere draws a live surface: the common case, one load.
+    if (detail::live_surface_chunks() == 0U) return false;
+    // Retained presenting reads the kept draw order: a live surface's
+    // entry meeting the painted rectangles. The reference path keeps the
+    // process-wide answer.
+    if (!detail::retained_presenting()) return true;
+    const bool met = live_surface_in(painted);
+    return met;
 }
 
 bool SurfaceRoot::has_plane_damage() const noexcept {
@@ -783,6 +790,67 @@ void SurfaceRoot::paint_plane_rectangle(Painter& candidate, const std::size_t in
                     consumed_invalidations, chunks_rebuilt, chunks_reused, commands_replayed);
 }
 
+void SurfaceRoot::draw_from_order(Painter& target, const std::span<const Rect> painted, const bool explicit_request,
+                                  const SurfaceMaterial& backplane, const bool starts_clear, const Rect paint_bounds,
+                                  std::uint64_t& scanned, std::uint64_t& painted_controls,
+                                  std::uint64_t& commands_replayed) {
+    const std::size_t count = painted.size();
+    draw_first_plane_.assign(count, paint_plane_count);
+    draw_first_entry_.assign(count, 0U);
+    // The content wash of the MCP in-use sign over the application's
+    // planes; the overlays and the band after it keep their colour.
+    const bool wash = begin_content_wash(target, paint_bounds);
+    // Per rectangle, the highest plane that paints it whole and holds a
+    // cover spanning it: that plane's draw starts at the cover, the planes
+    // beneath and the backplane are not drawn there. Only an opaque window.
+    for (std::size_t rectangle = 0U; rectangle < count; ++rectangle) {
+        for (std::size_t index = paint_plane_count; index > 0U && !starts_clear; --index) {
+            const std::size_t plane_index = index - 1U;
+            const bool whole =
+                explicit_request || device_aligned(plane_damage_[plane_index].bounds(), scale_).contains(painted[rectangle]);
+            if (!whole) continue;
+            const std::uint32_t start =
+                draw_cover_start(draw_order_[plane_index], static_cast<PaintPlane>(plane_index), painted[rectangle]);
+            if (start == detail::no_draw_entry) continue;
+            draw_first_plane_[rectangle] = plane_index;
+            draw_first_entry_[rectangle] = start;
+            break;
+        }
+        if (draw_first_plane_[rectangle] == paint_plane_count) {
+            paint_backplane_rectangle(target, painted[rectangle], backplane, starts_clear);
+        }
+    }
+    for (std::size_t plane_index = 0U; plane_index < paint_plane_count; ++plane_index) {
+        const std::vector<detail::DrawEntry>& entries = draw_order_[plane_index];
+        draw_bounds_.assign(count, Rect{});
+        draw_starts_.assign(count, static_cast<std::uint32_t>(entries.size()));
+        for (std::size_t rectangle = 0U; rectangle < count; ++rectangle) {
+            const std::size_t first = draw_first_plane_[rectangle];
+            if (first != paint_plane_count && plane_index < first) continue;
+            draw_bounds_[rectangle] = plane_paint_bounds(plane_index, painted[rectangle], explicit_request);
+            draw_starts_[rectangle] = plane_index == first ? draw_first_entry_[rectangle] : 0U;
+        }
+        draw_entries(target, entries, 0U, entries.size(), draw_bounds_, draw_starts_, scanned, painted_controls,
+                     commands_replayed);
+    }
+    if (wash) target.end_group();
+    // The AI-mode veil over the application's control surfaces, under the
+    // overlays.
+    paint_model_veil(target, painted);
+    // The window's overlays after all application content, in opening
+    // order, each plane by plane.
+    for (const detail::DrawSegment& segment : overlay_draw_segments_) {
+        const std::size_t plane_index = paint_plane_index(segment.plane);
+        draw_bounds_.assign(count, Rect{});
+        draw_starts_.assign(count, segment.begin);
+        for (std::size_t rectangle = 0U; rectangle < count; ++rectangle) {
+            draw_bounds_[rectangle] = plane_paint_bounds(plane_index, painted[rectangle], explicit_request);
+        }
+        draw_entries(target, overlay_draw_order_, segment.begin, segment.end, draw_bounds_, draw_starts_, scanned,
+                     painted_controls, commands_replayed);
+    }
+}
+
 void SurfaceRoot::count_blend_frame(const detail::DisplayChunk& transaction, Painter& painter,
                                     const std::span<const Rect> painted, const Rect window_bounds) noexcept {
     BlendFrameCounters counted{};
@@ -1047,7 +1115,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         // An ordinary frame draws straight into the host painter (D-1). A
         // frame that takes the transaction (frame_takes_transaction) records
         // into one frame-wide recording first and replays it after.
-        const bool transaction_frame = frame_takes_transaction();
+        const bool transaction_frame = frame_takes_transaction(painted);
         std::optional<detail::RecordingPainter> candidate{};
         if (transaction_frame) candidate.emplace(text_metrics_provider_, DeviceScale{scale()});
         Painter& target = transaction_frame ? static_cast<Painter&>(*candidate) : painter;
@@ -1090,73 +1158,81 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         // lie beneath it there: that rectangle starts at that plane, its
         // `first_plane`, and paint_plane_count means none covers it. Only
         // an opaque window: a clear one starts each rectangle transparent.
-        std::vector<std::size_t> first_plane(painted.size(), paint_plane_count);
-        std::vector<Control::Ptr> cover_path;
-        // The content wash of the MCP in-use sign: the application's planes
-        // inside one group over what this frame paints; the overlays and
-        // the band after it keep their colour.
-        const bool wash = begin_content_wash(target, paint_bounds);
-        for (std::size_t index = 0; index < painted.size(); ++index) {
-            if (!starts_clear) first_plane[index] = covering_plane(painted[index], explicit_request, cover_path);
-            if (first_plane[index] == paint_plane_count) {
-                paint_backplane_rectangle(target, painted[index], backplane, starts_clear);
-            }
-        }
-        std::vector<Control::Ptr> overlay_roots;
-        overlay_roots.reserve(overlays_.size());
-        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) overlay_roots.push_back((*overlay).overlay());
-        // Complete the application root across every paint plane before any
-        // overlay root. An overlay is one composited retained surface; interleaving
-        // its backplane with later application planes lets ordinary content
-        // paint over the overlay root, leaving visible only those of its pixels
-        // that lie in the overlay paint plane.
-        // Painted rectangles are disjoint, so each is a separate clip; a
-        // chunk that touches several is replayed once per rectangle and
-        // rebuilt at most once.
-        for (std::size_t index = 0; index < paint_plane_count; ++index) {
-            const PaintPlane plane = static_cast<PaintPlane>(index);
-            for (std::size_t rectangle = 0; rectangle < painted.size(); ++rectangle) {
-                const std::size_t first = first_plane[rectangle];
-                if (first != paint_plane_count && index < first) continue;
-                if (index == first) {
-                    // A callback since may have changed the cover: then
-                    // what it skipped is painted first.
-                    cover_path.clear();
-                    if (!find_paint_cover(root_, parent_frame_of(*root_), painted[rectangle], plane, cover_path)) {
-                        paint_backplane_rectangle(target, painted[rectangle], backplane, starts_clear);
-                        for (std::size_t earlier = 0; earlier < index; ++earlier) {
-                            paint_plane_rectangle(target, earlier, painted[rectangle], explicit_request,
-                                                  cover_path, visited_nodes, painted_controls,
-                                                  consumed_invalidations, chunks_rebuilt, chunks_reused,
-                                                  commands_replayed);
-                        }
-                    }
+        // Retained presenting draws the kept draw order (D-2); the reference
+        // path (retained presenting off) walks the tree as the recording is
+        // made, and so does a capture.
+        if (detail::retained_presenting()) {
+            draw_from_order(target, painted, explicit_request, backplane, starts_clear, paint_bounds, visited_nodes,
+                            painted_controls, commands_replayed);
+        } else {
+            std::vector<std::size_t> first_plane(painted.size(), paint_plane_count);
+            std::vector<Control::Ptr> cover_path;
+            // The content wash of the MCP in-use sign: the application's planes
+            // inside one group over what this frame paints; the overlays and
+            // the band after it keep their colour.
+            const bool wash = begin_content_wash(target, paint_bounds);
+            for (std::size_t index = 0; index < painted.size(); ++index) {
+                if (!starts_clear) first_plane[index] = covering_plane(painted[index], explicit_request, cover_path);
+                if (first_plane[index] == paint_plane_count) {
+                    paint_backplane_rectangle(target, painted[index], backplane, starts_clear);
                 }
-                paint_plane_rectangle(target, index, painted[rectangle], explicit_request, cover_path,
-                                      visited_nodes, painted_controls, consumed_invalidations, chunks_rebuilt,
-                                      chunks_reused, commands_replayed);
             }
-        }
-        if (wash) target.end_group();
-        // The AI-mode veil over the application's control surfaces, under
-        // the overlays (a menu opened over a striped toolbar is clear).
-        paint_model_veil(target, painted);
-        // Window-owned overlay roots are composited after all application
-        // content, in opening order and independently of consumer layout.
-        for (const Control::Ptr& overlay : overlay_roots) {
-            if (!overlay || !(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, segment())) {
-                continue;
-            }
+            std::vector<Control::Ptr> overlay_roots;
+            overlay_roots.reserve(overlays_.size());
+            for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) overlay_roots.push_back((*overlay).overlay());
+            // Complete the application root across every paint plane before any
+            // overlay root. An overlay is one composited retained surface; interleaving
+            // its backplane with later application planes lets ordinary content
+            // paint over the overlay root, leaving visible only those of its pixels
+            // that lie in the overlay paint plane.
+            // Painted rectangles are disjoint, so each is a separate clip; a
+            // chunk that touches several is replayed once per rectangle and
+            // rebuilt at most once.
             for (std::size_t index = 0; index < paint_plane_count; ++index) {
                 const PaintPlane plane = static_cast<PaintPlane>(index);
                 for (std::size_t rectangle = 0; rectangle < painted.size(); ++rectangle) {
-                    const Rect plane_bounds =
-                        plane_paint_bounds(index, painted[rectangle], explicit_request);
-                    if (plane_bounds.empty()) continue;
-                    paint_recursive(overlay, parent_frame_of(*overlay), target, plane_bounds, plane,
-                                    visited_nodes, painted_controls,
-                                    consumed_invalidations, chunks_rebuilt,
-                                    chunks_reused, commands_replayed);
+                    const std::size_t first = first_plane[rectangle];
+                    if (first != paint_plane_count && index < first) continue;
+                    if (index == first) {
+                        // A callback since may have changed the cover: then
+                        // what it skipped is painted first.
+                        cover_path.clear();
+                        if (!find_paint_cover(root_, parent_frame_of(*root_), painted[rectangle], plane, cover_path)) {
+                            paint_backplane_rectangle(target, painted[rectangle], backplane, starts_clear);
+                            for (std::size_t earlier = 0; earlier < index; ++earlier) {
+                                paint_plane_rectangle(target, earlier, painted[rectangle], explicit_request,
+                                                      cover_path, visited_nodes, painted_controls,
+                                                      consumed_invalidations, chunks_rebuilt, chunks_reused,
+                                                      commands_replayed);
+                            }
+                        }
+                    }
+                    paint_plane_rectangle(target, index, painted[rectangle], explicit_request, cover_path,
+                                          visited_nodes, painted_controls, consumed_invalidations, chunks_rebuilt,
+                                          chunks_reused, commands_replayed);
+                }
+            }
+            if (wash) target.end_group();
+            // The AI-mode veil over the application's control surfaces, under
+            // the overlays (a menu opened over a striped toolbar is clear).
+            paint_model_veil(target, painted);
+            // Window-owned overlay roots are composited after all application
+            // content, in opening order and independently of consumer layout.
+            for (const Control::Ptr& overlay : overlay_roots) {
+                if (!overlay || !(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, segment())) {
+                    continue;
+                }
+                for (std::size_t index = 0; index < paint_plane_count; ++index) {
+                    const PaintPlane plane = static_cast<PaintPlane>(index);
+                    for (std::size_t rectangle = 0; rectangle < painted.size(); ++rectangle) {
+                        const Rect plane_bounds =
+                            plane_paint_bounds(index, painted[rectangle], explicit_request);
+                        if (plane_bounds.empty()) continue;
+                        paint_recursive(overlay, parent_frame_of(*overlay), target, plane_bounds, plane,
+                                        visited_nodes, painted_controls,
+                                        consumed_invalidations, chunks_rebuilt,
+                                        chunks_reused, commands_replayed);
+                    }
                 }
             }
         }

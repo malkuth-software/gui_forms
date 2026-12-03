@@ -94,6 +94,47 @@ class DisplayChunk;
 // engine_recorders.hpp), made at first use and destroyed by this function.
 struct EngineRecorders;
 GUI_FORMS_API void destroy_engine_recorders(EngineRecorders* recorders) noexcept;
+// What an entry of the kept draw order is (DrawEntry).
+enum class DrawEntryKind : std::uint8_t {
+    control,
+    group_begin,
+    group_end,
+};
+// No entry (DrawEntry::cover).
+inline constexpr std::uint32_t no_draw_entry = 0xffffffffU;
+// One entry of the window's kept draw order (the draw engine, D-2): fixed
+// size, owning nothing. Owner: the surface root (draw_order_), which
+// rebuilds the lists when the tree, a shown bit or a placement changes. A
+// control entry names the control by slot and holds where it is drawn (its
+// local frame in the window, its visual bounds and outsets, its clip: the
+// intersection of its ancestors' child viewports), its own content
+// effect's reach, whether it may start a frame's draw (cover_capable: not
+// inside a group) and the nearest such entry at or before it. A group's
+// begin and end bracket the plane's entries of a control with a content
+// effect: begin holds the group's window bounds, its reach and its end's
+// index (other_end); end holds its begin's.
+struct GUI_FORMS_API DrawEntry final {
+    DrawEntryKind kind{DrawEntryKind::control};
+    PaintPlane plane{PaintPlane::control};
+    bool cover_capable{};
+    std::uint32_t slot_index{0xffffffffU};
+    std::uint32_t generation{};
+    std::uint32_t cover{no_draw_entry};
+    std::uint32_t other_end{no_draw_entry};
+    ScaleFrame frame{};
+    Rect visual{};
+    Rect clip{};
+    Insets outsets{};
+    double reach{};
+    Rect group_bounds{};
+};
+// A run of the overlay list (SurfaceRoot::overlay_draw_segments_): one
+// overlay's entries of one plane, [begin, end).
+struct GUI_FORMS_API DrawSegment final {
+    PaintPlane plane{PaintPlane::control};
+    std::uint32_t begin{};
+    std::uint32_t end{};
+};
 namespace tracker {
 class SpecifiedParts;
 } // namespace tracker
@@ -1717,6 +1758,16 @@ public:
     // How many times the draw walk found a control the engines should have
     // described and did not (a hole; repaired at the next frame).
     [[nodiscard]] std::uint64_t frame_holes() const noexcept { return frame_holes_; }
+    // How many times a control's description came out with a stale
+    // prepared text twice in a row (it is then not owed again until it is
+    // next marked).
+    [[nodiscard]] std::uint64_t frame_stale_texts() const noexcept { return frame_stale_texts_; }
+    // The kept draw order of `plane` (D-2), for inspection and tests: the
+    // root tree's entries in drawing order. Current after a frame was
+    // prepared.
+    [[nodiscard]] std::span<const detail::DrawEntry> draw_order(PaintPlane plane) const noexcept {
+        return std::span<const detail::DrawEntry>(draw_order_[paint_plane_index(plane)]);
+    }
     // What the last completed paint pass drew (FrameDrawCounts).
     [[nodiscard]] FrameDrawCounts frame_draw_counts() const noexcept { return frame_draw_; }
     // What the frame's engines did when the frame was last prepared, for
@@ -2816,6 +2867,59 @@ private:
     // describe_owed and resolve_owed of `control`'s slot, set (a control
     // this root does not index changes nothing).
     void note_describe_owed(const Control& control) noexcept;
+    // The kept draw order (D-2; DrawEntry). mark_draw_order_stale: a write
+    // that changes the tree, a shown bit or a placement; the lists are
+    // rebuilt in prepare_frame after layout (refresh_draw_order).
+    void mark_draw_order_stale() noexcept { draw_order_stale_ = true; }
+    void refresh_draw_order();
+    // The theme's content effect of `control` refreshed
+    // (Control::refresh_theme_content_effect); a group gained or lost marks
+    // the draw order stale.
+    void refresh_content_effect(Control& control);
+    // Appends `control`'s entries and its subtree's, in pre-order, to the
+    // lists of the planes `planes` names (bit p for plane p): its placed
+    // plane's list takes its entry and, with a content effect, the group's
+    // begin and end around its plane's descendants. `open_groups` counts
+    // the groups open in each plane's list.
+    void append_draw_entries(Control& control, const ScaleFrame& parent_frame, Rect clip, std::uint8_t planes,
+                             std::array<std::vector<detail::DrawEntry>*, paint_plane_count>& lists,
+                             std::array<std::uint32_t, paint_plane_count>& open_groups);
+    // Each list's cover chain (DrawEntry::cover) written in one pass.
+    static void link_draw_covers(std::vector<detail::DrawEntry>& entries) noexcept;
+    // The control an entry names, or null when its slot was released or
+    // reused since the list was built.
+    [[nodiscard]] Control* draw_entry_control(const detail::DrawEntry& entry) const noexcept;
+    // The index of the last entry of `entries` whose chunk's opaque cover
+    // spans `rectangle` (walking the cover chain back from the end), or
+    // no_draw_entry: the index a plane's draw of `rectangle` starts at.
+    [[nodiscard]] std::uint32_t draw_cover_start(const std::vector<detail::DrawEntry>& entries, PaintPlane plane,
+                                                 Rect rectangle) const;
+    // Draws `entries` of `plane` over `rectangles` (window coordinates,
+    // each with its first entry in `starts`): one scan when the list holds
+    // no group, one scan per rectangle otherwise (a group composites within
+    // one rectangle's clip). Counts as paint_recursive does.
+    void draw_entries(Painter& painter, const std::vector<detail::DrawEntry>& entries, std::size_t begin,
+                      std::size_t end, std::span<const Rect> rectangles, std::span<const std::uint32_t> starts,
+                      std::uint64_t& scanned, std::uint64_t& painted_controls, std::uint64_t& commands_replayed);
+    // The frame's planes and overlays drawn from the kept draw order
+    // (retained presenting; the reference path walks the tree instead):
+    // the covers decided per rectangle from the lists, the backplane where
+    // none covers, each plane's list scanned once (draw_entries), the wash,
+    // the veil, then the overlays' segments in order.
+    void draw_from_order(Painter& target, std::span<const Rect> painted, bool explicit_request,
+                         const SurfaceMaterial& backplane, bool starts_clear, Rect paint_bounds,
+                         std::uint64_t& scanned, std::uint64_t& painted_controls, std::uint64_t& commands_replayed);
+    // One control entry drawn in one window rectangle (already within its
+    // clip and visual bounds): the hole check, then its chunk replayed
+    // clipped to its extent, as paint_recursive replays it.
+    void draw_entry(Painter& painter, const detail::DrawEntry& entry, Control& control, Rect window_rectangle,
+                    std::uint64_t& painted_controls, std::uint64_t& commands_replayed);
+    // Whether an entry whose chunk draws a live surface meets `rectangles`
+    // in the lists (frame_takes_transaction's exact test).
+    [[nodiscard]] bool live_surface_in(std::span<const Rect> rectangles) const;
+    // `control`'s control entry in the kept draw order, or null when the
+    // lists are stale or hold none for it.
+    [[nodiscard]] const detail::DrawEntry* draw_entry_of(const Control& control) const noexcept;
     // The frame boundary (E-3 fix): what was owed to the next frame
     // (describe_next) becomes owed (describe_owed). At the start of
     // take_damage and at the end of a completed paint pass; not for a
@@ -2911,14 +3015,16 @@ private:
     // A prepared text of `control`'s chunk was stale when drawn (D-1): it
     // drew nothing, and the control owes its description, its bounds damaged.
     void note_stale_prepared_text(Control& control);
-    // Whether this frame takes the transaction (D-1): the one frame-wide
-    // recording replayed into the host painter after the draw. It does when
-    // a chunk drawing a live surface exists (live_surface_chunks: an opaque
-    // surface's occluder split needs the whole frame's commands) or the
-    // blend study counts the frame (it walks the frame's commands). Every
+    // Whether this frame takes the transaction (D-1, D-2): the one
+    // frame-wide recording replayed into the host painter after the draw.
+    // It does when the blend study counts the frame (it walks the frame's
+    // commands), or when a control whose chunk draws a live surface meets
+    // `painted` (live_surface_in over the kept draw order; on the reference
+    // path whenever any chunk draws one, live_surface_chunks): an opaque
+    // surface's occluder split needs the whole frame's commands. Every
     // other frame draws straight into the host painter. Captures record
     // into their own recording and are not paint passes.
-    [[nodiscard]] bool frame_takes_transaction() const noexcept;
+    [[nodiscard]] bool frame_takes_transaction(std::span<const Rect> painted) const;
     // The engine's two recorders, made at first use.
     [[nodiscard]] detail::EngineRecorders& engine_recorders();
     // Whether control routines may be running: a paint pass (paint, a
@@ -3813,6 +3919,31 @@ private:
     // The state calls the draw walk issued in the current paint pass (its
     // saves, translations, clips and restores, and the chunks' own).
     std::uint64_t frame_state_calls_{};
+    // The kept draw order (D-2): one list per plane for the root's tree,
+    // one list for the overlays (overlay by overlay, plane by plane). Owner:
+    // this root; rebuilt by refresh_draw_order when draw_order_stale_, the
+    // lists cleared and refilled (capacity kept).
+    std::array<std::vector<detail::DrawEntry>, paint_plane_count> draw_order_{};
+    std::vector<detail::DrawEntry> overlay_draw_order_{};
+    // The overlay list's runs of one overlay in one plane, in drawing order.
+    std::vector<detail::DrawSegment> overlay_draw_segments_{};
+    // By slot index: the list (a plane's, or paint_plane_count for the
+    // overlays') and the index of the slot's control entry, or
+    // no_draw_entry; written with the lists (collect_region reads a
+    // control's frame from its entry).
+    std::vector<std::uint8_t> draw_entry_list_{};
+    std::vector<std::uint32_t> draw_entry_index_{};
+    // The draw's scratch, reused across frames: per rectangle, its
+    // first-covering plane, its start in that plane, and a plane's bounds
+    // and starts.
+    std::vector<std::size_t> draw_first_plane_{};
+    std::vector<std::uint32_t> draw_first_entry_{};
+    std::vector<Rect> draw_bounds_{};
+    std::vector<std::uint32_t> draw_starts_{};
+    bool draw_order_stale_{true};
+    // Descriptions found stale twice in a row (E-3 fix): counted, not owed
+    // again until the control is next marked.
+    std::uint64_t frame_stale_texts_{};
     // The engine's presenting recorder is in use (present_from_specification).
     bool presenting_recorder_open_{};
     // The engines' indices taken from the segment's bitsets, reused.

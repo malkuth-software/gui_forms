@@ -20,6 +20,7 @@
 
 #include "engine_recorders.hpp"
 #include "../../display/replay/replay_display_chunk.hpp"
+#include "../../tracker/parts/specified_parts.hpp"
 #include "../../control/control/control_tree_access.hpp"
 #include "../../control/control/control_tree_walk.hpp"
 #include "../../failure/fail_fast.hpp"
@@ -85,6 +86,8 @@ void SurfaceRoot::prepare_frame() {
     // With retained presenting off the walks record as they paint (the
     // reference path): the settle placed the damage.
     if (!detail::retained_presenting()) return;
+    // The kept draw order after layout and before describe (D-2).
+    refresh_draw_order();
     run_describe_engine();
     run_present_engine();
     // What the routines deferred while they ran: an image atlas's fills,
@@ -178,8 +181,30 @@ bool SurfaceRoot::describe_control(Control& control, const detail::tracker::Slot
     if (!specified) return false;
     const detail::DisplayChunk* const current = detail::ControlTreeAccess::root_display_chunk(control).get();
     // A prepared text already stale when described is owed a new
-    // description (the next frame's) instead of failing while drawing.
-    if (current != nullptr && detail::display_chunk_prepared_text_stale(*current)) note_describe_owed(control);
+    // description (the next frame's) instead of failing while drawing; a
+    // second stale description in a row fails fast under checking, and is
+    // otherwise counted and not owed again until the control is next
+    // marked, so that the frame loop ends.
+    detail::tracker::SpecifiedParts* const specification =
+        detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
+    const bool stale = current != nullptr && detail::display_chunk_prepared_text_stale(*current);
+    if (specification != nullptr) {
+        const bool stale_before = (*specification).prepared_text_stale();
+        (*specification).note_prepared_text_stale(stale);
+        if (stale && stale_before) {
+            if (detail::published_checking()) {
+                std::string message = "published checking: control '";
+                message += control.stable_id().value();
+                message += "' described a stale prepared text twice in a row";
+                detail::fail_fast("surface_root.prepared_text", message);
+            }
+            ++frame_stale_texts_;
+        } else if (stale) {
+            note_describe_owed(control);
+        }
+    } else if (stale) {
+        note_describe_owed(control);
+    }
     if (explicit_regions.localized || explicit_regions.scroll_copied) {
         // The rectangles the caller stated (or the copy's bands) are on the
         // repaint list already. Under published checking the claim is

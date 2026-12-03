@@ -1700,6 +1700,7 @@
     _ZGVZN9gui_forms6detail11BorrowScope*;
     _ZGVZN9gui_forms6detail11BorrowStamp*;
     _ZGVZN9gui_forms6detail11DirtyBitset*;
+    _ZGVZN9gui_forms6detail11DrawSegment*;
     _ZGVZN9gui_forms6detail12BorrowLender*;
     _ZGVZN9gui_forms6detail13AscendingLess*;
     _ZGVZN9gui_forms6detail13DispatchOwner*;
@@ -1733,6 +1734,7 @@
     _ZGVZN9gui_forms6detail7tracker8Authored*;
     _ZGVZN9gui_forms6detail7tracker9OwnedSlot*;
     _ZGVZN9gui_forms6detail8GateSite*;
+    _ZGVZN9gui_forms6detail9DrawEntry*;
     _ZGVZN9gui_forms6detail9Revocable*;
     _ZGVZN9gui_forms7Binding*;
     _ZGVZN9gui_forms7Callout*;
@@ -3535,6 +3537,7 @@
     _ZGVZNK9gui_forms6detail11BorrowScope*;
     _ZGVZNK9gui_forms6detail11BorrowStamp*;
     _ZGVZNK9gui_forms6detail11DirtyBitset*;
+    _ZGVZNK9gui_forms6detail11DrawSegment*;
     _ZGVZNK9gui_forms6detail12BorrowLender*;
     _ZGVZNK9gui_forms6detail13AscendingLess*;
     _ZGVZNK9gui_forms6detail13DispatchOwner*;
@@ -3568,6 +3571,7 @@
     _ZGVZNK9gui_forms6detail7tracker8Authored*;
     _ZGVZNK9gui_forms6detail7tracker9OwnedSlot*;
     _ZGVZNK9gui_forms6detail8GateSite*;
+    _ZGVZNK9gui_forms6detail9DrawEntry*;
     _ZGVZNK9gui_forms6detail9Revocable*;
     _ZGVZNK9gui_forms7Binding*;
     _ZGVZNK9gui_forms7Callout*;
@@ -7110,6 +7114,7 @@
     _ZN9gui_forms6detail11BorrowScope*;
     _ZN9gui_forms6detail11BorrowStamp*;
     _ZN9gui_forms6detail11DirtyBitset*;
+    _ZN9gui_forms6detail11DrawSegment*;
     _ZN9gui_forms6detail11fail_borrowB*;
     _ZN9gui_forms6detail11fail_borrowE*;
     _ZN9gui_forms6detail11item_piecesB*;
@@ -7263,6 +7268,7 @@
     _ZN9gui_forms6detail7tracker8Authored*;
     _ZN9gui_forms6detail7tracker9OwnedSlot*;
     _ZN9gui_forms6detail8GateSite*;
+    _ZN9gui_forms6detail9DrawEntry*;
     _ZN9gui_forms6detail9Revocable*;
     _ZN9gui_forms6sha256B*;
     _ZN9gui_forms6sha256E*;
@@ -9217,6 +9223,7 @@
     _ZNK[RO]9gui_forms6detail11BorrowScope*;
     _ZNK[RO]9gui_forms6detail11BorrowStamp*;
     _ZNK[RO]9gui_forms6detail11DirtyBitset*;
+    _ZNK[RO]9gui_forms6detail11DrawSegment*;
     _ZNK[RO]9gui_forms6detail12BorrowLender*;
     _ZNK[RO]9gui_forms6detail13AscendingLess*;
     _ZNK[RO]9gui_forms6detail13DispatchOwner*;
@@ -9250,6 +9257,7 @@
     _ZNK[RO]9gui_forms6detail7tracker8Authored*;
     _ZNK[RO]9gui_forms6detail7tracker9OwnedSlot*;
     _ZNK[RO]9gui_forms6detail8GateSite*;
+    _ZNK[RO]9gui_forms6detail9DrawEntry*;
     _ZNK[RO]9gui_forms6detail9Revocable*;
     _ZNK[RO]9gui_forms7Binding*;
     _ZNK[RO]9gui_forms7Callout*;
@@ -11052,6 +11060,7 @@
     _ZN[KRO]9gui_forms6detail11BorrowScope*;
     _ZN[KRO]9gui_forms6detail11BorrowStamp*;
     _ZN[KRO]9gui_forms6detail11DirtyBitset*;
+    _ZN[KRO]9gui_forms6detail11DrawSegment*;
     _ZN[KRO]9gui_forms6detail12BorrowLender*;
     _ZN[KRO]9gui_forms6detail13AscendingLess*;
     _ZN[KRO]9gui_forms6detail13DispatchOwner*;
@@ -11085,6 +11094,7 @@
     _ZN[KRO]9gui_forms6detail7tracker8Authored*;
     _ZN[KRO]9gui_forms6detail7tracker9OwnedSlot*;
     _ZN[KRO]9gui_forms6detail8GateSite*;
+    _ZN[KRO]9gui_forms6detail9DrawEntry*;
     _ZN[KRO]9gui_forms6detail9Revocable*;
     _ZN[KRO]9gui_forms7Binding*;
     _ZN[KRO]9gui_forms7Callout*;
@@ -12887,6 +12897,7 @@
     _ZT[VIST]N9gui_forms6detail11BorrowScope*E;
     _ZT[VIST]N9gui_forms6detail11BorrowStamp*E;
     _ZT[VIST]N9gui_forms6detail11DirtyBitset*E;
+    _ZT[VIST]N9gui_forms6detail11DrawSegment*E;
     _ZT[VIST]N9gui_forms6detail12BorrowLender*E;
     _ZT[VIST]N9gui_forms6detail13AscendingLess*E;
     _ZT[VIST]N9gui_forms6detail13DispatchOwner*E;
@@ -12920,6 +12931,7 @@
     _ZT[VIST]N9gui_forms6detail7tracker8Authored*E;
     _ZT[VIST]N9gui_forms6detail7tracker9OwnedSlot*E;
     _ZT[VIST]N9gui_forms6detail8GateSite*E;
+    _ZT[VIST]N9gui_forms6detail9DrawEntry*E;
     _ZT[VIST]N9gui_forms6detail9Revocable*E;
     _ZT[VIST]N9gui_forms7Binding*E;
     _ZT[VIST]N9gui_forms7Callout*E;
@@ -14722,6 +14734,7 @@
     _ZT[hvc]*9gui_forms6detail11BorrowScope*;
     _ZT[hvc]*9gui_forms6detail11BorrowStamp*;
     _ZT[hvc]*9gui_forms6detail11DirtyBitset*;
+    _ZT[hvc]*9gui_forms6detail11DrawSegment*;
     _ZT[hvc]*9gui_forms6detail12BorrowLender*;
     _ZT[hvc]*9gui_forms6detail13AscendingLess*;
     _ZT[hvc]*9gui_forms6detail13DispatchOwner*;
@@ -14755,6 +14768,7 @@
     _ZT[hvc]*9gui_forms6detail7tracker8Authored*;
     _ZT[hvc]*9gui_forms6detail7tracker9OwnedSlot*;
     _ZT[hvc]*9gui_forms6detail8GateSite*;
+    _ZT[hvc]*9gui_forms6detail9DrawEntry*;
     _ZT[hvc]*9gui_forms6detail9Revocable*;
     _ZT[hvc]*9gui_forms7Binding*;
     _ZT[hvc]*9gui_forms7Callout*;
@@ -16557,6 +16571,7 @@
     _ZZN9gui_forms6detail11BorrowScope*;
     _ZZN9gui_forms6detail11BorrowStamp*;
     _ZZN9gui_forms6detail11DirtyBitset*;
+    _ZZN9gui_forms6detail11DrawSegment*;
     _ZZN9gui_forms6detail12BorrowLender*;
     _ZZN9gui_forms6detail13AscendingLess*;
     _ZZN9gui_forms6detail13DispatchOwner*;
@@ -16590,6 +16605,7 @@
     _ZZN9gui_forms6detail7tracker8Authored*;
     _ZZN9gui_forms6detail7tracker9OwnedSlot*;
     _ZZN9gui_forms6detail8GateSite*;
+    _ZZN9gui_forms6detail9DrawEntry*;
     _ZZN9gui_forms6detail9Revocable*;
     _ZZN9gui_forms7Binding*;
     _ZZN9gui_forms7Callout*;
@@ -18392,6 +18408,7 @@
     _ZZNK9gui_forms6detail11BorrowScope*;
     _ZZNK9gui_forms6detail11BorrowStamp*;
     _ZZNK9gui_forms6detail11DirtyBitset*;
+    _ZZNK9gui_forms6detail11DrawSegment*;
     _ZZNK9gui_forms6detail12BorrowLender*;
     _ZZNK9gui_forms6detail13AscendingLess*;
     _ZZNK9gui_forms6detail13DispatchOwner*;
@@ -18425,6 +18442,7 @@
     _ZZNK9gui_forms6detail7tracker8Authored*;
     _ZZNK9gui_forms6detail7tracker9OwnedSlot*;
     _ZZNK9gui_forms6detail8GateSite*;
+    _ZZNK9gui_forms6detail9DrawEntry*;
     _ZZNK9gui_forms6detail9Revocable*;
     _ZZNK9gui_forms7Binding*;
     _ZZNK9gui_forms7Callout*;

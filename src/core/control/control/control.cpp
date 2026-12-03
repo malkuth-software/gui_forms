@@ -3313,6 +3313,7 @@ void Control::attach_child(Ptr child, std::size_t index) {
     children_.insert(children_.end() - static_cast<std::ptrdiff_t>(from_top),
                      child);
     ++children_revision_;
+    if (attached_root() != nullptr) detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
     (*child).added_at_revision_ = children_revision_;
     // A rollback below leaves the raised bounds high, which they may be.
     raise_height_bounds((*child).subtree_height_bound_);
@@ -3331,6 +3332,7 @@ void Control::attach_child(Ptr child, std::size_t index) {
                 children_.erase(inserted);
             }
             ++children_revision_;
+            if (attached_root() != nullptr) detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
             (*child).parent_.reset();
             (*child).parent_link_ = nullptr;
             advance_inherited_generation();
@@ -3461,6 +3463,7 @@ Control::Ptr Control::remove_child(RuntimeId child_id) {
     if (current != children_.end()) {
         children_.erase(current);
         ++children_revision_;
+        if (attached_root() != nullptr) detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
     }
     if ((*removed).parent_.lock().get() == this) {
         (*removed).parent_.reset();
@@ -3512,6 +3515,7 @@ bool Control::set_child_index_from_top(RuntimeId child_id, std::size_t index) {
     children_.erase(found);
     children_.insert(children_.begin() + static_cast<std::ptrdiff_t>(target_position), std::move(child));
     ++children_revision_;
+    if (attached_root() != nullptr) detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
     invalidate_declared(invalidation::visual_tree);
     return true;
 }
@@ -3556,6 +3560,7 @@ void Control::clear_children() {
             if (found != children_.end()) children_.erase(found);
         }
         ++children_revision_;
+        if (attached_root() != nullptr) detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
         if ((*removed).parent_.lock().get() == this) {
             (*removed).parent_.reset();
             (*removed).parent_link_ = nullptr;
@@ -4886,6 +4891,7 @@ void Control::set_content_effect(std::shared_ptr<const PaintGroupEffect> effect)
     }
     if (effect == content_effect_) return;
     content_effect_ = std::move(effect);
+    if (attached_root() != nullptr) detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
     // The whole subtree draws inside the group again; its damage grows by
     // the larger of the new reach and the last painted one
     // (SurfaceRoot::paint_damage_bounds_of).
@@ -6367,6 +6373,7 @@ void Control::on_dispose() noexcept {
     std::vector<Ptr> visual_children = std::move(children_);
     children_.clear();
     ++children_revision_;
+    if (attached_root() != nullptr) detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
     detail::ControlTreeAccess::root_display_chunk(*this).reset();
     detail::advance_style_epoch();
     advance_style_generation();

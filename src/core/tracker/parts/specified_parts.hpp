@@ -262,6 +262,10 @@ public:
     // damages nothing, the copy's bands being damaged already.
     void note_scroll_copied() noexcept { scroll_copied_ = true; }
     [[nodiscard]] bool scroll_copied() const noexcept { return scroll_copied_; }
+    // Whether the control's last description drew a stale prepared text
+    // (E-3 fix): written after each description, read by the next.
+    void note_prepared_text_stale(const bool stale) noexcept { prepared_text_stale_ = stale; }
+    [[nodiscard]] bool prepared_text_stale() const noexcept { return prepared_text_stale_; }
     // Read and cleared at the start of each specification of the control.
     void clear_marks_since() noexcept {
         localized_marks_ = false;
@@ -320,6 +324,7 @@ private:
     bool keeping_requested_{};
     bool localized_marks_{};
     Rect localized_area_{};
+    bool prepared_text_stale_{};
     bool scroll_copied_{};
 };
 

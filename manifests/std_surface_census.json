@@ -6,7 +6,7 @@
       "headers": 289
     },
     "vector": {
-      "occurrences": 1405,
+      "occurrences": 1418,
       "headers": 255
     },
     "shared_ptr": {
@@ -54,7 +54,7 @@
       "headers": 218
     },
     "span": {
-      "occurrences": 873,
+      "occurrences": 880,
       "headers": 243
     },
     "thread": {

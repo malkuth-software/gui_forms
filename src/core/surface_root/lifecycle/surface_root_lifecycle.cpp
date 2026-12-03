@@ -289,6 +289,7 @@ bool SurfaceRoot::set_surface_scale(double scale) {
     refresh_band();
     ++surface_epoch_;
     mark_subtree_dirty(*root_, invalidation::conservative_subtree);
+    mark_draw_order_stale();
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         if (const Control::Ptr overlay_root = (*overlay).overlay()) {
             mark_subtree_dirty(*overlay_root, invalidation::conservative_subtree);
@@ -436,6 +437,7 @@ void SurfaceRoot::apply_presentation(PresentationSettings settings) {
         }
     }
     mark_subtree_dirty(*root_, invalidation::conservative_subtree);
+    mark_draw_order_stale();
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         if (const Control::Ptr overlay_root = (*overlay).overlay()) {
             mark_subtree_dirty(*overlay_root, invalidation::conservative_subtree);
@@ -562,6 +564,7 @@ void SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
     // Themes include structural spacing/geometry/type tokens as well as paint
     // recipes, so replacement must remeasure and re-hit-test inherited content.
     mark_subtree_dirty(*root_, invalidation::conservative_subtree);
+    mark_draw_order_stale();
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         if (const Control::Ptr overlay_root = (*overlay).overlay()) {
             mark_subtree_dirty(*overlay_root,

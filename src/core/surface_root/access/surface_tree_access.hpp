@@ -76,6 +76,9 @@ public:
         const bool result = root.routines_running();
         return result;
     }
+    // The window's draw order changed (D-2): a child list reordered, a
+    // content effect set (Control).
+    static void draw_order_changed(SurfaceRoot& root) noexcept { root.mark_draw_order_stale(); }
     // A control ended its initialization (Control::end_init): what was
     // deferred for it while it was initializing is owed again (E-3).
     static void end_initialization(SurfaceRoot& root, Control& control) noexcept { root.restore_deferred(control); }
