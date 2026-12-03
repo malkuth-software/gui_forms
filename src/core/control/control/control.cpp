@@ -6059,6 +6059,11 @@ void Control::fill_part_geometry(std::span<PartGeometry> geometry) const {
     const PartGeometryBuffer published = published_part_geometry();
     const std::span<const PartGeometry> parts = published.parts();
     std::copy(parts.begin(), parts.end(), geometry.begin());
+    // The drawn facts are the routine's, never an answer (stage C, 2.10).
+    for (PartGeometry& handed : geometry) {
+        handed.drawn.reset();
+        handed.drawn_states.reset();
+    }
 }
 
 PartGeometryBuffer Control::published_part_geometry() const {
@@ -6131,6 +6136,11 @@ void Control::fill_realized_item_geometry(std::size_t item,
     const PartGeometryBuffer published = published_realized_item_geometry(item);
     const std::span<const PartGeometry> parts = published.parts();
     std::copy(parts.begin(), parts.end(), geometry.begin());
+    // The drawn facts are the routine's, never an answer (stage C, 2.10).
+    for (PartGeometry& handed : geometry) {
+        handed.drawn.reset();
+        handed.drawn_states.reset();
+    }
 }
 
 AnatomyStateSet Control::realized_item_anatomy_states(std::size_t item) const {

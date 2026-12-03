@@ -15,14 +15,19 @@
 #include "../../failure/fail_fast.hpp"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <exception>
 #include <functional>
 #include <memory>
 #include <new>
 #include <span>
+#include <string_view>
+#include <system_error>
 
 namespace gui_forms {
 namespace {
@@ -61,6 +66,74 @@ std::atomic<bool> item_pieces_flag{item_pieces_from_environment()};
     return &control;
 }
 
+// Appends `text` to `message` at `length`, as far as it fits.
+void append_text(std::array<char, 320>& message, std::size_t& length, const std::string_view text) noexcept {
+    for (const char character : text) {
+        if (length >= message.size()) return;
+        message[length] = character;
+        ++length;
+    }
+}
+
+// Appends a rectangle as "(x, y, width, height)", each to a hundredth.
+void append_rect(std::array<char, 320>& message, std::size_t& length, const Rect rect) noexcept {
+    const std::array<double, 4> values{rect.x, rect.y, rect.width, rect.height};
+    append_text(message, length, "(");
+    for (std::size_t index = 0U; index < values.size(); ++index) {
+        if (index > 0U) append_text(message, length, ", ");
+        std::array<char, 32> number{};
+        const std::to_chars_result written = std::to_chars(number.data(), number.data() + number.size(), values[index],
+                                                           std::chars_format::fixed, 2);
+        const std::size_t size = written.ec == std::errc{} ? static_cast<std::size_t>(written.ptr - number.data()) : 0U;
+        append_text(message, length, std::string_view{number.data(), size});
+    }
+    append_text(message, length, ")");
+}
+
+// Published checking (stage C, 2.10): a keyed part entry of a class whose
+// declaration sets drawn facts must lie where, and in the states, its
+// declaration says the routine draws it. A text part placed by its baseline
+// (paint_text_part_at) is compared by its line box, which the declaration
+// computes with the control's own text layout. Fails fast naming the class,
+// the part and both rectangles. An item's part (an item key) is not
+// compared here.
+void check_part_against_declaration(const Control& control, const PartPaint& part) noexcept {
+    const PartKey* const key = part.key.value();
+    if (key == nullptr || !(*key).item.empty() || (*key).item_index.present()) return;
+    const ControlAnatomy& anatomy = control.anatomy();
+    const stxlib::Optional<PartIndex> found = find_part(anatomy, (*key).part);
+    const PartIndex* const index = found.value();
+    if (index == nullptr) return;
+    PartGeometryBuffer declared{};
+    try {
+        declared = detail::ControlTreeAccess::published_part_geometry(control);
+    } catch (const std::exception&) {
+        // A declaration that cannot be asked now is not compared.
+        return;
+    }
+    const std::span<const PartGeometry> parts = declared.parts();
+    bool converted = false;
+    for (const PartGeometry& geometry : parts) {
+        if (geometry.declares_drawn()) converted = true;
+    }
+    if (!converted || (*index).value >= parts.size()) return;
+    const PartGeometry& geometry = parts[(*index).value];
+    const bool same_place = part.bounds == geometry.drawn_bounds();
+    const bool same_states = part.states == geometry.drawn_state_set();
+    if (same_place && same_states) return;
+    std::array<char, 320> message{};
+    std::size_t length = 0U;
+    append_text(message, length, "published checking: ");
+    append_text(message, length, anatomy.control_id);
+    append_text(message, length, " part ");
+    append_text(message, length, (*key).part);
+    append_text(message, length, same_place ? " drawn in other states than declared at " : " drawn at ");
+    append_rect(message, length, part.bounds);
+    append_text(message, length, ", declared ");
+    append_rect(message, length, geometry.drawn_bounds());
+    detail::fail_fast("surface_root.published_checking", std::string_view{message.data(), length});
+}
+
 } // namespace
 
 void detail::set_retained_presenting(bool retained) noexcept {
@@ -94,6 +167,8 @@ bool SurfaceRoot::store_specified_part(const Painter& painter, const Control& co
     const Painter* const recorder = recording_painter_;
     if (specifying_parts_ == nullptr || recorder != &painter) return false;
     if (!detail::ControlTreeAccess::indexed_by(control, control_table_)) return false;
+    // The routine draws from its class's declaration (stage C, 2.10).
+    if (detail::published_checking()) check_part_against_declaration(control, part);
     const detail::tracker::Slot subject = detail::ControlTreeAccess::surface_slot_(control);
     const std::size_t place = (*recording_painter_).command_count();
     const bool stored = (*specifying_parts_).append_part(part, subject, place);
