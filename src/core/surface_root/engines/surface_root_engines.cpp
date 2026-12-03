@@ -125,26 +125,12 @@ void SurfaceRoot::run_describe_engine() {
             segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
             continue;
         }
-        const std::shared_ptr<const detail::DisplayChunk> previous = detail::ControlTreeAccess::root_display_chunk(control);
-        const Rect arranged = control.committed_arranged_bounds();
-        const Rect logical{0.0, 0.0, arranged.width, arranged.height};
-        const double frame_scale = detail::ControlTreeAccess::root_frame_scale(control);
-        const PaintPlane plane = detail::ControlTreeAccess::placed_plane(control);
-        std::uint64_t consumed = 0U;
-        std::uint64_t rebuilt = 0U;
-        bool specified = false;
         try {
-            specified = specify_display_chunk(control, frame_scale, plane, logical, true, consumed, rebuilt);
+            static_cast<void>(describe_control(control, slot, true));
         } catch (...) {
-            // A routine that throws leaves the control's old description
-            // and its bit (decision 7).
-            if (detail::ControlTreeAccess::indexed_by(control, segment_) &&
-                detail::ControlTreeAccess::link_slot(control) == slot) {
-                detail::ControlTreeAccess::root_display_chunk(control) = previous;
-                detail::ControlTreeAccess::root_dirty(control) |= Dirty::paint;
-                segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
-            }
-            // The controls after it in this frame's snapshot still owe theirs.
+            // The thrower's description and bit are back (describe_control);
+            // the controls after it in this frame's snapshot still owe
+            // theirs.
             for (std::size_t later = position + 1U; later < engine_indices_.size(); ++later) {
                 detail::tracker::Record* const owing = segment_.record_at_index(engine_indices_[later]);
                 if (owing == nullptr) continue;
@@ -155,12 +141,38 @@ void SurfaceRoot::run_describe_engine() {
             throw;
         }
         ++frame_described_;
-        if (!specified) continue;
-        collect_region(control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(), false);
     }
     engine_indices_.clear();
     // The recorders keep no chunk of the frame past it (inherit_caches).
     engine_recorders().specifying.reset(nullptr, DeviceScale{});
+}
+
+bool SurfaceRoot::describe_control(Control& control, const detail::tracker::Slot slot, const bool invalidated) {
+    const std::shared_ptr<const detail::DisplayChunk> previous = detail::ControlTreeAccess::root_display_chunk(control);
+    const Rect arranged = control.committed_arranged_bounds();
+    const Rect logical{0.0, 0.0, arranged.width, arranged.height};
+    const double frame_scale = detail::ControlTreeAccess::root_frame_scale(control);
+    const PaintPlane plane = detail::ControlTreeAccess::placed_plane(control);
+    std::uint64_t consumed = 0U;
+    std::uint64_t rebuilt = 0U;
+    bool specified = false;
+    try {
+        specified = specify_display_chunk(control, frame_scale, plane, logical, invalidated, consumed, rebuilt);
+    } catch (...) {
+        // A routine that throws leaves the control's old description, its
+        // paint bit and its describe_owed bit (decision 7): the run cleared
+        // both before the routines.
+        if (detail::ControlTreeAccess::indexed_by(control, segment_) &&
+            detail::ControlTreeAccess::link_slot(control) == slot) {
+            detail::ControlTreeAccess::root_display_chunk(control) = previous;
+            detail::ControlTreeAccess::root_dirty(control) |= Dirty::paint;
+            segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
+        }
+        throw;
+    }
+    if (!specified) return false;
+    collect_region(control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(), false);
+    return true;
 }
 
 void SurfaceRoot::run_present_engine() {
@@ -243,18 +255,8 @@ void SurfaceRoot::describe_for_capture(const std::span<const Control::Ptr> roots
         if (record == nullptr) continue;
         Control& control = detail::ControlTreeAccess::control_of(*record);
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
-        segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
         segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
-        const std::shared_ptr<const detail::DisplayChunk> previous = detail::ControlTreeAccess::root_display_chunk(control);
-        const Rect arranged = control.committed_arranged_bounds();
-        const Rect logical{0.0, 0.0, arranged.width, arranged.height};
-        std::uint64_t consumed = 0U;
-        std::uint64_t rebuilt = 0U;
-        const bool specified =
-            specify_display_chunk(control, detail::ControlTreeAccess::root_frame_scale(control),
-                                  detail::ControlTreeAccess::placed_plane(control), logical, false, consumed, rebuilt);
-        if (!specified) continue;
-        collect_region(control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(), false);
+        static_cast<void>(describe_control(control, slot, false));
     }
     engine_indices_.clear();
     engine_recorders().specifying.reset(nullptr, DeviceScale{});

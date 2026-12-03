@@ -2817,6 +2817,13 @@ private:
     // described this frame: recorded again (present_again), its region
     // collected.
     void run_present_engine();
+    // Describes one control (E-3): its previous chunk, committed size,
+    // frame scale and plane read from its record, specify_display_chunk,
+    // collect_region. A routine that throws leaves its old chunk, its paint
+    // bit and describe_owed on `slot` (the slot it held before), then the
+    // exception goes on. False when a routine took it from its place. The
+    // describe engine and describe_for_capture both describe through here.
+    [[nodiscard]] bool describe_control(Control& control, detail::tracker::Slot slot, bool invalidated);
     // Collect (decision 6): the union of `previous`'s and `current`'s
     // extents through `control`'s window frame, each within the visual
     // bounds it was or is drawn with, grown by the content effects above
