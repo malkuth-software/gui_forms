@@ -1716,6 +1716,7 @@ __ZGVZN9gui_forms6detail7tracker12SurfaceFacts*
 __ZGVZN9gui_forms6detail7tracker13GrantedValues*
 __ZGVZN9gui_forms6detail7tracker13RecordStorage*
 __ZGVZN9gui_forms6detail7tracker13TypeConstants*
+__ZGVZN9gui_forms6detail7tracker17LayoutGenerations*
 __ZGVZN9gui_forms6detail7tracker3Own*
 __ZGVZN9gui_forms6detail7tracker4Link*
 __ZGVZN9gui_forms6detail7tracker4Slot*
@@ -3543,6 +3544,7 @@ __ZGVZNK9gui_forms6detail7tracker12SurfaceFacts*
 __ZGVZNK9gui_forms6detail7tracker13GrantedValues*
 __ZGVZNK9gui_forms6detail7tracker13RecordStorage*
 __ZGVZNK9gui_forms6detail7tracker13TypeConstants*
+__ZGVZNK9gui_forms6detail7tracker17LayoutGenerations*
 __ZGVZNK9gui_forms6detail7tracker3Own*
 __ZGVZNK9gui_forms6detail7tracker4Link*
 __ZGVZNK9gui_forms6detail7tracker4Slot*
@@ -7222,6 +7224,7 @@ __ZN9gui_forms6detail7tracker13RecordStorage*
 __ZN9gui_forms6detail7tracker13TypeConstants*
 __ZN9gui_forms6detail7tracker13dirty_reachesB*
 __ZN9gui_forms6detail7tracker13dirty_reachesE*
+__ZN9gui_forms6detail7tracker17LayoutGenerations*
 __ZN9gui_forms6detail7tracker3Own*
 __ZN9gui_forms6detail7tracker4Link*
 __ZN9gui_forms6detail7tracker4Slot*
@@ -9199,6 +9202,7 @@ __ZNK[RO]9gui_forms6detail7tracker12SurfaceFacts*
 __ZNK[RO]9gui_forms6detail7tracker13GrantedValues*
 __ZNK[RO]9gui_forms6detail7tracker13RecordStorage*
 __ZNK[RO]9gui_forms6detail7tracker13TypeConstants*
+__ZNK[RO]9gui_forms6detail7tracker17LayoutGenerations*
 __ZNK[RO]9gui_forms6detail7tracker3Own*
 __ZNK[RO]9gui_forms6detail7tracker4Link*
 __ZNK[RO]9gui_forms6detail7tracker4Slot*
@@ -11026,6 +11030,7 @@ __ZN[KRO]9gui_forms6detail7tracker12SurfaceFacts*
 __ZN[KRO]9gui_forms6detail7tracker13GrantedValues*
 __ZN[KRO]9gui_forms6detail7tracker13RecordStorage*
 __ZN[KRO]9gui_forms6detail7tracker13TypeConstants*
+__ZN[KRO]9gui_forms6detail7tracker17LayoutGenerations*
 __ZN[KRO]9gui_forms6detail7tracker3Own*
 __ZN[KRO]9gui_forms6detail7tracker4Link*
 __ZN[KRO]9gui_forms6detail7tracker4Slot*
@@ -12853,6 +12858,7 @@ __ZT[VIST]N9gui_forms6detail7tracker12SurfaceFacts*E
 __ZT[VIST]N9gui_forms6detail7tracker13GrantedValues*E
 __ZT[VIST]N9gui_forms6detail7tracker13RecordStorage*E
 __ZT[VIST]N9gui_forms6detail7tracker13TypeConstants*E
+__ZT[VIST]N9gui_forms6detail7tracker17LayoutGenerations*E
 __ZT[VIST]N9gui_forms6detail7tracker3Own*E
 __ZT[VIST]N9gui_forms6detail7tracker4Link*E
 __ZT[VIST]N9gui_forms6detail7tracker4Slot*E
@@ -14680,6 +14686,7 @@ __ZT[hvc]*9gui_forms6detail7tracker12SurfaceFacts*
 __ZT[hvc]*9gui_forms6detail7tracker13GrantedValues*
 __ZT[hvc]*9gui_forms6detail7tracker13RecordStorage*
 __ZT[hvc]*9gui_forms6detail7tracker13TypeConstants*
+__ZT[hvc]*9gui_forms6detail7tracker17LayoutGenerations*
 __ZT[hvc]*9gui_forms6detail7tracker3Own*
 __ZT[hvc]*9gui_forms6detail7tracker4Link*
 __ZT[hvc]*9gui_forms6detail7tracker4Slot*
@@ -16507,6 +16514,7 @@ __ZZN9gui_forms6detail7tracker12SurfaceFacts*
 __ZZN9gui_forms6detail7tracker13GrantedValues*
 __ZZN9gui_forms6detail7tracker13RecordStorage*
 __ZZN9gui_forms6detail7tracker13TypeConstants*
+__ZZN9gui_forms6detail7tracker17LayoutGenerations*
 __ZZN9gui_forms6detail7tracker3Own*
 __ZZN9gui_forms6detail7tracker4Link*
 __ZZN9gui_forms6detail7tracker4Slot*
@@ -18334,6 +18342,7 @@ __ZZNK9gui_forms6detail7tracker12SurfaceFacts*
 __ZZNK9gui_forms6detail7tracker13GrantedValues*
 __ZZNK9gui_forms6detail7tracker13RecordStorage*
 __ZZNK9gui_forms6detail7tracker13TypeConstants*
+__ZZNK9gui_forms6detail7tracker17LayoutGenerations*
 __ZZNK9gui_forms6detail7tracker3Own*
 __ZZNK9gui_forms6detail7tracker4Link*
 __ZZNK9gui_forms6detail7tracker4Slot*

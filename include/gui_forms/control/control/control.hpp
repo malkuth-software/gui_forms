@@ -1872,7 +1872,7 @@ protected:
     [[nodiscard]] LayoutKey layout_key() const;
     // Called after writing a field a kept layout reads that is neither a
     // property cell nor a collection cell, before the next layout read.
-    void advance_layout_revision() noexcept { ++layout_revision_; }
+    void advance_layout_revision() noexcept { ++detail::tracker::writable_layout_generations(*this).layout_revision; }
 
 private:
     friend struct detail::StateFlipAccess;
@@ -2343,7 +2343,10 @@ private:
     // each: the root's count of arranges it called (RootRecords::
     // arrange_calls) and the control's mark of that count when
     // Control::arrange ran (Own::dock_arrange_mark).
-    Dirty dirty_{Dirty::layout | Dirty::paint | Dirty::hit_test | Dirty::semantics};
+    // The dirty marks and the layout transaction are the root's records
+    // (RootRecords::dirty, layout_suspend_depth, layout_deferred, the two
+    // request revisions); the measure generation and the layout revision
+    // are the record's layout section (stage C, 2.1).
     // The paint plane, in two halves: the control's authored plane
     // (Own::paint_plane) and the plane the root placed it on
     // (RootRecords::placed_plane).
@@ -2480,17 +2483,10 @@ private:
     static constexpr std::size_t measure_cache_capacity = 4U;
     std::array<MeasureCacheEntry, measure_cache_capacity> measure_cache_{};
     std::size_t measure_cache_next_general_slot_{2U};
-    std::uint64_t measure_generation_{1U};
     // The window layout pass in which this control last answered a miss,
     // and how many misses it answered in that pass.
     std::uint64_t measure_pass_sequence_{};
     std::uint64_t measure_pass_callbacks_{};
-    std::uint32_t layout_suspend_depth_{};
-    bool layout_deferred_{};
-    std::uint64_t layout_requested_revision_{};
-    std::uint64_t layout_committed_revision_{};
-    // Advanced by every invalidation and by advance_layout_revision (LayoutKey).
-    std::uint64_t layout_revision_{};
 
     enum class RegisteredProperty : std::uint8_t {
         name,

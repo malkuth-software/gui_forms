@@ -3538,7 +3538,7 @@ void Control::set_child_layout(const Ptr& child, Rect bounds) {
     } else {
         constexpr Dirty effects = Dirty::arrange | Dirty::hit_test |
                                   Dirty::semantics | Dirty::accessibility;
-        (*child).dirty_ |= effects;
+        detail::ControlTreeAccess::dirty_(*child) |= effects;
         detail::ControlTreeAccess::subtree_dirty_(*child) |= effects;
         for (Control* ancestor = (*child).parent_link_; ancestor != nullptr; ancestor = (*ancestor).parent_link_) {
             detail::ControlTreeAccess::subtree_dirty_(*ancestor) |= effects;
@@ -4095,33 +4095,33 @@ Rect Control::arranged_bounds() const {
 
 void Control::suspend_layout() {
     require_mutable();
-    if (layout_suspend_depth_ == std::numeric_limits<std::uint32_t>::max()) {
+    if (detail::ControlTreeAccess::layout_suspend_depth_(*this) == std::numeric_limits<std::uint32_t>::max()) {
         throw std::overflow_error("GUI.Forms layout suspension depth overflow");
     }
     // The subtree's layout flags are read; touches below settle first.
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
-    if (layout_suspend_depth_ == 0U &&
+    if (detail::ControlTreeAccess::layout_suspend_depth_(*this) == 0U &&
         has_dirty(detail::ControlTreeAccess::subtree_dirty_(*this), Dirty::layout)) {
-        layout_deferred_ = true;
-        ++layout_requested_revision_;
+        detail::ControlTreeAccess::layout_deferred_(*this) = true;
+        ++detail::ControlTreeAccess::layout_requested_revision_(*this);
         if (owning_root != nullptr) detail::SurfaceTreeAccess::list_layout_deferred(*owning_root, *this);
     }
-    ++layout_suspend_depth_;
+    ++detail::ControlTreeAccess::layout_suspend_depth_(*this);
 }
 
 void Control::resume_layout(bool perform_pending_layout) {
     require_mutable();
     // WinForms tolerates an unmatched ResumeLayout. Keeping that behavior is
     // important for generated/designer code which may unwind conditionally.
-    if (layout_suspend_depth_ == 0U) return;
+    if (detail::ControlTreeAccess::layout_suspend_depth_(*this) == 0U) return;
     // The pending touches note their requests while this control is still
     // suspended, as they did at their writes.
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
-    --layout_suspend_depth_;
-    if (layout_suspend_depth_ != 0U || !perform_pending_layout ||
-        !layout_deferred_) {
+    --detail::ControlTreeAccess::layout_suspend_depth_(*this);
+    if (detail::ControlTreeAccess::layout_suspend_depth_(*this) != 0U || !perform_pending_layout ||
+        !detail::ControlTreeAccess::layout_deferred_(*this)) {
         return;
     }
     if (attached_root() != nullptr) {
@@ -4133,15 +4133,15 @@ void Control::perform_layout() {
     require_mutable();
     // A suspended request is revisioned by the ordinary invalidation path so
     // every suspended ancestor observes the same mutation exactly once.
-    if (layout_suspend_depth_ == 0U) {
-        ++layout_requested_revision_;
+    if (detail::ControlTreeAccess::layout_suspend_depth_(*this) == 0U) {
+        ++detail::ControlTreeAccess::layout_requested_revision_(*this);
     }
-    layout_deferred_ = true;
+    detail::ControlTreeAccess::layout_deferred_(*this) = true;
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) detail::SurfaceTreeAccess::list_layout_deferred(*owning_root, *this);
     invalidate(Dirty::measure | Dirty::arrange | Dirty::hit_test |
                Dirty::semantics | Dirty::accessibility);
-    if (attached_root() != nullptr && layout_suspend_depth_ == 0U) {
+    if (attached_root() != nullptr && detail::ControlTreeAccess::layout_suspend_depth_(*this) == 0U) {
         detail::SurfaceTreeAccess::ensure_layout(*attached_root(), false);
     }
 }
@@ -4149,8 +4149,9 @@ void Control::perform_layout() {
 LayoutTransactionState Control::layout_transaction_state() const {
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
-    return {layout_suspend_depth_, layout_deferred_, layout_requested_revision_,
-            layout_committed_revision_};
+    return {detail::ControlTreeAccess::layout_suspend_depth_(*this), detail::ControlTreeAccess::layout_deferred_(*this),
+            detail::ControlTreeAccess::layout_requested_revision_(*this),
+            detail::ControlTreeAccess::layout_committed_revision_(*this)};
 }
 
 Dirty Control::child_touch_escalation() const noexcept {
@@ -4160,13 +4161,13 @@ Dirty Control::child_touch_escalation() const noexcept {
 Dirty Control::dirty() const {
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
-    return dirty_;
+    return detail::ControlTreeAccess::dirty_(*this);
 }
 
 std::uint64_t Control::measure_generation() const {
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
-    return measure_generation_;
+    return detail::tracker::layout_generations(*this).measure_generation;
 }
 
 Dirty Control::subtree_dirty() const {
@@ -4763,7 +4764,7 @@ void Control::invalidate(Dirty requested_dirty) {
     if (requested_dirty == Dirty::none) {
         return;
     }
-    ++layout_revision_;
+    ++detail::tracker::writable_layout_generations(*this).layout_revision;
     if (has_dirty(requested_dirty, Dirty::measure)) {
         requested_dirty |= Dirty::arrange;
     }
@@ -4790,9 +4791,9 @@ void Control::invalidate(Dirty requested_dirty) {
             (*current).advance_measure_generation();
         }
         if (has_dirty(requested_dirty, Dirty::layout) &&
-            (*current).layout_suspend_depth_ != 0U) {
-            (*current).layout_deferred_ = true;
-            ++(*current).layout_requested_revision_;
+            detail::ControlTreeAccess::layout_suspend_depth_(*current) != 0U) {
+            detail::ControlTreeAccess::layout_deferred_(*current) = true;
+            ++detail::ControlTreeAccess::layout_requested_revision_(*current);
         }
         const std::shared_ptr<gui_forms::Control> visual_parent = (*current).parent_.lock();
         current = visual_parent.get();
@@ -4830,7 +4831,7 @@ bool Control::scroll_content(Rect area, Point offset) {
 
 void Control::invalidate(Rect local_damage) {
     require_mutable();
-    ++layout_revision_;
+    ++detail::tracker::writable_layout_generations(*this).layout_revision;
     if (!local_damage.finite()) {
         throw std::invalid_argument("local paint damage must be finite");
     }
@@ -4844,7 +4845,7 @@ void Control::invalidate(Rect local_damage) {
         detail::SurfaceTreeAccess::mark_paint_dirty(*attached_root(), *this, local_damage);
         return;
     }
-    dirty_ |= Dirty::paint;
+    detail::ControlTreeAccess::dirty_(*this) |= Dirty::paint;
     for (Control* current = this; current != nullptr;) {
         detail::ControlTreeAccess::subtree_dirty_(*current) |= Dirty::paint;
         const std::shared_ptr<gui_forms::Control> visual_parent = (*current).parent_.lock();
@@ -4875,7 +4876,7 @@ void Control::invalidate_subtree(Dirty requested_dirty) {
     if (requested_dirty == Dirty::none) {
         return;
     }
-    ++layout_revision_;
+    ++detail::tracker::writable_layout_generations(*this).layout_revision;
     if (has_dirty(requested_dirty, Dirty::measure)) {
         requested_dirty |= Dirty::arrange;
     }
@@ -4900,9 +4901,9 @@ void Control::invalidate_subtree(Dirty requested_dirty) {
             (*visual_parent).advance_measure_generation();
         }
         if (has_dirty(requested_dirty, Dirty::layout) &&
-            (*visual_parent).layout_suspend_depth_ != 0U) {
-            (*visual_parent).layout_deferred_ = true;
-            ++(*visual_parent).layout_requested_revision_;
+            detail::ControlTreeAccess::layout_suspend_depth_(*visual_parent) != 0U) {
+            detail::ControlTreeAccess::layout_deferred_(*visual_parent) = true;
+            ++detail::ControlTreeAccess::layout_requested_revision_(*visual_parent);
         }
     }
 }
@@ -4914,9 +4915,9 @@ void Control::apply_subtree_dirty(Control& control, Dirty requested_dirty) {
     control.add_dirty(requested_dirty);
     detail::ControlTreeAccess::subtree_dirty_(control) |= requested_dirty;
     if (has_dirty(requested_dirty, Dirty::layout) &&
-        control.layout_suspend_depth_ != 0U) {
-        control.layout_deferred_ = true;
-        ++control.layout_requested_revision_;
+        detail::ControlTreeAccess::layout_suspend_depth_(control) != 0U) {
+        detail::ControlTreeAccess::layout_deferred_(control) = true;
+        ++detail::ControlTreeAccess::layout_requested_revision_(control);
     }
     for (const std::shared_ptr<gui_forms::Control>& child :
          control.children_) {
@@ -5063,7 +5064,7 @@ Size Control::measure_for_layout(const LayoutConstraint& constraint) {
     // the settle (mark_layout_ancestors).
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
-    const std::uint64_t generation = measure_generation_;
+    const std::uint64_t generation = detail::tracker::layout_generations(*this).measure_generation;
     for (const MeasureCacheEntry& entry : measure_cache_) {
         if (entry.generation == generation && entry.constraint == constraint) {
             if (owning_root != nullptr) (*owning_root).metrics().record_measure_cache_hit();
@@ -5094,7 +5095,7 @@ Size Control::measure_for_layout(const LayoutConstraint& constraint) {
     SurfaceRoot* const measured_root = attached_root();
     if (clamped && measured_root != nullptr) (*measured_root).metrics().record_layout_measure_clamp();
     // A callback that invalidated this control made its own answer stale.
-    if (measure_generation_ != generation || !is_alive()) return measured;
+    if (detail::tracker::layout_generations(*this).measure_generation != generation || !is_alive()) return measured;
     std::size_t slot = 0U;
     if (constraint.width.kind == AvailableExtentKind::min_content) {
         slot = 0U;
@@ -6000,12 +6001,12 @@ void Control::on_detaching_from_window(SurfaceRoot&) noexcept {}
 void Control::on_detached_from_window() noexcept {}
 
 void Control::clear_dirty(Dirty cleared) noexcept {
-    dirty_ = without_dirty(dirty_, cleared);
+    detail::ControlTreeAccess::dirty_(*this) = without_dirty(detail::ControlTreeAccess::dirty_(*this), cleared);
 }
 
 void Control::add_dirty(Dirty added) noexcept {
-    dirty_ |= added;
-    ++layout_revision_;
+    detail::ControlTreeAccess::dirty_(*this) |= added;
+    ++detail::tracker::writable_layout_generations(*this).layout_revision;
     if (has_dirty(added, Dirty::paint)) {
         ++detail::tracker::style_marks(*this).paint_marks;
         detail::advance_style_epoch();
@@ -6018,7 +6019,7 @@ void Control::add_dirty(Dirty added) noexcept {
 void Control::advance_measure_generation() noexcept {
     // Zero marks an empty cache entry; the generation starts at 1 and a
     // 64-bit count never wraps back to it (audit A20).
-    ++measure_generation_;
+    ++detail::tracker::writable_layout_generations(*this).measure_generation;
 }
 
 void Control::set_provider_error(std::uint64_t provider_id, std::string error) {
@@ -6316,7 +6317,7 @@ void detail::set_layout_keeping(bool keeping) noexcept {
 Control::LayoutKey Control::layout_key() const {
     LayoutKey key{};
     key.property_epoch = detail::property_write_epoch();
-    key.revision = layout_revision_;
+    key.revision = detail::tracker::layout_generations(*this).layout_revision;
     if (!layout_keeping.load(std::memory_order_relaxed)) {
         key.property_epoch = 0U;
         key.revision = unkept_layout_count.fetch_add(1U, std::memory_order_relaxed);
