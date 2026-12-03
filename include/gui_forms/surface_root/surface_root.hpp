@@ -3716,6 +3716,8 @@ private:
     bool describing_{};
     // prepare_frame is running: a second call inside it returns at once.
     bool preparing_frame_{};
+    // The engine's presenting recorder is in use (present_from_specification).
+    bool presenting_recorder_open_{};
     // The engines' indices taken from the segment's bitsets, reused.
     std::vector<std::uint32_t> engine_indices_{};
     std::unique_ptr<detail::EngineRecorders, void (*)(detail::EngineRecorders*) noexcept> engine_recorders_{

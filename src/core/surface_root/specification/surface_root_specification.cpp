@@ -210,6 +210,17 @@ void SurfaceRoot::note_specification_painted_at_once() const noexcept {
 bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_scale, const PaintPlane plane,
                                         const Rect logical_bounds, const bool invalidated,
                                         std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
+    // The specifying recorder is the root's one (EngineRecorders): a run
+    // inside a run would reset it under the outer one. None can happen. The
+    // callers are the describe engine and describe_for_capture, both with
+    // describing_ set; the only code a run lets in is the control's
+    // routines, and from there prepare_frame returns at once
+    // (routines_running), every capture and paint is refused
+    // (routines_running), and present_from_specification runs no control
+    // code. A nested run is a fault.
+    if (specifying_parts_ != nullptr) {
+        detail::fail_fast("surface_root.specification", "a specification run was opened inside another");
+    }
     if (paint_checkpointing_) {
         paint_checkpoints_.push_back({control.shared_from_this(), detail::ControlTreeAccess::root_display_chunk(control)});
     }
@@ -525,6 +536,14 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
     const Control& control, const detail::tracker::SpecifiedParts& specification, const double frame_scale,
     const PaintPlane plane, const Rect logical_bounds, const std::uint64_t generation) {
     const double recording_scale = scale() * frame_scale;
+    // The presenting recorder is the root's one: a recording from a
+    // specification inside another would reset it. None can happen: this
+    // runs no control code (part painting runs the theme's engine), and its
+    // callers (specify_display_chunk after its run has ended, present_again
+    // from the present engine) are never inside it.
+    if (presenting_recorder_open_) {
+        detail::fail_fast("surface_root.specification", "a presenting recording was opened inside another");
+    }
     // A recording begins (the light-plane composites' ordinals).
     ++recording_serial_;
     detail::RecordingPainter& presenter = engine_recorders().presenting;
@@ -538,12 +557,15 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
     public:
         explicit PresentingMark(SurfaceRoot& root_in) noexcept
             : root(root_in), previous_control(root_in.recording_control_),
-              previous_painter(root_in.recording_painter_), previous_parts(root_in.specifying_parts_) {}
+              previous_painter(root_in.recording_painter_), previous_parts(root_in.specifying_parts_) {
+            root.presenting_recorder_open_ = true;
+        }
         PresentingMark(const PresentingMark&) = delete;
         PresentingMark& operator=(const PresentingMark&) = delete;
         PresentingMark(PresentingMark&&) = delete;
         PresentingMark& operator=(PresentingMark&&) = delete;
         ~PresentingMark() {
+            root.presenting_recorder_open_ = false;
             root.recording_control_ = previous_control;
             root.recording_painter_ = previous_painter;
             root.specifying_parts_ = previous_parts;
