@@ -263,6 +263,7 @@ void BackstageView::on_paint(Painter& painter, Rect) {
     part.key.set(PartKey{"column", {}, {}});
     paint_part(painter, *this, part);
     for (std::size_t item = 0; item < items_.size(); ++item) {
+        PartItemScope scope(painter, *this, PartItemIdentity{item, 0U}, placed.items[item]);
         const ItemParts parts = item_parts(placed, item);
         const std::string_view id = items_[item].stable_id;
         part.family = ControlVisualRole::menu_item;
