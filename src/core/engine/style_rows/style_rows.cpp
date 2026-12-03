@@ -7,6 +7,8 @@
 
 #include <bit>
 #include <cstring>
+#include <span>
+#include <string>
 
 namespace gui_forms::detail {
 
@@ -49,10 +51,13 @@ std::uint32_t StyleRows::symbol(const std::string_view name) noexcept {
     const stxlib::OperationResult<stxlib::TextView> text = platform::validated_text(name);
     if (!text.succeeded()) return no_key;
     const stxlib::HashInserted put = symbols_.insert(*text.value());
-    if (put.outcome == stxlib::HashInsertion::refused) return no_key;
     // Symbols start at 2: 0 is no key and 1 the empty name. One past the
-    // limit cannot share an entry's word, and is no key.
-    if (put.slot >= symbol_limit - 2U) return no_key;
+    // limit cannot share an entry's word, and is no key. Either way the
+    // names are full (names_full).
+    if (put.outcome == stxlib::HashInsertion::refused || put.slot >= symbol_limit - 2U) {
+        names_full_ = true;
+        return no_key;
+    }
     const std::uint32_t made = put.slot + 2U;
     seen.data = name.data();
     seen.size = name.size();
@@ -60,10 +65,10 @@ std::uint32_t StyleRows::symbol(const std::string_view name) noexcept {
     return made;
 }
 
-std::uint32_t StyleRows::step(const std::uint32_t from, const std::uint32_t word) noexcept {
+std::uint32_t StyleRows::step(stxlib::HashIndex& chain, const std::uint32_t from, const std::uint32_t word) noexcept {
     if (from == no_key) return no_key;
     const std::uint64_t key = (std::uint64_t{from} << 32U) | word;
-    const stxlib::HashInserted put = chain_.insert(key);
+    const stxlib::HashInserted put = chain.insert(key);
     if (put.outcome == stxlib::HashInsertion::refused) return no_key;
     // Numbers start at 2, as symbols do; the last slots are left unused so
     // that the sum cannot wrap.
@@ -71,15 +76,128 @@ std::uint32_t StyleRows::step(const std::uint32_t from, const std::uint32_t word
     return put.slot + 2U;
 }
 
-std::uint32_t StyleRows::step_wide(const std::uint32_t from, const std::uint64_t word) noexcept {
-    const std::uint32_t low = step(from, static_cast<std::uint32_t>(word & 0xFFFF'FFFFU));
-    return step(low, static_cast<std::uint32_t>(word >> 32U));
+std::uint32_t StyleRows::step_wide(stxlib::HashIndex& chain, const std::uint32_t from,
+                                   const std::uint64_t word) noexcept {
+    const std::uint32_t low = step(chain, from, static_cast<std::uint32_t>(word & 0xFFFF'FFFFU));
+    return step(chain, low, static_cast<std::uint32_t>(word >> 32U));
 }
 
-StyleRows::Subject StyleRows::subject_of(const CompiledThemeRules& rules,
-                                         const CompiledThemeRules::PartFacts& facts) noexcept {
+// A context's number is the number of its states' words, stepped from the
+// two serials: equal states under the same rule sets are one context,
+// whatever controls led to them.
+StyleRows::Context StyleRows::context_of(const ContextStates& states) noexcept {
+    Context result{};
+    result.generation = context_generation_;
+    if (context_generation_ == last_generation) return result;
+    std::uint32_t key = first_key;
+    key = step_wide(context_chain_, key, states.theme_serial);
+    key = step_wide(context_chain_, key, states.user_serial);
+    const std::size_t theme_count = states.theme_count;
+    for (std::size_t index = 0U; index < theme_count; ++index) key = step(context_chain_, key, states.theme[index]);
+    const std::size_t user_count = states.user_count;
+    for (std::size_t index = 0U; index < user_count; ++index) key = step(context_chain_, key, states.user[index]);
+    if (key == no_key) return result;
+    if (contexts_.find(key) == nullptr) {
+        if (contexts_.count() >= maximum_contexts) return result;
+        const stxlib::HashPut<ContextStates> put = contexts_.insert(key, states);
+        if (put.value == nullptr) return result;
+    }
+    result.id = key;
+    return result;
+}
+
+StyleRows::Context StyleRows::root_context(const CompiledThemeRules& rules,
+                                           const CompiledThemeRules* const user) noexcept {
+    ContextStates states{};
+    states.theme_serial = rules.serial();
+    std::size_t user_count = 0U;
+    if (user != nullptr) {
+        states.user_serial = (*user).serial();
+        user_count = (*user).ancestor_rule_count();
+    }
+    if (rules.ancestor_rule_count() > maximum_context_rules || user_count > maximum_context_rules) return Context{};
+    states.theme_count = static_cast<std::uint8_t>(rules.ancestor_rule_count());
+    states.user_count = static_cast<std::uint8_t>(user_count);
+    return context_of(states);
+}
+
+StyleRows::Context StyleRows::child_context(const CompiledThemeRules& rules, const CompiledThemeRules* const user,
+                                            const Context above, const AncestorFacts& control) noexcept {
+    if (!current(above)) return Context{};
+    const ContextStates* const held = contexts_.find(above.id);
+    if (held == nullptr) return Context{};
+    const std::uint64_t user_serial = user == nullptr ? 0U : (*user).serial();
+    if ((*held).theme_serial != rules.serial() || (*held).user_serial != user_serial) return Context{};
+    // No rule looks above a part: every place is the one context.
+    if ((*held).theme_count == 0U && (*held).user_count == 0U) return above;
+
+    // The step from `above` by this control's names, remembered.
+    const std::uint32_t type = symbol(control.control_type);
+    const std::uint32_t id = symbol(control.stable_id);
+    if (type == no_key || id == no_key) return Context{};
+    std::uint32_t taken = step(context_chain_, above.id, 0xFFFF'FFFFU);
+    taken = step(context_chain_, taken, type);
+    taken = step(context_chain_, taken, id);
+    taken = step(context_chain_, taken, static_cast<std::uint32_t>(control.classes.size()));
+    for (const std::string& name : control.classes) {
+        const std::uint32_t named = symbol(name);
+        if (named == no_key) return Context{};
+        taken = step(context_chain_, taken, named);
+    }
+    if (taken == no_key) return Context{};
+    const std::uint32_t* const led = context_steps_.find(taken);
+    if (led != nullptr) {
+        Context result{};
+        result.id = *led;
+        result.generation = context_generation_;
+        return result;
+    }
+
+    ContextStates states{};
+    states.theme_serial = (*held).theme_serial;
+    states.user_serial = (*held).user_serial;
+    states.theme_count = (*held).theme_count;
+    states.user_count = (*held).user_count;
+    const std::size_t theme_count = states.theme_count;
+    const std::size_t user_count = states.user_count;
+    rules.step_ancestor_states(std::span<const std::uint8_t>((*held).theme.data(), theme_count), control,
+                               std::span<std::uint8_t>(states.theme.data(), theme_count));
+    if (user != nullptr) {
+        (*user).step_ancestor_states(std::span<const std::uint8_t>((*held).user.data(), user_count), control,
+                                     std::span<std::uint8_t>(states.user.data(), user_count));
+    }
+    // `held` is not read past here: keeping a context may move nothing
+    // (HashMap values stay put), but the step is finished with it anyway.
+    const Context made = context_of(states);
+    if (made.id == no_key) return made;
+    // A step that cannot be remembered is taken again next time.
+    static_cast<void>(context_steps_.insert(taken, made.id));
+    return made;
+}
+
+const CompiledThemeRules::PartFacts& StyleRows::placed(const CompiledThemeRules& rules, const Subject& control,
+                                                       const CompiledThemeRules::PartFacts& facts,
+                                                       Placed& held) noexcept {
+    if (!current(control.above)) return facts;
+    const ContextStates* const states = contexts_.find(control.above.id);
+    if (states == nullptr) return facts;
+    const std::uint64_t user_serial = facts.user_rules == nullptr ? 0U : (*facts.user_rules).serial();
+    if ((*states).theme_serial != rules.serial() || (*states).user_serial != user_serial) return facts;
+    held.facts = facts;
+    held.states = CompiledThemeRules::AncestorStates{};
+    held.states.sets[0] = std::span<const std::uint8_t>((*states).theme.data(), (*states).theme_count);
+    held.states.given[0] = true;
+    held.states.sets[1] = std::span<const std::uint8_t>((*states).user.data(), (*states).user_count);
+    held.states.given[1] = true;
+    held.facts.ancestor_states = &held.states;
+    return held.facts;
+}
+
+StyleRows::Subject StyleRows::subject_of(const CompiledThemeRules& rules, const CompiledThemeRules::PartFacts& facts,
+                                         const Context above) noexcept {
     Subject result{};
     result.generation = generation_;
+    result.above = above;
     // At the last generation nothing more is keyed (clear).
     if (generation_ == last_generation) return result;
     const std::uint32_t type = symbol(facts.control_type);
@@ -88,36 +206,59 @@ StyleRows::Subject StyleRows::subject_of(const CompiledThemeRules& rules,
     // Every list is preceded by its length, so that no two different
     // facts fold to the same sequence of words.
     std::uint32_t key = first_key;
-    key = step_wide(key, rules.serial());
-    key = step_wide(key, facts.user_rules == nullptr ? 0U : (*facts.user_rules).serial());
-    key = step_wide(key, facts.look_rules == nullptr ? 0U : (*facts.look_rules).serial());
-    key = step_wide(key, facts.inline_rules == nullptr ? 0U : (*facts.inline_rules).serial());
-    key = step(key, type);
-    key = step(key, id);
-    key = step(key, static_cast<std::uint32_t>(facts.classes.size()));
+    key = step_wide(chain_, key, rules.serial());
+    key = step_wide(chain_, key, facts.user_rules == nullptr ? 0U : (*facts.user_rules).serial());
+    key = step_wide(chain_, key, facts.look_rules == nullptr ? 0U : (*facts.look_rules).serial());
+    key = step_wide(chain_, key, facts.inline_rules == nullptr ? 0U : (*facts.inline_rules).serial());
+    key = step(chain_, key, type);
+    key = step(chain_, key, id);
+    key = step(chain_, key, static_cast<std::uint32_t>(facts.classes.size()));
     for (const std::string& name : facts.classes) {
         const std::uint32_t named = symbol(name);
         if (named == no_key) return result;
-        key = step(key, named);
+        key = step(chain_, key, named);
     }
     std::uint32_t media = 0U;
     if (facts.media.dark_scheme) media = media | 1U;
     if (facts.media.forced_colours) media = media | 2U;
     if (facts.media.reduced_motion) media = media | 4U;
-    key = step(key, media);
-    key = step_wide(key, std::bit_cast<std::uint64_t>(facts.media.resolution));
-    key = step(key, static_cast<std::uint32_t>(facts.ancestors.size()));
-    for (const AncestorFacts& ancestor : facts.ancestors) {
-        const std::uint32_t above_type = symbol(ancestor.control_type);
-        const std::uint32_t above_id = symbol(ancestor.stable_id);
-        if (above_type == no_key || above_id == no_key) return result;
-        key = step(key, above_type);
-        key = step(key, above_id);
-        key = step(key, static_cast<std::uint32_t>(ancestor.classes.size()));
-        for (const std::string& name : ancestor.classes) {
-            const std::uint32_t named = symbol(name);
-            if (named == no_key) return result;
-            key = step(key, named);
+    key = step(chain_, key, media);
+    key = step_wide(chain_, key, std::bit_cast<std::uint64_t>(facts.media.resolution));
+    // The place: a context for the theme's and the user theme's rules,
+    // or the ancestors. A look or an inline style with ancestor compounds
+    // reads the ancestors beside a context. Each form starts with a word
+    // of its own.
+    bool by_context = current(above);
+    if (by_context) {
+        const ContextStates* const states = contexts_.find(above.id);
+        const std::uint64_t user_serial = facts.user_rules == nullptr ? 0U : (*facts.user_rules).serial();
+        by_context = states != nullptr && (*states).theme_serial == rules.serial() &&
+                     (*states).user_serial == user_serial;
+    }
+    const bool look_reads = facts.look_rules != nullptr && (*facts.look_rules).uses_ancestors();
+    const bool inline_reads = facts.inline_rules != nullptr && (*facts.inline_rules).uses_ancestors();
+    if (by_context) {
+        key = step(chain_, key, 1U);
+        key = step(chain_, key, above.id);
+        // Context numbers are not reused within a context generation.
+        key = step(chain_, key, above.generation);
+    } else {
+        key = step(chain_, key, 0U);
+    }
+    if (!by_context || look_reads || inline_reads) {
+        key = step(chain_, key, static_cast<std::uint32_t>(facts.ancestors.size()));
+        for (const AncestorFacts& ancestor : facts.ancestors) {
+            const std::uint32_t above_type = symbol(ancestor.control_type);
+            const std::uint32_t above_id = symbol(ancestor.stable_id);
+            if (above_type == no_key || above_id == no_key) return result;
+            key = step(chain_, key, above_type);
+            key = step(chain_, key, above_id);
+            key = step(chain_, key, static_cast<std::uint32_t>(ancestor.classes.size()));
+            for (const std::string& name : ancestor.classes) {
+                const std::uint32_t named = symbol(name);
+                if (named == no_key) return result;
+                key = step(chain_, key, named);
+            }
         }
     }
     // A refused step leaves the chain at no_key.
@@ -125,28 +266,28 @@ StyleRows::Subject StyleRows::subject_of(const CompiledThemeRules& rules,
     return result;
 }
 
-const StyleRows::Entry* StyleRows::entry(const CompiledThemeRules& rules, const std::uint32_t control,
+const StyleRows::Entry* StyleRows::entry(const CompiledThemeRules& rules, const Subject& control,
                                          const CompiledThemeRules::PartFacts& facts) noexcept {
-    if (control == no_key) return nullptr;
+    if (control.id == no_key) return nullptr;
     const std::uint32_t part = symbol(facts.part);
     if (part == no_key) return nullptr;
     // A part with a family or an item is an entry of a number of its own,
     // stepped from the subject by them.
-    std::uint32_t from = control;
+    std::uint32_t from = control.id;
     const bool itemed = !facts.item_id.empty() || !facts.item_classes.empty();
     if (!facts.family.empty() || itemed) {
         const std::uint32_t family = symbol(facts.family);
         const std::uint32_t item = symbol(facts.item_id);
         if (family == no_key || item == no_key) return nullptr;
         // An odd count for these chains, so that none is a subject's.
-        from = step(from, 0xFFFF'FFFFU);
-        from = step(from, family);
-        from = step(from, item);
-        from = step(from, static_cast<std::uint32_t>(facts.item_classes.size()));
+        from = step(chain_, from, 0xFFFF'FFFFU);
+        from = step(chain_, from, family);
+        from = step(chain_, from, item);
+        from = step(chain_, from, static_cast<std::uint32_t>(facts.item_classes.size()));
         for (const std::string& name : facts.item_classes) {
             const std::uint32_t named = symbol(name);
             if (named == no_key) return nullptr;
-            from = step(from, named);
+            from = step(chain_, from, named);
         }
         if (from == no_key) return nullptr;
     }
@@ -159,7 +300,8 @@ const StyleRows::Entry* StyleRows::entry(const CompiledThemeRules& rules, const 
     const Entry* const kept = entries_.find(key);
     if (kept != nullptr) return kept;
     if (next_entry_ == 0xFFFF'FFFFU) return nullptr;
-    const CompiledThemeRules::TestedStates tested = rules.tested_states(facts);
+    Placed held{};
+    const CompiledThemeRules::TestedStates tested = rules.tested_states(placed(rules, control, facts, held));
     Entry made{};
     made.number = next_entry_;
     made.standard = tested.standard;
@@ -183,17 +325,19 @@ std::uint64_t StyleRows::row_key(const Entry& found, const CompiledThemeRules::P
 
 void StyleRows::prepare(const CompiledThemeRules& rules, Subject& control,
                         const CompiledThemeRules::PartFacts& facts) noexcept {
-    if (row_count() >= maximum_rows) clear();
-    if (control.generation != generation_) control = subject_of(rules, facts);
+    // Rows only: a context an asker holds stays good through an ask.
+    if (row_count() >= maximum_rows) forget_rows();
+    if (control.generation != generation_) control = subject_of(rules, facts, control.above);
 }
 
 const CompiledThemeRules::Resolution& StyleRows::part(const CompiledThemeRules& rules, Subject& control,
                                                       const CompiledThemeRules::PartFacts& facts) noexcept {
     prepare(rules, control, facts);
-    const Entry* const found = entry(rules, control.id, facts);
+    const Entry* const found = entry(rules, control, facts);
     if (found == nullptr || (*found).wide) {
         counters_.unkept = counters_.unkept + 1U;
-        scratch_part_ = rules.resolve(facts);
+        Placed held{};
+        scratch_part_ = rules.resolve(placed(rules, control, facts, held));
         return scratch_part_;
     }
     const std::uint64_t key = row_key(*found, facts);
@@ -202,7 +346,8 @@ const CompiledThemeRules::Resolution& StyleRows::part(const CompiledThemeRules& 
         counters_.kept = counters_.kept + 1U;
         return *kept;
     }
-    scratch_part_ = rules.resolve(facts);
+    Placed held{};
+    scratch_part_ = rules.resolve(placed(rules, control, facts, held));
     const stxlib::HashPut<CompiledThemeRules::Resolution> put = parts_.insert(key, scratch_part_);
     if (put.value == nullptr) {
         counters_.unkept = counters_.unkept + 1U;
@@ -215,10 +360,11 @@ const CompiledThemeRules::Resolution& StyleRows::part(const CompiledThemeRules& 
 const CompiledThemeRules::RecipeResolution& StyleRows::recipe(const CompiledThemeRules& rules, Subject& control,
                                                               const CompiledThemeRules::PartFacts& facts) noexcept {
     prepare(rules, control, facts);
-    const Entry* const found = entry(rules, control.id, facts);
+    const Entry* const found = entry(rules, control, facts);
     if (found == nullptr || (*found).wide) {
         counters_.unkept = counters_.unkept + 1U;
-        scratch_recipe_ = rules.resolve_recipe_fields(facts);
+        Placed held{};
+        scratch_recipe_ = rules.resolve_recipe_fields(placed(rules, control, facts, held));
         return scratch_recipe_;
     }
     const std::uint64_t key = row_key(*found, facts);
@@ -227,7 +373,8 @@ const CompiledThemeRules::RecipeResolution& StyleRows::recipe(const CompiledThem
         counters_.kept = counters_.kept + 1U;
         return *kept;
     }
-    scratch_recipe_ = rules.resolve_recipe_fields(facts);
+    Placed held{};
+    scratch_recipe_ = rules.resolve_recipe_fields(placed(rules, control, facts, held));
     const stxlib::HashPut<CompiledThemeRules::RecipeResolution> put = recipes_.insert(key, scratch_recipe_);
     if (put.value == nullptr) {
         counters_.unkept = counters_.unkept + 1U;
@@ -237,17 +384,28 @@ const CompiledThemeRules::RecipeResolution& StyleRows::recipe(const CompiledThem
     return *put.value;
 }
 
-void StyleRows::clear() noexcept {
+void StyleRows::forget_rows() noexcept {
     parts_.clear();
     recipes_.clear();
     entries_.clear();
     chain_.clear();
-    symbols_.clear();
-    seen_ = {};
     next_entry_ = 1U;
     // A generation is never used twice: at the last one no subject is
     // made any more (subject_of), and every ask is answered afresh.
     if (generation_ != last_generation) generation_ = generation_ + 1U;
+}
+
+void StyleRows::clear() noexcept {
+    forget_rows();
+    symbols_.clear();
+    seen_ = {};
+    contexts_.clear();
+    context_steps_.clear();
+    context_chain_.clear();
+    names_full_ = false;
+    // Likewise for contexts: at the last generation none is made
+    // (context_of), and every ask carries its ancestors.
+    if (context_generation_ != last_generation) context_generation_ = context_generation_ + 1U;
 }
 
 } // namespace gui_forms::detail

@@ -2748,6 +2748,7 @@ CompiledThemeRules::CompiledThemeRules(const CompiledThemeRules& other)
       user_theme_(other.user_theme_),
       look_(other.look_),
       uses_ancestors_(other.uses_ancestors_),
+      ancestor_rule_count_(other.ancestor_rule_count_),
       uses_content_effects_(other.uses_content_effects_),
       scoped_names_(other.scoped_names_),
       read_names_(other.read_names_),
@@ -2773,6 +2774,7 @@ CompiledThemeRules& CompiledThemeRules::operator=(const CompiledThemeRules& othe
     user_theme_ = other.user_theme_;
     look_ = other.look_;
     uses_ancestors_ = other.uses_ancestors_;
+    ancestor_rule_count_ = other.ancestor_rule_count_;
     uses_content_effects_ = other.uses_content_effects_;
     scoped_names_ = other.scoped_names_;
     read_names_ = other.read_names_;
@@ -2954,7 +2956,8 @@ void CompiledThemeRules::number_machines() noexcept {
 
 // -- resolving -----------------------------------------------------------------
 
-bool CompiledThemeRules::matches(const CompiledRule& rule, const PartFacts& facts) noexcept {
+bool CompiledThemeRules::matches(const CompiledRule& rule, const PartFacts& facts,
+                                 const RuleSource source) noexcept {
     const RuleSelector& selector = rule.selector;
     if (!media_condition_holds(rule.media, facts.media)) return false;
     if (selector.surface != facts.surface) return false;
@@ -2987,7 +2990,7 @@ bool CompiledThemeRules::matches(const CompiledRule& rule, const PartFacts& fact
     for (const RuleExclusion& exclusion : selector.excluded) {
         if (exclusion_matches(exclusion, facts)) return false;
     }
-    if (!selector.ancestors.empty() && !ancestors_match(rule, facts)) return false;
+    if (!selector.ancestors.empty() && !ancestors_hold(rule, facts, source)) return false;
     return true;
 }
 
@@ -3058,6 +3061,57 @@ bool CompiledThemeRules::ancestors_match(const CompiledRule& rule, const PartFac
         if (word != 0U) return true;
     }
     return false;
+}
+
+bool CompiledThemeRules::ancestors_hold(const CompiledRule& rule, const PartFacts& facts,
+                                        const RuleSource source) noexcept {
+    const std::size_t set = static_cast<std::size_t>(source);
+    if (facts.ancestor_states == nullptr || !(*facts.ancestor_states).given[set]) return ancestors_match(rule, facts);
+    // No states are a control with no parent: nothing above it to match.
+    const std::span<const std::uint8_t> states = (*facts.ancestor_states).sets[set];
+    const std::size_t compounds = rule.selector.ancestors.size();
+    if (rule.ancestor_ordinal >= states.size() || compounds > maximum_ancestor_state_bits) return false;
+    return ((states[rule.ancestor_ordinal] >> (compounds - 1U)) & 1U) != 0U;
+}
+
+// One step of every rule's chain, from the farthest compound to the
+// nearest. With k compounds and j of them matched, the last matched is
+// ancestors[k - j], and its combinator says how the next match must stand
+// to it: a child combinator needs the very next control down, so the
+// state does not outlive one step; a descendant one lets any number of
+// controls pass. The control itself may match the next compound from any
+// state its parent handed down, and the farthest compound from none.
+void CompiledThemeRules::step_ancestor_states(const std::span<const std::uint8_t> above,
+                                              const AncestorFacts& control,
+                                              const std::span<std::uint8_t> below) const noexcept {
+    const bool sized = below.size() == ancestor_rule_count_ && (above.empty() || above.size() == below.size());
+    if (!sized) {
+        for (std::uint8_t& state : below) state = 0U;
+        return;
+    }
+    for (const CompiledRule& rule : rules_) {
+        const std::vector<RuleAncestor>& ancestors = rule.selector.ancestors;
+        const std::size_t compounds = ancestors.size();
+        if (compounds == 0U) continue;
+        const std::size_t ordinal = rule.ancestor_ordinal;
+        if (ordinal >= below.size()) continue;
+        std::uint32_t held = 0U;
+        if (!above.empty()) held = above[ordinal];
+        std::uint32_t next = 0U;
+        if (compounds <= maximum_ancestor_state_bits) {
+            for (std::size_t matched = 0U; matched < compounds; ++matched) {
+                // From `matched` compounds to one more.
+                const bool reached = matched == 0U || ((held >> (matched - 1U)) & 1U) != 0U;
+                if (reached && ancestor_matches(ancestors[compounds - matched - 1U], control)) {
+                    next = next | (std::uint32_t{1} << matched);
+                }
+                // `matched` + 1 compounds, kept past this control.
+                const bool keeps = ancestors[compounds - matched - 1U].combinator == AncestorCombinator::descendant;
+                if (keeps && ((held >> matched) & 1U) != 0U) next = next | (std::uint32_t{1} << matched);
+            }
+        }
+        below[ordinal] = static_cast<std::uint8_t>(next);
+    }
 }
 
 bool CompiledThemeRules::exclusion_matches(const RuleExclusion& exclusion, const PartFacts& facts) noexcept {
@@ -3193,7 +3247,7 @@ private:
     // and a scanned one is tested here.
     [[nodiscard]] bool matched(const CompiledRule& rule) const noexcept {
         if (!(*cursors_[static_cast<std::size_t>(taken_)].picked).scan) return true;
-        return matches(rule, *facts_);
+        return matches(rule, *facts_, taken_);
     }
 
     [[nodiscard]] bool admitted(const CompiledRule& rule) const noexcept {

@@ -2080,6 +2080,37 @@ public:
     // or classes, or a move, re-resolves the control's subtree.
     [[nodiscard]] bool uses_ancestors() const noexcept { return uses_ancestors_; }
 
+    // -- Ancestor states (style resolver, step 3) ----------------------------
+    // Where a control stands under its ancestors, as these rules' ancestor
+    // compounds see it: one byte for each rule that has ancestor compounds
+    // (ancestor_rule_count of them, in rule order). Bit n of a rule's byte
+    // is set when the rule's n + 1 farthest compounds are matched by the
+    // control and the controls above it, in a way a control below it can
+    // carry on from. A rule with k compounds matches a part's ancestors
+    // exactly when bit k - 1 is set in the byte of the part's control's
+    // parent. A control's states come from its parent's alone
+    // (step_ancestor_states), so they are found once, going down the tree,
+    // and a part's ancestors are not walked when it is resolved.
+    // The states follow the selector language at any depth; the walk of
+    // PartFacts::ancestors stops at maximum_ancestor_depth.
+    static constexpr std::size_t maximum_ancestor_state_bits = 8U;
+    [[nodiscard]] std::size_t ancestor_rule_count() const noexcept { return ancestor_rule_count_; }
+    // The states of `control` into `below`, from its parent's in `above`.
+    // `above` is empty for a control with no parent. `below` holds
+    // ancestor_rule_count bytes, and so does `above` when not empty; with
+    // other sizes `below` is cleared. The two may be the same bytes.
+    void step_ancestor_states(std::span<const std::uint8_t> above, const AncestorFacts& control,
+                              std::span<std::uint8_t> below) const noexcept;
+
+    // A part's control's parent's states in each rule set of its facts:
+    // the theme's, the user theme's, the look's and the inline style's, in
+    // that order. A set that is `given` answers its rules' ancestor
+    // compounds from `sets`; another reads PartFacts::ancestors.
+    struct GUI_FORMS_API AncestorStates final {
+        std::array<std::span<const std::uint8_t>, 4> sets{};
+        std::array<bool, 4> given{};
+    };
+
     [[nodiscard]] bool empty() const noexcept { return rules_.empty(); }
     [[nodiscard]] std::size_t rule_count() const noexcept { return rules_.size(); }
     // How many scoped custom property names the rules' conditions read
@@ -2145,6 +2176,9 @@ public:
         // (uses_ancestors). Borrowed for the call.
         std::span<const AncestorFacts> ancestors{};
         AncestorBloom ancestor_bloom{};
+        // The same, as states (AncestorStates), or null: a set given here
+        // does not read `ancestors`. Borrowed for the call.
+        const AncestorStates* ancestor_states{};
         // The item the part is resolved for (cp31: a node canvas's node,
         // port or link): its stable ID and classes, empty for a control's
         // own part. Borrowed for the call.
@@ -2358,6 +2392,10 @@ public:
     // user theme, look and inline style. Linear in the number of rules;
     // tests and tools call it, paint never does.
     [[nodiscard]] bool index_agrees(const PartFacts& facts) const noexcept;
+    // Whether the facts' ancestor states and their ancestors give every
+    // rule with ancestor compounds the same answer, in each given set:
+    // the proof of the states against the walk. The facts carry both.
+    [[nodiscard]] bool ancestor_states_agree(const PartFacts& facts) const noexcept;
     // The states a part's matching can turn on (style resolver, step 2):
     // every state a rule or one of its `:not()` arguments names, among the
     // rules (these, and the facts' user theme, look and inline style) that
@@ -2508,6 +2546,9 @@ private:
         AnatomyStateSet states{};
         // The keys the selector's ancestor compounds name (selector step 4).
         AncestorBloom ancestor_keys{};
+        // Its place among the rules with ancestor compounds (ancestor
+        // states), set by index_rules.
+        std::uint32_t ancestor_ordinal{};
         // The primitive the rule selects, null when it selects built_in or
         // none; `selects` tells the two apart.
         bool selects{};
@@ -2627,12 +2668,17 @@ private:
     static void add_content_effect(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
                                    const ThemeRule& rule, CompiledRule& compiled);
 
-    [[nodiscard]] static bool matches(const CompiledRule& rule, const PartFacts& facts) noexcept;
+    // Whether `rule`, one of the facts' `source` set, matches the part.
+    [[nodiscard]] static bool matches(const CompiledRule& rule, const PartFacts& facts, RuleSource source) noexcept;
     // Whether one `:not()` argument matches the part: every field it names
     // holds.
     [[nodiscard]] static bool exclusion_matches(const RuleExclusion& exclusion, const PartFacts& facts) noexcept;
     // Whether the selector's ancestor compounds match the part's ancestors.
     [[nodiscard]] static bool ancestors_match(const CompiledRule& rule, const PartFacts& facts) noexcept;
+    // The same from the facts' ancestor states where `source` is given
+    // there, else from the ancestors.
+    [[nodiscard]] static bool ancestors_hold(const CompiledRule& rule, const PartFacts& facts,
+                                             RuleSource source) noexcept;
     // These rules, a part's user theme's, its look's and its inline
     // style's, merged in ascending precedence.
     class RuleWalk;
@@ -2653,7 +2699,7 @@ private:
     // some states: its own states and its `:not()` arguments that name
     // states are passed over.
     [[nodiscard]] bool indexed_match(std::size_t position, const IndexedFacts& indexed, const PartFacts& facts,
-                                     bool states) const noexcept;
+                                     bool states, RuleSource source) const noexcept;
     // The rules a part with `indexed` names is tested against, sorted
     // (a position may repeat); false when they exceed `candidates`.
     static constexpr std::size_t candidate_capacity = 256U;
@@ -2661,12 +2707,12 @@ private:
                                          std::array<std::uint32_t, candidate_capacity>& candidates,
                                          std::size_t& count) const noexcept;
     // Adds this set's share of tested_states.
-    void add_tested_states(const PartFacts& facts, TestedStates& tested) const noexcept;
+    void add_tested_states(const PartFacts& facts, TestedStates& tested, RuleSource source) const noexcept;
     [[nodiscard]] bool indexed_exclusion_matches(const IndexedExclusion& exclusion, const IndexedFacts& indexed,
                                                  const PartFacts& facts) const noexcept;
     // This set's rules matching `facts`, by the index; `scan` where a
     // bound is exceeded.
-    void pick_matches(const PartFacts& facts, SetMatches& picked) const noexcept;
+    void pick_matches(const PartFacts& facts, SetMatches& picked, RuleSource source) const noexcept;
     // The rules matching `facts` in these rules and in the facts' user
     // theme, look and inline style: by the index, or all `scan` under
     // use_reference_matching.
@@ -2688,6 +2734,8 @@ private:
     // Whether the rules are a composite control's look.
     bool look_{};
     bool uses_ancestors_{};
+    // How many rules have ancestor compounds (ancestor states).
+    std::size_t ancestor_rule_count_{};
     // Whether a compiled rule has a content effect (resolve_content_effect).
     bool uses_content_effects_{};
     // The scoped custom property names the rules' conditions read (P12),
