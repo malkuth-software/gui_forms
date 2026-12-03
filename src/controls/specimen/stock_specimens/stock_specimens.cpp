@@ -834,6 +834,9 @@ void paint_specimen_message(VirtualRowPaint& request) {
                     specimen_line_height};
     label.font = body;
     label.font.weight = static_cast<std::uint16_t>(600U);
+    // Each line is a piece of the row's label, keyed by the row as the
+    // view's own row parts are (VirtualRowPaint::stable_id).
+    label.key.set(PartKey{"label", request.stable_id, stxlib::Optional<std::size_t>::of(request.row.value)});
     label.text = lend_paint_text(message.sender);
     paint_part(*request.painter, *request.view, label);
     label.font = body;

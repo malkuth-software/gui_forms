@@ -1170,6 +1170,7 @@ void VirtualRowsView::on_paint(Painter& painter, Rect) {
             plate.key.set(PartKey{"row_face", row_id, row_index});
             paint_part(painter, *this, plate);
             request.row = VirtualRowIndex{row};
+            request.stable_id = row_id;
             request.bounds = bounds;
             request.states = states;
             request.foreground = item_content_text(*this, ControlVisualRole::selection, states);

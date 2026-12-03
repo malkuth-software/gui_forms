@@ -88,11 +88,16 @@ struct GUI_FORMS_API VirtualRowMeasure final {
 // `foreground` is the text colour the theme gives the row in its states
 // (item_content_text for the selection family: a selected row's text over
 // the selection plate), so drawn text follows the theme and high contrast
-// (the flame graph demonstrator's F5, node graph N14).
+// (the flame graph demonstrator's F5, node graph N14). `stable_id` is the
+// row's identity, borrowed for the call. A part the handler draws on the
+// view carries a key naming the row, as the view's own row parts do:
+// `PartKey{part, stable_id, row index}` (published checking fails fast on
+// an unkeyed part drawn on a view that paints its declared parts).
 struct GUI_FORMS_API VirtualRowPaint final {
     Painter* painter{};
     const Control* view{};
     VirtualRowIndex row{};
+    std::string_view stable_id{};
     Rect bounds{};
     AnatomyStateSet states{};
     Color foreground{};

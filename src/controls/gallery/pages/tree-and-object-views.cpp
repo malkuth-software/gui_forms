@@ -239,6 +239,9 @@ public:
                         request.bounds.width - 2.0 * message_inset, message_line_height};
         label.font = body;
         label.font.weight = sender_weight;
+        // Each line is a piece of the row's label, keyed by the row as the
+        // view's own row parts are (VirtualRowPaint::stable_id).
+        label.key.set(PartKey{"label", request.stable_id, stxlib::Optional<std::size_t>::of(request.row.value)});
         label.text = lend_paint_text(message_sender(hash));
         paint_part(*request.painter, *request.view, label);
         label.font = body;
