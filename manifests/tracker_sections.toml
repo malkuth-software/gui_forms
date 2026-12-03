@@ -178,7 +178,7 @@ reason = "The presenter records' type"
 [[name]]
 name = "control_of"
 declared_in = "src/core/control/control/control_tree_access.hpp"
-areas = ["core/surface_root", "core/window", "core/resolver"]
+areas = ["core/surface_root", "core/window", "core/resolver", "core/engine"]
 reason = "The one downcast from a record to its control, for code that got a record from a segment"
 
 [[name]]

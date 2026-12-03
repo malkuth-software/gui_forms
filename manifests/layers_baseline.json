@@ -32,25 +32,6 @@
     "RibbonToolTip",
     "ToolTip"
    ]
-  },
-  "core/theme -> core/control": {
-   "include_edges": 2,
-   "name_edges": 7,
-   "names": [
-    "Control"
-   ]
-  },
-  "core/theme -> core/surface_root": {
-   "include_edges": 1,
-   "name_edges": 0,
-   "names": []
-  },
-  "core/theme -> core/window": {
-   "include_edges": 0,
-   "name_edges": 1,
-   "names": [
-    "Window"
-   ]
   }
  }
 }

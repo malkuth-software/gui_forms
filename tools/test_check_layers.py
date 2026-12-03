@@ -343,6 +343,63 @@ class HandoverTests(unittest.TestCase):
         self.assertNotIn("control/control.cpp", out)
 
 
+E7_ROW: str = """
+[[exception]]
+id = "E7"
+from = "core/theme"
+to = "core/control"
+names = ["Control"]
+headers = ["include/gui_forms/theme/paint.hpp"]
+reason = "declarations whose definitions are in core/control"
+"""
+
+DECLARATION_FILES: dict[str, str] = {
+    "include/gui_forms/theme/paint.hpp": "namespace gui_forms {\nclass Control;\n"
+                                         "void paint(const Control& control);\nvoid mark(Control* control);\n}\n",
+    "src/core/control/paint_calls.cpp": "namespace gui_forms {\nvoid paint(const Control& control) {}\n}\n",
+    "src/core/theme/theme.cpp": "namespace gui_forms {\n}\n",
+}
+
+
+class DeclarationTests(unittest.TestCase):
+    """E7: the theme area names Control only in declarations of the listed headers."""
+
+    def tree(self, extra: dict[str, str] | None = None) -> Path:
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        files = dict(DECLARATION_FILES)
+        files.update(extra or {})
+        root = make_tree(Path(self.directory.name), files)
+        (root / "manifests" / "layers.toml").write_text(TABLE + E7_ROW, encoding="utf-8")
+        self.assertEqual(run(root, "record", "--accept-rise", "first")[0], 0)
+        return root
+
+    def test_declarations_in_the_headers_pass(self) -> None:
+        root = self.tree()
+        status, out = run(root, "check")
+        self.assertEqual(status, 0, out)
+
+    def test_a_theme_source_naming_the_control_fails(self) -> None:
+        root = self.tree({"src/core/theme/painting.cpp": "namespace gui_forms {\nint f(Control& c);\n}\n"})
+        status, out = run(root, "check")
+        self.assertEqual(status, 1, out)
+        self.assertIn("E7: src/core/theme/painting.cpp names Control; only declarations in "
+                      "include/gui_forms/theme/paint.hpp may", out)
+
+    def test_a_header_using_the_control_outside_a_declaration_fails(self) -> None:
+        root = self.tree({"include/gui_forms/theme/paint.hpp": "namespace gui_forms {\nclass Control;\n"
+                                                               "inline int f() { return sizeof(Control); }\n}\n"})
+        status, out = run(root, "check")
+        self.assertEqual(status, 1, out)
+        self.assertIn("E7: include/gui_forms/theme/paint.hpp:3 names Control outside a declaration", out)
+
+    def test_a_theme_source_including_a_control_header_fails(self) -> None:
+        root = self.tree({"src/core/theme/painting.cpp": '#include "gui_forms/control/control.hpp"\n'})
+        status, out = run(root, "check")
+        self.assertEqual(status, 1, out)
+        self.assertIn("E7: src/core/theme/painting.cpp includes include/gui_forms/control/control.hpp", out)
+
+
 class CalibrationTests(unittest.TestCase):
     """The audit's class-level upward targets (tools/check_layers_calibration.json, gui_forms 1.0.6) are
     found by the gate wherever the tree still has them: a name still defined in the target area and still
