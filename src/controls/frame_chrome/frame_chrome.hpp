@@ -21,7 +21,10 @@ namespace gui_forms::frame_chrome {
 // One frame's chrome, in the surface's coordinates. An empty caption draws
 // no band (a frame whose caption is hidden); `edge` draws the face's edge
 // (a document frame's border); `accent` draws the caption's accent keyline
-// along its top, `accent_height` tall.
+// along its top, `accent_height` tall. `keyed` gives each piece a key
+// whose name no anatomy declares (frame_face, frame_edge, frame_caption,
+// frame_accent, frame_title), for a surface that paints its declared parts
+// (stage C, 2.10); off, the pieces are drawn unkeyed as before.
 struct FrameChromePaint final {
     Rect face{};
     bool edge{};
@@ -32,6 +35,7 @@ struct FrameChromePaint final {
     AnatomyStateSet caption_states{};
     bool accent{};
     double accent_height{2.0};
+    bool keyed{};
 };
 
 void paint_frame_chrome(Painter& painter, const Control& surface, const FrameChromePaint& chrome);
@@ -41,8 +45,9 @@ void paint_frame_chrome(Painter& painter, const Control& surface, const FrameChr
 enum class FrameButtonGlyph : std::uint8_t { minimize, maximize, restore, close };
 
 // One caption button: its plate (flat at rest, a plate when hot or pressed)
-// and its glyph, centred.
+// and its glyph, centred. `keyed` keys the plate frame_button and the glyph
+// frame_glyph, each indexed by the mark, as FrameChromePaint::keyed.
 void paint_frame_button(Painter& painter, const Control& surface, Rect button, Rect glyph, FrameButtonGlyph mark,
-                        const AnatomyStateSet& states);
+                        const AnatomyStateSet& states, bool keyed = false);
 
 } // namespace gui_forms::frame_chrome
