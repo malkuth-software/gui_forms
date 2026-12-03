@@ -8,6 +8,8 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
+#include "../../../core/binding/binding_source/binding_source_access.hpp"
+#include "../../../core/control/control/control_provider_access.hpp"
 #include "../../../core/surface_root/access/surface_lifetime_access.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "error_provider_ic_checks.hpp"
@@ -167,9 +169,9 @@ void ErrorProvider::set_error(const std::shared_ptr<Control>& target,
     if (entry.error == error_value) return;
     entry.error = std::move(error_value);
     if (entry.error.empty()) {
-        (*target).clear_provider_error(provider_id_);
+        detail::ControlProviderAccess::clear_provider_error(*target, provider_id_);
     } else {
-        (*target).set_provider_error(provider_id_, entry.error);
+        detail::ControlProviderAccess::set_provider_error(*target, provider_id_, entry.error);
     }
     refresh_visual(entry, true);
     const ErrorProviderChange change{
@@ -190,7 +192,7 @@ void ErrorProvider::clear() {
          entries_) {
         std::unique_ptr<Entry>& entry = mapped_entry.second;
         if (const std::shared_ptr<gui_forms::Control> target = (*entry).target.lock(); target && (*target).is_alive()) {
-            (*target).clear_provider_error(provider_id_);
+            detail::ControlProviderAccess::clear_provider_error(*target, provider_id_);
         }
         close_visual(*entry);
     }
@@ -327,7 +329,7 @@ void ErrorProvider::write_view(const decltype(data_source)&, std::shared_ptr<Bin
         update_binding();
         return;
     }
-    if (source && (!(*source).is_alive() || (*source).bound_window() != bound_window())) {
+    if (source && (!(*source).is_alive() || detail::BindingSourceAccess::bound_window(*source) != bound_window())) {
         throw std::invalid_argument(
             "GUI.Forms ErrorProvider data source must be live and owned by its Window");
     }
@@ -686,7 +688,7 @@ void ErrorProvider::on_dispose() noexcept {
                  mapped_entry : entries_) {
             std::unique_ptr<Entry>& entry = mapped_entry.second;
             if (const std::shared_ptr<gui_forms::Control> target = (*entry).target.lock(); target && (*target).is_alive()) {
-                (*target).clear_provider_error(provider_id_);
+                detail::ControlProviderAccess::clear_provider_error(*target, provider_id_);
             }
             close_visual(*entry);
         }

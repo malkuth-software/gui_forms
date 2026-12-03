@@ -86,6 +86,9 @@ namespace detail {
 class ControlInputAccess;
 // The property capabilities' entry to the write and view hooks.
 class ControlStorageAccess;
+// A content region's and the guidance providers' entries (src/core/control/control/).
+class ControlContainerAccess;
+class ControlProviderAccess;
 // The root's authority over its controls (src/core/control/control/control_tree_access.hpp).
 class ControlTreeAccess;
 class DisplayChunk;
@@ -1890,7 +1893,8 @@ private:
     friend class detail::ControlInputAccess;
     // The root's reads, writes and hooks (holders SurfaceRoot and Window).
     friend class detail::ControlTreeAccess;
-    friend class ContentRegion;
+    // A content region's gather request (control_container_access.hpp).
+    friend class detail::ControlContainerAccess;
     // A content region's first pending item since its last gather: asks the
     // window to gather this control's regions after its next layout. False,
     // asking nothing, while detached or initializing.
@@ -1989,14 +1993,11 @@ private:
     [[nodiscard]] bool read_view(const decltype(double_buffered)& cell) const;
     void prepare_write(const decltype(classes)& cell, std::vector<std::string>& value);
     void written(const decltype(classes)& cell);
-    friend class ContainerControl;
     // Reports an opaque engine face's cover (report_opaque_cover).
     friend GUI_FORMS_API void paint_part_with_built_in_recipe(Painter& painter, const Control& control, const PartPaint& part,
                                                 const SurfaceMaterial* resolved_material);
-    friend class ErrorProvider;
-    friend class HelpProvider;
-    friend class Binding;
-    friend class ControlBindingsCollection;
+    // The guidance providers' text and help request (control_provider_access.hpp).
+    friend class detail::ControlProviderAccess;
 
     void clear_dirty(Dirty dirty) noexcept;
     void clear_subtree_dirty(Dirty dirty) noexcept;
