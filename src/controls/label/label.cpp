@@ -85,6 +85,7 @@ std::shared_ptr<const PropertyEnumDescriptor> label_detail::horizontal_alignment
 
 Label::Label(StableId stable_id, std::string initial_text) : Control(std::move(stable_id)) {
     follow_framework_states(typeid(Label));
+    paint_declared_parts(typeid(Label));
     text = std::move(initial_text);
 }
 
@@ -407,6 +408,9 @@ void Label::paint_label_text(Painter& painter, const std::string_view shown) con
     line.authored_foreground = fore_color.read();
     for (std::size_t index = 0; index < layout.lines.size(); ++index) {
         line.text = lend_paint_text(layout.lines[index]);
+        // Each laid line is a piece of the label part (its declared
+        // rectangle is the block), told apart by its line.
+        line.key.set(PartKey{"label", {}, stxlib::Optional<std::size_t>::of(index)});
         paint_text_part_at(painter, *this, line, layout.origins[index], layout.widths[index]);
     }
 }
