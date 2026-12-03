@@ -40,11 +40,11 @@ forbidden = [
 #   Control, and theme.hpp Window, by forward declaration only. They are
 #   removed when controls read resolved values from the product and stop
 #   asking Theme (refactor plan, stage 5).
-# - core/control -> core/resolver (accepted rise): the control owns its kept
-#   cascade results (Control::kept_resolutions_, kept_resolutions_of in
-#   control.hpp, the ControlTreeAccess forwarders) and tells the resolver of
-#   its style changes (StylePlaceAccess in control.cpp). It falls with the
-#   resolver's rank (refactor plan, stages 1 to 5).
+# - core/control -> core/resolver (accepted rise): Control stores the
+#   resolver's per-control memo (KeptResolutions) and marks style changes
+#   through StylePlaceAccess. Both leave Control in refactor stage 1: the memo
+#   becomes part of the control's tracker record and the style generation a
+#   fact of its segment.
 
 [paths]
 # src/<top>/ and src/core/<sub>/ map by these rules; a longer prefix wins.

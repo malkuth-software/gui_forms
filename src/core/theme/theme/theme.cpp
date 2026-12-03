@@ -11,7 +11,6 @@
 #include "material_layers.hpp"
 #include "recipe_fields.hpp"
 #include "theme_access.hpp"
-#include "theme_validation.hpp"
 #include "../contrast/theme_contrast.hpp"
 #include "../../types/painter/painter_support.hpp"
 #include "../dark_variant/dark_variant.hpp"
@@ -893,10 +892,6 @@ bool valid_window_backdrop(const ThemeWindowBackdrop& backdrop) noexcept {
     return true;
 }
 
-} // namespace
-
-namespace detail {
-
 bool valid_recipe(const ControlVisualRecipe& value) noexcept {
     return valid_surface_material(value.material) && valid_text_shadow(value.text_shadow) &&
            std::isfinite(value.focus_width) && value.focus_width >= 0.0 &&
@@ -917,10 +912,6 @@ bool valid_recipe(const ControlVisualRecipe& value) noexcept {
             value.needle_shape == NeedleShape::dot) &&
            (value.ring_style == RingStyle::dots || value.ring_style == RingStyle::arc);
 }
-
-} // namespace detail
-
-namespace {
 
 // An image fill layer in its mode.
 void paint_image_fill(Painter& painter, Rect bounds, const MaterialFillLayer& fill) {
@@ -1143,13 +1134,13 @@ void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fi
 
 bool valid_control_visual_recipe(
     const ControlVisualRecipe& value) noexcept {
-    return detail::valid_recipe(value);
+    return valid_recipe(value);
 }
 
 bool valid_control_state_recipes(
     const ControlStateRecipes& value) noexcept {
     return std::all_of(value.values.begin(), value.values.end(),
-                       &detail::valid_recipe);
+                       &valid_recipe);
 }
 
 ControlStateRecipes ControlStateRecipes::from_parts(
@@ -2121,9 +2112,9 @@ std::unique_ptr<Theme> Theme::validated(const ThemeDefinition& definition) {
     }
     for (const ControlRoleRecipes& role : definition.roles) {
         if (!std::all_of(role.ordinary.begin(), role.ordinary.end(),
-                         &detail::valid_recipe) ||
+                         &valid_recipe) ||
             !std::all_of(role.selected.begin(), role.selected.end(),
-                         &detail::valid_recipe)) {
+                         &valid_recipe)) {
             throw std::invalid_argument("theme contains an invalid visual recipe");
         }
     }

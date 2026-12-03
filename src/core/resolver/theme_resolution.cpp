@@ -12,7 +12,6 @@
 #include "../theme/theme/forced_high_contrast.hpp"
 #include "../theme/theme/material_layers.hpp"
 #include "../theme/theme/recipe_fields.hpp"
-#include "../theme/theme/theme_validation.hpp"
 #include "../theme/contrast/theme_contrast.hpp"
 #include "../theme/dark_variant/dark_variant.hpp"
 #include "../types/painter/painter_support.hpp"
@@ -590,7 +589,7 @@ ResolvedControlRecipe Theme::resolve_from_rules(const Control& control, ControlV
     }
     ControlVisualRecipe authored = floor;
     detail::apply_recipe_fields(fields, authored);
-    if (!detail::valid_recipe(authored)) return ResolvedControlRecipe(floor);
+    if (!valid_control_visual_recipe(authored)) return ResolvedControlRecipe(floor);
     const std::size_t text_position = static_cast<std::size_t>(RecipeField::text);
     const bool important_text = fields.fields[text_position] != nullptr &&
                                 fields.levels[text_position] >= CascadeLevel::important_user_theme;
