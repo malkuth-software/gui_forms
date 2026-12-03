@@ -20,6 +20,7 @@
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::lookup_combo_box;
@@ -226,6 +227,7 @@ private:
 };
 
 LookupComboBox::LookupComboBox(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(LookupComboBox));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
 }
@@ -349,7 +351,7 @@ Size LookupComboBox::measure(Size available) {
 
 AnatomyStateSet LookupComboBox::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (hot_) states.insert(AnatomyState::hot);
+    if (pointer_over_in_surface()) states.insert(AnatomyState::hot);
     if (presentation_.is_open()) states.insert(AnatomyState::active_tool);
     return states;
 }
@@ -375,7 +377,7 @@ void LookupComboBox::on_paint(Painter& painter, Rect) {
     content.text = lend_paint_text(shown);
     content.font = field_font();
     paint_part(painter, *this, content);
-    if (focused_ || presentation_.is_open()) {
+    if (focused_in_surface() || presentation_.is_open()) {
         PartPaint ring{.role = PartRole::focus, .bounds = placed.well, .states = states,
                        .family = ControlVisualRole::editor};
         ring.states.insert(AnatomyState::focus_visible);
@@ -384,18 +386,10 @@ void LookupComboBox::on_paint(Painter& painter, Rect) {
 }
 
 void LookupComboBox::on_mouse_move(MouseEventArgs& arguments) {
-    if (eligible_for_input() && !hot_) {
-        hot_ = true;
-        invalidate(Dirty::paint);
-    }
     Control::on_mouse_move(arguments);
 }
 
 void LookupComboBox::on_mouse_leave() {
-    if (eligible_for_input() && hot_) {
-        hot_ = false;
-        invalidate(Dirty::paint);
-    }
     Control::on_mouse_leave();
 }
 
@@ -535,9 +529,8 @@ void LookupComboBox::on_text_input(TextInputEvent& event) {
 }
 
 void LookupComboBox::on_focus_changed(bool focused) {
-    focused_ = focused;
     if (!focused) close_drop_down();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
 }
 
 void LookupComboBox::open_drop_down() {
@@ -674,7 +667,7 @@ void LookupComboBox::publish_part_geometry(std::span<PartGeometry> geometry) con
     record.label = PartGeometry::from_bounds(placed.label);
     record.actuator = PartGeometry::from_bounds(placed.actuator);
     record.glyph = PartGeometry::from_bounds(placed.glyph);
-    if (focused_ || presentation_.is_open()) record.focus = PartGeometry::from_bounds(placed.well);
+    if (focused_in_surface() || presentation_.is_open()) record.focus = PartGeometry::from_bounds(placed.well);
     write_parts(anatomy(), lookup_part_fields, record, geometry);
 }
 
