@@ -426,8 +426,7 @@ void IndicatorLamp::paint_baked_lens(Painter& painter, const Placement& placed, 
     if (jewel && lit_now) settings.glints = glints_;
     lens.light_planes.set(PartLightPlanes{.planes = std::move(bake),
                                         .drive = engine_light::LampDrive{colour, power},
-                                        .settings = settings,
-                                        .raster = &baked_lens_});
+                                        .settings = settings});
     paint_part(painter, *this, lens);
 }
 
@@ -536,7 +535,6 @@ void IndicatorLamp::on_detached_from_window() noexcept {
     sparkle_timer_.stop();
     sparkle_since_.reset();
     glints_ = engine_light::LampGlints{};
-    baked_lens_.release();
     // A lamp warming or cooling while away shows its end state when shown
     // again.
     power_ = engine_light::lamp_power(lit(state.read()), engine_light::lamp_strike_seconds, true);

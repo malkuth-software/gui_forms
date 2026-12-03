@@ -4,6 +4,8 @@
 
 #include "../../control/control/control_tree_access.hpp"
 #include "../../control/control/control_tree_walk.hpp"
+#include "../../tracker/presenter/presenter_records.hpp"
+#include "gui_forms/engine/light_planes/light_planes.hpp"
 #include "../../scheduler/request/scheduled_frame_request.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/resources/application_resources/application_resources.hpp"
@@ -31,6 +33,7 @@
 #include <cstdio>
 #include <exception>
 #include <memory>
+#include <new>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -828,6 +831,42 @@ BlendHeatMapView SurfaceRoot::blend_heat_map() const& noexcept {
     const BlendStudyPlanes& planes = *blend_planes_;
     const BlendHeatMapView view = planes.heat_map(mode);
     return view;
+}
+
+void SurfaceRoot::presenting_report_cover(const Control& control, const Painter& painter, const Rect local) noexcept {
+    // A control declared clear covers nothing, so that the backdrop is drawn
+    // beneath it; one that reports a cover painted a full face of its own,
+    // which is warned of once (the flag is the presenter's, in its slot).
+    if (control.declares_clarity()) {
+        if (!detail::ControlTreeAccess::indexed_by(control, control_table_)) return;
+        detail::tracker::PresenterRecords* records = nullptr;
+        try {
+            records = &detail::tracker::ensure_presenter_records(detail::ControlTreeAccess::record(control));
+        } catch (const std::bad_alloc&) {
+            // No room to remember it: the warning is advice; painting goes on.
+            return;
+        }
+        if (!(*records).take_clear_face_warning()) detail::ControlTreeAccess::write_clear_face_warning(control);
+        return;
+    }
+    note_opaque_cover(control, painter, local);
+}
+
+const Control* SurfaceRoot::presenting_recording_control() const noexcept {
+    return recording_control_;
+}
+
+double SurfaceRoot::presenting_scale() const noexcept {
+    return scale_;
+}
+
+engine_light::LightPlaneRaster* SurfaceRoot::presenting_light_raster(const Control& control,
+                                                                     const std::string_view part) {
+    if (!detail::ControlTreeAccess::indexed_by(control, control_table_)) return nullptr;
+    detail::tracker::PresenterRecords& records =
+        detail::tracker::ensure_presenter_records(detail::ControlTreeAccess::record(control));
+    engine_light::LightPlaneRaster& raster = records.raster_for(part);
+    return &raster;
 }
 
 void SurfaceRoot::note_opaque_cover(const Control& control, const Painter& painter, const Rect local) noexcept {

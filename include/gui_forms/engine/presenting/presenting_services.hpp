@@ -1,0 +1,59 @@
+#pragma once
+
+// What part painting reaches of the surface root while it records a
+// control's chunk (structure refactor stage C, 2.7): the cover report, the
+// control being recorded, the surface's scale and the light-plane rasters
+// kept in the presenter's slot of each control's record. The surface root
+// implements it and its segment's header holds it
+// (tracker::Segment::presenting_services), so that part painting (the
+// theme area) and the engine call it without naming the root.
+//
+// It is in the engine area, not the tracker's: the theme area, which calls
+// it, ranks below the tracker, and the engine is unranked.
+//
+// Threads: the root's thread only. Every function is called while the root
+// records (the specification pass or a presenting recording) or paints.
+
+#include "gui_forms/export/application_export.hpp"
+#include "gui_forms/types/geometry/geometry.hpp"
+
+#include <string_view>
+
+namespace gui_forms {
+class Control;
+class Painter;
+namespace engine_light {
+class LightPlaneRaster;
+} // namespace engine_light
+} // namespace gui_forms
+
+namespace gui_forms::detail {
+
+class GUI_FORMS_API PresentingServices {
+public:
+    PresentingServices(const PresentingServices&) = delete;
+    PresentingServices& operator=(const PresentingServices&) = delete;
+
+    // `control` reports an opaque face drawn with `painter` over `local` (its
+    // coordinates): a cover of the recording when `control` is the one being
+    // recorded with `painter`; for a control whose theme declares it clear,
+    // nothing but a warning, once per control (kept in its presenter's slot).
+    virtual void presenting_report_cover(const Control& control, const Painter& painter, Rect local) noexcept = 0;
+    // The control whose chunk is being recorded or specified, or null.
+    [[nodiscard]] virtual const Control* presenting_recording_control() const noexcept = 0;
+    // Device pixels per logical unit of the surface.
+    [[nodiscard]] virtual double presenting_scale() const noexcept = 0;
+    // The light-plane composite kept for `control`'s part named `part` (its
+    // anatomy key; empty for an unkeyed part) in the presenter's slot of its
+    // record, made on first use and released when the control leaves the
+    // surface. Null for a control the root does not index. The pointer is
+    // valid for the paint call it is asked in.
+    [[nodiscard]] virtual engine_light::LightPlaneRaster* presenting_light_raster(const Control& control,
+                                                                                  std::string_view part) = 0;
+
+protected:
+    PresentingServices() noexcept = default;
+    ~PresentingServices() = default;
+};
+
+} // namespace gui_forms::detail

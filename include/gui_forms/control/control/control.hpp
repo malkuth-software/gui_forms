@@ -1924,9 +1924,10 @@ private:
     [[nodiscard]] const Theme& chosen_theme() const noexcept;
     // Writes W404 for `property` of this control.
     void warn_inline_colour(std::string_view property) const;
-    // W405 clear_control_paints_face, once per control: a control declared
-    // clear painted a full-face fill of its own.
-    void warn_clear_face() const noexcept;
+    // Writes W405 clear_control_paints_face: a control declared clear
+    // painted a full-face fill of its own. Once per control: the presenter
+    // keeps whether it was written, in its slot of the record (stage C, 2.7).
+    void write_clear_face_warning() const noexcept;
     // After the control's classes or inline style change: resolves the
     // primary font again, and returns Dirty::layout where it resolves
     // differently from the last answer (a font is a layout input), else
@@ -2453,7 +2454,6 @@ private:
         ResolvedFont resolved{};
     };
     mutable LastTextFont last_text_font_{};
-    mutable bool clear_face_warned_{};
     bool font_from_code_{};
     std::vector<OwnerDecorationRecipe> owned_decorations_;
     std::unique_ptr<ActiveBorderState> active_border_{};

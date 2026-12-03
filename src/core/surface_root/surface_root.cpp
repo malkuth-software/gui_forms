@@ -38,6 +38,9 @@ SurfaceRoot::SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<Ap
       theme_(resources ? (*resources).theme_ptr() : default_theme()),
       resources_(std::move(resources)),
       lifetime_(gui_forms::detail::make_library_shared<detail::WindowLifetime>()) {
+    // Part painting reaches the root's presenting services through its
+    // segment's header (stage C, 2.7).
+    control_table_.set_presenting_services(this);
     // A theme with no light variant shows GUI.Forms' own light theme.
     if (resources_) theme_ = scheme_theme((*resources_).theme_ptr());
     // The part raster cache is sized for the client area it starts with.

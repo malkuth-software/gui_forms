@@ -15,6 +15,8 @@
 #include "../../control_language/composite_definition/composite_look.hpp"
 #include "../../display/chunk/display_chunk.hpp"
 #include "control_tree_access.hpp"
+#include "gui_forms/engine/presenting/presenting_services.hpp"
+#include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "control_tree_walk.hpp"
 #include "../active_border/control_active_border.hpp"
 #include "../../surface_root/access/surface_mouse_rule_access.hpp"
@@ -5443,19 +5445,22 @@ void Control::on_paint(Painter&, Rect) {}
 void Control::on_paint_overlay(Painter&, Rect) {}
 
 void Control::report_opaque_cover(const Painter& painter, const Rect local) const noexcept {
-    if (attached_root() == nullptr) return;
-    // A control declared clear covers nothing, so that the backdrop is drawn
-    // beneath it; one that reports a cover painted a full face of its own.
-    if (declares_clarity()) {
-        warn_clear_face();
-        return;
-    }
-    detail::SurfaceTreeAccess::note_opaque_cover(*attached_root(), *this, painter, local);
+    // Through the presenting services of the root that indexes the control
+    // (stage C, 2.7), which part painting reaches the same way.
+    detail::PresentingServices* const services = detail::presenting_services_of(*this);
+    if (services == nullptr) return;
+    (*services).presenting_report_cover(*this, painter, local);
 }
 
-void Control::warn_clear_face() const noexcept {
-    if (clear_face_warned_) return;
-    clear_face_warned_ = true;
+detail::PresentingServices* detail::presenting_services_of(const Control& control) noexcept {
+    const detail::tracker::Segment* const segment =
+        detail::tracker::link_of(detail::ControlTreeAccess::record(control)).segment;
+    if (segment == nullptr) return nullptr;
+    detail::PresentingServices* const services = (*segment).presenting_services();
+    return services;
+}
+
+void Control::write_clear_face_warning() const noexcept {
     // The warning is advice: one that cannot be built (no memory, or a text
     // past std::string's limits) is not written, and painting goes on.
     try {

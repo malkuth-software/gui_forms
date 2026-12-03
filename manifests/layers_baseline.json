@@ -42,10 +42,8 @@
   },
   "core/theme -> core/surface_root": {
    "include_edges": 1,
-   "name_edges": 1,
-   "names": [
-    "SurfaceRoot"
-   ]
+   "name_edges": 0,
+   "names": []
   },
   "core/theme -> core/window": {
    "include_edges": 0,

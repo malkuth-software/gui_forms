@@ -307,8 +307,7 @@ void RadioButton::on_paint(Painter& painter, Rect) {
         const double power = checked_ ? engine_light::jewel_lamp_power : 0.0;
         lamp_well.light_planes.set(PartLightPlanes{.planes = std::move(jewel),
                                                    .drive = engine_light::LampDrive{colour, power},
-                                                   .settings = settings,
-                                                   .raster = &lamp_raster_});
+                                                   .settings = settings});
         paint_part(painter, *this, lamp_well);
     }
     PartPaint well;

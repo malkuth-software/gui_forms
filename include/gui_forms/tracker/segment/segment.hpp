@@ -32,6 +32,10 @@
 #include <unordered_map>
 #include <vector>
 
+namespace gui_forms::detail {
+class PresentingServices;
+} // namespace gui_forms::detail
+
 namespace gui_forms::detail::tracker {
 
 // A control's record (record.hpp). Record is the name everything uses; the
@@ -194,6 +198,11 @@ public:
     // The surface's facts (SurfaceFacts); the owner writes them.
     [[nodiscard]] const SurfaceFacts& surface_facts() const noexcept { return facts_; }
     [[nodiscard]] SurfaceFacts& writable_surface_facts() noexcept { return facts_; }
+    // What part painting reaches of the owner while it records (stage C,
+    // 2.7; gui_forms/engine/presenting/presenting_services.hpp): set by the
+    // owner once, null for a segment of no surface.
+    [[nodiscard]] PresentingServices* presenting_services() const noexcept { return presenting_services_; }
+    void set_presenting_services(PresentingServices* services) noexcept { presenting_services_ = services; }
 
     // Gives `record`, whose control has runtime identity `runtime_id`
     // (RuntimeId::value), a slot: a released one first (most recently
@@ -263,6 +272,9 @@ private:
     // advance_style_generation. 2^64 advances do not occur.
     mutable std::uint64_t style_generation_{1U};
     SurfaceFacts facts_{};
+    // The owner's presenting services (observed; the owner outlives the
+    // segment).
+    PresentingServices* presenting_services_{};
     // By index: the record (null while released), its current generation,
     // the runtime identity it was assigned with, its resize registration
     // and its pending touch. The five have slot_count() elements.
