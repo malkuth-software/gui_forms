@@ -226,28 +226,42 @@ void RibbonApplicationMenu::on_paint(Painter& painter, Rect) {
     if (!ribbon_alive() || mode_ == Mode::catcher) return;
     const Layout placed = layout();
     const bool cue = surface_focus_cue_visible();
+    // Every part is written whole at its call (stage C, 2.11): the menu's
+    // font, the part's family, role, rectangle and states, and what only
+    // that part uses; nothing is carried from the call before.
+    const FontSpec menu_font = effective_font((*ribbon_).font.read());
     PartPaint part;
-    part.font = effective_font((*ribbon_).font.read());
+    part.font = menu_font;
     part.family = ControlVisualRole::panel;
     part.role = PartRole::shadow;
     part.bounds = placed.panel;
     paint_part(painter, *this, part);
+    part = PartPaint{};
+    part.font = menu_font;
+    part.family = ControlVisualRole::panel;
     part.role = PartRole::face;
+    part.bounds = placed.panel;
     paint_part(painter, *this, part);
+    part = PartPaint{};
+    part.font = menu_font;
+    part.family = ControlVisualRole::panel;
     part.role = PartRole::divider;
     part.bounds = {placed.recent.x, placed.recent.y, 1.0, placed.recent.height};
     paint_part(painter, *this, part);
+    part = PartPaint{};
+    part.font = menu_font;
+    part.family = ControlVisualRole::panel;
     part.role = PartRole::caption;
     part.bounds = placed.caption;
     part.text = lend_paint_text((*ribbon_).recent_caption.read());
     paint_part(painter, *this, part);
-    part.text = {};
     const double scale = effective_text_scale();
     for (std::size_t row = 0; row < placed.rows.size(); ++row) {
         const Row& entry = placed.rows[row];
         if (entry.separator) {
+            part = PartPaint{};
+            part.font = menu_font;
             part.family = ControlVisualRole::panel;
-            part.states = {};
             part.role = PartRole::divider;
             part.bounds = {entry.bounds.x + label_left * scale, entry.bounds.y + std::floor(entry.bounds.height * 0.5),
                            entry.bounds.width - label_left * scale, 1.0};
@@ -260,38 +274,45 @@ void RibbonApplicationMenu::on_paint(Painter& painter, Rect) {
         if (focus_row_ == row && cue) states.insert(AnatomyState::focus_visible);
         const bool submenu = !entry.recent && (*ribbon_).application_menu_[entry.index].kind == MenuItemKind::submenu;
         if (submenu && submenu_row_ == row) states.insert(AnatomyState::open);
-        part.family = ControlVisualRole::menu_item;
-        part.states = states;
-        part.role = PartRole::face;
-        part.bounds = entry.bounds;
         // A menu item as a drop-down menu's rows are (menu_utilities.hpp):
         // the built-in rule's dithered bulge, rising while the row is hot.
         const std::string_view row_id = entry.recent ? std::string_view((*ribbon_).recent_items_[entry.index].stable_id)
                                                      : std::string_view((*ribbon_).application_menu_[entry.index].stable_id);
+        part = PartPaint{};
+        part.font = menu_font;
+        part.family = ControlVisualRole::menu_item;
+        part.states = states;
+        part.role = PartRole::face;
+        part.bounds = entry.bounds;
         part.control_type = "menu_strip";
         part.key.set(PartKey{"menu_item", row_id, {}});
         paint_part(painter, *this, part);
-        part.control_type = {};
-        part.key.reset();
         const double left = (entry.recent ? recent_label_left : label_left) * scale;
         const std::string label = row_text(entry);
+        part = PartPaint{};
+        part.font = menu_font;
+        part.family = ControlVisualRole::menu_item;
+        part.states = states;
         part.role = PartRole::label;
         part.bounds = {entry.bounds.x + left, entry.bounds.y, std::max(0.0, entry.bounds.width - left), entry.bounds.height};
         part.text = lend_paint_text(label);
         paint_part(painter, *this, part);
-        part.text = {};
         if (submenu) {
             // The submenu chevron, as a drop-down menu's submenu rows draw it.
-            PartPaint chevron;
-            chevron.family = ControlVisualRole::menu_item;
-            chevron.role = PartRole::disclosure;
-            chevron.mark = PartMark::chevron_right;
-            chevron.bounds = {entry.bounds.x + entry.bounds.width - 18.0 * scale,
-                              entry.bounds.y + std::floor((entry.bounds.height - 8.0 * scale) * 0.5), 8.0 * scale,
-                              8.0 * scale};
-            chevron.states = states;
-            paint_part(painter, *this, chevron);
+            part = PartPaint{};
+            part.family = ControlVisualRole::menu_item;
+            part.role = PartRole::disclosure;
+            part.mark = PartMark::chevron_right;
+            part.bounds = {entry.bounds.x + entry.bounds.width - 18.0 * scale,
+                           entry.bounds.y + std::floor((entry.bounds.height - 8.0 * scale) * 0.5), 8.0 * scale,
+                           8.0 * scale};
+            part.states = states;
+            paint_part(painter, *this, part);
         }
+        part = PartPaint{};
+        part.font = menu_font;
+        part.family = ControlVisualRole::menu_item;
+        part.states = states;
         part.role = PartRole::focus;
         part.bounds = entry.bounds;
         paint_part(painter, *this, part);
