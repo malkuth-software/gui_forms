@@ -343,6 +343,7 @@ void TrackBar::on_mouse_wheel(MouseEventArgs& arguments) {
 void TrackBar::on_mouse_down(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary) {
         tracking_ = true;
+        invalidate_states();
         set_value_from_input(value_from_window_point(arguments.window_position, value.read()),
                              RangeAction::thumb_track);
         arguments.handled = true;
@@ -362,6 +363,7 @@ void TrackBar::on_mouse_move(MouseEventArgs& arguments) {
 void TrackBar::on_mouse_up(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary && tracking_) {
         tracking_ = false;
+        invalidate_states();
         set_value_from_input(value_from_window_point(arguments.window_position, value.read()),
                              RangeAction::thumb_position);
         arguments.handled = true;
@@ -376,7 +378,7 @@ void TrackBar::on_mouse_capture_changed() {
     RangeControl::on_mouse_capture_changed();
     if (!tracking_) return;
     tracking_ = false;
-    invalidate(Dirty::paint);
+    invalidate_states();
 }
 
 void TrackBar::on_key_down(KeyEventArgs& arguments) {
