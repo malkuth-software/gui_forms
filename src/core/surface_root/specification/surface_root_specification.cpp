@@ -692,14 +692,10 @@ void SurfaceRoot::mark_items_moved(Control& control) {
     const bool copied = specification != nullptr && (*specification).scroll_copied();
     if (copied) {
         // A scroll copy moved the pixels and damaged its bands: the paint
-        // mark asks for the specification and damages nothing more.
-        detail::ControlTreeAccess::dirty_(control) |= Dirty::paint;
-        detail::ControlTreeAccess::subtree_dirty_(control) |= Dirty::paint;
-        const detail::tracker::PendingTouch owed{Dirty::paint, false, false};
-        control_table_.touch(detail::ControlTreeAccess::surface_slot_(control), Dirty::paint, owed);
-        metrics_.record_mutation();
-        touch_paint();
-        if (in_layout_ || in_paint_) settle_dirty();
+        // mark asks for the specification and damages nothing more, with
+        // every other piece of a mark's bookkeeping (the layout revision,
+        // the paint-mark count, the metrics, a mark while painting).
+        mark_dirty(control, Dirty::paint, false);
     } else {
         control.invalidate(Dirty::paint);
     }

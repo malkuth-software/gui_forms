@@ -2436,7 +2436,10 @@ private:
         const Control::Ptr& control, ControlList& controls,
         std::unordered_set<std::string>& local_ids);
     void unregister_subtree(const Control::Ptr& control);
-    void mark_dirty(Control& control, Dirty dirty);
+    // `damages` false (stage C, 2.9: an items-moved mark after a scroll
+    // copy) marks paint without adding the control's paint bounds to the
+    // damage at the settle.
+    void mark_dirty(Control& control, Dirty dirty, bool damages = true);
     void mark_paint_dirty(Control& control, Rect local_damage);
     void mark_subtree_dirty(Control& control, Dirty dirty,
                             detail::tracker::StateOnlyMark states_only = detail::tracker::StateOnlyMark::none);

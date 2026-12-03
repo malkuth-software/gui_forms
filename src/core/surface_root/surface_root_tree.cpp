@@ -3823,7 +3823,7 @@ void SurfaceRoot::unregister_subtree(const Control::Ptr& control) {
     }
 }
 
-void SurfaceRoot::mark_dirty(Control& control, Dirty requested_dirty) {
+void SurfaceRoot::mark_dirty(Control& control, Dirty requested_dirty, const bool damages) {
     // No check of its own (stage C, 2.5): every caller is behind a checked
     // entry (Control::invalidate's require_mutable, or the root's own).
     if (has_dirty(requested_dirty, Dirty::measure)) {
@@ -3835,7 +3835,7 @@ void SurfaceRoot::mark_dirty(Control& control, Dirty requested_dirty) {
     if (without_dirty(requested_dirty, Dirty::paint) != Dirty::none) ++mutation_sequence_;
     const bool layout_requested = has_dirty(requested_dirty, Dirty::layout);
     const bool paint_requested = has_dirty(requested_dirty, Dirty::paint);
-    const detail::tracker::PendingTouch owed{requested_dirty, layout_requested, paint_requested};
+    const detail::tracker::PendingTouch owed{requested_dirty, layout_requested, paint_requested && damages};
     control_table_.touch(detail::ControlTreeAccess::surface_slot_(control), requested_dirty, owed);
     metrics_.record_mutation();
     // The mark is counted now; its damage area when it settles.
