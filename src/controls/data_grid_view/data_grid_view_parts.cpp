@@ -2057,6 +2057,7 @@ void DataGridView::paint_column_header(Painter& painter, std::size_t column, con
     part.role = PartRole::face;
     part.bounds = parts.column_header.bounds;
     part.authored_background = parts.column_header.authored_background;
+    part.key.set(PartKey{"column_header", column_id, column_index});
     paint_part(painter, *this, part);
     part.authored_background.reset();
     if (parts.column_label.present) {
