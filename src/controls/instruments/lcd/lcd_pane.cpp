@@ -20,6 +20,7 @@
 #include <new>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <string_view>
 #include <utility>
 
@@ -79,7 +80,10 @@ std::size_t line_count(std::string_view text) noexcept {
 
 } // namespace
 
-LcdPane::LcdPane(StableId stable_id) : Control(std::move(stable_id)) {}
+LcdPane::LcdPane(StableId stable_id) : Control(std::move(stable_id)) {
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(LcdPane));
+}
 
 LcdPane::Settings LcdPane::resolve_settings() const {
     Settings settings{};
@@ -214,8 +218,10 @@ bool LcdPane::refresh_dots(const engine_lcd::LcdInkSettings& ink, Rect client) {
 }
 
 void LcdPane::paint_plain(Painter& painter, Rect client) {
+    const LcdPane::Parts declared = parts();
     const AnatomyStateSet states = anatomy_states();
-    PartPaint plot{.role = PartRole::plot, .bounds = client, .states = states, .family = ControlVisualRole::editor};
+    PartPaint plot{.role = PartRole::plot, .bounds = declared.backing.bounds, .states = declared.backing.drawn_state_set(),
+                   .family = ControlVisualRole::editor};
     plot.key.set(PartKey{"backing", {}, {}});
     paint_part(painter, *this, plot);
     const std::string& shown = text.read();
@@ -228,6 +234,9 @@ void LcdPane::paint_plain(Painter& painter, Rect client) {
     font.size = std::max(8.0, std::min(client.height * 0.5, 16.0));
     label.font = font;
     label.alignment = PartTextAlignment::center;
+    // The plain look's text is no part of the anatomy: keyed by what it
+    // draws (stage C, 2.10).
+    label.key.set(PartKey{"plain_text", {}, {}});
     paint_part(painter, *this, label);
 }
 
@@ -281,7 +290,9 @@ void LcdPane::on_paint(Painter& painter, Rect) {
     PartGeneratorInputs face_inputs =
         detail::lcd_lamp_inputs(level_, settings.film, lamp_color.read(), 0.0, lamp_moving_);
     face_inputs.content = stack_content_;
-    detail::paint_lcd_layer(painter, *this, PartRole::plot, "backing", client, anatomy_states(), face_inputs);
+    const LcdPane::Parts declared = parts();
+    detail::paint_lcd_layer(painter, *this, PartRole::plot, "backing", declared.backing.bounds,
+                            declared.backing.drawn_state_set(), face_inputs);
 }
 
 // A pane takes no input: the pointer reaches whatever lies beneath it.
@@ -315,6 +326,8 @@ void LcdPane::publish_part_geometry(std::span<PartGeometry> geometry) const {
                                                  static_cast<double>(shape.columns) * pitch,
                                                  static_cast<double>(shape.rows) * pitch});
     record.glass = PartGeometry::from_bounds(client);
+    // The backing is drawn in the pane's states.
+    record.backing.drawn_states.set(anatomy_states());
     write_parts(anatomy(), lcd_pane_part_fields, record, geometry);
 }
 
