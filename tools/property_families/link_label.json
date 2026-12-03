@@ -29,7 +29,8 @@
       "comment": "Whether the link paints in its visited colour (Windows Forms' LinkVisited). Activation sets it; set it back to false if the target can become new again.",
       "getter": "visited",
       "setter": "set_visited",
-      "field": "visited_"
+      "field": "visited_",
+      "states_only": true
     }
   ],
   "not_properties": []

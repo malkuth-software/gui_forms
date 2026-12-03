@@ -442,8 +442,8 @@ void Button::prepare_write(const decltype(default_button)&, bool&) {
 }
 
 void Button::written(const decltype(default_button)&) {
-    // State-only (stage C, 2.6): the routines read it in step with the
-    // published preselect state.
+    // A state-only change (stage C, 2.6): the routines read it in step with
+    // the published states.
     invalidate(Dirty::semantics);
     invalidate_states();
 }
@@ -476,8 +476,8 @@ void Button::prepare_write(const decltype(selected)&, bool&) {
 }
 
 void Button::written(const decltype(selected)&) {
-    // State-only (stage C, 2.6): the routines read it in step with the
-    // published selected state.
+    // A state-only change (stage C, 2.6): the routines read it in step with
+    // the published states.
     invalidate(Dirty::semantics);
     invalidate_states();
     publish_change(selected_changed_, selected.read());

@@ -455,7 +455,10 @@ void Card::prepare_write(const decltype(selected)&, bool&) {
 }
 
 void Card::written(const decltype(selected)&) {
-    invalidate(Dirty::paint | Dirty::semantics);
+    // A state-only change (stage C, 2.6): the routines read it in step with
+    // the published states.
+    invalidate(Dirty::semantics);
+    invalidate_states();
     publish_change(selected_changed_, selected.read());
 }
 

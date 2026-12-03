@@ -233,6 +233,8 @@ void LinkLabel::prepare_write(const decltype(visited)&, bool&) {
 }
 
 void LinkLabel::written(const decltype(visited)&) {
+    // A state-only change (stage C, 2.6): the routines read it in step with
+    // the published states.
     invalidate(Dirty::semantics);
     invalidate_states();
 }
