@@ -3,7 +3,7 @@
 #include "../../../core/text/prepared/prepared_storage.hpp"
 #include "../../../core/text/composite/text_composite.hpp"
 #include "gui_forms/control.hpp"
-#include "gui_forms/window/presentation/presentation_types.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
 #include "include/core/SkSurface.h"
 
 #include <stxlib/threads.hpp>

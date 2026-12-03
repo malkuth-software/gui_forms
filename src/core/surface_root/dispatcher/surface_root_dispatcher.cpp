@@ -296,4 +296,12 @@ void SurfaceRoot::close_dispatcher() noexcept {
         (*dispatcher_state_).cancelled += cancelled;
     }
 }
+
+// The root's dispatcher handle (WindowDispatcher's private constructor is
+// the root's; the handle's own members are in dispatcher_handle.cpp).
+WindowDispatcher SurfaceRoot::dispatcher() const {
+    WindowDispatcher handle(dispatcher_state_);
+    return handle;
+}
+
 } // namespace gui_forms

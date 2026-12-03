@@ -1,0 +1,90 @@
+{
+ "format": 1,
+ "pairs": {
+  "core -> controls": [
+   "ButtonBase",
+   "ContainerControl",
+   "ContentAlignment",
+   "ContentSurface",
+   "ErrorProvider",
+   "HelpNavigator",
+   "HelpProvider",
+   "HelpRequestEvent",
+   "RuleSet"
+  ],
+  "core -> render": [
+   "OffscreenRasterAccess"
+  ],
+  "core/control -> core/surface_root": [
+   "ControlSlot",
+   "MouseRuleEvent",
+   "SurfaceMouseRuleAccess",
+   "SurfaceRoot",
+   "SurfaceTreeAccess",
+   "WindowOverrides"
+  ],
+  "core/control -> core/window": [
+   "ColourScheme",
+   "Window"
+  ],
+  "core/dispatcher -> core/control": [
+   "Control"
+  ],
+  "core/dispatcher -> core/surface_root": [
+   "SurfaceRoot"
+  ],
+  "core/dispatcher -> core/window": [
+   "Window"
+  ],
+  "core/surface_root -> core/window": [
+   "AcceleratorAttachment",
+   "BackdropChain",
+   "ColourScheme",
+   "InputTimeSource",
+   "InteractionSnapshot",
+   "InteractionState",
+   "LiveSurfacePairingListener",
+   "ModelSignState",
+   "OverlayAttachment",
+   "PaintReceipt",
+   "PopupStandby",
+   "PresentationOverrides",
+   "PresentationSettings",
+   "ScrollCopy",
+   "SettingOrigin",
+   "ShownSplash",
+   "ThemeFallback",
+   "ToolTipCovers",
+   "ToolTipEvent",
+   "ToolTipRoute",
+   "ToolTipSettings",
+   "ToolTipSubject",
+   "Window",
+   "WindowBandAppearance",
+   "WindowBandColourRole",
+   "WindowBandFullScreen",
+   "WindowBandOptions",
+   "WindowBandState",
+   "WindowCornerPreference",
+   "WindowCornerReport",
+   "WindowCornerShape",
+   "WindowCornerSource"
+  ],
+  "core/theme -> core/control": [
+   "Control"
+  ],
+  "core/theme -> core/surface_root": [
+   "SurfaceRoot"
+  ],
+  "core/theme -> core/window": [
+   "BackdropChain",
+   "BackdropOperation",
+   "ColourScheme",
+   "ColourSchemeSet",
+   "SystemColourHints",
+   "Window"
+  ],
+  "render -> surface": []
+ },
+ "source": "STXC ecosystem audit database, gui_forms 6ebed1b4b (1.0.6), run 2026-11-29; class-level upward targets by the gate rule (restructure-r1-r5 scripts/matrix.py and layering.py, decl)"
+}

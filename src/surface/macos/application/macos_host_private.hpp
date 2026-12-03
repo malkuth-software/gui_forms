@@ -32,7 +32,7 @@
 #include "../../../core/host/frame_capture/frame_capture.hpp"
 #include "../../../core/application/splashscreen_surface.hpp"
 #include "../compositor/macos_compositor.hpp"
-#include "../../posix/fonts/sealed_pages_posix.hpp"
+#include "../../../render/skia/executor/sealed_pages.hpp"
 #include "../../../core/resources/fonts/bundled_font_set.hpp"
 
 #include <algorithm>

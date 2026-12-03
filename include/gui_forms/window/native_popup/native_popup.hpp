@@ -3,7 +3,8 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/host/windowing/host_windowing.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
-#include "gui_forms/window/backdrop/backdrop_chain.hpp"
+#include "gui_forms/presentation/backdrop/backdrop_chain.hpp"
+#include "gui_forms/presentation/native_popup/native_popup_refusal.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -31,19 +32,6 @@ enum class NativePopupFallback : std::uint8_t {
     overlay,
     // Nothing opens; the token reports NativePopupSurface::none.
     refuse,
-};
-
-// Why the native path did not open a popup window (NativePopupToken::
-// refusal); the fallback then decides what opens.
-enum class NativePopupRefusal : std::uint8_t {
-    // The native path opened the popup window.
-    none,
-    // The window is not a ready window of a live application run.
-    no_run,
-    // The run's host does not open popup windows.
-    unsupported,
-    // The host refused this popup window (placement or creation failed).
-    host_refused,
 };
 
 // Where an opened popup's content went.

@@ -22,7 +22,6 @@
 #include "gui_forms/control.hpp"
 
 #include "gui_forms/binding/binding_source/binding_source.hpp"
-#include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/value.hpp"
 
 #include <cstdint>

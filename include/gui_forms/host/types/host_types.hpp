@@ -12,7 +12,7 @@
 #include "gui_forms/host/types/host_session_snapshot/host_session_snapshot.hpp"
 #include "gui_forms/layout/viewport_fit/viewport_fit.hpp"
 #include "gui_forms/types.hpp"
-#include "gui_forms/window/presentation/input_settings.hpp"
+#include "gui_forms/presentation/input_settings.hpp"
 
 #include <cstddef>
 #include <cstdint>

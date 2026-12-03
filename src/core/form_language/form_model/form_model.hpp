@@ -116,7 +116,6 @@
 #include "gui_forms/binding/form_binding/form_binding.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
-#include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/component.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/layout/grid_span/grid_span.hpp"
@@ -136,6 +135,10 @@
 namespace gui_forms {
 // A composite control's compiled definition (control_language).
 struct CompositeDefinition;
+// A command (gui_forms/commands/command/command.hpp, a control-level
+// class): the core binds it by reference only, through the binder each
+// type that takes one provides.
+class Command;
 } // namespace gui_forms
 
 namespace gui_forms::form_language {

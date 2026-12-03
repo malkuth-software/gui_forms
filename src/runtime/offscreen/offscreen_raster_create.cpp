@@ -11,12 +11,10 @@
 
 #include "../../render/skia/offscreen/offscreen_raster_parts.hpp"
 
-#if defined(_WIN32)
-#include "../../surface/windows/fonts/sealed_pages_windows.hpp"
-#elif defined(__EMSCRIPTEN__)
+#if defined(__EMSCRIPTEN__)
 #include "../../host/web/fonts/sealed_pages_web.hpp"
 #else
-#include "../../surface/posix/fonts/sealed_pages_posix.hpp"
+#include "../../render/skia/executor/sealed_pages.hpp"
 #endif
 
 #if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \

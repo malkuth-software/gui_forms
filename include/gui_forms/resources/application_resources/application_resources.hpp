@@ -4,7 +4,7 @@
 #include "gui_forms/event/event/event.hpp"
 #include "gui_forms/host/types/host_locale/host_locale.hpp"
 #include "gui_forms/resources/image_registry/image_registry.hpp"
-#include "gui_forms/window/presentation/colour_scheme.hpp"
+#include "gui_forms/presentation/colour_scheme.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
 
 #include <stxlib/optional.hpp>

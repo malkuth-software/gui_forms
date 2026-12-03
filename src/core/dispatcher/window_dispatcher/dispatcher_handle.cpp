@@ -2,7 +2,6 @@
 #include "window_dispatcher_ic_checks.hpp"
 
 #include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
-#include "gui_forms/surface_root/surface_root.hpp"
 
 #include <stdexcept>
 #include <stxlib/threads.hpp>
@@ -77,11 +76,6 @@ WindowDispatcherState WindowDispatcher::state() const noexcept {
     if (!ic::admits_bound(state_ != nullptr)) return WindowDispatcherState::unbound;
     if (accepting_work(*state_)) return WindowDispatcherState::accepting;
     return WindowDispatcherState::gone;
-}
-
-WindowDispatcher SurfaceRoot::dispatcher() const {
-    WindowDispatcher handle(dispatcher_state_);
-    return handle;
 }
 
 } // namespace gui_forms

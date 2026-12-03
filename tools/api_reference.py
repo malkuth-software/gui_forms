@@ -41,6 +41,17 @@ def node_file(node: AstNode, inherited: str) -> str:
     return result
 
 
+def character_start(source: bytes, offset: int) -> int:
+    """`offset`, moved forward past UTF-8 continuation bytes to the start of
+    a character (or the end), so a slice of whole characters always decodes.
+    Clang's offsets fall on token boundaries, which are character starts; this
+    guards the decode against an offset that does not."""
+    position: int = max(0, min(offset, len(source)))
+    while position < len(source) and (source[position] & 0xC0) == 0x80:
+        position += 1
+    return position
+
+
 def callable_node(node: AstNode) -> AstNode:
     if node.get('kind') == 'FunctionTemplateDecl':
         child: AstNode
@@ -137,14 +148,13 @@ parsed Clang tree; no node, callback or source buffer survives this builder.
         last: int | None = end.get('offset')
         if first is None or last is None:
             return ''
-        # Clang offsets are UTF-8 byte offsets, not Python character positions.
+        # Clang offsets are UTF-8 byte offsets, not Python character positions:
+        # everything up to the final decode works on bytes, so an offset never
+        # has to fall on a character boundary of a decoded prefix.
         prefix_bytes: bytes = source[:first]
-        prefix: str = prefix_bytes.decode('utf-8')
-        attributes: re.Match[str] | None = re.search(r'(?:\[\[[^\]]*\]\]\s*)+$', prefix)
+        attributes: re.Match[bytes] | None = re.search(rb'(?:\[\[[^\]]*\]\]\s*)+$', prefix_bytes)
         if attributes is not None:
-            preceding: str = prefix[:attributes.start()]
-            preceding_bytes: bytes = preceding.encode('utf-8')
-            first = len(preceding_bytes)
+            first = attributes.start()
         last += end.get('tokLen', 1)
         actual: AstNode = callable_node(node)
         child: AstNode
@@ -152,7 +162,7 @@ parsed Clang tree; no node, callback or source buffer survives this builder.
             if child.get('kind') == 'CompoundStmt':
                 last = child['range']['begin']['offset']
                 break
-        declaration_bytes: bytes = source[first:last]
+        declaration_bytes: bytes = source[character_start(source, first):character_start(source, last)]
         declaration: str = declaration_bytes.decode('utf-8')
         declaration = declaration.strip()
         declaration = declaration.rstrip(';')

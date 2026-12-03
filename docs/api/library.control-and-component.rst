@@ -298,8 +298,6 @@ Related types
      - What a pointer picks: nothing within ``dead_zone`` of the centre (or for a layout that is not valid, or a point or dead zone that is not finite), otherwise the item whose sector holds the pointer's direction.
    * - :cpp:class:`RadialSlot <gui_forms::RadialSlot>`
      - One placed item: its box, its anchor and direction, and the sector of directions that picks it, from ``sweep_start`` to ``sweep_start + sweep`` degrees (sweep = 360 / count, centred on the direction).
-   * - :cpp:class:`RuntimeId <gui_forms::RuntimeId>`
-     - RuntimeId is the monotonic process-local identity used for exact retained instances and child operations.
    * - :cpp:class:`SafeInsets <gui_forms::SafeInsets>`
      - The edges of a window's client area that the host or the device hides (a notch, rounded corners, a television's overscan, a browser's toolbar over the canvas), in logical units.
    * - :cpp:class:`SizeValue <gui_forms::SizeValue>`
@@ -3281,16 +3279,6 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: RuntimeId
-
-   ``#include <gui_forms/control/runtime_id/runtime_id.hpp>`` (:src:`source <include/gui_forms/control/runtime_id/runtime_id.hpp>`)
-
-   RuntimeId is the monotonic process-local identity used for exact retained instances and child operations.
-
-   .. cpp:member:: std::uint64_t value
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:struct:: SafeInsets final
 
    ``#include <gui_forms/layout/viewport_fit/viewport_fit.hpp>`` (:src:`source <include/gui_forms/layout/viewport_fit/viewport_fit.hpp>`)
@@ -3861,6 +3849,30 @@ Enumerations
    .. cpp:enumerator:: disposing
 
    .. cpp:enumerator:: disposed
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: ContentAlignment
+
+   ``#include <gui_forms/layout/content_alignment/content_alignment.hpp>`` (:src:`source <include/gui_forms/layout/content_alignment/content_alignment.hpp>`)
+
+   .. cpp:enumerator:: top_left
+
+   .. cpp:enumerator:: top_center
+
+   .. cpp:enumerator:: top_right
+
+   .. cpp:enumerator:: middle_left
+
+   .. cpp:enumerator:: middle_center
+
+   .. cpp:enumerator:: middle_right
+
+   .. cpp:enumerator:: bottom_left
+
+   .. cpp:enumerator:: bottom_center
+
+   .. cpp:enumerator:: bottom_right
 
 .. cpp:namespace:: gui_forms
 
@@ -4504,6 +4516,22 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: TextImageRelation
+
+   ``#include <gui_forms/layout/content_alignment/content_alignment.hpp>`` (:src:`source <include/gui_forms/layout/content_alignment/content_alignment.hpp>`)
+
+   .. cpp:enumerator:: overlay
+
+   .. cpp:enumerator:: image_before_text
+
+   .. cpp:enumerator:: text_before_image
+
+   .. cpp:enumerator:: image_above_text
+
+   .. cpp:enumerator:: text_above_image
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: ToolTipPresentation
 
    ``#include <gui_forms/control/control/control.hpp>`` (:src:`source <include/gui_forms/control/control/control.hpp>`)
@@ -4840,6 +4868,18 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::uint32_t no_block_flow_line
 
    Value: ``0xFFFF'FFFFU``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/layout/content_alignment/content_alignment.hpp>`` (:src:`source <include/gui_forms/layout/content_alignment/content_alignment.hpp>`)
+
+.. cpp:function:: constexpr ContentAlignment mirrored_content_alignment(ContentAlignment alignment) noexcept
+
+   ``alignment`` with left and right exchanged: how Windows Forms places a ContentAlignment in a control under RightToLeft. A value outside the enumeration is kept.
+
+.. cpp:function:: constexpr TextImageRelation mirrored_text_image_relation(TextImageRelation relation) noexcept
+
+   ``relation`` with before and after exchanged along the line: image before text puts the image at the right under RightToLeft. The vertical relations and overlay are kept.
 
 .. cpp:namespace:: gui_forms
 

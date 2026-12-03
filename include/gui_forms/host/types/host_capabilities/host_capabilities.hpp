@@ -4,7 +4,7 @@
 #include "gui_forms/events/key_commands/key_commands.hpp"
 #include "gui_forms/host/types/host_capability/host_capability.hpp"
 #include "gui_forms/host/types/host_locale/host_locale.hpp"
-#include "gui_forms/window/band/window_band.hpp"
+#include "gui_forms/presentation/band/window_band.hpp"
 
 #include <array>
 #include <cstddef>

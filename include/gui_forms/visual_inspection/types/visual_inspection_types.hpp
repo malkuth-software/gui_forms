@@ -2,7 +2,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/control.hpp"
-#include "gui_forms/window/presentation/presentation_types.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
 
 #include <stxlib/optional.hpp>
 #include <stxlib/vector.hpp>

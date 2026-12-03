@@ -28,7 +28,7 @@
 #include "gui_forms/events/input_events/input_events.hpp"
 #include "gui_forms/events/mouse_events/mouse_events.hpp"
 #include "gui_forms/value/value.hpp"
-#include "gui_forms/window/interaction/interaction_snapshot.hpp"
+#include "gui_forms/surface_root/interaction/interaction_snapshot.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <stxlib/casts.hpp>

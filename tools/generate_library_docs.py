@@ -90,8 +90,8 @@ LIBRARY_GROUPS: tuple[Group, ...] = (
           "The retained window model, update scopes, damage, frame scheduling, "
           "the UI-thread dispatcher, per-window instrumentation, the counters "
           "of GUI.Forms' own allocations and each thread's shadow frames.",
-          ("window", "surface_root", "scheduler", "dispatcher", "display", "dirty", "metrics", "allocation",
-           "diagnostics", "capture")),
+          ("window", "surface_root", "presentation", "scheduler", "dispatcher", "display", "dirty", "metrics",
+           "allocation", "diagnostics", "capture")),
     Group("control-and-component", "Control and component",
           "The base classes every control and nonvisual component derives from, "
           "with layout, docking, anchoring and validation vocabularies (layout "

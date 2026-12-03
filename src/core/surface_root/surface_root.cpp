@@ -9,8 +9,8 @@
 #include "../dispatcher/state/dispatcher_state.hpp"
 // The constructor destroys its built members if a later one throws, so every
 // member held through a forward-declared type must be complete here.
-#include "../window/tool_tips/tool_tip_presenter.hpp"
-#include "../window/interaction/interaction_state.hpp"
+#include "tool_tips/tool_tip_presenter.hpp"
+#include "interaction/interaction_state.hpp"
 
 #include <cstddef>
 #include <cstdint>

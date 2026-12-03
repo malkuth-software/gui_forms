@@ -8,7 +8,7 @@ pointer of scroll_copies_ (UBSan: a ScrollCopy* of 0x1). This probe finds
 the first member whose offset differs and the compile options that differ.
 
 It reads the build tree's compile_commands.json and takes the commands of
-two sources (by default src/core/window/window.cpp, compiled into
+two sources (by default src/core/surface_root/surface_root_tree.cpp, compiled into
 gui_forms_core, and src/host/surface/manager/surface_manager.cpp, compiled
 into gui_forms_host_surface). It writes one probe source that lists
 sizeof, alignof and the offset of every data member of SurfaceRoot (read
@@ -180,7 +180,7 @@ def option_set(arguments):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--build', required=True, help='build tree holding compile_commands.json')
-    parser.add_argument('--first', default='src/core/window/window.cpp')
+    parser.add_argument('--first', default='src/core/surface_root/surface_root_tree.cpp')
     parser.add_argument('--second', default='src/host/surface/manager/surface_manager.cpp')
     options = parser.parse_args()
     root = os.getcwd()

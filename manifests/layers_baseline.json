@@ -1,0 +1,79 @@
+{
+ "format": 1,
+ "pairs": {
+  "core/* -> controls": {
+   "include_edges": 0,
+   "name_edges": 2,
+   "names": [
+    "ContentSurface",
+    "ErrorProvider"
+   ]
+  },
+  "core/control -> controls": {
+   "include_edges": 0,
+   "name_edges": 3,
+   "names": [
+    "ContainerControl",
+    "ErrorProvider",
+    "HelpProvider"
+   ]
+  },
+  "core/control -> core/surface_root": {
+   "include_edges": 4,
+   "name_edges": 0,
+   "names": []
+  },
+  "core/dispatcher -> core/control": {
+   "include_edges": 0,
+   "name_edges": 3,
+   "names": [
+    "Control"
+   ]
+  },
+  "core/dispatcher -> core/surface_root": {
+   "include_edges": 0,
+   "name_edges": 2,
+   "names": [
+    "SurfaceRoot"
+   ]
+  },
+  "core/dispatcher -> core/window": {
+   "include_edges": 0,
+   "name_edges": 1,
+   "names": [
+    "Window"
+   ]
+  },
+  "core/surface_root -> controls": {
+   "include_edges": 0,
+   "name_edges": 4,
+   "names": [
+    "CaretBlinkSchedule",
+    "NotifyIcon",
+    "RibbonToolTip",
+    "ToolTip"
+   ]
+  },
+  "core/theme -> core/control": {
+   "include_edges": 6,
+   "name_edges": 12,
+   "names": [
+    "Control"
+   ]
+  },
+  "core/theme -> core/surface_root": {
+   "include_edges": 1,
+   "name_edges": 3,
+   "names": [
+    "SurfaceRoot"
+   ]
+  },
+  "core/theme -> core/window": {
+   "include_edges": 1,
+   "name_edges": 2,
+   "names": [
+    "Window"
+   ]
+  }
+ }
+}

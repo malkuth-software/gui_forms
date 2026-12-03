@@ -7,7 +7,7 @@
 #include "gui_forms/host/windowing/host_windowing.hpp"
 #include "gui_forms/surface_root/requests/surface_requests.hpp"
 #include "gui_forms/window.hpp"
-#include "gui_forms/window/band/window_band.hpp"
+#include "gui_forms/presentation/band/window_band.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/surface_root/access/surface_request_access.hpp"

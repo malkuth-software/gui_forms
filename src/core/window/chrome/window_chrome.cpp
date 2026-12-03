@@ -1,7 +1,7 @@
 // Window's chrome properties (gui_forms/window/chrome): validation, the
 // request a host receives, and the icon's decode.
 
-#include "../model_sign/model_sign_state.hpp"
+#include "../../surface_root/model_sign/model_sign_state.hpp"
 #include "gui_forms/window.hpp"
 
 #include "gui_forms/host/services/host_services.hpp"

@@ -178,6 +178,8 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_integrity_counts.py
           # Property families: shared enumerations get their traits once.
           python3 -B -m unittest discover -s tools -p test_property_codemod.py
+          # The API reference's declarations: byte offsets over UTF-8 headers.
+          python3 -B -m unittest discover -s tools -p test_api_reference.py
           python3 -B tools/paint_census.py check
           # The host's sin, cos, tan, atan2 and hypot stay out of src/core, src/controls and src/render
           # (stxlib/math.hpp instead; manifests/host_trig_allowance.json only shrinks).
@@ -192,6 +194,10 @@ jobs:
           # system through STXlib (manifests/platform_header_allowance.json, empty, only shrinks).
           python3 -B -m unittest discover -s tools -p test_check_platform_headers.py
           python3 -B tools/check_platform_headers.py check
+          # STXC R5: no reference points up the layer table (manifests/layers.toml; the
+          # baseline, manifests/layers_baseline.json, only shrinks; exceptions E1-E6).
+          python3 -B -m unittest discover -s tools -p test_check_layers.py
+          python3 -B tools/check_layers.py check --table manifests/layers.toml --baseline manifests/layers_baseline.json
           # STXC B2 (G1): no raw pointer cast outside the helpers, the host surface and the
           # allocator zone (tools/cast_zones.toml); B4: the cast smell triggers S1-S5, where
           # only a smell missing from tools/cast_smells_baseline.txt fails.

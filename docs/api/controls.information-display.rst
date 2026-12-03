@@ -223,6 +223,8 @@ Related types
      - One record's help fields as one layer gives them.
    * - :cpp:class:`HelpRecordLayer <gui_forms::HelpRecordLayer>`
      - The records of one language, sorted by stable ID with each ID once.
+   * - :cpp:class:`HelpRequestEvent <gui_forms::HelpRequestEvent>`
+     - HelpRequestEvent is the mutable dispatch payload for policy-free help routing.
    * - :cpp:class:`HelpResolvedField <gui_forms::HelpResolvedField>`
      - One resolved field: the text and the layer it came from.
    * - :cpp:class:`HelpResolvedRecord <gui_forms::HelpResolvedRecord>`
@@ -1863,6 +1865,32 @@ Related types
    .. cpp:function:: void clear() noexcept
 
       Ends every record's lifetime; capacity remains.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HelpRequestEvent final
+
+   ``#include <gui_forms/help/help_request/help_request.hpp>`` (:src:`source <include/gui_forms/help/help_request/help_request.hpp>`)
+
+   HelpRequestEvent is the mutable dispatch payload for policy-free help routing. It identifies the target and position, carries authored namespace/string/keyword/navigator metadata and keyboard origin, and lets a consumer mark the request handled.
+
+   .. cpp:member:: std::string target_stable_id
+
+   .. cpp:member:: Point position
+
+   .. cpp:member:: std::string help_namespace
+
+   .. cpp:member:: std::string help_string
+
+   .. cpp:member:: std::string keyword
+
+   .. cpp:member:: HelpNavigator navigator
+
+      Default: ``{HelpNavigator::topic}``.
+
+   .. cpp:member:: bool keyboard_initiated
+
+   .. cpp:member:: bool handled
 
 .. cpp:namespace:: gui_forms
 
@@ -5327,6 +5355,24 @@ Enumerations
    .. cpp:enumerator:: search
 
    .. cpp:enumerator:: bookmarks
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: HelpNavigator
+
+   ``#include <gui_forms/help/help_request/help_request.hpp>`` (:src:`source <include/gui_forms/help/help_request/help_request.hpp>`)
+
+   .. cpp:enumerator:: topic
+
+   .. cpp:enumerator:: table_of_contents
+
+   .. cpp:enumerator:: index
+
+   .. cpp:enumerator:: find
+
+   .. cpp:enumerator:: associate_index
+
+   .. cpp:enumerator:: keyword_index
 
 .. cpp:namespace:: gui_forms
 

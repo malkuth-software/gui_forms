@@ -62,8 +62,19 @@ INTERNAL_AREAS: tuple[str, ...] = (
     'gui_forms/prepared_text/', 'gui_forms/scheduler/', 'gui_forms/schema/', 'gui_forms/surface_material/',
     'gui_forms/surface_root/', 'gui_forms/text_mask/', 'gui_forms/text_shaping/',
     'gui_forms/visual_inspection/', 'gui_forms/xml/')
+# Public folders inside an internal area, exported as before: the window's
+# interaction, tool-tip and update-scope headers, which R1 of the restructure
+# moved under surface_root/ (roadmap RESTRUCTURE_PLAN_R1_R5.md section 2.2).
+PUBLIC_IN_INTERNAL: tuple[str, ...] = (
+    'gui_forms/surface_root/interaction/', 'gui_forms/surface_root/live_surface_pairing/',
+    'gui_forms/surface_root/tool_tips/', 'gui_forms/surface_root/update_scope/')
 INTERNAL_NAMESPACES: frozenset[str] = frozenset(('detail', 'internal', 'impl'))
 MACRO_SPELLING = re.compile(r'[A-Z][A-Z0-9_]*')
+
+
+def internal_area(relative: str) -> bool:
+    """Whether a header (relative to include/) is in an area the module does not export."""
+    return relative.startswith(INTERNAL_AREAS) and not relative.startswith(PUBLIC_IN_INTERNAL)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -349,7 +360,7 @@ def module_declarations(root: Path, extra_roots: list[Path]) -> list[Declaration
     internal_names: set[Declaration] = set()
     for path in closure.headers:
         if path.is_relative_to(include.resolve()):
-            if path.relative_to(include.resolve()).as_posix().startswith(INTERNAL_AREAS):
+            if internal_area(path.relative_to(include.resolve()).as_posix()):
                 for declaration in declarations_of(consumer_macros.read_source(path)):
                     if not declaration.forward:
                         internal_names.add(declaration)
@@ -358,7 +369,7 @@ def module_declarations(root: Path, extra_roots: list[Path]) -> list[Declaration
         if not path.is_relative_to(include.resolve()):
             continue  # STXlib's headers: its own module exports them
         relative: str = path.relative_to(include.resolve()).as_posix()
-        if relative.startswith(INTERNAL_AREAS):
+        if internal_area(relative):
             continue
         for declaration in declarations_of(consumer_macros.read_source(path)):
             if (declaration.namespace[:1] == ('gui_forms',) and declaration not in internal_names

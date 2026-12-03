@@ -34,11 +34,7 @@
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/resources/fonts/bundled_font_set.hpp"
-#if defined(_WIN32)
-#include "../../../surface/windows/fonts/sealed_pages_windows.hpp"
-#else
-#include "../../../surface/posix/fonts/sealed_pages_posix.hpp"
-#endif
+#include "sealed_pages.hpp"
 
 #include <stxlib/casts.hpp>
 #include <stxlib/font_file.hpp>

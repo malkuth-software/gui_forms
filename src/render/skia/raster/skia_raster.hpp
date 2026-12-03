@@ -6,7 +6,7 @@
 #if defined(GUI_FORMS_PREPARED_TEXT)
 #include "gui_forms/prepared_text.hpp"
 #include "gui_forms/control.hpp"
-#include "gui_forms/window/presentation/presentation_types.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
 #endif
 
 #include "../../../core/resources/fonts/bundled_font_set.hpp"

@@ -266,6 +266,17 @@ with the change that needs it.
   `manifests/platform_header_allowance.json` may only shrink.
   `python3 -B tools/check_platform_headers.py check`
 
+`tools/check_layers.py`
+: The layering gate (STXC R5): refuses a reference that points up the layer
+  table in `manifests/layers.toml` (the library layers, then the seven core
+  areas presentation, theme, display, dispatcher, control, surface_root and
+  window), apart from its named exceptions E1 to E6. It counts `#include`
+  edges and type names, attributed through namespaces, from the source tree
+  alone. The baseline, `manifests/layers_baseline.json`, may only shrink;
+  `record --accept-rise "<reason>"` records a rise, and `report` also lists
+  the unranked core areas' mutual references.
+  `python3 -B tools/check_layers.py check`
+
 `tools/check_casts.py`
 : The cast zone gate (STXC G1): refuses a raw `reinterpret_cast`, C-style
   pointer cast or pointer-to-integer cast outside STXlib's cast helpers
@@ -338,6 +349,17 @@ removes `const` and writes through the result at once, fails the compile.
 `tools/migrate_right_to_left.py`
 : Rewrites the retired `layout_direction` spelling to `right_to_left`.
   `python3 -B tools/migrate_right_to_left.py --write src/`
+
+`tools/restructure/r1_move.py`
+: Made R1 of the 1.1 restructure: moved the presenting half of the window
+  folders to `src/core/surface_root/` and `src/core/presentation/` (and their
+  public headers to `include/gui_forms/presentation/` and
+  `include/gui_forms/surface_root/`), split the five mixed window sources at
+  their column-0 definitions without editing a body, and rewrote includes,
+  CMake source lists and path-keyed baselines here and in the consumers. No
+  forwarding headers remain at the old public paths. A second `apply`
+  changes nothing; its tests are `tools/restructure/test_r1_move.py`.
+  `python3 -B tools/restructure/r1_move.py --dry-run`
 
 `tools/relocate_colours.py`
 : Moves colours written in form documents into a theme sheet.

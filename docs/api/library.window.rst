@@ -423,7 +423,7 @@ Related types
 
 .. cpp:struct:: BackdropChain final
 
-   ``#include <gui_forms/window/backdrop/backdrop_chain.hpp>`` (:src:`source <include/gui_forms/window/backdrop/backdrop_chain.hpp>`)
+   ``#include <gui_forms/presentation/backdrop/backdrop_chain.hpp>`` (:src:`source <include/gui_forms/presentation/backdrop/backdrop_chain.hpp>`)
 
    The chain: ``length`` live operations, applied in order, in a fixed array.
 
@@ -446,7 +446,7 @@ Related types
 
 .. cpp:struct:: BackdropChainResolution final
 
-   ``#include <gui_forms/window/backdrop/backdrop_chain.hpp>`` (:src:`source <include/gui_forms/window/backdrop/backdrop_chain.hpp>`)
+   ``#include <gui_forms/presentation/backdrop/backdrop_chain.hpp>`` (:src:`source <include/gui_forms/presentation/backdrop/backdrop_chain.hpp>`)
 
    How a window carries its chain under its grant (SurfaceRoot::backdrop_chain_resolution).
 
@@ -478,7 +478,7 @@ Related types
 
 .. cpp:struct:: BackdropOperation final
 
-   ``#include <gui_forms/window/backdrop/backdrop_chain.hpp>`` (:src:`source <include/gui_forms/window/backdrop/backdrop_chain.hpp>`)
+   ``#include <gui_forms/presentation/backdrop/backdrop_chain.hpp>`` (:src:`source <include/gui_forms/presentation/backdrop/backdrop_chain.hpp>`)
 
 
    .. rubric:: Methods
@@ -639,7 +639,7 @@ Related types
 
 .. cpp:struct:: CaretSettings final
 
-   ``#include <gui_forms/window/presentation/input_settings.hpp>`` (:src:`source <include/gui_forms/window/presentation/input_settings.hpp>`)
+   ``#include <gui_forms/presentation/input_settings.hpp>`` (:src:`source <include/gui_forms/presentation/input_settings.hpp>`)
 
    How a text caret blinks (audit N75): blink_milliseconds is one phase, the time the caret stays shown or hidden before it toggles; 0 means the caret never blinks and stays shown (the user turned blinking off). Sources: Windows GetCaretBlinkTime (INFINITE is 0), X11 XSettings Net/CursorBlink and Net/CursorBlinkTime (a whole cycle, halved), macOS the NSTextInsertionPointBlinkPeriodOn default where set.
 
@@ -655,7 +655,7 @@ Related types
 
 .. cpp:struct:: ColourSchemeSet final
 
-   ``#include <gui_forms/window/presentation/colour_scheme.hpp>`` (:src:`source <include/gui_forms/window/presentation/colour_scheme.hpp>`)
+   ``#include <gui_forms/presentation/colour_scheme.hpp>`` (:src:`source <include/gui_forms/presentation/colour_scheme.hpp>`)
 
    The colour schemes a theme has variants for (T4 theme variants): a theme sheet declares them with ``:root { color-scheme: light dark }``, a definition built in code sets them. Light alone by default. A set with neither is invalid (Theme::create refuses it).
 
@@ -1175,7 +1175,7 @@ Related types
 
 .. cpp:struct:: HeldKey final
 
-   ``#include <gui_forms/window/interaction/interaction_snapshot.hpp>`` (:src:`source <include/gui_forms/window/interaction/interaction_snapshot.hpp>`)
+   ``#include <gui_forms/surface_root/interaction/interaction_snapshot.hpp>`` (:src:`source <include/gui_forms/surface_root/interaction/interaction_snapshot.hpp>`)
 
    One held physical key (a USB HID usage, PhysicalKey) and when it went down, in the window's input time (InputTimeSource).
 
@@ -1187,7 +1187,7 @@ Related types
 
 .. cpp:class:: InputTimeSource
 
-   ``#include <gui_forms/window/interaction/interaction_snapshot.hpp>`` (:src:`source <include/gui_forms/window/interaction/interaction_snapshot.hpp>`)
+   ``#include <gui_forms/surface_root/interaction/interaction_snapshot.hpp>`` (:src:`source <include/gui_forms/surface_root/interaction/interaction_snapshot.hpp>`)
 
    Where the window's input state reads the time of an input event (a held key's press time, the start of a hover). Steady-clock time unless a source is installed: tests install one so that times are theirs. Its times must be in the same domain as the times the window is polled with (SurfaceRoot::poll_frame_schedule), which wakes a pending hover.
 
@@ -1200,7 +1200,7 @@ Related types
 
 .. cpp:struct:: InteractionSnapshot final
 
-   ``#include <gui_forms/window/interaction/interaction_snapshot.hpp>`` (:src:`source <include/gui_forms/window/interaction/interaction_snapshot.hpp>`)
+   ``#include <gui_forms/surface_root/interaction/interaction_snapshot.hpp>`` (:src:`source <include/gui_forms/surface_root/interaction/interaction_snapshot.hpp>`)
 
    The state at the moment of the copy. The four controls are read from the window's own registries (focus, capture, press and hover), not kept a second time; a zero RuntimeId means none. The pointer fields hold the last pointer event the window dispatched; ``pointer_inside`` turns false on the pointer's leave, and ``last_click_count`` is the click count the host reported for the last press. A window that has dispatched no input reports empty input fields.
 
@@ -1418,7 +1418,7 @@ Related types
 
 .. cpp:class:: LiveSurfacePairingListener
 
-   ``#include <gui_forms/window/window.hpp>`` (:src:`source <include/gui_forms/window/window.hpp>`)
+   ``#include <gui_forms/surface_root/live_surface_pairing/live_surface_pairing.hpp>`` (:src:`source <include/gui_forms/surface_root/live_surface_pairing/live_surface_pairing.hpp>`)
 
    Told that a live surface's frame was presented unpaired: older than the content tag its control required (Window::require_live_surface_content), once per required tag. Called on the window's thread only, through the window's dispatcher, never inside the present path that found it; a listener the control released first receives nothing.
 
@@ -1435,7 +1435,7 @@ Related types
 
 .. cpp:struct:: LiveSurfacePresentation final
 
-   ``#include <gui_forms/window/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/window/presentation/presentation_types.hpp>`)
+   ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
    LiveSurfacePresentation is one immutable host-consumption record coupling a retained control identity and surface to stable destination geometry and an overlay-safe clip fragment.
 
@@ -1735,7 +1735,7 @@ Related types
 
 .. cpp:struct:: PaintLeaseSnapshot final
 
-   ``#include <gui_forms/window/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/window/presentation/presentation_types.hpp>`)
+   ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
    PaintLeaseSnapshot exposes coherent content/render/present revisions, surface epoch, lease outcomes, coalesced wakes, receipt acceptance, and mutation-during-render state without granting mutation authority.
 
@@ -1779,7 +1779,7 @@ Related types
 
 .. cpp:struct:: PaintReceipt final
 
-   ``#include <gui_forms/window/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/window/presentation/presentation_types.hpp>`)
+   ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
    PaintReceipt proves that one complete retained transaction replayed into a host backing surface at a specific content revision and surface epoch.
 
@@ -1807,7 +1807,7 @@ Related types
 
 .. cpp:struct:: PointerSettings final
 
-   ``#include <gui_forms/window/presentation/input_settings.hpp>`` (:src:`source <include/gui_forms/window/presentation/input_settings.hpp>`)
+   ``#include <gui_forms/presentation/input_settings.hpp>`` (:src:`source <include/gui_forms/presentation/input_settings.hpp>`)
 
    The pointer settings controls and the window read (the WinForms SystemInformation values), from the host where its platform offers them. GUI.Forms recognizes no gestures: controls compare a press's movement against the drag rectangle in their MouseMove and start a drag themselves. - drag_width, drag_height: the rectangle, centred on the press, the pointer must leave before a drag starts (SystemInformation.DragSize; Windows SM_CXDRAG/SM_CYDRAG, X11 XSettings Net/DndDragThreshold; macOS offers none, so its host leaves the default). - hover_milliseconds, hover_width, hover_height: how long the pointer must rest within the hover rectangle before a control raises MouseHover (SystemInformation.MouseHoverTime and MouseHoverSize). - native_hover: the host reports hover itself (HostHoverEvent, Windows WM_MOUSEHOVER); the window's own hover timer then stays off. - menu_show_milliseconds: how long the pointer rests on a menu row before its submenu opens, or before an open submenu of another row closes. GUI.Forms' own, the same on every host (default_menu_show_milliseconds, origin default_value); no host reports it, and a host's input settings report leaves the value the program set (Application or Window set_presentation_settings) as it is.
 
@@ -1888,7 +1888,7 @@ Related types
 
 .. cpp:struct:: PresentationAvailability final
 
-   ``#include <gui_forms/window/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/window/presentation/presentation_types.hpp>`)
+   ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
    The record a window publishes: the host's declaration and the live paint-lease snapshot. A contract version of zero means no host has declared one (a window that is not attached, or a test painter).
 
@@ -1907,7 +1907,7 @@ Related types
 
 .. cpp:struct:: PresentationDeclaration final
 
-   ``#include <gui_forms/window/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/window/presentation/presentation_types.hpp>`)
+   ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
    What a host declares when it attaches a window.
 
@@ -1919,7 +1919,7 @@ Related types
 
 .. cpp:struct:: PresentationExtensions final
 
-   ``#include <gui_forms/window/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/window/presentation/presentation_types.hpp>`)
+   ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
    .. cpp:member:: bool partial_present
 
@@ -1941,7 +1941,7 @@ Related types
 
 .. cpp:struct:: PresentationOverrides final
 
-   ``#include <gui_forms/window/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/window/presentation/presentation_types.hpp>`)
+   ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
    The presentation fields one window overrides (APP_WINDOW_RULES_DESIGN A.2): each set field wins over the window's own settings, which come from its application or its host; an unset field follows them. The double-click interval, the pointer settings and the caret settings are the host's alone and have no override.
 
@@ -1970,7 +1970,7 @@ Related types
 
 .. cpp:struct:: PresentationSettings final
 
-   ``#include <gui_forms/window/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/window/presentation/presentation_types.hpp>`)
+   ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
    PresentationSettings keeps logical text scaling, contrast, motion, and sound preferences independent from device scale and native host mechanics.
 
@@ -2022,7 +2022,7 @@ Related types
 
 .. cpp:struct:: PresentedArea final
 
-   ``#include <gui_forms/window/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/window/presentation/presentation_types.hpp>`)
+   ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
    The screen area one presentation copied (stage DP): device pixels, the rectangles they were copied in, and the time spent only copying them (pixel conversion and the native copy, not painting).
 
@@ -2085,7 +2085,7 @@ Related types
 
 .. cpp:struct:: ScrollCopy final
 
-   ``#include <gui_forms/window/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/window/presentation/presentation_types.hpp>`)
+   ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
    A scroll copy (SurfaceRoot::take_scroll_copies): the host moves the pixels it holds inside ``clip`` by ``offset``, both in window coordinates and whole device pixels, before painting the damage taken with it. Pixels moved from outside the clip are never needed: the damage covers what the copy exposed.
 
@@ -2253,7 +2253,7 @@ Related types
 
 .. cpp:struct:: SystemColourHints final
 
-   ``#include <gui_forms/window/presentation/colour_scheme.hpp>`` (:src:`source <include/gui_forms/window/presentation/colour_scheme.hpp>`)
+   ``#include <gui_forms/presentation/colour_scheme.hpp>`` (:src:`source <include/gui_forms/presentation/colour_scheme.hpp>`)
 
    The host's system colours, as hints a theme may read with ``env(system-accent, <fallback>)`` and ``env(system-highlight, <fallback>)`` (T4 theme variants, owner 2026-11-04): the accent colour and the text selection colour. Each is empty where the host reports none, and a theme then reads its fallback. They are hints: a theme may use, override or ignore them, and GUI.Forms' own theme reads neither.
 
@@ -2265,7 +2265,7 @@ Related types
 
 .. cpp:struct:: ThemeFallback final
 
-   ``#include <gui_forms/window/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/window/presentation/presentation_types.hpp>`)
+   ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
    Presentation preferences are logical UI policy and remain independent from the native/device pixel scale. A window showing GUI.Forms' own theme because its theme has no variant for the window's colour scheme (Window::theme_fallback, T4 theme variants): the application's theme, the scheme it lacks, and the theme shown instead (``gui-forms`` in that scheme). Colours the application set on its controls are suspended while it holds (Control:: application_colours_suspended).
 
@@ -2295,7 +2295,7 @@ Related types
 
 .. cpp:struct:: ToolTipEvent final
 
-   ``#include <gui_forms/window/tool_tips/tool_tips.hpp>`` (:src:`source <include/gui_forms/window/tool_tips/tool_tips.hpp>`)
+   ``#include <gui_forms/surface_root/tool_tips/tool_tips.hpp>`` (:src:`source <include/gui_forms/surface_root/tool_tips/tool_tips.hpp>`)
 
    ToolTipEvent is the immutable publication payload for a tooltip visibility transition. It names the stable target, carries the presented text, and records shown/hidden and keyboard/pointer origin without exposing overlay internals.
 
@@ -2337,7 +2337,7 @@ Related types
 
 .. cpp:struct:: ToolTipSettings final
 
-   ``#include <gui_forms/window/tool_tips/tool_tips.hpp>`` (:src:`source <include/gui_forms/window/tool_tips/tool_tips.hpp>`)
+   ``#include <gui_forms/surface_root/tool_tips/tool_tips.hpp>`` (:src:`source <include/gui_forms/surface_root/tool_tips/tool_tips.hpp>`)
 
    How a window's one tooltip presenter behaves (owner, 2026-10-28). Every window has one presenter; it shows the plain tooltip text of controls (Control::tool_tip_text) and of authored parts (the semantic tool_tip of a strip item or a tab header). The ToolTip component sets these through the window it was made for. - initial_delay: how long the pointer rests over a thing, or keyboard focus stays on it, before its tooltip shows. - reshow_delay: the rest that shows the next tooltip while the pointer moves on from one that showed, within initial_delay of its closing. - auto_pop_delay: how long a tooltip stays; zero keeps it until the pointer leaves its thing, a press, or focus moves. - maximum_width: the widest a tooltip's text may wrap to, in logical units, from 80 to 2048. Below it every tooltip's width follows its text (owner, 2026-11-22): text whose widest paragraph fits 24 ems of the tooltip's font stays on one line per paragraph, and longer text wraps to the measured width, no narrower than 16 ems, whose face comes nearest a golden-ratio box (width about 1.618 times height), within the work area. The default leaves the width to that rule. - show_on_hover and show_on_focus: whether a resting pointer, and keyboard focus, show tooltips. - show_when_disabled: whether a disabled control's or item's tooltip shows.
 
@@ -2395,7 +2395,7 @@ Related types
 
 .. cpp:struct:: WindowBandAppearance final
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    .. cpp:member:: WindowBandState state
 
@@ -2421,7 +2421,7 @@ Related types
 
 .. cpp:struct:: WindowBandEdges final
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    One width per edge, in logical units, before each is snapped to whole device pixels (WindowBandOptions::edges). An edge of 0 reserves nothing on that side.
 
@@ -2437,7 +2437,7 @@ Related types
 
 .. cpp:struct:: WindowBandOptions final
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    A window's band declaration (Window::declare_band).
 
@@ -2457,7 +2457,7 @@ Related types
 
 .. cpp:struct:: WindowBandSnapshot final
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    A window's band as it stands (Window::band_snapshot): whether it is declared and reserved, the reserved widths (snapped, logical units), the colours the strips draw now, and the corners it follows.
 
@@ -2519,7 +2519,7 @@ Related types
 
 .. cpp:struct:: WindowBandTexture final
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    A texture under the band's colour (owner answer 6: textures are the window band's alone). Each strip is its own surface (the top and bottom strips run the full width, the side strips lie between them), so a bake stays the size of a strip, never the window's; it is drawn beneath the band's colour: a resting band with the default transparent rest colour shows the texture alone, and a lit colour composites over it. ``procedural`` reads ``procedural`` (tile from minimum_procedural_tile to maximum_procedural_tile, strength in [0, 1]); ``finish`` reads ``finish``, any kind but the glint (whose cost the bake budget refuses over a window). ``opacity`` in [0, 1]. Under high contrast no texture is drawn.
 
@@ -2727,7 +2727,7 @@ Related types
 
 .. cpp:struct:: WindowCornerReport final
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    .. cpp:member:: WindowCornerShape shape
 
@@ -2747,7 +2747,7 @@ Related types
 
 .. cpp:struct:: WindowCornerShapes final
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    The corner shapes a host may report (HostCapabilities:: window_corner_shapes): Windows 11 rounds or squares, macOS reports square corners where they are (full screen, a borderless window) and nothing otherwise, X11 reports none.
 
@@ -3016,7 +3016,7 @@ Related types
 
 .. cpp:struct:: WindowShapingReport final
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    What a window's shaping can rely on (Window::shaping_report; the owner's approval of 2026-11-13: the host capability reported). Every field is what the attached host says, never assumed: - ``corners_reported``: the host shapes and reports the window's corners (HostCapability::window_corners); without it the band draws square. - ``square_corners`` and ``rounded_corners``: the shapes the host may report (HostCapabilities::window_corner_shapes), whatever is asked. - ``state_reported``: the host reports full screen and the changes that may reshape corners (HostCapability::window_state_reports); without it a band declared to hide in full screen never hides. - ``native_border``: the host can draw the band's colour itself outside the client area. No host can yet; the Windows 11 contract is written for its host (docs/user/window-band.md).
 
@@ -3148,7 +3148,7 @@ Enumerations
 
 .. cpp:enum-class:: BackdropOperationKind
 
-   ``#include <gui_forms/window/backdrop/backdrop_chain.hpp>`` (:src:`source <include/gui_forms/window/backdrop/backdrop_chain.hpp>`)
+   ``#include <gui_forms/presentation/backdrop/backdrop_chain.hpp>`` (:src:`source <include/gui_forms/presentation/backdrop/backdrop_chain.hpp>`)
 
    .. cpp:enumerator:: blur
 
@@ -3184,7 +3184,7 @@ Enumerations
 
 .. cpp:enum-class:: ColourScheme
 
-   ``#include <gui_forms/window/presentation/colour_scheme.hpp>`` (:src:`source <include/gui_forms/window/presentation/colour_scheme.hpp>`)
+   ``#include <gui_forms/presentation/colour_scheme.hpp>`` (:src:`source <include/gui_forms/presentation/colour_scheme.hpp>`)
 
    .. cpp:enumerator:: light
 
@@ -3382,7 +3382,7 @@ Enumerations
 
 .. cpp:enum-class:: NativePopupRefusal
 
-   ``#include <gui_forms/window/native_popup/native_popup.hpp>`` (:src:`source <include/gui_forms/window/native_popup/native_popup.hpp>`)
+   ``#include <gui_forms/presentation/native_popup/native_popup_refusal.hpp>`` (:src:`source <include/gui_forms/presentation/native_popup/native_popup_refusal.hpp>`)
 
    .. cpp:enumerator:: none
 
@@ -3432,7 +3432,7 @@ Enumerations
 
 .. cpp:enum-class:: PaintLeaseState
 
-   ``#include <gui_forms/window/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/window/presentation/presentation_types.hpp>`)
+   ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
    .. cpp:enumerator:: clean
 
@@ -3492,7 +3492,7 @@ Enumerations
 
 .. cpp:enum-class:: SettingOrigin
 
-   ``#include <gui_forms/window/presentation/input_settings.hpp>`` (:src:`source <include/gui_forms/window/presentation/input_settings.hpp>`)
+   ``#include <gui_forms/presentation/input_settings.hpp>`` (:src:`source <include/gui_forms/presentation/input_settings.hpp>`)
 
    .. cpp:enumerator:: default_value
 
@@ -3586,7 +3586,7 @@ Enumerations
 
 .. cpp:enum-class:: WindowBandColourRole
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    .. cpp:enumerator:: theme
 
@@ -3604,7 +3604,7 @@ Enumerations
 
 .. cpp:enum-class:: WindowBandFullScreen
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    .. cpp:enumerator:: stays
 
@@ -3614,7 +3614,7 @@ Enumerations
 
 .. cpp:enum-class:: WindowBandState
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    .. cpp:enumerator:: rest
 
@@ -3630,7 +3630,7 @@ Enumerations
 
 .. cpp:enum-class:: WindowBandTextureSource
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    .. cpp:enumerator:: procedural
 
@@ -3670,7 +3670,7 @@ Enumerations
 
 .. cpp:enum-class:: WindowCornerPreference
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    .. cpp:enumerator:: system
 
@@ -3682,7 +3682,7 @@ Enumerations
 
 .. cpp:enum-class:: WindowCornerShape
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    .. cpp:enumerator:: unknown
 
@@ -3694,7 +3694,7 @@ Enumerations
 
 .. cpp:enum-class:: WindowCornerSource
 
-   ``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+   ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
    .. cpp:enumerator:: unknown
 
@@ -3989,73 +3989,7 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
-``#include <gui_forms/scheduler/display_timing/display_timing.hpp>`` (:src:`source <include/gui_forms/scheduler/display_timing/display_timing.hpp>`)
-
-.. cpp:function:: FrameTime next_on_grid(FrameTime phase, FrameInterval period, FrameTime after) noexcept
-
-   The first instant phase + k * period strictly after ``after`` (k may be negative). ``period`` must be positive.
-
-.. cpp:function:: FrameTime next_presentation(const DisplayTiming& timing, FrameTime now) noexcept
-
-   The time a frame drawn at ``now`` is shown: the first presentation strictly after ``now``, or ``now`` itself for timing that is not paced.
-
-.. cpp:function:: const char* display_timing_source_name(DisplayTimingSource source) noexcept
-
-   A short label of the source for diagnostics and benches: "assumed", "display", "measured", "nominal" or "fixed".
-
-.. cpp:var:: constexpr FrameInterval assumed_refresh_period
-
-   The cadence a window without display timing paces its frames at. Value: ``std::chrono::milliseconds(16)``.
-
-.. cpp:var:: constexpr FrameInterval minimum_refresh_period
-
-   The bounds a reported refresh period must lie within (1000 Hz to 1 Hz); SurfaceRoot::set_display_timing rejects a period outside them. Value: ``std::chrono::milliseconds(1)``.
-
-.. cpp:var:: constexpr FrameInterval maximum_refresh_period
-
-   Value: ``std::chrono::seconds(1)``.
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/scheduler/types/scheduler_types.hpp>`` (:src:`source <include/gui_forms/scheduler/types/scheduler_types.hpp>`)
-
-.. cpp:type:: FrameClock = std::chrono::steady_clock
-
-.. cpp:type:: FrameTime = FrameClock::time_point
-
-.. cpp:type:: FrameInterval = FrameClock::duration
-
-.. cpp:var:: constexpr std::size_t maximum_scheduled_frame_requests
-
-   Value: ``256``.
-
-.. cpp:var:: constexpr FrameInterval minimum_ui_timer_interval
-
-   Value: ``std::chrono::milliseconds(1)``.
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
-
-.. cpp:function:: bool encode_window_capture_png(const WindowCapture& capture, std::vector<std::byte>& png)
-
-   ``capture`` encoded as a PNG with its alpha (premultiplied pixels made straight), into ``png``, replacing its contents; false, leaving it empty, for a capture without pixels or whose pixels are fewer than its size needs. The PNG declares the capture's scale as its density (72 x scale pixels an inch, a pHYs chunk), so it opens at its real size: a 2x capture shows one image pixel to one device pixel.
-
-.. cpp:var:: constexpr std::size_t maximum_deferred_inputs
-
-   Value: ``1024U``.
-
-.. cpp:var:: constexpr std::size_t maximum_focus_scope_depth
-
-   Value: ``32U``.
-
-.. cpp:var:: constexpr std::size_t maximum_overlay_depth
-
-   How deep overlays may nest: an overlay whose owner sits inside another overlay is one level deeper (a submenu's menu, a tooltip or drop-down opened inside a popup). Sized for a full menu chain (maximum_menu_depth) with room for the popups opened from its items. open_overlay refuses an owner already this deep, so closing an overlay, which closes the overlays owned inside it, recurses at most this many levels (STXC E1). Value: ``16U``.
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/window/backdrop/backdrop_chain.hpp>`` (:src:`source <include/gui_forms/window/backdrop/backdrop_chain.hpp>`)
+``#include <gui_forms/presentation/backdrop/backdrop_chain.hpp>`` (:src:`source <include/gui_forms/presentation/backdrop/backdrop_chain.hpp>`)
 
 .. cpp:function:: const char* backdrop_operation_name(BackdropOperationKind kind) noexcept
 
@@ -4085,7 +4019,7 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
-``#include <gui_forms/window/band/window_band.hpp>`` (:src:`source <include/gui_forms/window/band/window_band.hpp>`)
+``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
 .. cpp:function:: bool window_band_options_valid(const WindowBandOptions& options) noexcept
 
@@ -4135,57 +4069,13 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
-``#include <gui_forms/window/chrome/window_chrome.hpp>`` (:src:`source <include/gui_forms/window/chrome/window_chrome.hpp>`)
-
-.. cpp:function:: bool form_border_style_defined(FormBorderStyle style) noexcept
-
-   Whether each value is one the enumeration defines.
-
-.. cpp:function:: bool form_window_state_defined(FormWindowState state) noexcept
-
-.. cpp:function:: bool form_start_position_defined(FormStartPosition position) noexcept
-
-.. cpp:function:: bool form_border_style_is_tool(FormBorderStyle style) noexcept
-
-   Whether a border style is one of the two tool window styles.
-
-.. cpp:function:: bool form_border_style_is_sizable(FormBorderStyle style) noexcept
-
-   Whether a border style lets the user resize the window.
-
-.. cpp:var:: constexpr std::size_t maximum_window_text_bytes
-
-   The longest window text, in UTF-8 bytes (as ApplicationWindowHandle:: set_title), and the largest minimum size each way. Value: ``65536U``.
-
-.. cpp:var:: constexpr double maximum_window_minimum_extent
-
-   Value: ``32768.0``.
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/window/interaction/interaction_snapshot.hpp>`` (:src:`source <include/gui_forms/window/interaction/interaction_snapshot.hpp>`)
-
-.. cpp:var:: constexpr std::size_t maximum_held_keys
-
-   The most physical keys a window tracks as held at once. A key pressed while this many are held is not tracked (InteractionSnapshot:: untracked_key_presses counts them); its release is ignored. Value: ``16U``.
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/window/native_popup/popup_lift.hpp>`` (:src:`source <include/gui_forms/window/native_popup/popup_lift.hpp>`)
-
-.. cpp:function:: stxlib::Optional<Rect> drop_down_popup_face(Window& window, Rect anchor, Size size, double preferred_x)
-
-   The face, in ``window``'s client coordinates, of a drop-down of ``size`` hung from ``anchor`` (client coordinates) at ``preferred_x``, against the work area of the monitor under the anchor's lower left corner: under the anchor, or above it when it would overrun the area's bottom, and moved and cut to stay inside the area. None when the run has no Popup windows or cannot say the work area; the caller then places the drop-down in its client. UI thread.
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/window/presentation/colour_scheme.hpp>`` (:src:`source <include/gui_forms/window/presentation/colour_scheme.hpp>`)
+``#include <gui_forms/presentation/colour_scheme.hpp>`` (:src:`source <include/gui_forms/presentation/colour_scheme.hpp>`)
 
 .. cpp:function:: constexpr std::string_view colour_scheme_name(ColourScheme scheme) noexcept
 
 .. cpp:namespace:: gui_forms
 
-``#include <gui_forms/window/presentation/input_settings.hpp>`` (:src:`source <include/gui_forms/window/presentation/input_settings.hpp>`)
+``#include <gui_forms/presentation/input_settings.hpp>`` (:src:`source <include/gui_forms/presentation/input_settings.hpp>`)
 
 .. cpp:function:: bool valid_pointer_settings(const PointerSettings& settings) noexcept
 
@@ -4241,7 +4131,7 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
-``#include <gui_forms/window/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/window/presentation/presentation_types.hpp>`)
+``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
 .. cpp:function:: void validate_presentation_settings(const PresentationSettings& settings)
 
@@ -4257,16 +4147,126 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
+``#include <gui_forms/scheduler/display_timing/display_timing.hpp>`` (:src:`source <include/gui_forms/scheduler/display_timing/display_timing.hpp>`)
+
+.. cpp:function:: FrameTime next_on_grid(FrameTime phase, FrameInterval period, FrameTime after) noexcept
+
+   The first instant phase + k * period strictly after ``after`` (k may be negative). ``period`` must be positive.
+
+.. cpp:function:: FrameTime next_presentation(const DisplayTiming& timing, FrameTime now) noexcept
+
+   The time a frame drawn at ``now`` is shown: the first presentation strictly after ``now``, or ``now`` itself for timing that is not paced.
+
+.. cpp:function:: const char* display_timing_source_name(DisplayTimingSource source) noexcept
+
+   A short label of the source for diagnostics and benches: "assumed", "display", "measured", "nominal" or "fixed".
+
+.. cpp:var:: constexpr FrameInterval assumed_refresh_period
+
+   The cadence a window without display timing paces its frames at. Value: ``std::chrono::milliseconds(16)``.
+
+.. cpp:var:: constexpr FrameInterval minimum_refresh_period
+
+   The bounds a reported refresh period must lie within (1000 Hz to 1 Hz); SurfaceRoot::set_display_timing rejects a period outside them. Value: ``std::chrono::milliseconds(1)``.
+
+.. cpp:var:: constexpr FrameInterval maximum_refresh_period
+
+   Value: ``std::chrono::seconds(1)``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/scheduler/types/scheduler_types.hpp>`` (:src:`source <include/gui_forms/scheduler/types/scheduler_types.hpp>`)
+
+.. cpp:type:: FrameClock = std::chrono::steady_clock
+
+.. cpp:type:: FrameTime = FrameClock::time_point
+
+.. cpp:type:: FrameInterval = FrameClock::duration
+
+.. cpp:var:: constexpr std::size_t maximum_scheduled_frame_requests
+
+   Value: ``256``.
+
+.. cpp:var:: constexpr FrameInterval minimum_ui_timer_interval
+
+   Value: ``std::chrono::milliseconds(1)``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/surface_root/interaction/interaction_snapshot.hpp>`` (:src:`source <include/gui_forms/surface_root/interaction/interaction_snapshot.hpp>`)
+
+.. cpp:var:: constexpr std::size_t maximum_held_keys
+
+   The most physical keys a window tracks as held at once. A key pressed while this many are held is not tracked (InteractionSnapshot:: untracked_key_presses counts them); its release is ignored. Value: ``16U``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
+
+.. cpp:function:: bool encode_window_capture_png(const WindowCapture& capture, std::vector<std::byte>& png)
+
+   ``capture`` encoded as a PNG with its alpha (premultiplied pixels made straight), into ``png``, replacing its contents; false, leaving it empty, for a capture without pixels or whose pixels are fewer than its size needs. The PNG declares the capture's scale as its density (72 x scale pixels an inch, a pHYs chunk), so it opens at its real size: a 2x capture shows one image pixel to one device pixel.
+
+.. cpp:var:: constexpr std::size_t maximum_deferred_inputs
+
+   Value: ``1024U``.
+
+.. cpp:var:: constexpr std::size_t maximum_focus_scope_depth
+
+   Value: ``32U``.
+
+.. cpp:var:: constexpr std::size_t maximum_overlay_depth
+
+   How deep overlays may nest: an overlay whose owner sits inside another overlay is one level deeper (a submenu's menu, a tooltip or drop-down opened inside a popup). Sized for a full menu chain (maximum_menu_depth) with room for the popups opened from its items. open_overlay refuses an owner already this deep, so closing an overlay, which closes the overlays owned inside it, recurses at most this many levels (STXC E1). Value: ``16U``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/surface_root/tool_tips/tool_tips.hpp>`` (:src:`source <include/gui_forms/surface_root/tool_tips/tool_tips.hpp>`)
+
+.. cpp:function:: bool tool_tip_text_shows(std::string_view text) noexcept
+
+   Whether tooltip text shows (owner, 2026-11-09): text that is empty or holds only white space (ASCII spaces, tabs and line breaks, no-break space U+00A0 and ideographic space U+3000) never shows, whoever asks: the pointer, keyboard focus, show_tool_tip or a request.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/window/chrome/window_chrome.hpp>`` (:src:`source <include/gui_forms/window/chrome/window_chrome.hpp>`)
+
+.. cpp:function:: bool form_border_style_defined(FormBorderStyle style) noexcept
+
+   Whether each value is one the enumeration defines.
+
+.. cpp:function:: bool form_window_state_defined(FormWindowState state) noexcept
+
+.. cpp:function:: bool form_start_position_defined(FormStartPosition position) noexcept
+
+.. cpp:function:: bool form_border_style_is_tool(FormBorderStyle style) noexcept
+
+   Whether a border style is one of the two tool window styles.
+
+.. cpp:function:: bool form_border_style_is_sizable(FormBorderStyle style) noexcept
+
+   Whether a border style lets the user resize the window.
+
+.. cpp:var:: constexpr std::size_t maximum_window_text_bytes
+
+   The longest window text, in UTF-8 bytes (as ApplicationWindowHandle:: set_title), and the largest minimum size each way. Value: ``65536U``.
+
+.. cpp:var:: constexpr double maximum_window_minimum_extent
+
+   Value: ``32768.0``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/window/native_popup/popup_lift.hpp>`` (:src:`source <include/gui_forms/window/native_popup/popup_lift.hpp>`)
+
+.. cpp:function:: stxlib::Optional<Rect> drop_down_popup_face(Window& window, Rect anchor, Size size, double preferred_x)
+
+   The face, in ``window``'s client coordinates, of a drop-down of ``size`` hung from ``anchor`` (client coordinates) at ``preferred_x``, against the work area of the monitor under the anchor's lower left corner: under the anchor, or above it when it would overrun the area's bottom, and moved and cut to stay inside the area. None when the run has no Popup windows or cannot say the work area; the caller then places the drop-down in its client. UI thread.
+
+.. cpp:namespace:: gui_forms
+
 ``#include <gui_forms/window/toasts/toasts.hpp>`` (:src:`source <include/gui_forms/window/toasts/toasts.hpp>`)
 
 .. cpp:var:: constexpr std::chrono::milliseconds default_toast_duration
 
    How long a toast stays unless the call says otherwise. Value: ``{5000}``.
-
-.. cpp:namespace:: gui_forms
-
-``#include <gui_forms/window/tool_tips/tool_tips.hpp>`` (:src:`source <include/gui_forms/window/tool_tips/tool_tips.hpp>`)
-
-.. cpp:function:: bool tool_tip_text_shows(std::string_view text) noexcept
-
-   Whether tooltip text shows (owner, 2026-11-09): text that is empty or holds only white space (ASCII spaces, tabs and line breaks, no-break space U+00A0 and ideographic space U+3000) never shows, whoever asks: the pointer, keyboard focus, show_tool_tip or a request.

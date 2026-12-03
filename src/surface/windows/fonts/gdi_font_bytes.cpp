@@ -1,7 +1,8 @@
-// The Windows host's installed-font probe (gdi_font_bytes.hpp). Moved from
+// The Windows host's installed-font probe
+// (src/render/skia/executor/gdi_font_bytes.hpp). Moved from
 // the raster's per-thread state so that Win32 types stay in
 // src/surface/windows/.
-#include "gdi_font_bytes.hpp"
+#include "../../../render/skia/executor/gdi_font_bytes.hpp"
 
 #include "../../../platform/library_files.hpp"
 

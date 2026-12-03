@@ -23,7 +23,7 @@
 #include "../input/windows_message_queue.hpp"
 #include "../locale/windows_locale.hpp"
 #include "../../../core/damage/device_damage/device_damage.hpp"
-#include "../fonts/sealed_pages_windows.hpp"
+#include "../../../render/skia/executor/sealed_pages.hpp"
 #include "../../../core/resources/fonts/bundled_font_set.hpp"
 #include "../raster/dib_band_present.hpp"
 #include "../raster/window_scroll.hpp"

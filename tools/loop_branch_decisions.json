@@ -1129,21 +1129,21 @@
       "reason": "a few gradient slices; one orientation select per slice"
     },
     {
-      "path": "src/core/window/engine_inputs/window_engine_inputs.cpp",
+      "path": "src/core/surface_root/engine_inputs/window_engine_inputs.cpp",
       "function": "gui_forms::damage_backplane_readers",
       "condition": "damage != nullptr",
       "decision": "keep",
       "reason": "a few engine parts; with damage the reader must also be this window's"
     },
     {
-      "path": "src/core/window/inspection/window_visual_inspection.cpp",
+      "path": "src/core/surface_root/inspection/window_visual_inspection.cpp",
       "function": "gui_forms::visual_inspection_snapshot",
       "condition": "options.include_display_operations",
       "decision": "keep",
       "reason": "an inspection walk; the option adds display operations per control"
     },
     {
-      "path": "src/core/window/presentation/window_presentation.cpp",
+      "path": "src/core/surface_root/presentation/surface_root_presentation.cpp",
       "function": "gui_forms::paint_rectangles",
       "condition": "starts_clear",
       "decision": "keep",
@@ -1157,21 +1157,21 @@
       "reason": "a few registrations; each is disconnected, then reconnected while a handler is set"
     },
     {
-      "path": "src/core/window/scheduler/window_scheduler.cpp",
+      "path": "src/core/surface_root/scheduler/window_scheduler.cpp",
       "function": "gui_forms::next_wake",
       "condition": "occluded_",
       "decision": "keep",
       "reason": "UI timers are still collected while occluded; only frame requests are skipped"
     },
     {
-      "path": "src/core/window/scheduler/window_scheduler.cpp",
+      "path": "src/core/surface_root/scheduler/window_scheduler.cpp",
       "function": "gui_forms::poll_frame_schedule",
       "condition": "occluded_",
       "decision": "keep",
       "reason": "UI timers still run while occluded; frame requests are suppressed and counted"
     },
     {
-      "path": "src/core/window/window.cpp",
+      "path": "src/core/surface_root/surface_root_tree.cpp",
       "function": "gui_forms::move_focus_region",
       "condition": "forward",
       "decision": "keep",

@@ -12,7 +12,7 @@
 //   change serial, and the value: INT32 for an integer; CARD32 length and
 //   the bytes padded to a multiple of 4 for a string; four CARD16 for a
 //   colour.
-#include "gui_forms/window/presentation/input_settings.hpp"
+#include "gui_forms/presentation/input_settings.hpp"
 
 #include <cstdint>
 #include <optional>

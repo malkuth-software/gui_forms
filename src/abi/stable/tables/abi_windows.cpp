@@ -16,7 +16,7 @@
 #include "gui_forms/application.hpp"
 #include "gui_forms/components/business_card/business_card.hpp"
 #include "gui_forms/window.hpp"
-#include "gui_forms/window/band/window_band.hpp"
+#include "gui_forms/presentation/band/window_band.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 
