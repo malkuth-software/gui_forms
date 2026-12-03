@@ -1107,6 +1107,7 @@ void PropertyList::on_paint(Painter& painter, Rect) {
             header.role = PartRole::face;
             header.bounds = parts_of_item.group_header.drawn_bounds();
             header.states = parts_of_item.group_header.drawn_state_set();
+            header.key.set(PartKey{"group_header", group_id, item_index});
             paint_part(painter, *this, header);
             // The rule under the header is no anatomy part: keyed outside
             // the anatomy.
