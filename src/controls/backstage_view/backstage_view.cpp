@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
+#include <typeinfo>
 #include <unordered_set>
 #include <utility>
 
@@ -42,6 +43,7 @@ std::string node_id(std::string_view view_id, std::string_view item_id) {
 BackstageView::BackstageView(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = true;
     set_paint_plane(PaintPlane::control);
+    paint_declared_parts(typeid(BackstageView));
 }
 
 // -- model ---------------------------------------------------------------------
@@ -219,6 +221,11 @@ BackstageView::ItemParts BackstageView::item_parts(const Geometry& placed, std::
     const Rect label{left, bounds.y, std::max(0.0, bounds.width - left - label_right * scale), bounds.height};
     parts.item_label = PartGeometry::from_bounds(Rect::intersection(label, visible));
     parts.item_focus = parts.item_face;
+    const AnatomyStateSet drawn_states = item_states(item);
+    parts.item_face.drawn_states.set(drawn_states);
+    parts.item_icon.drawn_states.set(drawn_states);
+    parts.item_label.drawn_states.set(drawn_states);
+    parts.item_focus.drawn_states.set(drawn_states);
     return parts;
 }
 
@@ -243,23 +250,23 @@ AnatomyStateSet BackstageView::item_states(std::size_t item) const {
 // the default theme sets the column apart from the page (RB decision 26).
 void BackstageView::on_paint(Painter& painter, Rect) {
     const Geometry placed = geometry();
+    const BackstageView::Parts declared = parts();
     PartPaint part;
     part.font = text_font(font_);
     part.role = PartRole::face;
     part.family = ControlVisualRole::window;
-    part.bounds = placed.page;
+    part.bounds = declared.page.bounds;
     part.key.set(PartKey{"page", {}, {}});
     paint_part(painter, *this, part);
     part.family = ControlVisualRole::card;
-    part.bounds = placed.column;
+    part.bounds = declared.column.bounds;
     part.key.set(PartKey{"column", {}, {}});
     paint_part(painter, *this, part);
     for (std::size_t item = 0; item < items_.size(); ++item) {
         const ItemParts parts = item_parts(placed, item);
-        const AnatomyStateSet states = item_states(item);
         const std::string_view id = items_[item].stable_id;
         part.family = ControlVisualRole::menu_item;
-        part.states = states;
+        part.states = parts.item_face.drawn_state_set();
         part.role = PartRole::face;
         part.bounds = parts.item_face.bounds;
         part.key.set(PartKey{"item_face", id, {}});
