@@ -29,6 +29,7 @@ DateTimePicker::DateTimePicker(StableId stable_id) : Panel(std::move(stable_id))
     visual_role = ControlVisualRole::editor;
     border_style = BorderStyle::sunken;
     focusable = true;
+    paint_declared_parts(typeid(DateTimePicker));
 }
 
 // Both bounds, earliest first: the crossing rule never moves the latest past
@@ -198,11 +199,13 @@ DateTimePicker::HitPart DateTimePicker::part_at(Point absolute) const noexcept {
 // focus or its calendar is open.
 void DateTimePicker::on_paint(Painter& painter, Rect damage) {
     Panel::on_paint(painter, damage);
+    const DateTimePicker::Parts declared = parts();
     const Rect bounds{0.0, 0.0, committed_arranged_bounds().width,
                       committed_arranged_bounds().height};
     // Laid out left to right; under RightToLeft every part is placed
     // mirrored (directed_rect): the drop-down button, or the up-down pair,
-    // at the left and the check box at the right (Windows Forms).
+    // at the left and the check box at the right (Windows Forms). The
+    // declared parts are placed by the declaration.
     const LayoutDirection direction = effective_layout_direction();
     const AnatomyStateSet states = anatomy_states();
     stxlib::Optional<Color> ink{};
@@ -220,31 +223,34 @@ void DateTimePicker::on_paint(Painter& painter, Rect damage) {
     mark.family = ControlVisualRole::choice;
     mark.role = PartRole::disclosure;
     mark.authored_foreground = ink;
+    // The divider and the up-down pair's middle rule and arrow marks are no
+    // anatomy part: keyed outside the anatomy.
     PartPaint divider;
     divider.family = ControlVisualRole::choice;
     divider.role = PartRole::divider;
     divider.states = states;
     divider.bounds = {button_x - 0.5, 1.0, 1.0, button_height};
     divider.bounds = directed_rect(divider.bounds, bounds, direction);
+    divider.key.set(PartKey{"divider", {}, stxlib::Optional<std::size_t>::of(0U)});
     if (show_up_down.read()) {
         const double middle = std::floor(bounds.height * 0.5);
         AnatomyStateSet up_states = states;
         AnatomyStateSet down_states = states;
         if (pressed_part_ == HitPart::arrow_up) up_states.insert(AnatomyState::pressed);
         if (pressed_part_ == HitPart::arrow_down) down_states.insert(AnatomyState::pressed);
-        button.states = up_states;
-        button.bounds = {button_x, 1.0, std::max(0.0, button_width - 1.0), std::max(0.0, middle - 1.0)};
-        button.bounds = directed_rect(button.bounds, bounds, direction);
+        button.states = declared.increment_arrow.drawn_state_set();
+        button.bounds = declared.increment_arrow.drawn_bounds();
+        button.key.set(PartKey{"increment_arrow", {}, {}});
         paint_part(painter, *this, button);
-        button.states = down_states;
-        button.bounds = {button_x, middle, std::max(0.0, button_width - 1.0),
-                         std::max(0.0, bounds.height - 1.0 - middle)};
-        button.bounds = directed_rect(button.bounds, bounds, direction);
+        button.states = declared.decrement_arrow.drawn_state_set();
+        button.bounds = declared.decrement_arrow.drawn_bounds();
+        button.key.set(PartKey{"decrement_arrow", {}, {}});
         paint_part(painter, *this, button);
         paint_part(painter, *this, divider);
         PartPaint rule = divider;
         rule.bounds = {button_x, middle - 0.5, button_width, 1.0};
         rule.bounds = directed_rect(rule.bounds, bounds, direction);
+        rule.key.set(PartKey{"divider", {}, stxlib::Optional<std::size_t>::of(1U)});
         paint_part(painter, *this, rule);
         // The 7 x 4 arrows above and below the middle rule, as the old
         // strokes stood.
@@ -252,73 +258,64 @@ void DateTimePicker::on_paint(Painter& painter, Rect damage) {
         mark.mark = PartMark::arrow_up;
         mark.bounds = {mark_left, middle - 8.0, 8.0, 8.0};
         mark.bounds = directed_rect(mark.bounds, bounds, direction);
+        mark.key.set(PartKey{"arrow_mark", "up", {}});
         paint_part(painter, *this, mark);
         mark.states = down_states;
         mark.mark = PartMark::arrow_down;
         mark.bounds = {mark_left, middle + 1.0, 8.0, 8.0};
         mark.bounds = directed_rect(mark.bounds, bounds, direction);
+        mark.key.set(PartKey{"arrow_mark", "down", {}});
         paint_part(painter, *this, mark);
     } else {
-        button.states = states;
-        if (pressed_part_ == HitPart::arrow_down) button.states.insert(AnatomyState::pressed);
-        button.bounds = {button_x, 1.0, std::max(0.0, button_width - 1.0), button_height};
-        button.bounds = directed_rect(button.bounds, bounds, direction);
+        button.states = declared.drop_down.drawn_state_set();
+        button.bounds = declared.drop_down.bounds;
+        button.key.set(PartKey{"drop_down", {}, {}});
         paint_part(painter, *this, button);
         paint_part(painter, *this, divider);
         // The arrow flips and moves when the calendar is open, as the combo
-        // box's does.
-        const double center_y = bounds.height * 0.5 + (presentation_.is_open() ? 2.0 : -1.0);
-        const double square_top = presentation_.is_open() ? std::floor(center_y) - 3.0 : std::floor(center_y) - 4.0;
-        mark.states = button.states;
+        // box's does, drawn in its 8-unit square.
+        mark.states = declared.disclosure.drawn_state_set();
         mark.mark = presentation_.is_open() ? PartMark::arrow_up : PartMark::arrow_down;
-        mark.bounds = {mark_left, square_top, 8.0, 8.0};
-        mark.bounds = directed_rect(mark.bounds, bounds, direction);
+        mark.bounds = declared.disclosure.drawn_bounds();
+        mark.key.set(PartKey{"disclosure", {}, {}});
         paint_part(painter, *this, mark);
     }
-    double text_left = 7.0;
-    AnatomyStateSet text_states = states;
     if (show_check_box.read()) {
-        const double check_y = std::max(3.0, (bounds.height - 14.0) * 0.5);
         PartPaint check;
         check.family = ControlVisualRole::choice;
         check.role = PartRole::well;
-        check.states = states;
-        check.bounds = {5.0, check_y, 14.0, 14.0};
-        check.bounds = directed_rect(check.bounds, bounds, direction);
+        check.states = declared.well.drawn_state_set();
+        check.bounds = declared.well.bounds;
+        check.key.set(PartKey{"well", {}, {}});
         paint_part(painter, *this, check);
         if (checked.read()) {
             check.role = PartRole::indicator;
             check.mark = PartMark::check;
             check.authored_foreground = ink;
+            check.bounds = declared.indicator.drawn_bounds();
+            check.states = declared.indicator.drawn_state_set();
+            check.key.set(PartKey{"indicator", {}, {}});
             paint_part(painter, *this, check);
-        } else {
-            text_states.insert(AnatomyState::disabled);
         }
-        text_left = 25.0;
     }
     PartPaint content;
     content.family = ControlVisualRole::editor;
     content.role = PartRole::content;
-    content.states = text_states;
+    content.states = declared.content.drawn_state_set();
     content.font = field_font;
     content.authored_foreground = ink;
     const std::string text = formatted_value();
     content.text = lend_paint_text(text);
-    const Size measured = painter.measure_text_utf8(text, field_font);
-    const double box_height = std::max(measured.height, field_font.size * 1.2);
-    const double box_ascent = std::max(field_font.size, box_height * 0.82);
-    const double baseline = std::max(field_font.size, (bounds.height + field_font.size) * 0.5 - 1.0);
-    content.bounds = {text_left, baseline - box_ascent, std::max(0.0, button_x - text_left - 3.0), box_height};
-    content.bounds = directed_rect(content.bounds, bounds, direction);
-    content.measured_text.set(measured);
+    content.bounds = declared.content.drawn_bounds();
+    content.key.set(PartKey{"content", {}, {}});
     paint_part(painter, *this, content);
     if (focused_ || presentation_.is_open()) {
         PartPaint ring;
         ring.family = ControlVisualRole::editor;
         ring.role = PartRole::focus;
-        ring.bounds = bounds;
-        ring.states = states;
-        ring.states.insert(AnatomyState::focus_visible);
+        ring.bounds = declared.scrollable.focus.bounds;
+        ring.states = declared.scrollable.focus.drawn_state_set();
+        ring.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, ring);
     }
 }
@@ -711,6 +708,11 @@ void DateTimePicker::publish_part_geometry(std::span<PartGeometry> geometry) con
                          std::max(0.0, button.bottom() - middle)};
         record.increment_arrow = PartGeometry::from_bounds(directed_rect(upper, bounds, direction));
         record.decrement_arrow = PartGeometry::from_bounds(directed_rect(lower, bounds, direction));
+        // The lower half as on_paint draws it (the same box but where the
+        // control is shorter than two units).
+        const Rect drawn_lower{button_x, middle, std::max(0.0, button_width - 1.0),
+                               std::max(0.0, bounds.height - 1.0 - middle)};
+        record.decrement_arrow.drawn.set(directed_rect(drawn_lower, bounds, direction));
         if (pressed_part_ == HitPart::arrow_up) {
             record.increment_arrow.states.insert(AnatomyState::pressed);
         } else if (pressed_part_ == HitPart::arrow_down) {
@@ -724,8 +726,9 @@ void DateTimePicker::publish_part_geometry(std::span<PartGeometry> geometry) con
         record.disclosure = PartGeometry::from_bounds(directed_rect(chevron, bounds, direction));
     }
     double text_left = 7.0;
+    double check_y = 0.0;
     if (show_check_box.read()) {
-        const double check_y = std::max(3.0, (bounds.height - 14.0) * 0.5);
+        check_y = std::max(3.0, (bounds.height - 14.0) * 0.5);
         const Rect box{5.0, check_y, 14.0, 14.0};
         record.well = PartGeometry::from_bounds(directed_rect(box, bounds, direction));
         if (pressed_part_ == HitPart::check) {
@@ -741,6 +744,49 @@ void DateTimePicker::publish_part_geometry(std::span<PartGeometry> geometry) con
     const Rect content{text_left, 2.0, std::max(0.0, button_x - text_left - 3.0),
                        std::max(0.0, bounds.height - 4.0)};
     record.content = PartGeometry::from_bounds(directed_rect(content, bounds, direction));
+    // Where and in which states on_paint draws them: the control's states,
+    // a held button pressed; the drop-down arrow in its 8-unit square,
+    // moved when open; the check drawn over the whole box; the field's
+    // text in its line box on the baseline, disabled while the box is
+    // unchecked; the focus ring focus visible.
+    const AnatomyStateSet drawn_states = anatomy_states();
+    if (show_up_down.read()) {
+        AnatomyStateSet up = drawn_states;
+        AnatomyStateSet down = drawn_states;
+        if (pressed_part_ == HitPart::arrow_up) up.insert(AnatomyState::pressed);
+        if (pressed_part_ == HitPart::arrow_down) down.insert(AnatomyState::pressed);
+        record.increment_arrow.drawn_states.set(up);
+        record.decrement_arrow.drawn_states.set(down);
+    } else {
+        AnatomyStateSet button_states = drawn_states;
+        if (pressed_part_ == HitPart::arrow_down) button_states.insert(AnatomyState::pressed);
+        record.drop_down.drawn_states.set(button_states);
+        record.disclosure.drawn_states.set(button_states);
+        const double drawn_center_y = bounds.height * 0.5 + (presentation_.is_open() ? 2.0 : -1.0);
+        const double square_top = presentation_.is_open() ? std::floor(drawn_center_y) - 3.0
+                                                          : std::floor(drawn_center_y) - 4.0;
+        record.disclosure.drawn.set(directed_rect(Rect{std::floor(center_x) - 4.0, square_top, 8.0, 8.0}, bounds,
+                                                  direction));
+    }
+    AnatomyStateSet text_states = drawn_states;
+    if (show_check_box.read()) {
+        record.well.drawn_states.set(drawn_states);
+        record.indicator.drawn.set(directed_rect(Rect{5.0, check_y, 14.0, 14.0}, bounds, direction));
+        record.indicator.drawn_states.set(drawn_states);
+        if (!checked.read()) text_states.insert(AnatomyState::disabled);
+    }
+    const FontSpec field_font = text_font(font.read());
+    const std::string text = formatted_value();
+    const Size measured = resolve_text_layout_utf8(text, field_font).logical_size;
+    const double box_height = std::max(measured.height, field_font.size * 1.2);
+    const double box_ascent = std::max(field_font.size, box_height * 0.82);
+    const double baseline = std::max(field_font.size, (bounds.height + field_font.size) * 0.5 - 1.0);
+    const Rect field{text_left, baseline - box_ascent, std::max(0.0, button_x - text_left - 3.0), box_height};
+    record.content.drawn.set(directed_rect(field, bounds, direction));
+    record.content.drawn_states.set(text_states);
+    AnatomyStateSet ring_states = drawn_states;
+    ring_states.insert(AnatomyState::focus_visible);
+    record.scrollable.focus.drawn_states.set(ring_states);
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), date_time_picker_extra_part_fields, record, geometry);
 }
