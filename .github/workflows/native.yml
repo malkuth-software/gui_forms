@@ -199,6 +199,10 @@ jobs:
           # the tracker's section names stay in their areas (manifests/tracker_sections.toml).
           python3 -B -m unittest discover -s tools -p test_check_layers.py
           python3 -B tools/check_layers.py check --table manifests/layers.toml --baseline manifests/layers_baseline.json
+          # Structure refactor stage B: controls read their look from the product, never from the theme
+          # (manifests/theme_ask_allowance.json, Control::effective_theme's own lines, only shrinks).
+          python3 -B -m unittest discover -s tools -p test_check_theme_asks.py
+          python3 -B tools/check_theme_asks.py check
           # STXC B2 (G1): no raw pointer cast outside the helpers, the host surface and the
           # allocator zone (tools/cast_zones.toml); B4: the cast smell triggers S1-S5, where
           # only a smell missing from tools/cast_smells_baseline.txt fails.

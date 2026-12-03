@@ -43,10 +43,57 @@ Each control's paint output is a retained display chunk: a recorded list of
 `Painter` commands with their resolved geometry, text runs and rasterized
 glyphs. Painting replays valid chunks. For controls intersecting the paint
 bounds, it rebuilds a chunk when paint is dirty, the chunk is missing, or its
-paint plane or local bounds changed; rebuilding calls `on_paint`.
+paint plane or local bounds changed.
 `display_chunks_rebuilt`, `display_chunks_reused` and
 `display_commands_replayed` show the split; a scroll that rebuilds every chunk
 is invalidating text or style when it only moved geometry.
+
+## Specifying and presenting
+
+A frame paints in two steps.
+
+- **The specification pass.** Before anything is presented, every shown
+  control that is marked for paint (or has no chunk, or changed size or
+  frame scale) runs its paint routines: `on_paint_background`, its owner
+  decorations, `on_paint`, `on_paint_overlay` and its active border, in that
+  order, at most once a frame. The routine still draws through the
+  `Painter` it is given. Each `paint_part` call is kept as an entry of the
+  control's retained specification instead of being painted, with its text
+  and key copied. Every other drawing call is kept as the commands it
+  records, and an `report_opaque_cover` as a cover at its place. The pass
+  covers the window's overlays too.
+- **Presenting.** The control's chunk is recorded from its specification.
+  Its own commands are replayed in order, and each part is painted through
+  the theme's engine between them. No paint routine, state report or
+  callback of a control runs while presenting. The walk still asks two
+  geometry questions of each control it visits: `visual_outsets` and
+  `child_viewport_rectangle`.
+
+A control marked during presenting (by another control's callback, or added
+during the walk) shows its last chunk in that frame and keeps its mark; the
+next frame specifies it.
+
+A frame of a theme transition, an ambient effect, or an engine input a part
+reads (the pointer, a published value, the backplane) records the control
+again from its specification. Its routine does not run.
+
+A control with a declared anatomy state that the framework keeps (pointer
+over, focus, the focus cue) can also skip its routine when one of those
+changes. Its type declares that it follows the framework's states (see
+[Custom controls](custom-controls.md#following-the-frameworks-states)). It
+then keeps up to four specifications, each under the states it was written
+in, and shows the one for the new states without running its routine.
+
+Captures at the window's own scale (`capture_window`, `capture_control`,
+`snapshot_control`) specify what they show first and record from it. A
+capture at another scale records afresh at its own scale, as before.
+
+`detail::set_retained_presenting(false)` paints the old way. The routines
+run into an ordinary recording and `paint_part` paints at once. The same
+happens for a process started with `GUI_FORMS_IMMEDIATE_PRESENTING` set in
+its environment. The two paths give the same commands and pixels; the
+reference test `gui_forms_retained_reference_tests` holds them to it. Set
+the switch before any window paints.
 
 Glyph bitmaps live with the chunk that drew them and are released with it.
 There is no global glyph cache and no eviction policy; memory follows the

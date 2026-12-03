@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "reason": "Controls read their look through gui_forms::product (structure refactor stage B, 2.9). The lines below are Control::effective_theme's own definition and inherited_theme's walk to the parent's theme, which the product calls themselves use. The list only shrinks.",
+  "allowed": [
+    {"file": "src/core/control/control/control.cpp", "text": "const Theme& Control::effective_theme() const noexcept {"},
+    {"file": "src/core/control/control/control.cpp", "text": "return (*visual_parent).effective_theme();"}
+  ]
+}

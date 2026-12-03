@@ -185,7 +185,7 @@ private:
     // notes, key and sample) with `other`; variants stay where they are.
     void swap_contents(SpecifiedParts& other) noexcept;
 
-    struct Variant final {
+    struct RememberedVariant final {
         std::unique_ptr<SpecifiedParts> parts{};
         bool held{};
         std::uint64_t recency{};
@@ -204,7 +204,7 @@ private:
     std::uint64_t marks_seen_{};
     bool remember_pending_{};
     std::size_t compared_variant_{maximum_variants};
-    std::array<Variant, maximum_variants> variants_{};
+    std::array<RememberedVariant, maximum_variants> variants_{};
     std::uint64_t variant_clock_{};
 };
 

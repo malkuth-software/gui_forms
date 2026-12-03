@@ -410,6 +410,8 @@ Types
      - A part composited from baked light planes (skeudoindustrial surfaces; engine/light_planes): the bake, the one drive every lamp of it takes, the composite's settings (its shape, such as a jewel lamp seen through a dot, and its face filter), and the composite its control keeps between paints.
    * - :cpp:class:`PartMotion <gui_forms::PartMotion>`
      - A part's running transitions (E7; T2 plan, "How motion is driven").
+   * - :cpp:class:`PartOwnerKey <gui_forms::PartOwnerKey>`
+     - A part's owner as a surface root's segment names it (structure refactor stage B, 2.4): the slot of the control the part is painted for, its index and generation (tracker::Slot's, which this area does not name).
    * - :cpp:class:`PartPaint <gui_forms::PartPaint>`
      - One part to paint, in the control's local coordinates.
    * - :cpp:class:`PartProfile <gui_forms::PartProfile>`
@@ -2900,6 +2902,12 @@ Types
 
    .. cpp:member:: std::string painted_by
 
+   .. cpp:member:: PartOwnerKey painted_by_owner
+
+      ``painted_by`` as its owner key, when the paint that noted it gave one (note_paint with a key): the root finds that control by its slot.
+
+   .. cpp:member:: bool painted_by_owner_known
+
    .. cpp:member:: Rect extent
 
    .. cpp:member:: bool reads_backplane
@@ -2997,6 +3005,10 @@ Types
 
       The record for ``control_id`` and ``key``, made if there is none, and marked the most recently painted item record when it is an item's. A new record reuses a released slot before the table grows; a new item record beyond the cap evicts the least recently painted settled item record (O(1) unless records with unsettled motion are passed over). If an allocation fails, std::bad_alloc propagates and the table is unchanged.
 
+   .. cpp:function:: PartRecordAcquisition acquire(PartOwnerKey owner, std::string_view control_id, const PartKey& key)
+
+      The same record, found by the part's owner key and identity on the engine's paths (stage B, 2.4): a fixed part (no item, no index) is found by ``owner`` and its interned part name, with no text built; the first acquire of a part under an owner goes through the text-keyed acquire above and remembers the record under the key. An item's part takes the text-keyed path. ``control_id`` is the owner's stable ID.
+
    .. cpp:function:: stxlib::Optional<PartRecordHandle> find(std::string_view control_id, const PartKey& key) const
 
       The live record for ``control_id`` and ``key``, if there is one. For inspection: it builds its lookup text in a string of its own.
@@ -3054,6 +3066,10 @@ Types
    .. cpp:function:: void note_paint(PartRecordHandle handle, std::uint64_t inputs_read, std::string_view painted_by, Rect extent)
 
       Records what a part's paint read and where it was drawn (E6; see EnginePartRecord::inputs_read). A stale handle does nothing. If the control's ID cannot be copied, std::bad_alloc propagates and the record is unchanged.
+
+   .. cpp:function:: void note_paint(PartRecordHandle handle, std::uint64_t inputs_read, std::string_view painted_by, PartOwnerKey painted_by_owner, Rect extent)
+
+      The same, with the painting control's owner key, kept beside its ID.
 
    .. cpp:function:: void note_backplane_reader(PartRecordHandle handle, bool reads) noexcept
 
@@ -6357,6 +6373,18 @@ Types
       A value's step, from the clock: the part's extent repaints.
 
    .. cpp:member:: std::array<PartTransitionChannel, maximum_part_transitions> channels
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PartOwnerKey final
+
+   ``#include <gui_forms/engine/part_table/engine_part_table.hpp>`` (:src:`source <include/gui_forms/engine/part_table/engine_part_table.hpp>`)
+
+   A part's owner as a surface root's segment names it (structure refactor stage B, 2.4): the slot of the control the part is painted for, its index and generation (tracker::Slot's, which this area does not name). A released slot's generation advances, so a key kept past the control's detach names nothing.
+
+   .. cpp:member:: std::uint32_t index
+
+   .. cpp:member:: std::uint32_t generation
 
 .. cpp:namespace:: gui_forms
 

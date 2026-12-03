@@ -4815,6 +4815,78 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr TypeTag<stxlib::Optional<CursorKind>> optional_cursor_kind
 
+.. cpp:namespace:: gui_forms::product
+
+``#include <gui_forms/control/product/resolved_product.hpp>`` (:src:`source <include/gui_forms/control/product/resolved_product.hpp>`)
+
+.. cpp:function:: const ControlVisualRecipe& floor_recipe(const Control& control, ControlVisualRole role, ControlVisualContext context) noexcept
+
+   --- A part's look in a state. The family's recipe in ``context`` before any rule (Theme::resolve(role, context)): the floor a control's own drawing reads.
+
+.. cpp:function:: ResolvedControlRecipe part_recipe(const Control& control, ControlVisualRole role, ControlVisualContext context)
+
+   The control's recipe for ``role`` with its rules in place (Theme::resolve(control, ...)), in ``context``'s states, or in ``states``, for a named part, with another control type's rules, for an item.
+
+.. cpp:function:: ResolvedControlRecipe part_recipe(const Control& control, ControlVisualRole role, ControlVisualContext context, AnatomyStateSet states)
+
+.. cpp:function:: ResolvedControlRecipe part_recipe(const Control& control, ControlVisualRole role, ControlVisualContext context, AnatomyStateSet states, std::string_view part)
+
+.. cpp:function:: ResolvedControlRecipe part_recipe(const Control& control, ControlVisualRole role, ControlVisualContext context, AnatomyStateSet states, std::string_view part, std::string_view control_type)
+
+.. cpp:function:: ThemeEngine::PartPlan part_plan(const Control& control, const PartPaint& part)
+
+   The engine's plan for a part before it is painted (ThemeEngine::plan): a decision a control makes from what its theme would draw.
+
+.. cpp:function:: ResolvedFont part_font(const Control& control, FontSpec own) noexcept
+
+   The control's primary font with its rules' font fields (Theme:: resolve_font), or a named part's in ``states``.
+
+.. cpp:function:: ResolvedFont part_font(const Control& control, FontSpec own, std::string_view part, AnatomyStateSet states) noexcept
+
+.. cpp:function:: CanvasLook canvas_look(const Control& control, ControlVisualContext context)
+
+   A drawing canvas's look (resolve_canvas_look) in ``context``, or an item's.
+
+.. cpp:function:: CanvasLook canvas_look(const Control& control, ControlVisualContext context, const CanvasItem& item)
+
+.. cpp:function:: bool declares_clarity(const Control& control) noexcept
+
+   --- Control-wide answers. Whether the control's rules declare it clear (Theme::declares_clarity).
+
+.. cpp:function:: std::shared_ptr<const PaintGroupEffect> content_effect(const Control& control)
+
+   The content effect its rules give it (Theme::control_content_effect).
+
+.. cpp:function:: bool rules_use_ancestors(const Control& control) noexcept
+
+   Whether any of its theme's rules match through ancestors.
+
+.. cpp:function:: stxlib::Optional<ThemeRoleColours> application_role(const Control& control, std::string_view name, const MediaFacts& media) noexcept
+
+   An application colour role's colours as its theme declares them for ``media`` (Theme::application_role).
+
+.. cpp:function:: const ThemeTypographyTokens& typography(const Control& control) noexcept
+
+   --- Theme-wide values.
+
+.. cpp:function:: const ThemeStructureTokens& structure(const Control& control) noexcept
+
+.. cpp:function:: bool scroll_arrows(const Control& control) noexcept
+
+   Whether the theme's scroll bars have arrow buttons taking room.
+
+.. cpp:function:: Color accent_colour(const Control& control, AccentIndex index) noexcept
+
+   The accent ramp's colour at ``index`` (wrapping), and the ramp's size.
+
+.. cpp:function:: std::size_t accent_ramp_size(const Control& control) noexcept
+
+.. cpp:function:: const BasicControlStyle& basic_style(const Control& control) noexcept
+
+.. cpp:function:: const Theme& theme_of(const Control& control) noexcept
+
+   --- The theme itself, for what is the theme area's own work and not a look: compiling a control's own sheets against it, measuring contrast, and as the identity a kept result is keyed by. Never read a look from it.
+
 .. cpp:namespace:: gui_forms
 
 ``#include <gui_forms/control/stable_id/stable_id.hpp>`` (:src:`source <include/gui_forms/control/stable_id/stable_id.hpp>`)

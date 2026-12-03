@@ -145,6 +145,63 @@ For many separate rows rather than one document, use `VirtualRowsView`: it
 measures and paints only the rows near the viewport
 ([Large row sets](controls.md#large-row-sets)).
 
+## Reading your look
+
+Read a look from the resolved product, not from the theme. The calls are
+in `gui_forms/control/product/resolved_product.hpp`, namespace
+`gui_forms::product`, and take your control:
+
+- `floor_recipe(*this, role, context)`: the family's recipe before rules;
+- `part_recipe(*this, role, context[, states[, part[, control_type]]])`: the
+  recipe with your control's rules in place;
+- `part_font(*this, own[, part, states])` and `typography(*this)`: fonts;
+- `part_plan(*this, part)`: what the engine would draw for a part;
+- `structure(*this)`, `scroll_arrows(*this)`, `accent_colour(*this, index)`,
+  `accent_ramp_size(*this)` and `basic_style(*this)`: the theme-wide values;
+- `declares_clarity`, `content_effect` and `canvas_look`.
+
+They answer what `effective_theme()` would, resolved for your control. No
+stock control asks `effective_theme()` for a look any more.
+`product::theme_of(*this)` returns the theme itself. Use it only for the
+theme's own work, such as compiling a sheet against it, or as the identity
+you key a kept result by.
+
+## Following the framework's states
+
+Your paint routine runs when your control is marked for paint, in the
+specification pass before the frame is presented
+([Painting and damage](painting-and-damage.md#specifying-and-presenting)).
+A hover, a focus change or the focus cue normally marks it. If what your
+routine draws depends only on your own state and on three facts the
+framework keeps, declare it from your constructor:
+
+```cpp
+MyControl::MyControl(StableId id) : Control(std::move(id)) {
+    follow_framework_states(typeid(MyControl));
+}
+```
+
+Then a change of those facts shows a specification your control already
+wrote in the new states, when it has one, without running the routine.
+The declaration holds for exactly the type named: a class derived from
+yours does not follow unless it declares so too.
+
+Declare it only when all of these hold:
+
+- your routines, and everything they and `visual_outsets` call, read
+  pointer over and focus from the framework's facts
+  (`pointer_over_in_surface()`, `focused_in_surface()`,
+  `surface_focus_cue_visible()`, `base_anatomy_states()`), never from
+  members your own handlers keep;
+- your pointer-enter, pointer-leave and focus handlers do not invalidate
+  paint (they may invalidate semantics);
+- your routines read no clock and run no application code.
+
+A press, a check, a value or a hover that moves between your own parts is
+your own state: invalidate as before, and your routine runs. Run your tests
+with `GUI_FORMS_PUBLISHED_CHECKING=1`. A remembered specification is then
+checked against the routine run again, and a difference stops the process.
+
 ## What costs what
 
 - **Flowing text shapes it.** The cost grows with the text, so flow when an

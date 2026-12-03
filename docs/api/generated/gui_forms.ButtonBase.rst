@@ -401,6 +401,8 @@ gui_forms::ButtonBase
 
    .. cpp:function:: bool focused_visual() const noexcept
 
+      Focus and hover as the framework keeps them (stage B, SB-9): the surface's focused control, and its pointer-over fact, both set before the button's own handlers run. The button family keeps no copy of either, so a remembered specification (Control:: follow_framework_states) cannot go stale through one.
+
    .. cpp:function:: bool focus_cue_visible() const noexcept
 
    .. cpp:function:: bool hovered_visual() const noexcept

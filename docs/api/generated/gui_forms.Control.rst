@@ -2421,6 +2421,18 @@ gui_forms::Control
 
       Chooses where this type's tooltip shows (ToolTipPresentation); bubble by default. Call it from the constructor, or when the control changes what it is (a ComboBox gaining or losing its edit field).
 
+   .. cpp:function:: void follow_framework_states(const std::type_info& declaring_type) noexcept
+
+      *Protected.*
+
+      Declares that this type follows the framework's states (structure refactor stage B, 2.6): what its paint routines draw depends only on its own state and on three facts the framework keeps, pointer over (hot), focused and the focus cue (focus_visible). Then a hover, focus or cue change shows a specification the control already wrote in those states, if it has one, without running its routines again. A type may declare it only when its routines, and everything they and visual_outsets call, read pointer over and focus from the framework's facts (base_anatomy_states, focused_in_surface, surface_focus_cue_visible) and never from members its own handlers keep; its pointer and focus handlers do not invalidate paint; and its routines read no clock and run no application code. Call it from the constructor with the declaring class's own type, typeid(Class): the declaration holds only for an object of exactly that type, so that a class derived from it (an application's, whose routines may read anything) does not follow unless it declares so itself. It is a type constant, sampled when a surface first indexes the control. Off by default.
+
+   .. cpp:function:: bool pointer_over_in_surface() const noexcept
+
+      *Protected.*
+
+      Whether the framework's pointer-over fact (base_anatomy_states' hot) holds for this control: the root sets it before the control's enter and leave handlers run. False while no segment indexes the control.
+
    .. cpp:function:: std::string field_hint_text() const
 
       *Protected.*

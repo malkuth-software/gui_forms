@@ -1068,6 +1068,12 @@ applies the block for each query. Media types other than `all` and `screen`,
 `not`, `only` and `or` are errors; an unknown feature is a warning that
 skips the block. The conditions are evaluated per window.
 
+A rule never tests a size. A media feature of width, height, inline or
+block size, aspect ratio or orientation (with its `min-` and `max-` forms)
+is error E305 `size_test_not_admitted`, and so is `@container`. A control's
+look is chosen by its states and facts, never by its size, so that one
+resolution serves its layout and its painting.
+
 ## Colour schemes
 
 A theme declares the colour schemes it has variants for on `:root`:

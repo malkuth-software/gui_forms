@@ -129,7 +129,7 @@ void SpecifiedParts::swap_contents(SpecifiedParts& other) noexcept {
 
 std::size_t SpecifiedParts::find_variant(const std::uint8_t framework_key) const noexcept {
     for (std::size_t index = 0U; index < maximum_variants; ++index) {
-        const Variant& held = variants_[index];
+        const RememberedVariant& held = variants_[index];
         if (held.held && (*held.parts).framework_key_ == framework_key) return index;
     }
     return maximum_variants;
@@ -137,7 +137,7 @@ std::size_t SpecifiedParts::find_variant(const std::uint8_t framework_key) const
 
 void SpecifiedParts::make_variant_current(const std::size_t index) noexcept {
     if (index >= maximum_variants || !variants_[index].held) return;
-    Variant& chosen = variants_[index];
+    RememberedVariant& chosen = variants_[index];
     swap_contents(*chosen.parts);
     ++variant_clock_;
     chosen.recency = variant_clock_;
@@ -158,7 +158,7 @@ void SpecifiedParts::remember_current(const std::size_t spared) {
         }
     }
     if (target == maximum_variants) return;
-    Variant& slot = variants_[target];
+    RememberedVariant& slot = variants_[target];
     if (!slot.parts) slot.parts = std::make_unique<SpecifiedParts>();
     (*slot.parts).begin();
     swap_contents(*slot.parts);
@@ -169,7 +169,7 @@ void SpecifiedParts::remember_current(const std::size_t spared) {
 }
 
 void SpecifiedParts::drop_variants() noexcept {
-    for (Variant& held : variants_) {
+    for (RememberedVariant& held : variants_) {
         held.held = false;
         if (held.parts) (*held.parts).begin();
     }
