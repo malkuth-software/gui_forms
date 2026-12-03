@@ -84,8 +84,14 @@ public:
     static constexpr std::size_t maximum_variants = 4U;
 
     SpecifiedParts() = default;
+    // Held by address in its record's slot and by its variants: never
+    // copied or moved (all five special members named: the special-members
+    // gate).
     SpecifiedParts(const SpecifiedParts&) = delete;
     SpecifiedParts& operator=(const SpecifiedParts&) = delete;
+    SpecifiedParts(SpecifiedParts&&) = delete;
+    SpecifiedParts& operator=(SpecifiedParts&&) = delete;
+    ~SpecifiedParts() = default;
 
     // Starts a specification: the entries, the arena and the commands are
     // cleared (their capacity kept) and the notes reset.
