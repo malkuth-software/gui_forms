@@ -2,7 +2,6 @@
 #include "../surface_root/model_sign/model_sign_state.hpp"
 #include "../surface_root/native_popup/popup_standby.hpp"
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
-#include "gui_forms/components/help_provider/help_provider.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "../surface_root/tool_tips/tool_tip_presenter.hpp"

@@ -130,8 +130,6 @@ Related types
      - HelpProviderSnapshot is a deterministic diagnostic aggregate of authored mappings, effective mappings, total requests, and handled requests.
    * - :cpp:class:`HelpProviderTagCapability <gui_forms::HelpProviderTagCapability>`
      - The component's own application metadata (Windows Forms Tag): inert, released on disposal, stored even when equal.
-   * - :cpp:class:`HelpRequestEvent <gui_forms::HelpRequestEvent>`
-     - HelpRequestEvent is the mutable dispatch payload for policy-free help routing.
    * - :cpp:class:`HelpTarget <gui_forms::HelpTarget>`
      - Where help for a control is: the page and the anchor on it.
    * - :cpp:class:`ImageListChange <gui_forms::ImageListChange>`
@@ -774,32 +772,6 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: HelpRequestEvent final
-
-   ``#include <gui_forms/components/help_provider/help_provider.hpp>`` (:src:`source <include/gui_forms/components/help_provider/help_provider.hpp>`)
-
-   HelpRequestEvent is the mutable dispatch payload for policy-free help routing. It identifies the target and position, carries authored namespace/string/keyword/navigator metadata and keyboard origin, and lets a consumer mark the request handled.
-
-   .. cpp:member:: std::string target_stable_id
-
-   .. cpp:member:: Point position
-
-   .. cpp:member:: std::string help_namespace
-
-   .. cpp:member:: std::string help_string
-
-   .. cpp:member:: std::string keyword
-
-   .. cpp:member:: HelpNavigator navigator
-
-      Default: ``{HelpNavigator::topic}``.
-
-   .. cpp:member:: bool keyboard_initiated
-
-   .. cpp:member:: bool handled
-
-.. cpp:namespace:: gui_forms
-
 .. cpp:struct:: HelpTarget final
 
    ``#include <gui_forms/controls/help_book_system.hpp>`` (:src:`source <include/gui_forms/controls/help_book_system.hpp>`)
@@ -1313,24 +1285,6 @@ Enumerations
    .. cpp:enumerator:: bottom_left
 
    .. cpp:enumerator:: bottom_right
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:enum-class:: HelpNavigator
-
-   ``#include <gui_forms/components/help_provider/help_provider.hpp>`` (:src:`source <include/gui_forms/components/help_provider/help_provider.hpp>`)
-
-   .. cpp:enumerator:: topic
-
-   .. cpp:enumerator:: table_of_contents
-
-   .. cpp:enumerator:: index
-
-   .. cpp:enumerator:: find
-
-   .. cpp:enumerator:: associate_index
-
-   .. cpp:enumerator:: keyword_index
 
 .. cpp:namespace:: gui_forms
 

@@ -5,6 +5,7 @@
 #include "gui_forms/event.hpp"
 #include "gui_forms/types.hpp"
 #include "gui_forms/components/help_provider/help_provider_capabilities/help_provider_capabilities.hpp"
+#include "gui_forms/help/help_request/help_request.hpp"
 
 #include <any>
 #include <chrono>
@@ -33,25 +34,6 @@ class Window;
 namespace detail {
 struct WindowLifetime;
 }
-enum class HelpNavigator : std::uint8_t {
-    topic,
-    table_of_contents,
-    index,
-    find,
-    associate_index,
-    keyword_index,
-};
-
-struct GUI_FORMS_API HelpRequestEvent final {
-    std::string target_stable_id;
-    Point position{};
-    std::string help_namespace;
-    std::string help_string;
-    std::string keyword;
-    HelpNavigator navigator{HelpNavigator::topic};
-    bool keyboard_initiated{};
-    bool handled{};
-};
 
 struct GUI_FORMS_API HelpProviderSnapshot final {
     std::size_t mappings{};

@@ -1,7 +1,7 @@
 #include "../failure/fail_fast.hpp"
 #include "model_sign/model_sign_state.hpp"
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
-#include "gui_forms/components/help_provider/help_provider.hpp"
+#include "gui_forms/help/help_request/help_request.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "tool_tips/tool_tip_presenter.hpp"
