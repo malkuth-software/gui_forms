@@ -3563,10 +3563,6 @@ private:
     Point keep_origin_{};
     std::size_t keep_commands_{};
     std::size_t keep_entries_{};
-    // Published checking's part comparison (stage C, 2.10): the subject
-    // whose declaration is held for this specification run (null for none),
-    // the declaration, and whether its class is converted (paints its
-    // declared parts, or declares a drawn fact).
     // Light-plane composites by ordinal (presenting_light_raster): a count
     // of the recordings begun (present_from_specification and the immediate
     // path's record_display_chunk advance it), and the recording and
@@ -3575,9 +3571,11 @@ private:
     std::uint64_t light_ordinal_serial_{};
     const Control* light_ordinal_control_{};
     std::uint32_t light_ordinal_{};
+    // Published checking's part comparison (stage C, 2.10): the subject
+    // whose declaration is held for this specification run (null for none)
+    // and the declaration.
     const Control* checked_declaration_control_{};
     PartGeometryBuffer checked_declaration_{};
-    bool checked_declaration_converted_{};
     // Published checking: a part entry compared with its subject's class's
     // declaration (check_part_against_declaration in the specification
     // pass's source).

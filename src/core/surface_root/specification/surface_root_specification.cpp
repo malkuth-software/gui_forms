@@ -118,20 +118,21 @@ bool detail::specified_part_stored(Painter& painter, const Control& control, con
 }
 
 // Published checking (stage C, 2.10): a part entry of a class that paints
-// its declared parts (Control::paint_declared_parts) or whose declaration
-// sets drawn facts must lie where, and in the states, its declaration says
-// the routine draws it. A text part placed by its baseline
-// (paint_text_part_at) is compared by its line box, which the declaration
-// computes with the control's own text layout. Fails fast naming the class,
-// the part and both rectangles; for a class that declares it paints its
-// declared parts, an unkeyed entry fails naming the class and the entry's
-// rectangle. An item's part (an item key) is not compared here.
+// its declared parts (Control::paint_declared_parts, the gate alone) must
+// lie where, and in the states, its declaration says the routine draws it.
+// A text part placed by its baseline (paint_text_part_at) is compared by its
+// line box, which the declaration computes with the control's own text
+// layout. Fails fast naming the class, the part and both rectangles; an
+// unkeyed entry fails naming the class and the entry's rectangle. An item's
+// part (an item key) is not compared here.
 void SurfaceRoot::check_part_against_declaration(const Control& control, const PartPaint& part) noexcept {
-    const bool declares = detail::ControlTreeAccess::type_constants(control).paints_declared_parts;
+    // The gate is the type constant alone: a declaration's drawn facts say
+    // nothing of whether its class converted (ScrollableControl's drawn
+    // states reach every class built on it).
+    if (!detail::ControlTreeAccess::type_constants(control).paints_declared_parts) return;
     const PartKey* const key = part.key.value();
     const ControlAnatomy& anatomy = control.anatomy();
     if (key == nullptr) {
-        if (!declares) return;
         std::array<char, 320> unkeyed{};
         std::size_t used = 0U;
         append_text(unkeyed, used, "published checking: ");
@@ -154,14 +155,10 @@ void SurfaceRoot::check_part_against_declaration(const Control& control, const P
             // A declaration that cannot be asked now is not compared.
             return;
         }
-        checked_declaration_converted_ = declares;
-        for (const PartGeometry& geometry : checked_declaration_.parts()) {
-            if (geometry.declares_drawn()) checked_declaration_converted_ = true;
-        }
         checked_declaration_control_ = &control;
     }
     const std::span<const PartGeometry> parts = checked_declaration_.parts();
-    if (!checked_declaration_converted_ || (*index).value >= parts.size()) return;
+    if ((*index).value >= parts.size()) return;
     const PartGeometry& geometry = parts[(*index).value];
     const bool same_place = part.bounds == geometry.drawn_bounds();
     const bool same_states = part.states == geometry.drawn_state_set();
