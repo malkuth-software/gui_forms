@@ -14,6 +14,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 #include <vector>
 
@@ -108,6 +109,7 @@ constexpr ControlAnatomy info_banner_anatomy{
 
 InfoBanner::InfoBanner(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = closable.read();
+    paint_declared_parts(typeid(InfoBanner));
 }
 
 Control::Ptr InfoBanner::set_action(Control::Ptr control) {
@@ -240,41 +242,55 @@ AnatomyStateSet InfoBanner::actuator_states() const {
 }
 
 void InfoBanner::on_paint(Painter& painter, Rect) {
-    const Rect client = client_rectangle();
-    const Placement placed = placement(Size{client.width, client.height});
-    const AnatomyStateSet states = anatomy_states();
+    const InfoBanner::Parts declared = parts();
     const NoticeSeverity level = severity.read();
     const Color tone = notice_severity_colour(level);
-    PartPaint face{.role = PartRole::face, .bounds = placed.face, .states = states, .family = ControlVisualRole::notice};
+    PartPaint face{.role = PartRole::face, .bounds = declared.face.bounds, .states = declared.face.drawn_state_set(),
+                   .family = ControlVisualRole::notice};
+    face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
-    PartPaint keyline{.role = PartRole::keyline, .bounds = placed.keyline, .states = states,
+    PartPaint keyline{.role = PartRole::keyline,
+                      .bounds = declared.keyline.bounds,
+                      .states = declared.keyline.drawn_state_set(),
                       .family = ControlVisualRole::notice};
     keyline.authored_foreground.set(tone);
+    keyline.key.set(PartKey{"keyline", {}, {}});
     paint_part(painter, *this, keyline);
-    PartPaint icon{.role = PartRole::glyph, .bounds = placed.icon, .states = states, .family = ControlVisualRole::notice};
+    PartPaint icon{.role = PartRole::glyph, .bounds = declared.icon.bounds, .states = declared.icon.drawn_state_set(),
+                   .family = ControlVisualRole::notice};
     icon.mark = severity_mark(level);
     icon.authored_foreground.set(tone);
+    icon.key.set(PartKey{"icon", {}, {}});
     paint_part(painter, *this, icon);
     const std::string& heading = title.read();
     if (!heading.empty()) {
-        PartPaint caption{.role = PartRole::caption, .bounds = placed.caption, .states = states,
+        PartPaint caption{.role = PartRole::caption,
+                          .bounds = declared.caption.bounds,
+                          .states = declared.caption.drawn_state_set(),
                           .family = ControlVisualRole::notice};
         caption.text = lend_paint_text(heading);
         caption.font = title_font();
+        caption.key.set(PartKey{"caption", {}, {}});
         paint_part(painter, *this, caption);
     }
     const std::string& body = message.read();
     if (!body.empty()) {
-        PartPaint label{.role = PartRole::label, .bounds = placed.label, .states = states,
+        PartPaint label{.role = PartRole::label,
+                        .bounds = declared.label.bounds,
+                        .states = declared.label.drawn_state_set(),
                         .family = ControlVisualRole::notice};
         label.text = lend_paint_text(body);
         label.font = message_font();
+        label.key.set(PartKey{"label", {}, {}});
         paint_part(painter, *this, label);
     }
     if (closable.read()) {
-        PartPaint actuator{.role = PartRole::glyph, .bounds = placed.actuator, .states = actuator_states(),
+        PartPaint actuator{.role = PartRole::glyph,
+                           .bounds = declared.actuator.bounds,
+                           .states = declared.actuator.drawn_state_set(),
                            .family = ControlVisualRole::notice};
         actuator.mark = PartMark::close;
+        actuator.key.set(PartKey{"actuator", {}, {}});
         paint_part(painter, *this, actuator);
     }
 }
@@ -384,6 +400,13 @@ void InfoBanner::publish_part_geometry(std::span<PartGeometry> geometry) const {
         if (pressed_close_) record.actuator.states.insert(AnatomyState::pressed);
     }
     if (action_) record.content = PartGeometry::from_bounds(placed.content);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.face.drawn_states.set(drawn_states);
+    record.keyline.drawn_states.set(drawn_states);
+    record.icon.drawn_states.set(drawn_states);
+    record.caption.drawn_states.set(drawn_states);
+    record.label.drawn_states.set(drawn_states);
+    record.actuator.drawn_states.set(actuator_states());
     write_parts(anatomy(), info_banner_part_fields, record, geometry);
 }
 
