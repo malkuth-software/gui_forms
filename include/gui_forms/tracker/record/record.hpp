@@ -295,6 +295,12 @@ struct GUI_FORMS_API TypeConstants final {
     // focus cue, so that a change of those three may present a remembered
     // specification instead of running the routine. Off unless declared.
     bool follows_framework_states{};
+    // Whether a following type also follows a change of its effective
+    // enablement by a remembered variant (stage C, 2.6): as
+    // follows_framework_states unless the type declined it (Control::
+    // decline_enablement_following: Button, whose enablement restarts a
+    // glow).
+    bool follows_enablement{};
     // Whether the type's visual outsets depend on the window (its client
     // size and the control's place in it; stage C, 2.2: BusinessCard's hand
     // presentation), declared by Control::outsets_follow_window. The root

@@ -127,10 +127,12 @@ void SpecifiedParts::swap_contents(SpecifiedParts& other) noexcept {
     std::swap(written_states_, other.written_states_);
 }
 
-std::size_t SpecifiedParts::find_variant(const std::uint8_t framework_key) const noexcept {
+std::size_t SpecifiedParts::find_variant(const std::uint8_t framework_key, const AnatomyStateSet states) const noexcept {
     for (std::size_t index = 0U; index < maximum_variants; ++index) {
         const RememberedVariant& held = variants_[index];
-        if (held.held && (*held.parts).framework_key_ == framework_key) return index;
+        if (!held.held) continue;
+        const SpecifiedParts& parts = *held.parts;
+        if (parts.framework_key_ == framework_key && parts.written_states_ == states) return index;
     }
     return maximum_variants;
 }
@@ -145,7 +147,7 @@ void SpecifiedParts::make_variant_current(const std::size_t index) noexcept {
 
 void SpecifiedParts::remember_current(const std::size_t spared) {
     if (!specified_) return;
-    std::size_t target = find_variant(framework_key_);
+    std::size_t target = find_variant(framework_key_, written_states_);
     if (target == spared) target = maximum_variants;
     for (std::size_t index = 0U; target == maximum_variants && index < maximum_variants; ++index) {
         if (!variants_[index].held && index != spared) target = index;

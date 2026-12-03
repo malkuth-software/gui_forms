@@ -115,9 +115,13 @@ public:
     static void mark_paint_dirty(SurfaceRoot& root, Control& control, Rect local_damage) {
         root.mark_paint_dirty(control, local_damage);
     }
-    static void mark_subtree_dirty(SurfaceRoot& root, Control& control, Dirty dirty) {
-        root.mark_subtree_dirty(control, dirty);
+    static void mark_subtree_dirty(SurfaceRoot& root, Control& control, Dirty dirty,
+                                   tracker::StateOnlyMark states_only) {
+        root.mark_subtree_dirty(control, dirty, states_only);
     }
+    // Control::invalidate_states (stage C, 2.6): the following path of a
+    // framework change, for a change of the control's own states.
+    static void follow_framework_change(SurfaceRoot& root, Control& control) { root.follow_framework_change(control); }
     static void mark_child_layout_slot(SurfaceRoot& root, Control& control) { root.mark_child_layout_slot(control); }
     // SurfaceRoot::refuse_arrange_outside_slot: Control::arrange and
     // arrange_self ask it first and change nothing when it refuses.

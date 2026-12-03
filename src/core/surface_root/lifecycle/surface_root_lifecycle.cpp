@@ -616,11 +616,13 @@ void SurfaceRoot::set_active(bool active) {
     }
     // The window's backplane material follows activation (E9-B).
     damage_backplane_readers(nullptr);
-    mark_subtree_dirty(*root_, Dirty::paint | Dirty::semantics);
+    // States only (stage C, 2.6): a following control may present a
+    // remembered variant written under the new activity.
+    mark_subtree_dirty(*root_, Dirty::paint | Dirty::semantics, detail::tracker::StateOnlyMark::activity);
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         if (const Control::Ptr overlay_root = (*overlay).overlay()) {
-            mark_subtree_dirty(*overlay_root,
-                               Dirty::paint | Dirty::semantics);
+            mark_subtree_dirty(*overlay_root, Dirty::paint | Dirty::semantics,
+                               detail::tracker::StateOnlyMark::activity);
         }
     }
     active_changed_.emit(active_);

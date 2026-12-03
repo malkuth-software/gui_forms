@@ -1774,6 +1774,22 @@ protected:
     // samples its outsets again after each layout flush. Call it from the
     // constructor with the declaring class's own type, as
     // follow_framework_states. A type constant; off by default.
+    // Declines the enablement half of following (stage C, 2.6): a type that
+    // follows the framework's states but whose look on an enablement change
+    // is not a function of its states alone (Button restarts its danger
+    // glow) has every enablement change marked paint. Call it from the
+    // constructor; a type constant (TypeConstants::follows_enablement).
+    void decline_enablement_following() noexcept { enablement_declined_ = true; }
+    // State-only mark (stage C, 2.6): this control's published states
+    // changed (its anatomy_states answer) and nothing else its routines
+    // read did. For a type that follows the framework's states, attached,
+    // with retained presenting on, the root samples the states and either
+    // makes current a remembered specification written under them (a
+    // presenting mark, no routine run) or marks paint and remembers the
+    // specification the pass then writes; otherwise, and while being
+    // initialized, it is invalidate(Dirty::paint). A change that starts a
+    // motion, or that any routine reads besides the states, is a paint mark.
+    void invalidate_states();
     void outsets_follow_window(const std::type_info& declaring_type) noexcept {
         window_outsets_type_ = &declaring_type;
     }
@@ -2372,6 +2388,11 @@ private:
     // The type outsets_follow_window named, or null; sampled, as
     // following_type_, into tracker::TypeConstants::outsets_follow_window.
     const std::type_info* window_outsets_type_{};
+    // decline_enablement_following was called.
+    bool enablement_declined_{};
+    // invalidate_subtree's work, with the subtree mark's states-only kind
+    // (stage C, 2.6: written(enabled) marks enablement).
+    void invalidate_subtree_marked(Dirty dirty, detail::tracker::StateOnlyMark states_only);
     // The type follow_framework_states named, or null; the control follows
     // when it is the control's own dynamic type (sampled into
     // tracker::TypeConstants::follows_framework_states).

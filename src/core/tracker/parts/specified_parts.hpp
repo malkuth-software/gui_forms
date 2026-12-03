@@ -81,7 +81,8 @@ public:
     static constexpr std::size_t maximum_entries = 16384U;
     // Remembered variants (stage B, 2.6): specifications kept under the
     // framework states they were written in, for a type that follows them.
-    static constexpr std::size_t maximum_variants = 4U;
+    // Stage C, 2.6: eight, the least recently current dropped first.
+    static constexpr std::size_t maximum_variants = 8U;
 
     SpecifiedParts() = default;
     // Held by address in its record's slot and by its variants: never
@@ -134,8 +135,10 @@ public:
     void forget() noexcept;
     [[nodiscard]] bool specified() const noexcept { return specified_; }
 
-    // --- Following (stage B, 2.6). A framework key is three bits: pointer
-    // over (1), focused (2), focus cue visible (4).
+    // --- Following (stage B, 2.6; stage C, 2.6). A framework key is five
+    // bits: pointer over (1), focused (2), focus cue visible (4), effectively
+    // enabled (8), window active (16). A variant is found by its framework
+    // key and the whole published state set it was written under.
     // What the current specification was written under: its framework key
     // and the published states sampled for it.
     void set_written_under(std::uint8_t framework_key, AnatomyStateSet states) noexcept;
@@ -148,9 +151,9 @@ public:
     // drops every variant.
     void note_marks_seen(std::uint64_t marks) noexcept { marks_seen_ = marks; }
     [[nodiscard]] std::uint64_t marks_seen() const noexcept { return marks_seen_; }
-    // The index of the variant written under `framework_key`, or
-    // maximum_variants for none.
-    [[nodiscard]] std::size_t find_variant(std::uint8_t framework_key) const noexcept;
+    // The index of the variant written under `framework_key` and `states`,
+    // or maximum_variants for none.
+    [[nodiscard]] std::size_t find_variant(std::uint8_t framework_key, AnatomyStateSet states) const noexcept;
     // Makes variant `index` current and keeps the current specification as
     // that variant (the two exchange contents, keys and samples); the
     // variant becomes the most recently current.

@@ -158,6 +158,17 @@ struct GUI_FORMS_API SurfaceFacts final {
     const Record* focused{};
 };
 
+// Whether a subtree mark changes only published states (stage C, 2.6): the
+// window's activity (activity) or a control's enablement (enablement), so
+// that a descendant whose type follows the framework's states may present
+// a remembered variant instead of running its routine. `none` for every
+// other subtree mark.
+enum class StateOnlyMark : std::uint8_t {
+    none,
+    activity,
+    enablement,
+};
+
 // The settlement a touch owes, kept per slot until the next settle (M0.2):
 // SurfaceRoot::settle_dirty does at the settle what mark_dirty once did at
 // the write. Touches between two settles merge: the kinds unite and each
@@ -174,6 +185,10 @@ struct GUI_FORMS_API PendingTouch final {
     // The kinds the control and every descendant are marked with at the
     // settle (SurfaceRoot::mark_subtree_dirty), with the subtree's damage.
     Dirty subtree{Dirty::none};
+    // Whether that subtree mark changes only published states (stage C,
+    // 2.6). Touches merge to `none` unless every subtree mark merged was
+    // states-only; enablement wins over activity. Ignored without `subtree`.
+    StateOnlyMark subtree_states_only{StateOnlyMark::none};
 };
 
 // The segment of one surface root: one slot per indexed record, the

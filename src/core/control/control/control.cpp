@@ -1627,6 +1627,7 @@ detail::tracker::TypeConstants Control::asked_type_constants() const noexcept {
     asked.child_touch_escalation = child_touch_escalation();
     asked.follows_framework_states = following_type_ != nullptr && *following_type_ == typeid(*this);
     asked.outsets_follow_window = window_outsets_type_ != nullptr && *window_outsets_type_ == typeid(*this);
+    asked.follows_enablement = asked.follows_framework_states && !enablement_declined_;
     asked.anatomy = &anatomy();
     return asked;
 }
@@ -1659,6 +1660,7 @@ const char* differing_type_question(const detail::tracker::TypeConstants& sample
     if (sampled.child_touch_escalation != asked.child_touch_escalation) return "child_touch_escalation";
     if (sampled.follows_framework_states != asked.follows_framework_states) return "follows_framework_states";
     if (sampled.outsets_follow_window != asked.outsets_follow_window) return "outsets_follow_window";
+    if (sampled.follows_enablement != asked.follows_enablement) return "follows_enablement";
     if (sampled.anatomy != asked.anatomy) return "anatomy";
     return nullptr;
 }
@@ -3763,7 +3765,9 @@ void Control::written(const decltype(enabled)&) {
     // The control and every descendant: a descendant's effective
     // enablement changes with this control's (one subtree mark of the same
     // kinds; a descendant disabled by its own property repaints unchanged).
-    invalidate_subtree(invalidation::enabled);
+    // A states-only subtree mark (stage C, 2.6): a following descendant may
+    // present a remembered variant written under its new states.
+    invalidate_subtree_marked(invalidation::enabled, detail::tracker::StateOnlyMark::enablement);
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) detail::SurfaceTreeAccess::publish_control_availability(*owning_root, *this);
     if (!is_alive()) return;
@@ -5011,6 +5015,22 @@ bool Control::request_content_gather() {
 }
 
 void Control::invalidate_subtree(Dirty requested_dirty) {
+    invalidate_subtree_marked(requested_dirty, detail::tracker::StateOnlyMark::none);
+}
+
+void Control::invalidate_states() {
+    require_mutable();
+    SurfaceRoot* const owning_root = attached_root();
+    const bool follows = owning_root != nullptr && initialization_depth_ == 0 && detail::retained_presenting() &&
+                         detail::ControlTreeAccess::type_constants(*this).follows_framework_states;
+    if (!follows) {
+        invalidate(Dirty::paint);
+        return;
+    }
+    detail::SurfaceTreeAccess::follow_framework_change(*owning_root, *this);
+}
+
+void Control::invalidate_subtree_marked(Dirty requested_dirty, const detail::tracker::StateOnlyMark states_only) {
     require_mutable();
     if (requested_dirty == Dirty::none) {
         return;
@@ -5029,7 +5049,7 @@ void Control::invalidate_subtree(Dirty requested_dirty) {
         return;
     }
     if (attached_root() != nullptr) {
-        detail::SurfaceTreeAccess::mark_subtree_dirty(*attached_root(), *this, requested_dirty);
+        detail::SurfaceTreeAccess::mark_subtree_dirty(*attached_root(), *this, requested_dirty, states_only);
         return;
     }
     apply_subtree_dirty(*this, requested_dirty);

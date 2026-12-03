@@ -254,10 +254,16 @@ std::uint8_t SurfaceRoot::framework_key_of(const Control& control) const noexcep
     const detail::tracker::Record* const own = &detail::ControlTreeAccess::record(control);
     const bool focused = control_table_.surface_facts().focused == own;
     const bool cue = focused && focus_cue_visible_;
+    // Enablement and activity (stage C, 2.6) reach a following type as
+    // states-only marks.
+    const bool enabled = control.effectively_enabled();
+    const bool active = control_table_.surface_facts().active;
     std::uint8_t key = 0U;
     if (over) key = static_cast<std::uint8_t>(key | 1U);
     if (focused) key = static_cast<std::uint8_t>(key | 2U);
     if (cue) key = static_cast<std::uint8_t>(key | 4U);
+    if (enabled) key = static_cast<std::uint8_t>(key | 8U);
+    if (active) key = static_cast<std::uint8_t>(key | 16U);
     return key;
 }
 
@@ -275,10 +281,15 @@ void SurfaceRoot::follow_framework_change(Control& control) {
         control.invalidate(Dirty::paint);
         return;
     }
+    // The states now (stage C, 2.6: a variant is found by its framework key
+    // and its whole published state set).
+    detail::ControlTreeAccess::sample_published_states(control);
+    const AnatomyStateSet states =
+        detail::tracker::own_facts(detail::ControlTreeAccess::record(control)).states;
     const std::uint8_t key = framework_key_of(control);
     // The states it was written in still hold: nothing it draws changed.
-    if (key == (*specification).framework_key()) return;
-    const std::size_t found = (*specification).find_variant(key);
+    if (key == (*specification).framework_key() && states == (*specification).written_states()) return;
+    const std::size_t found = (*specification).find_variant(key, states);
     const detail::tracker::SpecifiedParts* const variant = (*specification).variant(found);
     const bool presentable = variant != nullptr && (*variant).part_count() > 0U && !(*variant).painted_at_once();
     if (presentable && !detail::published_checking()) {
@@ -296,6 +307,39 @@ void SurfaceRoot::follow_framework_change(Control& control) {
     (*specification).request_remembering(compared);
     control.invalidate(Dirty::paint);
     (*specification).note_marks_seen(detail::ControlTreeAccess::paint_mark_count(control));
+}
+
+bool SurfaceRoot::follow_subtree_states(Control& control) {
+    detail::ControlTreeAccess::sample_published_states(control);
+    detail::ControlTreeAccess::sample_geometry_reports(control);
+    detail::tracker::SpecifiedParts* const specification =
+        detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
+    const bool followable = detail::ControlTreeAccess::indexed_by(control, control_table_) &&
+                            specification != nullptr && (*specification).specified() &&
+                            (*specification).part_count() > 0U && !(*specification).painted_at_once() &&
+                            detail::ControlTreeAccess::paint_mark_count(control) == (*specification).marks_seen();
+    if (!followable) return false;
+    const AnatomyStateSet states =
+        detail::tracker::own_facts(detail::ControlTreeAccess::record(control)).states;
+    const std::uint8_t key = framework_key_of(control);
+    if (key == (*specification).framework_key() && states == (*specification).written_states()) {
+        // Written under these very states: nothing it draws changed.
+        return true;
+    }
+    const std::size_t found = (*specification).find_variant(key, states);
+    const detail::tracker::SpecifiedParts* const variant = (*specification).variant(found);
+    const bool presentable = variant != nullptr && (*variant).part_count() > 0U && !(*variant).painted_at_once();
+    if (presentable && !detail::published_checking()) {
+        (*specification).make_variant_current(found);
+        detail::ControlTreeAccess::adopt_published_states(control, (*specification).written_states());
+        mark_present_again(control, Rect{});
+        return true;
+    }
+    // The paint mark the caller makes runs the routine: the current
+    // specification is remembered first, and under checking compared.
+    const std::size_t compared = presentable ? found : detail::tracker::SpecifiedParts::maximum_variants;
+    (*specification).request_remembering(compared);
+    return false;
 }
 
 std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specification(
