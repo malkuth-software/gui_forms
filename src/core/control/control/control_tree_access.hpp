@@ -19,7 +19,7 @@
 // the state it names (the control's slot, its display chunk), as before.
 //
 // Stale use: the holder reaches only controls attached to it (it checks
-// surface_root_ against itself first, as every call site does), or a
+// indexed_by against its own segment first, as every call site does), or a
 // control it is attaching or detaching under its lifecycle guard.
 // surface_root_ answers from the control's tracker record: the owner of the
 // segment that indexes it. The
@@ -65,6 +65,16 @@ public:
     // The root whose segment indexes the control's record, or null: read through the record's link. The root
     // writes the link (attach, detach, forget), never this answer.
     [[nodiscard]] static SurfaceRoot* surface_root_(const Control& control) noexcept { return control.attached_root(); }
+    // Membership by segment identity, one load: whether `segment` indexes the control's record (the root's
+    // guard, with its own segment), and whether any segment does (the control is attached somewhere).
+    [[nodiscard]] static bool indexed_by(const Control& control, const tracker::Segment& segment) noexcept {
+        const tracker::Segment* const indexing = tracker::link_of(record(control)).segment;
+        return indexing == &segment;
+    }
+    [[nodiscard]] static bool indexed(const Control& control) noexcept {
+        const tracker::Segment* const indexing = tracker::link_of(record(control)).segment;
+        return indexing != nullptr;
+    }
     [[nodiscard]] static BorrowedPointer<SurfaceRoot> surface_root(const Control& control) noexcept {
         return control.surface_root();
     }

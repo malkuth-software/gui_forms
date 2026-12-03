@@ -82,7 +82,7 @@ void SurfaceRoot::invoke(const Control::Ptr& owner,
         throw std::invalid_argument("GUI.Forms Invoke requires a callback");
     }
     if (check_access()) {
-        if (!(*owner).is_alive() || detail::ControlTreeAccess::surface_root_(*owner) != this) {
+        if (!(*owner).is_alive() || !detail::ControlTreeAccess::indexed_by(*owner, control_table())) {
             throw std::logic_error(
                 "GUI.Forms owned Invoke requires an attached live control");
         }
@@ -157,7 +157,7 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
         const std::shared_ptr<const detail::DispatchOwner> owner = (*work).owner.lock();
         if ((*work).requires_owner &&
             (!owner || !control_of_owner(*owner).is_alive() ||
-             detail::ControlTreeAccess::surface_root_(control_of_owner(*owner)) != this)) {
+             !detail::ControlTreeAccess::indexed_by(control_of_owner(*owner), control_table()))) {
             (*work).callback = {};
             (*work).state.store(DispatchOperationState::cancelled,
                               stxlib::MemoryOrder::release);

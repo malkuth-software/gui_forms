@@ -84,9 +84,9 @@ void SurfaceRoot::release_tree() noexcept {
 SurfaceRoot::~SurfaceRoot() {
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         const Control::Ptr overlay_root = (*overlay).overlay();
-        if (overlay_root && detail::ControlTreeAccess::surface_root_(*overlay_root) == this) forget_destroyed_subtree(*overlay_root);
+        if (overlay_root && detail::ControlTreeAccess::indexed_by(*overlay_root, control_table())) forget_destroyed_subtree(*overlay_root);
     }
-    if (root_ && detail::ControlTreeAccess::surface_root_(*root_) == this) forget_destroyed_subtree(*root_);
+    if (root_ && detail::ControlTreeAccess::indexed_by(*root_, control_table())) forget_destroyed_subtree(*root_);
 }
 
 void SurfaceRoot::shutdown_dispatcher() noexcept {

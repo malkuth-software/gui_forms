@@ -1530,7 +1530,8 @@ Control::~Control() {
     // Normally a control leaves its window (detach) before it is destroyed.
     // One destroyed while still attached is forgotten here, so no window
     // registry keeps its address (owner, 2026-11-05).
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::forget_destroyed_subtree(*attached_root(), *this);
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::forget_destroyed_subtree(*owning_root, *this);
     // The children go one level at a time, never through a destructor
     // call per level (the depth rule, maximum_control_tree_depth).
     if (!children_.empty()) release_children_iteratively(children_);
@@ -1639,8 +1640,9 @@ void Control::release_children_iteratively(ChildList& children) noexcept {
 }
 
 double Control::effective_text_scale() const noexcept {
-    return attached_root() != nullptr
-        ? (*attached_root()).presentation_settings().text_scale
+    SurfaceRoot* const owning_root = attached_root();
+    return owning_root != nullptr
+        ? (*owning_root).presentation_settings().text_scale
         : 1.0;
 }
 
@@ -1717,8 +1719,9 @@ Dirty Control::refresh_text_font() noexcept {
 
 ResolvedTextLayout Control::resolve_text_layout_utf8(
     std::string_view utf8, FontSpec effective) const {
-    return attached_root() != nullptr
-        ? (*attached_root()).resolve_text_layout_utf8(utf8, effective)
+    SurfaceRoot* const owning_root = attached_root();
+    return owning_root != nullptr
+        ? (*owning_root).resolve_text_layout_utf8(utf8, effective)
         : estimate_text_layout_utf8(utf8, effective);
 }
 
@@ -1738,13 +1741,15 @@ TextResolutionStatus Control::fill_line_break_opportunities_utf8(
 }
 
 double Control::snap_text_baseline(double logical_baseline) const noexcept {
+    SurfaceRoot* const owning_root = attached_root();
     return gui_forms::snap_text_baseline(
-        logical_baseline, attached_root() != nullptr ? (*attached_root()).scale() : 1.0);
+        logical_baseline, owning_root != nullptr ? (*owning_root).scale() : 1.0);
 }
 
 const Theme& Control::effective_theme() const noexcept {
     const Theme& chosen = chosen_theme();
-    if (attached_root() == nullptr || chosen.supports((*attached_root()).presentation_settings().colour_scheme)) {
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root == nullptr || chosen.supports((*owning_root).presentation_settings().colour_scheme)) {
         return chosen;
     }
     // GUI.Forms' own theme has both variants; it lives for the program.
@@ -1774,7 +1779,8 @@ bool Control::application_colours_suspended() const noexcept {
 
 stxlib::Optional<ThemeRoleColours> Control::theme_role_colours(std::string_view name) const noexcept {
     MediaFacts facts{};
-    if (attached_root() != nullptr) facts = window_media_facts(*attached_root());
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) facts = window_media_facts(*owning_root);
     const Theme& effective = effective_theme();
     const stxlib::Optional<ThemeRoleColours> from_effective = effective.application_role(name, facts);
     if (from_effective.present()) return from_effective;
@@ -1799,7 +1805,8 @@ const Theme& Control::inherited_theme() const noexcept {
     if (const Ptr visual_parent = parent_.lock()) {
         return (*visual_parent).effective_theme();
     }
-    if (attached_root() != nullptr) return (*attached_root()).theme();
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) return (*owning_root).theme();
     return *detail::call_failing_fast("control.default_theme", &default_theme);
 }
 
@@ -1808,7 +1815,8 @@ const KeyMap& Control::effective_key_map() const noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
     static const KeyMap* const detached_key_map =
         detail::call_failing_fast("control.detached_key_map", &make_detached_key_map);
-    if (attached_root() != nullptr) return (*attached_root()).key_map();
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) return (*owning_root).key_map();
     return *detached_key_map;
 }
 
@@ -2208,10 +2216,11 @@ ControlVisualContext Control::visual_context(VisualInteraction interaction) cons
     result.focused = interaction.focused || specimen_states_.contains(AnatomyState::focused) ||
                      specimen_states_.contains(AnatomyState::focus_visible);
     result.defaulted = interaction.defaulted;
-    result.high_contrast = attached_root() != nullptr &&
-                           (*attached_root()).presentation_settings().high_contrast;
-    result.dark = attached_root() != nullptr &&
-                  (*attached_root()).presentation_settings().colour_scheme == ColourScheme::dark;
+    SurfaceRoot* const owning_root = attached_root();
+    result.high_contrast = owning_root != nullptr &&
+                           (*owning_root).presentation_settings().high_contrast;
+    result.dark = owning_root != nullptr &&
+                  (*owning_root).presentation_settings().colour_scheme == ColourScheme::dark;
     if (!effectively_enabled() || shown_disabled) {
         result.surface = ControlSurfaceState::disabled;
     } else if (visual_status_ == ControlVisualStatus::invalid) {
@@ -2222,7 +2231,7 @@ ControlVisualContext Control::visual_context(VisualInteraction interaction) cons
         result.surface = ControlSurfaceState::pressed;
     } else if (hovered) {
         result.surface = ControlSurfaceState::hot;
-    } else if (shown_deactivated || (attached_root() != nullptr && !(*attached_root()).active())) {
+    } else if (shown_deactivated || (owning_root != nullptr && !(*owning_root).active())) {
         result.surface = ControlSurfaceState::deactivated;
     }
     return result;
@@ -2940,8 +2949,9 @@ void Control::insert_child(Ptr child, std::size_t index) {
 // set_child_index_from_top does; zero is the topmost child, and an index past the end is the bottom.
 void Control::attach_child(Ptr child, std::size_t index) {
     require_mutable();
+    SurfaceRoot* const owning_root = attached_root();
     if (lifecycle_notification_ ||
-        (attached_root() != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*attached_root()))) {
+        (owning_root != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*owning_root))) {
         throw std::logic_error("GUI.Forms cannot mutate the visual tree during lifecycle notification");
     }
     if (!child) {
@@ -2971,7 +2981,8 @@ void Control::attach_child(Ptr child, std::size_t index) {
     if ((*child).parent().get() == this) {
         return;
     }
-    if (((*child).attached_root() != nullptr) && (*child).attached_root() != attached_root()) {
+    SurfaceRoot* const child_root = (*child).attached_root();
+    if (child_root != nullptr && child_root != attached_root()) {
         throw std::logic_error("GUI.Forms control belongs to another window");
     }
     require_nesting_room(*child, depth);
@@ -2979,7 +2990,8 @@ void Control::attach_child(Ptr child, std::size_t index) {
     // its previous parent, so a clash leaves it where it was. A failure
     // later in the attachment (an attachment hook that throws) returns it
     // to its previous parent at its previous index.
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::validate_subtree_registration(*attached_root(), *child);
+    SurfaceRoot* const root_now = attached_root();
+    if (root_now != nullptr) detail::SurfaceTreeAccess::validate_subtree_registration(*root_now, *child);
     const Ptr previous_parent = (*child).parent();
     stxlib::Optional<std::size_t> previous_index{};
     if (previous_parent) {
@@ -3138,8 +3150,9 @@ void Control::restore_to_previous_parent(const Ptr& child, const Ptr& previous_p
 
 Control::Ptr Control::remove_child(RuntimeId child_id) {
     require_mutable();
+    SurfaceRoot* const owning_root = attached_root();
     if (lifecycle_notification_ ||
-        (attached_root() != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*attached_root()))) {
+        (owning_root != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*owning_root))) {
         throw std::logic_error("GUI.Forms cannot mutate the visual tree during lifecycle notification");
     }
     ChildList::iterator found = children_.begin();
@@ -3178,7 +3191,8 @@ Control::Ptr Control::remove_child(RuntimeId child_id) {
     (*removed).anchor_reference_.reset();
     // Only this control's ancestor chain loses the removed subtree's flags
     // (audit N77).
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::refresh_ancestor_summaries(*attached_root(), *this);
+    SurfaceRoot* const root_now = attached_root();
+    if (root_now != nullptr) detail::SurfaceTreeAccess::refresh_ancestor_summaries(*root_now, *this);
     invalidate_declared(invalidation::visual_tree);
     // A reparenting (attach_child) announces the net change itself.
     if (!(*removed).holds_direction_announcement_) announce_direction_changes(announcements);
@@ -3188,8 +3202,9 @@ Control::Ptr Control::remove_child(RuntimeId child_id) {
 bool Control::set_child_index_from_top(RuntimeId child_id, std::size_t index) {
     require_mutable();
     // Audit A12: the same guard as add_child and remove_child.
+    SurfaceRoot* const owning_root = attached_root();
     if (lifecycle_notification_ ||
-        (attached_root() != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*attached_root()))) {
+        (owning_root != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*owning_root))) {
         throw std::logic_error("GUI.Forms cannot mutate the visual tree during lifecycle notification");
     }
     ChildList::iterator found = children_.begin();
@@ -3230,8 +3245,9 @@ stxlib::Optional<std::size_t> Control::child_index_from_top(RuntimeId child_id) 
 
 void Control::clear_children() {
     require_mutable();
+    SurfaceRoot* const owning_root = attached_root();
     if (lifecycle_notification_ ||
-        (attached_root() != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*attached_root()))) {
+        (owning_root != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*owning_root))) {
         throw std::logic_error("GUI.Forms cannot mutate the visual tree during lifecycle notification");
     }
     if (children_.empty()) return;
@@ -3244,7 +3260,8 @@ void Control::clear_children() {
     while (!children_.empty()) {
         Ptr removed = children_.back();
         child_leaving(*removed);
-        if (attached_root() != nullptr) detail::SurfaceTreeAccess::detach_subtree(*attached_root(), removed);
+        SurfaceRoot* const root_now = attached_root();
+        if (root_now != nullptr) detail::SurfaceTreeAccess::detach_subtree(*root_now, removed);
         // Normally still the last; a hook that reordered the list is
         // followed.
         if (!children_.empty() && children_.back() == removed) {
@@ -3263,7 +3280,8 @@ void Control::clear_children() {
         (*removed).anchor_reference_.reset();
     }
     advance_inherited_generation();
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::refresh_ancestor_summaries(*attached_root(), *this);
+    SurfaceRoot* const root_later = attached_root();
+    if (root_later != nullptr) detail::SurfaceTreeAccess::refresh_ancestor_summaries(*root_later, *this);
     invalidate_declared(invalidation::visual_tree);
     announce_direction_changes(announcements);
 }
@@ -3348,7 +3366,8 @@ void Control::set_child_layout(const Ptr& child, Rect bounds) {
 }
 
 void Control::note_containing_block(const Control& child, const Control& ancestor) {
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::note_containing_block(*attached_root(), child, ancestor);
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::note_containing_block(*owning_root, child, ancestor);
 }
 
 void Control::set_containing_block_dependencies(std::span<const RuntimeId> watched) {
@@ -3375,7 +3394,8 @@ void Control::notify_positioning_changed(const Control& child) {
 void Control::arrange_self(Rect final_bounds) noexcept {
     // Refused while the layout pass arranges another control (a custom
     // layout arranging this child directly): nothing changes.
-    if (attached_root() != nullptr && detail::SurfaceTreeAccess::refuse_arrange_outside_slot(*attached_root(), *this)) {
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr && detail::SurfaceTreeAccess::refuse_arrange_outside_slot(*owning_root, *this)) {
         return;
     }
     final_bounds.width = std::max(final_bounds.width, minimum_size.read().width);
@@ -3427,7 +3447,8 @@ void Control::written(const decltype(visible)&) {
     }
     if (!is_alive()) return;
     invalidate_subtree(invalidation::visibility);
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::publish_control_availability(*attached_root(), *this);
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::publish_control_availability(*owning_root, *this);
     if (!is_alive()) return;
     on_visible_changed();
     if (is_alive() && (attached_root() != nullptr) && visible.read()) {
@@ -3455,7 +3476,8 @@ void Control::written(const decltype(enabled)&) {
     }
     if (!is_alive()) return;
     invalidate_declared(invalidation::enabled);
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::publish_control_availability(*attached_root(), *this);
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::publish_control_availability(*owning_root, *this);
     if (!is_alive()) return;
     on_enabled_changed();
     if (is_alive() && (attached_root() != nullptr) && enabled.read()) {
@@ -3513,7 +3535,8 @@ void Control::written(const decltype(tool_tip_text)&) {
         }
     }
     publish_change(tool_tip_text_changed_, tool_tip_text.read());
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::tool_tip_text_changed(*attached_root(), *this);
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::tool_tip_text_changed(*owning_root, *this);
 }
 
 void Control::prepare_write(const decltype(cursor)&, stxlib::Optional<CursorKind>&) {
@@ -3892,12 +3915,13 @@ void Control::suspend_layout() {
         throw std::overflow_error("GUI.Forms layout suspension depth overflow");
     }
     // The subtree's layout flags are read; touches below settle first.
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::settle_dirty(*attached_root());
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
     if (layout_suspend_depth_ == 0U &&
         has_dirty(detail::ControlTreeAccess::subtree_dirty_(*this), Dirty::layout)) {
         layout_deferred_ = true;
         ++layout_requested_revision_;
-        if (attached_root() != nullptr) detail::SurfaceTreeAccess::list_layout_deferred(*attached_root(), *this);
+        if (owning_root != nullptr) detail::SurfaceTreeAccess::list_layout_deferred(*owning_root, *this);
     }
     ++layout_suspend_depth_;
 }
@@ -3909,7 +3933,8 @@ void Control::resume_layout(bool perform_pending_layout) {
     if (layout_suspend_depth_ == 0U) return;
     // The pending touches note their requests while this control is still
     // suspended, as they did at their writes.
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::settle_dirty(*attached_root());
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
     --layout_suspend_depth_;
     if (layout_suspend_depth_ != 0U || !perform_pending_layout ||
         !layout_deferred_) {
@@ -3928,7 +3953,8 @@ void Control::perform_layout() {
         ++layout_requested_revision_;
     }
     layout_deferred_ = true;
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::list_layout_deferred(*attached_root(), *this);
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::list_layout_deferred(*owning_root, *this);
     invalidate(Dirty::measure | Dirty::arrange | Dirty::hit_test |
                Dirty::semantics | Dirty::accessibility);
     if (attached_root() != nullptr && layout_suspend_depth_ == 0U) {
@@ -3937,7 +3963,8 @@ void Control::perform_layout() {
 }
 
 LayoutTransactionState Control::layout_transaction_state() const {
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::settle_dirty(*attached_root());
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
     return {layout_suspend_depth_, layout_deferred_, layout_requested_revision_,
             layout_committed_revision_};
 }
@@ -3947,17 +3974,20 @@ Dirty Control::child_touch_escalation() const noexcept {
 }
 
 Dirty Control::dirty() const {
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::settle_dirty(*attached_root());
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
     return dirty_;
 }
 
 std::uint64_t Control::measure_generation() const {
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::settle_dirty(*attached_root());
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
     return measure_generation_;
 }
 
 Dirty Control::subtree_dirty() const {
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::settle_dirty(*attached_root());
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
     return detail::ControlTreeAccess::subtree_dirty_(*this);
 }
 
@@ -3999,7 +4029,8 @@ MouseEventArgs Control::mouse_event_arguments(const PointerEvent& event) const {
 PointerLocation Control::pointer_location() const {
     PointerLocation location{};
     // Detached, or in a window that has seen no pointer event: all zero.
-    if (attached_root() == nullptr || !detail::SurfaceTreeAccess::pointer_seen(*attached_root())) return location;
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root == nullptr || !detail::SurfaceTreeAccess::pointer_seen(*owning_root)) return location;
     location = (*attached_root()).pointer_location();
     location.location = point_from_window(location.window_position);
     return location;
@@ -4095,7 +4126,8 @@ Control::Ptr Control::get_child_at_point(
         throw std::invalid_argument(
             "GUI.Forms GetChildAtPointSkip contains unknown flags");
     }
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::ensure_layout(*attached_root(), true);
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::ensure_layout(*owning_root, true);
     if (!child_viewport_rectangle().contains(client_point)) return {};
     for (ChildList::const_reverse_iterator current = children_.rbegin();
          current != children_.rend();
@@ -4219,7 +4251,8 @@ bool Control::reads_ancestors() const noexcept {
     if (effective_theme().engine().rules().uses_ancestors()) return true;
     const CompiledThemeRules* const look = look_rules();
     if (look != nullptr && (*look).uses_ancestors()) return true;
-    const CompiledThemeRules* const user = attached_root() == nullptr ? nullptr : (*attached_root()).user_theme_rules();
+    SurfaceRoot* const owning_root = attached_root();
+    const CompiledThemeRules* const user = owning_root == nullptr ? nullptr : (*owning_root).user_theme_rules();
     return user != nullptr && (*user).uses_ancestors();
 }
 
@@ -4459,7 +4492,8 @@ void Control::set_pointer_capture(bool captured) {
 }
 
 bool Control::has_pointer_capture() const noexcept {
-    return attached_root() != nullptr && (*attached_root()).captured_control().get() == this;
+    SurfaceRoot* const owning_root = attached_root();
+    return owning_root != nullptr && (*owning_root).captured_control().get() == this;
 }
 
 RelativePointerGrant Control::request_relative_pointer(RelativePointerRequest request) {
@@ -4481,7 +4515,8 @@ bool Control::release_relative_pointer() {
 }
 
 bool Control::has_relative_pointer() const noexcept {
-    return attached_root() != nullptr && (*attached_root()).relative_pointer_owner().get() == this;
+    SurfaceRoot* const owning_root = attached_root();
+    return owning_root != nullptr && (*owning_root).relative_pointer_owner().get() == this;
 }
 
 bool Control::warp_pointer(Point position) {
@@ -4588,8 +4623,9 @@ bool Control::scroll_content(Rect area, Point offset) {
     }
     const Rect visible = Rect::intersection(area, client_rectangle());
     if (visible.empty()) return false;
-    const bool copied = initialization_depth_ == 0 && attached_root() != nullptr &&
-        (*attached_root()).request_content_scroll(*this, visible, offset);
+    SurfaceRoot* const owning_root = attached_root();
+    const bool copied = initialization_depth_ == 0 && owning_root != nullptr &&
+        (*owning_root).request_content_scroll(*this, visible, offset);
     if (!copied) {
         invalidate(visible);
         return false;
@@ -4836,23 +4872,24 @@ Size Control::measure_for_layout(const LayoutConstraint& constraint) {
     }
     // A descendant's pending touch advances this control's generation at
     // the settle (mark_layout_ancestors).
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::settle_dirty(*attached_root());
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_dirty(*owning_root);
     const std::uint64_t generation = measure_generation_;
     for (const MeasureCacheEntry& entry : measure_cache_) {
         if (entry.generation == generation && entry.constraint == constraint) {
-            if (attached_root() != nullptr) (*attached_root()).metrics().record_measure_cache_hit();
+            if (owning_root != nullptr) (*owning_root).metrics().record_measure_cache_hit();
             const Size cached = entry.result;
             return cached;
         }
     }
-    if (attached_root() != nullptr) {
-        const std::uint64_t pass = (*attached_root()).layout_pass_sequence();
+    if (owning_root != nullptr) {
+        const std::uint64_t pass = (*owning_root).layout_pass_sequence();
         if (measure_pass_sequence_ != pass) {
             measure_pass_sequence_ = pass;
             measure_pass_callbacks_ = 0U;
         }
         ++measure_pass_callbacks_;
-        (*attached_root()).metrics().record_measure_cache_miss(measure_pass_callbacks_);
+        (*owning_root).metrics().record_measure_cache_miss(measure_pass_callbacks_);
     }
     Size measured = measure_intrinsic(constraint);
     bool clamped = false;
@@ -4864,7 +4901,9 @@ Size Control::measure_for_layout(const LayoutConstraint& constraint) {
         measured.height = 0.0;
         clamped = true;
     }
-    if (clamped && attached_root() != nullptr) (*attached_root()).metrics().record_layout_measure_clamp();
+    // Read again: measure_intrinsic runs the control's own code.
+    SurfaceRoot* const measured_root = attached_root();
+    if (clamped && measured_root != nullptr) (*measured_root).metrics().record_layout_measure_clamp();
     // A callback that invalidated this control made its own answer stale.
     if (measure_generation_ != generation || !is_alive()) return measured;
     std::size_t slot = 0U;
@@ -4941,7 +4980,8 @@ LayoutDirection Control::effective_layout_direction() const noexcept {
 void Control::arrange(Rect final_bounds) {
     // Refused, changing nothing, while the layout pass arranges another
     // control (SurfaceRoot::refuse_arrange_outside_slot).
-    if (attached_root() != nullptr && detail::SurfaceTreeAccess::refuse_arrange_outside_slot(*attached_root(), *this)) {
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr && detail::SurfaceTreeAccess::refuse_arrange_outside_slot(*owning_root, *this)) {
         return;
     }
     arranged_by_dock_layout_ = true;
@@ -5130,7 +5170,8 @@ void Control::warn_clear_face() const noexcept {
 void Control::paint_back_color(Painter& painter, Rect bounds) const {
     const Color* own = back_color.read().value();
     if (own == nullptr) return;
-    const bool high_contrast = attached_root() != nullptr && (*attached_root()).presentation_settings().high_contrast;
+    SurfaceRoot* const owning_root = attached_root();
+    const bool high_contrast = owning_root != nullptr && (*owning_root).presentation_settings().high_contrast;
     if (high_contrast || application_colours_suspended()) return;
     painter.fill_rect(bounds, *own);
 }
@@ -5328,13 +5369,15 @@ bool Control::prepare_command_activation() {
         !effectively_enabled()) {
         return false;
     }
-    return attached_root() == nullptr ||
-           detail::SurfaceTreeAccess::validate_command_activation(*attached_root(), shared_from_this());
+    SurfaceRoot* const owning_root = attached_root();
+    return owning_root == nullptr ||
+           detail::SurfaceTreeAccess::validate_command_activation(*owning_root, shared_from_this());
 }
 
 bool Control::focus_next_after_self() {
-    return attached_root() != nullptr &&
-           detail::SurfaceTreeAccess::move_focus_after(*attached_root(), shared_from_this());
+    SurfaceRoot* const owning_root = attached_root();
+    return owning_root != nullptr &&
+           detail::SurfaceTreeAccess::move_focus_after(*owning_root, shared_from_this());
 }
 
 bool Control::perform_dialog_command() { return false; }
@@ -5422,14 +5465,16 @@ void Control::on_context_menu_requested(ContextMenuRequest& request) {
 // MouseDown and MouseUp reach the window's rules before the subscribers;
 // a consuming rule keeps them from the subscribers only.
 void Control::on_mouse_down(MouseEventArgs& arguments) {
-    const bool consumed = attached_root() != nullptr &&
-        detail::SurfaceMouseRuleAccess::offer(*attached_root(), detail::MouseRuleEvent::mouse_down, *this, arguments);
+    SurfaceRoot* const owning_root = attached_root();
+    const bool consumed = owning_root != nullptr &&
+        detail::SurfaceMouseRuleAccess::offer(*owning_root, detail::MouseRuleEvent::mouse_down, *this, arguments);
     if (!consumed && mouse_events_) (*mouse_events_).mouse_down.emit(arguments);
 }
 
 void Control::on_mouse_up(MouseEventArgs& arguments) {
-    const bool consumed = attached_root() != nullptr &&
-        detail::SurfaceMouseRuleAccess::offer(*attached_root(), detail::MouseRuleEvent::mouse_up, *this, arguments);
+    SurfaceRoot* const owning_root = attached_root();
+    const bool consumed = owning_root != nullptr &&
+        detail::SurfaceMouseRuleAccess::offer(*owning_root, detail::MouseRuleEvent::mouse_up, *this, arguments);
     if (!consumed && mouse_events_) (*mouse_events_).mouse_up.emit(arguments);
 }
 
@@ -5444,7 +5489,8 @@ void Control::on_mouse_wheel(MouseEventArgs& arguments) {
 void Control::set_gesture_input(bool requested) noexcept {
     if (gesture_input_ == requested) return;
     gesture_input_ = requested;
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::note_gesture_input_change(*attached_root(), *this);
+    SurfaceRoot* const owning_root = attached_root();
+    if (owning_root != nullptr) detail::SurfaceTreeAccess::note_gesture_input_change(*owning_root, *this);
 }
 
 void Control::on_gesture(GestureEventArgs& arguments) {
@@ -5864,8 +5910,9 @@ void Control::require_mutable() const {
 }
 
 void Control::verify_dispose_thread() {
+    SurfaceRoot* const owning_root = attached_root();
     if (lifecycle_notification_ ||
-        (attached_root() != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*attached_root()))) {
+        (owning_root != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*owning_root))) {
         throw std::logic_error("GUI.Forms cannot dispose a control during lifecycle notification");
     }
     if (attached_root() != nullptr) {

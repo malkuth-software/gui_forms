@@ -93,7 +93,8 @@ void Control::paint_active_border(Painter& painter) {
         state.timer.stop();
     } else if (changed || !state.timer.started()) {
         // The motion starts lit, now.
-        const FrameTime now = attached_root() != nullptr ? (*attached_root()).motion_clock().now() : FrameClock::now();
+        SurfaceRoot* const owning_root = attached_root();
+        const FrameTime now = owning_root != nullptr ? (*owning_root).motion_clock().now() : FrameClock::now();
         state.start = now;
         state.shown = now;
         const std::weak_ptr<Control> observed = shared_from_this();
