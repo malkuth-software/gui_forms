@@ -2350,6 +2350,19 @@ public:
     // it with the declarations.
     [[nodiscard]] std::uint64_t serial() const noexcept { return serial_; }
 
+    // The match index's check (style resolver, step 1). Every cascade
+    // above first finds the rules matching `facts`: by the index, which
+    // tests only the rules filed under a name the facts hold, or, as the
+    // permanent reference, by testing every rule (matches). Whether both
+    // find the same rules for `facts`, in these rules and in the facts'
+    // user theme, look and inline style. Linear in the number of rules;
+    // tests and tools call it, paint never does.
+    [[nodiscard]] bool index_agrees(const PartFacts& facts) const noexcept;
+    // Makes every cascade of the process find its rules by the reference
+    // (true) or by the index (false, the default): the same binary then
+    // measures both, and a test compares their results.
+    static void use_reference_matching(bool reference) noexcept;
+
 private:
     // A checked declaration: the primitive a rule selects (null for
     // built_in) or one parameter's value, by its index in the primitive's
@@ -2386,6 +2399,88 @@ private:
         std::array<std::uint32_t, maximum_scoped_custom_properties> user_definitions{};
         // The look's names among its own definitions.
         std::array<std::uint32_t, maximum_scoped_custom_properties> look_definitions{};
+    };
+
+    // Which set a rule of a cascade is from: these rules, or the facts'
+    // user theme, look or inline style.
+    enum class RuleSource : std::uint8_t { theme, user, look, inline_style };
+    static constexpr std::size_t rule_source_count = 4U;
+
+    // A selector name as a number (the match index): its position in
+    // index_names_ plus one, so 0 is "no name". A name the rules never
+    // write has no number, and facts holding it take 0 for it: no rule
+    // can ask for it.
+    using NameNumber = std::uint32_t;
+
+    // One `:not()` argument with its names as numbers and its states as
+    // masks. `never` is an argument naming a custom state the state set
+    // cannot hold (AnatomyStateSet::contains is false for it), which
+    // therefore excludes nothing.
+    struct IndexedExclusion final {
+        NameNumber control_type{};
+        NameNumber stable_id{};
+        NameNumber family{};
+        std::uint64_t standard_states{};
+        std::uint16_t custom_states{};
+        bool never{};
+        // Its classes: `class_count` numbers from `classes_begin` in
+        // index_classes_.
+        std::uint32_t classes_begin{};
+        std::uint32_t class_count{};
+    };
+
+    // One rule's selector with its names as numbers, by the rule's
+    // position in rules_. Its role, surface, states, media condition and
+    // ancestors are read from the rule itself.
+    struct IndexedSelector final {
+        NameNumber control_type{};
+        NameNumber stable_id{};
+        NameNumber part{};
+        NameNumber family{};
+        NameNumber item_id{};
+        // Its classes, then its item's classes: numbers from
+        // `classes_begin` in index_classes_.
+        std::uint32_t classes_begin{};
+        std::uint32_t class_count{};
+        std::uint32_t item_class_count{};
+        // Its `:not()` arguments: from `exclusions_begin` in
+        // index_exclusions_.
+        std::uint32_t exclusions_begin{};
+        std::uint32_t exclusion_count{};
+    };
+
+    // A part's facts with their names as these rules' numbers. Classes
+    // the rules never write are left out, so `maximum_classes` bounds the
+    // classes that matter, not the classes a control has.
+    struct IndexedFacts final {
+        static constexpr std::size_t maximum_classes = 16U;
+        NameNumber control_type{};
+        NameNumber stable_id{};
+        NameNumber part{};
+        NameNumber family{};
+        NameNumber item_id{};
+        std::array<NameNumber, maximum_classes> classes{};
+        std::size_t class_count{};
+        std::array<NameNumber, maximum_classes> item_classes{};
+        std::size_t item_class_count{};
+    };
+
+    // The rules of one set that match a part, as positions in the set's
+    // rules_ in ascending order. `scan` instead says the walk must test
+    // every rule of the set itself: the reference, and the fallback when
+    // the facts or the matches exceed a bound here. Either way the walk
+    // yields the same rules, so no bound here is a limit on a theme.
+    struct SetMatches final {
+        static constexpr std::size_t capacity = 64U;
+        std::array<std::uint32_t, capacity> picks{};
+        std::size_t count{};
+        bool scan{};
+    };
+
+    // The rules matching a part in each set, by RuleSource. Found once a
+    // cascade (match) and read by every walk of it.
+    struct Matches final {
+        std::array<SetMatches, rule_source_count> sets{};
     };
 
     struct CompiledRule final {
@@ -2447,14 +2542,15 @@ private:
     // drawn in `origin` (FieldProvenance; the borrows are the rule's).
     [[nodiscard]] static FieldProvenance field_provenance(const CompiledRule& rule, ColourOrigin origin) noexcept;
     // The winning rule's primitive and parameters into `result`.
-    void resolve_primitive(const PartFacts& facts, const ScopedWinners& winners, const CompiledRule& chosen,
-                           Resolution& result) const noexcept;
+    void resolve_primitive(const PartFacts& facts, const Matches& found, const ScopedWinners& winners,
+                           const CompiledRule& chosen, Resolution& result) const noexcept;
     // The resolved transitions, ambient effect and blend of the matching
     // rules into `result`.
-    void resolve_transitions(const PartFacts& facts, const ScopedWinners& winners, Resolution& result) const noexcept;
+    void resolve_transitions(const PartFacts& facts, const Matches& found, const ScopedWinners& winners,
+                             Resolution& result) const noexcept;
     // The part's winning definition of each scoped name, the theme's and
     // its inline style's, and the names whose inline definition wins.
-    void resolve_scoped(const PartFacts& facts, ScopedWinners& winners) const noexcept;
+    void resolve_scoped(const PartFacts& facts, const Matches& found, ScopedWinners& winners) const noexcept;
     // A rule's read names, mapped to read_names_ (which add_rules collects
     // first); false, with a diagnostic, for a rule to drop.
     static bool add_reads(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
@@ -2493,7 +2589,8 @@ private:
     static void add_materials(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                               CompiledRule& compiled);
     // The winning material fields of the matching rules into `result`.
-    void resolve_materials(const PartFacts& facts, const ScopedWinners& winners, Resolution& result) const noexcept;
+    void resolve_materials(const PartFacts& facts, const Matches& found, const ScopedWinners& winners,
+                           Resolution& result) const noexcept;
     // A rule's recipe fields, checked; a defect, a second declaration of
     // one field, or a selector naming a part or a role drops it with a
     // diagnostic.
@@ -2528,6 +2625,28 @@ private:
     // Raises a user theme's opacity to user_theme_minimum_opacity.
     static void raise_user_opacity(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
                                    const ThemeRule& rule, CompiledRule& compiled);
+
+    // -- The match index (rule_match_index.cpp) ------------------------------
+    // Builds the index over rules_, once they are sorted and final.
+    void index_rules();
+    // The number of `name` among these rules' names, or 0.
+    [[nodiscard]] NameNumber name_number(std::string_view name) const noexcept;
+    // `facts` with their names as numbers; false when more of their
+    // classes matter than IndexedFacts holds.
+    [[nodiscard]] bool index_facts(const PartFacts& facts, IndexedFacts& indexed) const noexcept;
+    // Whether the rule at `position` matches: matches() with the names
+    // compared as numbers.
+    [[nodiscard]] bool indexed_match(std::size_t position, const IndexedFacts& indexed,
+                                     const PartFacts& facts) const noexcept;
+    [[nodiscard]] bool indexed_exclusion_matches(const IndexedExclusion& exclusion, const IndexedFacts& indexed,
+                                                 const PartFacts& facts) const noexcept;
+    // This set's rules matching `facts`, by the index; `scan` where a
+    // bound is exceeded.
+    void pick_matches(const PartFacts& facts, SetMatches& picked) const noexcept;
+    // The rules matching `facts` in these rules and in the facts' user
+    // theme, look and inline style: by the index, or all `scan` under
+    // use_reference_matching.
+    void match(const PartFacts& facts, Matches& found) const noexcept;
 
     // Sorted by precedence, lowest first: level, then specificity, then
     // order. The cascade's winner for a property is the last match.
@@ -2564,6 +2683,23 @@ private:
     // none of the style's definitions holds for a part, the theme's winner
     // does, as for a name the style reads but does not define.
     std::vector<std::uint32_t> theme_scoped_positions_{};
+
+    // -- The match index's tables (index_rules) ------------------------------
+    // The names the selectors write, sorted and distinct: a name's number
+    // is its position here plus one.
+    std::vector<std::string> index_names_{};
+    // One a rule, by its position in rules_.
+    std::vector<IndexedSelector> index_selectors_{};
+    std::vector<NameNumber> index_classes_{};
+    std::vector<IndexedExclusion> index_exclusions_{};
+    // The rules filed under each name number, and under 0 the rules that
+    // write no name: the positions of name n's rules are
+    // index_filed_[index_filed_begin_[n] .. index_filed_begin_[n + 1]),
+    // ascending. A rule is filed once, under its stable ID, else its
+    // control type, else its part, else its first class, else its family,
+    // else its item's ID, else its item's first class.
+    std::vector<std::uint32_t> index_filed_begin_{};
+    std::vector<std::uint32_t> index_filed_{};
 };
 
 // The engine's built-in rules (E7), compiled below every theme's: the
