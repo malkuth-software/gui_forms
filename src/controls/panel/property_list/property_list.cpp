@@ -1042,7 +1042,10 @@ void PropertyList::write_view(const decltype(scroll_offset)&, double incoming) {
     if (next == (*impl_).scroll_offset) return;
     (*impl_).scroll_offset = next;
     (*impl_).arrange_editors();
-    invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    // Rows keep no hover or press of their own: a scroll moves them and
+    // changes none, so the rows specified before may be kept.
+    invalidate(Dirty::hit_test | Dirty::semantics);
+    mark_items_moved();
 }
 
 double PropertyList::content_height() const noexcept { return (*impl_).content_height; }
@@ -1142,6 +1145,12 @@ void PropertyList::on_paint(Painter& painter, Rect) {
             continue;
         }
         const Impl::RowState& row_state = (*impl_).rows[entry.row_index];
+        // The row is its piece: its band across the face (the routine opens
+        // no clip; the control's bounds are the replay clip).
+        const Rect row_band{0.0, row_state.row_bounds.y - (*impl_).scroll_offset, bounds.width,
+                            row_state.row_bounds.height};
+        PartItemScope scope(painter, *this, PartItemIdentity{entry.row_index, 0U}, row_band);
+        if (scope.keep()) continue;
         const PropertyRowSpec& row = (*impl_).spec(row_state);
         const std::string_view row_id = row.stable_id;
         if (row.expandable) {
