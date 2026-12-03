@@ -126,6 +126,11 @@ protected:
 private:
     // Throws std::out_of_range for an item past realized_item_count().
     void require_realized_item(std::size_t item) const;
+    // The part declaration of realized item `item` (in range): what
+    // publish_realized_item_geometry publishes, with the rectangles and
+    // states either paint path (on_paint, paint_raised) draws its parts at
+    // as drawn facts.
+    [[nodiscard]] ItemParts item_parts(std::size_t item) const;
     enum class VisibleKind : std::uint8_t { segment, overflow, edit };
     struct VisibleItem final {
         VisibleKind kind{VisibleKind::segment};
