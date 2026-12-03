@@ -262,6 +262,7 @@ void ToolStripPanel::on_paint(Painter& painter, Rect) {
     face.family = ControlVisualRole::panel;
     face.role = PartRole::face;
     face.bounds = parts().face.bounds;
+    face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
 }
 
