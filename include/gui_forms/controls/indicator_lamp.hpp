@@ -153,9 +153,10 @@ private:
     [[nodiscard]] engine_light::LampColour lit_colour() const noexcept;
     // The lens drawn as the theme's: the dark lens, then the lit lens over
     // it at the current power, clipped to the lens.
-    void paint_theme_lens(Painter& painter, const Placement& placed, AnatomyStateSet states);
+    // Rectangles and states from the part declaration (`declared`).
+    void paint_theme_lens(Painter& painter, const Parts& declared);
     // The lens composited from `bake` at the current power.
-    void paint_baked_lens(Painter& painter, const Placement& placed, AnatomyStateSet states,
+    void paint_baked_lens(Painter& painter, const Parts& declared,
                           std::shared_ptr<const engine_light::LightPlanes> bake);
     // The failing lamp's seed (engine_light::lamp_fault_flicker): a hash
     // of the stable id, so captures and tests repeat.
