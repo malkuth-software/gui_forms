@@ -352,7 +352,6 @@ Size LookupComboBox::measure(Size available) {
 
 AnatomyStateSet LookupComboBox::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (pointer_over_in_surface()) states.insert(AnatomyState::hot);
     if (presentation_.is_open()) states.insert(AnatomyState::active_tool);
     return states;
 }
@@ -577,7 +576,8 @@ void LookupComboBox::open_drop_down() {
     presentation_ = OverlayPresentation<DropDownOpening>::open(std::move(opening));
     const std::size_t* const highlighted = highlighted_.value();
     if (highlighted != nullptr) (*list).reveal(*highlighted);
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     drop_down_changed_.emit(true);
 }
 
