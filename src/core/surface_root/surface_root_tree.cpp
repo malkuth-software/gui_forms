@@ -4095,7 +4095,8 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, Dirty requested_dirty,
                                  double& requested_damage_area) {
     // A pending touch inside the subtree whose kinds the mark covers is
     // redone by this walk; its own settle would only repeat it.
-    const detail::tracker::PendingTouch pending = control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(control));
+    const detail::tracker::PendingTouch pending =
+        control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(control));
     const Dirty pending_kinds = pending.requested | pending.subtree;
     const bool damage_covered = !pending.damages_bounds || has_dirty(requested_dirty, Dirty::paint);
     if (without_dirty(pending_kinds, requested_dirty) == Dirty::none && damage_covered) {
@@ -4184,7 +4185,8 @@ void SurfaceRoot::settle_subtree(Control& control, Dirty kinds) {
 
 bool SurfaceRoot::covered_by_pending_subtree(const Control& control, Dirty kinds) const {
     for (const Control* ancestor = detail::ControlTreeAccess::parent_link_(control); ancestor != nullptr; ancestor = detail::ControlTreeAccess::parent_link_(*ancestor)) {
-        const detail::tracker::PendingTouch pending = control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(*ancestor));
+        const detail::tracker::PendingTouch pending =
+            control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(*ancestor));
         if (without_dirty(kinds, pending.subtree) == Dirty::none) return true;
     }
     return false;
@@ -4843,7 +4845,8 @@ void SurfaceRoot::settle_dirty() {
     for (const std::uint32_t index : settle_indices_) {
         Control* const control = control_in(control_table_.record_at_index(index));
         if (control == nullptr) continue;
-        const detail::tracker::PendingTouch pending = control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(*control));
+        const detail::tracker::PendingTouch pending =
+            control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(*control));
         if (covered_by_pending_subtree(*control, pending.subtree)) {
             detail::tracker::PendingTouch reduced = control_table_.take_touch(index);
             reduced.subtree = Dirty::none;

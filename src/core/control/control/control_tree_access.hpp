@@ -94,11 +94,18 @@ public:
     // --- Dirty state: the control's own and its subtree's invalidation marks.
     static Dirty& dirty_(Control& control) noexcept { return control.dirty_; }
     static const Dirty& dirty_(const Control& control) noexcept { return control.dirty_; }
-    static Dirty& subtree_dirty_(Control& control) noexcept { return control.subtree_dirty_; }
-    static const Dirty& subtree_dirty_(const Control& control) noexcept { return control.subtree_dirty_; }
+    static Dirty& subtree_dirty_(Control& control) noexcept {
+        return tracker::root_records(record(control)).subtree_dirty;
+    }
+    static const Dirty& subtree_dirty_(const Control& control) noexcept {
+        return tracker::root_records(record(control)).subtree_dirty;
+    }
     static void add_dirty(Control& control, Dirty dirty) noexcept { control.add_dirty(dirty); }
     static void clear_dirty(Control& control, Dirty dirty) noexcept { control.clear_dirty(dirty); }
-    static void clear_subtree_dirty(Control& control, Dirty dirty) noexcept { control.clear_subtree_dirty(dirty); }
+    static void clear_subtree_dirty(Control& control, Dirty dirty) noexcept {
+        Dirty& summary = tracker::root_records(record(control)).subtree_dirty;
+        summary = without_dirty(summary, dirty);
+    }
 
     // --- Layout: the requested and arranged bounds, the layout suspension and deferral, the revisions and the
     // viewport check.

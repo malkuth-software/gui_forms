@@ -2529,7 +2529,9 @@ void Control::child_leaving(const Control& child) noexcept {
 }
 
 std::optional<BindingValue> Control::child_property_value(const Control& child, std::string_view name) const {
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::require_root_thread(*attached_root(), "child property query");
+    if (attached_root() != nullptr) {
+        detail::SurfaceTreeAccess::require_root_thread(*attached_root(), "child property query");
+    }
     require_direct_child(child);
     const ChildPropertyEntry* const entry = find_child_property_entry(child_property_table(), name);
     if (entry == nullptr) return std::nullopt;
@@ -2568,7 +2570,9 @@ std::optional<BindingValue> Control::property_value(std::string_view name) const
     if (!is_alive()) {
         throw std::logic_error("GUI.Forms cannot query a disposed control property");
     }
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::require_root_thread(*attached_root(), "control property query");
+    if (attached_root() != nullptr) {
+        detail::SurfaceTreeAccess::require_root_thread(*attached_root(), "control property query");
+    }
     const std::string canonical = registered_name(name);
     const BindablePropertyMap::const_iterator found = bindable_properties_.find(canonical);
     if (found == bindable_properties_.end()) {
@@ -2693,7 +2697,9 @@ bool Control::should_serialize_property(std::string_view name) const {
         throw std::logic_error(
             "GUI.Forms cannot inspect a disposed control property");
     }
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::require_root_thread(*attached_root(), "control property inspection");
+    if (attached_root() != nullptr) {
+        detail::SurfaceTreeAccess::require_root_thread(*attached_root(), "control property inspection");
+    }
     const std::string canonical = registered_name(name);
     const BindablePropertyMap::const_iterator found =
         bindable_properties_.find(canonical);
@@ -3330,9 +3336,9 @@ void Control::set_child_layout(const Ptr& child, Rect bounds) {
         constexpr Dirty effects = Dirty::arrange | Dirty::hit_test |
                                   Dirty::semantics | Dirty::accessibility;
         (*child).dirty_ |= effects;
-        (*child).subtree_dirty_ |= effects;
+        detail::ControlTreeAccess::subtree_dirty_(*child) |= effects;
         for (Control* ancestor = (*child).parent_link_; ancestor != nullptr; ancestor = (*ancestor).parent_link_) {
-            (*ancestor).subtree_dirty_ |= effects;
+            detail::ControlTreeAccess::subtree_dirty_(*ancestor) |= effects;
         }
     }
 }
@@ -3884,7 +3890,7 @@ void Control::suspend_layout() {
     // The subtree's layout flags are read; touches below settle first.
     if (attached_root() != nullptr) detail::SurfaceTreeAccess::settle_dirty(*attached_root());
     if (layout_suspend_depth_ == 0U &&
-        has_dirty(subtree_dirty_, Dirty::layout)) {
+        has_dirty(detail::ControlTreeAccess::subtree_dirty_(*this), Dirty::layout)) {
         layout_deferred_ = true;
         ++layout_requested_revision_;
         if (attached_root() != nullptr) detail::SurfaceTreeAccess::list_layout_deferred(*attached_root(), *this);
@@ -3948,7 +3954,7 @@ std::uint64_t Control::measure_generation() const {
 
 Dirty Control::subtree_dirty() const {
     if (attached_root() != nullptr) detail::SurfaceTreeAccess::settle_dirty(*attached_root());
-    return subtree_dirty_;
+    return detail::ControlTreeAccess::subtree_dirty_(*this);
 }
 
 Rect Control::absolute_bounds() const {
@@ -4551,7 +4557,7 @@ void Control::invalidate(Dirty requested_dirty) {
     // measure may read this control, so its generation still advances.
     const bool measure_requested = has_dirty(requested_dirty, Dirty::measure);
     for (Control* current = this; current != nullptr;) {
-        (*current).subtree_dirty_ |= requested_dirty;
+        detail::ControlTreeAccess::subtree_dirty_(*current) |= requested_dirty;
         if (measure_requested && current != this) {
             (*current).advance_measure_generation();
         }
@@ -4611,7 +4617,7 @@ void Control::invalidate(Rect local_damage) {
     }
     dirty_ |= Dirty::paint;
     for (Control* current = this; current != nullptr;) {
-        (*current).subtree_dirty_ |= Dirty::paint;
+        detail::ControlTreeAccess::subtree_dirty_(*current) |= Dirty::paint;
         const std::shared_ptr<gui_forms::Control> visual_parent = (*current).parent_.lock();
         current = visual_parent.get();
     }
@@ -4660,7 +4666,7 @@ void Control::invalidate_subtree(Dirty requested_dirty) {
     apply_subtree_dirty(*this, requested_dirty);
     for (Ptr visual_parent = parent(); visual_parent;
          visual_parent = (*visual_parent).parent()) {
-        (*visual_parent).subtree_dirty_ |= requested_dirty;
+        detail::ControlTreeAccess::subtree_dirty_(*visual_parent) |= requested_dirty;
         if (has_dirty(requested_dirty, Dirty::measure)) {
             (*visual_parent).advance_measure_generation();
         }
@@ -4677,7 +4683,7 @@ void Control::invalidate_subtree(Dirty requested_dirty) {
 // recursion-bound: maximum_control_tree_depth; stack 48 bytes per level
 void Control::apply_subtree_dirty(Control& control, Dirty requested_dirty) {
     control.add_dirty(requested_dirty);
-    control.subtree_dirty_ |= requested_dirty;
+    detail::ControlTreeAccess::subtree_dirty_(control) |= requested_dirty;
     if (has_dirty(requested_dirty, Dirty::layout) &&
         control.layout_suspend_depth_ != 0U) {
         control.layout_deferred_ = true;
@@ -4817,7 +4823,9 @@ Size Control::measure(Size available) {
 // recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
 Size Control::measure_for_layout(const LayoutConstraint& constraint) {
     // The cache is UI-thread state, like the tree the answer reads.
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::require_root_thread(*attached_root(), "layout measurement");
+    if (attached_root() != nullptr) {
+        detail::SurfaceTreeAccess::require_root_thread(*attached_root(), "layout measurement");
+    }
     if (!valid_layout_constraint(constraint)) {
         throw std::invalid_argument(
             "GUI.Forms layout constraint extents must be finite and nonnegative");
@@ -5777,10 +5785,6 @@ void Control::advance_measure_generation() noexcept {
     // Zero marks an empty cache entry; the generation starts at 1 and a
     // 64-bit count never wraps back to it (audit A20).
     ++measure_generation_;
-}
-
-void Control::clear_subtree_dirty(Dirty cleared) noexcept {
-    subtree_dirty_ = without_dirty(subtree_dirty_, cleared);
 }
 
 void Control::set_provider_error(std::uint64_t provider_id, std::string error) {

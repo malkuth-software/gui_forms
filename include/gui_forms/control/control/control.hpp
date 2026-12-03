@@ -2009,7 +2009,6 @@ private:
     friend class detail::ControlProviderAccess;
 
     void clear_dirty(Dirty dirty) noexcept;
-    void clear_subtree_dirty(Dirty dirty) noexcept;
     // Adds `dirty` to this control's own flags and, when it carries
     // Dirty::measure, advances the measure generation. Every addition of
     // own dirtiness goes through here so the measure cache cannot outlive
@@ -2261,8 +2260,6 @@ private:
     // Control::arrange (layout_resize_response's default).
     bool arranged_by_dock_layout_{};
     Dirty dirty_{Dirty::layout | Dirty::paint | Dirty::hit_test | Dirty::semantics};
-    Dirty subtree_dirty_{Dirty::layout | Dirty::paint | Dirty::hit_test |
-                         Dirty::semantics};
     PaintPlane paint_plane_{PaintPlane::control};
     std::shared_ptr<const detail::DisplayChunk> display_chunk_;
     Insets last_painted_visual_outsets_{};

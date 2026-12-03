@@ -15,7 +15,9 @@
 //   has there. Written by the segment's owner, the surface root, at attach
 //   and detach; read by everyone.
 // - root (root_records): the surface root's records about the control.
-//   Written and read by the surface root (and its window).
+//   Written and read by the surface root (and its window), through
+//   ControlTreeAccess; a detached control's own marks write them through
+//   the same accessors.
 //
 // Owner: the control, as its base. Who reaches a record: the control
 // itself, and holders of ControlTreeAccess::record. The segment holds a
@@ -25,6 +27,7 @@
 // indexed record only on its segment's surface root's thread.
 
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
+#include "gui_forms/dirty.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/tracker/segment/segment.hpp"
 
@@ -40,8 +43,17 @@ struct GUI_FORMS_API Link final {
 };
 
 // The surface root's records about a control: what the root keeps per
-// control between its passes. Written and read by the surface root only.
-struct GUI_FORMS_API RootRecords final {};
+// control between its passes. Written and read by the surface root,
+// through ControlTreeAccess; a control outside any surface writes them
+// itself through the same accessors, on the paths where no root marks for
+// it. Every member keeps its value across a detach unless the root resets
+// it there, so what survives a move survives it in the record.
+struct GUI_FORMS_API RootRecords final {
+    // The kinds of dirty work pending in the control or below it: the
+    // subtree summary the mark and settle walks keep and the layout and
+    // paint walks read. A new control is dirty in every kind.
+    Dirty subtree_dirty{Dirty::layout | Dirty::paint | Dirty::hit_test | Dirty::semantics};
+};
 
 class Record;
 
