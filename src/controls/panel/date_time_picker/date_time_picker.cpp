@@ -30,6 +30,10 @@ DateTimePicker::DateTimePicker(StableId stable_id) : Panel(std::move(stable_id))
     border_style = BorderStyle::sunken;
     focusable = true;
     paint_declared_parts(typeid(DateTimePicker));
+    // Its routine reads its published states (open, closed, checked), its
+    // value and the built-in scroll bars, whose hover changes with paint
+    // marks.
+    follow_framework_states(typeid(DateTimePicker));
 }
 
 // Both bounds, earliest first: the crossing rule never moves the latest past
@@ -479,7 +483,8 @@ void DateTimePicker::open_drop_down() {
         return;
     }
     (*presentation_.open_state()).lease.scope = scope;
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     publish_change(drop_down_changed_, true);
 }
 
@@ -506,7 +511,8 @@ void DateTimePicker::close_drop_down() {
     closing.lease.overlay.disconnect();
     closing.lease.overlay_closed.disconnect();
     presentation_.finish_closing();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     if (changed) publish_change(drop_down_changed_, false);
 }
 
@@ -529,7 +535,8 @@ void DateTimePicker::on_overlay_revoked() {
     }
     closing.lease.scope = {};
     presentation_.finish_closing();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     if (changed) publish_change(drop_down_changed_, false);
 }
 
