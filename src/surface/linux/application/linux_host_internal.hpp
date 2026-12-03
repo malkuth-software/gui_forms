@@ -237,6 +237,10 @@ private:
 class Services final : public HostServices {
 public:
   explicit Services(NativeWindow &window);
+  Services(const Services &) = delete;
+  Services &operator=(const Services &) = delete;
+  Services(Services &&) = delete;
+  Services &operator=(Services &&) = delete;
   ~Services() override;
   // Offers an X event to the tray icons; true when one of them took it.
   bool tray_event(const XEvent &event);
@@ -351,6 +355,8 @@ struct WakePipe final {
   WakePipe() = default;
   WakePipe(const WakePipe &) = delete;
   WakePipe &operator=(const WakePipe &) = delete;
+  WakePipe(WakePipe &&) = delete;
+  WakePipe &operator=(WakePipe &&) = delete;
   ~WakePipe();
 };
 struct Wake final {
@@ -377,6 +383,10 @@ struct WindowAction final {
 class NativeWindow final : public std::enable_shared_from_this<NativeWindow> {
 public:
   NativeWindow(Runtime &runtime, LinuxApplicationWindow entry);
+  NativeWindow(const NativeWindow &) = delete;
+  NativeWindow &operator=(const NativeWindow &) = delete;
+  NativeWindow(NativeWindow &&) = delete;
+  NativeWindow &operator=(NativeWindow &&) = delete;
   ~NativeWindow();
   void attach();
   // Types and shapes a popup or Splash window before it is first mapped.
@@ -723,6 +733,10 @@ struct RunWait final {
 class Runtime final {
 public:
   Runtime();
+  Runtime(const Runtime &) = delete;
+  Runtime &operator=(const Runtime &) = delete;
+  Runtime(Runtime &&) = delete;
+  Runtime &operator=(Runtime &&) = delete;
   ~Runtime();
   // The destructor's work (signal handlers restored, windows closed, the
   // display and the wake pipe released), which it runs behind the fail-fast
@@ -916,6 +930,8 @@ public:
       : state_(state), options_(options), windowing_(windowing) {}
   WindowingEndGuard(const WindowingEndGuard &) = delete;
   WindowingEndGuard &operator=(const WindowingEndGuard &) = delete;
+  WindowingEndGuard(WindowingEndGuard &&) = delete;
+  WindowingEndGuard &operator=(WindowingEndGuard &&) = delete;
   ~WindowingEndGuard();
 
 private:

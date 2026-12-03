@@ -30,6 +30,9 @@ public:
   XSettingsWatch(Display *display, int screen);
   XSettingsWatch(const XSettingsWatch &) = delete;
   XSettingsWatch &operator=(const XSettingsWatch &) = delete;
+  XSettingsWatch(XSettingsWatch &&) = delete;
+  XSettingsWatch &operator=(XSettingsWatch &&) = delete;
+  ~XSettingsWatch() = default;
 
   // Takes `event` when it concerns the settings: a MANAGER announcement
   // for this screen, a change of the manager's settings property, the

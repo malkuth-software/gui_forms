@@ -23,6 +23,8 @@ class LinuxAccessibility final {
     ~LinuxAccessibility();
     LinuxAccessibility(const LinuxAccessibility&) = delete;
     LinuxAccessibility& operator=(const LinuxAccessibility&) = delete;
+    LinuxAccessibility(LinuxAccessibility&&) = delete;
+    LinuxAccessibility& operator=(LinuxAccessibility&&) = delete;
     // Publishes the model's semantic tree when its generation changed, once
     // a client has asked for it (a frame's children, or an action): before
     // that no snapshot is built (APP_WINDOW_RULES_DESIGN K.1).

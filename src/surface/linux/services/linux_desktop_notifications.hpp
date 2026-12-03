@@ -39,6 +39,8 @@ public:
     ~LinuxDesktopNotifications();
     LinuxDesktopNotifications(const LinuxDesktopNotifications&) = delete;
     LinuxDesktopNotifications& operator=(const LinuxDesktopNotifications&) = delete;
+    LinuxDesktopNotifications(LinuxDesktopNotifications&&) = delete;
+    LinuxDesktopNotifications& operator=(LinuxDesktopNotifications&&) = delete;
 
     // Sends Notify. backend_failure when the session bus cannot be reached.
     [[nodiscard]] HostServiceStatus show(HostDesktopNotificationId notification_id,
