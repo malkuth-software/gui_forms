@@ -397,16 +397,18 @@ constexpr ControlStyles& operator|=(ControlStyles& left,
 // (Control::release_children_iteratively).
 inline constexpr std::size_t maximum_control_tree_depth = 64U;
 
-// The tracker record (gui_forms/tracker/record/record.hpp) is a private
-// base: the control's own state for its surface root, reached by the root
-// and the resolver only through ControlTreeAccess::record.
+// The tracker record (gui_forms/tracker/record/record.hpp, tracker::Record,
+// declared as RecordStorage so that classes derived from Control see no
+// injected name Record) is a private base: the control's own state for its
+// surface root, reached by the root and the resolver only through
+// ControlTreeAccess::record.
 // ic: gui_forms::Control: generated from include/gui_forms/control/control/control.ic.toml by tools/ic_declarations.py;
 // ic: edit the declaration, not these lines. Thread: ui, unless a call says otherwise.
 class GUI_FORMS_API Control : public Component,
                 public std::enable_shared_from_this<Control>,
                 public ControlCapabilities<Control>,
                 public detail::DispatchOwner,
-                private detail::tracker::Record {
+                private detail::tracker::RecordStorage {
 public:
     using Ptr = std::shared_ptr<Control>;
     using WeakPtr = std::weak_ptr<Control>;

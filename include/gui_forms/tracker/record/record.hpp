@@ -2,10 +2,11 @@
 
 // A control's tracker record (structure refactor, stage 1; the tracker
 // design, option A): the state the tracker keeps for one control, in the
-// control's own allocation. Control derives from Record (a private base),
-// so a record lives exactly as long as its control, in a surface or not,
-// and keeps its address for the control's whole life; a move between
-// surfaces changes which segment indexes it, never where it is.
+// control's own allocation. Control derives from Record (a private base,
+// declared as RecordStorage), so a record lives exactly as long as its
+// control, in a surface or not, and keeps its address for the control's
+// whole life; a move between surfaces changes which segment indexes it,
+// never where it is.
 //
 // The record is made of sections, each a plain struct with one stated
 // writer, reached only through a named function of this header, so that
@@ -150,7 +151,11 @@ private:
     Destroy destroy_{};
 };
 
-class Record;
+// The record's class is RecordStorage, so that the name a class derived
+// from Control sees injected from this base is RecordStorage, not a name
+// as common as Record; everyone else says Record.
+class RecordStorage;
+using Record = RecordStorage;
 
 // The record's link: where it is indexed.
 [[nodiscard]] inline Link& link_of(Record& record) noexcept;
@@ -166,12 +171,12 @@ class Record;
 [[nodiscard]] inline OwnedSlot& resolver_slot(const Record& record) noexcept;
 
 // A control's tracker record. Not copied: a record is its control's.
-class GUI_FORMS_API Record {
+class GUI_FORMS_API RecordStorage {
 public:
-    Record() noexcept = default;
-    Record(const Record&) = delete;
-    Record& operator=(const Record&) = delete;
-    ~Record() = default;
+    RecordStorage() noexcept = default;
+    RecordStorage(const RecordStorage&) = delete;
+    RecordStorage& operator=(const RecordStorage&) = delete;
+    ~RecordStorage() = default;
 
 private:
     friend Link& link_of(Record& record) noexcept;
