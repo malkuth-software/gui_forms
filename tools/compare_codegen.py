@@ -43,6 +43,7 @@ LOCAL: re.Pattern[str] = re.compile(r"\b(?:ltmp|Ltmp|LBB|LJTI|lCPI|LCPI|l_\.str|
 STRING_RELOCATION: re.Pattern[str] = re.compile(
     r"(R_[A-Z0-9_]+|ARM64_RELOC_[A-Z0-9_]+)\s+\S*(?:\.str|__cstring|l_\.|\.rodata)\S*")
 NEAR_SYMBOL: re.Pattern[str] = re.compile(r"<[^<>]*\+[^<>]*>")
+ADRP_SYMBOL: re.Pattern[str] = re.compile(r"^(adrp\s+\S+,\s+\S+\s+)<[^<>]+>")
 MEMBER: re.Pattern[str] = re.compile(r"^(?:.*\()?([^()]+?)\)?:\s+file format\b")
 LABEL: re.Pattern[str] = re.compile(r"^([0-9a-f]+) <(.+)>:\s*$")
 LEADING_ADDRESS: re.Pattern[str] = re.compile(r"^\s*[0-9a-f]+:\s*")
@@ -82,6 +83,10 @@ def normalised(line: str) -> str:
     # the annotation loses nothing: its hex is blanked anyway, a call to another function has no offset
     # and keeps its name, and a target inside the same function names that function on both sides.
     text = NEAR_SYMBOL.sub("<near>", text)
+    # An adrp whose page starts exactly at a symbol is annotated with the bare name (`<_g>`, no offset).
+    # Blanking it on adrp lines is safe: an adrp operand is a page, not a target, and the relocation
+    # line that follows carries the real target.
+    text = ADRP_SYMBOL.sub(r"\1<near>", text)
     text = LOCAL.sub("<local>", text)
     text = ADDRESS.sub("<addr>", text)
     return text.strip()

@@ -88,6 +88,12 @@ class CompareCodegenTests(unittest.TestCase):
                           False)])
         self.assertEqual(compare_codegen.compare(before, after), ([], [], []))
 
+    def test_adrp_page_at_a_symbol_is_blanked(self) -> None:
+        # The page starts exactly at whichever function lies there in each layout.
+        before = digests([("a.o", [(0, "_f", ["adrp x0, 0x1000 <_g>", "ldr x0, [x0]", "ret"])], False)])
+        after = digests([("a.o", [(0, "_f", ["adrp x0, 0x2000 <_m>", "ldr x0, [x0]", "ret"])], False)])
+        self.assertEqual(compare_codegen.compare(before, after), ([], [], []))
+
     def test_call_to_another_function_is_kept(self) -> None:
         before = digests([("a.o", [(0, "_f", ["bl 0x0 <_k>", "ret"])], False)])
         after = digests([("a.o", [(0, "_f", ["bl 0x0 <_other>", "ret"])], False)])
