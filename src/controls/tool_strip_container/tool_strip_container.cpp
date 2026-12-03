@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -124,6 +125,7 @@ ToolStripContainer::ToolStripContainer(StableId stable_id)
     : Control(std::move(stable_id)), stamp_motion_(*this, drag_gesture::stamp_curve(), 1.0) {
     set_paint_plane(PaintPlane::control);
     stamp_motion_.set_listener(MotionListener::bind<ToolStripContainer, &ToolStripContainer::on_stamp_motion>(*this));
+    paint_declared_parts(typeid(ToolStripContainer));
 }
 
 ToolStripContainer::~ToolStripContainer() {
@@ -1026,14 +1028,16 @@ void ToolStripContainer::drag_key(KeyEventArgs& arguments, KeyAction action) {
 // (a card face over the strip's picture, or over a well where there is none).
 void ToolStripContainer::paint_drag_layer(Painter& painter) {
     if (drag_.phase != ToolStripDragPhase::dragging && drag_.phase != ToolStripDragPhase::settling) return;
+    const ToolStripContainer::Parts declared = parts();
     PartPaint part{};
     const ToolStripDropTarget* const target = drag_.target.value();
     if (target != nullptr) {
         part.family = ControlVisualRole::panel;
         part.role = PartRole::drop;
-        part.bounds = (*target).marker;
-        part.states.insert(AnatomyState::drop_accepted);
+        part.bounds = declared.drop_marker.bounds;
+        part.states = declared.drop_marker.drawn_state_set();
         part.accent.set(AccentIndex{0U});
+        part.key.set(PartKey{"drop_marker", {}, {}});
         paint_part(painter, *this, part);
         part.accent.reset();
         part.states = {};
@@ -1041,13 +1045,17 @@ void ToolStripContainer::paint_drag_layer(Painter& painter) {
     if (drag_.stamp.empty()) return;
     part.family = ControlVisualRole::card;
     part.role = PartRole::face;
-    part.bounds = drag_.stamp;
+    part.bounds = declared.drag_stamp.bounds;
+    part.key.set(PartKey{"drag_stamp", {}, {}});
     paint_part(painter, *this, part);
     if (drag_.picture.present()) {
         part.role = PartRole::image;
         part.image = (*drag_.picture.value()).image;
+        part.key.set(PartKey{"drag_stamp_image", {}, {}});
     } else {
         part.role = PartRole::well;
+        // The stand-in well is no anatomy part: keyed outside the anatomy.
+        part.key.set(PartKey{"stamp_well", {}, {}});
     }
     paint_part(painter, *this, part);
 }
@@ -1145,7 +1153,12 @@ void ToolStripContainer::publish_part_geometry(std::span<PartGeometry> geometry)
         if (drag_.picture.present()) record.drag_stamp_image = PartGeometry::from_bounds(stamp);
     }
     const ToolStripDropTarget* const target = drag_.target.value();
-    if (target != nullptr) record.drop_marker = PartGeometry::from_bounds((*target).marker);
+    if (target != nullptr) {
+        record.drop_marker = PartGeometry::from_bounds((*target).marker);
+        AnatomyStateSet marker_states;
+        marker_states.insert(AnatomyState::drop_accepted);
+        record.drop_marker.drawn_states.set(marker_states);
+    }
     write_parts(anatomy(), tool_strip_container_part_fields, record, geometry);
 }
 
