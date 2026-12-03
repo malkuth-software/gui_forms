@@ -65,7 +65,7 @@ Types
    * - :cpp:class:`CollectionCell <gui_forms::CollectionCell>`
      - A collection property's only storage, as the single member of its capability: PropertyCell's shape for a sequence edited in place (design accepted 2026-11-07).
    * - :cpp:class:`CollectionDirty <gui_forms::CollectionDirty>`
-     - A collection's pending damage between two settles (design: settled at flush, like the control table's DirtyBitset): the replaced positions, as bits, and a structural watermark, the lowest position an insertion, erasure or assignment touched.
+     - A collection's pending damage between two settles (design: settled at flush, like the segment's DirtyBitset): the replaced positions, as bits, and a structural watermark, the lowest position an insertion, erasure or assignment touched.
    * - :cpp:class:`CollectionEdit <gui_forms::CollectionEdit>`
      - One edit's description, made only by the named factories and read only through the queries, so an edit is always one of the four shapes.
    * - :cpp:class:`ControlBindingsCollection <gui_forms::ControlBindingsCollection>`
@@ -916,7 +916,7 @@ Types
 
    ``#include <gui_forms/binding/collection_cell/collection_cell.hpp>`` (:src:`source <include/gui_forms/binding/collection_cell/collection_cell.hpp>`)
 
-   A collection's pending damage between two settles (design: settled at flush, like the control table's DirtyBitset): the replaced positions, as bits, and a structural watermark, the lowest position an insertion, erasure or assignment touched. Every position at or past the watermark is dirty (its element moved or is new), so a bit there says nothing more and is dropped at the take. Edits between two takes coalesce: the lowest watermark wins and the bits unite. Used on its control's thread.
+   A collection's pending damage between two settles (design: settled at flush, like the segment's DirtyBitset): the replaced positions, as bits, and a structural watermark, the lowest position an insertion, erasure or assignment touched. Every position at or past the watermark is dirty (its element moved or is new), so a bit there says nothing more and is dropped at the take. Edits between two takes coalesce: the lowest watermark wins and the bits unite. Used on its control's thread.
 
 
    .. rubric:: Properties

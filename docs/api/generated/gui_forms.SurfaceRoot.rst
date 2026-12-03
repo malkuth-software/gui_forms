@@ -9,7 +9,7 @@ gui_forms::SurfaceRoot
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: SurfaceRoot : public LibraryAllocated
+.. cpp:class:: SurfaceRoot : public LibraryAllocated, public detail::tracker::SegmentOwner
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
 
@@ -383,7 +383,7 @@ gui_forms::SurfaceRoot
          The records whose answer is not carried out. The guarantee's evidence: a window whose every overflow is answered reports zero.
 
       **control_table** : ``detail::tracker::Segment``, read-only
-         The control table (property-capabilities study, decision 6), for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
+         The segment (property-capabilities study, decision 6), for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
 
       **containing_block_watch_count** : ``std::size_t``, read-only
 
@@ -1224,7 +1224,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: const detail::tracker::Segment& control_table() const& noexcept
 
-      The control table (property-capabilities study, decision 6), for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
+      The segment (property-capabilities study, decision 6), for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
 
    .. cpp:function:: std::size_t containing_block_watch_count() const noexcept
 
@@ -1972,6 +1972,16 @@ gui_forms::SurfaceRoot
       *Protected.*
 
       Sizes the part raster cache to the client's device area at the window's scale (raster_cache_budget_for); called when either changes.
+
+   .. cpp:function:: void publish_surface_facts() noexcept
+
+      *Protected.*
+
+      Writes the surface's facts into the segment's header (tracker:: SurfaceFacts) from the root's own: called after each function that changes the presentation settings, the scale, the activity or the focus cue, and once at construction. The focused record is written where the focus owner changes (note_focused_record).
+
+   .. cpp:function:: void note_focused_record(const Control* focused) noexcept
+
+      *Protected.*
 
    .. cpp:function:: void release_tree() noexcept
 

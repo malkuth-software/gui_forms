@@ -9,7 +9,7 @@ gui_forms::Control
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: Control : public Component, public std::enable_shared_from_this<Control>, public ControlCapabilities<Control>, public detail::DispatchOwner
+.. cpp:class:: Control : public Component, public std::enable_shared_from_this<Control>, public ControlCapabilities<Control>, public detail::DispatchOwner, private detail::tracker::RecordStorage
 
    ``#include <gui_forms/control/control/control.hpp>`` (:src:`source <include/gui_forms/control/control/control.hpp>`)
 
@@ -278,7 +278,7 @@ gui_forms::Control
          The window whose tree contains this control, or null.
 
       **attached_surface_root** : ``BorrowedPointer<SurfaceRoot>``, read-only
-         The surface root whose table holds this control (null while detached). Inside a sub-surface attached_window() is null and this is not. Its scale() is the device scale the control paints at (1 while detached).
+         The surface root whose segment holds this control (null while detached). Inside a sub-surface attached_window() is null and this is not. Its scale() is the device scale the control paints at (1 while detached).
 
       **effective_text_scale** : ``double``, read-only
          The attached window's presentation text scale, or 1 when detached.
@@ -1156,7 +1156,7 @@ gui_forms::Control
 
    .. cpp:function:: BorrowedPointer<SurfaceRoot> attached_surface_root() const noexcept
 
-      The surface root whose table holds this control (null while detached). Inside a sub-surface attached_window() is null and this is not. Its scale() is the device scale the control paints at (1 while detached).
+      The surface root whose segment holds this control (null while detached). Inside a sub-surface attached_window() is null and this is not. Its scale() is the device scale the control paints at (1 while detached).
 
    .. cpp:function:: double effective_text_scale() const noexcept
 
@@ -1985,7 +1985,7 @@ gui_forms::Control
 
    .. cpp:function:: virtual ResizeAxes layout_resize_response() const noexcept
 
-      The axes of the control's own size along which its children's layout changes: a resize along another axis leaves every child where it was. Read by the arrange pass when the control's size changes and kept as its resize registration in the control table, for resize damage and the resize_relayouts counter; arrange runs either way (reduced M0.4). When the last arrange ran Control::arrange (the dock and anchor layout), the default reads that layout over the visible children: docked fill answers both axes, top or bottom horizontal, left or right vertical; undocked, a child held by its right edge (or by neither side) answers horizontal and one held by its bottom edge (or by neither) vertical, with left and right exchanged in a right-to-left layout. A control whose arrange places its children by another engine answers both axes when it has children, unless it overrides this with its engine's answer.
+      The axes of the control's own size along which its children's layout changes: a resize along another axis leaves every child where it was. Read by the arrange pass when the control's size changes and kept as its resize registration in the segment, for resize damage and the resize_relayouts counter; arrange runs either way (reduced M0.4). When the last arrange ran Control::arrange (the dock and anchor layout), the default reads that layout over the visible children: docked fill answers both axes, top or bottom horizontal, left or right vertical; undocked, a child held by its right edge (or by neither side) answers horizontal and one held by its bottom edge (or by neither) vertical, with left and right exchanged in a right-to-left layout. A control whose arrange places its children by another engine answers both axes when it has children, unless it overrides this with its engine's answer.
 
    .. cpp:function:: virtual bool hit_test_local(Point local_point) const
 
@@ -2104,6 +2104,30 @@ gui_forms::Control
       Throws std::out_of_range for an item past realized_item_count(), as realized_item_anatomy_states does; an override keeps that rule (a count read before the items changed must not index past them).
 
    .. cpp:function:: virtual AnatomyStateSet realized_item_anatomy_states(std::size_t item) const
+
+   .. cpp:function:: double surface_scale() const noexcept
+
+      *Protected.*
+
+      The surface's facts as the segment that indexes this control holds them (its header, tracker::SurfaceFacts): the same answers in a window and in a sub-surface, where window() is null. While no segment indexes the control: scale 1, inactive, no focus cue, not focused, and the default presentation settings.
+
+   .. cpp:function:: bool surface_active() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: bool surface_focus_cue_visible() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: bool focused_in_surface() const noexcept
+
+      *Protected.*
+
+      Whether this control is its surface's focused control.
+
+   .. cpp:function:: PresentationSettings surface_presentation() const noexcept
+
+      *Protected.*
 
    .. cpp:function:: virtual void on_visible_changed()
 
@@ -2389,7 +2413,7 @@ gui_forms::Control
 
       *Protected.*
 
-      The surface root whose control table holds this control; null while detached. Set and cleared together with window().
+      The surface root whose segment holds this control; null while detached. Set and cleared together with window().
 
    .. cpp:function:: void set_tool_tip_presentation(ToolTipPresentation presentation) noexcept
 
