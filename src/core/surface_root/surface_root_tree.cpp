@@ -6267,8 +6267,11 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
             } else {
                 ++chunks_reused;
             }
-        } else if (replayable) {
-            ++chunks_reused;
+        } else {
+            if (replayable) ++chunks_reused;
+            // Retained presenting at the surface's own scale: a control the
+            // engines should have described and did not is a hole.
+            check_frame_hole(*control, local_frame.scale, logical_bounds, plane);
         }
         const detail::DisplayChunk* const shown_chunk =
             transient ? transient_chunk.get()
@@ -6604,6 +6607,51 @@ void SurfaceRoot::refresh_frame_scale(Control& top) noexcept {
         detail::ControlTreeAccess::root_frame_scale(*current) = scale;
         note_describe_owed(*current);
     }
+}
+
+void SurfaceRoot::check_frame_hole(Control& control, const double frame_scale, const Rect logical_bounds,
+                                   const PaintPlane plane) {
+    const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
+    const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
+    const bool owed = segment_.frame_bit(slot, detail::tracker::FrameBit::describe_owed);
+    const bool deferred = segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
+    const bool missing = chunk == nullptr || (*chunk).plane() != plane;
+    const bool resized = !missing && !((*chunk).logical_bounds() == logical_bounds);
+    const bool rescaled = !missing && !(detail::ControlTreeAccess::root_recorded_frame_scale(control) == frame_scale);
+    if (!(owed || deferred || missing || resized || rescaled)) return;
+    // A control that paints no content shows nothing either way; one being
+    // initialized keeps its last description by design.
+    if (!detail::ControlTreeAccess::type_constants(control).paints_content ||
+        detail::ControlTreeAccess::initializing(control)) {
+        return;
+    }
+    if (detail::published_checking()) {
+        std::string message = "published checking: control '";
+        message += control.stable_id().value();
+        message += "' is drawn with no current description:";
+        if (missing) message += " no chunk for its plane;";
+        if (resized) message += " a chunk at another size;";
+        if (rescaled) message += " a chunk at another frame scale;";
+        if (owed) message += " describe_owed set;";
+        if (deferred) message += " describe_deferred set;";
+        detail::fail_fast("surface_root.frame_hole", message);
+    }
+    ++frame_holes_;
+    // Repaired at the next frame: the shown bits of it and its ancestors
+    // written again from their inputs, its description owed, its bounds
+    // damaged. Its chunk, if any, is shown meanwhile.
+    for (Control* current = &control; current != nullptr; current = detail::ControlTreeAccess::parent_link_(*current)) {
+        refresh_hidden(*current);
+        refresh_out_of_view(*current);
+    }
+    segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
+    segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
+    const Rect bounds = paint_damage_bounds_of(control);
+    if (!bounds.empty()) {
+        const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+        add_damage(bounds, detail::ControlTreeAccess::placed_plane(control));
+    }
+    touch_paint();
 }
 
 Rect SurfaceRoot::chunk_region(const detail::DisplayChunk& chunk, const Rect placed, const ScaleFrame& parent_frame,

@@ -1683,6 +1683,9 @@ public:
     // from this root.
     [[nodiscard]] const detail::tracker::Segment& segment() const& noexcept { return segment_; }
     [[nodiscard]] const detail::tracker::Segment& segment() const&& = delete;
+    // How many times the draw walk found a control the engines should have
+    // described and did not (a hole; repaired at the next frame).
+    [[nodiscard]] std::uint64_t frame_holes() const noexcept { return frame_holes_; }
     // Containing-block dependencies (PLAN section 3.3), for inspection: how
     // many containers resolved an absolutely positioned child's containing
     // block through `watched` (the block's control, or one between it and
@@ -2837,6 +2840,17 @@ private:
     // `reach`.
     [[nodiscard]] Rect chunk_region(const detail::DisplayChunk& chunk, Rect placed, const ScaleFrame& parent_frame,
                                     Insets outsets, double reach) const;
+    // The draw walk's check of a control it is about to show (E-4): in
+    // retained presenting at the surface's own scale, a control that paints
+    // content with no chunk for `plane`, a chunk at another logical size or
+    // frame scale, or describe_owed or describe_deferred set, is one the
+    // engines should have described (a wrong shown bit, a missing mark).
+    // Under published checking it fails fast naming the control and the
+    // conditions; otherwise it is counted (frame_holes), its shown bits and
+    // its ancestors' are written again, its description is owed and its
+    // bounds damaged, so that the next frame repairs it. One being
+    // initialized is not a hole.
+    void check_frame_hole(Control& control, double frame_scale, Rect logical_bounds, PaintPlane plane);
     // The engine's two recorders, made at first use.
     [[nodiscard]] detail::EngineRecorders& engine_recorders();
     // Whether control routines may be running: a paint pass (paint, a
@@ -3723,6 +3737,8 @@ private:
     bool describing_{};
     // prepare_frame is running: a second call inside it returns at once.
     bool preparing_frame_{};
+    // Holes the draw walk found and repaired (check_frame_hole).
+    std::uint64_t frame_holes_{};
     // The engine's presenting recorder is in use (present_from_specification).
     bool presenting_recorder_open_{};
     // The engines' indices taken from the segment's bitsets, reused.
