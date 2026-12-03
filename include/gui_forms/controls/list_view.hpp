@@ -636,6 +636,17 @@ private:
     [[nodiscard]] ColumnParts column_parts(const Layout& placed, std::size_t column, Rect clip) const;
     [[nodiscard]] AnatomyStateSet item_states(std::size_t index, bool checked) const;
     [[nodiscard]] AnatomyStateSet column_states(std::size_t column) const;
+    // The item declarations of a row, a sub-item, a column header and a
+    // group header, laid out in reading order before they are mirrored for
+    // publishing: what each publishes (clipped to the viewport or the header
+    // band), with where and in which states the paint draws each part
+    // (clipped to its own cell; the drawn rectangles stay in reading order,
+    // mirrored where they are drawn, by paint_shown).
+    [[nodiscard]] ItemParts declared_item_parts(const Layout& placed, std::size_t index) const;
+    [[nodiscard]] SubItemParts declared_sub_item_parts(const Layout& placed, std::size_t index,
+                                                       std::size_t column) const;
+    [[nodiscard]] ColumnParts declared_column_parts(const Layout& placed, std::size_t column) const;
+    [[nodiscard]] GroupParts declared_group_parts(const Layout& placed, std::size_t band) const;
     // The item at `index`: a reference into the ordinary items, or `scratch`
     // filled by the source in virtual mode. Valid until `scratch` is reused
     // or the model changes.
