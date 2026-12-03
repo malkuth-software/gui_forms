@@ -40,6 +40,10 @@
 
 namespace gui_forms::detail {
 
+// Published checking's switch (set_published_checking, control.cpp), read
+// inline on the root's walks: one relaxed load.
+extern std::atomic<bool> published_checking_flag;
+
 class ControlTreeAccess final {
 public:
     ControlTreeAccess() = delete;
@@ -65,10 +69,13 @@ public:
     // The root whose segment indexes the control's record, or null: read through the record's link. The root
     // writes the link (attach, detach, forget), never this answer.
     [[nodiscard]] static SurfaceRoot* surface_root_(const Control& control) noexcept { return control.attached_root(); }
-    // The control's type constants, from its record once sampled (Control::type_constants), and the root's
-    // sampling of them when a segment first indexes the control.
-    [[nodiscard]] static tracker::TypeConstants type_constants(const Control& control) noexcept {
-        return control.type_constants();
+    // The control's type constants, inline and by reference to the record's sampled ones; the slow path
+    // (Control::checked_type_constants, out of line) only while not yet sampled or with published checking
+    // on. And the root's sampling of them when a segment first indexes the control.
+    [[nodiscard]] static const tracker::TypeConstants& type_constants(const Control& control) noexcept {
+        const tracker::Own& own = tracker::own_facts(record(control));
+        if (own.sampled && !published_checking_flag.load(std::memory_order_relaxed)) return own.constants;
+        return control.checked_type_constants();
     }
     static void sample_type_constants(Control& control) noexcept { control.sample_type_constants(); }
     // Membership by segment identity, one load: whether `segment` indexes the control's record (the root's
@@ -401,7 +408,7 @@ public:
 
     // --- Dialog and mnemonic: the default and cancel buttons, dialog commands and mnemonics.
     [[nodiscard]] static bool supports_dialog_command(const Control& control) noexcept {
-        return control.type_constants().supports_dialog_command;
+        return type_constants(control).supports_dialog_command;
     }
     [[nodiscard]] static bool perform_dialog_command(Control& control) { return control.perform_dialog_command(); }
     static void notify_default(Control& control, bool value) { control.notify_default(value); }

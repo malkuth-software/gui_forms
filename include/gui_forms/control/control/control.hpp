@@ -2264,11 +2264,13 @@ private:
     [[nodiscard]] SurfaceRoot* attached_root() const noexcept;
     // The type constants (tracker::TypeConstants): sampled into the
     // record's own section when a segment first indexes the control
-    // (sample_type_constants, called by the root at attach), and read from
-    // there; asked of the virtuals while not yet sampled. With published
-    // checking on, a sampled read is compared with the virtuals.
+    // (sample_type_constants, called by the root at attach), and read inline
+    // from there (ControlTreeAccess::type_constants). checked_type_constants
+    // is the slow path, taken only while not yet sampled (the virtuals'
+    // answers) or with published checking on (a sampled read compared with
+    // the virtuals).
     void sample_type_constants() noexcept;
-    [[nodiscard]] detail::tracker::TypeConstants type_constants() const noexcept;
+    [[nodiscard]] const detail::tracker::TypeConstants& checked_type_constants() const noexcept;
     [[nodiscard]] detail::tracker::TypeConstants asked_type_constants() const noexcept;
     // The facts in the header of the segment that indexes this control, or
     // null while none does.

@@ -1640,9 +1640,16 @@ const char* differing_type_question(const detail::tracker::TypeConstants& sample
 
 } // namespace
 
-detail::tracker::TypeConstants Control::type_constants() const noexcept {
+const detail::tracker::TypeConstants& Control::checked_type_constants() const noexcept {
     const detail::tracker::Own& own = detail::tracker::own_facts(*this);
-    if (!own.sampled) return asked_type_constants();
+    if (!own.sampled) {
+        // Not yet indexed by a segment: sampled now, as the attach would
+        // (the answers are the type's and do not change).
+        detail::tracker::Own& sampling = detail::tracker::sampling_own_facts(*this);
+        sampling.constants = asked_type_constants();
+        sampling.sampled = true;
+        return sampling.constants;
+    }
     if (detail::published_checking()) {
         const detail::tracker::TypeConstants asked = asked_type_constants();
         const char* const question = differing_type_question(own.constants, asked);
@@ -6221,28 +6228,29 @@ std::atomic<std::uint64_t> unkept_layout_count{};
 
 namespace {
 std::atomic<bool> resolution_keeping_flag{true};
-std::atomic<bool> published_checking_flag{false};
 
-// Whether GUI_FORMS_PUBLISHED_CHECKING was set at the first query: how the
-// whole suite is run with published checking on. Read once. A
+// Whether GUI_FORMS_PUBLISHED_CHECKING was set when the library's statics
+// were made: how the whole suite is run with published checking on. A
 // high-integrity build reads no environment variable.
 bool published_checking_from_environment() noexcept {
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     return false;
 #else
-    static const bool checking = std::getenv("GUI_FORMS_PUBLISHED_CHECKING") != nullptr;
+    const bool checking = std::getenv("GUI_FORMS_PUBLISHED_CHECKING") != nullptr;
     return checking;
 #endif
 }
 } // namespace
+
+// Read inline by ControlTreeAccess::type_constants on the root's walks.
+std::atomic<bool> detail::published_checking_flag{published_checking_from_environment()};
 
 void detail::set_published_checking(bool checking) noexcept {
     published_checking_flag.store(checking, std::memory_order_relaxed);
 }
 
 bool detail::published_checking() noexcept {
-    const bool checking =
-        published_checking_flag.load(std::memory_order_relaxed) || published_checking_from_environment();
+    const bool checking = published_checking_flag.load(std::memory_order_relaxed);
     return checking;
 }
 

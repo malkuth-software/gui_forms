@@ -96,6 +96,12 @@ areas = ["core/control"]
 reason = "Written by the control only"
 
 [[name]]
+name = "sampling_own_facts"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/control"]
+reason = "The control samples its type constants from a const read"
+
+[[name]]
 name = "own_facts"
 declared_in = "include/gui_forms/tracker/record/record.hpp"
 areas = ["core/control", "core/surface_root", "core/window", "core/resolver"]

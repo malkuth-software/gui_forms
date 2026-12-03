@@ -263,6 +263,9 @@ using Record = RecordStorage;
 // the writes to the control).
 [[nodiscard]] inline Own& writable_own_facts(Record& record) noexcept;
 [[nodiscard]] inline const Own& own_facts(const Record& record) noexcept;
+// The control's sampling of its type constants from a const read, while
+// not yet sampled (the own section is mutable for this one use).
+[[nodiscard]] inline Own& sampling_own_facts(const Record& record) noexcept;
 // The control's style counts.
 [[nodiscard]] inline StyleMarks& style_marks(Record& record) noexcept;
 [[nodiscard]] inline const StyleMarks& style_marks(const Record& record) noexcept;
@@ -285,6 +288,7 @@ private:
     friend const RootRecords& root_records(const Record& record) noexcept;
     friend Granted& granted_by_tree(const Record& record) noexcept;
     friend Own& writable_own_facts(Record& record) noexcept;
+    friend Own& sampling_own_facts(const Record& record) noexcept;
     friend const Own& own_facts(const Record& record) noexcept;
     friend StyleMarks& style_marks(Record& record) noexcept;
     friend const StyleMarks& style_marks(const Record& record) noexcept;
@@ -295,7 +299,9 @@ private:
     // them in an ambiguous lookup.
     Link tracker_link_{};
     RootRecords tracker_root_{};
-    Own tracker_own_{};
+    // Mutable: the type constants may be sampled from a const read
+    // (sampling_own_facts).
+    mutable Own tracker_own_{};
     // Mutable: the effective values are made again from const reads.
     mutable Granted tracker_granted_{};
     StyleMarks tracker_style_{};
@@ -309,6 +315,7 @@ inline RootRecords& root_records(Record& record) noexcept { return record.tracke
 inline const RootRecords& root_records(const Record& record) noexcept { return record.tracker_root_; }
 inline Granted& granted_by_tree(const Record& record) noexcept { return record.tracker_granted_; }
 inline Own& writable_own_facts(Record& record) noexcept { return record.tracker_own_; }
+inline Own& sampling_own_facts(const Record& record) noexcept { return record.tracker_own_; }
 inline const Own& own_facts(const Record& record) noexcept { return record.tracker_own_; }
 inline StyleMarks& style_marks(Record& record) noexcept { return record.tracker_style_; }
 inline const StyleMarks& style_marks(const Record& record) noexcept { return record.tracker_style_; }
