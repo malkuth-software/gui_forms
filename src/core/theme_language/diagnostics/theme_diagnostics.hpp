@@ -65,6 +65,12 @@ enum class DiagnosticCode : std::uint16_t {
     // `:where()`, `:has()`, the structural ones, `::before` and the rest.
     pseudo_class_not_admitted = 303,
     attribute_selector_not_admitted = 304,
+    // A rule that tests a size (structure refactor stage B, 2.9; the size
+    // rule): an `@container` query, or a media feature of width, height,
+    // aspect ratio or orientation. A control's look is chosen by its states
+    // and facts, never by its size, so that one resolution serves layout
+    // and painting.
+    size_test_not_admitted = 305,
     // E4xx values (B2: a bad value fails). 412 and 414
     // (transition_invalid, variable_kind_mismatch) are kept for later
     // phases: the motion lowering reports a transition the engine cannot

@@ -48,6 +48,7 @@ DiagnosticSeverity diagnostic_severity(DiagnosticCode code) noexcept {
     case DiagnosticCode::combinator_not_admitted:
     case DiagnosticCode::pseudo_class_not_admitted:
     case DiagnosticCode::attribute_selector_not_admitted:
+    case DiagnosticCode::size_test_not_admitted:
     case DiagnosticCode::value_syntax:
     case DiagnosticCode::value_wrong_kind:
     case DiagnosticCode::value_out_of_range:
@@ -190,6 +191,7 @@ std::string_view diagnostic_code_name(DiagnosticCode code) noexcept {
     case DiagnosticCode::combinator_not_admitted: return "combinator_not_admitted";
     case DiagnosticCode::pseudo_class_not_admitted: return "pseudo_class_not_admitted";
     case DiagnosticCode::attribute_selector_not_admitted: return "attribute_selector_not_admitted";
+    case DiagnosticCode::size_test_not_admitted: return "size_test_not_admitted";
     case DiagnosticCode::value_syntax: return "value_syntax";
     case DiagnosticCode::value_wrong_kind: return "value_wrong_kind";
     case DiagnosticCode::value_out_of_range: return "value_out_of_range";

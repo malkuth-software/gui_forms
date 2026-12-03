@@ -462,7 +462,13 @@ void SheetParser::parse_declarations_at_rule(std::uint32_t at, SyntaxNodeKind ki
 }
 
 void SheetParser::parse_unknown_at_rule(std::uint32_t at) {
-    report(DiagnosticCode::unknown_at_rule, tokens_[at].offset.value, clipped_theme_detail(token_text(at)));
+    // `@container` tests a control's size, which the language refuses (the
+    // size rule, stage B 2.9); any other unknown at-rule is skipped with a
+    // warning.
+    const std::string_view name = token_text(at);
+    const bool sized = equals_ascii_folded(name, "@container") || equals_ascii_folded(name, "container");
+    const DiagnosticCode code = sized ? DiagnosticCode::size_test_not_admitted : DiagnosticCode::unknown_at_rule;
+    report(code, tokens_[at].offset.value, clipped_theme_detail(name));
     const std::uint32_t node = open_node(SyntaxNodeKind::unknown_at_rule, at);
     ++next_;
     const std::uint32_t prelude_first = next_;
