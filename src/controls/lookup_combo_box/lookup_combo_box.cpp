@@ -228,6 +228,7 @@ private:
 
 LookupComboBox::LookupComboBox(StableId stable_id) : Control(std::move(stable_id)) {
     follow_framework_states(typeid(LookupComboBox));
+    paint_declared_parts(typeid(LookupComboBox));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
 }
@@ -357,30 +358,39 @@ AnatomyStateSet LookupComboBox::anatomy_states() const {
 }
 
 void LookupComboBox::on_paint(Painter& painter, Rect) {
-    const Placement placed = placement();
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint well{.role = PartRole::well, .bounds = placed.well, .states = states,
+    const LookupComboBox::Parts declared = parts();
+    PartPaint well{.role = PartRole::well, .bounds = declared.well.bounds, .states = declared.well.drawn_state_set(),
                    .family = ControlVisualRole::editor};
     well.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, well);
-    PartPaint drop_down{.role = PartRole::actuator, .bounds = placed.actuator, .states = states,
+    PartPaint drop_down{.role = PartRole::actuator,
+                        .bounds = declared.actuator.bounds,
+                        .states = declared.actuator.drawn_state_set(),
                         .family = ControlVisualRole::choice};
     drop_down.key.set(PartKey{"actuator", {}, {}});
     paint_part(painter, *this, drop_down);
-    PartPaint disclosure{.role = PartRole::disclosure, .bounds = placed.glyph, .states = states,
+    PartPaint disclosure{.role = PartRole::disclosure,
+                         .bounds = declared.glyph.bounds,
+                         .states = declared.glyph.drawn_state_set(),
                          .family = ControlVisualRole::choice};
     disclosure.mark = presentation_.is_open() ? PartMark::arrow_up : PartMark::arrow_down;
+    disclosure.key.set(PartKey{"glyph", {}, {}});
     paint_part(painter, *this, disclosure);
     const std::string shown = shown_text();
-    PartPaint content{.role = PartRole::content, .bounds = placed.label, .states = states,
+    PartPaint content{.role = PartRole::content,
+                      .bounds = declared.label.bounds,
+                      .states = declared.label.drawn_state_set(),
                       .family = ControlVisualRole::editor};
     content.text = lend_paint_text(shown);
     content.font = field_font();
+    content.key.set(PartKey{"label", {}, {}});
     paint_part(painter, *this, content);
     if (focused_in_surface() || presentation_.is_open()) {
-        PartPaint ring{.role = PartRole::focus, .bounds = placed.well, .states = states,
+        PartPaint ring{.role = PartRole::focus,
+                       .bounds = declared.focus.bounds,
+                       .states = declared.focus.drawn_state_set(),
                        .family = ControlVisualRole::editor};
-        ring.states.insert(AnatomyState::focus_visible);
+        ring.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, ring);
     }
 }
@@ -668,6 +678,14 @@ void LookupComboBox::publish_part_geometry(std::span<PartGeometry> geometry) con
     record.actuator = PartGeometry::from_bounds(placed.actuator);
     record.glyph = PartGeometry::from_bounds(placed.glyph);
     if (focused_in_surface() || presentation_.is_open()) record.focus = PartGeometry::from_bounds(placed.well);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.well.drawn_states.set(drawn_states);
+    record.label.drawn_states.set(drawn_states);
+    record.actuator.drawn_states.set(drawn_states);
+    record.glyph.drawn_states.set(drawn_states);
+    AnatomyStateSet focus_states = drawn_states;
+    focus_states.insert(AnatomyState::focus_visible);
+    record.focus.drawn_states.set(focus_states);
     write_parts(anatomy(), lookup_part_fields, record, geometry);
 }
 
