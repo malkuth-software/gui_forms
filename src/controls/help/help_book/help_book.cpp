@@ -18,6 +18,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -255,6 +256,7 @@ HelpBook::HelpBook(StableId stable_id) : ScrollableControl(std::move(stable_id))
     auto_scroll = true;
     focusable = true;
     tab_stop = true;
+    paint_declared_parts(typeid(HelpBook));
 }
 
 // --- Content -------------------------------------------------------------------------
@@ -1591,13 +1593,23 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
         close.role = PartRole::glyph;
         close.mark = PartMark::close;
         close.bounds = Rect{laid.close.x + offset.x, laid.close.y + offset.y, laid.close.width, laid.close.height};
-        if (close_hovered_) close.states.insert(AnatomyState::hot);
+        close.states = parts().close.drawn_state_set();
         close.key.set(PartKey{"close", {}, {}});
         paint_part(painter, *this, close);
     }
     const bool marks_matches = !mode.print && !matches_.empty();
+    // Repeated content is drawn as pieces of the part whose declaration
+    // names the first instance (stage C, 2.10): the first box of each kind
+    // and the first code block carry the part's key, every later one the
+    // same name with its index; text pieces and find marks are all pieces.
+    std::array<bool, 6> box_seen{};
+    bool code_seen = false;
+    std::size_t find_mark = 0U;
     for (const LaidBlock& laid_block : laid.blocks) {
         const HelpPageBlock& block = page_.blocks[laid_block.block];
+        const bool first_code = !code_seen && laid_block.face.width > 0.0 && block.kind == HelpPageBlockKind::code;
+        if (first_code) code_seen = true;
+        const stxlib::Optional<std::size_t> block_index = stxlib::Optional<std::size_t>::of(laid_block.block);
         const std::size_t* const laid_section = laid_block.section.value();
         if (laid_block.bar.width > 0.0 && laid_section != nullptr) {
             const std::size_t section = *laid_section;
@@ -1630,6 +1642,7 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
                 ring.bounds = Rect{bar.bounds.x + focus_inset, bar.bounds.y + focus_inset,
                                    bar.bounds.width - 2.0 * focus_inset, bar.bounds.height - 2.0 * focus_inset};
                 ring.states.insert(AnatomyState::focus_visible);
+                ring.key.set(PartKey{"stop_ring", "topic", stxlib::Optional<std::size_t>::of(section)});
                 paint_part(painter, *this, ring);
             }
         }
@@ -1641,13 +1654,16 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
                 heading_rule.family = ControlVisualRole::tool_tip;
                 heading_rule.role = PartRole::divider;
                 heading_rule.bounds = face;
+                heading_rule.key.set(PartKey{"heading_rule", {}, block_index});
                 paint_part(painter, *this, heading_rule);
             } else if (block.kind == HelpPageBlockKind::code && block.callout == HelpCalloutKind::none) {
                 PartPaint well{};
                 well.family = ControlVisualRole::editor;
                 well.role = PartRole::well;
                 well.bounds = face;
-                well.key.set(PartKey{"code_block", {}, {}});
+                const stxlib::Optional<std::size_t> instance =
+                    first_code ? stxlib::Optional<std::size_t>::none() : block_index;
+                well.key.set(PartKey{"code_block", {}, instance});
                 paint_part(painter, *this, well);
             } else {
                 // A callout: darker paper with an edge (the card family
@@ -1657,6 +1673,7 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
                 callout.role = PartRole::face;
                 callout.bounds = face;
                 callout.corner_radius.set(0.0);
+                callout.key.set(PartKey{"callout", {}, block_index});
                 paint_part(painter, *this, callout);
             }
         }
@@ -1666,6 +1683,7 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
             divider.role = PartRole::divider;
             divider.bounds = Rect{laid_block.bounds.x + offset.x, laid_block.bounds.y + offset.y,
                                   laid_block.bounds.width, laid_block.bounds.height};
+            divider.key.set(PartKey{"divider", {}, block_index});
             paint_part(painter, *this, divider);
         }
         if (laid_block.image.width > 0.0 && block.image.present()) {
@@ -1677,12 +1695,18 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
                 picture.image = (*image).image;
                 picture.bounds = Rect{laid_block.image.x + offset.x, laid_block.image.y + offset.y,
                                       laid_block.image.width, laid_block.image.height};
+                picture.key.set(PartKey{"picture", {}, block_index});
                 paint_part(painter, *this, picture);
             }
         }
         // The boxes behind the text: cells and cards, signatures, chips.
         for (std::size_t index = laid_block.first_box; index < laid_block.first_box + laid_block.box_count; ++index) {
             const LaidBox& box = laid.boxes[index];
+            const std::size_t kind = static_cast<std::size_t>(box.kind);
+            const bool first_box = kind < box_seen.size() && !box_seen[kind];
+            if (first_box) box_seen[kind] = true;
+            const stxlib::Optional<std::size_t> instance =
+                first_box ? stxlib::Optional<std::size_t>::none() : stxlib::Optional<std::size_t>::of(index);
             PartPaint face{};
             face.bounds = Rect{box.bounds.x + offset.x, box.bounds.y + offset.y, box.bounds.width, box.bounds.height};
             switch (box.kind) {
@@ -1692,33 +1716,33 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
                 face.role = PartRole::chip;
                 face.frame = PartFrame::none;
                 face.corner_radius.set(chip_radius);
-                face.key.set(PartKey{"code_span", {}, {}});
+                face.key.set(PartKey{"code_span", {}, instance});
                 break;
             case BoxKind::signature:
                 face.family = ControlVisualRole::card;
                 face.role = PartRole::face;
                 face.frame = PartFrame::none;
                 face.corner_radius.set(0.0);
-                face.key.set(PartKey{"signature", {}, {}});
+                face.key.set(PartKey{"signature", {}, instance});
                 break;
             case BoxKind::signature_bar:
                 face.family = ControlVisualRole::card;
                 face.role = PartRole::keyline;
                 face.accent.set(AccentIndex{0U});
                 face.corner_radius.set(0.0);
-                face.key.set(PartKey{"signature_bar", {}, {}});
+                face.key.set(PartKey{"signature_bar", {}, instance});
                 break;
             case BoxKind::table_header:
                 face.family = ControlVisualRole::panel;
                 face.role = PartRole::face;
                 face.corner_radius.set(0.0);
-                face.key.set(PartKey{"table_header", {}, {}});
+                face.key.set(PartKey{"table_header", {}, instance});
                 break;
             case BoxKind::table_cell:
                 face.family = ControlVisualRole::card;
                 face.role = PartRole::face;
                 face.corner_radius.set(0.0);
-                face.key.set(PartKey{"table_cell", {}, {}});
+                face.key.set(PartKey{"table_cell", {}, instance});
                 break;
             case BoxKind::card:
                 face.family = ControlVisualRole::card;
@@ -1727,7 +1751,7 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
                 if (box.link.present() && hovered_link_ == box.link && !mode.print) {
                     face.states.insert(AnatomyState::hot);
                 }
-                face.key.set(PartKey{"card", {}, {}});
+                face.key.set(PartKey{"card", {}, instance});
                 break;
             default:
                 // Every kind is drawn above; an unknown one draws nothing.
@@ -1738,6 +1762,7 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
         for (std::size_t index = laid_block.first_piece; index < laid_block.first_piece + laid_block.piece_count;
              ++index) {
             const LaidPiece& piece = laid.pieces[index];
+            const stxlib::Optional<std::size_t> piece_index = stxlib::Optional<std::size_t>::of(index);
             const std::string_view text = piece_text(laid, index);
             const Rect bounds{piece.bounds.x + offset.x, piece.bounds.y + offset.y, piece.bounds.width,
                               piece.bounds.height};
@@ -1747,6 +1772,7 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
                 marker.role = PartRole::selection;
                 marker.bounds = bounds;
                 marker.states.insert(AnatomyState::selected);
+                marker.key.set(PartKey{"highlight", {}, piece_index});
                 paint_part(painter, *this, marker);
             }
             if (marks_matches && piece.own == no_text) {
@@ -1768,7 +1794,7 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
                         mark.bounds = Rect{bounds.x + before - 1.0, bounds.y + 1.0, width + 2.0, bounds.height - 2.0};
                         mark.states.insert(AnatomyState::selected);
                         if (current) mark.states.insert(AnatomyState::current);
-                        mark.key.set(PartKey{"find_match", {}, {}});
+                        mark.key.set(PartKey{"find_match", {}, stxlib::Optional<std::size_t>::of(find_mark)});
                         paint_part(painter, *this, mark);
                         if (current) {
                             PartPaint ring{};
@@ -1776,8 +1802,10 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
                             ring.role = PartRole::focus;
                             ring.bounds = mark.bounds;
                             ring.states.insert(AnatomyState::focus_visible);
+                            ring.key.set(PartKey{"match_ring", {}, stxlib::Optional<std::size_t>::of(find_mark)});
                             paint_part(painter, *this, ring);
                         }
+                        ++find_mark;
                     }
                     ++match;
                 }
@@ -1791,7 +1819,7 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
             const std::string_view token = token_part_name(static_cast<std::uint8_t>(piece.token));
             // Text is the body part, a coloured token its own part, and a
             // link the link item's text (below).
-            part.key.set(PartKey{token.empty() ? std::string_view{"body"} : token, {}, {}});
+            part.key.set(PartKey{token.empty() ? std::string_view{"body"} : token, {}, piece_index});
             if (piece.kind == PieceKind::link) {
                 const std::size_t link = (*page_.runs[piece.run].link.value());
                 const bool was_visited = visited(page_.links[link].target);
@@ -1809,6 +1837,7 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
                 underline.mark = PartMark::underline;
                 underline.bounds = Rect{bounds.x, bounds.y, bounds.width, piece.baseline + offset.y + 2.0 - bounds.y};
                 underline.states = part.states;
+                underline.key.set(PartKey{"link_underline", {}, piece_index});
                 paint_part(painter, *this, underline);
                 if (focused_link == link && focused_ && !mode.print) {
                     PartPaint ring{};
@@ -1816,6 +1845,7 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
                     ring.role = PartRole::focus;
                     ring.bounds = bounds;
                     ring.states.insert(AnatomyState::focus_visible);
+                    ring.key.set(PartKey{"stop_ring", "link", stxlib::Optional<std::size_t>::of(link)});
                     paint_part(painter, *this, ring);
                 }
             } else if (piece.own == no_text && piece.run < page_.runs.size()) {
@@ -1828,6 +1858,7 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
                     const double bottom = run.strikethrough ? bounds.y + bounds.height * 0.5 + 1.0
                                                             : piece.baseline + offset.y + 2.0;
                     line.bounds = Rect{bounds.x, bounds.y, bounds.width, bottom - bounds.y};
+                    line.key.set(PartKey{"run_line", {}, piece_index});
                     paint_part(painter, *this, line);
                 }
             }
@@ -1837,10 +1868,11 @@ void HelpBook::paint_laid(Painter& painter, const LaidOut& laid, Point offset, L
 
 void HelpBook::on_paint(Painter& painter, Rect) {
     const Rect bounds = client_rectangle();
+    const HelpBook::Parts declared = parts();
     PartPaint paper{};
     paper.family = ControlVisualRole::tool_tip;
     paper.role = PartRole::face;
-    paper.bounds = bounds;
+    paper.bounds = declared.paper.bounds;
     paper.corner_radius.set(0.0);
     paper.key.set(PartKey{"paper", {}, {}});
     paint_part(painter, *this, paper);
@@ -1853,8 +1885,9 @@ void HelpBook::on_paint(Painter& painter, Rect) {
         PartPaint ring{};
         ring.family = ControlVisualRole::tool_tip;
         ring.role = PartRole::focus;
-        ring.bounds = Rect{1.5, 1.5, bounds.width - 3.0, bounds.height - 3.0};
-        ring.states.insert(AnatomyState::focus_visible);
+        ring.bounds = declared.scrollable.focus.drawn_bounds();
+        ring.states = declared.scrollable.focus.drawn_state_set();
+        ring.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, ring);
     }
 }
@@ -2260,12 +2293,23 @@ void HelpBook::publish_part_geometry(std::span<PartGeometry> geometry) const {
     if (!page_.title.empty()) {
         record.title = PartGeometry::from_bounds(
             Rect{layout_.title.x + offset.x, layout_.title.y + offset.y, layout_.title.width, layout_.title.height});
+        // Drawn by its baseline (paint_text_part_at): its line box.
+        const FontSpec font = title_font();
+        const Size measured = resolve_text_layout_utf8(page_.title, font).logical_size;
+        const double line_height = std::max(measured.height, font.size * 1.2);
+        const double ascent = std::max(font.size, line_height * 0.82);
+        const Point origin{layout_.title.x + offset.x, layout_.title_baseline + offset.y};
+        record.title.drawn.set(
+            Rect{origin.x, origin.y - ascent, std::max(layout_.title.width, measured.width), line_height});
     }
     record.rule = PartGeometry::from_bounds(
         Rect{layout_.rule.x + offset.x, layout_.rule.y + offset.y, layout_.rule.width, layout_.rule.height});
     if (close_visible_) {
         record.close = PartGeometry::from_bounds(
             Rect{layout_.close.x + offset.x, layout_.close.y + offset.y, layout_.close.width, layout_.close.height});
+        AnatomyStateSet close_states{};
+        if (close_hovered_) close_states.insert(AnatomyState::hot);
+        record.close.drawn_states.set(close_states);
     }
     record.body = PartGeometry::from_bounds(
         Rect{layout_.body.x + offset.x, layout_.body.y + offset.y, layout_.body.width, layout_.body.height});
@@ -2279,6 +2323,12 @@ void HelpBook::publish_part_geometry(std::span<PartGeometry> geometry) const {
         box_seen[kind] = true;
         *box_parts[kind] = PartGeometry::from_bounds(
             Rect{box.bounds.x + offset.x, box.bounds.y + offset.y, box.bounds.width, box.bounds.height});
+        // The first card is drawn hot while its link is under the pointer.
+        if (box.kind == BoxKind::card && box.link.present() && hovered_link_ == box.link) {
+            AnatomyStateSet hot_states{};
+            hot_states.insert(AnatomyState::hot);
+            (*box_parts[kind]).drawn_states.set(hot_states);
+        }
     }
     for (const LaidBlock& laid_block : layout_.blocks) {
         if (laid_block.face.width <= 0.0 || page_.blocks[laid_block.block].kind != HelpPageBlockKind::code) continue;
@@ -2303,7 +2353,17 @@ void HelpBook::publish_part_geometry(std::span<PartGeometry> geometry) const {
             record.find_match = PartGeometry::from_bounds(
                 Rect{(*box).x + offset.x, (*box).y + offset.y, (*box).width, (*box).height});
         }
+        AnatomyStateSet match_states{};
+        match_states.insert(AnatomyState::selected);
+        match_states.insert(AnatomyState::current);
+        record.find_match.drawn_states.set(match_states);
     }
+    // The control's own focus ring, inset, drawn with the cue.
+    const Rect client = client_rectangle();
+    record.scrollable.focus.drawn.set(Rect{1.5, 1.5, client.width - 3.0, client.height - 3.0});
+    AnatomyStateSet ring_states{};
+    ring_states.insert(AnatomyState::focus_visible);
+    record.scrollable.focus.drawn_states.set(ring_states);
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), help_book_extra_fields, record, geometry);
 }
@@ -2372,6 +2432,12 @@ void HelpBook::publish_realized_item_geometry(std::size_t item, std::span<PartGe
                 Rect{laid_block.expander.x + offset.x, laid_block.expander.y + offset.y, laid_block.expander.width,
                      laid_block.expander.height});
         }
+        AnatomyStateSet topic_states{};
+        topic_states.insert(section_open(stop.index) ? AnatomyState::open : AnatomyState::closed);
+        if (holds(hovered_section_, stop.index)) topic_states.insert(AnatomyState::hot);
+        if (holds(pressed_section_, stop.index)) topic_states.insert(AnatomyState::pressed);
+        record.topic_bar.drawn_states.set(topic_states);
+        record.expander.drawn_states.set(topic_states);
         write_item_parts(help_book_item_systems[0], topic_part_fields, record, geometry);
         return;
     }
@@ -2379,6 +2445,10 @@ void HelpBook::publish_realized_item_geometry(std::size_t item, std::span<PartGe
     const stxlib::Optional<Rect> found_bounds = link_bounds(stop.index);
     const Rect* const bounds = found_bounds.value();
     if (bounds != nullptr) record.link_text = PartGeometry::from_bounds(*bounds);
+    AnatomyStateSet link_states{};
+    if (holds(hovered_link_, stop.index)) link_states.insert(AnatomyState::hot);
+    if (holds(pressed_link_, stop.index)) link_states.insert(AnatomyState::pressed);
+    record.link_text.drawn_states.set(link_states);
     write_item_parts(help_book_item_systems[1], link_part_fields, record, geometry);
 }
 
