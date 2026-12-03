@@ -2299,11 +2299,8 @@ private:
     // over, is the root's record (tracker::RootRecords).
     std::shared_ptr<const PaintGroupEffect> content_effect_{};
     std::shared_ptr<const PaintGroupEffect> theme_content_effect_{};
-    // Whether this is its window's hovered control, the one the pointer was
-    // last over (stage T4, hot states). Only the window sets it, before the
-    // control sees the enter or leave; base_anatomy_states reports it as
-    // hot.
-    bool pointer_over_{};
+    // Whether this is its window's hovered control: the root's record
+    // (RootRecords::pointer_over).
     // resize_redraw is on by default (unlike Windows Forms): a control
     // repaints all of itself when its size changes unless it, or its
     // application, clears it, or it overrides paint_depends_on_size.
@@ -2414,7 +2411,8 @@ private:
     std::uint64_t initialization_depth_{};
     bool pending_initialization_subtree_{};
     DeferredInitializationChangeList pending_initialization_changes_;
-    bool lifecycle_notification_{};
+    // The lifecycle guard is the root's record (RootRecords::
+    // lifecycle_notification).
     // One stored measure_for_layout answer. A generation of zero is never
     // current, so a value-initialized entry is empty.
     struct MeasureCacheEntry final {

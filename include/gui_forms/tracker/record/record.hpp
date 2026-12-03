@@ -114,6 +114,15 @@ struct GUI_FORMS_API RootRecords final {
     // authored plane (Own::paint_plane) from its attach and each
     // SurfaceRoot::change_paint_plane.
     PaintPlane placed_plane{PaintPlane::control};
+    // Whether the control is its window's hovered control, the one the
+    // pointer was last over (stage T4, hot states). Only the root sets it,
+    // before the control sees the enter or leave; Control::
+    // base_anatomy_states reports it as hot.
+    bool pointer_over{};
+    // Whether the root is telling the control of an attach or a detach, when
+    // its tree may not change: the guard the control's tree edits check
+    // even after the root's own flag has gone (on_detached_from_window).
+    bool lifecycle_notification{};
     // The window's map of the control's children into its own coordinates
     // while it carries out a contain or cover (SurfaceRoot::
     // check_viewport_owner); the identity otherwise, and from every detach.

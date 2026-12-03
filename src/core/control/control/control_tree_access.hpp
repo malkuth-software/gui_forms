@@ -316,8 +316,12 @@ public:
     static const Event<const PointerEvent&>& pointer_observed_(const Control& control) noexcept {
         return control.pointer_observed_;
     }
-    static bool& pointer_over_(Control& control) noexcept { return control.pointer_over_; }
-    static const bool& pointer_over_(const Control& control) noexcept { return control.pointer_over_; }
+    static bool& pointer_over_(Control& control) noexcept {
+        return tracker::root_records(record(control)).pointer_over;
+    }
+    static const bool& pointer_over_(const Control& control) noexcept {
+        return tracker::root_records(record(control)).pointer_over;
+    }
     static Event<const PointerEvent&>& pointer_preview_observed_(Control& control) noexcept {
         return control.pointer_preview_observed_;
     }
@@ -340,9 +344,11 @@ public:
         control.on_detaching_from_window(former_window);
     }
     static void on_detached_from_window(Control& control) noexcept { control.on_detached_from_window(); }
-    static bool& lifecycle_notification_(Control& control) noexcept { return control.lifecycle_notification_; }
+    static bool& lifecycle_notification_(Control& control) noexcept {
+        return tracker::root_records(record(control)).lifecycle_notification;
+    }
     static const bool& lifecycle_notification_(const Control& control) noexcept {
-        return control.lifecycle_notification_;
+        return tracker::root_records(record(control)).lifecycle_notification;
     }
     template <typename... EventArguments, typename... Values>
     static void publish_change(Control& control, Event<EventArguments...>& event, Values&&... values) {

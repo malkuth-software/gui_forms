@@ -3060,7 +3060,7 @@ void Control::insert_child(Ptr child, std::size_t index) {
 void Control::attach_child(Ptr child, std::size_t index) {
     require_mutable();
     SurfaceRoot* const owning_root = attached_root();
-    if (lifecycle_notification_ ||
+    if (detail::ControlTreeAccess::lifecycle_notification_(*this) ||
         (owning_root != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*owning_root))) {
         throw std::logic_error("GUI.Forms cannot mutate the visual tree during lifecycle notification");
     }
@@ -3261,7 +3261,7 @@ void Control::restore_to_previous_parent(const Ptr& child, const Ptr& previous_p
 Control::Ptr Control::remove_child(RuntimeId child_id) {
     require_mutable();
     SurfaceRoot* const owning_root = attached_root();
-    if (lifecycle_notification_ ||
+    if (detail::ControlTreeAccess::lifecycle_notification_(*this) ||
         (owning_root != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*owning_root))) {
         throw std::logic_error("GUI.Forms cannot mutate the visual tree during lifecycle notification");
     }
@@ -3313,7 +3313,7 @@ bool Control::set_child_index_from_top(RuntimeId child_id, std::size_t index) {
     require_mutable();
     // Audit A12: the same guard as add_child and remove_child.
     SurfaceRoot* const owning_root = attached_root();
-    if (lifecycle_notification_ ||
+    if (detail::ControlTreeAccess::lifecycle_notification_(*this) ||
         (owning_root != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*owning_root))) {
         throw std::logic_error("GUI.Forms cannot mutate the visual tree during lifecycle notification");
     }
@@ -3356,7 +3356,7 @@ stxlib::Optional<std::size_t> Control::child_index_from_top(RuntimeId child_id) 
 void Control::clear_children() {
     require_mutable();
     SurfaceRoot* const owning_root = attached_root();
-    if (lifecycle_notification_ ||
+    if (detail::ControlTreeAccess::lifecycle_notification_(*this) ||
         (owning_root != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*owning_root))) {
         throw std::logic_error("GUI.Forms cannot mutate the visual tree during lifecycle notification");
     }
@@ -5918,7 +5918,7 @@ AnatomyStateSet Control::base_anatomy_states() const {
     } else {
         states.insert(AnatomyState::disabled);
     }
-    if (pointer_over_) states.insert(AnatomyState::hot);
+    if (detail::ControlTreeAccess::pointer_over_(*this)) states.insert(AnatomyState::hot);
     if (focused_in_surface()) {
         states.insert(AnatomyState::focused);
         if (surface_focus_cue_visible()) states.insert(AnatomyState::focus_visible);
@@ -6042,7 +6042,7 @@ void Control::require_mutable() const {
 
 void Control::verify_dispose_thread() {
     SurfaceRoot* const owning_root = attached_root();
-    if (lifecycle_notification_ ||
+    if (detail::ControlTreeAccess::lifecycle_notification_(*this) ||
         (owning_root != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*owning_root))) {
         throw std::logic_error("GUI.Forms cannot dispose a control during lifecycle notification");
     }
