@@ -6236,6 +6236,11 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
         const bool deferred = rebuild && !transient && detail::retained_presenting();
         if (deferred) {
             if (replayable) ++chunks_reused;
+            // One that no mark asked for (its bounds or scale changed since
+            // its recording) has nothing to bring it back next frame: the
+            // mark is made here, with its damage, so the next pass specifies
+            // it.
+            if (!invalidated) (*control).invalidate(Dirty::paint);
         } else if (rebuild) {
             if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, transient,
                                       invalidated, transient_chunk, consumed_invalidations, chunks_rebuilt)) {

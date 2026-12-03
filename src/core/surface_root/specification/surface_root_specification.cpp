@@ -107,22 +107,31 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
     // A control whose last specification stored no part is expected to
     // store none again: its run inherits the current chunk's caches and
     // bakes its materials as the immediate path does, so that its own
-    // recording can be the chunk. Otherwise the run inherits nothing and
-    // keeps materials as calls, which the presenting recording bakes or
-    // reuses by its own ordinals.
-    const bool expects_plain = specification.specified() && specification.part_count() == 0U &&
-                               !specification.deferred_materials();
+    // recording is the chunk and nothing is recorded twice. That holds
+    // whether or not the last run kept materials as calls: a first run
+    // always does, and a control that draws materials and no part would
+    // otherwise be recorded twice at every specification. Any other run
+    // inherits nothing and keeps materials as calls, which the presenting
+    // recording bakes or reuses by its own ordinals. The prediction decides
+    // cost only: a run that stores a part after all is recorded from its
+    // entries, its baked materials replayed as they are.
+    const bool expects_plain = specification.specified() && specification.part_count() == 0U;
     // Following (2.6): a specification asked for by any mark but a followed
     // framework change drops the remembered variants; one asked for by such
     // a change first keeps the current specification as a variant, under
     // the states it was written in.
+    // Every other specification drops them, the ones no mark asked for
+    // among them: a control specified again because its size or the frame
+    // scale changed carries no paint mark, and a variant written at the old
+    // size must never be made current at the new one.
     const std::uint64_t marks = detail::ControlTreeAccess::paint_mark_count(*control);
     const std::size_t compared = specification.compared_variant();
-    if (marks != specification.marks_seen()) {
+    const bool followed = specification.remembering_requested() && marks == specification.marks_seen();
+    if (followed) {
+        specification.remember_current(compared);
+    } else {
         specification.drop_variants();
         specification.clear_remembering();
-    } else if (specification.remembering_requested()) {
-        specification.remember_current(compared);
     }
     specification.begin();
     const double recording_scale = scale() * local_frame.scale;
@@ -158,26 +167,33 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
     specifying_parts_ = &specification;
     // The text the routines lend (lend_paint_text) is valid until the run
     // ends; the parts copied it into the specification's arena.
+    // A routine is application code: after each one the control may be
+    // dead, off this surface or under another parent. The run then ends
+    // with no specification and the chunk it had.
+    struct LeftItsPlace final {
+        const SurfaceRoot& root;
+        const Control::Ptr& control;
+        const Control* retained_parent;
+
+        [[nodiscard]] bool operator()() const noexcept {
+            const bool left = !(*control).is_alive() ||
+                              !detail::ControlTreeAccess::indexed_by(*control, root.control_table()) ||
+                              detail::ControlTreeAccess::parent_(*control).lock().get() != retained_parent;
+            return left;
+        }
+    };
+    const LeftItsPlace left_its_place{*this, control, retained_parent};
     {
         const detail::PaintScope paint_scope;
         PaintEventArgs background{recorder, logical_bounds};
         detail::ControlTreeAccess::on_paint_background(*control, background);
-        if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table()) ||
-            detail::ControlTreeAccess::parent_(*control).lock().get() != retained_parent) {
-            return false;
-        }
+        if (left_its_place()) return false;
         detail::ControlTreeAccess::paint_owned_decorations(*control, recorder, logical_bounds,
             OwnerDecorationLayer::before_content);
         (*control).on_paint(recorder, logical_bounds);
-        if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table()) ||
-            detail::ControlTreeAccess::parent_(*control).lock().get() != retained_parent) {
-            return false;
-        }
+        if (left_its_place()) return false;
         detail::ControlTreeAccess::on_paint_overlay(*control, recorder, logical_bounds);
-        if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table()) ||
-            detail::ControlTreeAccess::parent_(*control).lock().get() != retained_parent) {
-            return false;
-        }
+        if (left_its_place()) return false;
         detail::ControlTreeAccess::paint_owned_decorations(*control, recorder, logical_bounds,
             OwnerDecorationLayer::after_content);
         detail::ControlTreeAccess::paint_active_border(*control, recorder);
