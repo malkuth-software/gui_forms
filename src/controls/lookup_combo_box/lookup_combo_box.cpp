@@ -163,6 +163,8 @@ public:
         const std::size_t end = std::min(shown.size(), first_ + visible);
         for (std::size_t position = first_; position < end; ++position) {
             const double y = header_height + row_height * static_cast<double>(position - first_);
+            PartItemScope scope(painter, *this, PartItemIdentity{position, 0U}, Rect{0.0, y, client.width, row_height});
+            if (scope.keep()) continue;
             const std::size_t* const highlighted_position = owner_.highlighted_.value();
             const bool highlighted = highlighted_position != nullptr && *highlighted_position == position;
             AnatomyStateSet row_states = states;
@@ -193,10 +195,13 @@ public:
 
     void on_mouse_wheel(MouseEventArgs& arguments) override {
         arguments.handled = true;
+        const std::size_t before = first_;
         if (arguments.wheel_delta.y > 0.0 && first_ > 0U) --first_;
         const std::size_t visible = visible_rows();
         if (arguments.wheel_delta.y < 0.0 && first_ + visible < owner_.filtered_.size()) ++first_;
-        invalidate(Dirty::paint);
+        // A pure move: the rows keep no hover and the highlight stays the
+        // owner's (stage C, 2.9). A wheel that moved nothing marks nothing.
+        if (first_ != before) mark_items_moved();
         Control::on_mouse_wheel(arguments);
     }
 
