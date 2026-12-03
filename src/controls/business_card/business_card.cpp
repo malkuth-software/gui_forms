@@ -765,6 +765,8 @@ void BusinessCard::paint_turned(Painter& painter, const Layout& placed, const Pa
     PartPaint picture{.role = PartRole::image, .bounds = client, .states = states,
                       .family = ControlVisualRole::card};
     picture.raster = picture_;
+    // No anatomy part: keyed outside the anatomy (stage C, 2.10).
+    picture.key.set(PartKey{"picture", {}, {}});
     paint_part(painter, *this, picture);
 }
 
@@ -873,7 +875,8 @@ void BusinessCard::paint_remarks(Painter& painter) {
     FontSpec remark_font{};
     remark_font.size = remark_font_size * effective_text_scale();
     remark_font.italic = true;
-    for (const SaidRemark& said : remarks_) {
+    for (std::size_t said_index = 0U; said_index < remarks_.size(); ++said_index) {
+        const SaidRemark& said = remarks_[said_index];
         const double opacity = remark_opacity(said, now);
         if (!(opacity > 0.0)) continue;
         const bool fading = opacity < 1.0;
@@ -886,7 +889,13 @@ void BusinessCard::paint_remarks(Painter& painter) {
         remark.text = lend_paint_text(said.text);
         remark.font = remark_font;
         remark.alignment = PartTextAlignment::center;
-        if (newest) remark.key.set(PartKey{"remark", {}, {}});
+        // The older remarks are no part: keyed outside the anatomy, one name
+        // told apart by their place (stage C, 2.10).
+        if (newest) {
+            remark.key.set(PartKey{"remark", {}, {}});
+        } else {
+            remark.key.set(PartKey{"earlier_remark", {}, stxlib::Optional<std::size_t>::of(said_index)});
+        }
         paint_part(painter, *this, remark);
         if (fading) painter.end_group();
     }
