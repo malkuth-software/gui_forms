@@ -16,6 +16,7 @@
 #include "../drag_engine/drag_engine.hpp"
 #include "../display/chunk/display_chunk.hpp"
 #include "../control/control/control_tree_walk.hpp"
+#include "../tracker/parts/specified_parts.hpp"
 #include "../tracker/presenter/presenter_records.hpp"
 #include "../display/recording_painter/recording_painter.hpp"
 #include "../display/replay/replay_display_chunk.hpp"
@@ -4165,26 +4166,51 @@ bool SurfaceRoot::semantic_scope_reaches(const Control::Ptr& control) const {
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
 // recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
-void SurfaceRoot::apply_subtree_dirty(Control& control, Dirty requested_dirty,
-                                 double& requested_damage_area) {
+void SurfaceRoot::apply_subtree_dirty(Control& control, const Dirty requested_dirty,
+                                 double& requested_damage_area, const detail::tracker::StateOnlyMark states_only) {
     // A pending touch inside the subtree whose kinds the mark covers is
     // redone by this walk; its own settle would only repeat it.
     const detail::tracker::PendingTouch pending =
         control_table_.pending_touch(detail::ControlTreeAccess::surface_slot_(control));
     const Dirty pending_kinds = pending.requested | pending.subtree;
+    // A paint mark of the control's own, pending or set, wins over a
+    // states-only mark (stage C, 2.6).
+    const bool own_paint = has_dirty(pending.requested, Dirty::paint) ||
+                           has_dirty(detail::ControlTreeAccess::dirty_(control), Dirty::paint);
     const bool damage_covered = !pending.damages_bounds || has_dirty(requested_dirty, Dirty::paint);
     if (without_dirty(pending_kinds, requested_dirty) == Dirty::none && damage_covered) {
         control_table_.forget(detail::ControlTreeAccess::surface_slot_(control));
     }
-    detail::ControlTreeAccess::add_dirty(control, requested_dirty);
-    detail::ControlTreeAccess::subtree_dirty_(control) |= requested_dirty;
+    // States only, for a type that follows: a remembered variant may stand
+    // for the paint mark.
+    Dirty applied = requested_dirty;
+    if (states_only != detail::tracker::StateOnlyMark::none && !own_paint && has_dirty(requested_dirty, Dirty::paint)) {
+        const detail::tracker::TypeConstants& constants = detail::ControlTreeAccess::type_constants(control);
+        const bool follows = states_only == detail::tracker::StateOnlyMark::enablement
+                                 ? constants.follows_enablement
+                                 : constants.follows_framework_states;
+        if (follows && detail::retained_presenting() && follow_subtree_states(control)) {
+            applied = without_dirty(requested_dirty, Dirty::paint);
+        }
+    }
+    detail::ControlTreeAccess::add_dirty(control, applied);
+    detail::ControlTreeAccess::subtree_dirty_(control) |= applied;
+    // The specification the pass writes for this paint mark is remembered
+    // as asked (follow_subtree_states): the block accounts for this mark.
+    if (has_dirty(applied, Dirty::paint)) {
+        detail::tracker::SpecifiedParts* const specification =
+            detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
+        if (specification != nullptr && (*specification).remembering_requested()) {
+            (*specification).note_marks_seen(detail::ControlTreeAccess::paint_mark_count(control));
+        }
+    }
     if (has_dirty(requested_dirty, Dirty::layout) &&
         detail::ControlTreeAccess::layout_suspend_depth_(control) != 0U) {
         detail::ControlTreeAccess::layout_deferred_(control) = true;
         list_layout_deferred(control);
         ++detail::ControlTreeAccess::layout_requested_revision_(control);
     }
-    if (has_dirty(requested_dirty, Dirty::paint)) {
+    if (has_dirty(applied, Dirty::paint)) {
         // The published states first (stage B, 2.5), shown or not, so that
         // a descendant's rule reads a current ancestor, and before the
         // damage bounds, whose visual_outsets may resolve from them.
@@ -4205,11 +4231,12 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, Dirty requested_dirty,
         requested_damage_area += bounds.area();
     }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
-        apply_subtree_dirty(*child, requested_dirty, requested_damage_area);
+        apply_subtree_dirty(*child, requested_dirty, requested_damage_area, states_only);
     }
 }
 
-void SurfaceRoot::mark_subtree_dirty(Control& control, Dirty requested_dirty) {
+void SurfaceRoot::mark_subtree_dirty(Control& control, Dirty requested_dirty,
+                                     const detail::tracker::StateOnlyMark states_only) {
     // No check of its own (stage C, 2.5): reached from Control::
     // invalidate_subtree (require_mutable) and the root's checked entries.
     if (has_dirty(requested_dirty, Dirty::measure)) {
@@ -4220,6 +4247,7 @@ void SurfaceRoot::mark_subtree_dirty(Control& control, Dirty requested_dirty) {
     // (settle_subtree).
     detail::tracker::PendingTouch owed{};
     owed.subtree = requested_dirty;
+    owed.subtree_states_only = states_only;
     control_table_.touch(detail::ControlTreeAccess::surface_slot_(control), Dirty::none, owed);
     // Subtree mutation has the same semantic-generation contract as a
     // single-control mutation. Cached native accessibility trees must retire
@@ -4245,10 +4273,10 @@ void SurfaceRoot::mark_subtree_dirty(Control& control, Dirty requested_dirty) {
     if (in_layout_ || in_paint_) settle_dirty();
 }
 
-void SurfaceRoot::settle_subtree(Control& control, Dirty kinds) {
+void SurfaceRoot::settle_subtree(Control& control, Dirty kinds, const detail::tracker::StateOnlyMark states_only) {
     // The order is mark_subtree_dirty's when it did this at the write.
     double requested_damage_area = 0.0;
-    apply_subtree_dirty(control, kinds, requested_damage_area);
+    apply_subtree_dirty(control, kinds, requested_damage_area, states_only);
     for (Control* ancestor = detail::ControlTreeAccess::parent_link_(control); ancestor != nullptr; ancestor = detail::ControlTreeAccess::parent_link_(*ancestor)) {
         detail::ControlTreeAccess::subtree_dirty_(*ancestor) |= kinds;
         if (has_dirty(kinds, Dirty::layout) && detail::ControlTreeAccess::layout_suspend_depth_(*ancestor) != 0U) {
@@ -4948,10 +4976,12 @@ void SurfaceRoot::settle_dirty() {
         if (control == nullptr) continue;
         detail::tracker::PendingTouch pending = control_table_.take_touch(index);
         const Dirty kinds = pending.subtree;
+        const detail::tracker::StateOnlyMark states_only = pending.subtree_states_only;
         pending.subtree = Dirty::none;
+        pending.subtree_states_only = detail::tracker::StateOnlyMark::none;
         // The control's own touch stays for its kind's pass below.
         control_table_.touch(detail::ControlTreeAccess::surface_slot_(*control), Dirty::none, pending);
-        if (kinds != Dirty::none) settle_subtree(*control, kinds);
+        if (kinds != Dirty::none) settle_subtree(*control, kinds, states_only);
     }
     // Then each other kind's touched indices, in index order.
     for (std::size_t kind = 0U; kind < detail::tracker::dirty_kind_count; ++kind) {

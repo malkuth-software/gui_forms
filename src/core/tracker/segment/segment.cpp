@@ -146,6 +146,16 @@ void Segment::touch(Slot slot, Dirty dirty, PendingTouch owed) noexcept {
         pending_kinds_ = static_cast<std::uint8_t>(pending_kinds_ | (1U << subtree));
     }
     PendingTouch& pending_touch = touches_[slot.index];
+    if (owed.subtree != Dirty::none) {
+        if (pending_touch.subtree == Dirty::none) {
+            pending_touch.subtree_states_only = owed.subtree_states_only;
+        } else if (pending_touch.subtree_states_only == StateOnlyMark::none ||
+                   owed.subtree_states_only == StateOnlyMark::none) {
+            pending_touch.subtree_states_only = StateOnlyMark::none;
+        } else if (owed.subtree_states_only == StateOnlyMark::enablement) {
+            pending_touch.subtree_states_only = StateOnlyMark::enablement;
+        }
+    }
     pending_touch.subtree |= owed.subtree;
     pending_touch.requested |= owed.requested;
     pending_touch.marks_layout_ancestors = pending_touch.marks_layout_ancestors || owed.marks_layout_ancestors;

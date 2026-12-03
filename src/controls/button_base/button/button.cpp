@@ -37,6 +37,10 @@ Button::Button(StableId stable_id, std::string text)
     // marks the button at each tick, so a danger button follows only at
     // rest.
     follow_framework_states(typeid(Button));
+    // Its enablement restarts the danger glow (on_enabled_changed): an
+    // enablement change is a paint mark, never a remembered variant
+    // (stage C, 2.6).
+    decline_enablement_following();
 }
 
 void Button::notify_default(bool value) { default_button = value; }

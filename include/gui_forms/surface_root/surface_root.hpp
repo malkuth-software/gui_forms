@@ -2438,7 +2438,8 @@ private:
     void unregister_subtree(const Control::Ptr& control);
     void mark_dirty(Control& control, Dirty dirty);
     void mark_paint_dirty(Control& control, Rect local_damage);
-    void mark_subtree_dirty(Control& control, Dirty dirty);
+    void mark_subtree_dirty(Control& control, Dirty dirty,
+                            detail::tracker::StateOnlyMark states_only = detail::tracker::StateOnlyMark::none);
     // A content region of `control` noted its first pending item since its
     // last gather (Control::request_content_gather): the control is
     // gathered after the next layout and a paint is requested. May throw
@@ -2478,7 +2479,8 @@ private:
     // (apply_subtree_dirty, which also forgets the descendants' touches it
     // covers), the ancestors' flags and suspended notes, the layout
     // ancestors, and the requested damage area.
-    void settle_subtree(Control& control, Dirty kinds);
+    void settle_subtree(Control& control, Dirty kinds,
+                        detail::tracker::StateOnlyMark states_only = detail::tracker::StateOnlyMark::none);
     // Whether an ancestor of `control` has a pending subtree mark covering
     // `kinds`, so the control's own subtree mark is redundant.
     [[nodiscard]] bool covered_by_pending_subtree(const Control& control, Dirty kinds) const;
@@ -2502,7 +2504,14 @@ private:
     void apply_client_resize(Rect old_bounds, Rect new_bounds, bool width_changed, bool height_changed);
     void mark_resized_measure(Control& control, bool width_reaches, bool height_reaches);
     void apply_subtree_dirty(Control& control, Dirty dirty,
-                             double& requested_damage_area);
+                             double& requested_damage_area, detail::tracker::StateOnlyMark states_only);
+    // A descendant under a states-only subtree mark (stage C, 2.6), for a
+    // type that follows it: its states and geometry reports are sampled,
+    // and a remembered variant written under its framework key and states
+    // is made current with a presenting mark (true: no paint mark is
+    // needed); else false, and when its specification could be remembered
+    // the next specification keeps it as a variant first.
+    [[nodiscard]] bool follow_subtree_states(Control& control);
     void mark_child_layout_slot(Control& control);
     void change_paint_plane(Control& control, PaintPlane plane);
     void add_damage(Rect damage, PaintPlane plane);
