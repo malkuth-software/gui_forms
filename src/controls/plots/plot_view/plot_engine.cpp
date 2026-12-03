@@ -561,6 +561,10 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
                        double device_scale) {
     const ControlVisualContext context = part_visual_context(owner, states);
     const ControlVisualRecipe& recipe = product::floor_recipe(owner, ControlVisualRole::editor, context);
+    // The legend is laid out before any part is drawn: the view's
+    // declaration reads its frame (PlotView::publish_part_geometry), and a
+    // part drawn before it would be checked against a frame not yet made.
+    lay_out_legend(painter, owner, series, options.show_legend);
     PartPaint part{};
     part.states = states;
     part.family = ControlVisualRole::panel;
@@ -713,12 +717,7 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
     painter.restore();
 
     paint_axes(painter, owner, states, device_scale);
-    if (options.show_legend) {
-        paint_legend(painter, owner, states, series);
-    } else {
-        legend_count_ = 0U;
-        legend_frame_ = Rect{};
-    }
+    if (options.show_legend) paint_legend(painter, owner, states, series);
     if (states.contains(AnatomyState::focus_visible)) {
         part.family = ControlVisualRole::editor;
         part.role = PartRole::focus;
@@ -828,8 +827,11 @@ void PlotEngine::paint_axes(Painter& painter, const Control& owner, AnatomyState
     }
 }
 
-void PlotEngine::paint_legend(Painter& painter, const Control& owner, AnatomyStateSet states,
-                              std::span<const PlotEngineSeries> series) {
+void PlotEngine::lay_out_legend(Painter& painter, const Control& owner, std::span<const PlotEngineSeries> series,
+                                const bool shown) {
+    legend_count_ = 0U;
+    legend_frame_ = Rect{};
+    if (!shown) return;
     const FontSpec label_font = owner.effective_font(FontSpec{FontRole::control, 11.0, 400, false});
     std::array<double, legend_capacity> widths{};
     std::size_t count = 0U;
@@ -839,19 +841,23 @@ void PlotEngine::paint_legend(Painter& painter, const Control& owner, AnatomySta
         legend_series_[count] = index;
         count = count + 1U;
     }
-    legend_count_ = 0U;
-    legend_frame_ = Rect{};
     if (count == 0U) return;
     const plots::LegendStyle style{};
     const plots::LegendLayout laid = plots::layout_legend(style, layout_.plot, std::span<const double>(widths.data(), count),
                                                           std::span<plots::LegendEntryLayout>(legend_entries_.data(), count));
     legend_count_ = laid.entry_count;
     legend_frame_ = laid.frame;
+}
+
+void PlotEngine::paint_legend(Painter& painter, const Control& owner, AnatomyStateSet states,
+                              std::span<const PlotEngineSeries> series) {
+    if (legend_count_ == 0U) return;
+    const FontSpec label_font = owner.effective_font(FontSpec{FontRole::control, 11.0, 400, false});
     PartPaint part{};
     part.states = states;
     part.family = ControlVisualRole::panel;
     part.role = PartRole::legend;
-    part.bounds = laid.frame;
+    part.bounds = legend_frame_;
     part.key.set(PartKey{"legend", {}, {}});
     paint_part(painter, owner, part);
     part.role = PartRole::legend_entry;

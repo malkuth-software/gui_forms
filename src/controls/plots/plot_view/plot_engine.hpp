@@ -198,6 +198,10 @@ private:
                                                             double device_scale) const noexcept;
     [[nodiscard]] plots::PlotZone zone_at(Point local) const noexcept;
     void paint_axes(Painter& painter, const Control& owner, AnatomyStateSet states, double device_scale);
+    // Lays the legend out (its entries, their series and its frame) from
+    // the series' labels as `painter` measures them; nothing when not
+    // `shown`. paint_legend draws what it laid out.
+    void lay_out_legend(Painter& painter, const Control& owner, std::span<const PlotEngineSeries> series, bool shown);
     void paint_legend(Painter& painter, const Control& owner, AnatomyStateSet states,
                       std::span<const PlotEngineSeries> series);
     void paint_series(Painter& painter, const Control& owner, std::size_t position, const PlotEngineSeries& series,
