@@ -5452,9 +5452,6 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
         return;
     }
     ++visited_nodes;
-    // Whether this control was arranged in this descent: its children's
-    // out_of_view bits are written again after theirs (E-1).
-    bool arranged_here = false;
     if (!(*control).is_alive() || !(*control).visible.read() ||
         detail::ControlTreeAccess::granted_layout_collapsed(*control)) {
         clear_layout_dirty_subtree(control);
@@ -5528,8 +5525,9 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
         }
         // The geometry reports as the arrange left them (stage C, 2.2): a
         // size change carries no paint mark, and the type's arrange may
-        // have changed its viewport.
-        detail::ControlTreeAccess::sample_geometry_reports(*control);
+        // have changed its viewport (which moves its subtree's draw
+        // entries: sample_reports_and_view).
+        sample_reports_and_view(*control);
         // A new committed size owes the description (E-1, decision 2); a
         // move alone does not (it is described in its own coordinates).
         const Rect new_arranged = detail::ControlTreeAccess::arranged_bounds_(*control);
@@ -5538,8 +5536,6 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
         }
         // A control placed anew moves its subtree's entries (D-2).
         if (!(new_arranged == old_arranged)) mark_draw_geometry_stale(*control);
-        refresh_out_of_view(*control);
-        arranged_here = true;
         const Rect new_bounds = visual_bounds_of(
             *control, detail::ControlTreeAccess::effective_visual_outsets(*control));
         // A scrolling child moved by its scroller's recorded copy keeps
@@ -5571,9 +5567,6 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
     }
     // A recorded scroll copy's children are arranged.
     if (scroll_translating_ == control.get()) scroll_translating_ = nullptr;
-    if (arranged_here && (*control).is_alive() && detail::ControlTreeAccess::indexed_by(*control, segment())) {
-        refresh_children_out_of_view(*control);
-    }
     // The subtree flags summarised on the way back up (audit N85): a
     // control the descent did not reach kept its flags, so a pass needs no
     // walk of the whole tree afterwards. Measure reaches only controls the
@@ -6509,22 +6502,6 @@ bool SurfaceRoot::hidden_now(const Control& control) const noexcept {
     return hidden;
 }
 
-bool SurfaceRoot::out_of_view_now(const Control& control) const noexcept {
-    const Control* const parent = detail::ControlTreeAccess::parent_link_(control);
-    if (parent == nullptr) return false;
-    // In the parent's own coordinates: the child's visual bounds through
-    // the parent's content frame, against the parent's child viewport,
-    // which is all the parent lets its children paint in.
-    const Rect viewport = detail::ControlTreeAccess::child_viewport_rectangle(*parent);
-    const ScaleFrame content = detail::ControlTreeAccess::root_content_frame(*parent);
-    const Rect visual = visual_bounds_at(control.committed_arranged_bounds(),
-                                         detail::ControlTreeAccess::effective_visual_outsets(control));
-    const Rect placed = frame_to_outer(content, visual);
-    if (!placed.finite() || !viewport.finite()) return false;
-    const bool outside = Rect::intersection(placed, viewport).empty();
-    return outside;
-}
-
 void SurfaceRoot::refresh_hidden(Control& control) noexcept {
     if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
     const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
@@ -6535,19 +6512,20 @@ void SurfaceRoot::refresh_hidden(Control& control) noexcept {
     if (!now) restore_deferred(control);
 }
 
-void SurfaceRoot::refresh_out_of_view(Control& control) noexcept {
-    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
+void SurfaceRoot::write_drawn_facts(Control& control, const double frame_scale, const bool out_of_view) noexcept {
     const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
-    const bool now = out_of_view_now(control);
-    if (segment_.shown_bit(slot, detail::tracker::ShownBit::out_of_view) == now) return;
-    segment_.set_shown_bit(slot, detail::tracker::ShownBit::out_of_view, now);
-    if (!now) restore_deferred(control);
-}
-
-void SurfaceRoot::refresh_children_out_of_view(Control& parent) noexcept {
-    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(parent)) {
-        if (child && (*child).is_alive()) refresh_out_of_view(*child);
+    // Described at the scale it is drawn at.
+    if (!(detail::ControlTreeAccess::root_frame_scale(control) == frame_scale)) {
+        detail::ControlTreeAccess::root_frame_scale(control) = frame_scale;
+        note_describe_owed(control);
     }
+    if (segment_.shown_bit(slot, detail::tracker::ShownBit::out_of_view) == out_of_view) return;
+    segment_.set_shown_bit(slot, detail::tracker::ShownBit::out_of_view, out_of_view);
+    if (out_of_view || !segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred)) return;
+    segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
+    segment_.set_frame_bit(slot, describing_ ? detail::tracker::FrameBit::describe_next
+                                             : detail::tracker::FrameBit::describe_owed);
+    touch_paint();
 }
 
 void SurfaceRoot::restore_deferred(Control& top) noexcept {
@@ -6559,12 +6537,13 @@ void SurfaceRoot::restore_deferred(Control& top) noexcept {
             continue;
         }
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(*current);
-        // A descendant that hides itself keeps its subtree deferred.
-        if (current != &top && (segment_.shown_bit(slot, detail::tracker::ShownBit::hidden) ||
-                                segment_.shown_bit(slot, detail::tracker::ShownBit::out_of_view))) {
+        // A descendant that hides itself keeps its subtree deferred; one out
+        // of view keeps its own (its children have clips of their own).
+        if (current != &top && segment_.shown_bit(slot, detail::tracker::ShownBit::hidden)) {
             walk.skip_children();
             continue;
         }
+        if (segment_.shown_bit(slot, detail::tracker::ShownBit::out_of_view)) continue;
         if (!segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred)) continue;
         segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
         segment_.set_frame_bit(slot, describing_ ? detail::tracker::FrameBit::describe_next
@@ -6575,13 +6554,15 @@ void SurfaceRoot::restore_deferred(Control& top) noexcept {
 }
 
 bool SurfaceRoot::shown_for_describe(const Control& control) const noexcept {
+    // Out of view is the control's own: its clip in the draw order holds
+    // every ancestor's child viewport (write_drawn_facts).
+    if (segment_.shown_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::ShownBit::out_of_view)) {
+        return false;
+    }
     for (const Control* current = &control; current != nullptr;
          current = detail::ControlTreeAccess::parent_link_(*current)) {
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(*current);
-        if (segment_.shown_bit(slot, detail::tracker::ShownBit::hidden) ||
-            segment_.shown_bit(slot, detail::tracker::ShownBit::out_of_view)) {
-            return false;
-        }
+        if (segment_.shown_bit(slot, detail::tracker::ShownBit::hidden)) return false;
     }
     return true;
 }
@@ -6600,12 +6581,9 @@ void SurfaceRoot::sample_reports_and_view(Control& control) {
     const Rect viewport_before = own.child_viewport;
     const Insets outsets_before = own.visual_outsets;
     detail::ControlTreeAccess::sample_geometry_reports(control);
-    if (!sampled_before || !(own.child_viewport == viewport_before)) {
-        refresh_children_out_of_view(control);
-        mark_draw_geometry_stale(control);
-    }
-    if (!sampled_before || !(own.visual_outsets == outsets_before)) {
-        refresh_out_of_view(control);
+    // Either moves the draw entries of the control's subtree, and with them
+    // the out_of_view bits the build writes (write_drawn_facts).
+    if (!sampled_before || !(own.child_viewport == viewport_before) || !(own.visual_outsets == outsets_before)) {
         mark_draw_geometry_stale(control);
     }
 }
@@ -6662,13 +6640,14 @@ void SurfaceRoot::check_frame_hole(Control& control, const double frame_scale, c
         detail::fail_fast("surface_root.frame_hole", message);
     }
     ++frame_holes_;
-    // Repaired at the next frame: the shown bits of it and its ancestors
-    // written again from their inputs, its description owed, its bounds
+    // Repaired at the next frame: the hidden bits of it and its ancestors
+    // written again from their inputs and the draw order built again (which
+    // writes the out_of_view bits), its description owed, its bounds
     // damaged. Its chunk, if any, is shown meanwhile.
     for (Control* current = &control; current != nullptr; current = detail::ControlTreeAccess::parent_link_(*current)) {
         refresh_hidden(*current);
-        refresh_out_of_view(*current);
     }
+    mark_draw_order_stale();
     segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
     segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
     const Rect bounds = paint_damage_bounds_of(control);
@@ -7024,6 +7003,10 @@ void SurfaceRoot::append_draw_entries(Control& control, const ScaleFrame& parent
     const Insets outsets = detail::ControlTreeAccess::effective_visual_outsets(control);
     const Rect visual = visual_bounds_at(bounds, outsets_at_scale(outsets, local.scale));
     const Rect child_viewport = frame_to_outer(local, detail::ControlTreeAccess::child_viewport_rectangle(control));
+    // What describing reads of it, from this entry's own facts: the draw
+    // below tests a rectangle against clip and visual, so a control whose
+    // visual misses its clip is never drawn, and is not described.
+    write_drawn_facts(control, local.scale, Rect::intersection(clip, visual).empty());
     const PaintPlane plane = detail::ControlTreeAccess::placed_plane(control);
     const std::size_t plane_index = paint_plane_index(plane);
     const bool included = (planes & (1U << plane_index)) != 0U;

@@ -162,16 +162,15 @@ enum class FrameBit : std::uint8_t {
 inline constexpr std::size_t frame_bit_count = static_cast<std::size_t>(FrameBit::count);
 
 // What the surface keeps of whether a control is shown (E-1, decision 4),
-// written where each is known: a control is shown when neither bit is set
-// on it or on any ancestor.
+// written where each is known: a control is shown when no hidden bit is set
+// on it or on any ancestor and no out_of_view bit on it.
 enum class ShownBit : std::uint8_t {
     // Its own visible is false, or its parent collapsed it: written by
     // those writes (SurfaceRoot::refresh_hidden) and at attach.
     hidden,
-    // Its visual bounds lie outside its parent's child viewport: written
-    // when it or its parent is arranged, and when its parent's child
-    // viewport or its own outsets are sampled anew
-    // (SurfaceRoot::refresh_out_of_view).
+    // Its visual bounds miss its clip in the kept draw order (every
+    // ancestor's child viewport): written by the draw order's build
+    // (SurfaceRoot::write_drawn_facts), from the entry the draw tests.
     out_of_view,
     count,
 };

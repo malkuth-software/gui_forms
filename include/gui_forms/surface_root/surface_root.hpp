@@ -3013,30 +3013,34 @@ private:
     void advance_frame_bits();
     void note_resolve_owed(const Control& control) noexcept;
     // Whether `control` hides itself (its own visible is false, or its
-    // parent collapsed it), and whether its visual bounds lie outside its
-    // parent's child viewport (never for a control with no parent).
+    // parent collapsed it).
     [[nodiscard]] bool hidden_now(const Control& control) const noexcept;
-    [[nodiscard]] bool out_of_view_now(const Control& control) const noexcept;
-    // Writes `control`'s hidden or out_of_view bit from hidden_now or
-    // out_of_view_now; a bit that clears moves its subtree's deferred
-    // descriptions back to describe_owed (restore_deferred).
+    // Writes `control`'s hidden bit from hidden_now; a bit that clears moves
+    // its subtree's deferred descriptions back to describe_owed
+    // (restore_deferred).
     void refresh_hidden(Control& control) noexcept;
-    void refresh_out_of_view(Control& control) noexcept;
-    // refresh_out_of_view for each indexed child of `parent`.
-    void refresh_children_out_of_view(Control& parent) noexcept;
+    // What the draw order shows of `control`, written by the draw order's
+    // build (append_draw_entries) from the very entry the draw tests, so
+    // that describing and drawing agree by construction: its frame scale
+    // (a change owes its description) and its out_of_view bit, set when its
+    // visual bounds miss its clip (every ancestor's child viewport). A bit
+    // that clears gives back its deferred description.
+    void write_drawn_facts(Control& control, double frame_scale, bool out_of_view) noexcept;
     // Moves describe_deferred to describe_owed for `top` and every
-    // descendant not under a hidden or out_of_view control of its own.
+    // descendant not under a hidden control of its own, except one whose
+    // own out_of_view bit is set.
     void restore_deferred(Control& top) noexcept;
-    // Whether `control` is shown: neither bit set on it or any ancestor
-    // (a walk up the parent links).
+    // Whether `control` is shown: no hidden bit on it or any ancestor (a
+    // walk up the parent links) and no out_of_view bit on it (its clip
+    // holds every ancestor's viewport already).
     [[nodiscard]] bool shown_for_describe(const Control& control) const noexcept;
     // `control`'s frame scale from its parent's (tracker::RootRecords::
     // frame_scale): the parent's times the parent's content-frame scale;
     // the root frame's for the window's root; 1 for an overlay root.
     [[nodiscard]] double frame_scale_from_parent(const Control& control) const noexcept;
-    // Samples `control`'s geometry reports; where its child viewport moved
-    // its children's out_of_view bits are written again, and where its
-    // outsets moved its own (E-1).
+    // Samples `control`'s geometry reports; where its child viewport or its
+    // outsets moved, its subtree's draw entries are written again, and with
+    // them the out_of_view bits (write_drawn_facts).
     void sample_reports_and_view(Control& control);
     // Writes the frame scale of `top` and its descendants again, in
     // pre-order; a control whose scale changed owes its description.
