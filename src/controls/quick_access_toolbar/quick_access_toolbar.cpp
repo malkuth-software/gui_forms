@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
+#include <typeinfo>
 #include <unordered_set>
 #include <utility>
 
@@ -56,6 +57,7 @@ QuickAccessToolbar::QuickAccessToolbar(StableId stable_id) : ToolStrip(std::move
     placement_command_ = gui_forms::detail::make_library_shared<Command>(prefix + ".customize.placement",
                                                    placement_row_text(placement.read()));
     rebuild_menu();
+    paint_declared_parts(typeid(QuickAccessToolbar));
 }
 
 QuickAccessToolbar::~QuickAccessToolbar() {
@@ -317,18 +319,19 @@ void QuickAccessToolbar::on_menu_invoked(const MenuItemInvocation& invocation) {
 
 void QuickAccessToolbar::on_paint(Painter& painter, Rect local_damage) {
     ToolStrip::on_paint(painter, local_damage);
-    const CustomizeGeometry geometry = customize_geometry();
-    if (geometry.button.empty()) return;
+    const QuickAccessToolbar::Parts declared = parts();
+    if (declared.customize_button.bounds.empty()) return;
     PartPaint customize;
     customize.family = ControlVisualRole::menu_item;
     customize.role = PartRole::actuator;
-    customize.bounds = geometry.button;
-    if (customize_hot_) customize.states.insert(AnatomyState::hot);
-    if (customize_open_) customize.states.insert(AnatomyState::open);
+    customize.bounds = declared.customize_button.bounds;
+    customize.states = declared.customize_button.drawn_state_set();
+    customize.key.set(PartKey{"customize_button", {}, {}});
     paint_part(painter, *this, customize);
     customize.role = PartRole::glyph;
-    customize.bounds = geometry.glyph;
+    customize.bounds = declared.customize_glyph.bounds;
     customize.mark = PartMark::customize;
+    customize.key.set(PartKey{"customize_glyph", {}, {}});
     paint_part(painter, *this, customize);
 }
 
