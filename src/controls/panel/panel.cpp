@@ -35,6 +35,7 @@ Panel::Panel(StableId stable_id) : ScrollableControl(std::move(stable_id)) {
     set_paint_plane(PaintPlane::backplane);
     // A Windows Forms panel contains what overflows it (stage VA, decision 4).
     viewport_fit = panel_viewport_fit;
+    paint_declared_parts(typeid(Panel));
 }
 
 void Panel::on_attached_to_window() {
@@ -190,6 +191,7 @@ void Panel::paint_panel(Painter& painter, Rect bounds) const {
     PartPaint rule;
     rule.family = visual_role.read();
     rule.role = PartRole::keyline;
+    rule.key.set(PartKey{"edge", {}, {}});
     const double right = std::max(0.0, bounds.width - 1.0);
     const double bottom = std::max(0.0, bounds.height - 1.0);
     const std::array<Rect, 4> sides{{
