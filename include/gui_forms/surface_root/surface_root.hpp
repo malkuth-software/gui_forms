@@ -2417,7 +2417,7 @@ private:
     void set_pointer_over(Control& control, bool over);
     // Forgets the hovered control, if any, without events or repaint: the
     // pointer left the window, or the control left the interaction.
-    void forget_hover() noexcept;
+    void forget_hover();
     void on_eligibility_changed(const Control::Ptr& control);
     // As on_eligibility_changed, for a control just disabled: its passive
     // overlays stay open.

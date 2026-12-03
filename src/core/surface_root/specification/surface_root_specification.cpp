@@ -216,6 +216,10 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
     // The description it owed is this one (E-1): cleared with the paint
     // bit, before the routines, so that a mark they make stays owed.
     segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(*control), detail::tracker::FrameBit::describe_owed);
+    // The states the routines read and the specification is written under
+    // are the control's now: a control specified with no mark (its size,
+    // its frame scale, no chunk yet) was sampled by nothing since.
+    detail::ControlTreeAccess::sample_published_states(*control);
     detail::tracker::SpecifiedParts& specification =
         detail::tracker::ensure_specified_parts(detail::ControlTreeAccess::record(*control));
     // A control whose last specification stored no part is expected to

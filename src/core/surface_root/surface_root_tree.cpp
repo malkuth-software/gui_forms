@@ -3740,10 +3740,18 @@ void SurfaceRoot::set_pointer_over(Control& control, bool over) {
     detail::ControlTreeAccess::sample_geometry_reports(control);
 }
 
-void SurfaceRoot::forget_hover() noexcept {
+void SurfaceRoot::forget_hover() {
     const Control::Ptr previous_hover = hovered_.lock();
-    if (previous_hover) detail::ControlTreeAccess::root_pointer_over(*previous_hover) = false;
     hovered_.reset();
+    if (!previous_hover) return;
+    // The fact ends as a pointer leaving ends it: a state mark, or a sample
+    // for a type that does not read hot (stage B, 2.5); a control this root
+    // no longer indexes only loses the fact.
+    if ((*previous_hover).is_alive() && detail::ControlTreeAccess::indexed_by(*previous_hover, segment_)) {
+        set_pointer_over(*previous_hover, false);
+        return;
+    }
+    detail::ControlTreeAccess::root_pointer_over(*previous_hover) = false;
 }
 
 void SurfaceRoot::publish_control_availability(Control& control) {
@@ -4963,8 +4971,13 @@ void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch o
     }
     // A paint mark the control keeps (an escalated one was sampled by its
     // container's subtree walk): the published states, before the damage
-    // bounds below (stage B, 2.5).
-    if (has_dirty(owed.requested, Dirty::paint)) detail::ControlTreeAccess::sample_published_states(control);
+    // bounds below (stage B, 2.5). A state mark is sampled too where a paint
+    // mark already standing won over it: a mark settled earlier in the frame
+    // (a hit test's settle between a press and its release) left the paint
+    // bit set with the states as they were then.
+    if (has_dirty(owed.requested, Dirty::paint) || owed.states) {
+        detail::ControlTreeAccess::sample_published_states(control);
+    }
     // The geometry reports at every touch the control keeps (stage C, 2.2):
     // a mark of any kind may come with a change of them (a viewport's).
     sample_reports_and_view(control);
@@ -4996,7 +5009,10 @@ void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch o
 }
 
 void SurfaceRoot::settle_dirty() {
-    if (settling_ || !settle_pending()) return;
+    // While presenting no control is sampled or written (stage C, 2.3): a
+    // mark made then (a painter's callback during the replay) waits for the
+    // next frame's settle.
+    if (settling_ || presenting_ || !settle_pending()) return;
     settling_ = true;
     struct Reset final {
         bool& value;
