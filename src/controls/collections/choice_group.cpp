@@ -152,6 +152,8 @@ void ChoiceGroup::refresh_tab_stop() {
 ChoiceGroup::ChoiceGroup(StableId id) : Panel(std::move(id)) {
     focusable = false;
     tab_stop = false;
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(ChoiceGroup));
 }
 ChoiceGroup::~ChoiceGroup() = default;
 
@@ -394,15 +396,15 @@ void ChoiceGroup::arrange(const Rect bounds) {
 void ChoiceGroup::on_paint(Painter& painter, Rect local_damage) {
     Panel::on_paint(painter, local_damage);
     if (presentation.read() != ChoiceGroupPresentation::segmented) return;
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint track{.role = PartRole::track, .bounds = local_bounds(), .states = states,
+    const ChoiceGroup::Parts declared = parts();
+    PartPaint track{.role = PartRole::track, .bounds = declared.track.bounds, .states = declared.track.drawn_state_set(),
                     .family = ControlVisualRole::choice};
+    track.key.set(PartKey{"track", {}, {}});
     paint_part(painter, *this, track);
-    const Rect indicator = selection_bounds();
+    const Rect indicator = declared.selection.bounds;
     if (indicator.empty()) return;
-    PartPaint selection{.role = PartRole::selection, .bounds = indicator, .states = states,
-                        .family = ControlVisualRole::choice};
-    selection.states.insert(AnatomyState::selected);
+    PartPaint selection{.role = PartRole::selection, .bounds = indicator,
+                        .states = declared.selection.drawn_state_set(), .family = ControlVisualRole::choice};
     // A keyed part, so that the engine may move the indicator between
     // segments (and does not when motion is reduced).
     selection.key.set(PartKey{"selection", {}, {}});
@@ -498,6 +500,12 @@ void ChoiceGroup::publish_part_geometry(std::span<PartGeometry> geometry) const 
     if (presentation.read() == ChoiceGroupPresentation::segmented) {
         record.track = PartGeometry::from_bounds(local_bounds());
         record.selection = PartGeometry::from_bounds(selection_bounds());
+        // Drawn in the group's states, the selection also selected.
+        const AnatomyStateSet drawn_states = anatomy_states();
+        record.track.drawn_states.set(drawn_states);
+        AnatomyStateSet selected_states = drawn_states;
+        selected_states.insert(AnatomyState::selected);
+        record.selection.drawn_states.set(selected_states);
     }
     write_parts(anatomy(), segmented_fields, record, geometry);
 }
