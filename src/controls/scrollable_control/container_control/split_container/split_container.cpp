@@ -274,7 +274,7 @@ void SplitContainer::written(const decltype(splitter_geometry)&) {
 }
 
 SplitSeamSnapshot SplitContainer::splitter_seam_snapshot() const noexcept {
-    const double scale = window() != nullptr ? (*window()).scale() : 1.0;
+    const double scale = surface_scale();
     const double visible = effective_splitter_width();
     SplitSeamSnapshot result;
     result.orientation = orientation.read();
@@ -756,7 +756,7 @@ double SplitContainer::effective_splitter_width() const noexcept {
         SplitSeamThicknessPolicy::logical) {
         return splitter_geometry.read().visible_thickness;
     }
-    const double scale = window() != nullptr ? (*window()).scale() : 1.0;
+    const double scale = surface_scale();
     return 1.0 / std::max(scale, std::numeric_limits<double>::epsilon());
 }
 
@@ -792,7 +792,7 @@ double SplitContainer::constrained_distance(double requested,
     double resolved = std::clamp(requested, lower, upper);
     if (splitter_geometry.read().thickness_policy ==
         SplitSeamThicknessPolicy::device_pixel_hairline) {
-        const double scale = window() != nullptr ? (*window()).scale() : 1.0;
+        const double scale = surface_scale();
         const double snapped = std::round(resolved * scale) / scale;
         if (snapped >= lower && snapped <= upper) {
             resolved = snapped;

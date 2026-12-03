@@ -1552,6 +1552,45 @@ void Control::advance_style_generation() const noexcept {
     if (segment != nullptr) (*segment).advance_style_generation();
 }
 
+const detail::tracker::SurfaceFacts* Control::surface_facts() const noexcept {
+    const detail::tracker::Segment* const segment = detail::tracker::link_of(*this).segment;
+    if (segment == nullptr) return nullptr;
+    const detail::tracker::SurfaceFacts& facts = (*segment).surface_facts();
+    return &facts;
+}
+
+double Control::surface_scale() const noexcept {
+    const detail::tracker::SurfaceFacts* const facts = surface_facts();
+    const double scale = facts != nullptr ? (*facts).scale : 1.0;
+    return scale;
+}
+
+bool Control::surface_active() const noexcept {
+    const detail::tracker::SurfaceFacts* const facts = surface_facts();
+    const bool active = facts != nullptr && (*facts).active;
+    return active;
+}
+
+bool Control::surface_focus_cue_visible() const noexcept {
+    const detail::tracker::SurfaceFacts* const facts = surface_facts();
+    const bool visible = facts != nullptr && (*facts).focus_cue_visible;
+    return visible;
+}
+
+bool Control::focused_in_surface() const noexcept {
+    const detail::tracker::SurfaceFacts* const facts = surface_facts();
+    const detail::tracker::Record* const own = this;
+    const bool focused = facts != nullptr && (*facts).focused == own;
+    return focused;
+}
+
+PresentationSettings Control::surface_presentation() const noexcept {
+    const detail::tracker::SurfaceFacts* const facts = surface_facts();
+    if (facts == nullptr) return PresentationSettings{};
+    const PresentationSettings settings = (*facts).presentation;
+    return settings;
+}
+
 ScaleFrame Control::content_frame() const noexcept {
     const ScaleFrame frame = detail::ControlTreeAccess::content_frame_(*this);
     return frame;
@@ -1640,10 +1679,9 @@ void Control::release_children_iteratively(ChildList& children) noexcept {
 }
 
 double Control::effective_text_scale() const noexcept {
-    SurfaceRoot* const owning_root = attached_root();
-    return owning_root != nullptr
-        ? (*owning_root).presentation_settings().text_scale
-        : 1.0;
+    const detail::tracker::SurfaceFacts* const facts = surface_facts();
+    const double scale = facts != nullptr ? (*facts).presentation.text_scale : 1.0;
+    return scale;
 }
 
 namespace {
@@ -1741,15 +1779,13 @@ TextResolutionStatus Control::fill_line_break_opportunities_utf8(
 }
 
 double Control::snap_text_baseline(double logical_baseline) const noexcept {
-    SurfaceRoot* const owning_root = attached_root();
-    return gui_forms::snap_text_baseline(
-        logical_baseline, owning_root != nullptr ? (*owning_root).scale() : 1.0);
+    return gui_forms::snap_text_baseline(logical_baseline, surface_scale());
 }
 
 const Theme& Control::effective_theme() const noexcept {
     const Theme& chosen = chosen_theme();
-    SurfaceRoot* const owning_root = attached_root();
-    if (owning_root == nullptr || chosen.supports((*owning_root).presentation_settings().colour_scheme)) {
+    const detail::tracker::SurfaceFacts* const facts = surface_facts();
+    if (facts == nullptr || chosen.supports((*facts).presentation.colour_scheme)) {
         return chosen;
     }
     // GUI.Forms' own theme has both variants; it lives for the program.
@@ -1772,15 +1808,16 @@ const Theme& Control::chosen_theme() const noexcept {
 }
 
 bool Control::application_colours_suspended() const noexcept {
-    if (attached_root() == nullptr) return false;
-    const bool suspended = !chosen_theme().supports((*attached_root()).presentation_settings().colour_scheme);
+    const detail::tracker::SurfaceFacts* const facts = surface_facts();
+    if (facts == nullptr) return false;
+    const bool suspended = !chosen_theme().supports((*facts).presentation.colour_scheme);
     return suspended;
 }
 
 stxlib::Optional<ThemeRoleColours> Control::theme_role_colours(std::string_view name) const noexcept {
     MediaFacts facts{};
-    SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) facts = window_media_facts(*owning_root);
+    const detail::tracker::SurfaceFacts* const surface = surface_facts();
+    if (surface != nullptr) facts = (*surface).media;
     const Theme& effective = effective_theme();
     const stxlib::Optional<ThemeRoleColours> from_effective = effective.application_role(name, facts);
     if (from_effective.present()) return from_effective;
@@ -2216,11 +2253,9 @@ ControlVisualContext Control::visual_context(VisualInteraction interaction) cons
     result.focused = interaction.focused || specimen_states_.contains(AnatomyState::focused) ||
                      specimen_states_.contains(AnatomyState::focus_visible);
     result.defaulted = interaction.defaulted;
-    SurfaceRoot* const owning_root = attached_root();
-    result.high_contrast = owning_root != nullptr &&
-                           (*owning_root).presentation_settings().high_contrast;
-    result.dark = owning_root != nullptr &&
-                  (*owning_root).presentation_settings().colour_scheme == ColourScheme::dark;
+    const detail::tracker::SurfaceFacts* const facts = surface_facts();
+    result.high_contrast = facts != nullptr && (*facts).presentation.high_contrast;
+    result.dark = facts != nullptr && (*facts).presentation.colour_scheme == ColourScheme::dark;
     if (!effectively_enabled() || shown_disabled) {
         result.surface = ControlSurfaceState::disabled;
     } else if (visual_status_ == ControlVisualStatus::invalid) {
@@ -2231,7 +2266,7 @@ ControlVisualContext Control::visual_context(VisualInteraction interaction) cons
         result.surface = ControlSurfaceState::pressed;
     } else if (hovered) {
         result.surface = ControlSurfaceState::hot;
-    } else if (shown_deactivated || (owning_root != nullptr && !(*owning_root).active())) {
+    } else if (shown_deactivated || (facts != nullptr && !(*facts).active)) {
         result.surface = ControlSurfaceState::deactivated;
     }
     return result;
@@ -5170,8 +5205,8 @@ void Control::warn_clear_face() const noexcept {
 void Control::paint_back_color(Painter& painter, Rect bounds) const {
     const Color* own = back_color.read().value();
     if (own == nullptr) return;
-    SurfaceRoot* const owning_root = attached_root();
-    const bool high_contrast = owning_root != nullptr && (*owning_root).presentation_settings().high_contrast;
+    const detail::tracker::SurfaceFacts* const facts = surface_facts();
+    const bool high_contrast = facts != nullptr && (*facts).presentation.high_contrast;
     if (high_contrast || application_colours_suspended()) return;
     painter.fill_rect(bounds, *own);
 }
@@ -5783,14 +5818,9 @@ AnatomyStateSet Control::base_anatomy_states() const {
         states.insert(AnatomyState::disabled);
     }
     if (pointer_over_) states.insert(AnatomyState::hot);
-    if (attached_root() != nullptr) {
-        const Ptr focused = (*attached_root()).focused_control();
-        if (focused.get() == this) {
-            states.insert(AnatomyState::focused);
-            if ((*attached_root()).focus_cue_visible()) {
-                states.insert(AnatomyState::focus_visible);
-            }
-        }
+    if (focused_in_surface()) {
+        states.insert(AnatomyState::focused);
+        if (surface_focus_cue_visible()) states.insert(AnatomyState::focus_visible);
     }
     // Specimen states (set_specimen_states), validated against the
     // declaration when they were set.

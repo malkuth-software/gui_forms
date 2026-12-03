@@ -673,7 +673,7 @@ bool ObjectView::paint_item_image(
         : hovered_index_ == stxlib::Optional<std::size_t>::of(index) ? ImageVisualState::hot
                                   : ImageVisualState::normal;
     const ImageListResolution resolved = (*image_list.read()).resolve(
-        item.image_key, state, (window() != nullptr) ? (*window()).scale() : 1.0);
+        item.image_key, state, surface_scale());
     if (!resolved) return false;
     const Rect destination = fit_image_rect(
         destination_bounds, resolved.source_size);

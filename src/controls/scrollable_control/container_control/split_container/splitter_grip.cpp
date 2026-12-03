@@ -328,7 +328,7 @@ void SplitterGrip::advance_animation(FrameTime now) {
 bool SplitterGrip::engaged() const noexcept {
     return hot_ || dragging_ ||
         (actuator_pressed_ && has_pointer_capture()) ||
-        (focused_ && window() != nullptr && (*window()).focus_cue_visible());
+        (focused_ && surface_focus_cue_visible());
 }
 
 Rect SplitterGrip::actuator_bounds(double cross_extent,

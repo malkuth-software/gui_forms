@@ -86,6 +86,7 @@ SubSurface::SubSurface(Control::Ptr root, std::shared_ptr<ApplicationResources> 
     // Inactive until keyboard focus enters from the host (enter_focus), and
     // no wrap-around: Tab past the last stop goes back to the parent.
     active_ = false;
+    publish_surface_facts();
     focus_wraps_ = false;
     // No damage yet: the root has no size until the first configuration
     // (apply_size damages the whole region then).
@@ -615,6 +616,7 @@ void SubSurfaceLoop::apply(SubSurface& root, SubSurfaceConfiguration& configurat
         framebuffer_ = std::move(configuration.framebuffer);
     }
     scale_ = configuration.scale;
+    publish_surface_facts();
     const bool repaced = configuration.pacing.pacing != pacing_.pacing ||
                          configuration.pacing.frames_in_flight != pacing_.frames_in_flight;
     pacing_ = configuration.pacing;

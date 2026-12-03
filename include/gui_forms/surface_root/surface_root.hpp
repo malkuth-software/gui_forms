@@ -1760,6 +1760,13 @@ protected:
     // Sizes the part raster cache to the client's device area at the
     // window's scale (raster_cache_budget_for); called when either changes.
     void refresh_raster_cache_budget() noexcept;
+    // Writes the surface's facts into the segment's header (tracker::
+    // SurfaceFacts) from the root's own: called after each function that
+    // changes the presentation settings, the scale, the activity or the
+    // focus cue, and once at construction. The focused record is written
+    // where the focus owner changes (note_focused_record).
+    void publish_surface_facts() noexcept;
+    void note_focused_record(const Control* focused) noexcept;
     // The owner's teardown of the tree, on the root's thread: stops paint
     // and host wakes, tells the controls everything (popups, accelerators,
     // focus scopes, the motion clock and frame requests go; the tree is

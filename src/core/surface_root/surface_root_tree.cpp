@@ -574,6 +574,7 @@ void SurfaceRoot::FocusChangePublication::operator()() const {
         if (focused) (*root).reveal_focused(control);
     } else {
         (*root).focused_.reset();
+        (*root).note_focused_record(nullptr);
     }
 }
 
@@ -1102,6 +1103,7 @@ bool SurfaceRoot::request_focus(const Control::Ptr& control) {
     if (previous && (!(*previous).is_alive() || detail::ControlTreeAccess::surface_root(*previous) != this)) {
         previous.reset();
         focused_.reset();
+        note_focused_record(nullptr);
     }
     if (control && (!eligible(control) || !(*control).focusable.read() ||
                     !focus_allowed_by_active_scope(control))) {
@@ -1113,12 +1115,14 @@ bool SurfaceRoot::request_focus(const Control::Ptr& control) {
     Window* const presenting = (*lifetime).window;
     if (previous) {
         focused_.reset();
+        note_focused_record(nullptr);
         detail::ControlTreeAccess::publish_change(*previous, static_cast<const void*>(&detail::ControlTreeAccess::focus_observed_(*previous)),
             FocusChangePublication{this, previous, false});
         if (window_destroyed(*lifetime, presenting)) return false;
     }
     if (control && eligible(control) && (*control).focusable.read()) {
         focused_ = control;
+        note_focused_record(control.get());
         // Focus that moved on is not given back to a withdrawn control.
         withdrawn_focus_.reset();
         last_focus_traversal_ = pending_focus_traversal_;
@@ -1151,6 +1155,7 @@ void SurfaceRoot::set_focus_cue_visible(bool visible) {
         add_damage_all_planes(paint_damage_bounds_of(*focused));
     }
     focus_cue_visible_ = visible;
+    publish_surface_facts();
     if (focused && (*focused).is_alive() &&
         detail::ControlTreeAccess::surface_root(*focused) == this) {
         (*focused).on_focus_cue_changed(visible);
@@ -3292,6 +3297,10 @@ void SurfaceRoot::forget_destroyed_subtree(Control& root) noexcept {
         erase_containing_block_entries(control.runtime_id());
         if (detail::ControlTreeAccess::display_chunk_(control) && display_cache_entries_ > 0U) --display_cache_entries_;
         if (detail::ControlTreeAccess::gesture_input_(control) && gesture_input_controls_ > 0U) --gesture_input_controls_;
+        // The header names no record its segment lets go of.
+        if (control_table_.surface_facts().focused == &detail::ControlTreeAccess::record(control)) {
+            note_focused_record(nullptr);
+        }
         detail::tracker::Link& link = tracker_link(control);
         control_table_.release(link.slot);
         link.slot = {};
@@ -3526,6 +3535,7 @@ void SurfaceRoot::revoke_interaction_for_subtree(const Control::Ptr& control,
     Control::Ptr focused = focused_.lock();
     if (contains_control(control, focused)) {
         focused_.reset();
+        note_focused_record(nullptr);
         metrics_.record_focus_transition();
         metrics_.record_focus_revocation();
         if (notify_focus && focused && (*focused).is_alive()) {

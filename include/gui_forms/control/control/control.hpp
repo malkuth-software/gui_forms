@@ -1506,6 +1506,17 @@ public:
         std::size_t item) const;
 
 protected:
+    // The surface's facts as the segment that indexes this control holds
+    // them (its header, tracker::SurfaceFacts): the same answers in a window
+    // and in a sub-surface, where window() is null. While no segment
+    // indexes the control: scale 1, inactive, no focus cue, not focused,
+    // and the default presentation settings.
+    [[nodiscard]] double surface_scale() const noexcept;
+    [[nodiscard]] bool surface_active() const noexcept;
+    [[nodiscard]] bool surface_focus_cue_visible() const noexcept;
+    // Whether this control is its surface's focused control.
+    [[nodiscard]] bool focused_in_surface() const noexcept;
+    [[nodiscard]] PresentationSettings surface_presentation() const noexcept;
     // Raised after a changed write of the property, its touch and side
     // effects done (P-8, option 1b; Windows Forms' OnVisibleChanged and
     // the others). The base raises the property's change event where the
@@ -2234,6 +2245,9 @@ private:
     // control's own reads, as its root pointer's were; borrowed copies are
     // lent through the segment link (attached_surface_root).
     [[nodiscard]] SurfaceRoot* attached_root() const noexcept;
+    // The facts in the header of the segment that indexes this control, or
+    // null while none does.
+    [[nodiscard]] const detail::tracker::SurfaceFacts* surface_facts() const noexcept;
     // A style fact of this control changed, or a child came or went: the
     // style generation of the segment that indexes this control advances.
     // Nothing for a control no segment indexes.

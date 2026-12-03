@@ -20,6 +20,8 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/dirty.hpp"
+#include "gui_forms/engine/theme_rules/cascade_facts.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
 #include "gui_forms/layout/resize_axes/resize_axes.hpp"
 #include "gui_forms/types/dirty_bitset/dirty_bitset.hpp"
 
@@ -102,6 +104,30 @@ enum class SlotMark : std::uint8_t {
 
 inline constexpr std::size_t slot_mark_count = static_cast<std::size_t>(SlotMark::count);
 
+// The surface's facts, held once in its segment's header for every control
+// the segment indexes: what a control reads of where it is shown. Written
+// by the surface root only, in the functions that change each fact
+// (SurfaceRoot::publish_surface_facts after each of them); read by the
+// controls through their link (Control's surface helpers).
+struct GUI_FORMS_API SurfaceFacts final {
+    // The root's presentation settings, and a count of their changes.
+    PresentationSettings presentation{};
+    std::uint64_t presentation_serial{};
+    // The media facts the theme's media queries test (window_media_facts).
+    MediaFacts media{};
+    // Device pixels per logical unit.
+    double scale{1.0};
+    // Whether the surface is the active one.
+    bool active{true};
+    // Whether the focused control shows its focus cue.
+    bool focus_cue_visible{};
+    // The record of the surface's focused control, or null. Observed: the
+    // root clears it before that control leaves the surface (detach,
+    // dispose, forget), so it never names a record the segment does not
+    // index.
+    const Record* focused{};
+};
+
 // The settlement a touch owes, kept per slot until the next settle (M0.2):
 // SurfaceRoot::settle_dirty does at the settle what mark_dirty once did at
 // the write. Touches between two settles merge: the kinds unite and each
@@ -149,6 +175,9 @@ public:
     // Advances the style generation. Const: the resolver advances it from
     // const resolution calls, and a control through its link.
     void advance_style_generation() const noexcept { ++style_generation_; }
+    // The surface's facts (SurfaceFacts); the owner writes them.
+    [[nodiscard]] const SurfaceFacts& surface_facts() const noexcept { return facts_; }
+    [[nodiscard]] SurfaceFacts& writable_surface_facts() noexcept { return facts_; }
 
     // Gives `record`, whose control has runtime identity `runtime_id`
     // (RuntimeId::value), a slot: a released one first (most recently
@@ -216,6 +245,7 @@ private:
     // The style generation (style_generation); mutable for the reason at
     // advance_style_generation. 2^64 advances do not occur.
     mutable std::uint64_t style_generation_{1U};
+    SurfaceFacts facts_{};
     // By index: the record (null while released), its current generation,
     // the runtime identity it was assigned with, its resize registration
     // and its pending touch. The five have slot_count() elements.

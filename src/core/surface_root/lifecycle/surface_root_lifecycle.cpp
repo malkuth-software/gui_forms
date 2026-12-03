@@ -279,6 +279,7 @@ bool SurfaceRoot::set_surface_scale(double scale) {
         return false;
     }
     scale_ = scale;
+    publish_surface_facts();
     refresh_raster_cache_budget();
     // A resolution media query may give the window another backdrop.
     lower_theme_backdrop_chain();
@@ -422,6 +423,7 @@ void SurfaceRoot::apply_presentation(PresentationSettings settings) {
         settings.reduced_transparency != presentation_settings_.reduced_transparency;
     const bool scheme_switched = settings.colour_scheme != presentation_settings_.colour_scheme;
     presentation_settings_ = settings;
+    publish_surface_facts();
     // Transient overlays own geometry resolved for the opening text metrics.
     // A text-scale transition dismisses them deterministically; reopening
     // rebuilds rows, hit regions, focus scope, and screen-edge placement from
@@ -593,6 +595,7 @@ void SurfaceRoot::set_active(bool active) {
         if ((*lifetime).window != presenting) return;
     }
     active_ = active;
+    publish_surface_facts();
     // A modal window over this one (or the platform taking the keyboard)
     // ends the pointer sequences in progress (input order rule 5).
     if (!active) break_pointer_sequences();
