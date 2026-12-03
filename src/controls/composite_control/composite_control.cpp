@@ -20,7 +20,6 @@
 #include <cstdint>
 #include <stdexcept>
 #include <string>
-#include <typeinfo>
 #include <utility>
 #include <variant>
 
@@ -175,7 +174,6 @@ CompositeControl::CompositeControl(StableId stable_id, std::shared_ptr<const Com
     // The definition compiled its look once, for every instance.
     statistics_.look_compiles = (*definition_).look_compiles;
     register_properties();
-    paint_declared_parts(typeid(CompositeControl));
     if ((*definition_).focus.target == control_language::ControlFocusTarget::self) focusable = true;
     if (!(*definition_).drags.empty()) {
         drag_ = std::make_unique<DragTracker>(*this);
