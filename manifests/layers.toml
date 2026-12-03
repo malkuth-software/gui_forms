@@ -11,30 +11,45 @@ format = 1
 layers = ["threading", "core", "audio", "drawing", "render", "plots", "controls", "host", "automation", "surface",
           "runtime", "abi"]
 
-# tracker (src/core/tracker/, the state tracker: a surface's segment, its
-# slots and each control's record) ranks below control: it names no control,
-# surface root, window or resolver (refactor plan, stage 1).
-# resolver (src/core/resolver/, the style resolver) is ranked last, after
-# window, for now: it reads controls, roots and windows. Its rank falls as its
-# reaches into surface_root and window are replaced (refactor plan, stages 1
-# to 5).
+# The core order (final, structure refactor stage C):
+# - presentation and theme: values and the theme's data and rules; they
+#   name no control (the theme's public declarations that take a control
+#   are E7's).
+# - display and dispatcher: the recording and the posted-work queue.
+# - tracker (src/core/tracker/): a surface's segment, its slots and each
+#   control's record; it names no control, surface root, window or
+#   resolver.
+# - control: the control tree.
+# - surface_root and window: the root that marks, settles, lays out,
+#   specifies and presents, and the window that hosts it.
+# - resolver (src/core/resolver/): the style resolver, last: it reads
+#   records, controls, roots and windows.
 core_order = ["presentation", "theme", "display", "dispatcher", "tracker", "control", "surface_root", "window",
               "resolver"]
 
-# Pairs that must hold no upward reference at all, whatever the baseline says
-# (`from -> to`, as `report` prints them). Build 2 emptied the dispatcher's
-# upward pairs (R2 + R3's job E); theme's stay until R3's theme job (D).
+# Pairs that must hold no upward reference at all, whatever the baseline
+# says (`from -> to`, as `report` prints them): the dispatcher's, the
+# tracker's and the theme's (whose declarations E7 names are exempt).
 forbidden = [
     "core/dispatcher -> core/control",
     "core/dispatcher -> core/surface_root",
     "core/dispatcher -> core/window",
+    "core/tracker -> core/control",
+    "core/tracker -> core/surface_root",
+    "core/tracker -> core/window",
+    "core/tracker -> core/resolver",
+    "core/theme -> core/control",
+    "core/theme -> core/surface_root",
+    "core/theme -> core/window",
+    "core/theme -> core/resolver",
 ]
 
-# The theme area's references to the control area and the window are the
-# named exception E7 (structure refactor stage C, 2.8): public declarations
-# whose definitions are downstream (core/control, core/resolver). No source
-# of the theme area includes a control, surface root or window header or
-# names Control, SurfaceRoot or Window (check_layers.py, declaration rule).
+# The upward pairs left, each held at its baseline (no pair may rise):
+# core/* -> controls (ContentSurface, ErrorProvider), core/control ->
+# controls (ContainerControl, ErrorProvider, HelpProvider), core/control ->
+# core/surface_root (three includes; its names are E1's) and
+# core/surface_root -> controls (CaretBlinkSchedule, NotifyIcon,
+# RibbonToolTip, ToolTip).
 
 [paths]
 # src/<top>/ and src/core/<sub>/ map by these rules; a longer prefix wins.
