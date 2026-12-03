@@ -6063,6 +6063,8 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
     }
     const double surface_scale = transient ? transient_recording_scale_ : scale();
     const double recording_scale = surface_scale * local_frame.scale;
+    // A recording begins (the light-plane composites' ordinals).
+    ++recording_serial_;
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{recording_scale});
     if (!transient) recorder.inherit_caches(detail::ControlTreeAccess::display_chunk_(*control));
     // Opaque fills over the whole control cover what lies beneath,

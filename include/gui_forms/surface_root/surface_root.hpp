@@ -3555,6 +3555,14 @@ private:
     // whose declaration is held for this specification run (null for none),
     // the declaration, and whether its class is converted (paints its
     // declared parts, or declares a drawn fact).
+    // Light-plane composites by ordinal (presenting_light_raster): a count
+    // of the recordings begun (present_from_specification and the immediate
+    // path's record_display_chunk advance it), and the recording and
+    // control whose light-plane parts are being counted.
+    std::uint64_t recording_serial_{};
+    std::uint64_t light_ordinal_serial_{};
+    const Control* light_ordinal_control_{};
+    std::uint32_t light_ordinal_{};
     const Control* checked_declaration_control_{};
     PartGeometryBuffer checked_declaration_{};
     bool checked_declaration_converted_{};

@@ -540,6 +540,8 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
     const Control& control, const detail::tracker::SpecifiedParts& specification, const ScaleFrame& local_frame,
     const PaintPlane plane, const Rect logical_bounds, const std::uint64_t generation) {
     const double recording_scale = scale() * local_frame.scale;
+    // A recording begins (the light-plane composites' ordinals).
+    ++recording_serial_;
     detail::RecordingPainter presenter(text_metrics_provider_, DeviceScale{recording_scale});
     presenter.inherit_caches(detail::ControlTreeAccess::display_chunk_(control));
     presenter.set_automatic_cover(automatic_covers_ && !control.declares_clarity());

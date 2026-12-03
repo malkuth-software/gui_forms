@@ -14,12 +14,13 @@ void destroy_presenter_records(void* object) noexcept {
 
 } // namespace
 
-engine_light::LightPlaneRaster& PresenterRecords::raster_for(const std::string_view part) {
+engine_light::LightPlaneRaster& PresenterRecords::raster_for(const std::string_view part, const std::uint32_t ordinal) {
     for (PartRaster& kept : rasters_) {
-        if (kept.part == part) return kept.raster;
+        if (kept.ordinal == ordinal && kept.part == part) return kept.raster;
     }
     PartRaster made{};
     made.part = std::string(part);
+    made.ordinal = ordinal;
     rasters_.push_back(std::move(made));
     return rasters_.back().raster;
 }

@@ -15,6 +15,7 @@
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 #include "gui_forms/tracker/record/record.hpp"
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -30,16 +31,19 @@ public:
     PresenterRecords& operator=(PresenterRecords&&) = delete;
     ~PresenterRecords() = default;
 
-    // The composite kept for the part named `part`, made empty on its first
-    // use (one allocation per part, then reused). The reference is valid
-    // until the next call that makes one.
-    [[nodiscard]] engine_light::LightPlaneRaster& raster_for(std::string_view part);
+    // The composite kept for the part named `part` that is the `ordinal`-th
+    // light-plane part of the control's recording (so that two parts of one
+    // name, or two unkeyed ones, keep a composite each), made empty on its
+    // first use (one allocation per part, then reused). The reference is
+    // valid until the next call that makes one.
+    [[nodiscard]] engine_light::LightPlaneRaster& raster_for(std::string_view part, std::uint32_t ordinal);
     // Whether the clear-face warning was written; marks it written.
     [[nodiscard]] bool take_clear_face_warning() noexcept;
 
 private:
     struct PartRaster final {
         std::string part{};
+        std::uint32_t ordinal{};
         engine_light::LightPlaneRaster raster{};
     };
     std::vector<PartRaster> rasters_{};

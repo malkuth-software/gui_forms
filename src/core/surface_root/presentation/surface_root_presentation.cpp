@@ -867,7 +867,16 @@ engine_light::LightPlaneRaster* SurfaceRoot::presenting_light_raster(const Contr
     if (!detail::ControlTreeAccess::indexed_by(control, control_table_)) return nullptr;
     detail::tracker::PresenterRecords& records =
         detail::tracker::ensure_presenter_records(detail::ControlTreeAccess::record(control));
-    engine_light::LightPlaneRaster& raster = records.raster_for(part);
+    // The part's ordinal among the light-plane parts of `control` in this
+    // recording (recording_serial_ starts each recording's count).
+    if (light_ordinal_serial_ != recording_serial_ || light_ordinal_control_ != &control) {
+        light_ordinal_serial_ = recording_serial_;
+        light_ordinal_control_ = &control;
+        light_ordinal_ = 0U;
+    }
+    const std::uint32_t ordinal = light_ordinal_;
+    ++light_ordinal_;
+    engine_light::LightPlaneRaster& raster = records.raster_for(part, ordinal);
     return &raster;
 }
 
