@@ -90,63 +90,6 @@ void append_rect(std::array<char, 320>& message, std::size_t& length, const Rect
     append_text(message, length, ")");
 }
 
-// Published checking (stage C, 2.10): a part entry of a class that paints
-// its declared parts (Control::paint_declared_parts) or whose declaration
-// sets drawn facts must lie where, and in the states, its declaration says
-// the routine draws it. A text part placed by its baseline
-// (paint_text_part_at) is compared by its line box, which the declaration
-// computes with the control's own text layout. Fails fast naming the class,
-// the part and both rectangles; for a class that declares it paints its
-// declared parts, an unkeyed entry fails naming the class and the entry's
-// rectangle. An item's part (an item key) is not compared here.
-void check_part_against_declaration(const Control& control, const PartPaint& part) noexcept {
-    const bool declares = detail::ControlTreeAccess::type_constants(control).paints_declared_parts;
-    const PartKey* const key = part.key.value();
-    const ControlAnatomy& anatomy = control.anatomy();
-    if (key == nullptr) {
-        if (!declares) return;
-        std::array<char, 320> unkeyed{};
-        std::size_t used = 0U;
-        append_text(unkeyed, used, "published checking: ");
-        append_text(unkeyed, used, anatomy.control_id);
-        append_text(unkeyed, used, " drew an unkeyed part at ");
-        append_rect(unkeyed, used, part.bounds);
-        detail::fail_fast("surface_root.published_checking", std::string_view{unkeyed.data(), used});
-    }
-    if (!(*key).item.empty() || (*key).item_index.present()) return;
-    const stxlib::Optional<PartIndex> found = find_part(anatomy, (*key).part);
-    const PartIndex* const index = found.value();
-    if (index == nullptr) return;
-    PartGeometryBuffer declared{};
-    try {
-        declared = detail::ControlTreeAccess::published_part_geometry(control);
-    } catch (const std::exception&) {
-        // A declaration that cannot be asked now is not compared.
-        return;
-    }
-    const std::span<const PartGeometry> parts = declared.parts();
-    bool converted = declares;
-    for (const PartGeometry& geometry : parts) {
-        if (geometry.declares_drawn()) converted = true;
-    }
-    if (!converted || (*index).value >= parts.size()) return;
-    const PartGeometry& geometry = parts[(*index).value];
-    const bool same_place = part.bounds == geometry.drawn_bounds();
-    const bool same_states = part.states == geometry.drawn_state_set();
-    if (same_place && same_states) return;
-    std::array<char, 320> message{};
-    std::size_t length = 0U;
-    append_text(message, length, "published checking: ");
-    append_text(message, length, anatomy.control_id);
-    append_text(message, length, " part ");
-    append_text(message, length, (*key).part);
-    append_text(message, length, same_place ? " drawn in other states than declared at " : " drawn at ");
-    append_rect(message, length, part.bounds);
-    append_text(message, length, ", declared ");
-    append_rect(message, length, geometry.drawn_bounds());
-    detail::fail_fast("surface_root.published_checking", std::string_view{message.data(), length});
-}
-
 } // namespace
 
 void detail::set_retained_presenting(bool retained) noexcept {
@@ -172,6 +115,68 @@ bool detail::specified_part_stored(Painter& painter, const Control& control, con
     if (root == nullptr) return false;
     const bool stored = detail::SurfaceEngineAccess::store_specified_part(*root, painter, control, part);
     return stored;
+}
+
+// Published checking (stage C, 2.10): a part entry of a class that paints
+// its declared parts (Control::paint_declared_parts) or whose declaration
+// sets drawn facts must lie where, and in the states, its declaration says
+// the routine draws it. A text part placed by its baseline
+// (paint_text_part_at) is compared by its line box, which the declaration
+// computes with the control's own text layout. Fails fast naming the class,
+// the part and both rectangles; for a class that declares it paints its
+// declared parts, an unkeyed entry fails naming the class and the entry's
+// rectangle. An item's part (an item key) is not compared here.
+void SurfaceRoot::check_part_against_declaration(const Control& control, const PartPaint& part) noexcept {
+    const bool declares = detail::ControlTreeAccess::type_constants(control).paints_declared_parts;
+    const PartKey* const key = part.key.value();
+    const ControlAnatomy& anatomy = control.anatomy();
+    if (key == nullptr) {
+        if (!declares) return;
+        std::array<char, 320> unkeyed{};
+        std::size_t used = 0U;
+        append_text(unkeyed, used, "published checking: ");
+        append_text(unkeyed, used, anatomy.control_id);
+        append_text(unkeyed, used, " drew an unkeyed part at ");
+        append_rect(unkeyed, used, part.bounds);
+        detail::fail_fast("surface_root.published_checking", std::string_view{unkeyed.data(), used});
+    }
+    if (!(*key).item.empty() || (*key).item_index.present()) return;
+    const stxlib::Optional<PartIndex> found = find_part(anatomy, (*key).part);
+    const PartIndex* const index = found.value();
+    if (index == nullptr) return;
+    // The declaration once per specification run and subject (the publish
+    // routine may lay out): asked at the subject's first keyed part.
+    if (checked_declaration_control_ != &control) {
+        checked_declaration_control_ = nullptr;
+        try {
+            checked_declaration_ = detail::ControlTreeAccess::published_part_geometry(control);
+        } catch (const std::exception&) {
+            // A declaration that cannot be asked now is not compared.
+            return;
+        }
+        checked_declaration_converted_ = declares;
+        for (const PartGeometry& geometry : checked_declaration_.parts()) {
+            if (geometry.declares_drawn()) checked_declaration_converted_ = true;
+        }
+        checked_declaration_control_ = &control;
+    }
+    const std::span<const PartGeometry> parts = checked_declaration_.parts();
+    if (!checked_declaration_converted_ || (*index).value >= parts.size()) return;
+    const PartGeometry& geometry = parts[(*index).value];
+    const bool same_place = part.bounds == geometry.drawn_bounds();
+    const bool same_states = part.states == geometry.drawn_state_set();
+    if (same_place && same_states) return;
+    std::array<char, 320> message{};
+    std::size_t length = 0U;
+    append_text(message, length, "published checking: ");
+    append_text(message, length, anatomy.control_id);
+    append_text(message, length, " part ");
+    append_text(message, length, (*key).part);
+    append_text(message, length, same_place ? " drawn in other states than declared at " : " drawn at ");
+    append_rect(message, length, part.bounds);
+    append_text(message, length, ", declared ");
+    append_rect(message, length, geometry.drawn_bounds());
+    detail::fail_fast("surface_root.published_checking", std::string_view{message.data(), length});
 }
 
 bool SurfaceRoot::store_specified_part(const Painter& painter, const Control& control, const PartPaint& part) {
@@ -275,7 +280,31 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
     // Restores the recording identity and ends the run on every exit; the
     // run's commands go back to the specification unless the chunk took them.
     // Declared after the recorder it names, so it is destroyed first.
-    struct SpecificationRun final {
+    class SpecificationRun final {
+    public:
+        SpecificationRun(SurfaceRoot& root_in, detail::RecordingPainter& recorder_in,
+                         detail::tracker::SpecifiedParts& specification_in) noexcept
+            : root(root_in), recorder(recorder_in), specification(specification_in),
+              previous_control(root_in.recording_control_), previous_painter(root_in.recording_painter_),
+              previous_parts(root_in.specifying_parts_) {
+            // The checked comparison asks each subject's declaration once
+            // per run (check_part_against_declaration).
+            root.checked_declaration_control_ = nullptr;
+        }
+        SpecificationRun(const SpecificationRun&) = delete;
+        SpecificationRun& operator=(const SpecificationRun&) = delete;
+        SpecificationRun(SpecificationRun&&) = delete;
+        SpecificationRun& operator=(SpecificationRun&&) = delete;
+        ~SpecificationRun() {
+            root.recording_control_ = previous_control;
+            root.recording_painter_ = previous_painter;
+            root.specifying_parts_ = previous_parts;
+            // A scope left open by a routine that threw is closed with it.
+            root.piece_table_ = nullptr;
+            root.checked_declaration_control_ = nullptr;
+            if (!commands_taken) recorder.release_commands(specification.commands());
+        }
+
         SurfaceRoot& root;
         detail::RecordingPainter& recorder;
         detail::tracker::SpecifiedParts& specification;
@@ -283,18 +312,8 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
         detail::RecordingPainter* previous_painter{};
         detail::tracker::SpecifiedParts* previous_parts{};
         bool commands_taken{};
-
-        ~SpecificationRun() {
-            root.recording_control_ = previous_control;
-            root.recording_painter_ = previous_painter;
-            root.specifying_parts_ = previous_parts;
-            // A scope left open by a routine that threw is closed with it.
-            root.piece_table_ = nullptr;
-            if (!commands_taken) recorder.release_commands(specification.commands());
-        }
     };
-    SpecificationRun run{*this, recorder, specification, recording_control_, recording_painter_,
-                         specifying_parts_};
+    SpecificationRun run(*this, recorder, specification);
     recording_control_ = control.get();
     recording_painter_ = &recorder;
     specifying_parts_ = &specification;

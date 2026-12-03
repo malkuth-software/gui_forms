@@ -3551,6 +3551,17 @@ private:
     detail::tracker::SpecifiedParts* piece_table_{};
     std::uint32_t open_piece_{};
     Point open_piece_origin_{};
+    // Published checking's part comparison (stage C, 2.10): the subject
+    // whose declaration is held for this specification run (null for none),
+    // the declaration, and whether its class is converted (paints its
+    // declared parts, or declares a drawn fact).
+    const Control* checked_declaration_control_{};
+    PartGeometryBuffer checked_declaration_{};
+    bool checked_declaration_converted_{};
+    // Published checking: a part entry compared with its subject's class's
+    // declaration (check_part_against_declaration in the specification
+    // pass's source).
+    void check_part_against_declaration(const Control& control, const PartPaint& part) noexcept;
     // Shared with every window constructed with the same resources; this
     // window is registered with them from construction to destruction.
     std::shared_ptr<ApplicationResources> resources_;
