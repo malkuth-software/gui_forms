@@ -107,7 +107,7 @@ checkout, whose edits each build brings into the package. The package holds:
 |---|---|
 | `stx_skia/` | the CPU renderer, a pruned CPU Skia derivative, with its contract tests in stx's own CI |
 | `third_party/unicode/` | the Unicode data |
-| `stx_zlib/`, `stx_png/`, `stx_conv/`, `stx_rtf2md/`, `stx_vorbis/` | the first-party compression, PNG, CONV interpolation, rich-text and Ogg Vorbis libraries |
+| `stx_zlib/`, `stx_png/`, `stx_rtf2md/`, `stx_vorbis/` | the first-party compression, PNG, rich-text and Ogg Vorbis libraries |
 | `stx_raster3d/` | the first-party 3D rasterizer behind `Plot3DView` |
 | `stx_fontpack/` | the font pack: the loader of the embedded fonts and the tool that packs them (FPK3, checked with STXlib's CRC-32C) |
 | STXlib | built by stx at the commit its own `stxlib.lock` names and installed beside the other packages: the text stack (`stxlib::glyphs`, `stxlib::textlayout`, `stxlib::markdown`), the shared state (`stxlib::state`, a static archive) and the algorithms (`stxlib::algorithms`) |

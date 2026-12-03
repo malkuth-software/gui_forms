@@ -27,7 +27,6 @@ program package against this file (see the end of this file).
 | GUI.Forms | this release | MIT | all | `licenses/GUIForms.txt` | `LICENSE` |
 | stx_zlib (the owned zlib codec) | in this repository | MIT; the zlib License notices of the puff-derived inflate and the zlib-informed deflate are retained | all | `licenses/stx_zlib.txt`, `licenses/stx_zlib-puff.txt` and `licenses/stx_zlib-zlib.txt` | `stx_zlib-LICENSE.txt`, `stx_zlib-LICENSE-puff.txt` and `stx_zlib-LICENSE-zlib.txt` (and `share/licenses/stx_zlib/`) |
 | stx_png (the owned PNG codec) | in this repository | MIT | all | `licenses/stx_png.txt` | `stx_png-LICENSE.txt` (and `share/licenses/stx_png/`) |
-| stx_conv (the owner's CONV resampler) | in this repository | MIT | all | `licenses/stx_conv.txt` | `stx_conv-LICENSE.txt` (and `share/licenses/stx_conv/`) |
 | stx_raster3d (the 3D plot renderer, from conv-teapot) | in this repository | MIT | all | `licenses/stx_raster3d.txt` | `stx_raster3d-LICENSE.txt` (and `share/licenses/stx_raster3d/`) |
 | stx_rtf2md (the owner's RTF and markdown converter) | in this repository | MIT | all | `licenses/stx_rtf2md.txt` | `stx_rtf2md-LICENSE.txt` (and `share/licenses/stx_rtf2md/`) |
 | stx_fontpack (the font pack loader) | in this repository | MIT | all | `licenses/stx_fontpack.txt` | `stx_fontpack-LICENSE.txt` (and `share/licenses/stx_fontpack/`) |
