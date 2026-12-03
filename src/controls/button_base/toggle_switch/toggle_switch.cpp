@@ -77,6 +77,8 @@ ToggleSwitch::ToggleSwitch(StableId stable_id, std::string initial_text)
     // Hover and focus from the framework's facts (stage B, SB-9). The
     // thumb's steps mark the switch, so it follows only at rest.
     follow_framework_states(typeid(ToggleSwitch));
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(ToggleSwitch));
 }
 
 void ToggleSwitch::prepare_write(const decltype(checked)&, bool&) {
@@ -187,15 +189,13 @@ Size ToggleSwitch::measure(Size available) {
 // thumb drawn as the toggle knob; the label and the state text are drawn
 // as labels; the focus cue goes round the whole control.
 void ToggleSwitch::on_paint(Painter& painter, Rect) {
-    const Rect bounds = local_bounds();
-    const Placement placed = placement(Size{bounds.width, bounds.height});
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint track{.role = PartRole::track, .bounds = placed.track, .states = states,
+    const ToggleSwitch::Parts declared = parts();
+    PartPaint track{.role = PartRole::track, .bounds = declared.track.bounds, .states = declared.track.drawn_state_set(),
                     .family = ControlVisualRole::choice};
     track.corner_radius.set(track_height * 0.5);
     track.key.set(PartKey{"track", {}, {}});
     paint_part(painter, *this, track);
-    PartPaint thumb{.role = PartRole::indicator, .bounds = placed.thumb, .states = states,
+    PartPaint thumb{.role = PartRole::indicator, .bounds = declared.thumb.bounds, .states = declared.thumb.drawn_state_set(),
                     .family = ControlVisualRole::choice};
     thumb.mark = PartMark::toggle_knob;
     thumb.key.set(PartKey{"thumb", {}, {}});
@@ -203,21 +203,23 @@ void ToggleSwitch::on_paint(Painter& painter, Rect) {
     const FontSpec spec = label_font();
     // The part borrows the text; the local keeps it alive through the paint.
     const std::string shown = display_text();
-    if (placed.label.width > 0.0) {
-        PartPaint label{.role = PartRole::label, .bounds = placed.label, .states = states,
+    if (declared.label.bounds.width > 0.0) {
+        PartPaint label{.role = PartRole::label, .bounds = declared.label.bounds, .states = declared.label.drawn_state_set(),
                         .family = ControlVisualRole::choice};
         label.text = lend_paint_text(shown);
         label.font = spec;
+        label.key.set(PartKey{"label", {}, {}});
         paint_part(painter, *this, label);
     }
-    if (placed.state.width > 0.0) {
-        PartPaint state{.role = PartRole::label, .bounds = placed.state, .states = states,
+    if (declared.state.bounds.width > 0.0) {
+        PartPaint state{.role = PartRole::label, .bounds = declared.state.bounds, .states = declared.state.drawn_state_set(),
                         .family = ControlVisualRole::choice};
         state.text = lend_paint_text(state_text());
         state.font = spec;
+        state.key.set(PartKey{"state", {}, {}});
         paint_part(painter, *this, state);
     }
-    PartPaint focus{.role = PartRole::focus, .bounds = bounds, .states = states,
+    PartPaint focus{.role = PartRole::focus, .bounds = declared.focus.bounds, .states = declared.focus.drawn_state_set(),
                     .family = ControlVisualRole::choice};
     focus.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, focus);
@@ -271,6 +273,13 @@ void ToggleSwitch::publish_part_geometry(std::span<PartGeometry> geometry) const
     record.label = PartGeometry::from_bounds(placed.label);
     record.state = PartGeometry::from_bounds(placed.state);
     record.focus = PartGeometry::from_bounds(bounds);
+    // Every part is drawn in the control's states.
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.track.drawn_states.set(drawn_states);
+    record.thumb.drawn_states.set(drawn_states);
+    record.label.drawn_states.set(drawn_states);
+    record.state.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
     write_parts(anatomy(), toggle_switch_part_fields, record, geometry);
 }
 
