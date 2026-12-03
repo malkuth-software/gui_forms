@@ -1,5 +1,6 @@
 #include "gui_forms/window.hpp"
 
+#include "../../control/control/control_tree_access.hpp"
 #include "../../display/chunk/display_chunk.hpp"
 #include "../../display/replay/replay_display_chunk.hpp"
 #include "backplane_composite.hpp"
@@ -145,12 +146,12 @@ bool SurfaceRoot::replay_backplane(Rect covered, const BackplaneRegion& region, 
 // recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
 void SurfaceRoot::replay_backplane_subtree(const Control::Ptr& control, Rect clip, Painter& painter) const {
     const Control& node = *control;
-    if (!node.is_alive() || node.surface_root_ != this || !node.visible.read() || node.layout_collapsed_) return;
+    if (!node.is_alive() || detail::ControlTreeAccess::surface_root_(node) != this || !node.visible.read() || detail::ControlTreeAccess::layout_collapsed_(node)) return;
     const Rect bounds = absolute_bounds_of(node);
-    const Rect visual = visual_bounds_of(node, node.effective_visual_outsets());
+    const Rect visual = visual_bounds_of(node, detail::ControlTreeAccess::effective_visual_outsets(node));
     const Rect drawn = Rect::intersection(visual, clip);
-    const std::shared_ptr<const detail::DisplayChunk>& chunk = node.display_chunk_;
-    if (!drawn.empty() && node.paint_plane_ == PaintPlane::backplane && chunk &&
+    const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::display_chunk_(node);
+    if (!drawn.empty() && detail::ControlTreeAccess::paint_plane_(node) == PaintPlane::backplane && chunk &&
         (*chunk).plane() == PaintPlane::backplane) {
         // As the window paint replays a chunk: at the control's corner,
         // clipped to what it draws there.
@@ -160,11 +161,11 @@ void SurfaceRoot::replay_backplane_subtree(const Control::Ptr& control, Rect cli
         static_cast<void>(detail::replay_display_chunk(*chunk, painter));
         painter.restore();
     }
-    const Rect viewport = node.child_viewport_rectangle();
+    const Rect viewport = detail::ControlTreeAccess::child_viewport_rectangle(node);
     const Rect children_clip =
         Rect::intersection(Rect{bounds.x + viewport.x, bounds.y + viewport.y, viewport.width, viewport.height}, clip);
     if (children_clip.empty()) return;
-    for (const Control::Ptr& child : node.children_) {
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(node)) {
         if (!child) continue;
         replay_backplane_subtree(child, children_clip, painter);
     }
@@ -176,20 +177,20 @@ void SurfaceRoot::replay_backplane_subtree(const Control::Ptr& control, Rect cli
 void SurfaceRoot::composite_backplane_subtree(const Control::Ptr& control, Rect clip, const BackplaneRegion& region,
                                          const PartRasterView& image, std::uint64_t& skipped) const {
     const Control& node = *control;
-    if (!node.is_alive() || node.surface_root_ != this || !node.visible.read() || node.layout_collapsed_) return;
+    if (!node.is_alive() || detail::ControlTreeAccess::surface_root_(node) != this || !node.visible.read() || detail::ControlTreeAccess::layout_collapsed_(node)) return;
     const Rect bounds = absolute_bounds_of(node);
-    const Rect visual = visual_bounds_of(node, node.effective_visual_outsets());
+    const Rect visual = visual_bounds_of(node, detail::ControlTreeAccess::effective_visual_outsets(node));
     const Rect drawn = Rect::intersection(visual, clip);
-    const std::shared_ptr<const detail::DisplayChunk>& chunk = node.display_chunk_;
-    if (!drawn.empty() && node.paint_plane_ == PaintPlane::backplane && chunk &&
+    const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::display_chunk_(node);
+    if (!drawn.empty() && detail::ControlTreeAccess::paint_plane_(node) == PaintPlane::backplane && chunk &&
         (*chunk).plane() == PaintPlane::backplane) {
         skipped = skipped + detail::composite_backplane_chunk(*chunk, Point{bounds.x, bounds.y}, drawn, region, image);
     }
-    const Rect viewport = node.child_viewport_rectangle();
+    const Rect viewport = detail::ControlTreeAccess::child_viewport_rectangle(node);
     const Rect children_clip =
         Rect::intersection(Rect{bounds.x + viewport.x, bounds.y + viewport.y, viewport.width, viewport.height}, clip);
     if (children_clip.empty()) return;
-    for (const Control::Ptr& child : node.children_) {
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(node)) {
         if (!child) continue;
         composite_backplane_subtree(child, children_clip, region, image, skipped);
     }

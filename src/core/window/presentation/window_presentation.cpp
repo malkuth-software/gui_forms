@@ -2,6 +2,7 @@
 #include "gui_forms/live_surface.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 
+#include "../../control/control/control_tree_access.hpp"
 #include "../../scheduler/request/scheduled_frame_request.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/resources/application_resources/application_resources.hpp"
@@ -191,7 +192,7 @@ bool Window::queue_live_surface_presentation(
     const Control::Ptr& control, std::shared_ptr<LiveSurface> surface) {
     require_root_thread("live-surface presentation");
     if (!control || !surface || !(*control).is_alive() ||
-        (*control).surface_root_ != this) {
+        detail::ControlTreeAccess::surface_root_(*control) != this) {
         return false;
     }
     std::pair<
@@ -296,17 +297,17 @@ void Window::set_live_surface_idle_waiting(const bool waiting) {
 // recursion-bound: maximum_control_tree_depth; stack 96 bytes per level
 void Window::collect_visible_overlay_rectangles(
     const Control::Ptr& control, std::vector<Rect>& rectangles) const {
-    if (!control || !(*control).is_alive() || (*control).surface_root_ != this ||
+    if (!control || !(*control).is_alive() || detail::ControlTreeAccess::surface_root_(*control) != this ||
         !(*control).effectively_visible()) {
         return;
     }
-    if ((*control).paint_plane_ == PaintPlane::overlay) {
+    if (detail::ControlTreeAccess::paint_plane_(*control) == PaintPlane::overlay) {
         const Rect bounds = Rect::intersection(
             absolute_bounds_of(*control),
             {0.0, 0.0, client_size_.width, client_size_.height});
         if (!bounds.empty()) rectangles.push_back(bounds);
     }
-    for (const Control::Ptr& child : (*control).children_) {
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(*control)) {
         collect_visible_overlay_rectangles(child, rectangles);
     }
 }
@@ -316,8 +317,8 @@ void Window::collect_visible_overlay_rectangles(
 // recursion-bound: maximum_control_tree_depth; stack 224 bytes per level
 void Window::collect_overlay_attachment_cover(const Control& control, const Rect root_cover,
                                               std::vector<Rect>& rectangles) const {
-    for (const Control::Ptr& child : control.children_) {
-        if (!child || !(*child).is_alive() || (*child).surface_root_ != this || !(*child).visible.read()) continue;
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
+        if (!child || !(*child).is_alive() || detail::ControlTreeAccess::surface_root_(*child) != this || !(*child).visible.read()) continue;
         const Rect cover = Rect::intersection(paint_damage_bounds_of(*child),
                                               {0.0, 0.0, client_size_.width, client_size_.height});
         if (!cover.empty() && !root_cover.contains(cover)) rectangles.push_back(cover);
@@ -378,7 +379,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
             if (!overlay) continue;
             const Control::Ptr overlay_root = (*overlay).overlay();
-            if (!overlay_root || !(*overlay_root).is_alive() || (*overlay_root).surface_root_ != this ||
+            if (!overlay_root || !(*overlay_root).is_alive() || detail::ControlTreeAccess::surface_root_(*overlay_root) != this ||
                 !(*overlay_root).visible.read()) {
                 continue;
             }
@@ -395,7 +396,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
              live_surface_registrations_.begin();
          iterator != live_surface_registrations_.end();) {
         const Control::Ptr control = (*iterator).second.control.lock();
-        if (!control || !(*control).is_alive() || (*control).surface_root_ != this ||
+        if (!control || !(*control).is_alive() || detail::ControlTreeAccess::surface_root_(*control) != this ||
             !(*iterator).second.surface) {
             iterator = live_surface_registrations_.erase(iterator);
             continue;
@@ -444,7 +445,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         for (Control::Ptr ancestor = (*control).parent();
              ancestor && valid && !clip.empty();
              ancestor = (*ancestor).parent()) {
-            if (!(*ancestor).is_alive() || (*ancestor).surface_root_ != this ||
+            if (!(*ancestor).is_alive() || detail::ControlTreeAccess::surface_root_(*ancestor) != this ||
                 !(*ancestor).visible.read()) {
                 valid = false;
                 break;

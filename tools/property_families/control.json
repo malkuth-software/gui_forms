@@ -5,6 +5,10 @@
   "header": "include/gui_forms/control/control/control.hpp",
   "source": "src/core/control/control/control.cpp",
   "capabilities_header": "include/gui_forms/control/control_capabilities/control_capabilities.hpp",
+  "storage_access": {
+    "class": "detail::ControlStorageAccess",
+    "header": "gui_forms/control/control_capabilities/control_storage_access.hpp"
+  },
   "table_source": "hand",
   "includes": [
     "gui_forms/control/control_layout_styles/control_layout_styles.hpp",

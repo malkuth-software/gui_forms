@@ -7,6 +7,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "interaction_state.hpp"
+#include "../../control/control/control_tree_access.hpp"
 #include "../../scheduler/request/scheduled_frame_request.hpp"
 
 #include <chrono>
@@ -66,7 +67,7 @@ void SurfaceRoot::sync_hover_wake() {
     bool listened = false;
     if (interaction_ && (*interaction_).hover_pending()) {
         const Control::Ptr control = (*interaction_).hover_control();
-        listened = control && (*control).mouse_events_;
+        listened = control && detail::ControlTreeAccess::mouse_events_(*control);
     }
     const bool wanted = listened && !presentation_settings_.pointer.native_hover;
     if (!wanted) {
@@ -90,9 +91,9 @@ void SurfaceRoot::interaction_hover_due(FrameTime now) {
 }
 
 void SurfaceRoot::raise_mouse_hover(const Control::Ptr& control) {
-    if (!control || !eligible(control) || !(*control).mouse_events_) return;
+    if (!control || !eligible(control) || !detail::ControlTreeAccess::mouse_events_(*control)) return;
     metrics_.record_callback_emitted();
-    (*control).on_mouse_hover();
+    detail::ControlTreeAccess::on_mouse_hover(*control);
 }
 
 void SurfaceRoot::dispatch_host_hover(Point position) {
@@ -126,7 +127,7 @@ bool SurfaceRoot::dispatch_context_request(ContextRequestOrigin origin, Point po
         metrics_.record_callback_emitted();
         (*control).on_context_menu_requested(request);
         if (request.handled) return true;
-        if ((*control).mouse_events_) (*(*control).mouse_events_).context_menu_requested.emit(request);
+        if (detail::ControlTreeAccess::mouse_events_(*control)) (*detail::ControlTreeAccess::mouse_events_(*control)).context_menu_requested.emit(request);
         if (request.handled) return true;
     }
     return false;

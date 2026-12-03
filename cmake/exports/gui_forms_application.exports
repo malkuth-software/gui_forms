@@ -1698,6 +1698,7 @@ __ZGVZN9gui_forms6detail12BorrowLender*
 __ZGVZN9gui_forms6detail12ControlTable*
 __ZGVZN9gui_forms6detail12PendingTouch*
 __ZGVZN9gui_forms6detail13AscendingLess*
+__ZGVZN9gui_forms6detail13DispatchOwner*
 __ZGVZN9gui_forms6detail14ImageAtlasLink*
 __ZGVZN9gui_forms6detail14WindowLifetime*
 __ZGVZN9gui_forms6detail15FailureBoundary*
@@ -1707,6 +1708,7 @@ __ZGVZN9gui_forms6detail17ControlHelpFields*
 __ZGVZN9gui_forms6detail17FailureStatistics*
 __ZGVZN9gui_forms6detail18WindowHelpFallback*
 __ZGVZN9gui_forms6detail19NestedEmissionScope*
+__ZGVZN9gui_forms6detail20ControlStorageAccess*
 __ZGVZN9gui_forms6detail20RichTextSourceChange*
 __ZGVZN9gui_forms6detail8GateSite*
 __ZGVZN9gui_forms6detail9Revocable*
@@ -3511,6 +3513,7 @@ __ZGVZNK9gui_forms6detail12BorrowLender*
 __ZGVZNK9gui_forms6detail12ControlTable*
 __ZGVZNK9gui_forms6detail12PendingTouch*
 __ZGVZNK9gui_forms6detail13AscendingLess*
+__ZGVZNK9gui_forms6detail13DispatchOwner*
 __ZGVZNK9gui_forms6detail14ImageAtlasLink*
 __ZGVZNK9gui_forms6detail14WindowLifetime*
 __ZGVZNK9gui_forms6detail15FailureBoundary*
@@ -3520,6 +3523,7 @@ __ZGVZNK9gui_forms6detail17ControlHelpFields*
 __ZGVZNK9gui_forms6detail17FailureStatistics*
 __ZGVZNK9gui_forms6detail18WindowHelpFallback*
 __ZGVZNK9gui_forms6detail19NestedEmissionScope*
+__ZGVZNK9gui_forms6detail20ControlStorageAccess*
 __ZGVZNK9gui_forms6detail20RichTextSourceChange*
 __ZGVZNK9gui_forms6detail8GateSite*
 __ZGVZNK9gui_forms6detail9Revocable*
@@ -7066,6 +7070,7 @@ __ZN9gui_forms6detail12BorrowLender*
 __ZN9gui_forms6detail12ControlTable*
 __ZN9gui_forms6detail12PendingTouch*
 __ZN9gui_forms6detail13AscendingLess*
+__ZN9gui_forms6detail13DispatchOwner*
 __ZN9gui_forms6detail13count_releaseB*
 __ZN9gui_forms6detail13count_releaseE*
 __ZN9gui_forms6detail13dirty_reachesB*
@@ -7111,6 +7116,7 @@ __ZN9gui_forms6detail18write_code_addressE*
 __ZN9gui_forms6detail19NestedEmissionScope*
 __ZN9gui_forms6detail19kept_resolutions_ofB*
 __ZN9gui_forms6detail19kept_resolutions_ofE*
+__ZN9gui_forms6detail20ControlStorageAccess*
 __ZN9gui_forms6detail20RichTextSourceChange*
 __ZN9gui_forms6detail20decode_clipboard_dibB*
 __ZN9gui_forms6detail20decode_clipboard_dibE*
@@ -9095,6 +9101,7 @@ __ZNK[RO]9gui_forms6detail12BorrowLender*
 __ZNK[RO]9gui_forms6detail12ControlTable*
 __ZNK[RO]9gui_forms6detail12PendingTouch*
 __ZNK[RO]9gui_forms6detail13AscendingLess*
+__ZNK[RO]9gui_forms6detail13DispatchOwner*
 __ZNK[RO]9gui_forms6detail14ImageAtlasLink*
 __ZNK[RO]9gui_forms6detail14WindowLifetime*
 __ZNK[RO]9gui_forms6detail15FailureBoundary*
@@ -9104,6 +9111,7 @@ __ZNK[RO]9gui_forms6detail17ControlHelpFields*
 __ZNK[RO]9gui_forms6detail17FailureStatistics*
 __ZNK[RO]9gui_forms6detail18WindowHelpFallback*
 __ZNK[RO]9gui_forms6detail19NestedEmissionScope*
+__ZNK[RO]9gui_forms6detail20ControlStorageAccess*
 __ZNK[RO]9gui_forms6detail20RichTextSourceChange*
 __ZNK[RO]9gui_forms6detail8GateSite*
 __ZNK[RO]9gui_forms6detail9Revocable*
@@ -10908,6 +10916,7 @@ __ZN[KRO]9gui_forms6detail12BorrowLender*
 __ZN[KRO]9gui_forms6detail12ControlTable*
 __ZN[KRO]9gui_forms6detail12PendingTouch*
 __ZN[KRO]9gui_forms6detail13AscendingLess*
+__ZN[KRO]9gui_forms6detail13DispatchOwner*
 __ZN[KRO]9gui_forms6detail14ImageAtlasLink*
 __ZN[KRO]9gui_forms6detail14WindowLifetime*
 __ZN[KRO]9gui_forms6detail15FailureBoundary*
@@ -10917,6 +10926,7 @@ __ZN[KRO]9gui_forms6detail17ControlHelpFields*
 __ZN[KRO]9gui_forms6detail17FailureStatistics*
 __ZN[KRO]9gui_forms6detail18WindowHelpFallback*
 __ZN[KRO]9gui_forms6detail19NestedEmissionScope*
+__ZN[KRO]9gui_forms6detail20ControlStorageAccess*
 __ZN[KRO]9gui_forms6detail20RichTextSourceChange*
 __ZN[KRO]9gui_forms6detail8GateSite*
 __ZN[KRO]9gui_forms6detail9Revocable*
@@ -12721,6 +12731,7 @@ __ZT[VIST]N9gui_forms6detail12BorrowLender*E
 __ZT[VIST]N9gui_forms6detail12ControlTable*E
 __ZT[VIST]N9gui_forms6detail12PendingTouch*E
 __ZT[VIST]N9gui_forms6detail13AscendingLess*E
+__ZT[VIST]N9gui_forms6detail13DispatchOwner*E
 __ZT[VIST]N9gui_forms6detail14ImageAtlasLink*E
 __ZT[VIST]N9gui_forms6detail14WindowLifetime*E
 __ZT[VIST]N9gui_forms6detail15FailureBoundary*E
@@ -12730,6 +12741,7 @@ __ZT[VIST]N9gui_forms6detail17ControlHelpFields*E
 __ZT[VIST]N9gui_forms6detail17FailureStatistics*E
 __ZT[VIST]N9gui_forms6detail18WindowHelpFallback*E
 __ZT[VIST]N9gui_forms6detail19NestedEmissionScope*E
+__ZT[VIST]N9gui_forms6detail20ControlStorageAccess*E
 __ZT[VIST]N9gui_forms6detail20RichTextSourceChange*E
 __ZT[VIST]N9gui_forms6detail8GateSite*E
 __ZT[VIST]N9gui_forms6detail9Revocable*E
@@ -14534,6 +14546,7 @@ __ZT[hvc]*9gui_forms6detail12BorrowLender*
 __ZT[hvc]*9gui_forms6detail12ControlTable*
 __ZT[hvc]*9gui_forms6detail12PendingTouch*
 __ZT[hvc]*9gui_forms6detail13AscendingLess*
+__ZT[hvc]*9gui_forms6detail13DispatchOwner*
 __ZT[hvc]*9gui_forms6detail14ImageAtlasLink*
 __ZT[hvc]*9gui_forms6detail14WindowLifetime*
 __ZT[hvc]*9gui_forms6detail15FailureBoundary*
@@ -14543,6 +14556,7 @@ __ZT[hvc]*9gui_forms6detail17ControlHelpFields*
 __ZT[hvc]*9gui_forms6detail17FailureStatistics*
 __ZT[hvc]*9gui_forms6detail18WindowHelpFallback*
 __ZT[hvc]*9gui_forms6detail19NestedEmissionScope*
+__ZT[hvc]*9gui_forms6detail20ControlStorageAccess*
 __ZT[hvc]*9gui_forms6detail20RichTextSourceChange*
 __ZT[hvc]*9gui_forms6detail8GateSite*
 __ZT[hvc]*9gui_forms6detail9Revocable*
@@ -16347,6 +16361,7 @@ __ZZN9gui_forms6detail12BorrowLender*
 __ZZN9gui_forms6detail12ControlTable*
 __ZZN9gui_forms6detail12PendingTouch*
 __ZZN9gui_forms6detail13AscendingLess*
+__ZZN9gui_forms6detail13DispatchOwner*
 __ZZN9gui_forms6detail14ImageAtlasLink*
 __ZZN9gui_forms6detail14WindowLifetime*
 __ZZN9gui_forms6detail15FailureBoundary*
@@ -16356,6 +16371,7 @@ __ZZN9gui_forms6detail17ControlHelpFields*
 __ZZN9gui_forms6detail17FailureStatistics*
 __ZZN9gui_forms6detail18WindowHelpFallback*
 __ZZN9gui_forms6detail19NestedEmissionScope*
+__ZZN9gui_forms6detail20ControlStorageAccess*
 __ZZN9gui_forms6detail20RichTextSourceChange*
 __ZZN9gui_forms6detail8GateSite*
 __ZZN9gui_forms6detail9Revocable*
@@ -18160,6 +18176,7 @@ __ZZNK9gui_forms6detail12BorrowLender*
 __ZZNK9gui_forms6detail12ControlTable*
 __ZZNK9gui_forms6detail12PendingTouch*
 __ZZNK9gui_forms6detail13AscendingLess*
+__ZZNK9gui_forms6detail13DispatchOwner*
 __ZZNK9gui_forms6detail14ImageAtlasLink*
 __ZZNK9gui_forms6detail14WindowLifetime*
 __ZZNK9gui_forms6detail15FailureBoundary*
@@ -18169,6 +18186,7 @@ __ZZNK9gui_forms6detail17ControlHelpFields*
 __ZZNK9gui_forms6detail17FailureStatistics*
 __ZZNK9gui_forms6detail18WindowHelpFallback*
 __ZZNK9gui_forms6detail19NestedEmissionScope*
+__ZZNK9gui_forms6detail20ControlStorageAccess*
 __ZZNK9gui_forms6detail20RichTextSourceChange*
 __ZZNK9gui_forms6detail8GateSite*
 __ZZNK9gui_forms6detail9Revocable*

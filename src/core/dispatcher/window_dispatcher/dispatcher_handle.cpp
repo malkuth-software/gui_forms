@@ -1,3 +1,4 @@
+#include "../access/dispatcher_access.hpp"
 #include "../state/dispatcher_state.hpp"
 #include "window_dispatcher_ic_checks.hpp"
 
@@ -56,7 +57,7 @@ DispatchInvokeResult WindowDispatcher::invoke(std::function<void()> callback) co
     }
     const DispatchOperation operation =
         detail::post_dispatch(state_, {}, false, std::move(callback), true, true);
-    const DispatchOperationState final_state = operation.wait_terminal();
+    const DispatchOperationState final_state = detail::DispatchOperationAccess::wait_terminal(operation);
     if (final_state == DispatchOperationState::completed) return DispatchInvokeResult::completed;
     if (final_state == DispatchOperationState::faulted) {
         const std::exception_ptr fault = operation.exception();
