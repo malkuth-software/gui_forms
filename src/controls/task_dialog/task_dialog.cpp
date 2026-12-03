@@ -1036,8 +1036,10 @@ void TaskDialog::on_paint(Painter& painter, Rect) {
     }
     part.role = PartRole::face;
     part.bounds = parts.button_band.bounds;
+    part.states = parts.button_band.drawn_state_set();
     part.key.set(PartKey{"button_band", {}, {}});
     paint_part(painter, *this, part);
+    part.states = {};
     part.role = PartRole::divider;
     part.bounds = parts.button_divider.bounds;
     part.key.set(PartKey{"button_divider", {}, {}});
@@ -1046,6 +1048,7 @@ void TaskDialog::on_paint(Painter& painter, Rect) {
     if (parts.footnote_band.present) {
         part.role = PartRole::face;
         part.bounds = parts.footnote_band.bounds;
+        part.states = parts.footnote_band.drawn_state_set();
         part.key.set(PartKey{"footnote_band", {}, {}});
         paint_part(painter, *this, part);
         paint_icon(painter, page_.footnote_icon, parts.footnote_icon);
@@ -1157,6 +1160,8 @@ const ControlAnatomy& TaskDialog::anatomy() const noexcept {
 void TaskDialog::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record = layout(client_rectangle().width).parts;
     if (expanded.read()) record.expander_glyph.states.insert(AnatomyState::open);
+    record.button_band.drawn_states.set(anatomy_states());
+    record.footnote_band.drawn_states.set(anatomy_states());
     write_parts(anatomy(), task_dialog_part_fields, record, geometry);
 }
 
