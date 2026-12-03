@@ -286,7 +286,7 @@ gui_forms::Control
          both measuring and painting text.
 
       **declares_clarity** : ``bool``, read-only
-         Whether the control's theme declares it clear (Theme::declares_clarity, owner decision 2026-11-04): a clear control reports no opaque cover (report_opaque_cover), so that a surface's backdrop is drawn beneath it. Cached as text_font is, and dropped with it.
+         Whether the control's theme declares it clear (Theme::declares_clarity, owner decision 2026-11-04): a clear control reports no opaque cover (report_opaque_cover), so that a surface's backdrop is drawn beneath it. Read from the control's kept row, as text_font is.
 
       **effective_theme** : ``Theme``, read-only
          The theme in use: the nearest :cpp:func:`theme_override <gui_forms::Control::theme_override>` on this control or an
@@ -1166,7 +1166,7 @@ gui_forms::Control
 
    .. cpp:function:: bool declares_clarity() const noexcept
 
-      Whether the control's theme declares it clear (Theme::declares_clarity, owner decision 2026-11-04): a clear control reports no opaque cover (report_opaque_cover), so that a surface's backdrop is drawn beneath it. Cached as text_font is, and dropped with it.
+      Whether the control's theme declares it clear (Theme::declares_clarity, owner decision 2026-11-04): a clear control reports no opaque cover (report_opaque_cover), so that a surface's backdrop is drawn beneath it. Read from the control's kept row, as text_font is.
 
    .. cpp:function:: const Theme& effective_theme() const noexcept
 
@@ -1644,7 +1644,7 @@ gui_forms::Control
 
    .. cpp:function:: FontSpec text_font(FontSpec own) const noexcept
 
-      The control's primary text font (T4 fonts, owner ruling of 2026-11-04), scaled as effective_font: ``own``, the font the control holds, with its theme's font fields over it (Theme::resolve_font), unless code set the font (set_font_from_code), since inline code wins. Controls take it for the text a theme styles, for measurement and painting alike; their fixed secondary fonts take effective_font. The result is cached against the theme, the window's media facts and the control's rules, so a call costs a comparison once resolved.
+      The control's primary text font (T4 fonts, owner ruling of 2026-11-04), scaled as effective_font: ``own``, the font the control holds, with its theme's font fields over it (Theme::resolve_font), unless code set the font (set_font_from_code), since inline code wins. Controls take it for the text a theme styles, for measurement and painting alike; their fixed secondary fonts take effective_font. The theme's fields are the control's kept row in its root's style rows, so a call costs a row lookup.
 
    .. cpp:function:: ResolvedFont resolved_text_font(FontSpec own) const noexcept
 

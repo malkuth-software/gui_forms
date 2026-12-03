@@ -14,12 +14,14 @@
 #include "gui_forms/window.hpp"
 #include "../../control_language/composite_definition/composite_look.hpp"
 #include "../../display/chunk/display_chunk.hpp"
+#include "control_tree_access.hpp"
 #include "control_tree_walk.hpp"
 #include "../active_border/control_active_border.hpp"
 #include "../../surface_root/access/surface_mouse_rule_access.hpp"
 #include "../../surface_root/access/surface_tree_access.hpp"
+#include "inline_restyle.hpp"
 #include "../../theme/theme_compiler/control_inline_style.hpp"
-#include "../../theme/theme/kept_resolutions.hpp"
+#include "../../resolver/kept_resolutions.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
@@ -1629,28 +1631,17 @@ ResolvedFont Control::resolved_text_font(FontSpec own) const noexcept {
         coded.from_code = true;
         return coded;
     }
-    const Theme& theme = effective_theme();
-    MediaFacts media{};
-    const CompiledThemeRules* user_rules = nullptr;
-    const Window* const window = attached_window();
-    if (window != nullptr) media = window_media_facts(*window);
-    if (window != nullptr) user_rules = (*window).user_theme_rules();
-    const CompiledThemeRules* const inline_rules = inline_style_rules();
-    const CompiledThemeRules* const look = look_rules();
-    TextFontCache& cache = text_font_cache_;
-    const bool current = cache.valid && cache.own == own && cache.theme == &theme && cache.media == media &&
-                         cache.user_rules == user_rules && cache.look_rules == look &&
-                         cache.inline_rules == inline_rules;
-    if (current) return cache.resolved;
-    cache.resolved = theme.resolve_font(*this, own);
-    cache.own = own;
-    cache.theme = &theme;
-    cache.media = media;
-    cache.user_rules = user_rules;
-    cache.look_rules = look;
-    cache.inline_rules = inline_rules;
-    cache.valid = true;
-    return cache.resolved;
+    // The answer kept with the control's place, else the theme's, whose font
+    // fields are the control's kept row (Theme::resolve_font).
+    ResolvedFont resolved{};
+    if (!detail::StylePlaceAccess::kept_font(*this, own, resolved)) {
+        resolved = effective_theme().resolve_font(*this, own);
+        detail::StylePlaceAccess::keep_font(*this, own, resolved);
+    }
+    last_text_font_.answered = true;
+    last_text_font_.own = own;
+    last_text_font_.resolved = resolved;
+    return resolved;
 }
 
 FontSpec Control::text_font(FontSpec own) const noexcept {
@@ -1661,41 +1652,29 @@ FontSpec Control::text_font(FontSpec own) const noexcept {
 
 void Control::set_font_from_code(bool from_code) noexcept {
     font_from_code_ = from_code;
-    text_font_cache_.valid = false;
+    last_text_font_.answered = false;
 }
 
 bool Control::declares_clarity() const noexcept {
-    const Theme& theme = effective_theme();
-    MediaFacts media{};
-    const CompiledThemeRules* user_rules = nullptr;
-    const Window* const window = attached_window();
-    if (window != nullptr) media = window_media_facts(*window);
-    if (window != nullptr) user_rules = (*window).user_theme_rules();
-    const CompiledThemeRules* const inline_rules = inline_style_rules();
-    const CompiledThemeRules* const look = look_rules();
-    ClarityCache& cache = clarity_cache_;
-    const bool current = cache.valid && cache.theme == &theme && cache.media == media &&
-                         cache.user_rules == user_rules && cache.look_rules == look &&
-                         cache.inline_rules == inline_rules;
-    if (current) return cache.clear;
-    cache.clear = theme.declares_clarity(*this);
-    cache.theme = &theme;
-    cache.media = media;
-    cache.user_rules = user_rules;
-    cache.look_rules = look;
-    cache.inline_rules = inline_rules;
-    cache.valid = true;
-    return cache.clear;
+    // The answer kept with the control's place, else the theme's, from the
+    // control's kept row (Theme::declares_clarity).
+    bool clear = false;
+    if (detail::StylePlaceAccess::kept_clarity(*this, clear)) return clear;
+    clear = effective_theme().declares_clarity(*this);
+    detail::StylePlaceAccess::keep_clarity(*this, clear);
+    return clear;
 }
 
 Dirty Control::refresh_text_font() noexcept {
-    // The classes may have changed: the clarity is resolved again too.
-    clarity_cache_.valid = false;
-    TextFontCache& cache = text_font_cache_;
-    if (!cache.valid) return Dirty::none;
-    const ResolvedFont before = cache.resolved;
-    cache.valid = false;
-    const ResolvedFont after = resolved_text_font(cache.own);
+    // A style fact of the control changed (its classes, inline style, look
+    // or theme): its place is made again, and so is every place in its
+    // root that is next asked for (style_place.hpp).
+    ++style_revision_;
+    detail::StylePlaceAccess::style_changed(*this);
+    // A font no one has asked the theme for owes nothing.
+    if (!last_text_font_.answered) return Dirty::none;
+    const ResolvedFont before = last_text_font_.resolved;
+    const ResolvedFont after = resolved_text_font(last_text_font_.own);
     if (after.font == before.font) return Dirty::none;
     return Dirty::layout;
 }
@@ -2982,8 +2961,11 @@ void Control::attach_child(Ptr child, std::size_t index) {
 
     (*child).parent_ = weak_from_this();
     (*child).parent_link_ = this;
-    // The child's ancestors changed: every kept resolution may read them.
+    // The child's ancestors changed: every kept resolution may read them,
+    // and the places below it are made again.
     detail::advance_style_epoch();
+    ++(*child).style_revision_;
+    detail::StylePlaceAccess::style_changed(*this);
     (*child).layout_slot_.reset();
     (*child).anchor_reference_.reset();
     // WinForms index zero is topmost. GUI.Forms paints from front to back,
@@ -3148,6 +3130,8 @@ Control::Ptr Control::remove_child(RuntimeId child_id) {
     std::vector<Ptr> announcements{};
     (*removed).refresh_resolved_direction(DirectionWalk::changed_branches, announcements);
     detail::advance_style_epoch();
+    ++(*removed).style_revision_;
+    detail::StylePlaceAccess::style_changed(*this);
     (*removed).layout_slot_.reset();
     (*removed).anchor_reference_.reset();
     // Only this control's ancestor chain loses the removed subtree's flags
@@ -4520,7 +4504,10 @@ void Control::invalidate(Dirty requested_dirty) {
     if (initialization_depth_ != 0) {
         pending_initialization_dirty_ |= requested_dirty;
         // A resolution read before the deferred mark lands is not kept past it.
-        if (has_dirty(requested_dirty, Dirty::paint)) detail::advance_style_epoch();
+        if (has_dirty(requested_dirty, Dirty::paint)) {
+            ++style_marks_;
+            detail::advance_style_epoch();
+        }
         return;
     }
     if (surface_root_ != nullptr) {
@@ -4628,7 +4615,10 @@ void Control::invalidate_subtree(Dirty requested_dirty) {
     if (initialization_depth_ != 0) {
         pending_initialization_dirty_ |= requested_dirty;
         pending_initialization_subtree_ = true;
-        if (has_dirty(requested_dirty, Dirty::paint)) detail::advance_style_epoch();
+        if (has_dirty(requested_dirty, Dirty::paint)) {
+            ++style_marks_;
+            detail::advance_style_epoch();
+        }
         return;
     }
     if (surface_root_ != nullptr) {
@@ -5742,7 +5732,10 @@ void Control::clear_dirty(Dirty cleared) noexcept {
 void Control::add_dirty(Dirty added) noexcept {
     dirty_ |= added;
     ++layout_revision_;
-    if (has_dirty(added, Dirty::paint)) detail::advance_style_epoch();
+    if (has_dirty(added, Dirty::paint)) {
+        ++style_marks_;
+        detail::advance_style_epoch();
+    }
     if (has_dirty(added, Dirty::measure)) {
         advance_measure_generation();
     }
@@ -5884,6 +5877,7 @@ void Control::on_dispose() noexcept {
     ++children_revision_;
     display_chunk_.reset();
     detail::advance_style_epoch();
+    detail::StylePlaceAccess::style_changed(*this);
     // Disposal recurses once per control level (dispose, on_dispose, the
     // child's dispose): bounded by maximum_control_tree_depth (control.hpp),
     // within its stack budget of 4 KiB per level. It stays recursive
@@ -6007,6 +6001,19 @@ std::atomic<bool> layout_keeping{true};
 std::atomic<std::uint64_t> unkept_layout_count{};
 } // namespace
 
+namespace {
+std::atomic<bool> resolution_keeping_flag{true};
+} // namespace
+
+void detail::set_resolution_keeping(bool keeping) noexcept {
+    resolution_keeping_flag.store(keeping, std::memory_order_relaxed);
+}
+
+bool detail::resolution_keeping() noexcept {
+    const bool keeping = resolution_keeping_flag.load(std::memory_order_relaxed);
+    return keeping;
+}
+
 void detail::set_layout_keeping(bool keeping) noexcept {
     layout_keeping.store(keeping, std::memory_order_relaxed);
 }
@@ -6054,47 +6061,6 @@ void advance_style_epoch() noexcept {
     // 2^64 advances do not occur; zero is still skipped for the reason above.
     const std::uint64_t previous = style_epoch_counter.fetch_add(1U, std::memory_order_relaxed);
     if (previous + 1U == 0U) style_epoch_counter.store(1U, std::memory_order_relaxed);
-}
-
-KeptResolutions& kept_resolutions_of(const Control& control) {
-    if (control.kept_resolutions_ == nullptr) control.kept_resolutions_ = std::make_unique<KeptResolutions>();
-    KeptResolutions& kept = *control.kept_resolutions_;
-    const std::uint64_t epoch = style_epoch();
-    if (kept.epoch != epoch) {
-        kept.recipes.clear();
-        kept.plans.clear();
-        kept.epoch = epoch;
-    }
-    return kept;
-}
-
-void fill_ancestor_states(const Control& control, std::vector<AnatomyStateSet>& states) {
-    states.clear();
-    for (Control::Ptr above = control.parent(); above != nullptr; above = (*above).parent()) {
-        states.push_back((*above).anatomy_states());
-    }
-}
-
-bool ancestor_states_match(const Control& control, const std::vector<AnatomyStateSet>& states) {
-    std::size_t index = 0U;
-    for (Control::Ptr above = control.parent(); above != nullptr; above = (*above).parent()) {
-        if (index >= states.size() || !((*above).anatomy_states() == states[index])) return false;
-        ++index;
-    }
-    const bool whole = index == states.size();
-    return whole;
-}
-
-KeptPlacement kept_placement_of(const Control& control) noexcept {
-    KeptPlacement placement{};
-    placement.theme = &control.effective_theme();
-    const SurfaceRoot* const window = control.attached_surface_root();
-    placement.window = window;
-    if (window != nullptr) {
-        placement.media = window_media_facts(*window);
-        placement.text_scale = (*window).presentation_settings().text_scale;
-    }
-    return placement;
 }
 
 } // namespace detail

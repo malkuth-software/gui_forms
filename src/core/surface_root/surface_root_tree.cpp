@@ -22,6 +22,7 @@
 #include "accelerator/accelerator_attachment.hpp"
 #include "overlay/overlay_attachment.hpp"
 #include "interaction/interaction_state.hpp"
+#include "../control/control/inline_restyle.hpp"
 #include "../theme/theme_compiler/control_inline_style.hpp"
 #include "../host/session/session_directory.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"

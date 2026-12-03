@@ -743,6 +743,13 @@ add_library(gui_forms_core STATIC
     src/core/engine/part_raster/part_raster.cpp
     src/core/engine/theme_engine/theme_engine.cpp
     src/core/engine/theme_rules/theme_rules.cpp
+    src/core/engine/theme_rules/rule_match_index.cpp
+    src/core/engine/style_rows/style_rows.cpp
+    src/core/resolver/style_place.cpp
+    src/core/resolver/kept_resolutions.cpp
+    src/core/resolver/theme_resolution.cpp
+    src/core/resolver/part_plan.cpp
+    src/core/resolver/item_content_text.cpp
     src/core/engine/theme_rules/colour_roles.cpp
     src/core/engine/theme_rules/built_in_rules.cpp
     src/core/engine/motion_value/motion_value.cpp

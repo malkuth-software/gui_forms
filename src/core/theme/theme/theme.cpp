@@ -1,18 +1,15 @@
 #include "gui_forms/theme.hpp"
 #include "stxlib/math.hpp"
-#include "gui_forms/control/control/control.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "gui_forms/surface_material/presets/material_presets.hpp"
-#include "gui_forms/window/window.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
-#include "ancestor_facts.hpp"
 #include "floor_sheet.hpp"
 #include "forced_high_contrast.hpp"
 #include "material_layers.hpp"
-#include "kept_resolutions.hpp"
+#include "recipe_fields.hpp"
 #include "theme_access.hpp"
 #include "../contrast/theme_contrast.hpp"
 #include "../../types/painter/painter_support.hpp"
@@ -2177,52 +2174,6 @@ std::unique_ptr<Theme> Theme::validated(const ThemeDefinition& definition) {
     return theme;
 }
 
-namespace detail {
-
-void fill_ancestor_facts(const Control& control, std::vector<AncestorFacts>& chain, AncestorBloom& bloom) {
-    chain.clear();
-    bloom = AncestorBloom{};
-    Control::Ptr parent = control.parent();
-    while (parent != nullptr && chain.size() < maximum_ancestor_depth) {
-        const Control& above = *parent;
-        AncestorFacts facts{};
-        facts.control_type = above.anatomy().control_id;
-        facts.stable_id = above.stable_id().value();
-        facts.classes = above.classes.read();
-        chain.push_back(facts);
-        bloom.add({}, facts.control_type);
-        if (!facts.stable_id.empty()) bloom.add("#", facts.stable_id);
-        for (const std::string& name : facts.classes) bloom.add(".", name);
-        parent = above.parent();
-    }
-}
-
-void attach_ancestor_facts(const Control& control, const CompiledThemeRules& rules,
-                           std::vector<AncestorFacts>& chain, CompiledThemeRules::PartFacts& facts) {
-    const bool user = facts.user_rules != nullptr && (*facts.user_rules).uses_ancestors();
-    const bool owned = facts.inline_rules != nullptr && (*facts.inline_rules).uses_ancestors();
-    const bool look = facts.look_rules != nullptr && (*facts.look_rules).uses_ancestors();
-    if (!rules.uses_ancestors() && !user && !owned && !look) return;
-    fill_ancestor_facts(control, chain, facts.ancestor_bloom);
-    facts.ancestors = chain;
-}
-
-// attach_ancestor_facts for a noexcept query (Theme::resolve_font,
-// Theme::declares_clarity): the chain allocates, and a failure to allocate
-// it is reported at `site` and ends the process (STXC A5; the owner accepts
-// a fail-fast stop on exhaustion, MEM52 deviation).
-void attach_ancestor_facts_failing_fast(const Control& control, const CompiledThemeRules& rules,
-                                        std::vector<AncestorFacts>& chain, CompiledThemeRules::PartFacts& facts,
-                                        const stxlib::Operation site) noexcept {
-    try {
-        attach_ancestor_facts(control, rules, chain, facts);
-    } catch (const std::exception& error) {
-        fail_fast(site, error.what());
-    }
-}
-
-} // namespace detail
-
 std::string_view control_visual_role_name(ControlVisualRole role) noexcept {
     switch (role) {
     case ControlVisualRole::window: return "window";
@@ -2264,7 +2215,7 @@ const ControlVisualRecipe& Theme::resolve(
                             : recipes.ordinary[state_index];
 }
 
-namespace {
+namespace detail {
 
 // The anatomy states a visual context shows (Theme::resolve's first form).
 AnatomyStateSet visual_context_states(ControlVisualContext context) noexcept {
@@ -2305,83 +2256,57 @@ const RecipeDeclaration* set_recipe_field(const CompiledThemeRules::RecipeResolu
     return declaration;
 }
 
-// The text colour `control` inherits (T3 P8c, owner decision D7): its
-// parent control's cascade result, followed up the tree while that
-// inherits too; `fallback` where a control's cascade sets no text colour,
-// or sets its initial, or at the root.
-Color inherited_text(const Control& control, Color fallback) {
-    Control::Ptr parent = control.parent();
-    while (parent != nullptr) {
-        const Control& above = *parent;
-        CompiledThemeRules::PartFacts facts{};
-        facts.control_type = above.anatomy().control_id;
-        facts.stable_id = above.stable_id().value();
-        facts.classes = above.classes.read();
-        facts.inline_rules = above.inline_style_rules();
-        facts.look_rules = above.look_rules();
-        facts.states = above.anatomy_states();
-        const SurfaceRoot* const window = above.attached_surface_root();
-        if (window != nullptr) facts.media = window_media_facts(*window);
-        if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
-        std::vector<AncestorFacts> ancestors{};
-        detail::attach_ancestor_facts(above, above.effective_theme().engine().rules(), ancestors, facts);
-        const CompiledThemeRules::RecipeResolution fields =
-            above.effective_theme().engine().rules().resolve_recipe_fields(facts);
-        const RecipeDeclaration* const text = fields.fields[static_cast<std::size_t>(RecipeField::text)];
-        if (text == nullptr || (*text).initial) return fallback;
-        if (!(*text).inherit) return (*text).colour;
-        parent = above.parent();
-    }
-    return fallback;
-}
+} // namespace detail
+
+namespace {
 
 // The part metrics and shape `fields` sets (RecipeField::block_size on),
 // over `metrics`, in place.
 void apply_part_metrics(const CompiledThemeRules::RecipeResolution& fields, ControlPartMetrics& metrics) noexcept {
-    const RecipeDeclaration* const block = set_recipe_field(fields, RecipeField::block_size);
+    const RecipeDeclaration* const block = detail::set_recipe_field(fields, RecipeField::block_size);
     if (block != nullptr) metrics.block_size.set((*block).number);
-    const RecipeDeclaration* const minimum = set_recipe_field(fields, RecipeField::minimum_inline_size);
+    const RecipeDeclaration* const minimum = detail::set_recipe_field(fields, RecipeField::minimum_inline_size);
     if (minimum != nullptr) metrics.minimum_inline_size.set((*minimum).number);
-    const RecipeDeclaration* const padding = set_recipe_field(fields, RecipeField::padding_inline);
+    const RecipeDeclaration* const padding = detail::set_recipe_field(fields, RecipeField::padding_inline);
     if (padding != nullptr) metrics.padding_inline.set((*padding).number);
-    const RecipeDeclaration* const gap = set_recipe_field(fields, RecipeField::gap);
+    const RecipeDeclaration* const gap = detail::set_recipe_field(fields, RecipeField::gap);
     if (gap != nullptr) metrics.gap.set((*gap).number);
-    const RecipeDeclaration* const start = set_recipe_field(fields, RecipeField::margin_block_start);
+    const RecipeDeclaration* const start = detail::set_recipe_field(fields, RecipeField::margin_block_start);
     if (start != nullptr) metrics.margin_block_start.set((*start).number);
-    const RecipeDeclaration* const end = set_recipe_field(fields, RecipeField::margin_block_end);
+    const RecipeDeclaration* const end = detail::set_recipe_field(fields, RecipeField::margin_block_end);
     if (end != nullptr) metrics.margin_block_end.set((*end).number);
-    const RecipeDeclaration* const taper = set_recipe_field(fields, RecipeField::taper);
+    const RecipeDeclaration* const taper = detail::set_recipe_field(fields, RecipeField::taper);
     if (taper != nullptr) metrics.taper = (*taper).number;
-    const RecipeDeclaration* const taper_colour = set_recipe_field(fields, RecipeField::taper_colour);
+    const RecipeDeclaration* const taper_colour = detail::set_recipe_field(fields, RecipeField::taper_colour);
     if (taper_colour != nullptr) metrics.taper_colour.set((*taper_colour).colour);
-    const RecipeDeclaration* const flare = set_recipe_field(fields, RecipeField::flare);
+    const RecipeDeclaration* const flare = detail::set_recipe_field(fields, RecipeField::flare);
     if (flare != nullptr) metrics.flare = (*flare).number;
-    const RecipeDeclaration* const flare_colour = set_recipe_field(fields, RecipeField::flare_colour);
+    const RecipeDeclaration* const flare_colour = detail::set_recipe_field(fields, RecipeField::flare_colour);
     if (flare_colour != nullptr) metrics.flare_colour.set((*flare_colour).colour);
-    const RecipeDeclaration* const shadow_width = set_recipe_field(fields, RecipeField::edge_shadow_width);
+    const RecipeDeclaration* const shadow_width = detail::set_recipe_field(fields, RecipeField::edge_shadow_width);
     if (shadow_width != nullptr) metrics.edge_shadow_width = (*shadow_width).number;
-    const RecipeDeclaration* const shadow_colour = set_recipe_field(fields, RecipeField::edge_shadow_colour);
+    const RecipeDeclaration* const shadow_colour = detail::set_recipe_field(fields, RecipeField::edge_shadow_colour);
     if (shadow_colour != nullptr) metrics.edge_shadow_colour = (*shadow_colour).colour;
     ControlStripePattern& stripes = metrics.stripes;
-    const RecipeDeclaration* const pitch = set_recipe_field(fields, RecipeField::stripe_pitch);
+    const RecipeDeclaration* const pitch = detail::set_recipe_field(fields, RecipeField::stripe_pitch);
     if (pitch != nullptr) stripes.pitch.set((*pitch).number);
-    const RecipeDeclaration* const ratio = set_recipe_field(fields, RecipeField::stripe_ratio);
+    const RecipeDeclaration* const ratio = detail::set_recipe_field(fields, RecipeField::stripe_ratio);
     if (ratio != nullptr) stripes.ratio.set((*ratio).number);
-    const RecipeDeclaration* const angle = set_recipe_field(fields, RecipeField::stripe_angle);
+    const RecipeDeclaration* const angle = detail::set_recipe_field(fields, RecipeField::stripe_angle);
     if (angle != nullptr) stripes.angle_degrees.set((*angle).number);
-    const RecipeDeclaration* const lean = set_recipe_field(fields, RecipeField::stripe_lean);
+    const RecipeDeclaration* const lean = detail::set_recipe_field(fields, RecipeField::stripe_lean);
     if (lean != nullptr) stripes.lean.set((*lean).stripe_sense);
-    const RecipeDeclaration* const direction = set_recipe_field(fields, RecipeField::stripe_direction);
+    const RecipeDeclaration* const direction = detail::set_recipe_field(fields, RecipeField::stripe_direction);
     if (direction != nullptr) stripes.direction.set((*direction).stripe_sense);
-    const RecipeDeclaration* const speed = set_recipe_field(fields, RecipeField::stripe_speed);
+    const RecipeDeclaration* const speed = detail::set_recipe_field(fields, RecipeField::stripe_speed);
     if (speed != nullptr) stripes.speed.set((*speed).number);
-    const RecipeDeclaration* const stripe_colour = set_recipe_field(fields, RecipeField::stripe_colour);
+    const RecipeDeclaration* const stripe_colour = detail::set_recipe_field(fields, RecipeField::stripe_colour);
     if (stripe_colour != nullptr) stripes.colour.set((*stripe_colour).colour);
-    const RecipeDeclaration* const ground = set_recipe_field(fields, RecipeField::stripe_ground_colour);
+    const RecipeDeclaration* const ground = detail::set_recipe_field(fields, RecipeField::stripe_ground_colour);
     if (ground != nullptr) stripes.ground.set((*ground).colour);
-    const RecipeDeclaration* const gloss = set_recipe_field(fields, RecipeField::stripe_gloss);
+    const RecipeDeclaration* const gloss = detail::set_recipe_field(fields, RecipeField::stripe_gloss);
     if (gloss != nullptr) stripes.gloss.set((*gloss).stripe_gloss);
-    const RecipeDeclaration* const reduced = set_recipe_field(fields, RecipeField::stripe_reduced_motion);
+    const RecipeDeclaration* const reduced = detail::set_recipe_field(fields, RecipeField::stripe_reduced_motion);
     if (reduced != nullptr) stripes.reduced_motion.set((*reduced).stripe_reduced_motion);
 }
 
@@ -2395,36 +2320,40 @@ void apply_part_metrics(const CompiledThemeRules::RecipeResolution& fields, Cont
 // lamp (a progress part) takes as a canvas width, even where it outranks
 // the part's own rule. A texture of no layers is `none`.
 void apply_canvas_paint(const CompiledThemeRules::RecipeResolution& fields, ControlCanvasPaint& canvas) noexcept {
-    const RecipeDeclaration* const fill = set_recipe_field(fields, RecipeField::fill_colour);
+    const RecipeDeclaration* const fill = detail::set_recipe_field(fields, RecipeField::fill_colour);
     if (fill != nullptr) canvas.fill.set((*fill).colour);
-    const RecipeDeclaration* const stroke = set_recipe_field(fields, RecipeField::stroke_colour);
+    const RecipeDeclaration* const stroke = detail::set_recipe_field(fields, RecipeField::stroke_colour);
     if (stroke != nullptr) canvas.stroke.set((*stroke).colour);
     const RecipeDeclaration* const width =
         fields.named_part_fields[static_cast<std::size_t>(RecipeField::stroke_width)];
     if (width != nullptr && !(*width).initial) canvas.stroke_width.set((*width).number);
-    const RecipeDeclaration* const dash = set_recipe_field(fields, RecipeField::stroke_dash);
+    const RecipeDeclaration* const dash = detail::set_recipe_field(fields, RecipeField::stroke_dash);
     if (dash != nullptr) canvas.dash.set((*dash).number);
-    const RecipeDeclaration* const gap = set_recipe_field(fields, RecipeField::stroke_gap);
+    const RecipeDeclaration* const gap = detail::set_recipe_field(fields, RecipeField::stroke_gap);
     if (gap != nullptr) canvas.gap.set((*gap).number);
-    const RecipeDeclaration* const halo_width = set_recipe_field(fields, RecipeField::halo_width);
+    const RecipeDeclaration* const halo_width = detail::set_recipe_field(fields, RecipeField::halo_width);
     if (halo_width != nullptr) canvas.halo_width.set((*halo_width).number);
-    const RecipeDeclaration* const halo = set_recipe_field(fields, RecipeField::halo_colour);
+    const RecipeDeclaration* const halo = detail::set_recipe_field(fields, RecipeField::halo_colour);
     if (halo != nullptr) canvas.halo.set((*halo).colour);
-    const RecipeDeclaration* const corner = set_recipe_field(fields, RecipeField::corner_radius);
+    const RecipeDeclaration* const corner = detail::set_recipe_field(fields, RecipeField::corner_radius);
     if (corner != nullptr) canvas.corner_radius.set((*corner).number);
-    const RecipeDeclaration* const spacing = set_recipe_field(fields, RecipeField::grid_spacing);
+    const RecipeDeclaration* const spacing = detail::set_recipe_field(fields, RecipeField::grid_spacing);
     if (spacing != nullptr) canvas.grid_spacing.set((*spacing).number);
-    const RecipeDeclaration* const band = set_recipe_field(fields, RecipeField::grid_band);
+    const RecipeDeclaration* const band = detail::set_recipe_field(fields, RecipeField::grid_band);
     if (band != nullptr) canvas.grid_band.set((*band).number);
-    const RecipeDeclaration* const texture = set_recipe_field(fields, RecipeField::texture_layers);
+    const RecipeDeclaration* const texture = detail::set_recipe_field(fields, RecipeField::texture_layers);
     if (texture != nullptr) canvas.texture.set((*texture).texture);
-    const RecipeDeclaration* const flow = set_recipe_field(fields, RecipeField::flow_style);
+    const RecipeDeclaration* const flow = detail::set_recipe_field(fields, RecipeField::flow_style);
     if (flow != nullptr) canvas.flow.set((*flow).flow_style);
-    const RecipeDeclaration* const speed = set_recipe_field(fields, RecipeField::flow_speed);
+    const RecipeDeclaration* const speed = detail::set_recipe_field(fields, RecipeField::flow_speed);
     if (speed != nullptr) canvas.flow_speed.set((*speed).number);
-    const RecipeDeclaration* const flow_spacing = set_recipe_field(fields, RecipeField::flow_spacing);
+    const RecipeDeclaration* const flow_spacing = detail::set_recipe_field(fields, RecipeField::flow_spacing);
     if (flow_spacing != nullptr) canvas.flow_spacing.set((*flow_spacing).number);
 }
+
+} // namespace
+
+namespace detail {
 
 // The recipe fields `fields` sets, over `recipe` (the floor's copy), in
 // place. The outline's style comes first: a ring has no offset, and no
@@ -2494,9 +2423,6 @@ void apply_recipe_fields(const CompiledThemeRules::RecipeResolution& fields, Con
     recipe.text_shadow.set(written);
 }
 
-} // namespace
-
-namespace detail {
 
 void fill_family_recipes(const CompiledThemeRules& rules, ControlVisualRole role, const ControlVisualRecipe& base,
                          ControlRoleRecipes& recipes) {
@@ -2540,435 +2466,6 @@ ControlVisualRecipe resolve_family_recipe(const Theme& theme, ControlVisualRole 
 }
 
 } // namespace detail
-
-ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole role,
-                                     ControlVisualContext context) const {
-    const AnatomyStateSet states = visual_context_states(context);
-    ResolvedControlRecipe result = resolve(control, role, context, states);
-    return result;
-}
-
-void Theme::provenance(const Control& control, ControlVisualRole role, ControlVisualContext context,
-                       CompiledThemeRules::PartProvenance& result) const {
-    const bool forced = context.high_contrast;
-    CompiledThemeRules::PartFacts facts{};
-    facts.control_type = control.anatomy().control_id;
-    facts.stable_id = control.stable_id().value();
-    facts.classes = control.classes.read();
-    facts.inline_rules = control.inline_style_rules();
-    facts.look_rules = control.look_rules();
-    facts.states = visual_context_states(context);
-    facts.forced_high_contrast = forced;
-    facts.family = control_visual_role_name(role);
-    const SurfaceRoot* const window = control.attached_surface_root();
-    if (window != nullptr) facts.media = window_media_facts(*window);
-    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
-    std::vector<AncestorFacts> ancestors{};
-    detail::attach_ancestor_facts(control, engine_.rules(), ancestors, facts);
-    engine_.rules().resolve_provenance(facts, result);
-    result.parameters = {};
-    result.parameter_count = 0U;
-    if (!forced) return;
-    // The pass draws every field no important inline declaration sets, and
-    // its colours stand over every declaration's (resolve() above).
-    CompiledThemeRules::FieldProvenance pass{};
-    pass.level = CascadeLevel::forced_high_contrast;
-    pass.layer = ThemeLayer::forced_high_contrast;
-    const std::array<RecipeField, 12> pass_colours{RecipeField::text,        RecipeField::outline_colour,
-                                                   RecipeField::text_shadow, RecipeField::muted_text,
-                                                   RecipeField::glyph,       RecipeField::default_outline_colour,
-                                                   RecipeField::fill_text,   RecipeField::scrim_colour,
-                                                   RecipeField::fill_colour, RecipeField::stroke_colour,
-                                                   RecipeField::halo_colour, RecipeField::texture_layers};
-    for (const RecipeField field : pass_colours) result.recipe_fields[static_cast<std::size_t>(field)] = pass;
-    for (CompiledThemeRules::FieldProvenance& field : result.recipe_fields) {
-        if (!field.authored) field = pass;
-    }
-    for (CompiledThemeRules::FieldProvenance& field : result.materials) {
-        if (!field.authored) field = pass;
-    }
-}
-
-ResolvedFont Theme::resolve_font(const Control& control, FontSpec own) const noexcept {
-    const ResolvedFont result = resolve_font(control, own, {}, visual_context_states(ControlVisualContext{}));
-    return result;
-}
-
-ResolvedFont Theme::resolve_font(const Control& control, FontSpec own, std::string_view part,
-                                 AnatomyStateSet states) const noexcept {
-    ResolvedFont result{};
-    result.font = own;
-    CompiledThemeRules::PartFacts facts{};
-    facts.control_type = control.anatomy().control_id;
-    facts.stable_id = control.stable_id().value();
-    facts.classes = control.classes.read();
-    facts.inline_rules = control.inline_style_rules();
-    facts.look_rules = control.look_rules();
-    facts.part = part;
-    facts.states = states;
-    const Window* const window = control.attached_window();
-    if (window != nullptr) facts.media = window_media_facts(*window);
-    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
-    std::vector<AncestorFacts> ancestors{};
-    detail::attach_ancestor_facts_failing_fast(control, engine_.rules(), ancestors, facts, "theme.resolve_font");
-    const CompiledThemeRules::RecipeResolution fields = engine_.rules().resolve_recipe_fields(facts);
-    if (!fields.authored) return result;
-    ResolvedFont themed = result;
-    const std::size_t first = static_cast<std::size_t>(RecipeField::font_family);
-    for (std::size_t index = 0U; index < font_field_count; ++index) {
-        const RecipeField field = static_cast<RecipeField>(first + index);
-        const RecipeDeclaration* const declaration = set_recipe_field(fields, field);
-        if (declaration == nullptr) continue;
-        themed.themed[index] = true;
-        themed.levels[index] = fields.levels[first + index];
-    }
-    // The size before the spacing, whose em is the resolved size.
-    const RecipeDeclaration* const family = set_recipe_field(fields, RecipeField::font_family);
-    if (family != nullptr) {
-        themed.font.role = (*family).font_role;
-        themed.font.family = (*family).font_family;
-        themed.font.stack = (*family).font_stack;
-    }
-    const RecipeDeclaration* const size = set_recipe_field(fields, RecipeField::font_size);
-    if (size != nullptr) {
-        double resolved = (*size).number;
-        if (!(*size).em_lengths.empty()) resolved += (*size).em_lengths[0] * own.size;
-        themed.font.size = resolved;
-    }
-    const RecipeDeclaration* const weight = set_recipe_field(fields, RecipeField::font_weight);
-    if (weight != nullptr) themed.font.weight = static_cast<std::uint16_t>((*weight).number);
-    const RecipeDeclaration* const style = set_recipe_field(fields, RecipeField::font_style);
-    if (style != nullptr) themed.font.italic = (*style).italic;
-    const RecipeDeclaration* const spacing = set_recipe_field(fields, RecipeField::letter_spacing);
-    if (spacing != nullptr) {
-        double resolved = (*spacing).number;
-        if (!(*spacing).em_lengths.empty()) resolved += (*spacing).em_lengths[0] * themed.font.size;
-        themed.font.letter_spacing = resolved;
-    }
-    const bool sized =
-        themed.font.size >= minimum_rule_font_size && themed.font.size <= maximum_rule_font_size;
-    if (!sized || !valid_font_spec(themed.font)) return result;
-    return themed;
-}
-
-stxlib::Optional<BackdropChain> Theme::window_backdrop_chain(const Window& window) const noexcept {
-    const Control::Ptr root = window.root();
-    CompiledThemeRules::PartFacts facts{};
-    facts.surface = SurfaceKind::window;
-    facts.stable_id = (*root).stable_id().value();
-    facts.classes = (*root).classes.read();
-    facts.media = window_media_facts(window);
-    facts.user_rules = window.user_theme_rules();
-    const BackdropDeclaration* const declared = engine_.rules().resolve_backdrop(facts);
-    if (declared == nullptr || (*declared).length == 0U) return stxlib::Optional<BackdropChain>::none();
-    // The compiler and add_backdrop admitted the declaration, and the two
-    // chains share their capacity and ranges, so every operation appends.
-    static_assert(BackdropDeclaration::maximum_steps == BackdropChain::maximum_operations);
-    BackdropChain chain{};
-    for (std::size_t index = 0U; index < (*declared).length; ++index) {
-        const BackdropStep& step = (*declared).steps[index];
-        BackdropOperation operation = BackdropOperation::tint(step.colour);
-        if (step.kind == BackdropStepKind::blur) operation = BackdropOperation::blur(step.amount);
-        if (step.kind == BackdropStepKind::saturate) operation = BackdropOperation::saturate(step.amount);
-        static_cast<void>(chain.append(operation));
-    }
-    if (!backdrop_chain_valid(chain)) return stxlib::Optional<BackdropChain>::none();
-    const stxlib::Optional<BackdropChain> result = stxlib::Optional<BackdropChain>::of(chain);
-    return result;
-}
-
-BandDeclaration Theme::window_band(const Window& window) const noexcept {
-    const Control::Ptr root = window.root();
-    CompiledThemeRules::PartFacts facts{};
-    facts.surface = SurfaceKind::window;
-    facts.stable_id = (*root).stable_id().value();
-    facts.classes = (*root).classes.read();
-    facts.media = window_media_facts(window);
-    facts.user_rules = window.user_theme_rules();
-    const BandDeclaration declared = engine_.rules().resolve_band(facts);
-    return declared;
-}
-
-std::shared_ptr<const PaintGroupEffect> Theme::control_content_effect(const Control& control) const {
-    CompiledThemeRules::PartFacts facts{};
-    facts.control_type = control.anatomy().control_id;
-    facts.stable_id = control.stable_id().value();
-    facts.classes = control.classes.read();
-    facts.inline_rules = control.inline_style_rules();
-    facts.look_rules = control.look_rules();
-    facts.states = control.anatomy_states();
-    const SurfaceRoot* const window = control.attached_surface_root();
-    if (window != nullptr) facts.media = window_media_facts(*window);
-    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
-    const CompiledThemeRules& rules = engine_.rules();
-    std::vector<AncestorFacts> ancestors{};
-    detail::attach_ancestor_facts(control, rules, ancestors, facts);
-    std::array<const MaterialDeclaration*, material_field_count> fields{};
-    rules.resolve_content_effect(facts, fields);
-    bool declared = false;
-    for (const MaterialDeclaration* const field : fields) {
-        if (field != nullptr && !(*field).initial) declared = true;
-    }
-    if (!declared) return nullptr;
-    // The masks' gradients are resolved for the control's size, the
-    // group's box in its usual case (a subtree overflowing the control
-    // widens the group, not the gradients).
-    const Rect bounds = control.committed_arranged_bounds();
-    SurfaceMaterial material{};
-    assemble_material(SurfaceMaterial{}, fields, Size{bounds.width, bounds.height}, material);
-    PaintGroupEffect effect{};
-    effect.colour_filter = material.colour_filter;
-    effect.blur = material.filter_blur;
-    effect.masks = material.masks;
-    const bool empty = !effect.colour_filter && !(effect.blur > 0.0) && effect.masks.empty();
-    if (empty || !valid_paint_group_effect(effect)) return nullptr;
-    const std::shared_ptr<const PaintGroupEffect> shared = gui_forms::detail::make_library_shared<const PaintGroupEffect>(std::move(effect));
-    return shared;
-}
-
-bool Theme::declares_clarity(const Control& control) const noexcept {
-    CompiledThemeRules::PartFacts facts{};
-    facts.control_type = control.anatomy().control_id;
-    facts.stable_id = control.stable_id().value();
-    facts.classes = control.classes.read();
-    facts.inline_rules = control.inline_style_rules();
-    facts.look_rules = control.look_rules();
-    facts.states = visual_context_states(ControlVisualContext{});
-    const Window* const window = control.attached_window();
-    if (window != nullptr) facts.media = window_media_facts(*window);
-    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
-    std::vector<AncestorFacts> ancestors{};
-    detail::attach_ancestor_facts_failing_fast(control, engine_.rules(), ancestors, facts, "theme.declares_clarity");
-    const CompiledThemeRules::Resolution resolution = engine_.rules().resolve(facts);
-    if (!resolution.materials_authored) return false;
-    const MaterialDeclaration* const colour =
-        resolution.materials[static_cast<std::size_t>(MaterialField::background_colour)];
-    const MaterialDeclaration* const layers = resolution.materials[static_cast<std::size_t>(MaterialField::fills)];
-    if (colour == nullptr || layers == nullptr || (*colour).initial || (*layers).initial) return false;
-    if ((*colour).colour.alpha != 0U) return false;
-    // Every declared layer must show nothing: a solid layer of alpha 0.
-    for (const MaterialFillLayer& layer : (*layers).fills) {
-        const bool invisible = layer.kind == MaterialFillKind::solid && layer.color.alpha == 0U;
-        if (!invisible) return false;
-    }
-    return true;
-}
-
-ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole role, ControlVisualContext context,
-                                     AnatomyStateSet states) const {
-    ResolvedControlRecipe result = resolve(control, role, context, states, std::string_view{});
-    return result;
-}
-
-ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole role, ControlVisualContext context,
-                                     AnatomyStateSet states, std::string_view part) const {
-    ResolvedControlRecipe result = resolve(control, role, context, states, part, std::string_view{});
-    return result;
-}
-
-ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole role, ControlVisualContext context,
-                                     AnatomyStateSet states, std::string_view part,
-                                     std::string_view control_type) const {
-    // The control's kept result in these facts (N90), else the cascade's,
-    // kept for the next call.
-    detail::KeptResolutions& kept = detail::kept_resolutions_of(control);
-    const detail::KeptPlacement placement = detail::kept_placement_of(control);
-    for (const detail::KeptRecipe& entry : kept.recipes) {
-        const bool same = entry.resolver == this && entry.placement == placement && entry.role == role &&
-                          entry.context == context && entry.states == states && entry.part == part &&
-                          entry.control_type == control_type;
-        if (!same) continue;
-        if (entry.reads_ancestor_states && !detail::ancestor_states_match(control, entry.ancestor_states)) continue;
-        return entry.recipe;
-    }
-    bool reads_ancestor_states = false;
-    ResolvedControlRecipe resolved =
-        resolve_from_rules(control, role, context, states, part, control_type, ThemeItem{}, reads_ancestor_states);
-    if (kept.recipes.size() >= detail::maximum_kept_recipes) kept.recipes.clear();
-    detail::KeptRecipe entry{this,
-                             placement,
-                             role,
-                             context,
-                             states,
-                             std::string(part),
-                             std::string(control_type),
-                             reads_ancestor_states,
-                             {},
-                             resolved};
-    if (reads_ancestor_states) detail::fill_ancestor_states(control, entry.ancestor_states);
-    kept.recipes.push_back(std::move(entry));
-    return resolved;
-}
-
-ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole role, ControlVisualContext context,
-                                     AnatomyStateSet states, std::string_view part, std::string_view control_type,
-                                     const ThemeItem& item) const {
-    if (item.id.empty() && item.classes.empty()) {
-        ResolvedControlRecipe plain = resolve(control, role, context, states, part, control_type);
-        return plain;
-    }
-    bool reads_ancestor_states = false;
-    ResolvedControlRecipe resolved =
-        resolve_from_rules(control, role, context, states, part, control_type, item, reads_ancestor_states);
-    return resolved;
-}
-
-ResolvedControlRecipe Theme::resolve_from_rules(const Control& control, ControlVisualRole role,
-                                                ControlVisualContext context, AnatomyStateSet states,
-                                                std::string_view part, std::string_view control_type,
-                                                const ThemeItem& item, bool& reads_ancestor_states) const {
-    reads_ancestor_states = false;
-    const ControlVisualRecipe& floor = resolve(role, context);
-    // Forced high contrast is the engine's own pass (E1): the built-in
-    // recipe's high-contrast records draw the part, under the non-colour
-    // fields of an important inline style alone.
-    const bool forced = context.high_contrast;
-    if (forced && control.inline_style_rules() == nullptr) return ResolvedControlRecipe(floor);
-    CompiledThemeRules::PartFacts facts{};
-    facts.control_type = control_type.empty() ? control.anatomy().control_id : control_type;
-    facts.stable_id = control.stable_id().value();
-    facts.classes = control.classes.read();
-    facts.inline_rules = control.inline_style_rules();
-    facts.look_rules = control.look_rules();
-    facts.part = part;
-    facts.states = states;
-    facts.forced_high_contrast = forced;
-    facts.family = control_visual_role_name(role);
-    facts.item_id = item.id;
-    facts.item_classes = item.classes;
-    const SurfaceRoot* const window = control.attached_surface_root();
-    if (window != nullptr) facts.media = window_media_facts(*window);
-    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
-    std::vector<AncestorFacts> ancestors{};
-    detail::attach_ancestor_facts(control, engine_.rules(), ancestors, facts);
-    CompiledThemeRules::RecipeResolution fields = engine_.rules().resolve_recipe_fields(facts);
-    if (forced) {
-        // The pass's colours stand over every declaration's, and it draws
-        // no text shadow.
-        fields.fields[static_cast<std::size_t>(RecipeField::text)] = nullptr;
-        fields.fields[static_cast<std::size_t>(RecipeField::outline_colour)] = nullptr;
-        fields.fields[static_cast<std::size_t>(RecipeField::text_shadow)] = nullptr;
-        fields.fields[static_cast<std::size_t>(RecipeField::muted_text)] = nullptr;
-        fields.fields[static_cast<std::size_t>(RecipeField::glyph)] = nullptr;
-        fields.fields[static_cast<std::size_t>(RecipeField::fill_text)] = nullptr;
-        fields.fields[static_cast<std::size_t>(RecipeField::default_outline_colour)] = nullptr;
-        // Forced high contrast draws no edge shadow, and the tapered edge and
-        // lip in the pass's colours.
-        fields.fields[static_cast<std::size_t>(RecipeField::edge_shadow_width)] = nullptr;
-        fields.fields[static_cast<std::size_t>(RecipeField::edge_shadow_colour)] = nullptr;
-        fields.fields[static_cast<std::size_t>(RecipeField::taper_colour)] = nullptr;
-        fields.fields[static_cast<std::size_t>(RecipeField::flare_colour)] = nullptr;
-        fields.fields[static_cast<std::size_t>(RecipeField::scrim_colour)] = nullptr;
-        // The stripes take the pass's colours too: no authored band or
-        // ground colour.
-        fields.fields[static_cast<std::size_t>(RecipeField::stripe_colour)] = nullptr;
-        fields.fields[static_cast<std::size_t>(RecipeField::stripe_ground_colour)] = nullptr;
-        // A canvas part takes the pass's plate, edge and focus colour, and
-        // draws no texture.
-        fields.fields[static_cast<std::size_t>(RecipeField::fill_colour)] = nullptr;
-        fields.fields[static_cast<std::size_t>(RecipeField::stroke_colour)] = nullptr;
-        fields.fields[static_cast<std::size_t>(RecipeField::halo_colour)] = nullptr;
-        fields.fields[static_cast<std::size_t>(RecipeField::texture_layers)] = nullptr;
-        bool any = false;
-        for (const RecipeDeclaration* field : fields.fields) any = any || field != nullptr;
-        fields.authored = any;
-    }
-    if (!fields.authored) return ResolvedControlRecipe(floor);
-    // The text colour first (T3 P8c): an inherited one is the parent
-    // control's, and currentcolor names the result.
-    Color text = floor.text;
-    const RecipeDeclaration* const written = set_recipe_field(fields, RecipeField::text);
-    if (written != nullptr && (*written).inherit) reads_ancestor_states = true;
-    if (written != nullptr) text = (*written).inherit ? inherited_text(control, floor.text) : (*written).colour;
-    // The fields relative to the control, copied: an inherited text colour,
-    // currentcolor, and lengths in em at the control's em.
-    // At most two copies per field (darkened, then made relative), and one
-    // per part rule's winner (named_part_fields, scaled to em): the reserve
-    // keeps every pointer into the copies valid.
-    std::vector<RecipeDeclaration> scaled{};
-    scaled.reserve(recipe_field_count * 3U);
-    // A theme that derives its dark variant writes its rules in light terms:
-    // in dark, a dark ink a rule authors for text (a named part's, such as a
-    // selected Ribbon tab's label) turns to the dark variant's ink by the
-    // primitives' rule, rather than staying light-scheme ink on a dark face.
-    // A light text colour (white on the File tab) is kept: the derivation
-    // would darken it as a face. An inherited colour and currentcolor are
-    // the resolved text already.
-    if (context.dark && definition().dark_variant == ThemeDarkVariant::derived) {
-        for (const RecipeDeclaration*& field : fields.fields) {
-            if (field == nullptr || (*field).initial || (*field).inherit || (*field).current_colour) continue;
-            // A part's shape colours (the folder edge's keyline, its shadow
-            // and the lip) lie beside the face and darken with it: the
-            // keyline as a dark outer edge, the shadow as a shade and the
-            // lip as the face. Each keeps its alpha.
-            const RecipeField shape_field = (*field).field;
-            const bool shape_colour = shape_field == RecipeField::taper_colour ||
-                                      shape_field == RecipeField::edge_shadow_colour ||
-                                      shape_field == RecipeField::flare_colour;
-            if (shape_colour) {
-                const Color light = (*field).colour;
-                detail::DarkColourClass shape_class = detail::DarkColourClass::shade;
-                if (shape_field == RecipeField::taper_colour) shape_class = detail::DarkColourClass::deep_line;
-                Color dark = detail::dark_colour(light, shape_class);
-                if (shape_field == RecipeField::flare_colour) {
-                    dark = detail::dark_parameter_colour(light, (*field).origin, role);
-                }
-                scaled.push_back(*field);
-                RecipeDeclaration& darkened = scaled.back();
-                darkened.colour = Color::rgba(dark.red, dark.green, dark.blue, light.alpha);
-                field = &darkened;
-                continue;
-            }
-            if (recipe_field_colour_position((*field).field) != ColourPosition::text) continue;
-            const Color light = (*field).colour;
-            const Color dark = detail::dark_parameter_colour(light, (*field).origin, role);
-            if (!(detail::relative_luminance(dark) > detail::relative_luminance(light))) continue;
-            scaled.push_back(*field);
-            RecipeDeclaration& darkened = scaled.back();
-            darkened.colour = dark;
-            field = &darkened;
-        }
-        const RecipeDeclaration* const ink = set_recipe_field(fields, RecipeField::text);
-        if (ink != nullptr && !(*ink).inherit && !(*ink).current_colour) text = (*ink).colour;
-    }
-    bool reads_em = false;
-    for (const RecipeDeclaration*& field : fields.fields) {
-        if (field == nullptr || (*field).initial) continue;
-        const bool relative = (*field).inherit || (*field).current_colour || !(*field).em_lengths.empty();
-        if (!relative) continue;
-        scaled.push_back(*field);
-        RecipeDeclaration& copy = scaled.back();
-        if (copy.inherit || copy.current_colour) copy.colour = text;
-        copy.inherit = false;
-        copy.current_colour = false;
-        if (!copy.em_lengths.empty()) reads_em = true;
-        field = &copy;
-    }
-    // A part rule's winner (a canvas part's stroke width) in em, copied
-    // likewise; the copy is a number and darkens with nothing.
-    for (const RecipeDeclaration*& field : fields.named_part_fields) {
-        if (field == nullptr || (*field).initial || (*field).em_lengths.empty()) continue;
-        scaled.push_back(*field);
-        field = &scaled.back();
-        reads_em = true;
-    }
-    if (reads_em) {
-        const FontDeclaration font = engine_.rules().resolve(facts).font;
-        if (font.inherit) reads_ancestor_states = true;
-        const double em = text_role_em(control, resolved_text_role(control, font));
-        for (RecipeDeclaration& field : scaled) add_recipe_em(field, em);
-    }
-    ControlVisualRecipe authored = floor;
-    apply_recipe_fields(fields, authored);
-    if (!valid_recipe(authored)) return ResolvedControlRecipe(floor);
-    const std::size_t text_position = static_cast<std::size_t>(RecipeField::text);
-    const bool important_text = fields.fields[text_position] != nullptr &&
-                                fields.levels[text_position] >= CascadeLevel::important_user_theme;
-    const std::size_t glyph_position = static_cast<std::size_t>(RecipeField::glyph);
-    const bool important_glyph = fields.fields[glyph_position] != nullptr &&
-                                 fields.levels[glyph_position] >= CascadeLevel::important_user_theme;
-    return ResolvedControlRecipe(floor, std::move(authored), important_text, important_glyph);
-}
 
 namespace {
 

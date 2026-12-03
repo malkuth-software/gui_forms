@@ -9,7 +9,7 @@
 #include <cstdint>
 
 // A control's resolved primary text font, apart from theme.hpp so that
-// control.hpp, whose text font cache holds one, does not parse the theme
+// control.hpp, which holds its last answer, does not parse the theme
 // (time-trace study of cp28, action 2).
 
 namespace gui_forms {

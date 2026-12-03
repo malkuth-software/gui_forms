@@ -2748,12 +2748,19 @@ CompiledThemeRules::CompiledThemeRules(const CompiledThemeRules& other)
       user_theme_(other.user_theme_),
       look_(other.look_),
       uses_ancestors_(other.uses_ancestors_),
+      ancestor_rule_count_(other.ancestor_rule_count_),
       uses_content_effects_(other.uses_content_effects_),
       scoped_names_(other.scoped_names_),
       read_names_(other.read_names_),
       theme_serial_(other.theme_serial_),
       theme_read_positions_(other.theme_read_positions_),
-      theme_scoped_positions_(other.theme_scoped_positions_) {}
+      theme_scoped_positions_(other.theme_scoped_positions_),
+      index_names_(other.index_names_),
+      index_selectors_(other.index_selectors_),
+      index_classes_(other.index_classes_),
+      index_exclusions_(other.index_exclusions_),
+      index_filed_begin_(other.index_filed_begin_),
+      index_filed_(other.index_filed_) {}
 
 CompiledThemeRules& CompiledThemeRules::operator=(const CompiledThemeRules& other) {
     if (this == &other) return *this;
@@ -2767,12 +2774,19 @@ CompiledThemeRules& CompiledThemeRules::operator=(const CompiledThemeRules& othe
     user_theme_ = other.user_theme_;
     look_ = other.look_;
     uses_ancestors_ = other.uses_ancestors_;
+    ancestor_rule_count_ = other.ancestor_rule_count_;
     uses_content_effects_ = other.uses_content_effects_;
     scoped_names_ = other.scoped_names_;
     read_names_ = other.read_names_;
     theme_serial_ = other.theme_serial_;
     theme_read_positions_ = other.theme_read_positions_;
     theme_scoped_positions_ = other.theme_scoped_positions_;
+    index_names_ = other.index_names_;
+    index_selectors_ = other.index_selectors_;
+    index_classes_ = other.index_classes_;
+    index_exclusions_ = other.index_exclusions_;
+    index_filed_begin_ = other.index_filed_begin_;
+    index_filed_ = other.index_filed_;
     return *this;
 }
 
@@ -2802,6 +2816,7 @@ CompiledThemeRules CompiledThemeRules::compile(const ThemeRuleSheet& sheet, cons
     add_rules(result, sheet, registry, false);
     std::sort(result.rules_.begin(), result.rules_.end(), LowerPrecedence{});
     result.number_machines();
+    result.index_rules();
     return result;
 }
 
@@ -2815,6 +2830,7 @@ CompiledThemeRules CompiledThemeRules::compile_with_built_in(const ThemeRuleShee
     result.built_in_rules_ = result.rules_.size() - authored_rules;
     std::sort(result.rules_.begin(), result.rules_.end(), LowerPrecedence{});
     result.number_machines();
+    result.index_rules();
     return result;
 }
 
@@ -2837,6 +2853,7 @@ CompiledThemeRules CompiledThemeRules::compile_inline(const ThemeRuleSheet& shee
     add_rules(result, sheet, registry, false);
     std::sort(result.rules_.begin(), result.rules_.end(), LowerPrecedence{});
     result.number_machines();
+    result.index_rules();
     // Each scoped name's place among the theme's read names: where the
     // style's definition of it wins, the theme's rules reading it give way.
     if (theme != nullptr) {
@@ -2869,6 +2886,7 @@ CompiledThemeRules CompiledThemeRules::compile_user(const ThemeRuleSheet& sheet,
     add_rules(result, sheet, registry, false);
     std::sort(result.rules_.begin(), result.rules_.end(), LowerPrecedence{});
     result.number_machines();
+    result.index_rules();
     return result;
 }
 
@@ -2893,6 +2911,7 @@ CompiledThemeRules CompiledThemeRules::compile_look(const ThemeRuleSheet& sheet,
     add_rules(result, sheet, registry, false);
     std::sort(result.rules_.begin(), result.rules_.end(), LowerPrecedence{});
     result.number_machines();
+    result.index_rules();
     return result;
 }
 
@@ -2937,7 +2956,8 @@ void CompiledThemeRules::number_machines() noexcept {
 
 // -- resolving -----------------------------------------------------------------
 
-bool CompiledThemeRules::matches(const CompiledRule& rule, const PartFacts& facts) noexcept {
+bool CompiledThemeRules::matches(const CompiledRule& rule, const PartFacts& facts,
+                                 const RuleSource source) noexcept {
     const RuleSelector& selector = rule.selector;
     if (!media_condition_holds(rule.media, facts.media)) return false;
     if (selector.surface != facts.surface) return false;
@@ -2970,7 +2990,7 @@ bool CompiledThemeRules::matches(const CompiledRule& rule, const PartFacts& fact
     for (const RuleExclusion& exclusion : selector.excluded) {
         if (exclusion_matches(exclusion, facts)) return false;
     }
-    if (!selector.ancestors.empty() && !ancestors_match(rule, facts)) return false;
+    if (!selector.ancestors.empty() && !ancestors_hold(rule, facts, source)) return false;
     return true;
 }
 
@@ -3043,6 +3063,58 @@ bool CompiledThemeRules::ancestors_match(const CompiledRule& rule, const PartFac
     return false;
 }
 
+bool CompiledThemeRules::ancestors_hold(const CompiledRule& rule, const PartFacts& facts,
+                                        const RuleSource source) noexcept {
+    const std::size_t set = static_cast<std::size_t>(source);
+    if (facts.ancestor_states == nullptr || !(*facts.ancestor_states).given[set]) return ancestors_match(rule, facts);
+    // No states are a control with no parent: nothing above it to match.
+    const std::span<const std::uint8_t> states = (*facts.ancestor_states).sets[set];
+    const std::size_t compounds = rule.selector.ancestors.size();
+    if (rule.ancestor_ordinal >= states.size() || compounds > maximum_ancestor_state_bits) return false;
+    const std::uint32_t state = states[rule.ancestor_ordinal];
+    return ((state >> (compounds - 1U)) & 1U) != 0U;
+}
+
+// One step of every rule's chain, from the farthest compound to the
+// nearest. With k compounds and j of them matched, the last matched is
+// ancestors[k - j], and its combinator says how the next match must stand
+// to it: a child combinator needs the very next control down, so the
+// state does not outlive one step; a descendant one lets any number of
+// controls pass. The control itself may match the next compound from any
+// state its parent handed down, and the farthest compound from none.
+void CompiledThemeRules::step_ancestor_states(const std::span<const std::uint8_t> above,
+                                              const AncestorFacts& control,
+                                              const std::span<std::uint8_t> below) const noexcept {
+    const bool sized = below.size() == ancestor_rule_count_ && (above.empty() || above.size() == below.size());
+    if (!sized) {
+        for (std::uint8_t& state : below) state = 0U;
+        return;
+    }
+    for (const CompiledRule& rule : rules_) {
+        const std::vector<RuleAncestor>& ancestors = rule.selector.ancestors;
+        const std::size_t compounds = ancestors.size();
+        if (compounds == 0U) continue;
+        const std::size_t ordinal = rule.ancestor_ordinal;
+        if (ordinal >= below.size()) continue;
+        std::uint32_t held = 0U;
+        if (!above.empty()) held = above[ordinal];
+        std::uint32_t next = 0U;
+        if (compounds <= maximum_ancestor_state_bits) {
+            for (std::size_t matched = 0U; matched < compounds; ++matched) {
+                // From `matched` compounds to one more.
+                const bool reached = matched == 0U || ((held >> (matched - 1U)) & 1U) != 0U;
+                if (reached && ancestor_matches(ancestors[compounds - matched - 1U], control)) {
+                    next = next | (std::uint32_t{1} << matched);
+                }
+                // `matched` + 1 compounds, kept past this control.
+                const bool keeps = ancestors[compounds - matched - 1U].combinator == AncestorCombinator::descendant;
+                if (keeps && ((held >> matched) & 1U) != 0U) next = next | (std::uint32_t{1} << matched);
+            }
+        }
+        below[ordinal] = static_cast<std::uint8_t>(next);
+    }
+}
+
 bool CompiledThemeRules::exclusion_matches(const RuleExclusion& exclusion, const PartFacts& facts) noexcept {
     if (!exclusion.control_type.empty() && exclusion.control_type != facts.control_type) return false;
     if (!exclusion.stable_id.empty() && exclusion.stable_id != facts.stable_id) return false;
@@ -3076,67 +3148,88 @@ bool CompiledThemeRules::exclusion_matches(const RuleExclusion& exclusion, const
 // over every copy whose conditions they do not meet.
 class CompiledThemeRules::RuleWalk final {
 public:
-    // Which set a rule of the walk is from.
-    enum class Set : std::uint8_t { theme, user, look, inline_style };
+    using Set = RuleSource;
 
-    RuleWalk(const CompiledThemeRules& rules, const PartFacts& facts, bool drawing,
+    // `found` are the facts' matches (CompiledThemeRules::match): the walk
+    // yields a set's picked rules, or, where the set is to be scanned,
+    // every rule of it that matches the facts. All three are borrowed for
+    // the walk.
+    RuleWalk(const CompiledThemeRules& rules, const PartFacts& facts, const Matches& found, bool drawing,
              const ScopedWinners* winners) noexcept
-        : theme_(rules.rules_),
-          user_(facts.user_rules == nullptr ? std::span<const CompiledRule>{}
-                                            : std::span<const CompiledRule>((*facts.user_rules).rules_)),
-          look_(facts.look_rules == nullptr ? std::span<const CompiledRule>{}
-                                            : std::span<const CompiledRule>((*facts.look_rules).rules_)),
-          inline_(facts.inline_rules == nullptr ? std::span<const CompiledRule>{}
-                                                : std::span<const CompiledRule>((*facts.inline_rules).rules_)),
-          winners_(winners),
-          forced_(drawing && facts.forced_high_contrast) {}
+        : facts_(&facts), winners_(winners), forced_(drawing && facts.forced_high_contrast) {
+        begin(Set::theme, rules.rules_, found);
+        if (facts.user_rules != nullptr) begin(Set::user, (*facts.user_rules).rules_, found);
+        if (facts.look_rules != nullptr) begin(Set::look, (*facts.look_rules).rules_, found);
+        if (facts.inline_rules != nullptr) begin(Set::inline_style, (*facts.inline_rules).rules_, found);
+    }
 
-    // The next rule, or null after the last.
+    // The next matching rule, or null after the last.
     [[nodiscard]] const CompiledRule* next() noexcept {
         const CompiledRule* taken = merged();
-        while (taken != nullptr && !admitted(*taken)) taken = merged();
+        while (taken != nullptr && !(admitted(*taken) && matched(*taken))) taken = merged();
         return taken;
     }
 
     // Only the rules of `set`: each set's scoped winners are found among
     // its own definitions (P12b).
     void restrict_to(Set set) noexcept {
-        if (set != Set::theme) theme_next_ = theme_.size();
-        if (set != Set::user) user_next_ = user_.size();
-        if (set != Set::look) look_next_ = look_.size();
-        if (set != Set::inline_style) inline_next_ = inline_.size();
+        for (std::size_t index = 0U; index < rule_source_count; ++index) {
+            if (index != static_cast<std::size_t>(set)) cursors_[index].next = cursors_[index].end;
+        }
     }
 
 private:
+    // One set's place in the walk: its picked rules, or, under scan, all
+    // of its rules.
+    struct Cursor final {
+        std::span<const CompiledRule> rules{};
+        const SetMatches* picked{};
+        std::size_t next{};
+        std::size_t end{};
+    };
+
+    void begin(Set set, std::span<const CompiledRule> rules, const Matches& found) noexcept {
+        Cursor& cursor = cursors_[static_cast<std::size_t>(set)];
+        cursor.rules = rules;
+        cursor.picked = &found.sets[static_cast<std::size_t>(set)];
+        cursor.end = (*cursor.picked).scan ? rules.size() : (*cursor.picked).count;
+    }
+
+    [[nodiscard]] static bool has_rules(const Cursor& cursor) noexcept { return cursor.next < cursor.end; }
+
+    // The rule a cursor with rules left stands at.
+    [[nodiscard]] static const CompiledRule& head(const Cursor& cursor) noexcept {
+        if ((*cursor.picked).scan) return cursor.rules[cursor.next];
+        return cursor.rules[(*cursor.picked).picks[cursor.next]];
+    }
+
     // The next rule of the merge, or null after the last; taken_ tells
     // which set it is from. A user theme's levels are its own, so its
     // rules are ordered against the others' by level alone.
     [[nodiscard]] const CompiledRule* merged() noexcept {
-        const bool theme_left = theme_next_ < theme_.size();
-        const bool inline_left = inline_next_ < inline_.size();
-        const bool user_left = user_next_ < user_.size();
-        const bool look_left = look_next_ < look_.size();
+        Cursor& theme = cursors_[static_cast<std::size_t>(Set::theme)];
+        Cursor& user = cursors_[static_cast<std::size_t>(Set::user)];
+        Cursor& look = cursors_[static_cast<std::size_t>(Set::look)];
+        Cursor& inline_style = cursors_[static_cast<std::size_t>(Set::inline_style)];
         const CompiledRule* best = nullptr;
         Set best_set = Set::theme;
-        if (theme_left && (!inline_left || !precedes(inline_[inline_next_], theme_[theme_next_]))) {
-            best = &theme_[theme_next_];
-        } else if (inline_left) {
-            best = &inline_[inline_next_];
+        if (has_rules(theme) && (!has_rules(inline_style) || !precedes(head(inline_style), head(theme)))) {
+            best = &head(theme);
+        } else if (has_rules(inline_style)) {
+            best = &head(inline_style);
             best_set = Set::inline_style;
         }
-        if (user_left && (best == nullptr || user_[user_next_].level < (*best).level)) {
-            best = &user_[user_next_];
+        if (has_rules(user) && (best == nullptr || head(user).level < (*best).level)) {
+            best = &head(user);
             best_set = Set::user;
         }
-        if (look_left && (best == nullptr || look_[look_next_].level < (*best).level)) {
-            best = &look_[look_next_];
+        if (has_rules(look) && (best == nullptr || head(look).level < (*best).level)) {
+            best = &head(look);
             best_set = Set::look;
         }
         if (best == nullptr) return nullptr;
-        if (best_set == Set::theme) theme_next_ = theme_next_ + 1U;
-        if (best_set == Set::user) user_next_ = user_next_ + 1U;
-        if (best_set == Set::look) look_next_ = look_next_ + 1U;
-        if (best_set == Set::inline_style) inline_next_ = inline_next_ + 1U;
+        Cursor& taken = cursors_[static_cast<std::size_t>(best_set)];
+        taken.next = taken.next + 1U;
         taken_ = best_set;
         return best;
     }
@@ -3149,6 +3242,13 @@ private:
         if (left.level != right.level) return left.level < right.level;
         if (!(left.specificity == right.specificity)) return left.specificity < right.specificity;
         return left.source_position != 0U && left.source_position < right.source_position;
+    }
+
+    // Whether the rule just taken matches the facts: a picked rule does,
+    // and a scanned one is tested here.
+    [[nodiscard]] bool matched(const CompiledRule& rule) const noexcept {
+        if (!(*cursors_[static_cast<std::size_t>(taken_)].picked).scan) return true;
+        return matches(rule, *facts_, taken_);
     }
 
     [[nodiscard]] bool admitted(const CompiledRule& rule) const noexcept {
@@ -3171,14 +3271,8 @@ private:
         return true;
     }
 
-    std::span<const CompiledRule> theme_;
-    std::span<const CompiledRule> user_;
-    std::span<const CompiledRule> look_;
-    std::span<const CompiledRule> inline_;
-    std::size_t theme_next_{};
-    std::size_t user_next_{};
-    std::size_t look_next_{};
-    std::size_t inline_next_{};
+    std::array<Cursor, rule_source_count> cursors_{};
+    const PartFacts* facts_{};
     const ScopedWinners* winners_{};
     bool forced_{};
     Set taken_{Set::theme};
@@ -3201,11 +3295,12 @@ CompiledThemeRules::Resolution CompiledThemeRules::resolve(const PartFacts& fact
     // rest).
     const CompiledRule* winner = nullptr;
     bool authored_material = false;
+    Matches found{};
+    match(facts, found);
     ScopedWinners winners{};
-    resolve_scoped(facts, winners);
-    RuleWalk walk(*this, facts, true, &winners);
+    resolve_scoped(facts, found, winners);
+    RuleWalk walk(*this, facts, found, true, &winners);
     for (const CompiledRule* rule = walk.next(); rule != nullptr; rule = walk.next()) {
-        if (!matches(*rule, facts)) continue;
         if ((*rule).selects) {
             winner = rule;
             authored_material = false;
@@ -3214,13 +3309,14 @@ CompiledThemeRules::Resolution CompiledThemeRules::resolve(const PartFacts& fact
         }
     }
     if (winner != nullptr && (*winner).level == CascadeLevel::built_in && authored_material) winner = nullptr;
-    if (winner != nullptr) resolve_primitive(facts, winners, *winner, result);
-    resolve_transitions(facts, winners, result);
-    resolve_materials(facts, winners, result);
+    if (winner != nullptr) resolve_primitive(facts, found, winners, *winner, result);
+    resolve_transitions(facts, found, winners, result);
+    resolve_materials(facts, found, winners, result);
     return result;
 }
 
-void CompiledThemeRules::resolve_scoped(const PartFacts& facts, ScopedWinners& winners) const noexcept {
+void CompiledThemeRules::resolve_scoped(const PartFacts& facts, const Matches& found,
+                                        ScopedWinners& winners) const noexcept {
     winners.definitions.fill(custom_property_undefined);
     winners.inline_definitions.fill(custom_property_undefined);
     winners.inline_won.fill(0U);
@@ -3229,11 +3325,11 @@ void CompiledThemeRules::resolve_scoped(const PartFacts& facts, ScopedWinners& w
     // The last matching definition of each name wins, rules being in
     // ascending precedence. Definitions hold no conditions.
     if (!scoped_names_.empty()) {
-        RuleWalk walk(*this, facts, false, nullptr);
+        RuleWalk walk(*this, facts, found, false, nullptr);
         walk.restrict_to(RuleWalk::Set::theme);
         for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
             const CompiledRule& rule = *next;
-            if (rule.scoped_definitions.empty() || !matches(rule, facts)) continue;
+            if (rule.scoped_definitions.empty()) continue;
             for (const CompiledScoped& definition : rule.scoped_definitions) {
                 winners.definitions[definition.name] = definition.definition;
             }
@@ -3246,11 +3342,11 @@ void CompiledThemeRules::resolve_scoped(const PartFacts& facts, ScopedWinners& w
     // The user theme's names among its own definitions.
     const CompiledThemeRules* const user = facts.user_rules;
     if (user != nullptr && !(*user).scoped_names_.empty()) {
-        RuleWalk walk(*this, facts, false, nullptr);
+        RuleWalk walk(*this, facts, found, false, nullptr);
         walk.restrict_to(RuleWalk::Set::user);
         for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
             const CompiledRule& rule = *next;
-            if (rule.scoped_definitions.empty() || !matches(rule, facts)) continue;
+            if (rule.scoped_definitions.empty()) continue;
             for (const CompiledScoped& definition : rule.scoped_definitions) {
                 winners.user_definitions[definition.name] = definition.definition;
             }
@@ -3259,11 +3355,11 @@ void CompiledThemeRules::resolve_scoped(const PartFacts& facts, ScopedWinners& w
     // The look's names among its own definitions, likewise.
     const CompiledThemeRules* const look = facts.look_rules;
     if (look != nullptr && !(*look).scoped_names_.empty()) {
-        RuleWalk walk(*this, facts, false, nullptr);
+        RuleWalk walk(*this, facts, found, false, nullptr);
         walk.restrict_to(RuleWalk::Set::look);
         for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
             const CompiledRule& rule = *next;
-            if (rule.scoped_definitions.empty() || !matches(rule, facts)) continue;
+            if (rule.scoped_definitions.empty()) continue;
             for (const CompiledScoped& definition : rule.scoped_definitions) {
                 winners.look_definitions[definition.name] = definition.definition;
             }
@@ -3271,11 +3367,11 @@ void CompiledThemeRules::resolve_scoped(const PartFacts& facts, ScopedWinners& w
     }
     const CompiledThemeRules* const style = facts.inline_rules;
     if (style == nullptr || (*style).scoped_names_.empty()) return;
-    RuleWalk walk(*this, facts, false, nullptr);
+    RuleWalk walk(*this, facts, found, false, nullptr);
     walk.restrict_to(RuleWalk::Set::inline_style);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.scoped_definitions.empty() || !matches(rule, facts)) continue;
+        if (rule.scoped_definitions.empty()) continue;
         for (const CompiledScoped& definition : rule.scoped_definitions) {
             winners.inline_definitions[definition.name] = definition.definition;
         }
@@ -3297,14 +3393,14 @@ void CompiledThemeRules::resolve_scoped(const PartFacts& facts, ScopedWinners& w
     }
 }
 
-void CompiledThemeRules::resolve_materials(const PartFacts& facts, const ScopedWinners& winners,
-                                           Resolution& result) const noexcept {
+void CompiledThemeRules::resolve_materials(const PartFacts& facts, const Matches& found,
+                                           const ScopedWinners& winners, Resolution& result) const noexcept {
     // The last matching declaration of each field wins, rules being in
     // ascending precedence; a rule declares each field at most once.
-    RuleWalk walk(*this, facts, true, &winners);
+    RuleWalk walk(*this, facts, found, true, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.materials.empty() || !matches(rule, facts)) continue;
+        if (rule.materials.empty()) continue;
         for (const MaterialDeclaration& declaration : rule.materials) {
             result.materials[static_cast<std::size_t>(declaration.field)] = &declaration;
         }
@@ -3320,12 +3416,14 @@ CompiledThemeRules::RecipeResolution CompiledThemeRules::resolve_recipe_fields(c
     if (!recipe_fields_set_ && !inline_fields && !user_fields && !look_fields) return result;
     // As for the material fields: the last matching declaration of each
     // field wins, and a rule declares each field at most once.
+    Matches found{};
+    match(facts, found);
     ScopedWinners winners{};
-    resolve_scoped(facts, winners);
-    RuleWalk walk(*this, facts, true, &winners);
+    resolve_scoped(facts, found, winners);
+    RuleWalk walk(*this, facts, found, true, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.recipe_fields.empty() || !matches(rule, facts)) continue;
+        if (rule.recipe_fields.empty()) continue;
         const bool on_named_part = !rule.selector.part.empty() && rule.selector.role.absent();
         for (const RecipeDeclaration& declaration : rule.recipe_fields) {
             const std::size_t position = static_cast<std::size_t>(declaration.field);
@@ -3371,15 +3469,16 @@ CompiledThemeRules::FieldProvenance CompiledThemeRules::field_provenance(const C
 
 void CompiledThemeRules::resolve_provenance(const PartFacts& facts, PartProvenance& result) const noexcept {
     result = PartProvenance{};
+    Matches found{};
+    match(facts, found);
     ScopedWinners winners{};
-    resolve_scoped(facts, winners);
+    resolve_scoped(facts, found, winners);
     // The primitive's winner first, as resolve() finds it: the last
     // matching rule that selects, rules being in ascending precedence.
     const CompiledRule* winner = nullptr;
     bool authored_material = false;
-    RuleWalk choosing(*this, facts, true, &winners);
+    RuleWalk choosing(*this, facts, found, true, &winners);
     for (const CompiledRule* next = choosing.next(); next != nullptr; next = choosing.next()) {
-        if (!matches(*next, facts)) continue;
         if ((*next).selects) {
             winner = next;
             authored_material = false;
@@ -3396,12 +3495,12 @@ void CompiledThemeRules::resolve_provenance(const PartFacts& facts, PartProvenan
     }
     // Then every field: the last matching declaration of each wins, a
     // parameter only from the rules selecting the chosen primitive.
-    RuleWalk walk(*this, facts, true, &winners);
+    RuleWalk walk(*this, facts, found, true, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
         const bool parameters = primitive != nullptr && rule.primitive == primitive;
         const bool declares = parameters || !rule.materials.empty() || !rule.recipe_fields.empty();
-        if (!declares || !matches(rule, facts)) continue;
+        if (!declares) continue;
         for (const MaterialDeclaration& declaration : rule.materials) {
             result.materials[static_cast<std::size_t>(declaration.field)] = field_provenance(rule, declaration.origin);
         }
@@ -3420,13 +3519,15 @@ const BackdropDeclaration* CompiledThemeRules::resolve_backdrop(const PartFacts&
     // Only a surface rule holds a backdrop (add_backdrop). Rules are walked
     // in ascending precedence, so the last match wins.
     if (facts.surface == SurfaceKind::none) return nullptr;
+    Matches found{};
+    match(facts, found);
     ScopedWinners winners{};
-    resolve_scoped(facts, winners);
+    resolve_scoped(facts, found, winners);
     const BackdropDeclaration* winner = nullptr;
-    RuleWalk walk(*this, facts, false, &winners);
+    RuleWalk walk(*this, facts, found, false, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.backdrop.absent() || !matches(rule, facts)) continue;
+        if (rule.backdrop.absent()) continue;
         winner = rule.backdrop.value();
     }
     return winner;
@@ -3437,12 +3538,14 @@ BandDeclaration CompiledThemeRules::resolve_band(const PartFacts& facts) const n
     // ascending precedence, so each field's last setter wins.
     BandDeclaration merged{};
     if (facts.surface != SurfaceKind::window) return merged;
+    Matches found{};
+    match(facts, found);
     ScopedWinners winners{};
-    resolve_scoped(facts, winners);
-    RuleWalk walk(*this, facts, false, &winners);
+    resolve_scoped(facts, found, winners);
+    RuleWalk walk(*this, facts, found, false, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.band.absent() || !matches(rule, facts)) continue;
+        if (rule.band.absent()) continue;
         const BandDeclaration& band = *rule.band.value();
         if (band.width.present()) merged.width = band.width;
         if (band.rest_colour.present()) merged.rest_colour = band.rest_colour;
@@ -3463,20 +3566,23 @@ void CompiledThemeRules::resolve_content_effect(
     // Only a control rule holds a content effect (add_content_effect).
     // Rules are walked in ascending precedence, so each field's last
     // setter wins.
+    Matches found{};
+    match(facts, found);
     ScopedWinners winners{};
-    resolve_scoped(facts, winners);
-    RuleWalk walk(*this, facts, false, &winners);
+    resolve_scoped(facts, found, winners);
+    RuleWalk walk(*this, facts, found, false, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.content_effect.empty() || !matches(rule, facts)) continue;
+        if (rule.content_effect.empty()) continue;
         for (const MaterialDeclaration& declaration : rule.content_effect) {
             fields[static_cast<std::size_t>(declaration.field)] = &declaration;
         }
     }
 }
 
-void CompiledThemeRules::resolve_primitive(const PartFacts& facts, const ScopedWinners& winners,
-                                           const CompiledRule& chosen, Resolution& result) const noexcept {
+void CompiledThemeRules::resolve_primitive(const PartFacts& facts, const Matches& found,
+                                           const ScopedWinners& winners, const CompiledRule& chosen,
+                                           Resolution& result) const noexcept {
     result.level = chosen.level;
     if (chosen.primitive == nullptr) {
         result.outcome = Outcome::built_in_selected;
@@ -3492,10 +3598,10 @@ void CompiledThemeRules::resolve_primitive(const PartFacts& facts, const ScopedW
     // precedence, so the last write of each parameter is its winner. A
     // winning expression keeps its fallback as the parameter's value until
     // the engine evaluates it.
-    RuleWalk walk(*this, facts, true, &winners);
+    RuleWalk walk(*this, facts, found, true, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.primitive != chosen.primitive || !matches(rule, facts)) continue;
+        if (rule.primitive != chosen.primitive) continue;
         for (const CompiledDeclaration& declaration : rule.parameters) {
             result.parameters.values[declaration.parameter] = declaration.value;
             result.expressions[declaration.parameter] = declaration.expression ? &declaration.program : nullptr;
@@ -3513,8 +3619,8 @@ void CompiledThemeRules::resolve_primitive(const PartFacts& facts, const ScopedW
     result.primitive = chosen.primitive;
 }
 
-void CompiledThemeRules::resolve_transitions(const PartFacts& facts, const ScopedWinners& winners,
-                                             Resolution& result) const noexcept {
+void CompiledThemeRules::resolve_transitions(const PartFacts& facts, const Matches& found,
+                                             const ScopedWinners& winners, Resolution& result) const noexcept {
     // The last matching declaration of each property wins: opacity, scale
     // and face from any rule, a parameter only from the rules selecting the
     // part's primitive.
@@ -3525,13 +3631,13 @@ void CompiledThemeRules::resolve_transitions(const PartFacts& facts, const Scope
     const CompiledTransition* down = nullptr;
     std::array<const CompiledTransition*, maximum_primitive_parameters> parameters{};
     const bool primitive = result.outcome == Outcome::primitive;
-    RuleWalk walk(*this, facts, false, &winners);
+    RuleWalk walk(*this, facts, found, false, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
         const bool presents =
             !rule.transitions.empty() || rule.ambient.present() || rule.blend.present() || rule.font.present() ||
             rule.effect.present() || rule.effect_primary.present() || rule.effect_secondary.present();
-        if (!presents || !matches(rule, facts)) continue;
+        if (!presents) continue;
         if (rule.ambient.present()) result.ambient = rule.ambient.value();
         if (rule.blend.present()) result.blend = *rule.blend.value();
         if (rule.font.present()) result.font = *rule.font.value();
