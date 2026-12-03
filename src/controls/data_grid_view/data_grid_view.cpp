@@ -35,6 +35,7 @@
 #include <stdexcept>
 #include <system_error>
 #include <unordered_set>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -239,6 +240,8 @@ DataGridView::DataGridView(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
     set_paint_plane(PaintPlane::control);
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(DataGridView));
     // The error glyphs are the grid's interface, not its data: each shows
     // its error text as a part tooltip (owner decision, 2026-11-02). Cells
     // and headers carry none.

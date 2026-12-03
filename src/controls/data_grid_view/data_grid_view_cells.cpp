@@ -71,6 +71,12 @@ void paint_data_grid_view_cell(Painter& painter, const Control& owner, const Dat
 }
 
 void paint_data_grid_view_row_overlay(Painter& painter, const Control& owner, const DataGridViewRowOverlayPart& overlay) {
+    paint_data_grid_view_row_overlay_keyed(painter, owner, overlay, stxlib::Optional<std::size_t>{});
+}
+
+void paint_data_grid_view_row_overlay_keyed(Painter& painter, const Control& owner,
+                                            const DataGridViewRowOverlayPart& overlay,
+                                            stxlib::Optional<std::size_t> index) {
     if (overlay.bounds.empty()) return;
     PartPaint part;
     part.family = ControlVisualRole::editor;
@@ -78,24 +84,60 @@ void paint_data_grid_view_row_overlay(Painter& painter, const Control& owner, co
     part.mark = overlay.mark;
     part.bounds = overlay.bounds;
     part.authored_background = overlay.background;
+    // An overlay is no part of the grid's anatomy: keyed by what it draws.
+    if (index.present()) part.key.set(PartKey{"row_overlay", "overlay", index});
     paint_part(painter, owner, part);
 }
 
 void paint_data_grid_view_cell_selection(Painter& painter, const Control& owner, const DataGridViewCellsCell& cell) {
+    paint_data_grid_view_cell_selection_keyed(painter, owner, cell, std::string_view{});
+}
+
+void paint_data_grid_view_cell_parts(Painter& painter, const Control& owner, const DataGridViewCellsSnapshot& snapshot,
+                                     const DataGridViewCellsCell& cell, Rect data, bool default_content) {
+    paint_data_grid_view_cell_parts_keyed(painter, owner, snapshot, cell, data, default_content, std::string_view{});
+}
+
+namespace {
+
+// The states a cell part is drawn in: the drawn states its declaration
+// gave it (DataGridView::cell_layout, with the row pre-paint answer's
+// erasures), else the cell's own (a snapshot made without them).
+[[nodiscard]] AnatomyStateSet part_states(const PartGeometry& part, const DataGridViewCellsCell& cell) noexcept {
+    const AnatomyStateSet* const drawn = part.drawn_states.value();
+    if (drawn != nullptr) return *drawn;
+    return cell.states;
+}
+
+// Keys `part` as the cell's part `name` when the cell is named (the grid's
+// own paint, whose control declares its parts); the sub-surface paints its
+// cells unkeyed.
+void key_cell_part(PartPaint& part, std::string_view name, std::string_view cell_id,
+                   stxlib::Optional<std::size_t> index) {
+    if (cell_id.empty()) return;
+    part.key.set(PartKey{name, cell_id, index});
+}
+
+} // namespace
+
+void paint_data_grid_view_cell_selection_keyed(Painter& painter, const Control& owner, const DataGridViewCellsCell& cell,
+                                               std::string_view cell_id) {
     if (!cell.parts.cell.present) return;
     // The selection plate: transparent at rest in the selection recipe.
     PartPaint part;
-    part.states = cell.states;
+    part.states = part_states(cell.parts.selection, cell);
     part.font = cell.font;
     part.family = ControlVisualRole::selection;
     part.role = PartRole::selection;
     part.bounds = cell.parts.selection.bounds;
     part.authored_background = cell.parts.selection.authored_background;
+    key_cell_part(part, "cell_selection", cell_id, {});
     paint_part(painter, owner, part);
 }
 
-void paint_data_grid_view_cell_parts(Painter& painter, const Control& owner, const DataGridViewCellsSnapshot& snapshot,
-                                     const DataGridViewCellsCell& cell, Rect data, bool default_content) {
+void paint_data_grid_view_cell_parts_keyed(Painter& painter, const Control& owner,
+                                           const DataGridViewCellsSnapshot& snapshot, const DataGridViewCellsCell& cell,
+                                           Rect data, bool default_content, std::string_view cell_id) {
     const DataGridViewCellsParts& parts = cell.parts;
     if (!parts.cell.present) return;
     const std::string_view text = text_of(snapshot, cell.text);
@@ -106,14 +148,18 @@ void paint_data_grid_view_cell_parts(Painter& painter, const Control& owner, con
     if (default_content && parts.link.present) {
         part.family = cell.visited ? ControlVisualRole::visited_link : ControlVisualRole::link;
         part.role = PartRole::content;
+        part.states = part_states(parts.link, cell);
         part.bounds = parts.link.bounds;
         part.text = lend_paint_text(text);
+        key_cell_part(part, "cell_link", cell_id, {});
         paint_part(painter, owner, part);
         part.text = {};
         if (parts.link_underline.present) {
             part.role = PartRole::glyph;
             part.mark = PartMark::underline;
+            part.states = part_states(parts.link_underline, cell);
             part.bounds = parts.link_underline.bounds;
+            key_cell_part(part, "cell_link_underline", cell_id, {});
             paint_part(painter, owner, part);
             part.mark = PartMark::none;
         }
@@ -121,10 +167,11 @@ void paint_data_grid_view_cell_parts(Painter& painter, const Control& owner, con
     } else if (default_content && parts.content.present && !cell.editing_text && cell.lines.count != 0U) {
         // Wrapped text: each line a content part of one line's height, the
         // whole cut to the content box so that lines past it do not reach
-        // the next row.
+        // the next row. The lines are pieces of the content part.
         painter.save();
         painter.clip_rect(Rect::intersection(cell.content_box, data));
         part.role = PartRole::content;
+        part.states = part_states(parts.content, cell);
         part.alignment = cell.alignment;
         part.authored_foreground = parts.content.authored_foreground;
         const Rect box = cell.lines_box;
@@ -132,6 +179,7 @@ void paint_data_grid_view_cell_parts(Painter& painter, const Control& owner, con
             const DataGridViewCellsTextRange line = snapshot.lines[cell.lines.first + index];
             part.bounds = {box.x, box.y + cell.line_height * static_cast<double>(index), box.width, cell.line_height};
             part.text = lend_paint_text(text_of(snapshot, line));
+            key_cell_part(part, "cell_content", cell_id, stxlib::Optional<std::size_t>::of(index));
             paint_part(painter, owner, part);
         }
         painter.restore();
@@ -140,10 +188,12 @@ void paint_data_grid_view_cell_parts(Painter& painter, const Control& owner, con
         part.alignment = PartTextAlignment::start;
     } else if (default_content && parts.content.present && !cell.editing_text) {
         part.role = PartRole::content;
+        part.states = part_states(parts.content, cell);
         part.bounds = parts.content.bounds;
         part.text = lend_paint_text(text);
         part.alignment = cell.alignment;
         part.authored_foreground = parts.content.authored_foreground;
+        key_cell_part(part, "cell_content", cell_id, {});
         paint_part(painter, owner, part);
         part.authored_foreground.reset();
         part.text = {};
@@ -155,8 +205,10 @@ void paint_data_grid_view_cell_parts(Painter& painter, const Control& owner, con
         painter.save();
         painter.clip_rect(Rect::intersection(cell.image_clip, data));
         part.role = PartRole::image;
+        part.states = part_states(parts.image, cell);
         part.bounds = parts.image.bounds;
         part.image = cell.image;
+        key_cell_part(part, "cell_image", cell_id, {});
         paint_part(painter, owner, part);
         part.image = {};
         painter.restore();
@@ -164,15 +216,19 @@ void paint_data_grid_view_cell_parts(Painter& painter, const Control& owner, con
     if (default_content && parts.check_well.present) {
         part.family = ControlVisualRole::choice;
         part.role = PartRole::well;
+        part.states = part_states(parts.check_well, cell);
         part.bounds = parts.check_well.bounds;
+        key_cell_part(part, "cell_check_well", cell_id, {});
         paint_part(painter, owner, part);
         // The indicator is a mark: the check while checked, the bar while
         // indeterminate, absent otherwise.
         const bool checked = cell.states.contains(AnatomyState::checked);
         if (checked || cell.states.contains(AnatomyState::indeterminate)) {
             part.role = PartRole::indicator;
+            part.states = part_states(parts.check_indicator, cell);
             part.bounds = parts.check_indicator.bounds;
             part.mark = checked ? PartMark::check : PartMark::indeterminate;
+            key_cell_part(part, "cell_check_indicator", cell_id, {});
             paint_part(painter, owner, part);
             part.mark = PartMark::none;
         }
@@ -180,13 +236,17 @@ void paint_data_grid_view_cell_parts(Painter& painter, const Control& owner, con
     if (default_content && parts.button_face.present) {
         part.family = ControlVisualRole::button;
         part.role = PartRole::face;
+        part.states = part_states(parts.button_face, cell);
         part.bounds = parts.button_face.bounds;
+        key_cell_part(part, "cell_button_face", cell_id, {});
         paint_part(painter, owner, part);
         part.role = PartRole::label;
+        part.states = part_states(parts.button_label, cell);
         part.bounds = parts.button_label.bounds;
         part.text = lend_paint_text(text);
         part.alignment = PartTextAlignment::center;
         part.authored_foreground = parts.button_label.authored_foreground;
+        key_cell_part(part, "cell_button_label", cell_id, {});
         paint_part(painter, owner, part);
         part.authored_foreground.reset();
         part.text = {};
@@ -196,38 +256,50 @@ void paint_data_grid_view_cell_parts(Painter& painter, const Control& owner, con
         // A drop-down actuator in a strip-like family: flat at rest.
         part.family = ControlVisualRole::menu_item;
         part.role = PartRole::actuator;
+        part.states = part_states(parts.drop_down, cell);
         part.bounds = parts.drop_down.bounds;
+        key_cell_part(part, "cell_drop_down", cell_id, {});
         paint_part(painter, owner, part);
         part.role = PartRole::glyph;
+        part.states = part_states(parts.drop_down_glyph, cell);
         part.bounds = parts.drop_down_glyph.bounds;
         part.mark = PartMark::arrow_down;
+        key_cell_part(part, "cell_drop_down_glyph", cell_id, {});
         paint_part(painter, owner, part);
         part.mark = PartMark::none;
     }
     if (parts.error.present) {
         part.family = ControlVisualRole::panel;
         part.role = PartRole::glyph;
+        part.states = part_states(parts.error, cell);
         part.bounds = parts.error.bounds;
         part.mark = PartMark::error;
+        key_cell_part(part, "cell_error", cell_id, {});
         paint_part(painter, owner, part);
         part.mark = PartMark::none;
     }
     part.family = ControlVisualRole::panel;
     part.role = PartRole::divider;
     if (parts.vertical_rule.present) {
+        part.states = part_states(parts.vertical_rule, cell);
         part.bounds = parts.vertical_rule.bounds;
         part.authored_foreground = parts.vertical_rule.authored_foreground;
+        key_cell_part(part, "cell_vertical_rule", cell_id, {});
         paint_part(painter, owner, part);
     }
     if (parts.horizontal_rule.present) {
+        part.states = part_states(parts.horizontal_rule, cell);
         part.bounds = parts.horizontal_rule.bounds;
         part.authored_foreground = parts.horizontal_rule.authored_foreground;
+        key_cell_part(part, "cell_horizontal_rule", cell_id, {});
         paint_part(painter, owner, part);
     }
     part.authored_foreground.reset();
     part.family = ControlVisualRole::editor;
     part.role = PartRole::focus;
+    part.states = part_states(parts.focus, cell);
     part.bounds = parts.focus.bounds;
+    key_cell_part(part, "cell_focus", cell_id, {});
     paint_part(painter, owner, part);
 }
 

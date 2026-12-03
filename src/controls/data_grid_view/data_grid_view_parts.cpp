@@ -2,6 +2,7 @@
 // one geometry function, used both by on_paint and by the published anatomy.
 
 #include "gui_forms/controls/data_grid_view.hpp"
+#include "data_grid_view_cells_control.hpp"
 
 #include "../text_block/line_wrapping.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -19,6 +20,7 @@
 #include <optional>
 #include <span>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <variant>
 #include <vector>
@@ -1243,6 +1245,13 @@ DataGridView::RowParts DataGridView::row_parts(DataGridViewRowPosition row, cons
         record.row_header_label.authored_foreground = colours.foreground;
         record.row_glyph.authored_foreground = colours.foreground;
     }
+    // The header's parts are drawn in the row's states.
+    const AnatomyStateSet drawn_states = row_states(row);
+    record.row_header.drawn_states.set(drawn_states);
+    record.row_header_label.drawn_states.set(drawn_states);
+    record.row_glyph.drawn_states.set(drawn_states);
+    record.row_error.drawn_states.set(drawn_states);
+    record.row_rule.drawn_states.set(drawn_states);
     return record;
 }
 
@@ -1377,6 +1386,32 @@ DataGridView::CellLayout DataGridView::cell_layout(DataGridViewRowPosition row, 
     record.cell_button_label.authored_foreground = colours.foreground;
     record.cell_vertical_rule.authored_foreground = grid_color.read();
     record.cell_horizontal_rule.authored_foreground = grid_color.read();
+    // Drawn in the cell's states, less what the row's last row_pre_paint
+    // answer took away (apply_row_paint's erasures). The answers are kept
+    // until the next paint asks again (row_paints_), so the declaration
+    // reads the ones the paint draws with.
+    AnatomyStateSet drawn_states = cell_states(row, column);
+    const DataGridViewRowPrePaintEvent* const answer = row_paint_of(row);
+    if (answer != nullptr && !(*answer).handled) {
+        if (!(*answer).parts.selection) drawn_states.erase(AnatomyState::selected);
+        if (!(*answer).parts.focus) drawn_states.erase(AnatomyState::focus_visible);
+    }
+    record.cell.drawn_states.set(drawn_states);
+    record.cell_selection.drawn_states.set(drawn_states);
+    record.cell_content.drawn_states.set(drawn_states);
+    record.cell_image.drawn_states.set(drawn_states);
+    record.cell_link.drawn_states.set(drawn_states);
+    record.cell_link_underline.drawn_states.set(drawn_states);
+    record.cell_check_well.drawn_states.set(drawn_states);
+    record.cell_check_indicator.drawn_states.set(drawn_states);
+    record.cell_button_face.drawn_states.set(drawn_states);
+    record.cell_button_label.drawn_states.set(drawn_states);
+    record.cell_drop_down.drawn_states.set(drawn_states);
+    record.cell_drop_down_glyph.drawn_states.set(drawn_states);
+    record.cell_vertical_rule.drawn_states.set(drawn_states);
+    record.cell_horizontal_rule.drawn_states.set(drawn_states);
+    record.cell_focus.drawn_states.set(drawn_states);
+    record.cell_error.drawn_states.set(drawn_states);
     return result;
 }
 
@@ -1495,6 +1530,12 @@ DataGridView::ColumnParts DataGridView::column_parts(std::size_t column, const G
         record.column_label.authored_foreground = colours.foreground;
         record.sort_glyph.authored_foreground = colours.foreground;
     }
+    // The header's parts are drawn in the column's states.
+    const AnatomyStateSet drawn_states = column_states(column);
+    record.column_header.drawn_states.set(drawn_states);
+    record.column_label.drawn_states.set(drawn_states);
+    record.sort_glyph.drawn_states.set(drawn_states);
+    record.column_divider.drawn_states.set(drawn_states);
     return record;
 }
 
@@ -1691,15 +1732,17 @@ void DataGridView::paint_row(Painter& painter, DataGridViewRowPosition row, cons
     const DataGridViewRowPrePaintEvent* const answer = row_paint_of(row);
     if (answer != nullptr && ((*answer).handled || !(*answer).parts.row_header)) return;
     const RowParts parts = row_parts(row, layout);
-    const AnatomyStateSet states = row_states(row);
+    const std::string row_id = row_id_text(row);
+    const stxlib::Optional<std::size_t> row_index = stxlib::Optional<std::size_t>::of(row.value);
     const DataGridViewCellStyle style = inherited_row_header_style();
     PartPaint part;
     part.family = ControlVisualRole::panel;
-    part.states = states;
+    part.states = parts.row_header.drawn_state_set();
     part.font = cell_face(style);
     part.role = PartRole::face;
     part.bounds = parts.row_header.bounds;
     part.authored_background = parts.row_header.authored_background;
+    part.key.set(PartKey{"row_header", row_id, row_index});
     paint_part(painter, *this, part);
     part.authored_background.reset();
     if (parts.row_glyph.present) {
@@ -1715,6 +1758,7 @@ void DataGridView::paint_row(Painter& painter, DataGridViewRowPosition row, cons
         part.bounds = parts.row_glyph.bounds;
         part.mark = mark;
         part.authored_foreground = parts.row_glyph.authored_foreground;
+        part.key.set(PartKey{"row_glyph", row_id, row_index});
         paint_part(painter, *this, part);
         part.authored_foreground.reset();
         part.mark = PartMark::none;
@@ -1723,6 +1767,7 @@ void DataGridView::paint_row(Painter& painter, DataGridViewRowPosition row, cons
         part.role = PartRole::glyph;
         part.bounds = parts.row_error.bounds;
         part.mark = PartMark::error;
+        part.key.set(PartKey{"row_error", row_id, row_index});
         paint_part(painter, *this, part);
         part.mark = PartMark::none;
     }
@@ -1732,6 +1777,7 @@ void DataGridView::paint_row(Painter& painter, DataGridViewRowPosition row, cons
         part.text = lend_paint_text(rows.read()[row.value].header_text);
         part.alignment = text_alignment(style.alignment, *this);
         part.authored_foreground = parts.row_header_label.authored_foreground;
+        part.key.set(PartKey{"row_header_label", row_id, row_index});
         paint_part(painter, *this, part);
         part.authored_foreground.reset();
         part.text = {};
@@ -1740,6 +1786,7 @@ void DataGridView::paint_row(Painter& painter, DataGridViewRowPosition row, cons
     if (parts.row_rule.present) {
         part.role = PartRole::divider;
         part.bounds = parts.row_rule.bounds;
+        part.key.set(PartKey{"row_rule", row_id, row_index});
         paint_part(painter, *this, part);
     }
 }
@@ -1815,6 +1862,7 @@ bool DataGridView::resolve_cell(DataGridViewRowPosition row, std::size_t column,
         const CellImage* const image = placed_image.value();
         if (image != nullptr) {
             out.image = PartGeometry::from_bounds(moved_rect((*image).bounds, offset));
+            out.image.drawn_states = parts.cell_image.drawn_states;
             resolved.image = (*image).image;
             resolved.image_clip = moved_rect(inside, offset);
         }
@@ -1931,12 +1979,14 @@ bool DataGridView::paint_cell(Painter& painter, DataGridViewRowPosition row, std
     DataGridViewCellsCell resolved{};
     if (!resolve_cell(row, column, layout, Point{}, CellTextSource{}, paint_scratch_, resolved)) return false;
     if (!resolved.parts.cell.present) return true;
-    paint_data_grid_view_cell_selection(painter, *this, resolved);
+    // The cell's identity: its parts' keys borrow it, and draw_item_content's
+    // handlers see it, through the whole raise.
+    paint_stable_id_ = cell_stable_id(row, column);
+    paint_data_grid_view_cell_selection_keyed(painter, *this, resolved, paint_stable_id_);
     // Owner drawing (owner decision W-Q6) replaces the content parts unless
     // a handler asks for them.
     bool default_content = true;
     if (draw_mode.read() == ItemDrawMode::owner_draw || columns_[column].owner_draw) {
-        paint_stable_id_ = cell_stable_id(row, column);
         ItemContentPaint request{.painter = painter,
                                  .index = row.value,
                                  .column = column,
@@ -1950,8 +2000,8 @@ bool DataGridView::paint_cell(Painter& painter, DataGridViewRowPosition row, std
     }
     // A sparkline cell draws its series in place of its text.
     const bool sparkline = columns_[column].kind == DataGridViewColumnKind::sparkline;
-    paint_data_grid_view_cell_parts(painter, *this, paint_scratch_, resolved, layout.data,
-                                    default_content && !sparkline);
+    paint_data_grid_view_cell_parts_keyed(painter, *this, paint_scratch_, resolved, layout.data,
+                                          default_content && !sparkline, paint_stable_id_);
     if (default_content && sparkline && !resolved.editing_text) {
         paint_sparkline_cell(painter, row, column, Rect::intersection(resolved.content_box, layout.data), layout);
     }
@@ -1998,9 +2048,11 @@ void DataGridView::paint_sparkline_cell(Painter& painter, DataGridViewRowPositio
 void DataGridView::paint_column_header(Painter& painter, std::size_t column, const GridLayout& layout) const {
     const ColumnParts parts = column_parts(column, layout);
     const DataGridViewCellStyle style = inherited_column_header_style(column);
+    const std::string column_id = column_stable_id(column);
+    const stxlib::Optional<std::size_t> column_index = stxlib::Optional<std::size_t>::of(column);
     PartPaint part;
     part.family = ControlVisualRole::panel;
-    part.states = column_states(column);
+    part.states = parts.column_header.drawn_state_set();
     part.font = cell_face(style);
     part.role = PartRole::face;
     part.bounds = parts.column_header.bounds;
@@ -2014,6 +2066,7 @@ void DataGridView::paint_column_header(Painter& painter, std::size_t column, con
         part.text = lend_paint_text(definition.header_text);
         part.alignment = text_alignment(style.alignment, *this);
         part.authored_foreground = parts.column_label.authored_foreground;
+        part.key.set(PartKey{"column_label", column_id, column_index});
         paint_part(painter, *this, part);
         part.authored_foreground.reset();
         part.text = {};
@@ -2025,6 +2078,7 @@ void DataGridView::paint_column_header(Painter& painter, std::size_t column, con
         part.mark = columns_[column].sort_glyph == DataGridViewSortDirection::ascending ? PartMark::arrow_up
                                                                                         : PartMark::arrow_down;
         part.authored_foreground = parts.sort_glyph.authored_foreground;
+        part.key.set(PartKey{"sort_glyph", column_id, column_index});
         paint_part(painter, *this, part);
         part.authored_foreground.reset();
         part.mark = PartMark::none;
@@ -2034,6 +2088,7 @@ void DataGridView::paint_column_header(Painter& painter, std::size_t column, con
     if (parts.column_divider.present) {
         part.role = PartRole::divider;
         part.bounds = parts.column_divider.bounds;
+        part.key.set(PartKey{"column_divider", column_id, column_index});
         paint_part(painter, *this, part);
     }
 }
@@ -2046,8 +2101,12 @@ void DataGridView::on_paint(Painter& painter, Rect) {
     surface.role = PartRole::well;
     surface.bounds = grid.well.bounds;
     surface.authored_background = grid.well.authored_background;
+    surface.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, surface);
     surface.authored_background.reset();
+    // The well again under the cells is the same part cut to them, not the
+    // part itself: keyed by what it draws (stage C, 2.10).
+    surface.key.set(PartKey{"cells_ground", {}, {}});
     const IndexSpan rows = row_span(layout);
     const IndexSpan displays = display_span(layout);
     // The rows' pre-paint hooks, before any row is drawn; a handler that
@@ -2101,8 +2160,9 @@ void DataGridView::on_paint(Painter& painter, Rect) {
         if (!gather_row_overlays(layout, Point{})) return;
         painter.save();
         painter.clip_rect(layout.data);
-        for (const DataGridViewRowOverlayPart& overlay : row_overlays_) {
-            paint_data_grid_view_row_overlay(painter, *this, overlay);
+        for (std::size_t index = 0U; index < row_overlays_.size(); ++index) {
+            paint_data_grid_view_row_overlay_keyed(painter, *this, row_overlays_[index],
+                                                   stxlib::Optional<std::size_t>::of(index));
         }
         painter.restore();
     }
@@ -2110,6 +2170,7 @@ void DataGridView::on_paint(Painter& painter, Rect) {
     surface.role = PartRole::face;
     if (grid.column_header_band.present) {
         surface.bounds = grid.column_header_band.bounds;
+        surface.key.set(PartKey{"column_header_band", {}, {}});
         paint_part(painter, *this, surface);
         painter.save();
         painter.clip_rect(column_pane(false, layout.column_header_band, layout));
@@ -2128,6 +2189,7 @@ void DataGridView::on_paint(Painter& painter, Rect) {
         if (grid.column_drop_indicator.present) {
             surface.role = PartRole::drop;
             surface.bounds = grid.column_drop_indicator.bounds;
+            surface.key.set(PartKey{"column_drop_indicator", {}, {}});
             paint_part(painter, *this, surface);
             surface.role = PartRole::face;
         }
@@ -2135,6 +2197,7 @@ void DataGridView::on_paint(Painter& painter, Rect) {
     }
     if (grid.row_header_band.present) {
         surface.bounds = grid.row_header_band.bounds;
+        surface.key.set(PartKey{"row_header_band", {}, {}});
         paint_part(painter, *this, surface);
         painter.save();
         painter.clip_rect(row_pane(false, layout.row_header_band, layout));
@@ -2151,10 +2214,12 @@ void DataGridView::on_paint(Painter& painter, Rect) {
     }
     if (grid.top_left_header.present) {
         surface.bounds = grid.top_left_header.bounds;
+        surface.key.set(PartKey{"top_left_header", {}, {}});
         paint_part(painter, *this, surface);
     }
     if (grid.scroll_corner.present) {
         surface.bounds = grid.scroll_corner.bounds;
+        surface.key.set(PartKey{"scroll_corner", {}, {}});
         paint_part(painter, *this, surface);
     }
 }

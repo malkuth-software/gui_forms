@@ -7,9 +7,26 @@
 
 #include "gui_forms/controls/data_grid_view_cells.hpp"
 
+#include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 namespace gui_forms {
+
+// The shared cell painter with keys (stage C, 2.10): the grid's own paint
+// names each cell (`cell_id`, its item identity, borrowed for the call) so
+// that every part it draws carries its key; the public painters
+// (data_grid_view_cells.hpp) pass none, and the sub-surface's cells are
+// drawn unkeyed. A row overlay is keyed row_overlay by its `index`, none
+// for unkeyed.
+void paint_data_grid_view_cell_selection_keyed(Painter& painter, const Control& owner, const DataGridViewCellsCell& cell,
+                                               std::string_view cell_id);
+void paint_data_grid_view_cell_parts_keyed(Painter& painter, const Control& owner,
+                                           const DataGridViewCellsSnapshot& snapshot, const DataGridViewCellsCell& cell,
+                                           Rect data, bool default_content, std::string_view cell_id);
+void paint_data_grid_view_row_overlay_keyed(Painter& painter, const Control& owner,
+                                            const DataGridViewRowOverlayPart& overlay,
+                                            stxlib::Optional<std::size_t> index);
 
 // The sub-surface's root: paints the newest snapshot it was given, nothing
 // else. It takes no input and is not exposed to accessibility: the grid on
