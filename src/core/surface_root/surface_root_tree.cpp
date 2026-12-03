@@ -4899,8 +4899,14 @@ PaintLeaseState SurfaceRoot::paint_lease_state() const noexcept {
 }
 
 void SurfaceRoot::add_subtree_damage(const Control::Ptr& control) {
+    // The subtree's damage is where it was painted: each reach is at least
+    // the last painted one (own_effect_reach), so the theme's content effect
+    // is not refreshed here. It is refreshed by the settle of the paint mark
+    // that follows a move or a reframe (settle_touch, apply_subtree_dirty);
+    // a subtree leaving the tree needs none. This damage may be added while
+    // presenting (a control disposed from a host painter's callback), where
+    // no control code may run (stage C, 2.3).
     const DamageCauseScope cause(*this, InvalidationCause::control, control.get());
-    refresh_content_effect(*control);
     const Rect covered = paint_damage_bounds_of(*control);
     add_damage_all_planes(covered);
     const ScaleFrame placed = children_frame_at(*control, local_frame_of(*control));
