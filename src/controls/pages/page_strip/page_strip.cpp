@@ -1197,9 +1197,14 @@ void PageStrip::on_paint(Painter& painter, Rect) {
     // change has already asked for the next one.
     for (const std::size_t position : placed.visible) {
         if (sliding && position == drag_.origin) continue;
+        PartItemScope scope(painter, *this, PartItemIdentity{position, scroll_revision_}, tab_parts(position).tab.bounds);
         if (!paint_tab(painter, part, position, scale)) return;
     }
-    if (sliding && !paint_tab(painter, part, drag_.origin, scale)) return;
+    if (sliding) {
+        PartItemScope scope(painter, *this, PartItemIdentity{drag_.origin, scroll_revision_},
+                            tab_parts(drag_.origin).tab.bounds);
+        if (!paint_tab(painter, part, drag_.origin, scale)) return;
+    }
     const Rect mark = own.insertion_mark.bounds;
     if (!mark.empty()) {
         // The drop role has no recipe of its own until T2: a button plate.
