@@ -298,12 +298,12 @@ void SweepScope::on_paint(Painter& painter, Rect) {
     part.key.set(PartKey{"plot", {}, {}});
     paint_part(painter, *this, part);
     // One divider per line: pieces of the graticule (whose rectangle is
-    // their extent), told apart by index.
+    // their extent), keyed under the piece name "line".
     part.role = PartRole::divider;
     part.states = declared.graticule.drawn_state_set();
     for (std::int32_t line = 1; line <= graticule_lines; ++line) {
         part.bounds = Rect{plot.x, graticule_y(line), plot.width, graticule_thickness};
-        part.key.set(PartKey{"graticule", {}, stxlib::Optional<std::size_t>::of(static_cast<std::size_t>(line - 1))});
+        part.key.set(PartKey{"graticule", "line", stxlib::Optional<std::size_t>::of(static_cast<std::size_t>(line - 1))});
         paint_part(painter, *this, part);
     }
     const std::string caption_line = caption_text();

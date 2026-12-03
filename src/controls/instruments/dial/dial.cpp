@@ -222,9 +222,9 @@ void Dial::on_paint(Painter& painter, Rect) {
         for (std::size_t index = 0U; index < marks; ++index) {
             const double at = static_cast<double>(index) / static_cast<double>(marks - 1U);
             mark.bounds = mark_at(placed.centre, placed.mark_radius, at, placed.mark);
-            // A piece of the graticule, told apart by its index (the part's
-            // rectangle is the marks' extent).
-            mark.key.set(PartKey{"graticule", {}, stxlib::Optional<std::size_t>::of(index)});
+            // A piece of the graticule (whose rectangle is the marks'
+            // extent), keyed under the piece name "mark".
+            mark.key.set(PartKey{"graticule", "mark", stxlib::Optional<std::size_t>::of(index)});
             paint_part(painter, *this, mark);
         }
     }

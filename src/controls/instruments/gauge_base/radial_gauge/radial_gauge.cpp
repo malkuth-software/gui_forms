@@ -194,14 +194,14 @@ void RadialGauge::on_paint(Painter& painter, Rect) {
     }
 
     // The marks are pieces of the graticule (whose rectangle is their
-    // union), told apart by index.
+    // union), keyed under the piece name "mark".
     PartPaint mark{.role = PartRole::graticule, .states = declared.graticule.drawn_state_set(),
                    .family = ControlVisualRole::progress};
     mark.corner_radius.set(placed.mark * 0.5);
     const std::vector<double> ratios = tick_ratios();
     for (std::size_t index = 0U; index < ratios.size(); ++index) {
         mark.bounds = mark_at(placed.centre, placed.mark_radius, ratios[index], placed.mark);
-        mark.key.set(PartKey{"graticule", {}, stxlib::Optional<std::size_t>::of(index)});
+        mark.key.set(PartKey{"graticule", "mark", stxlib::Optional<std::size_t>::of(index)});
         paint_part(painter, *this, mark);
     }
 

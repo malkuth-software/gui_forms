@@ -277,7 +277,7 @@ void SevenSegmentDisplay::on_paint(Painter& painter, Rect) {
     const bool ghosts = ghost_segments.read();
     // The bars and dots are pieces of the trace (lit) and the graticule
     // (ghosts), whose rectangles are the cells' frames: each piece is keyed
-    // by its part and its running index.
+    // by its part under the piece name "segment", with its running index.
     PartPaint bar{.role = PartRole::trace, .states = declared.trace.drawn_state_set(),
                   .family = ControlVisualRole::progress};
     bar.corner_radius.set(metrics.thickness * 0.5);
@@ -295,7 +295,7 @@ void SevenSegmentDisplay::on_paint(Painter& painter, Rect) {
                                              metrics.top + metrics.height * 0.7 - metrics.thickness * 0.5};
             for (const double row : rows) {
                 bar.bounds = Rect{dot_x, row, metrics.thickness, metrics.thickness};
-                bar.key.set(PartKey{"trace", {}, stxlib::Optional<std::size_t>::of(lit_pieces)});
+                bar.key.set(PartKey{"trace", "segment", stxlib::Optional<std::size_t>::of(lit_pieces)});
                 ++lit_pieces;
                 paint_part(painter, *this, bar);
             }
@@ -308,12 +308,12 @@ void SevenSegmentDisplay::on_paint(Painter& painter, Rect) {
             const bool lit = (cell.segments & (1U << segment)) != 0U;
             if (lit) {
                 bar.bounds = bars[segment];
-                bar.key.set(PartKey{"trace", {}, stxlib::Optional<std::size_t>::of(lit_pieces)});
+                bar.key.set(PartKey{"trace", "segment", stxlib::Optional<std::size_t>::of(lit_pieces)});
                 ++lit_pieces;
                 paint_part(painter, *this, bar);
             } else if (ghosts) {
                 ghost.bounds = bars[segment];
-                ghost.key.set(PartKey{"graticule", {}, stxlib::Optional<std::size_t>::of(ghost_pieces)});
+                ghost.key.set(PartKey{"graticule", "segment", stxlib::Optional<std::size_t>::of(ghost_pieces)});
                 ++ghost_pieces;
                 paint_part(painter, *this, ghost);
             }
@@ -323,12 +323,12 @@ void SevenSegmentDisplay::on_paint(Painter& painter, Rect) {
                          metrics.top + metrics.height - metrics.thickness, metrics.thickness, metrics.thickness};
         if (cell.point) {
             bar.bounds = point;
-            bar.key.set(PartKey{"trace", {}, stxlib::Optional<std::size_t>::of(lit_pieces)});
+            bar.key.set(PartKey{"trace", "segment", stxlib::Optional<std::size_t>::of(lit_pieces)});
             ++lit_pieces;
             paint_part(painter, *this, bar);
         } else if (ghosts) {
             ghost.bounds = point;
-            ghost.key.set(PartKey{"graticule", {}, stxlib::Optional<std::size_t>::of(ghost_pieces)});
+            ghost.key.set(PartKey{"graticule", "segment", stxlib::Optional<std::size_t>::of(ghost_pieces)});
             ++ghost_pieces;
             paint_part(painter, *this, ghost);
         }

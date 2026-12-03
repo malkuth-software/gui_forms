@@ -177,19 +177,20 @@ void LinearGauge::on_paint(Painter& painter, Rect) {
     paint_part(painter, *this, plot);
 
     // The alarm ranges, over the field and under the reading: pieces of
-    // the alarm zone (whose rectangle is their union), told apart by index.
+    // the alarm zone (whose rectangle is their union), keyed under the
+    // piece name "range".
     const AnatomyStateSet alarm_states = declared.alarm_zone.drawn_state_set();
     PartPaint alarm{.role = PartRole::track, .states = alarm_states, .family = ControlVisualRole::progress};
     const double* low = low_alarm.read().value();
     const double* high = high_alarm.read().value();
     if (low != nullptr && ratio_of(*low) > 0.0) {
         alarm.bounds = zone_between(placed, 0.0, ratio_of(*low));
-        alarm.key.set(PartKey{"alarm_zone", {}, stxlib::Optional<std::size_t>::of(0U)});
+        alarm.key.set(PartKey{"alarm_zone", "range", stxlib::Optional<std::size_t>::of(0U)});
         paint_part(painter, *this, alarm);
     }
     if (high != nullptr && ratio_of(*high) < 1.0) {
         alarm.bounds = zone_between(placed, ratio_of(*high), 1.0);
-        alarm.key.set(PartKey{"alarm_zone", {}, stxlib::Optional<std::size_t>::of(1U)});
+        alarm.key.set(PartKey{"alarm_zone", "range", stxlib::Optional<std::size_t>::of(1U)});
         paint_part(painter, *this, alarm);
     }
 
@@ -198,13 +199,14 @@ void LinearGauge::on_paint(Painter& painter, Rect) {
     trace.key.set(PartKey{"trace", {}, {}});
     paint_part(painter, *this, trace);
 
-    // The ticks are pieces of the graticule, told apart by index.
+    // The ticks are pieces of the graticule, keyed under the piece name
+    // "tick".
     PartPaint tick{.role = PartRole::graticule, .states = declared.graticule.drawn_state_set(),
                    .family = ControlVisualRole::progress};
     const std::vector<double> ratios = tick_ratios();
     for (std::size_t index = 0U; index < ratios.size(); ++index) {
         tick.bounds = mark_at(placed, ratios[index]);
-        tick.key.set(PartKey{"graticule", {}, stxlib::Optional<std::size_t>::of(index)});
+        tick.key.set(PartKey{"graticule", "tick", stxlib::Optional<std::size_t>::of(index)});
         paint_part(painter, *this, tick);
     }
 
