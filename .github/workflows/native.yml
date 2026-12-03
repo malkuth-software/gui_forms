@@ -178,6 +178,8 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_integrity_counts.py
           # Property families: shared enumerations get their traits once.
           python3 -B -m unittest discover -s tools -p test_property_codemod.py
+          # The API reference's declarations: byte offsets over UTF-8 headers.
+          python3 -B -m unittest discover -s tools -p test_api_reference.py
           python3 -B tools/paint_census.py check
           # The host's sin, cos, tan, atan2 and hypot stay out of src/core, src/controls and src/render
           # (stxlib/math.hpp instead; manifests/host_trig_allowance.json only shrinks).
