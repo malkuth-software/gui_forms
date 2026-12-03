@@ -11,7 +11,7 @@
 
 #include "presentation_geometry.hpp"
 
-#include "gui_forms/window/presentation/presentation_types.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
 
 #include <cstdint>
 #include <span>

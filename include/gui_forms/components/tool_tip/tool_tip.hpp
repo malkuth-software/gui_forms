@@ -6,7 +6,7 @@
 #include "gui_forms/events.hpp"
 #include "gui_forms/scheduler.hpp"
 #include "gui_forms/text/localizable/localizable_property.hpp"
-#include "gui_forms/window/tool_tips/tool_tips.hpp"
+#include "gui_forms/surface_root/tool_tips/tool_tips.hpp"
 #include "gui_forms/components/tool_tip/tool_tip_capabilities/tool_tip_capabilities.hpp"
 
 #include <chrono>

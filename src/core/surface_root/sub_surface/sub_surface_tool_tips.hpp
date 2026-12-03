@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../../window/tool_tips/tool_tip_route.hpp"
-#include "../../window/tool_tips/tool_tip_subjects.hpp"
+#include "../tool_tips/tool_tip_route.hpp"
+#include "../tool_tips/tool_tip_subjects.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface.hpp"
 
 #include <chrono>

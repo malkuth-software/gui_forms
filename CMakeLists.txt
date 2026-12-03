@@ -724,13 +724,16 @@ add_library(gui_forms_core STATIC
     src/core/engine/lcd/lcd_film.cpp
     src/core/engine/lcd/lcd_ink_coverage.cpp
     src/core/engine/part_generator/part_generator.cpp
-    src/core/window/backplane/backplane_composite.cpp
-    src/core/window/backdrop/window_backdrop_grant.cpp
-    src/core/window/backdrop/backdrop_chain.cpp
+    src/core/surface_root/backplane/backplane_composite.cpp
+    src/core/surface_root/backdrop/surface_root_backdrop_grant.cpp
+    src/core/presentation/backdrop/backdrop_chain.cpp
     src/core/window/band/window_band.cpp
+    src/core/surface_root/band/surface_root_band.cpp
+    src/core/presentation/band/window_band_names.cpp
     src/core/window/model_sign/model_veil.cpp
+    src/core/surface_root/model_sign/surface_root_model_veil.cpp
     src/core/window/chrome/window_chrome.cpp
-    src/core/window/backplane/window_backplane.cpp
+    src/core/surface_root/backplane/window_backplane.cpp
     src/core/engine/primitives/kernel/box_blur.cpp
     src/core/engine/primitives/kernel/pixel_kernel.cpp
     src/core/engine/primitives/kernel/dither.cpp
@@ -798,8 +801,8 @@ add_library(gui_forms_core STATIC
     src/core/metrics/snapshot/metrics_snapshot.cpp
     src/core/visual_inspection/snapshot/visual_inspection_snapshot.cpp
     src/core/model_inspection/model_inspection.cpp
-    src/core/window/inspection/window_visual_inspection.cpp
-    src/core/window/viewport/window_viewport.cpp
+    src/core/surface_root/inspection/window_visual_inspection.cpp
+    src/core/surface_root/viewport/window_viewport.cpp
     src/core/allocation/statistics/allocation_statistics.cpp
     src/core/resources/image_registry/image_registry.cpp
     src/core/resources/stock_icons/stock_icons.cpp
@@ -934,30 +937,32 @@ add_library(gui_forms_core STATIC
     src/core/surface_root/sub_surface/sub_surface_tool_tips.cpp
     src/core/surface_root/sub_surface/sub_surface_alerts.cpp
     src/core/surface_root/requests/surface_alerts.cpp
-    src/core/window/alerts/window_alerts.cpp
+    src/core/surface_root/alerts/window_alerts.cpp
     src/core/surface_root/control_table/control_table.cpp
     src/core/surface_root/control_lookup/control_lookup.cpp
     src/core/window/lifecycle/window_lifecycle.cpp
+    src/core/surface_root/lifecycle/surface_root_lifecycle.cpp
     src/core/window/document_area/window_document_area.cpp
-    src/core/window/typography/window_typography.cpp
-    src/core/window/update_scope/update_scope.cpp
+    src/core/surface_root/typography/window_typography.cpp
+    src/core/surface_root/update_scope/update_scope.cpp
     src/core/window/presentation/window_presentation.cpp
+    src/core/surface_root/presentation/surface_root_presentation.cpp
     src/core/capture/specimen_states/specimen_states.cpp
-    src/core/window/scheduler/window_scheduler.cpp
-    src/core/window/engine_inputs/window_engine_inputs.cpp
-    src/core/window/engine_motion/window_engine_motion.cpp
-    src/core/window/overlay/overlay_token.cpp
-    src/core/window/tool_tips/tool_tip_bubble.cpp
-    src/core/window/tool_tips/tool_tip_presenter.cpp
-    src/core/window/tool_tips/tool_tip_width.cpp
+    src/core/surface_root/scheduler/window_scheduler.cpp
+    src/core/surface_root/engine_inputs/window_engine_inputs.cpp
+    src/core/surface_root/engine_motion/window_engine_motion.cpp
+    src/core/surface_root/overlay/overlay_token.cpp
+    src/core/surface_root/tool_tips/tool_tip_bubble.cpp
+    src/core/surface_root/tool_tips/tool_tip_presenter.cpp
+    src/core/surface_root/tool_tips/tool_tip_width.cpp
     src/core/window/toasts/toast_presenter.cpp
     src/core/window/toasts/window_toasts.cpp
-    src/core/window/tool_tips/tool_tip_subjects.cpp
-    src/core/window/tool_tips/window_tool_tips.cpp
-    src/core/window/interaction/interaction_state.cpp
-    src/core/window/interaction/window_interaction.cpp
-    src/core/window/relative_pointer/window_relative_pointer.cpp
-    src/core/window/accelerator/accelerator_token.cpp
+    src/core/surface_root/tool_tips/tool_tip_subjects.cpp
+    src/core/surface_root/tool_tips/window_tool_tips.cpp
+    src/core/surface_root/interaction/interaction_state.cpp
+    src/core/surface_root/interaction/window_interaction.cpp
+    src/core/surface_root/relative_pointer/window_relative_pointer.cpp
+    src/core/surface_root/accelerator/accelerator_token.cpp
     src/core/control/dispatcher/control_dispatcher.cpp
     src/core/component/component/component.cpp
     src/core/component/component_container/component_container.cpp
@@ -970,7 +975,8 @@ add_library(gui_forms_core STATIC
     src/core/control/stable_id/stable_id.cpp
     src/core/control/static_tree/control_factory/control_factory.cpp
     src/core/window/window.cpp
-    src/core/window/command_route/window_command_route.cpp
+    src/core/surface_root/surface_root_tree.cpp
+    src/core/surface_root/command_route/window_command_route.cpp
     src/core/commands/command_route/command_route.cpp
 )
 target_link_libraries(gui_forms_core PUBLIC Threads::Threads GUIForms::Threading GUIForms::Memory stx_zlib::stx_zlib
@@ -1074,7 +1080,7 @@ target_compile_features(gui_forms_core PUBLIC cxx_std_20)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     # Inspection must account for every retained operation, including optional
     # development profiles. A missing case otherwise becomes a runtime throw.
-    set_source_files_properties(src/core/window/inspection/window_visual_inspection.cpp
+    set_source_files_properties(src/core/surface_root/inspection/window_visual_inspection.cpp
         PROPERTIES COMPILE_OPTIONS "-Werror=switch")
 endif()
 set_target_properties(gui_forms_core PROPERTIES POSITION_INDEPENDENT_CODE ON)

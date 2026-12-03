@@ -1,7 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
-#include "gui_forms/control/runtime_id/runtime_id.hpp"
+#include "gui_forms/types/runtime_id/runtime_id.hpp"
 #include "gui_forms/controls/button_content_types.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 #include "gui_forms/types/scale_frame/scale_frame.hpp"

@@ -67,7 +67,7 @@ changes. See [Theme language](theme-language.md) for the full syntax.
 ## Window backdrops
 
 A window, and only a window, may carry a *backdrop chain*
-(`BackdropChain`, `gui_forms/window/backdrop/backdrop_chain.hpp`): an
+(`BackdropChain`, `gui_forms/presentation/backdrop/backdrop_chain.hpp`): an
 ordered list of operations in the manner of CSS `backdrop-filter`, for
 what lies behind the window, under everything the window draws. The
 operations are `blur(radius)` (radius in logical units, at most 32),

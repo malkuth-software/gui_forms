@@ -1,7 +1,7 @@
 #pragma once
 
 #include "gui_forms/control.hpp"
-#include "gui_forms/window/tool_tips/tool_tips.hpp"
+#include "gui_forms/surface_root/tool_tips/tool_tips.hpp"
 
 #include <cstddef>
 #include <cstdint>

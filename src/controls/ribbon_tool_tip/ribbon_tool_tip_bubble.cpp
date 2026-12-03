@@ -1,6 +1,6 @@
 #include "ribbon_tool_tip_bubble.hpp"
 
-#include "../../core/window/tool_tips/tool_tip_width.hpp"
+#include "../../core/surface_root/tool_tips/tool_tip_width.hpp"
 
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
-#include "gui_forms/window/presentation/colour_scheme.hpp"
+#include "gui_forms/presentation/colour_scheme.hpp"
 
 #include <array>
 #include <cstddef>

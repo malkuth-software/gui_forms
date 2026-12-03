@@ -8,7 +8,7 @@
 // (the manager's Xft/DPI, then the root window's RESOURCE_MANAGER; audit
 // N66, option a). Xlib types stay here and in src/surface/linux/.
 #include "../../../host/linux/application/linux_input_rules.hpp"
-#include "gui_forms/window/presentation/input_settings.hpp"
+#include "gui_forms/presentation/input_settings.hpp"
 #include "../../../host/linux/settings/xsettings_parse.hpp"
 
 #include <X11/Xlib.h>

@@ -197,7 +197,7 @@ gui_forms::Window
       * - :cpp:func:`resize <gui_forms::Window::resize>`
         - Changes the client size and marks the whole tree for layout, which runs at the next flush or geometry read.
       * - :cpp:func:`declare_band <gui_forms::Window::declare_band>`
-        - The window outer band (owner, 2026-11-08; gui_forms/window/band/ window_band.hpp).
+        - The window outer band (owner, 2026-11-08; gui_forms/presentation/band/ window_band.hpp).
       * - :cpp:func:`undeclare_band <gui_forms::Window::undeclare_band>`
         - Removes the band and its reservation; the window is laid out again.
       * - :cpp:func:`report_full_screen <gui_forms::Window::report_full_screen>`
@@ -618,7 +618,7 @@ gui_forms::Window
 
    .. cpp:function:: void declare_band(const WindowBandOptions& options)
 
-      The window outer band (owner, 2026-11-08; gui_forms/window/band/ window_band.hpp). declare_band reserves the band on each side (one width, or one per edge) at once: the root is measured against the client size less the band and arranged inside it, and the window is laid out again. Declaring again lays it out only when the reserved width changes. std::invalid_argument for options window_band_options_valid refuses, changing nothing. UI thread.
+      The window outer band (owner, 2026-11-08; gui_forms/presentation/band/ window_band.hpp). declare_band reserves the band on each side (one width, or one per edge) at once: the root is measured against the client size less the band and arranged inside it, and the window is laid out again. Declaring again lays it out only when the reserved width changes. std::invalid_argument for options window_band_options_valid refuses, changing nothing. UI thread.
 
    .. cpp:function:: void undeclare_band()
 

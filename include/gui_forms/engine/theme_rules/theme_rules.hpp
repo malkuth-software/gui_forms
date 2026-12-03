@@ -11,7 +11,7 @@
 #include "gui_forms/surface_material/finish_fill/finish_fill.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
-#include "gui_forms/window/presentation/colour_scheme.hpp"
+#include "gui_forms/presentation/colour_scheme.hpp"
 #include "gui_forms/types/string/string.hpp"
 
 #include <array>
@@ -414,7 +414,7 @@ struct GUI_FORMS_API BackdropDeclaration final {
 [[nodiscard]] GUI_FORMS_API bool backdrop_declaration_valid(const BackdropDeclaration& backdrop) noexcept;
 
 // What a theme's band does while lit (`band-effect`): nothing more, or
-// flash (the window's flash limiter bounds it; gui_forms/window/band/
+// flash (the window's flash limiter bounds it; gui_forms/presentation/band/
 // window_band.hpp).
 enum class BandEffect : std::uint8_t { none, flash };
 

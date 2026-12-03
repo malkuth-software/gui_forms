@@ -11,7 +11,7 @@
 
 #include "gui_forms/events/input_events/input_events.hpp"
 #include "gui_forms/host/types/host_types.hpp"
-#include "gui_forms/window/interaction/interaction_snapshot.hpp"
+#include "gui_forms/surface_root/interaction/interaction_snapshot.hpp"
 
 #include <cstddef>
 #include <cstdint>

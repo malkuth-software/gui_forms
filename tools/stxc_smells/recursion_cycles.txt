@@ -11,53 +11,53 @@ gui_forms::Control::collect_mnemonic_candidates @ src/core/control/control/contr
 
 gui_forms::Control::inherited_values @ src/core/control/control/control.cpp
 
-gui_forms::SurfaceRoot::request_focus @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::request_focus @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::composite_backplane_subtree @ src/core/window/backplane/window_backplane.cpp
+gui_forms::SurfaceRoot::composite_backplane_subtree @ src/core/surface_root/backplane/window_backplane.cpp
 
-gui_forms::SurfaceRoot::replay_backplane_subtree @ src/core/window/backplane/window_backplane.cpp
+gui_forms::SurfaceRoot::replay_backplane_subtree @ src/core/surface_root/backplane/window_backplane.cpp
 
-gui_forms::SurfaceRoot::attach_subtree_state @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::attach_subtree_state @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::detach_subtree_state @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::detach_subtree_state @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::collect_focus_candidates @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::collect_focus_candidates @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::collect_mnemonic_candidates @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::collect_mnemonic_candidates @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::validate_children_recursive @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::validate_children_recursive @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::collect_subtree_registration @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::collect_subtree_registration @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::unregister_subtree @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::unregister_subtree @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::mark_resized_measure @ src/core/window/lifecycle/window_lifecycle.cpp
+gui_forms::SurfaceRoot::mark_resized_measure @ src/core/surface_root/lifecycle/surface_root_lifecycle.cpp
 
-gui_forms::SurfaceRoot::apply_subtree_dirty @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::apply_subtree_dirty @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::add_descendant_damage @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::add_descendant_damage @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::hit_test_recursive @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::hit_test_recursive @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::find_paint_cover @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::find_paint_cover @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::paint_recursive @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::paint_recursive @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::measure_dirty_recursive @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::measure_dirty_recursive @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::arrange_dirty_recursive @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::arrange_dirty_recursive @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::has_runnable_layout_dirty @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::has_runnable_layout_dirty @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::mark_subtree_arrange @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::mark_subtree_arrange @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::drop_unconverged_layout @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::drop_unconverged_layout @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::commit_layout_requests_recursive @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::commit_layout_requests_recursive @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::recompute_subtree_dirty @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::recompute_subtree_dirty @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::other_plane_crosses @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::other_plane_crosses @ src/core/surface_root/surface_root_tree.cpp
 
 gui_forms::Window::collect_visible_overlay_rectangles @ src/core/window/presentation/window_presentation.cpp
 
@@ -97,15 +97,15 @@ gui_forms::(anonymous namespace)::find_sub_surface_node @ src/core/surface_root/
 
 gui_forms::detail::(anonymous namespace)::node_with_id @ src/core/surface_root/sub_surface/sub_surface_tool_tips.cpp
 
-gui_forms::detail::(anonymous namespace)::item_with_id @ src/core/window/tool_tips/tool_tip_presenter.cpp
+gui_forms::detail::(anonymous namespace)::item_with_id @ src/core/surface_root/tool_tips/tool_tip_presenter.cpp
 
-gui_forms::detail::(anonymous namespace)::node_at @ src/core/window/tool_tips/tool_tip_subjects.cpp
+gui_forms::detail::(anonymous namespace)::node_at @ src/core/surface_root/tool_tips/tool_tip_subjects.cpp
 
-gui_forms::detail::(anonymous namespace)::node_with_state @ src/core/window/tool_tips/tool_tip_subjects.cpp
+gui_forms::detail::(anonymous namespace)::node_with_state @ src/core/surface_root/tool_tips/tool_tip_subjects.cpp
 
-gui_forms::(anonymous namespace)::append_semantic_nodes @ src/core/window/window.cpp
+gui_forms::(anonymous namespace)::append_semantic_nodes @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::(anonymous namespace)::dispatch_semantic_child_action @ src/core/window/window.cpp
+gui_forms::(anonymous namespace)::dispatch_semantic_child_action @ src/core/surface_root/surface_root_tree.cpp
 
 gui_forms::menu_detail::snapshot_items @ src/controls/menu/menu_utilities.hpp
 
@@ -159,17 +159,17 @@ gui_forms::gallery::(anonymous namespace)::find_gallery_control @ src/controls/g
 
 gui_forms::abi1::(anonymous namespace)::contains @ src/abi/stable/tables/abi_docking.cpp
 
-gui_forms::SurfaceRoot::settle_touch @ src/core/window/window.cpp
-gui_forms::SurfaceRoot::mark_paint_dirty @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::settle_touch @ src/core/surface_root/surface_root_tree.cpp
+gui_forms::SurfaceRoot::mark_paint_dirty @ src/core/surface_root/surface_root_tree.cpp
 gui_forms::detail::SurfaceTreeAccess::mark_paint_dirty @ src/core/surface_root/access/surface_tree_access.hpp
 gui_forms::Control::invalidate @ src/core/control/control/control.cpp
-gui_forms::SurfaceRoot::damage_engine_part @ src/core/window/engine_inputs/window_engine_inputs.cpp
-gui_forms::SurfaceRoot::damage_backplane_readers @ src/core/window/engine_inputs/window_engine_inputs.cpp
-gui_forms::SurfaceRoot::add_damage @ src/core/window/window.cpp
-gui_forms::SurfaceRoot::add_damage_all_planes @ src/core/window/window.cpp
-gui_forms::SurfaceRoot::apply_subtree_dirty @ src/core/window/window.cpp
-gui_forms::SurfaceRoot::settle_subtree @ src/core/window/window.cpp
-gui_forms::SurfaceRoot::settle_dirty @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::damage_engine_part @ src/core/surface_root/engine_inputs/window_engine_inputs.cpp
+gui_forms::SurfaceRoot::damage_backplane_readers @ src/core/surface_root/engine_inputs/window_engine_inputs.cpp
+gui_forms::SurfaceRoot::add_damage @ src/core/surface_root/surface_root_tree.cpp
+gui_forms::SurfaceRoot::add_damage_all_planes @ src/core/surface_root/surface_root_tree.cpp
+gui_forms::SurfaceRoot::apply_subtree_dirty @ src/core/surface_root/surface_root_tree.cpp
+gui_forms::SurfaceRoot::settle_subtree @ src/core/surface_root/surface_root_tree.cpp
+gui_forms::SurfaceRoot::settle_dirty @ src/core/surface_root/surface_root_tree.cpp
 
 gui_forms::CompositeControl::command_enabled_at @ src/controls/composite_control/composite_control.cpp
 gui_forms::CompositeEvaluator::subject_state @ src/controls/composite_control/composite_evaluator.cpp
@@ -184,13 +184,13 @@ gui_forms::CompositeEvaluator::evaluate_call @ src/controls/composite_control/co
 gui_forms::CompositeEvaluator::evaluate @ src/controls/composite_control/composite_evaluator.cpp
 
 gui_forms::DragEngine::end @ src/core/drag_engine/drag_engine.cpp
-gui_forms::SurfaceRoot::release_pointer @ src/core/window/window.cpp
-gui_forms::SurfaceRoot::capture_pointer @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::release_pointer @ src/core/surface_root/surface_root_tree.cpp
+gui_forms::SurfaceRoot::capture_pointer @ src/core/surface_root/surface_root_tree.cpp
 gui_forms::Control::set_pointer_capture @ src/core/control/control/control.cpp
 gui_forms::DragEngine::release_capture @ src/core/drag_engine/drag_engine.cpp
 gui_forms::DragEngine::disarm @ src/core/drag_engine/drag_engine.cpp
 gui_forms::DragEngine::note_capture_lost @ src/core/drag_engine/drag_engine.cpp
-gui_forms::SurfaceRoot::change_pointer_capture @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::change_pointer_capture @ src/core/surface_root/surface_root_tree.cpp
 
 gui_forms::control_language::(anonymous namespace)::Parser::call_arguments @ src/core/control_language/control_expression/control_expression.cpp
 gui_forms::control_language::(anonymous namespace)::Parser::primary @ src/core/control_language/control_expression/control_expression.cpp
@@ -222,11 +222,11 @@ gui_forms::DockWorkspace::activate_panel @ src/controls/docking/dock_workspace/d
 gui_forms::DockSite::restore_focus_from_flyout @ src/controls/docking/dock_site/dock_site_auto_hide.cpp
 gui_forms::DockSite::close_flyout @ src/controls/docking/dock_site/dock_site_auto_hide.cpp
 
-gui_forms::SurfaceRoot::close_overlay @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::close_overlay @ src/core/surface_root/surface_root_tree.cpp
 gui_forms::detail::SurfaceHandleAccess::close_overlay @ src/core/surface_root/access/surface_handle_access.hpp
-gui_forms::detail::OverlayAttachment::disconnect @ src/core/window/overlay/overlay_attachment.hpp
-gui_forms::SurfaceRoot::close_overlays_for_subtree @ src/core/window/window.cpp
-gui_forms::SurfaceRoot::detach_subtree @ src/core/window/window.cpp
+gui_forms::detail::OverlayAttachment::disconnect @ src/core/surface_root/overlay/overlay_attachment.hpp
+gui_forms::SurfaceRoot::close_overlays_for_subtree @ src/core/surface_root/surface_root_tree.cpp
+gui_forms::SurfaceRoot::detach_subtree @ src/core/surface_root/surface_root_tree.cpp
 
 gui_forms::(anonymous namespace)::valid_property_value_tree_impl @ src/core/binding/value/binding_value.cpp
 gui_forms::valid_property_value_tree @ src/core/binding/value/binding_value.cpp
@@ -275,13 +275,13 @@ gui_forms::Control::restore_to_previous_parent @ src/core/control/control/contro
 gui_forms::Control::attach_child @ src/core/control/control/control.cpp
 gui_forms::Control::add_child @ src/core/control/control/control.cpp
 
-gui_forms::SurfaceRoot::forward_to_popup @ src/core/window/window.cpp
-gui_forms::SurfaceRoot::dispatch_key_in_frame @ src/core/window/window.cpp
-gui_forms::SurfaceRoot::dispatch_key @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::forward_to_popup @ src/core/surface_root/surface_root_tree.cpp
+gui_forms::SurfaceRoot::dispatch_key_in_frame @ src/core/surface_root/surface_root_tree.cpp
+gui_forms::SurfaceRoot::dispatch_key @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::forward_to_popup @ src/core/window/window.cpp
-gui_forms::SurfaceRoot::dispatch_text_in_frame @ src/core/window/window.cpp
-gui_forms::SurfaceRoot::dispatch_text @ src/core/window/window.cpp
+gui_forms::SurfaceRoot::forward_to_popup @ src/core/surface_root/surface_root_tree.cpp
+gui_forms::SurfaceRoot::dispatch_text_in_frame @ src/core/surface_root/surface_root_tree.cpp
+gui_forms::SurfaceRoot::dispatch_text @ src/core/surface_root/surface_root_tree.cpp
 
 gui_forms::RibbonToolTip::timer_tick @ src/controls/ribbon_tool_tip/ribbon_tool_tip.cpp
 gui_forms::RibbonToolTip::arm @ src/controls/ribbon_tool_tip/ribbon_tool_tip.cpp

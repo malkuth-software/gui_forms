@@ -1,6 +1,6 @@
 #include "window_alerts.hpp"
 #include "gui_forms/resources/stock_icons/stock_alert_icon.hpp"
-#include "../../surface_root/access/surface_request_access.hpp"
+#include "../access/surface_request_access.hpp"
 
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/window.hpp"

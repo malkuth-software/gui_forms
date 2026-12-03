@@ -4,7 +4,7 @@
 
 #include "gui_forms/host/types/host_types.hpp"
 #include "gui_forms/host/cursor_interaction/cursor_interaction.hpp"
-#include "gui_forms/window/band/window_band.hpp"
+#include "gui_forms/presentation/band/window_band.hpp"
 #include "gui_forms/window/chrome/window_chrome.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
 

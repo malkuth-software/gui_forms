@@ -1,7 +1,7 @@
 #pragma once
 
 #include "gui_forms/window.hpp"
-#include "../../surface_root/access/surface_handle_access.hpp"
+#include "../access/surface_handle_access.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
 namespace gui_forms::detail {

@@ -13,8 +13,8 @@
 // nothing; the window raises the events.
 
 #include "gui_forms/control/control/control.hpp"
-#include "gui_forms/window/interaction/interaction_snapshot.hpp"
-#include "gui_forms/window/presentation/presentation_types.hpp"
+#include "gui_forms/surface_root/interaction/interaction_snapshot.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
 
 #include <array>
 #include <cstddef>

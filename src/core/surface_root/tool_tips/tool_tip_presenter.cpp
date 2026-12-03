@@ -2,9 +2,9 @@
 
 #include "tool_tip_bubble.hpp"
 #include "../../application/transient_window.hpp"
-#include "../../surface_root/access/surface_schedule_access.hpp"
-#include "../../surface_root/access/surface_request_access.hpp"
-#include "../../surface_root/access/surface_application_access.hpp"
+#include "../access/surface_schedule_access.hpp"
+#include "../access/surface_request_access.hpp"
+#include "../access/surface_application_access.hpp"
 #include "gui_forms/application.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"

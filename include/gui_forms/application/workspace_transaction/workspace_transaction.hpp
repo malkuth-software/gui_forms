@@ -2,7 +2,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/application/application.hpp"
-#include "gui_forms/window/update_scope/update_scope.hpp"
+#include "gui_forms/surface_root/update_scope/update_scope.hpp"
 
 #include <cstddef>
 #include <functional>

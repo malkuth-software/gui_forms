@@ -498,6 +498,8 @@ Types
      - ``family``, when set, is a control visual family's registered name (the theme's ControlVisualRole, such as ``accent_button``): the selector matches only parts resolved for that family (PartFacts::family).
    * - :cpp:class:`RuleSpecificity <gui_forms::RuleSpecificity>`
      - A selector's specificity, CSS's three columns compared in order: the stable ID and the item's ID; the classes, the item's classes, the states (standard and custom) and the family (pseudo-classes); the control type or surface and the part (its name or role, one each, as pseudo-elements).
+   * - :cpp:class:`RuntimeId <gui_forms::RuntimeId>`
+     - RuntimeId is the monotonic process-local identity used for exact retained instances and child operations.
    * - :cpp:class:`ScaleFrame <gui_forms::ScaleFrame>`
      - A uniform scale and a translation: the map of the in-tree scale frame (stage VA).
    * - :cpp:class:`ScopedCondition <gui_forms::ScopedCondition>`
@@ -7636,6 +7638,16 @@ Types
    .. cpp:member:: std::uint32_t classes
 
    .. cpp:member:: std::uint32_t types
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: RuntimeId
+
+   ``#include <gui_forms/types/runtime_id/runtime_id.hpp>`` (:src:`source <include/gui_forms/types/runtime_id/runtime_id.hpp>`)
+
+   RuntimeId is the monotonic process-local identity used for exact retained instances and child operations.
+
+   .. cpp:member:: std::uint64_t value
 
 .. cpp:namespace:: gui_forms
 

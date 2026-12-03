@@ -8,7 +8,7 @@
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/types/painter/painter.hpp"
-#include "gui_forms/window/presentation/presentation_types.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
 
 #include <chrono>
 #include <memory>

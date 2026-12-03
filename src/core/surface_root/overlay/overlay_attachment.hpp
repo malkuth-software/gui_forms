@@ -2,7 +2,7 @@
 
 #include "gui_forms/window.hpp"
 #include "../../failure/fail_fast.hpp"
-#include "../../surface_root/access/surface_handle_access.hpp"
+#include "../access/surface_handle_access.hpp"
 
 namespace gui_forms::detail {
 

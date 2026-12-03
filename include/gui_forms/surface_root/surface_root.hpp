@@ -3,7 +3,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/allocation/counted_allocator/counted_allocator.hpp"
 #include "gui_forms/export/application_export.hpp"
-#include "gui_forms/window/update_scope/update_scope.hpp"
+#include "gui_forms/surface_root/update_scope/update_scope.hpp"
 
 #include "gui_forms/commands/command_route/command_route.hpp"
 
@@ -19,17 +19,17 @@
 #include "gui_forms/metrics.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/host/compositor/window_backdrop.hpp"
-#include "gui_forms/window/backdrop/backdrop_chain.hpp"
-#include "gui_forms/window/band/window_band.hpp"
+#include "gui_forms/presentation/backdrop/backdrop_chain.hpp"
+#include "gui_forms/presentation/band/window_band.hpp"
 #include "gui_forms/types/paint_path/paint_path.hpp"
 #include "gui_forms/host/cursor_interaction/cursor_interaction.hpp"
 #include "gui_forms/layout/diagnostics/layout_diagnostics.hpp"
 #include "gui_forms/layout/viewport_fit/viewport_fit.hpp"
 #include "gui_forms/resources.hpp"
 #include "gui_forms/scheduler.hpp"
-#include "gui_forms/window/presentation/presentation_types.hpp"
-#include "gui_forms/window/interaction/interaction_snapshot.hpp"
-#include "gui_forms/window/tool_tips/tool_tips.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
+#include "gui_forms/surface_root/interaction/interaction_snapshot.hpp"
+#include "gui_forms/surface_root/tool_tips/tool_tips.hpp"
 #include "gui_forms/surface_root/requests/surface_requests.hpp"
 #include "gui_forms/visual_inspection/types/visual_inspection_types.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
@@ -927,7 +927,7 @@ public:
         return backdrop_changed_;
     }
     // The window's backdrop chain (owner, 2026-11-05;
-    // gui_forms/window/backdrop/backdrop_chain.hpp): set by the theme
+    // gui_forms/presentation/backdrop/backdrop_chain.hpp): set by the theme
     // engine from the theme's `backdrop:` property, or by the application;
     // none removes it. A chain with a blur asks for the system material
     // (implied_backdrop_request); GUI.Forms paints only the chain's tint,
@@ -2841,7 +2841,7 @@ private:
     // identity, or the contain or cover of a root larger than its slot
     // (check_root_slot). parent_frame_of composes it above the root.
     ScaleFrame root_frame_{};
-    // The window outer band (Window::declare_band; gui_forms/window/band/
+    // The window outer band (Window::declare_band; gui_forms/presentation/band/
     // window_band.hpp). Only a Window declares one, so a sub-surface's
     // stays undeclared and reserves nothing.
     // The content wash (Window::set_content_wash): 1 for none.

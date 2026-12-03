@@ -105,7 +105,7 @@ public:
     void resize(Size client_size);
     void set_scale(double scale);
 
-    // The window outer band (owner, 2026-11-08; gui_forms/window/band/
+    // The window outer band (owner, 2026-11-08; gui_forms/presentation/band/
     // window_band.hpp). declare_band reserves the band on each side (one
     // width, or one per edge) at once: the root is measured against the client size less the band and
     // arranged inside it, and the window is laid out again. Declaring again

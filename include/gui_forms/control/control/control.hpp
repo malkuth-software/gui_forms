@@ -1,6 +1,6 @@
 #pragma once
 #include "gui_forms/export/application_export.hpp"
-#include "gui_forms/control/runtime_id/runtime_id.hpp"
+#include "gui_forms/types/runtime_id/runtime_id.hpp"
 #include "gui_forms/surface_root/control_table/control_table.hpp"
 #include "gui_forms/types/cursor_image/cursor_image.hpp"
 

@@ -298,8 +298,6 @@ Related types
      - What a pointer picks: nothing within ``dead_zone`` of the centre (or for a layout that is not valid, or a point or dead zone that is not finite), otherwise the item whose sector holds the pointer's direction.
    * - :cpp:class:`RadialSlot <gui_forms::RadialSlot>`
      - One placed item: its box, its anchor and direction, and the sector of directions that picks it, from ``sweep_start`` to ``sweep_start + sweep`` degrees (sweep = 360 / count, centred on the direction).
-   * - :cpp:class:`RuntimeId <gui_forms::RuntimeId>`
-     - RuntimeId is the monotonic process-local identity used for exact retained instances and child operations.
    * - :cpp:class:`SafeInsets <gui_forms::SafeInsets>`
      - The edges of a window's client area that the host or the device hides (a notch, rounded corners, a television's overscan, a browser's toolbar over the canvas), in logical units.
    * - :cpp:class:`SizeValue <gui_forms::SizeValue>`
@@ -3278,16 +3276,6 @@ Related types
    .. cpp:member:: double sweep_start
 
    .. cpp:member:: double sweep
-
-.. cpp:namespace:: gui_forms
-
-.. cpp:struct:: RuntimeId
-
-   ``#include <gui_forms/control/runtime_id/runtime_id.hpp>`` (:src:`source <include/gui_forms/control/runtime_id/runtime_id.hpp>`)
-
-   RuntimeId is the monotonic process-local identity used for exact retained instances and child operations.
-
-   .. cpp:member:: std::uint64_t value
 
 .. cpp:namespace:: gui_forms
 
