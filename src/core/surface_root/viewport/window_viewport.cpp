@@ -144,18 +144,25 @@ Control::Ptr SurfaceRoot::overflow_owner(const OverflowRecord& record) const {
 }
 
 void SurfaceRoot::queue_viewport_check(Control& owner) {
-    if (detail::ControlTreeAccess::viewport_check_pass_(owner) == viewport_check_sequence_) return;
+    // The mark is the owner's slot's in this root's segment, cleared at each
+    // flush and released with the slot, so it never carries a pass of
+    // another root.
+    const detail::tracker::Slot slot = detail::ControlTreeAccess::surface_slot_(owner);
+    if (control_table_.marked(slot, detail::tracker::SlotMark::viewport_check_queued)) return;
     // Listed before it is marked, so a list that cannot grow leaves the
     // owner to be queued again by a later arrangement in this flush.
     const stxlib::OperationStatus listed = viewport_checks_.push(owner.weak_from_this());
     if (listed.failed()) return;
-    detail::ControlTreeAccess::viewport_check_pass_(owner) = viewport_check_sequence_;
+    control_table_.set_mark(slot, detail::tracker::SlotMark::viewport_check_queued);
 }
 
 void SurfaceRoot::check_viewports() {
     // The root first: its frame is the outermost scale every owner's floor
     // is measured against.
-    if (root_ && detail::ControlTreeAccess::viewport_check_pass_(*root_) == viewport_check_sequence_) check_root_slot();
+    if (root_ && control_table_.marked(detail::ControlTreeAccess::surface_slot_(*root_),
+                                       detail::tracker::SlotMark::viewport_check_queued)) {
+        check_root_slot();
+    }
     // By index, the count read each step: a frame that changes lists the
     // framed owners below it again (requeue_framed_descendants). The list's
     // storage stays the window's for the next flush.

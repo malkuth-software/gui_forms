@@ -3,7 +3,8 @@
 // The tracker's index of one surface (structure refactor, stage 1; the
 // tracker design, option A): a slot for each control record the surface
 // indexes, each slot's generation, runtime identity, pending touch and
-// resize registration, and one pending bitset per kind of dirty work.
+// resize registration, one pending bitset per kind of dirty work and one
+// bitset per scheduling mark (SlotMark).
 //
 // Owner: the surface root, one segment each (SurfaceRoot::control_table),
 // which the segment names only as its SegmentOwner. Writer: the surface
@@ -85,6 +86,22 @@ enum class DirtyKind : std::uint8_t {
 
 inline constexpr std::size_t dirty_kind_count = static_cast<std::size_t>(DirtyKind::count);
 
+// The marks the segment keeps one bit of per slot for its surface root's
+// scheduling: facts about a control that hold while it is indexed here and
+// end with its slot.
+enum class SlotMark : std::uint8_t {
+    // The control is queued for this layout flush's viewport check
+    // (SurfaceRoot::queue_viewport_check), so one flush checks each owner
+    // once. The surface root clears every slot's bit at each flush.
+    viewport_check_queued,
+    // The surface root's deferred-layout list holds the control
+    // (SurfaceRoot::list_layout_deferred); reset when its request commits.
+    layout_deferred_listed,
+    count,
+};
+
+inline constexpr std::size_t slot_mark_count = static_cast<std::size_t>(SlotMark::count);
+
 // The settlement a touch owes, kept per slot until the next settle (M0.2):
 // SurfaceRoot::settle_dirty does at the settle what mark_dirty once did at
 // the write. Touches between two settles merge: the kinds unite and each
@@ -104,7 +121,8 @@ struct GUI_FORMS_API PendingTouch final {
 };
 
 // The segment of one surface root: one slot per indexed record, the
-// per-kind pending bitsets and each slot's resize registration. It
+// per-kind pending bitsets, the scheduling marks and each slot's resize
+// registration. It
 // observes its records (each control owns its own): a slot is released
 // before its control leaves the surface, so a live slot's pointer is valid.
 // Used only on the surface root's thread.
@@ -162,6 +180,15 @@ public:
     // released one.
     [[nodiscard]] Record* record_at_index(std::uint32_t index) const noexcept;
 
+    // A live slot's scheduling marks: set, reset and read one; a slot that
+    // is not live changes nothing and reads unmarked. A released slot's
+    // marks are reset, so no mark survives the control's detach.
+    void set_mark(Slot slot, SlotMark mark) noexcept;
+    void reset_mark(Slot slot, SlotMark mark) noexcept;
+    [[nodiscard]] bool marked(Slot slot, SlotMark mark) const noexcept;
+    // Resets `mark` for every slot; the capacity stays.
+    void clear_marks(SlotMark mark) noexcept;
+
     // The resize registration of a live slot (ResizeAxes::none for others).
     [[nodiscard]] ResizeAxes resize_response(Slot slot) const noexcept;
     void set_resize_response(Slot slot, ResizeAxes axes) noexcept;
@@ -186,6 +213,7 @@ private:
     // Released indices, reused last in, first out.
     std::vector<std::uint32_t> free_{};
     std::array<DirtyBitset, dirty_kind_count> pending_{};
+    std::array<DirtyBitset, slot_mark_count> marks_{};
     // Runtime identity to live index; an entry per live slot, made at
     // assign and erased at release.
     std::unordered_map<std::uint64_t, std::uint32_t> runtime_indices_{};

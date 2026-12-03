@@ -31,6 +31,7 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/tracker/segment/segment.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
+#include "gui_forms/types/scale_frame/scale_frame.hpp"
 
 #include <memory>
 
@@ -84,6 +85,11 @@ struct GUI_FORMS_API RootRecords final {
     // effect it was made from; replaced when that changes.
     std::shared_ptr<const PaintGroupEffect> contrast_content_effect{};
     std::shared_ptr<const PaintGroupEffect> contrast_effect_source{};
+
+    // The window's map of the control's children into its own coordinates
+    // while it carries out a contain or cover (SurfaceRoot::
+    // check_viewport_owner); the identity otherwise, and from every detach.
+    ScaleFrame content_frame{};
 };
 
 class Record;

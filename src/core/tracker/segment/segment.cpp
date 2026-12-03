@@ -59,6 +59,7 @@ Slot Segment::assign(Record& record, std::uint64_t runtime_id) {
     // allocation leaves the segment as it was.
     const std::size_t capacity = grown_capacity(records_.capacity(), count);
     for (DirtyBitset& bits : pending_) bits.reserve(capacity);
+    for (DirtyBitset& bits : marks_) bits.reserve(capacity);
     records_.reserve(capacity);
     generations_.reserve(capacity);
     runtime_ids_.reserve(capacity);
@@ -85,6 +86,7 @@ bool Segment::live(Slot slot) const noexcept {
 void Segment::release(Slot slot) noexcept {
     if (!live(slot)) return;
     for (DirtyBitset& bits : pending_) bits.reset(slot.index);
+    for (DirtyBitset& bits : marks_) bits.reset(slot.index);
     const std::unordered_map<std::uint64_t, std::uint32_t>::const_iterator indexed =
         runtime_indices_.find(runtime_ids_[slot.index]);
     if (indexed != runtime_indices_.end() && (*indexed).second == slot.index) runtime_indices_.erase(indexed);
@@ -173,6 +175,26 @@ bool Segment::pending(Slot slot, DirtyKind kind) const noexcept {
 std::size_t Segment::take(DirtyKind kind, std::vector<std::uint32_t>& indices) {
     const std::size_t appended = pending_[static_cast<std::size_t>(kind)].take(indices);
     return appended;
+}
+
+void Segment::set_mark(Slot slot, SlotMark mark) noexcept {
+    if (!live(slot)) return;
+    marks_[static_cast<std::size_t>(mark)].set(slot.index);
+}
+
+void Segment::reset_mark(Slot slot, SlotMark mark) noexcept {
+    if (!live(slot)) return;
+    marks_[static_cast<std::size_t>(mark)].reset(slot.index);
+}
+
+bool Segment::marked(Slot slot, SlotMark mark) const noexcept {
+    if (!live(slot)) return false;
+    const bool set_bit = marks_[static_cast<std::size_t>(mark)].test(slot.index);
+    return set_bit;
+}
+
+void Segment::clear_marks(SlotMark mark) noexcept {
+    marks_[static_cast<std::size_t>(mark)].clear();
 }
 
 ResizeAxes Segment::resize_response(Slot slot) const noexcept {

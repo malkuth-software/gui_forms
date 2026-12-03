@@ -3257,8 +3257,8 @@ void SurfaceRoot::detach_subtree_state(const Control::Ptr& control,
     // Detached, the control shows no theme: its look's compilation is no
     // longer held for it.
     detail::ControlTreeAccess::release_composite_look(*control);
-    detail::ControlTreeAccess::layout_deferred_listed_in_(*control) = nullptr;
-    // The window's frame of its children goes with it (stage VA).
+    // The window's frame of its children goes with it (stage VA). The
+    // deferred-layout listing goes with the slot (its release).
     detail::ControlTreeAccess::content_frame_(*control) = ScaleFrame{};
     if (detail::ControlTreeAccess::display_chunk_(*control) && display_cache_entries_ > 0U) --display_cache_entries_;
     if (detail::ControlTreeAccess::gesture_input_(*control) && gesture_input_controls_ > 0U) --gesture_input_controls_;
@@ -3292,7 +3292,6 @@ void SurfaceRoot::forget_destroyed_subtree(Control& root) noexcept {
         erase_containing_block_entries(control.runtime_id());
         if (detail::ControlTreeAccess::display_chunk_(control) && display_cache_entries_ > 0U) --display_cache_entries_;
         if (detail::ControlTreeAccess::gesture_input_(control) && gesture_input_controls_ > 0U) --gesture_input_controls_;
-        detail::ControlTreeAccess::layout_deferred_listed_in_(control) = nullptr;
         detail::tracker::Link& link = tracker_link(control);
         control_table_.release(link.slot);
         link.slot = {};
@@ -4942,8 +4941,8 @@ void SurfaceRoot::ensure_layout(bool read_barrier) {
 void SurfaceRoot::flush_layout_in_frame() {
     in_layout_ = true;
     scroll_translating_ = nullptr;
-    // A new check sequence: each owner is checked once in this flush.
-    ++viewport_check_sequence_;
+    // A new check: each owner is checked once in this flush.
+    control_table_.clear_marks(detail::tracker::SlotMark::viewport_check_queued);
     viewport_checks_.clear();
     self_dirtied_arranges_.clear();
     try {
@@ -5599,7 +5598,11 @@ void SurfaceRoot::commit_layout_requests_recursive(
 }
 
 void SurfaceRoot::list_layout_deferred(Control& control) noexcept {
-    if (detail::ControlTreeAccess::layout_deferred_listed_in_(control) == this || detail::ControlTreeAccess::surface_root_(control) != this) return;
+    const detail::tracker::Slot slot = detail::ControlTreeAccess::surface_slot_(control);
+    if (control_table_.marked(slot, detail::tracker::SlotMark::layout_deferred_listed) ||
+        detail::ControlTreeAccess::surface_root_(control) != this) {
+        return;
+    }
     try {
         layout_deferred_controls_.push_back(control.weak_from_this());
     } catch (const std::exception&) {
@@ -5607,7 +5610,7 @@ void SurfaceRoot::list_layout_deferred(Control& control) noexcept {
         layout_deferred_list_failed_ = true;
         return;
     }
-    detail::ControlTreeAccess::layout_deferred_listed_in_(control) = this;
+    control_table_.set_mark(slot, detail::tracker::SlotMark::layout_deferred_listed);
 }
 
 void SurfaceRoot::commit_layout_requests() noexcept {
@@ -5621,9 +5624,13 @@ void SurfaceRoot::commit_layout_requests() noexcept {
     std::size_t kept = 0U;
     for (std::size_t index = 0U; index < layout_deferred_controls_.size(); ++index) {
         const Control::Ptr control = layout_deferred_controls_[index].lock();
-        if (!control || detail::ControlTreeAccess::layout_deferred_listed_in_(*control) != this) continue;
-        if (!detail::ControlTreeAccess::layout_deferred_(*control) || detail::ControlTreeAccess::surface_root_(*control) != this) {
-            detail::ControlTreeAccess::layout_deferred_listed_in_(*control) = nullptr;
+        if (!control) continue;
+        // A control listed here holds a live slot here with the mark set; a
+        // detach released the slot, and its mark with it.
+        const detail::tracker::Slot slot = detail::ControlTreeAccess::surface_slot_(*control);
+        if (!control_table_.marked(slot, detail::tracker::SlotMark::layout_deferred_listed)) continue;
+        if (!detail::ControlTreeAccess::layout_deferred_(*control)) {
+            control_table_.reset_mark(slot, detail::tracker::SlotMark::layout_deferred_listed);
             continue;
         }
         bool suspended = false;
@@ -5639,7 +5646,7 @@ void SurfaceRoot::commit_layout_requests() noexcept {
         }
         detail::ControlTreeAccess::layout_committed_revision_(*control) = detail::ControlTreeAccess::layout_requested_revision_(*control);
         detail::ControlTreeAccess::layout_deferred_(*control) = false;
-        detail::ControlTreeAccess::layout_deferred_listed_in_(*control) = nullptr;
+        control_table_.reset_mark(slot, detail::tracker::SlotMark::layout_deferred_listed);
     }
     shrink_to(layout_deferred_controls_, kept, "surface_root.commit_layout_requests");
 }

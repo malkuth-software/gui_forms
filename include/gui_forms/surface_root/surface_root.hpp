@@ -2702,7 +2702,7 @@ private:
     void drop_unconverged_layout(const Control::Ptr& control) noexcept;
     // The visible-area guarantee's checks (stage VA; window_viewport.cpp).
     // queue_viewport_check lists `owner` for this flush's check, once per
-    // flush (Control::viewport_check_pass_); an owner the list has no room
+    // flush (the segment's viewport_check_queued mark); an owner the list has no room
     // for is not checked this flush. check_viewports runs after the
     // layout passes: it checks each listed owner still attached here, the
     // root against its slot when the root was arranged, then drops the
@@ -3416,15 +3416,14 @@ private:
     std::uint64_t dropped_layout_diagnostics_{};
     // The visible-area guarantee (stage VA). The owners queued for this
     // flush's check (observing references, cleared after it, capacity
-    // kept); the flush's check sequence, advanced at each flush, which
-    // Control::viewport_check_pass_ compares with (zero is never a flush's);
-    // the records now and, at the same index, whose and which kind each is.
+    // kept; each queued owner's slot carries the segment's
+    // viewport_check_queued mark, cleared at each flush); the records now
+    // and, at the same index, whose and which kind each is.
     struct OverflowRecordKey final {
         Control::WeakPtr owner{};
         OverflowScope scope{OverflowScope::children};
     };
     stxlib::Vector<Control::WeakPtr> viewport_checks_{};
-    std::uint64_t viewport_check_sequence_{};
     stxlib::Vector<OverflowRecord> overflow_records_{};
     stxlib::Vector<OverflowRecordKey> overflow_record_keys_{};
     std::uint64_t dropped_overflow_records_{};

@@ -1546,6 +1546,11 @@ SurfaceRoot* Control::attached_root() const noexcept {
     return &root;
 }
 
+ScaleFrame Control::content_frame() const noexcept {
+    const ScaleFrame frame = detail::ControlTreeAccess::content_frame_(*this);
+    return frame;
+}
+
 BorrowedPointer<SurfaceRoot> Control::attached_surface_root() const noexcept {
     SurfaceRoot* const root = attached_root();
     return detail::lend_pointer_through(detail::tracker::link_of(*this).segment, root);
@@ -3976,7 +3981,7 @@ ScaleFrame Control::window_frame() const {
     ScaleFrame frame{Point{arranged_bounds_.x, arranged_bounds_.y}, 1.0};
     for (const Control* ancestor = parent_link_; ancestor != nullptr; ancestor = (*ancestor).parent_link_) {
         const ScaleFrame placed{Point{(*ancestor).arranged_bounds_.x, (*ancestor).arranged_bounds_.y}, 1.0};
-        const ScaleFrame ancestor_frame = compose_frames(placed, (*ancestor).content_frame_);
+        const ScaleFrame ancestor_frame = compose_frames(placed, detail::ControlTreeAccess::content_frame_(*ancestor));
         frame = compose_frames(ancestor_frame, frame);
     }
     return frame;

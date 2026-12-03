@@ -537,7 +537,7 @@ public:
     // viewport owner carrying out a contain or cover (stage VA): their
     // coordinates into this control's. The identity otherwise. Set by the
     // window's viewport check after each layout flush.
-    [[nodiscard]] ScaleFrame content_frame() const noexcept { return content_frame_; }
+    [[nodiscard]] ScaleFrame content_frame() const noexcept;
     [[nodiscard]] Point point_to_window(Point local) const;
     [[nodiscard]] Point point_from_window(Point window_point) const;
     [[nodiscard]] Rect rectangle_to_window(Rect local) const;
@@ -2269,14 +2269,6 @@ private:
     std::shared_ptr<const PaintGroupEffect> content_effect_{};
     std::shared_ptr<const PaintGroupEffect> theme_content_effect_{};
     bool layout_collapsed_{};
-    // The window's last viewport check of this control as an owner
-    // (SurfaceRoot::check_viewports): the layout pass sequence it was
-    // queued in, so one flush checks each owner once.
-    std::uint64_t viewport_check_pass_{};
-    // The window's map of this control's children into its own coordinates
-    // while it carries out a contain or cover (SurfaceRoot::
-    // check_viewport_owner); the identity otherwise.
-    ScaleFrame content_frame_{};
     // Whether this is its window's hovered control, the one the pointer was
     // last over (stage T4, hot states). Only the window sets it, before the
     // control sees the enter or leave; base_anatomy_states reports it as
@@ -2423,10 +2415,6 @@ private:
     std::uint64_t measure_pass_callbacks_{};
     std::uint32_t layout_suspend_depth_{};
     bool layout_deferred_{};
-    // The surface root whose deferred-layout list holds this control
-    // (SurfaceRoot::list_layout_deferred), or null; cleared when the
-    // request commits and when the control leaves that root.
-    SurfaceRoot* layout_deferred_listed_in_{};
     std::uint64_t layout_requested_revision_{};
     std::uint64_t layout_committed_revision_{};
     // Advanced by every invalidation and by advance_layout_revision (LayoutKey).

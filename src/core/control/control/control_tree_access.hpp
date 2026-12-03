@@ -107,14 +107,18 @@ public:
         summary = without_dirty(summary, dirty);
     }
 
-    // --- Layout: the requested and arranged bounds, the layout suspension and deferral, the revisions and the
-    // viewport check.
+    // --- Layout: the requested and arranged bounds, the content frame, the layout suspension and deferral and
+    // the revisions. (The viewport check's mark and the deferred-layout listing are the segment's slot marks.)
     static Rect& arranged_bounds_(Control& control) noexcept { return control.arranged_bounds_; }
     static const Rect& arranged_bounds_(const Control& control) noexcept { return control.arranged_bounds_; }
     static Rect& requested_bounds_(Control& control) noexcept { return control.requested_bounds_; }
     static const Rect& requested_bounds_(const Control& control) noexcept { return control.requested_bounds_; }
-    static ScaleFrame& content_frame_(Control& control) noexcept { return control.content_frame_; }
-    static const ScaleFrame& content_frame_(const Control& control) noexcept { return control.content_frame_; }
+    static ScaleFrame& content_frame_(Control& control) noexcept {
+        return tracker::root_records(record(control)).content_frame;
+    }
+    static const ScaleFrame& content_frame_(const Control& control) noexcept {
+        return tracker::root_records(record(control)).content_frame;
+    }
     static bool& layout_collapsed_(Control& control) noexcept { return control.layout_collapsed_; }
     static const bool& layout_collapsed_(const Control& control) noexcept { return control.layout_collapsed_; }
     static std::uint32_t& layout_suspend_depth_(Control& control) noexcept { return control.layout_suspend_depth_; }
@@ -123,12 +127,6 @@ public:
     }
     static bool& layout_deferred_(Control& control) noexcept { return control.layout_deferred_; }
     static const bool& layout_deferred_(const Control& control) noexcept { return control.layout_deferred_; }
-    static SurfaceRoot*& layout_deferred_listed_in_(Control& control) noexcept {
-        return control.layout_deferred_listed_in_;
-    }
-    static SurfaceRoot* const& layout_deferred_listed_in_(const Control& control) noexcept {
-        return control.layout_deferred_listed_in_;
-    }
     static std::uint64_t& layout_requested_revision_(Control& control) noexcept {
         return control.layout_requested_revision_;
     }
@@ -150,10 +148,6 @@ public:
     static Event<Rect>& arranged_bounds_changed_(Control& control) noexcept { return control.arranged_bounds_changed_; }
     static const Event<Rect>& arranged_bounds_changed_(const Control& control) noexcept {
         return control.arranged_bounds_changed_;
-    }
-    static std::uint64_t& viewport_check_pass_(Control& control) noexcept { return control.viewport_check_pass_; }
-    static const std::uint64_t& viewport_check_pass_(const Control& control) noexcept {
-        return control.viewport_check_pass_;
     }
     [[nodiscard]] static Rect child_viewport_rectangle(const Control& control) noexcept {
         return control.child_viewport_rectangle();
