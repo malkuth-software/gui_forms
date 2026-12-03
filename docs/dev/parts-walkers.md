@@ -11,7 +11,8 @@ of a frame ([Retained tree](../user/retained-tree.md#the-order-of-a-frame)).
   per part of each shown row. `anatomy_states` gives the states. The
   settle samples both into the control's published facts. `drawn` and
   `drawn_states` on a record say where and in which states the routine draws
-  a part that it publishes elsewhere.
+  a part that it publishes elsewhere; [Part differences](part-differences.md)
+  lists them for the stock controls.
 - **The specification.** In describe the control's routine calls
   `paint_part` once per part it draws. Each call is stored as an entry of
   the control's specification (`tracker::SpecifiedParts`, in the record's

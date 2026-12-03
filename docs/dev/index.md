@@ -13,6 +13,7 @@ style
 tools
 architecture
 parts-walkers
+part-differences
 decisions
 roadmap
 strict_forms
