@@ -1,11 +1,18 @@
 #include "display_extent.hpp"
 
+#include "../../text/prepared/prepared_storage.hpp"
+#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/prepared_text/types/prepared_text_types.hpp"
+#include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
+#include "gui_forms/surface_material/types/surface_material_types.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -317,6 +324,72 @@ std::optional<Rect> display_commands_extent(const DisplayCommandList& commands, 
 
 namespace {
 
+// The shared payloads compared by what they draw, never by identity alone:
+// a description recorded again makes new ones (a part raster composited
+// again, a material or an effect resolved again, a prepared text laid out
+// again, the marks copied again), and a check by identity would read every
+// such command as changed. Each is first compared by address (the same
+// payload draws the same) and then by value.
+
+// The same pixels: extent, scale, row stride and every byte.
+bool same_raster(const std::shared_ptr<const PartRaster>& first,
+                 const std::shared_ptr<const PartRaster>& second) noexcept {
+    if (first == second) return true;
+    if (!first || !second) return false;
+    if (!((*first).extent() == (*second).extent()) || !((*first).scale() == (*second).scale()) ||
+        (*first).row_bytes() != (*second).row_bytes()) {
+        return false;
+    }
+    const BorrowedSpan<std::uint8_t> left = (*first).pixels();
+    const BorrowedSpan<std::uint8_t> right = (*second).pixels();
+    const bool same = left.size() == right.size() && std::equal(left.begin(), left.end(), right.begin());
+    return same;
+}
+
+bool same_material(const std::shared_ptr<const SurfaceMaterial>& first,
+                   const std::shared_ptr<const SurfaceMaterial>& second) noexcept {
+    if (first == second) return true;
+    const bool same = first && second && *first == *second;
+    return same;
+}
+
+bool same_effect(const std::shared_ptr<const PaintGroupEffect>& first,
+                 const std::shared_ptr<const PaintGroupEffect>& second) noexcept {
+    if (first == second) return true;
+    const bool same = first && second && *first == *second;
+    return same;
+}
+
+bool same_marks(const std::shared_ptr<const DisplayMarks>& first,
+                const std::shared_ptr<const DisplayMarks>& second) noexcept {
+    if (first == second) return true;
+    if (!first || !second) return false;
+    const DisplayMarks& a = *first;
+    const DisplayMarks& b = *second;
+    const bool same = a.points == b.points && a.lower_points == b.lower_points && a.rects == b.rects &&
+                      a.colors == b.colors && a.segments == b.segments && a.stroke == b.stroke &&
+                      a.marker == b.marker && a.checker == b.checker && a.grid == b.grid && a.hatch == b.hatch &&
+                      a.fill_rule == b.fill_rule && a.path_verbs == b.path_verbs;
+    return same;
+}
+
+// The same laid text: the same key (document, range, fonts, scale, wrap
+// width and the generations a layout depends on) and the same bytes, under
+// the same authority. Its geometry is a function of those.
+bool same_prepared_text(const std::shared_ptr<const PreparedTextStorage>& first,
+                        const std::shared_ptr<const PreparedTextStorage>& second) noexcept {
+    if (first == second) return true;
+    if (!first || !second || !(*first).input || !(*second).input) return false;
+    const PreparedInputStorage& a = *(*first).input;
+    const PreparedInputStorage& b = *(*second).input;
+    if (!same_layout_authority((*first).authority, (*second).authority) || !same_prepared_text_key(a.key, b.key) ||
+        a.text_bytes != b.text_bytes) {
+        return false;
+    }
+    const bool same = std::equal(a.text.get(), a.text.get() + a.text_bytes, b.text.get());
+    return same;
+}
+
 bool same_command(const DisplayCommand& first, const DisplayCommand& second) noexcept {
     const bool same = first.operation == second.operation && first.first == second.first &&
                       first.second == second.second && first.rect == second.rect && first.color == second.color &&
@@ -328,9 +401,11 @@ bool same_command(const DisplayCommand& first, const DisplayCommand& second) noe
                       first.image_pattern_wrap == second.image_pattern_wrap &&
                       first.image_sampling == second.image_sampling && first.text == second.text &&
                       first.text_orientation == second.text_orientation && first.text_degrees == second.text_degrees &&
-                      first.part_raster == second.part_raster && first.surface_material == second.surface_material &&
-                      first.prepared_text == second.prepared_text && first.group_effect == second.group_effect &&
-                      first.marks == second.marks && first.prepared_authority.session == second.prepared_authority.session &&
+                      same_raster(first.part_raster, second.part_raster) &&
+                      same_material(first.surface_material, second.surface_material) &&
+                      same_prepared_text(first.prepared_text, second.prepared_text) &&
+                      same_effect(first.group_effect, second.group_effect) && same_marks(first.marks, second.marks) &&
+                      first.prepared_authority.session == second.prepared_authority.session &&
                       first.prepared_authority.epoch == second.prepared_authority.epoch;
     return same;
 }

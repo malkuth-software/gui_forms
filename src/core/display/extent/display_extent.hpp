@@ -79,10 +79,10 @@ struct PlacedCommand final {
                                 std::vector<PlacedCommand>& first_outside, std::vector<PlacedCommand>& second_outside);
 
 // Whether two command lists draw the same: the same operations with the
-// same arguments, text, fonts, stops and patterns, and the same shared
-// payloads (part rasters, materials, prepared texts, live surfaces, group
-// effects and marks) by identity. The renderer's retained caches are not
-// compared.
+// same arguments, text, fonts, stops and patterns, and shared payloads that
+// draw the same (part rasters by their pixels, materials, group effects and
+// marks by value, prepared texts by key, bytes and authority; live surfaces
+// by identity). The renderer's retained caches are not compared.
 [[nodiscard]] bool same_display_commands(const DisplayCommandList& first, const DisplayCommandList& second) noexcept;
 
 } // namespace gui_forms::detail
