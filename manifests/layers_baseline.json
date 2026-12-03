@@ -1,4 +1,5 @@
 {
+ "accepted_rise": "core/control -> core/resolver: the control owns its kept cascade results and announces its style changes to the style resolver, ranked last for now (manifests/layers.toml, recorded remainders; refactor plan, stages 1 to 5)",
  "format": 1,
  "pairs": {
   "core/* -> controls": {
@@ -18,6 +19,14 @@
     "HelpProvider"
    ]
   },
+  "core/control -> core/resolver": {
+   "include_edges": 1,
+   "name_edges": 3,
+   "names": [
+    "KeptResolutions",
+    "StylePlaceAccess"
+   ]
+  },
   "core/control -> core/surface_root": {
    "include_edges": 4,
    "name_edges": 0,
@@ -34,22 +43,22 @@
    ]
   },
   "core/theme -> core/control": {
-   "include_edges": 6,
-   "name_edges": 12,
+   "include_edges": 2,
+   "name_edges": 7,
    "names": [
     "Control"
    ]
   },
   "core/theme -> core/surface_root": {
    "include_edges": 1,
-   "name_edges": 3,
+   "name_edges": 1,
    "names": [
     "SurfaceRoot"
    ]
   },
   "core/theme -> core/window": {
-   "include_edges": 1,
-   "name_edges": 2,
+   "include_edges": 0,
+   "name_edges": 1,
    "names": [
     "Window"
    ]

@@ -682,7 +682,6 @@ add_library(gui_forms_core STATIC
     src/core/types/string/string.cpp
     src/core/types/linear_light/linear_light.cpp
     src/core/theme/theme/theme.cpp
-    src/core/theme/theme/style_place.cpp
     src/core/theme/contrast/theme_contrast.cpp
     src/core/theme/dark_variant/dark_variant.cpp
     src/core/theme/familiar_themes/familiar_themes.cpp
@@ -746,6 +745,11 @@ add_library(gui_forms_core STATIC
     src/core/engine/theme_rules/theme_rules.cpp
     src/core/engine/theme_rules/rule_match_index.cpp
     src/core/engine/style_rows/style_rows.cpp
+    src/core/resolver/style_place.cpp
+    src/core/resolver/kept_resolutions.cpp
+    src/core/resolver/theme_resolution.cpp
+    src/core/resolver/part_plan.cpp
+    src/core/resolver/item_content_text.cpp
     src/core/engine/theme_rules/colour_roles.cpp
     src/core/engine/theme_rules/built_in_rules.cpp
     src/core/engine/motion_value/motion_value.cpp

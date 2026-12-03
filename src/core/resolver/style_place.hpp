@@ -25,7 +25,7 @@
 //
 // Execution: the control's root's thread only.
 
-#include "../../engine/style_rows/style_rows.hpp"
+#include "../engine/style_rows/style_rows.hpp"
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
 #include "gui_forms/theme/theme/resolved_font.hpp"

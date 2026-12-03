@@ -1,7 +1,7 @@
 #include "style_place.hpp"
 
-#include "../../control/control/control_tree_access.hpp"
-#include "../../surface_root/access/surface_tree_access.hpp"
+#include "../control/control/control_tree_access.hpp"
+#include "../surface_root/access/surface_tree_access.hpp"
 #include "ancestor_facts.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"

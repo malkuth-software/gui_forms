@@ -11,7 +11,11 @@ format = 1
 layers = ["threading", "core", "audio", "drawing", "render", "plots", "controls", "host", "automation", "surface",
           "runtime", "abi"]
 
-core_order = ["presentation", "theme", "display", "dispatcher", "control", "surface_root", "window"]
+# resolver (src/core/resolver/, the style resolver) is ranked last, after
+# window, for now: it reads controls, roots and windows. Its rank falls as its
+# reaches into surface_root and window are replaced (refactor plan, stages 1
+# to 5).
+core_order = ["presentation", "theme", "display", "dispatcher", "control", "surface_root", "window", "resolver"]
 
 # Pairs that must hold no upward reference at all, whatever the baseline says
 # (`from -> to`, as `report` prints them). Build 2 emptied the dispatcher's
@@ -21,6 +25,26 @@ forbidden = [
     "core/dispatcher -> core/surface_root",
     "core/dispatcher -> core/window",
 ]
+
+# Recorded remainders (style resolver move, 2026-12-03; the baseline holds
+# their counts):
+# - core/theme -> core/control and core/theme -> core/surface_root: part
+#   painting and canvas look (src/core/theme/part_painting/,
+#   src/core/theme/canvas_look/ and their public headers). Painting and
+#   restyling reach; painting downstream of control is its own design item
+#   (R4), not a relocation. Removed in refactor plan stage 4 (the presenter).
+# - core/theme -> core/control and core/theme -> core/window:
+#   include/gui_forms/theme/theme/theme.hpp and
+#   include/gui_forms/theme/owner_draw/owner_draw.hpp, public declarations
+#   whose definitions live downstream (core/resolver); the header names
+#   Control, and theme.hpp Window, by forward declaration only. They are
+#   removed when controls read resolved values from the product and stop
+#   asking Theme (refactor plan, stage 5).
+# - core/control -> core/resolver (accepted rise): the control owns its kept
+#   cascade results (Control::kept_resolutions_, kept_resolutions_of in
+#   control.hpp, the ControlTreeAccess forwarders) and tells the resolver of
+#   its style changes (StylePlaceAccess in control.cpp). It falls with the
+#   resolver's rank (refactor plan, stages 1 to 5).
 
 [paths]
 # src/<top>/ and src/core/<sub>/ map by these rules; a longer prefix wins.

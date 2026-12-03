@@ -8,11 +8,10 @@
 #include "gui_forms/window/window.hpp"
 #include "../../theme/part_painting/built_in_recipe.hpp"
 #include "../../theme/dark_variant/dark_variant.hpp"
-#include "../../theme/theme/ancestor_facts.hpp"
 #include "../../theme/theme/forced_high_contrast.hpp"
-#include "../../theme/theme/kept_resolutions.hpp"
 #include "../../surface_root/access/surface_engine_access.hpp"
 #include "../primitives/material/material_primitive.hpp"
+#include "theme_engine_helpers.hpp"
 #include "../../resources/bundled_images/bundled_images.hpp"
 #include "../../failure/fail_fast.hpp"
 
@@ -45,7 +44,7 @@
 #endif
 
 namespace gui_forms {
-namespace {
+namespace detail {
 
 // Whether `theme` derives its dark variant (T4 phase 5): its rules are then
 // written in light terms and darkened by rule in a dark window.
@@ -61,6 +60,10 @@ bool animated(const PrimitiveDescriptor& descriptor) noexcept {
     return false;
 }
 
+} // namespace detail
+
+namespace {
+
 // One side of a raster: the logical length times the scale, rounded up;
 // zero when it does not fit maximum_part_raster_side.
 std::uint32_t device_side(double logical, double scale) noexcept {
@@ -70,6 +73,10 @@ std::uint32_t device_side(double logical, double scale) noexcept {
     return side;
 }
 
+} // namespace
+
+namespace detail {
+
 // The device extent of a raster covering a part of `logical` size grown by
 // `outsets` (a primitive's), at `scale`: zero sides when it does not fit.
 DeviceExtent raster_extent(Size logical, Insets outsets, double scale) noexcept {
@@ -78,6 +85,10 @@ DeviceExtent raster_extent(Size logical, Insets outsets, double scale) noexcept 
     const DeviceExtent extent{device_side(width, scale), device_side(height, scale)};
     return extent;
 }
+
+} // namespace detail
+
+namespace {
 
 // A part's extent where it was recorded: its bounds moved by the painter's
 // origin and grown by its primitive's outsets.
@@ -847,52 +858,6 @@ MediaFacts window_media_facts(const SurfaceRoot& window) noexcept {
     return facts;
 }
 
-TextRole resolved_text_role(const Control& control, FontDeclaration font) {
-    // Each step reads one control's own rules; the tree is finite, so the
-    // walk ends at the root. A step is the ancestor's own kept row, through
-    // its place (style_place.hpp), in its own facts and states.
-    Control::Ptr parent = control.parent();
-    while (font.inherit) {
-        if (parent == nullptr) return TextRole::ui;
-        const Control& above = *parent;
-        CompiledThemeRules::PartFacts facts{};
-        facts.control_type = above.anatomy().control_id;
-        facts.stable_id = above.stable_id().value();
-        facts.classes = above.classes.read();
-        facts.inline_rules = above.inline_style_rules();
-        facts.look_rules = above.look_rules();
-        facts.states = above.anatomy_states();
-        const SurfaceRoot* const window = above.attached_surface_root();
-        if (window != nullptr) facts.media = window_media_facts(*window);
-        if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
-        std::vector<AncestorFacts> ancestors{};
-        CompiledThemeRules::Resolution fresh{};
-        // The font is copied out: the row is good until the next ask of
-        // the ancestor's root.
-        const CompiledThemeRules& rules = above.effective_theme().engine().rules();
-        font = detail::StylePlaceAccess::part(above, rules, facts, ancestors, fresh).font;
-        parent = above.parent();
-    }
-    return font.role;
-}
-
-double text_role_em(const Control& control, TextRole role) noexcept {
-    const ThemeTypographyTokens& tokens = control.effective_theme().structure().typography;
-    double size = tokens.control.size;
-    switch (role) {
-    case TextRole::ui: size = tokens.control.size; break;
-    case TextRole::field: size = tokens.field.size; break;
-    case TextRole::caption: size = tokens.caption.size; break;
-    case TextRole::heading: size = tokens.heading.size; break;
-    case TextRole::title: size = tokens.title.size; break;
-    case TextRole::monospace: size = tokens.monospace.size; break;
-    case TextRole::count:
-    default: break; // Not a role: the ui role's size.
-    }
-    const double em = size * control.effective_text_scale();
-    return em;
-}
-
 namespace {
 
 // Forced high contrast and a part showing a content colour (design
@@ -966,182 +931,6 @@ CompiledThemeRules compiled_as(const ThemeRuleSheet& sheet, ThemeRuleSet set, co
 
 ThemeEngine::ThemeEngine(const ThemeRuleSheet& sheet, ThemeRuleSet set)
     : registry_(&builtin_primitive_registry()), rules_(compiled_as(sheet, set, *registry_)) {}
-
-ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint& part) const noexcept {
-    bool reads_ancestor_states = false;
-    const SurfaceRoot* const window = control.attached_surface_root();
-    if (rules_.empty() || window == nullptr || !part_bounds_paintable(part.bounds)) {
-        const PartPlan unkept = plan_from_rules(control, part, reads_ancestor_states);
-        return unkept;
-    }
-    // The control's kept plan in these facts (N1), else the cascade's, kept
-    // for the next call. paint, text_slot and hit_region each ask for the
-    // same part's plan. Keeping allocates; where it cannot, the plan is
-    // made and not kept.
-    try {
-        detail::KeptResolutions& kept = detail::kept_resolutions_of(control);
-        const detail::KeptPlacement placement = detail::kept_placement_of(control, rules_);
-        const std::string_view control_type = part.control_type;
-        const std::string_view part_name = part.key.present() ? (*part.key.value()).part : std::string_view{};
-        const ControlVisualContext context = part_visual_context(control, part.states);
-        for (const detail::KeptPlan& entry : kept.plans) {
-            const bool same = entry.resolver == this && entry.placement == placement && entry.role == part.role &&
-                              entry.states == part.states && entry.family == part.family &&
-                              entry.context == context && entry.width == part.bounds.width &&
-                              entry.height == part.bounds.height && entry.control_type == control_type &&
-                              entry.part == part_name;
-            if (!same) continue;
-            // What the ancestors pass down: no style change in the root
-            // since, and their states as they were.
-            if (entry.reads_ancestor_states && (!detail::same_style_generation(entry.placement, placement) ||
-                                                !detail::ancestor_states_match(control, entry.ancestor_states))) {
-                continue;
-            }
-            return entry.plan;
-        }
-        const PartPlan made = plan_from_rules(control, part, reads_ancestor_states);
-        if (kept.plans.size() >= detail::maximum_kept_plans) kept.plans.clear();
-        detail::KeptPlan entry{};
-        entry.resolver = this;
-        entry.placement = placement;
-        entry.control_type = std::string(control_type);
-        entry.part = std::string(part_name);
-        entry.role = part.role;
-        entry.states = part.states;
-        entry.family = part.family;
-        entry.context = context;
-        entry.width = part.bounds.width;
-        entry.height = part.bounds.height;
-        entry.reads_ancestor_states = reads_ancestor_states;
-        if (reads_ancestor_states) detail::fill_ancestor_states(control, entry.ancestor_states);
-        entry.plan = made;
-        kept.plans.push_back(std::move(entry));
-        return made;
-    } catch (const std::bad_alloc&) {
-        const PartPlan unkept = plan_from_rules(control, part, reads_ancestor_states);
-        return unkept;
-    } catch (const std::length_error&) {
-        const PartPlan unkept = plan_from_rules(control, part, reads_ancestor_states);
-        return unkept;
-    }
-}
-
-ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const PartPaint& part,
-                                                   bool& reads_ancestor_states) const noexcept {
-    // Planning allocates (facts, ancestor lists); failing to allocate on the
-    // paint path is exhaustion, reported and stopped (the owner accepts a
-    // fail-fast stop on it; STXC A5).
-    try {
-        reads_ancestor_states = false;
-        PartPlan result{};
-        if (rules_.empty()) return result;
-        const SurfaceRoot* const window = control.attached_surface_root();
-        if (window == nullptr || !part_bounds_paintable(part.bounds)) {
-            result.drawing = PartDrawing::not_paintable;
-            return result;
-        }
-        CompiledThemeRules::PartFacts facts{};
-        facts.control_type = part.control_type.empty() ? control.anatomy().control_id : part.control_type;
-        facts.stable_id = control.stable_id().value();
-        facts.classes = control.classes.read();
-        facts.inline_rules = control.inline_style_rules();
-        facts.look_rules = control.look_rules();
-        if (part.key.present()) facts.part = (*part.key.value()).part;
-        facts.role = part.role;
-        facts.states = part.states;
-        facts.family = control_visual_role_name(part.family);
-        facts.media = window_media_facts(*window);
-        facts.user_rules = (*window).user_theme_rules();
-        // The control's kept rows (style_place.hpp), which attach the
-        // ancestors only where a cascade reads them.
-        std::vector<AncestorFacts> ancestors{};
-        CompiledThemeRules::Resolution fresh{};
-        // Forced high contrast's pass (E1): only an important inline style's
-        // drawing stands over it.
-        const ControlVisualContext context = part_visual_context(control, part.states);
-        facts.forced_high_contrast = context.high_contrast;
-        result.resolution = detail::StylePlaceAccess::part(control, rules_, facts, ancestors, fresh);
-        if (context.high_contrast) {
-            // The pass leaves out every theme rule, so the fields a content
-            // part shows (show_content_in_high_contrast) are resolved again
-            // without it.
-            facts.forced_high_contrast = false;
-            const CompiledThemeRules::Resolution& unforced =
-                detail::StylePlaceAccess::part(control, rules_, facts, ancestors, fresh);
-            result.content_materials = unforced.materials;
-            result.content_materials_authored = unforced.materials_authored;
-        }
-        if (result.resolution.outcome == CompiledThemeRules::Outcome::role_mismatch) {
-            result.drawing = PartDrawing::role_mismatch;
-            return result;
-        }
-        if (result.resolution.outcome != CompiledThemeRules::Outcome::primitive) {
-            if (context.high_contrast) result.drawing = PartDrawing::forced_high_contrast;
-            return result;
-        }
-        if (result.resolution.parameters_read_em) {
-            // A number parameter in em, at the part's em within its range (P8c).
-            if (result.resolution.font.inherit) reads_ancestor_states = true;
-            const double em = text_role_em(control, resolved_text_role(control, result.resolution.font));
-            const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
-            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
-                const double coefficient = result.resolution.parameter_em[index];
-                if (coefficient == 0.0 || index >= described.parameters.size()) continue;
-                const PrimitiveParameterDeclaration& declared = described.parameters[index];
-                PrimitiveParameterValue& value = result.resolution.parameters.values[index];
-                const double taken = value.number + em * coefficient;
-                value.number = std::min(std::max(taken, declared.minimum), declared.maximum);
-            }
-        }
-        if (context.high_contrast) {
-            // The pass's colours stand over every declaration's: each colour
-            // parameter takes the high-contrast colour of its origin, drawn as
-            // a fill.
-            const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
-            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
-                if (index >= described.parameters.size()) break;
-                if (described.parameters[index].kind != PrimitiveParameterKind::colour) continue;
-                result.resolution.parameters.values[index].colour =
-                    high_contrast_colour(result.resolution.parameter_origins[index], ColourPosition::fill,
-                                         context.surface, context.selected);
-            }
-        } else if (context.dark && derives_dark(control.effective_theme())) {
-            // The dark variant (T4 phase 5): a theme that derives it writes its
-            // rules in light terms, and each colour parameter darkens by rule.
-            const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
-            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
-                if (index >= described.parameters.size()) break;
-                if (described.parameters[index].kind != PrimitiveParameterKind::colour) continue;
-                PrimitiveParameterValue& value = result.resolution.parameters.values[index];
-                value.colour =
-                    detail::dark_parameter_colour(value.colour, result.resolution.parameter_origins[index], part.family);
-            }
-        }
-        const double scale = (*window).scale();
-        result.scale = DeviceScale{scale};
-        const PrimitiveDescriptor& descriptor = (*result.resolution.primitive).descriptor();
-        const Size logical{part.bounds.width, part.bounds.height};
-        result.extent = raster_extent(logical, descriptor.outsets, scale);
-        if (result.extent.width == 0U || result.extent.height == 0U) {
-            result.drawing = PartDrawing::not_paintable;
-            return result;
-        }
-        if (animated(descriptor)) {
-            const std::uint64_t pixels =
-                static_cast<std::uint64_t>(result.extent.width) * static_cast<std::uint64_t>(result.extent.height);
-            const std::uint64_t operations =
-                pixels * static_cast<std::uint64_t>(descriptor.cost.per_device_pixel) + descriptor.cost.fixed;
-            if (operations > maximum_animated_operations_per_frame) {
-                result.drawing = PartDrawing::over_frame_budget;
-                return result;
-            }
-        }
-        result.drawing = PartDrawing::primitive;
-        return result;
-    } catch (const std::exception& error) {
-        detail::fail_fast("theme_engine.plan_from_rules", error.what());
-    }
-}
 
 PartHitRegion ThemeEngine::hit_region(const Control& control, const PartPaint& part) const noexcept {
     PartHitRegion region{};
@@ -1372,7 +1161,7 @@ bool ThemeEngine::paint_material_blocks(Painter& painter, const Control& control
     request.target.scale = DeviceScale{scale};
     request.target.material = blocks.material;
     request.target.images = &(*window).image_resources();
-    request.extent = raster_extent(block, outsets, scale);
+    request.extent = detail::raster_extent(block, outsets, scale);
     if (request.extent.width == 0U || request.extent.height == 0U) return false;
     if (!(*primitive).accepts(request.parameters, request.target)) return false;
     // The record, and where the area was drawn: the window repaints that
@@ -1778,7 +1567,7 @@ const SurfaceMaterial* ThemeEngine::built_in_part_material(const Control& contro
     const Theme& theme = control.effective_theme();
     // A part showing a content colour (W-7) draws its gradients as written:
     // the dark variant's rule does not darken data.
-    const bool darkened = context.dark && derives_dark(theme) && !part.content_color.present();
+    const bool darkened = context.dark && detail::derives_dark(theme) && !part.content_color.present();
     ControlVisualContext floor_context = context;
     if (darkened) floor_context.dark = false;
     const std::string_view part_name = part.key.present() ? (*part.key.value()).part : std::string_view{};
@@ -1885,19 +1674,19 @@ bool ThemeEngine::prepare_part_request(const Control& control, const PartPaint& 
         const double baked_scale = run.stretched || run.shown.bounds == part.bounds ? 1.0 : run.granted;
         const Size baked{((*run.placed.value())).size.width * baked_scale, ((*run.placed.value())).size.height * baked_scale};
         request.target.logical_size = baked;
-        request.extent = raster_extent(baked, Insets{}, run.decided.scale.value);
+        request.extent = detail::raster_extent(baked, Insets{}, run.decided.scale.value);
         if (request.extent.width == 0U || request.extent.height == 0U) return false;
     }
     if (run.placed.absent() && run.shown.bounds != part.bounds && !run.stretched) {
         const double scale = run.decided.scale.value;
         const Size shown_size{run.shown.bounds.width, run.shown.bounds.height};
-        const DeviceExtent scaled = raster_extent(shown_size, descriptor.outsets, scale);
+        const DeviceExtent scaled = detail::raster_extent(shown_size, descriptor.outsets, scale);
         const std::uint64_t pixels =
             static_cast<std::uint64_t>(scaled.width) * static_cast<std::uint64_t>(scaled.height);
         const std::uint64_t operations =
             pixels * static_cast<std::uint64_t>(descriptor.cost.per_device_pixel) + descriptor.cost.fixed;
         const bool within = scaled.width > 0U && scaled.height > 0U &&
-                            (!animated(descriptor) || operations <= maximum_animated_operations_per_frame);
+                            (!detail::animated(descriptor) || operations <= maximum_animated_operations_per_frame);
         if (within) {
             request.target.logical_size = Size{run.shown.bounds.width, run.shown.bounds.height};
             request.extent = scaled;
@@ -1955,7 +1744,7 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
             content_shown = show_content_in_high_contrast(control, part, run.decided, rules_.serial(),
                                                           contrast_unkept, *run.unkept_material);
             request.target.material = run.unkept_material;
-        } else if (resolution.materials_authored && context.dark && derives_dark(control.effective_theme()) &&
+        } else if (resolution.materials_authored && context.dark && detail::derives_dark(control.effective_theme()) &&
                    !part.content_color.present()) {
             // The dark variant (T4 phase 5): the rules' fields in place on
             // the light recipe's material, then the whole darkened by rule,
