@@ -7137,6 +7137,8 @@
     _ZN9gui_forms6detail18write_code_addressB*;
     _ZN9gui_forms6detail18write_code_addressE*;
     _ZN9gui_forms6detail19NestedEmissionScope*;
+    _ZN9gui_forms6detail19retained_presentingB*;
+    _ZN9gui_forms6detail19retained_presentingE*;
     _ZN9gui_forms6detail20ControlStorageAccess*;
     _ZN9gui_forms6detail20RichTextSourceChange*;
     _ZN9gui_forms6detail20decode_clipboard_dibB*;
@@ -7183,6 +7185,8 @@
     _ZN9gui_forms6detail23mark_parked_frames_lostE*;
     _ZN9gui_forms6detail23record_failure_snapshotB*;
     _ZN9gui_forms6detail23record_failure_snapshotE*;
+    _ZN9gui_forms6detail23set_retained_presentingB*;
+    _ZN9gui_forms6detail23set_retained_presentingE*;
     _ZN9gui_forms6detail23thread_failure_snapshotB*;
     _ZN9gui_forms6detail23thread_failure_snapshotE*;
     _ZN9gui_forms6detail24fail_retained_enumeratorB*;

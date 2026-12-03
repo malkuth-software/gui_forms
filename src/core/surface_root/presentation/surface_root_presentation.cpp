@@ -114,6 +114,15 @@ stxlib::Optional<ControlSnapshot> SurfaceRoot::snapshot_control(const Control::P
     std::uint64_t chunks_rebuilt = 0;
     std::uint64_t chunks_reused = 0;
     std::uint64_t commands_replayed = 0;
+    // At the surface's own scale in retained presenting, the subtree and the
+    // overlays it owns are specified first, as a frame's pass does (stage B,
+    // 2.2).
+    if (transient_recording_scale_ <= 0.0 && detail::retained_presenting()) {
+        std::vector<Control::Ptr> specified{};
+        gather_owned_overlays(*control, specified);
+        specified.insert(specified.begin(), control);
+        record_ahead_for_capture(specified, bounds, consumed_invalidations, chunks_rebuilt);
+    }
     candidate.save();
     candidate.translate({-bounds.x, -bounds.y});
     for (std::size_t index = 0; index < paint_plane_count; ++index) {
@@ -135,6 +144,7 @@ stxlib::Optional<ControlSnapshot> SurfaceRoot::snapshot_control(const Control::P
         }
     }
     candidate.restore();
+    clear_recorded_ahead();
     const Rect local{0.0, 0.0, logical.width, logical.height};
     const std::shared_ptr<const detail::DisplayChunk> recorded =
         candidate.finish(display_generation_, PaintPlane::control, local);
@@ -204,6 +214,17 @@ std::optional<WindowCapture> SurfaceRoot::capture_window(const WindowCaptureOpti
     // The automation's sign (the wash, the veil and the band) only when
     // asked: by default a capture shows the program without it (MCP round
     // 2).
+    // At the surface's own scale in retained presenting, everything the
+    // capture shows is specified first, as a frame's pass does (stage B).
+    if (transient_recording_scale_ <= 0.0 && detail::retained_presenting()) {
+        std::vector<Control::Ptr> specified{root_};
+        if (options.include_overlays) {
+            for (const std::shared_ptr<detail::OverlayAttachment>& overlay : overlays_) {
+                specified.push_back((*overlay).overlay());
+            }
+        }
+        record_ahead_for_capture(specified, window_bounds, consumed_invalidations, chunks_rebuilt);
+    }
     const bool wash = options.include_model_sign && begin_content_wash(candidate, window_bounds);
     paint_backplane_rectangle(candidate, window_bounds, backplane, starts_clear);
     for (std::size_t index = 0; index < paint_plane_count; ++index) {
@@ -237,6 +258,7 @@ std::optional<WindowCapture> SurfaceRoot::capture_window(const WindowCaptureOpti
         const std::array<Rect, 1> whole{window_bounds};
         paint_band(candidate, whole);
     }
+    clear_recorded_ahead();
     const std::shared_ptr<const detail::DisplayChunk> recorded =
         candidate.finish(display_generation_, PaintPlane::control, window_bounds);
     // Rebuilt chunks consumed their paint dirt without reaching the screen.
@@ -290,6 +312,14 @@ std::optional<WindowCapture> SurfaceRoot::capture_control(const Control::Ptr& co
     std::uint64_t chunks_rebuilt = 0;
     std::uint64_t chunks_reused = 0;
     std::uint64_t commands_replayed = 0;
+    // At the surface's own scale in retained presenting, the subtree and the
+    // overlays it owns are specified first, as a frame's pass does (stage B).
+    if (transient_recording_scale_ <= 0.0 && detail::retained_presenting()) {
+        std::vector<Control::Ptr> specified{};
+        if (options.include_overlays) gather_owned_overlays(*control, specified);
+        specified.insert(specified.begin(), control);
+        record_ahead_for_capture(specified, area, consumed_invalidations, chunks_rebuilt);
+    }
     candidate.save();
     candidate.translate({-area.x, -area.y});
     if (options.include_backplane) {
@@ -324,6 +354,7 @@ std::optional<WindowCapture> SurfaceRoot::capture_control(const Control::Ptr& co
         }
     }
     candidate.restore();
+    clear_recorded_ahead();
     const Rect local{0.0, 0.0, logical.width, logical.height};
     const std::shared_ptr<const detail::DisplayChunk> recorded =
         candidate.finish(display_generation_, PaintPlane::control, local);

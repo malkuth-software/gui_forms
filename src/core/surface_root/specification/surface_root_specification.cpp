@@ -9,12 +9,55 @@
 
 #include "../../control/control/control_tree_access.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
+#include "../../display/replay/replay_display_chunk.hpp"
 #include "../../tracker/parts/specified_parts.hpp"
 #include "../access/surface_engine_access.hpp"
 
+#include <algorithm>
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <functional>
+#include <memory>
 #include <new>
+#include <span>
 
 namespace gui_forms {
+namespace {
+
+// Whether GUI_FORMS_IMMEDIATE_PRESENTING was set when the library's statics
+// were made: retained presenting is on otherwise. A high-integrity build
+// reads no environment variable.
+bool retained_presenting_from_environment() noexcept {
+#if defined(GUI_FORMS_HIGH_INTEGRITY)
+    return true;
+#else
+    const bool immediate = std::getenv("GUI_FORMS_IMMEDIATE_PRESENTING") != nullptr;
+    return !immediate;
+#endif
+}
+
+std::atomic<bool> retained_presenting_flag{retained_presenting_from_environment()};
+
+// The control a record the segment holds belongs to; null for a slot
+// released since.
+[[nodiscard]] const Control* control_in(const detail::tracker::Record* record) noexcept {
+    if (record == nullptr) return nullptr;
+    const Control& control = detail::ControlTreeAccess::control_of(*record);
+    return &control;
+}
+
+} // namespace
+
+void detail::set_retained_presenting(bool retained) noexcept {
+    retained_presenting_flag.store(retained, std::memory_order_relaxed);
+}
+
+bool detail::retained_presenting() noexcept {
+    const bool retained = retained_presenting_flag.load(std::memory_order_relaxed);
+    return retained;
+}
 
 bool detail::specified_part_stored(Painter& painter, const Control& control, const PartPaint& part) {
     SurfaceRoot* const root = control.attached_surface_root();
@@ -47,6 +90,186 @@ void SurfaceRoot::note_specified_cover(const Rect local) const noexcept {
 
 void SurfaceRoot::note_specification_painted_at_once() const noexcept {
     if (specifying_parts_ != nullptr) (*specifying_parts_).note_painted_at_once();
+}
+
+// The specification run, then the chunk: from the run's own recording when it
+// stored no part and kept no material as a call (it is then what the
+// immediate path records), else from the specification.
+bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* const retained_parent,
+                                        const ScaleFrame& local_frame, const PaintPlane plane,
+                                        const Rect logical_bounds, const bool invalidated,
+                                        std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
+    if (paint_checkpointing_) paint_checkpoints_.push_back({control, detail::ControlTreeAccess::display_chunk_(*control)});
+    detail::ControlTreeAccess::clear_dirty(*control, Dirty::paint);
+    detail::tracker::SpecifiedParts& specification =
+        detail::tracker::ensure_specified_parts(detail::ControlTreeAccess::record(*control));
+    // A control whose last specification stored no part is expected to
+    // store none again: its run inherits the current chunk's caches and
+    // bakes its materials as the immediate path does, so that its own
+    // recording can be the chunk. Otherwise the run inherits nothing and
+    // keeps materials as calls, which the presenting recording bakes or
+    // reuses by its own ordinals.
+    const bool expects_plain = specification.specified() && specification.part_count() == 0U &&
+                               !specification.deferred_materials();
+    specification.begin();
+    const double recording_scale = scale() * local_frame.scale;
+    detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{recording_scale});
+    if (expects_plain) recorder.inherit_caches(detail::ControlTreeAccess::display_chunk_(*control));
+    recorder.set_deferring_materials(!expects_plain);
+    recorder.set_automatic_cover(automatic_covers_ && !(*control).declares_clarity());
+    recorder.refuse_stale_images(image_resources());
+    recorder.adopt_commands(specification.commands());
+    // Restores the recording identity and ends the run on every exit; the
+    // run's commands go back to the specification unless the chunk took them.
+    // Declared after the recorder it names, so it is destroyed first.
+    struct SpecificationRun final {
+        SurfaceRoot& root;
+        detail::RecordingPainter& recorder;
+        detail::tracker::SpecifiedParts& specification;
+        const Control* previous_control{};
+        detail::RecordingPainter* previous_painter{};
+        detail::tracker::SpecifiedParts* previous_parts{};
+        bool commands_taken{};
+
+        ~SpecificationRun() {
+            root.recording_control_ = previous_control;
+            root.recording_painter_ = previous_painter;
+            root.specifying_parts_ = previous_parts;
+            if (!commands_taken) recorder.release_commands(specification.commands());
+        }
+    };
+    SpecificationRun run{*this, recorder, specification, recording_control_, recording_painter_,
+                         specifying_parts_};
+    recording_control_ = control.get();
+    recording_painter_ = &recorder;
+    specifying_parts_ = &specification;
+    // The text the routines lend (lend_paint_text) is valid until the run
+    // ends; the parts copied it into the specification's arena.
+    {
+        const detail::PaintScope paint_scope;
+        PaintEventArgs background{recorder, logical_bounds};
+        detail::ControlTreeAccess::on_paint_background(*control, background);
+        if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table()) ||
+            detail::ControlTreeAccess::parent_(*control).lock().get() != retained_parent) {
+            return false;
+        }
+        detail::ControlTreeAccess::paint_owned_decorations(*control, recorder, logical_bounds,
+            OwnerDecorationLayer::before_content);
+        (*control).on_paint(recorder, logical_bounds);
+        if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table()) ||
+            detail::ControlTreeAccess::parent_(*control).lock().get() != retained_parent) {
+            return false;
+        }
+        detail::ControlTreeAccess::on_paint_overlay(*control, recorder, logical_bounds);
+        if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table()) ||
+            detail::ControlTreeAccess::parent_(*control).lock().get() != retained_parent) {
+            return false;
+        }
+        detail::ControlTreeAccess::paint_owned_decorations(*control, recorder, logical_bounds,
+            OwnerDecorationLayer::after_content);
+        detail::ControlTreeAccess::paint_active_border(*control, recorder);
+    }
+    // Refusals are counted once, here, never again when presenting.
+    if (recorder.group_refusals() > 0U) metrics_.record_paint_group_refusals(recorder.group_refusals());
+    if (recorder.stale_image_draws() > 0U) {
+        metrics_.record_stale_image_refusals("draw", recorder.first_stale_image().value,
+                                             recorder.stale_image_draws());
+    }
+    const bool had_chunk = detail::ControlTreeAccess::display_chunk_(*control) != nullptr;
+    std::shared_ptr<const detail::DisplayChunk> chunk{};
+    const bool plain = specification.part_count() == 0U && recorder.deferred_materials() == 0U;
+    if (plain) {
+        // The run's recording is the chunk (it takes the commands).
+        run.commands_taken = true;
+        chunk = recorder.finish(++display_generation_, plane, logical_bounds);
+        specification.finish();
+    } else {
+        recorder.require_prepared_text();
+        run.commands_taken = true;
+        recorder.release_commands(specification.commands());
+        if (recorder.deferred_materials() > 0U) specification.note_deferred_materials();
+        specification.finish();
+        // The run's identity is restored before presenting.
+        recording_control_ = run.previous_control;
+        recording_painter_ = run.previous_painter;
+        specifying_parts_ = run.previous_parts;
+        chunk = present_from_specification(*control, specification, local_frame, plane, logical_bounds,
+                                           ++display_generation_);
+    }
+    detail::ControlTreeAccess::display_chunk_(*control) = std::move(chunk);
+    detail::ControlTreeAccess::recorded_frame_scale_(*control) = local_frame.scale;
+    note_display_chunk_change(*control, had_chunk);
+    ++chunks_rebuilt;
+    consumed_invalidations += invalidated ? 1U : 0U;
+    return true;
+}
+
+std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specification(
+    const Control& control, const detail::tracker::SpecifiedParts& specification, const ScaleFrame& local_frame,
+    const PaintPlane plane, const Rect logical_bounds, const std::uint64_t generation) {
+    const double recording_scale = scale() * local_frame.scale;
+    detail::RecordingPainter presenter(text_metrics_provider_, DeviceScale{recording_scale});
+    presenter.inherit_caches(detail::ControlTreeAccess::display_chunk_(control));
+    presenter.set_automatic_cover(automatic_covers_ && !control.declares_clarity());
+    presenter.refuse_stale_images(image_resources());
+    // The recording identity is the control's, as for its recording, so that
+    // covers and "painted by" work unchanged; no specification is being run.
+    struct PresentingMark final {
+        SurfaceRoot& root;
+        const Control* previous_control{};
+        detail::RecordingPainter* previous_painter{};
+        detail::tracker::SpecifiedParts* previous_parts{};
+
+        ~PresentingMark() {
+            root.recording_control_ = previous_control;
+            root.recording_painter_ = previous_painter;
+            root.specifying_parts_ = previous_parts;
+        }
+    };
+    const PresentingMark mark{*this, recording_control_, recording_painter_, specifying_parts_};
+    recording_control_ = &control;
+    recording_painter_ = &presenter;
+    specifying_parts_ = nullptr;
+    // The arena text the parts lend is valid for this recording.
+    const detail::PaintScope paint_scope;
+    const detail::DisplayCommandList& commands = specification.commands();
+    std::size_t next = 0U;
+    const std::size_t entries = specification.entry_count();
+    for (std::size_t index = 0U; index < entries; ++index) {
+        const detail::tracker::SpecifiedEntry& entry = specification.entry(index);
+        const std::size_t until = std::min(entry.command_index, commands.size());
+        for (; next < until; ++next) detail::replay_specified_command(commands[next], presenter);
+        if (entry.kind == detail::tracker::SpecifiedKind::cover) {
+            presenter.mark_opaque_cover(entry.part.bounds);
+            continue;
+        }
+        // A subject released since (it left the surface) is not painted.
+        const Control* const subject = control_in(control_table_.record_at(entry.subject));
+        if (subject == nullptr) continue;
+        const PartPaint part = specification.part_at(index);
+        paint_part(presenter, *subject, part);
+    }
+    for (; next < commands.size(); ++next) detail::replay_specified_command(commands[next], presenter);
+    std::shared_ptr<const detail::DisplayChunk> chunk = presenter.finish(generation, plane, logical_bounds);
+    return chunk;
+}
+
+void SurfaceRoot::record_ahead_for_capture(const std::span<const Control::Ptr> roots, const Rect area,
+                                           std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
+    recorded_ahead_.clear();
+    recorded_ahead_replayed_.clear();
+    for (std::size_t index = 0; index < paint_plane_count; ++index) {
+        for (const Control::Ptr& subtree : roots) {
+            if (!subtree || !(*subtree).is_alive() || !detail::ControlTreeAccess::indexed_by(*subtree, control_table())) {
+                continue;
+            }
+            record_ahead_recursive(subtree, parent_frame_of(*subtree), area, static_cast<PaintPlane>(index),
+                                   consumed_invalidations, chunks_rebuilt);
+        }
+    }
+    std::sort(recorded_ahead_.begin(), recorded_ahead_.end(), std::less<const Control*>{});
+    recorded_ahead_.erase(std::unique(recorded_ahead_.begin(), recorded_ahead_.end()), recorded_ahead_.end());
+    recorded_ahead_replayed_.assign(recorded_ahead_.size(), 0U);
 }
 
 } // namespace gui_forms

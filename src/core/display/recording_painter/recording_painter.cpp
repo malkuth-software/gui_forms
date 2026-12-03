@@ -707,6 +707,10 @@ void RecordingPainter::adopt_commands(DisplayCommandList& storage) noexcept {
     commands_.swap(storage);
 }
 
+void RecordingPainter::require_prepared_text() const {
+    if (prepared_failure_) throw PreparedTextPaintFailure(*prepared_failure_);
+}
+
 void RecordingPainter::release_commands(DisplayCommandList& storage) noexcept {
     storage.swap(commands_);
     commands_.clear();

@@ -5895,6 +5895,14 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
                                        const Rect logical_bounds, const bool transient, const bool invalidated,
                                        std::shared_ptr<const detail::DisplayChunk>& transient_chunk,
                                        std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
+    // Retained presenting (stage B): the routines specify, the chunk is
+    // recorded from the specification. A capture at another scale stays on
+    // the immediate path and touches no specification.
+    if (!transient && detail::retained_presenting()) {
+        const bool specified = specify_display_chunk(control, retained_parent, local_frame, plane, logical_bounds,
+                                                     invalidated, consumed_invalidations, chunks_rebuilt);
+        return specified;
+    }
     if (!transient) {
         if (paint_checkpointing_) paint_checkpoints_.push_back({control, detail::ControlTreeAccess::display_chunk_(*control)});
         detail::ControlTreeAccess::clear_dirty(*control, Dirty::paint);
@@ -6049,6 +6057,29 @@ void SurfaceRoot::record_ahead(const std::span<const Rect> painted, const bool e
                                    consumed_invalidations, chunks_rebuilt);
         }
     }
+    // In retained presenting the overlay roots are specified ahead too, in
+    // the order the frame paints them (after the application root, every
+    // plane), so that the paint walk records nothing (stage B, 2.2).
+    if (detail::retained_presenting()) {
+        ahead_overlay_roots_.clear();
+        for (const std::shared_ptr<detail::OverlayAttachment>& overlay : overlays_) {
+            ahead_overlay_roots_.push_back((*overlay).overlay());
+        }
+        for (const Control::Ptr& overlay : ahead_overlay_roots_) {
+            if (!overlay || !(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, control_table())) {
+                continue;
+            }
+            for (std::size_t index = 0; index < paint_plane_count; ++index) {
+                for (const Rect rectangle : painted) {
+                    const Rect plane_bounds = plane_paint_bounds(index, rectangle, explicit_request);
+                    if (plane_bounds.empty()) continue;
+                    record_ahead_recursive(overlay, parent_frame_of(*overlay), plane_bounds,
+                                           static_cast<PaintPlane>(index), consumed_invalidations, chunks_rebuilt);
+                }
+            }
+        }
+        ahead_overlay_roots_.clear();
+    }
     // std::less: a total order over pointers, which `<` does not promise.
     std::sort(recorded_ahead_.begin(), recorded_ahead_.end(), std::less<const Control*>{});
     recorded_ahead_.erase(std::unique(recorded_ahead_.begin(), recorded_ahead_.end()), recorded_ahead_.end());
@@ -6166,7 +6197,15 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
                                  (*detail::ControlTreeAccess::display_chunk_(*control)).plane() != plane ||
                                  (*detail::ControlTreeAccess::display_chunk_(*control)).logical_bounds() != logical_bounds ||
                                  detail::ControlTreeAccess::recorded_frame_scale_(*control) != local_frame.scale;
-        if (rebuild) {
+        // In retained presenting the paint walk runs no control code (stage
+        // B, 2.2): a control to rebuild that the pass did not specify (marked
+        // since by another control's callback, or added during the walk)
+        // replays its last recording, or shows nothing, and keeps its mark
+        // for the next frame. A capture at another scale records as today.
+        const bool deferred = rebuild && !transient && detail::retained_presenting();
+        if (deferred) {
+            if (replayable) ++chunks_reused;
+        } else if (rebuild) {
             if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, transient,
                                       invalidated, transient_chunk, consumed_invalidations, chunks_rebuilt)) {
                 if (grouped) {
@@ -6181,15 +6220,21 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
             ++chunks_reused;
         }
 
-        const detail::DisplayChunk& shown = transient ? *transient_chunk : *detail::ControlTreeAccess::display_chunk_(*control);
+        const bool shows = transient ? transient_chunk != nullptr : (!deferred || replayable);
+        const detail::DisplayChunk* const shown_chunk =
+            !shows ? nullptr : (transient ? transient_chunk.get() : detail::ControlTreeAccess::display_chunk_(*control).get());
         const Rect local_damage = frame_to_inner(local_frame, paint_intersection);
-        if (local_frame.scale == 1.0) {
+        if (shown_chunk == nullptr) {
+            // Deferred with nothing recorded: nothing to show this frame.
+        } else if (local_frame.scale == 1.0) {
+            const detail::DisplayChunk& shown = *shown_chunk;
             painter.save();
             painter.translate(local_frame.origin);
             painter.clip_rect(local_damage);
             commands_replayed += detail::replay_display_chunk(shown, painter);
             painter.restore();
         } else {
+            const detail::DisplayChunk& shown = *shown_chunk;
             // A scoped transform (Painter::begin_transform), clipped to the
             // damage in the control's own coordinates.
             PaintTransformGroup scaled{};
@@ -6200,8 +6245,10 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
             commands_replayed += detail::replay_display_chunk(shown, painter);
             painter.end_transform();
         }
-        if (!transient) detail::ControlTreeAccess::last_painted_visual_outsets_(*control) = current_outsets;
-        ++painted_controls;
+        if (!transient && shown_chunk != nullptr) {
+            detail::ControlTreeAccess::last_painted_visual_outsets_(*control) = current_outsets;
+        }
+        if (shown_chunk != nullptr) ++painted_controls;
     }
     if (detail::ControlTreeAccess::paint_plane_(*control) == plane && transient_recording_scale_ <= 0.0) {
         detail::ControlTreeAccess::last_painted_effect_reach_(*control) = effect_reach;

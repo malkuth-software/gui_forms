@@ -243,6 +243,9 @@ public:
     [[nodiscard]] std::size_t command_count() const noexcept { return commands_.size(); }
     void set_deferring_materials(bool deferring) noexcept { deferring_materials_ = deferring; }
     [[nodiscard]] std::size_t deferred_materials() const noexcept { return deferred_materials_; }
+    // Throws what finish would for a prepared text that failed to draw,
+    // for a specification run whose recording is not finished.
+    void require_prepared_text() const;
 
 private:
     // The cache the command `recorded` may take from the previous chunk

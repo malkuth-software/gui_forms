@@ -91,6 +91,16 @@ class RecordingPainter;
 namespace tracker {
 class SpecifiedParts;
 } // namespace tracker
+// Retained presenting (structure refactor stage B, 2.7), process-wide: on,
+// every shown control's paint routines run in a specification pass before
+// presenting and write its retained specification, and the presenter records
+// from it; off, the routines run into an ordinary recording and paint_part
+// paints at once (the immediate path). On unless GUI_FORMS_IMMEDIATE_PRESENTING
+// is set when the library's statics are made. The reference test holds the
+// two to the same commands and pixels. Set it before any surface paints and
+// leave it: sub-surfaces read it on their own threads.
+GUI_FORMS_API void set_retained_presenting(bool retained) noexcept;
+[[nodiscard]] GUI_FORMS_API bool retained_presenting() noexcept;
 class ToolTipPresenter;
 class PopupStandby;
 class ToolTipRoute;
@@ -2655,6 +2665,32 @@ private:
     // recorded_ahead_.
     void record_ahead(std::span<const Rect> painted, bool explicit_request, std::uint64_t& consumed_invalidations,
                       std::uint64_t& chunks_rebuilt);
+    // As record_ahead over one area for a capture at the surface's own scale
+    // in retained presenting (stage B, 2.2): every chunk paint_recursive
+    // would rebuild under each of `roots` (a subtree and the overlays it
+    // owns, or the root and the window's overlays) in `area`, every plane,
+    // is specified and recorded now, before the capture's walk.
+    void record_ahead_for_capture(std::span<const Control::Ptr> roots, Rect area,
+                                  std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt);
+    // record_display_chunk's retained path (stage B, 2.2 to 2.4): runs the
+    // control's paint routines in a specification run (its retained
+    // specification written, parts stored, not painted), then records its
+    // chunk from that specification (present_from_specification), or, when
+    // the run stored no part and kept no material as a call, finishes the
+    // run's own recording as the chunk. Same contract as
+    // record_display_chunk's non-transient path.
+    [[nodiscard]] bool specify_display_chunk(const Control::Ptr& control, Control* retained_parent,
+                                             const ScaleFrame& local_frame, PaintPlane plane, Rect logical_bounds,
+                                             bool invalidated, std::uint64_t& consumed_invalidations,
+                                             std::uint64_t& chunks_rebuilt);
+    // Records `control`'s chunk from its retained specification at
+    // `local_frame`'s scale, under `generation`: the routine's own commands
+    // replayed as painter calls, each part painted through the engine for
+    // its subject, each cover reported at its place; caches inherited from
+    // the control's current chunk. Runs no control code.
+    [[nodiscard]] std::shared_ptr<const detail::DisplayChunk> present_from_specification(
+        const Control& control, const detail::tracker::SpecifiedParts& specification, const ScaleFrame& local_frame,
+        PaintPlane plane, Rect logical_bounds, std::uint64_t generation);
     // Whether `control` was recorded ahead in this frame, whose callbacks
     // then do not run again in it; `first_replay` says whether this is its
     // chunk's first replay since, and marks it replayed. A chunk recorded
@@ -3504,6 +3540,10 @@ private:
     // address for lookup only (never dereferenced), and whether each has
     // been replayed since; cleared, keeping capacity, by every pass.
     std::vector<const Control*> recorded_ahead_{};
+    // record_ahead's scratch for the overlay roots it specifies in retained
+    // presenting (gathered first: a callback may close one); empty between
+    // calls.
+    std::vector<Control::Ptr> ahead_overlay_roots_{};
     std::vector<std::uint8_t> recorded_ahead_replayed_{};
     bool inline_with_theme_reported_{};
     std::uint64_t content_revision_{1U};
