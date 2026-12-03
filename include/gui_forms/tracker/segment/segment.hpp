@@ -243,6 +243,7 @@ public:
 
 private:
     [[nodiscard]] bool live(Slot slot) const noexcept;
+    void refresh_pending_kinds() noexcept;
 
     // The surface that owns this segment (observed; it owns the segment).
     SegmentOwner* owner_{};
@@ -261,6 +262,11 @@ private:
     // Released indices, reused last in, first out.
     std::vector<std::uint32_t> free_{};
     std::array<DirtyBitset, dirty_kind_count> pending_{};
+    // One summary bit per kind: bit k is set exactly when pending_[k] has a
+    // bit set, so the idle settle check (any_pending) is one load. Kept by
+    // touch (sets), take (clears the kind it empties) and release and
+    // forget (recomputed, refresh_pending_kinds).
+    std::uint8_t pending_kinds_{};
     std::array<DirtyBitset, slot_mark_count> marks_{};
     // Runtime identity to live index; an entry per live slot, made at
     // assign and erased at release.
