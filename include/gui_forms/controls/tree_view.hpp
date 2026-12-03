@@ -174,8 +174,8 @@ private:
         Point absolute) const noexcept;
     [[nodiscard]] std::size_t visible_row_count() const noexcept;
     // One past the last row shown: the fully visible rows and the one cut
-    // off below them. The one row count of painting, the realized items and
-    // semantics (structure refactor stage C, 2.11 fix 4).
+    // off below them. The row count of painting and the realized items;
+    // semantics stops at the fully visible rows.
     [[nodiscard]] std::size_t shown_row_end() const noexcept;
     void ensure_visible(std::size_t visible_row);
     void select_visible_row(std::size_t visible_row, bool activate);

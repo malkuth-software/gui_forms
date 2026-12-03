@@ -760,9 +760,10 @@ SemanticDescriptor TreeView::semantic_descriptor() const {
 
 std::vector<SemanticNode> TreeView::semantic_virtual_children() const {
     std::vector<SemanticNode> nodes;
-    // The rows painted, the one cut off below included (stage C, 2.11 fix 4:
-    // semantics counted one fewer than painting and the realized items).
-    const std::size_t end = shown_row_end();
+    // The fully visible rows only: accessibility is clipped to them, while
+    // painting and the realized items take the one cut off below too
+    // (shown_row_end).
+    const std::size_t end = std::min(visible_.size(), top_row_ + visible_row_count());
     nodes.reserve(end - std::min(top_row_, end));
     const ScaleFrame tree_bounds_frame = window_frame();
     const Rect tree_bounds = frame_to_outer(tree_bounds_frame, client_rectangle());
