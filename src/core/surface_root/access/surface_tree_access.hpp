@@ -69,6 +69,13 @@ public:
     static void advance_style_generation(const SurfaceRoot& root) noexcept {
         root.control_table_.advance_style_generation();
     }
+    // Whether the root is in a paint pass (paint, or a capture's lease): the
+    // specification pass and presenting, where published states are read in
+    // place of the virtual (Control::published_anatomy_states).
+    [[nodiscard]] static bool painting(const SurfaceRoot& root) noexcept {
+        const bool result = root.in_paint_;
+        return result;
+    }
     // Whether the root is telling controls of an attach or a detach, when the
     // tree may not change.
     [[nodiscard]] static bool in_lifecycle_notification(const SurfaceRoot& root) noexcept {

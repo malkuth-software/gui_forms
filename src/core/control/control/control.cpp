@@ -1604,6 +1604,7 @@ detail::tracker::TypeConstants Control::asked_type_constants() const noexcept {
     asked.supports_dialog_command = supports_dialog_command();
     asked.focus_invalidation = focus_invalidation();
     asked.child_touch_escalation = child_touch_escalation();
+    asked.follows_framework_states = follows_framework_states_;
     asked.anatomy = &anatomy();
     return asked;
 }
@@ -1634,11 +1635,60 @@ const char* differing_type_question(const detail::tracker::TypeConstants& sample
     if (sampled.supports_dialog_command != asked.supports_dialog_command) return "supports_dialog_command";
     if (sampled.focus_invalidation != asked.focus_invalidation) return "focus_invalidation";
     if (sampled.child_touch_escalation != asked.child_touch_escalation) return "child_touch_escalation";
+    if (sampled.follows_framework_states != asked.follows_framework_states) return "follows_framework_states";
     if (sampled.anatomy != asked.anatomy) return "anatomy";
     return nullptr;
 }
 
+// Writes "published checking: <control> <what>" into `text` and fails fast
+// with it (the reference failed). Never returns.
+[[noreturn]] void fail_published_check(std::string_view control_id, std::string_view what) noexcept {
+    std::array<char, 256> text{};
+    std::size_t length = 0U;
+    const std::array<std::string_view, 3> pieces{std::string_view{"published checking: "}, control_id, what};
+    for (const std::string_view piece : pieces) {
+        const std::size_t room = text.size() - length;
+        const std::size_t taken = piece.size() < room ? piece.size() : room;
+        for (std::size_t index = 0U; index < taken; ++index) text[length + index] = piece[index];
+        length += taken;
+    }
+    detail::fail_fast("control.published_checking", std::string_view{text.data(), length});
+}
+
 } // namespace
+
+void Control::sample_published_states() {
+    detail::tracker::Own& own = detail::tracker::writable_own_facts(*this);
+    // Unsampled while the virtual runs: a sample that throws is never read.
+    own.states_sampled = false;
+    const AnatomyStateSet states = anatomy_states();
+    own.states = states;
+    own.visual_status = visual_status_;
+    own.specimen_states = specimen_states_;
+    own.application_colours_suspended = application_colours_suspended();
+    own.states_sampled = true;
+}
+
+AnatomyStateSet Control::published_anatomy_states() const {
+    const detail::tracker::Own& own = detail::tracker::own_facts(*this);
+    SurfaceRoot* const root = attached_root();
+    // Outside the paint pass (control code resolving at any time: measure,
+    // a detached control, a read between a write and its settle) and while
+    // nothing is sampled, the virtual answers, as before stage B.
+    const bool painting = root != nullptr && detail::SurfaceTreeAccess::painting(*root);
+    if (!painting || !own.states_sampled) {
+        const AnatomyStateSet asked = anatomy_states();
+        return asked;
+    }
+    if (detail::published_checking()) {
+        const AnatomyStateSet asked = anatomy_states();
+        if (!(asked == own.states)) {
+            fail_published_check(anatomy().control_id,
+                                 std::string_view{" states differ from its published states in the paint pass"});
+        }
+    }
+    return own.states;
+}
 
 const detail::tracker::TypeConstants& Control::checked_type_constants() const noexcept {
     const detail::tracker::Own& own = detail::tracker::own_facts(*this);

@@ -1727,6 +1727,21 @@ protected:
     void set_tool_tip_presentation(ToolTipPresentation presentation) noexcept {
         tool_tip_presentation_ = presentation;
     }
+    // Declares that this type follows the framework's states (structure
+    // refactor stage B, 2.6): what its paint routines draw depends only on
+    // its own state and on three facts the framework keeps, pointer over
+    // (hot), focused and the focus cue (focus_visible). Then a hover, focus
+    // or cue change shows a specification the control already wrote in
+    // those states, if it has one, without running its routines again.
+    // A type may declare it only when its routines, and everything they and
+    // visual_outsets call, read pointer over and focus from the framework's
+    // facts (base_anatomy_states, focused_in_surface,
+    // surface_focus_cue_visible) and never from members its own handlers
+    // keep; its pointer and focus handlers do not invalidate paint; and its
+    // routines read no clock and run no application code. Call it from the
+    // constructor: it is a type constant, sampled when a surface first
+    // indexes the control. Off by default.
+    void follow_framework_states() noexcept { follows_framework_states_ = true; }
     // The hint a typed-text field paints in light grey while it has focus,
     // is empty and has no placeholder: its own tooltip text, else that of
     // the nearest enclosing field_hint control it edits for (a
@@ -2269,6 +2284,19 @@ private:
     void sample_type_constants() noexcept;
     [[nodiscard]] const detail::tracker::TypeConstants& checked_type_constants() const noexcept;
     [[nodiscard]] detail::tracker::TypeConstants asked_type_constants() const noexcept;
+    // The published states (tracker::Own::states, stage B 2.5): sampled
+    // from anatomy_states() and the paint facts by the root at the settle of
+    // a paint mark and at its hover and focus changes that mark no paint
+    // (ControlTreeAccess::sample_published_states). Read by
+    // published_anatomy_states: inside the paint pass the sample, outside
+    // it, or while none is held, the virtual; with published checking on,
+    // a sample read in the paint pass is compared with the virtual and a
+    // difference fails fast. A sample that throws leaves none held.
+    void sample_published_states();
+    [[nodiscard]] AnatomyStateSet published_anatomy_states() const;
+    // Whether follow_framework_states was declared; sampled into the type
+    // constants (tracker::TypeConstants::follows_framework_states).
+    bool follows_framework_states_{};
     // The facts in the header of the segment that indexes this control, or
     // null while none does.
     [[nodiscard]] const detail::tracker::SurfaceFacts* surface_facts() const noexcept;

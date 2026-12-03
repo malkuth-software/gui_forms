@@ -20,8 +20,9 @@
 //   ControlTreeAccess; a detached control's own marks write them through
 //   the same accessors.
 // - own (writable_own_facts, own_facts): what the control answers of itself, sampled from its
-//   public virtuals. Written by the control; read by the surface root, its
-//   window and the resolver.
+//   public virtuals: its type constants, and its published states with the
+//   facts the part painter reads from it (stage B). Written by the control;
+//   read by the surface root, its window and the resolver.
 // - granted (granted_by_tree): what the control's container and the tree grant
 //   it: the effective values a parent passes down. Written by the tree code
 //   (Control's own, on the control's thread); read by everyone.
@@ -38,10 +39,12 @@
 // Threads: the record is used on the thread that uses its control; an
 // indexed record only on its segment's surface root's thread.
 
+#include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include "gui_forms/dirty.hpp"
 #include "gui_forms/display/types/display_types.hpp"
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/theme/types/control_visual_types.hpp"
 #include "gui_forms/tracker/segment/segment.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
@@ -198,6 +201,12 @@ struct GUI_FORMS_API TypeConstants final {
     bool supports_dialog_command{};
     Dirty focus_invalidation{Dirty::none};
     Dirty child_touch_escalation{Dirty::none};
+    // Whether the type follows the framework's states (structure refactor
+    // stage B, 2.6; Control::follow_framework_states): its routine's output
+    // depends only on its own state and on pointer over, focused and the
+    // focus cue, so that a change of those three may present a remembered
+    // specification instead of running the routine. Off unless declared.
+    bool follows_framework_states{};
     // The type's anatomy, which lives for the program (a static descriptor).
     const ControlAnatomy* anatomy{};
 };
@@ -244,6 +253,24 @@ struct GUI_FORMS_API Own final {
     // The root's arrange count (RootRecords::arrange_calls) when
     // Control::arrange last ran; none before it first runs.
     std::uint64_t dock_arrange_mark{std::numeric_limits<std::uint64_t>::max()};
+
+    // The published states (structure refactor stage B, 2.5): what
+    // anatomy_states() answered when last sampled (Control::
+    // sample_published_states), at the settle of each paint mark and at the
+    // framework's hover and focus changes that mark no paint. Read in the
+    // paint pass in place of the virtual (ControlTreeAccess::
+    // published_states). `states_sampled` is false before the first sample
+    // and while one is being taken, so that a sample that failed is never
+    // read; readers then ask the virtual.
+    bool states_sampled{};
+    AnatomyStateSet states{};
+    // Sampled with the states: what the part painter reads from the control
+    // besides them (Control::visual_status, specimen_states and
+    // application_colours_suspended). In stage B the engine still reads
+    // them from the control; stage C reads them here.
+    ControlVisualStatus visual_status{ControlVisualStatus::normal};
+    AnatomyStateSet specimen_states{};
+    bool application_colours_suspended{};
 };
 
 class RecordStorage;

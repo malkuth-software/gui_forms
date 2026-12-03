@@ -78,6 +78,14 @@ public:
         return control.checked_type_constants();
     }
     static void sample_type_constants(Control& control) noexcept { control.sample_type_constants(); }
+    // The published states (stage B, 2.5): the root samples them at the settle of a paint mark, before the
+    // control's paint damage bounds are computed (visual_outsets may resolve from them), and at its hover and
+    // focus changes that mark no paint; the engine and the resolver read them (in the paint pass, the sample;
+    // elsewhere, the virtual: Control::published_anatomy_states).
+    static void sample_published_states(Control& control) { control.sample_published_states(); }
+    [[nodiscard]] static AnatomyStateSet published_states(const Control& control) {
+        return control.published_anatomy_states();
+    }
     // Membership by segment identity, one load: whether `segment` indexes the control's record (the root's
     // guard, with its own segment), and whether any segment does (the control is attached somewhere).
     [[nodiscard]] static bool indexed_by(const Control& control, const tracker::Segment& segment) noexcept {

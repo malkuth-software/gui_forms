@@ -570,11 +570,16 @@ void SurfaceRoot::FocusChangePublication::operator()() const {
     if (!focused && (*control).is_alive()) detail::ControlTreeAccess::on_leave(*control);
     if (window_destroyed(*lifetime, presenting) || !(*control).is_alive()) return;
     if (!focused || (*root).eligible(control)) {
-        (*control).invalidate(detail::ControlTreeAccess::type_constants(*control).focus_invalidation);
+        const Dirty invalidation = detail::ControlTreeAccess::type_constants(*control).focus_invalidation;
+        // A type whose focus change marks no paint is sampled here: its
+        // published states hold focused and focus_visible (stage B, 2.5).
+        if (!has_dirty(invalidation, Dirty::paint)) detail::ControlTreeAccess::sample_published_states(*control);
+        (*control).invalidate(invalidation);
         if (focused) (*root).reveal_focused(control);
     } else {
         (*root).focused_.reset();
         (*root).note_focused_record(nullptr);
+        detail::ControlTreeAccess::sample_published_states(*control);
     }
 }
 
@@ -3687,7 +3692,13 @@ void SurfaceRoot::set_pointer_over(Control& control, bool over) {
     detail::ControlTreeAccess::pointer_over_(control) = over;
     const std::span<const AnatomyState> declared = (*detail::ControlTreeAccess::type_constants(control).anatomy).states;
     const bool reads_hot = std::find(declared.begin(), declared.end(), AnatomyState::hot) != declared.end();
-    if (reads_hot) control.invalidate(Dirty::paint);
+    if (reads_hot) {
+        control.invalidate(Dirty::paint);
+        return;
+    }
+    // Not marked, but base_anatomy_states reports hot for every type: the
+    // published states follow the fact (stage B, 2.5).
+    detail::ControlTreeAccess::sample_published_states(control);
 }
 
 void SurfaceRoot::forget_hover() noexcept {
@@ -4131,6 +4142,10 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, Dirty requested_dirty,
         ++detail::ControlTreeAccess::layout_requested_revision_(control);
     }
     if (has_dirty(requested_dirty, Dirty::paint)) {
+        // The published states first (stage B, 2.5), shown or not, so that
+        // a descendant's rule reads a current ancestor, and before the
+        // damage bounds, whose visual_outsets may resolve from them.
+        detail::ControlTreeAccess::sample_published_states(control);
         // Audit B5: no fallback to requested_bounds_ (parent-relative, not a
         // window rectangle). Empty bounds are a control that paints nothing
         // or is not arranged; the arrange that places it damages where it
@@ -4822,6 +4837,10 @@ void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch o
         if (!has_dirty(remaining, Dirty::layout)) owed.marks_layout_ancestors = false;
         owed.requested = remaining;
     }
+    // A paint mark the control keeps (an escalated one was sampled by its
+    // container's subtree walk): the published states, before the damage
+    // bounds below (stage B, 2.5).
+    if (has_dirty(owed.requested, Dirty::paint)) detail::ControlTreeAccess::sample_published_states(control);
     // The order is mark_dirty's when it did this at the write.
     if (has_dirty(owed.requested, Dirty::layout)) {
         note_suspended_layout_request(control);
