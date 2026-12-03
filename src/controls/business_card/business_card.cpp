@@ -394,6 +394,7 @@ BusinessCard::BusinessCard(StableId stable_id, BusinessCardPresentation presenta
     // root samples them again when the window or the card's place in it
     // changes (stage C, 2.2).
     outsets_follow_window(typeid(BusinessCard));
+    paint_declared_parts(typeid(BusinessCard));
     // Radians, settled to within half a device pixel of arc at the card's
     // edge (half its width from the axis).
     static_cast<void>(turn_.set_extent(hand_card_size.width * 0.5));
@@ -605,7 +606,8 @@ void BusinessCard::turn_over(double direction) {
 
 // -- painting --------------------------------------------------------------------------
 
-void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offset, bool front, bool keyed) const {
+void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offset, bool front, bool keyed,
+                              const Parts* declared) const {
     const ProgramIdentity& identity = program_identity();
     AnatomyStateSet states = anatomy_states();
     if (!keyed) {
@@ -616,7 +618,10 @@ void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offs
     }
     const double height = placed.card.height;
 
-    PartPaint stock{.role = PartRole::face, .bounds = offset_rect(placed.card, offset), .states = states,
+    const bool from_declared = declared != nullptr;
+    const Rect stock_bounds = from_declared ? (*declared).stock.drawn_bounds() : offset_rect(placed.card, offset);
+    const AnatomyStateSet stock_states = from_declared ? (*declared).stock.drawn_state_set() : states;
+    PartPaint stock{.role = PartRole::face, .bounds = stock_bounds, .states = stock_states,
                     .family = ControlVisualRole::card};
     stock.corner_radius.set(height * 0.03);
     if (keyed) stock.key.set(PartKey{"stock", {}, {}});
@@ -630,15 +635,20 @@ void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offs
     AnatomyStateSet vendor_states = states;
     vendor_states.erase(AnatomyState::hot);
     if (keyed && vendor_hot_) vendor_states.insert(AnatomyState::hot);
-    PartPaint vendor{.role = PartRole::label, .bounds = offset_rect(placed.vendor_name, offset),
-                     .states = vendor_states, .family = ControlVisualRole::card};
+    if (from_declared) vendor_states = (*declared).vendor_name.drawn_state_set();
+    const Rect vendor_bounds =
+        from_declared ? (*declared).vendor_name.drawn_bounds() : offset_rect(placed.vendor_name, offset);
+    PartPaint vendor{.role = PartRole::label, .bounds = vendor_bounds, .states = vendor_states,
+                     .family = ControlVisualRole::card};
     vendor.text = lend_paint_text(identity.vendor);
     vendor.font = vendor_font;
     vendor.alignment = PartTextAlignment::center;
     if (keyed) vendor.key.set(PartKey{"vendor_name", {}, {}});
     paint_part(painter, *this, vendor);
 
-    PartPaint rule{.role = PartRole::divider, .bounds = offset_rect(placed.rule, offset), .states = states,
+    const Rect rule_bounds = from_declared ? (*declared).rule.drawn_bounds() : offset_rect(placed.rule, offset);
+    const AnatomyStateSet rule_states = from_declared ? (*declared).rule.drawn_state_set() : states;
+    PartPaint rule{.role = PartRole::divider, .bounds = rule_bounds, .states = rule_states,
                    .family = ControlVisualRole::card};
     if (keyed) rule.key.set(PartKey{"rule", {}, {}});
     paint_part(painter, *this, rule);
@@ -646,8 +656,11 @@ void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offs
     const std::string product = product_line(identity);
     FontSpec line_font{};
     line_font.size = height * 0.065;
-    PartPaint product_part{.role = PartRole::label, .bounds = offset_rect(placed.product, offset),
-                           .states = states, .family = ControlVisualRole::card};
+    const Rect product_bounds =
+        from_declared ? (*declared).product.drawn_bounds() : offset_rect(placed.product, offset);
+    const AnatomyStateSet product_states = from_declared ? (*declared).product.drawn_state_set() : states;
+    PartPaint product_part{.role = PartRole::label, .bounds = product_bounds, .states = product_states,
+                           .family = ControlVisualRole::card};
     product_part.text = lend_paint_text(product);
     product_part.font = line_font;
     product_part.alignment = PartTextAlignment::center;
@@ -658,10 +671,13 @@ void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offs
         AnatomyStateSet website_states = states;
         website_states.erase(AnatomyState::hot);
         if (keyed && website_hot_) website_states.insert(AnatomyState::hot);
+        if (from_declared) website_states = (*declared).website.drawn_state_set();
+        const Rect website_bounds =
+            from_declared ? (*declared).website.drawn_bounds() : offset_rect(placed.website, offset);
         FontSpec website_font{};
         website_font.size = height * 0.06;
-        PartPaint website{.role = PartRole::label, .bounds = offset_rect(placed.website, offset),
-                          .states = website_states, .family = ControlVisualRole::card};
+        PartPaint website{.role = PartRole::label, .bounds = website_bounds, .states = website_states,
+                          .family = ControlVisualRole::card};
         website.text = lend_paint_text(printed_website(identity));
         website.font = website_font;
         website.alignment = PartTextAlignment::center;
@@ -673,8 +689,11 @@ void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offs
     if (!placed.copyright.empty()) {
         FontSpec copyright_font{};
         copyright_font.size = height * 0.055;
-        PartPaint copyright{.role = PartRole::label, .bounds = offset_rect(placed.copyright, offset),
-                            .states = states, .family = ControlVisualRole::card};
+        const Rect copyright_bounds =
+            from_declared ? (*declared).copyright.drawn_bounds() : offset_rect(placed.copyright, offset);
+        const AnatomyStateSet copyright_states = from_declared ? (*declared).copyright.drawn_state_set() : states;
+        PartPaint copyright{.role = PartRole::label, .bounds = copyright_bounds, .states = copyright_states,
+                            .family = ControlVisualRole::card};
         copyright.text = lend_paint_text(identity.copyright);
         copyright.font = copyright_font;
         copyright.alignment = PartTextAlignment::center;
@@ -687,8 +706,11 @@ void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offs
         AnatomyStateSet close_states = states;
         close_states.erase(AnatomyState::hot);
         if (keyed && close_hot_) close_states.insert(AnatomyState::hot);
-        PartPaint close{.role = PartRole::glyph, .bounds = offset_rect(placed.close_mark, offset),
-                        .states = close_states, .family = ControlVisualRole::card};
+        if (from_declared) close_states = (*declared).close_mark.drawn_state_set();
+        const Rect close_bounds =
+            from_declared ? (*declared).close_mark.drawn_bounds() : offset_rect(placed.close_mark, offset);
+        PartPaint close{.role = PartRole::glyph, .bounds = close_bounds, .states = close_states,
+                        .family = ControlVisualRole::card};
         close.mark = PartMark::close;
         if (keyed) close.key.set(PartKey{"close_mark", {}, {}});
         paint_part(painter, *this, close);
@@ -698,21 +720,20 @@ void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offs
 // The card turned: its shadow under the turned outline, then the faces
 // drawn turned and lit into the kept picture, shown by the image role.
 // Without faces at this scale, the flat card at its rest.
-void BusinessCard::paint_turned(Painter& painter, const Layout& placed) {
+void BusinessCard::paint_turned(Painter& painter, const Layout& placed, const Parts& declared) {
     const double scale = surface_scale();
     const AnatomyStateSet states = anatomy_states();
     const double height = placed.card.height;
     const detail::CardTurnPose pose = turn_pose(placed.card, turn_.current(), pitch_.current());
-    const Rect outline = detail::turned_card_bounds(pose);
     PartPaint shadow{.role = PartRole::shadow,
-                     .bounds = offset_rect(outline.empty() ? placed.card : outline, Point{0.0, height * shadow_drop_share}),
-                     .states = states,
+                     .bounds = declared.shadow.drawn_bounds(),
+                     .states = declared.shadow.drawn_state_set(),
                      .family = ControlVisualRole::card};
     shadow.corner_radius.set(height * 0.03);
     shadow.key.set(PartKey{"shadow", {}, {}});
     paint_part(painter, *this, shadow);
     if (!faces_ready(scale)) {
-        paint_face(painter, placed, Point{}, face_up(), true);
+        paint_face(painter, placed, Point{}, face_up(), true, &declared);
         return;
     }
     const Rect client = client_rectangle();
@@ -724,7 +745,7 @@ void BusinessCard::paint_turned(Painter& painter, const Layout& placed) {
                           (*picture_).scale() == DeviceScale{scale};
     std::shared_ptr<PartRaster> target = reusable ? picture_ : PartRaster::create(extent, DeviceScale{scale});
     if (!target) {
-        paint_face(painter, placed, Point{}, face_up(), true);
+        paint_face(painter, placed, Point{}, face_up(), true, &declared);
         return;
     }
     detail::CardTurnPose in_picture = pose;
@@ -737,7 +758,7 @@ void BusinessCard::paint_turned(Painter& painter, const Layout& placed) {
     const bool drawn = detail::draw_turned_card(front, back, in_picture, light, scale, (*target).view());
     (*target).record_opacity();
     if (!drawn) {
-        paint_face(painter, placed, Point{}, face_up(), true);
+        paint_face(painter, placed, Point{}, face_up(), true, &declared);
         return;
     }
     picture_ = std::move(target);
@@ -752,6 +773,7 @@ void BusinessCard::on_paint(Painter& painter, Rect) {
     remark_frames_.note_painted();
     const Layout placed = layout();
     if (placed.card.empty()) return;
+    const BusinessCard::Parts declared = parts();
     const AnatomyStateSet states = anatomy_states();
     const double height = placed.card.height;
     // The heading band rule: nothing above the band's lower edge.
@@ -765,19 +787,18 @@ void BusinessCard::on_paint(Painter& painter, Rect) {
                                std::max(0.0, client.bottom() + reach - (*band.value()))});
     }
     if (turning()) {
-        paint_turned(painter, placed);
+        paint_turned(painter, placed, declared);
     } else {
         const Point face_offset = tilt_;
-        const Point shadow_offset{-tilt_.x * shadow_lean, height * shadow_drop_share - tilt_.y * shadow_lean};
-        PartPaint shadow{.role = PartRole::shadow, .bounds = offset_rect(placed.card, shadow_offset),
-                         .states = states, .family = ControlVisualRole::card};
+        PartPaint shadow{.role = PartRole::shadow, .bounds = declared.shadow.bounds,
+                         .states = declared.shadow.drawn_state_set(), .family = ControlVisualRole::card};
         shadow.corner_radius.set(height * 0.03);
         shadow.key.set(PartKey{"shadow", {}, {}});
         paint_part(painter, *this, shadow);
-        paint_face(painter, placed, face_offset, face_up(), true);
+        paint_face(painter, placed, face_offset, face_up(), true, &declared);
         if (states.contains(AnatomyState::focus_visible)) {
-            PartPaint ring{.role = PartRole::focus, .bounds = offset_rect(placed.card, face_offset),
-                           .states = states, .family = ControlVisualRole::card};
+            PartPaint ring{.role = PartRole::focus, .bounds = declared.focus.bounds,
+                           .states = declared.focus.drawn_state_set(), .family = ControlVisualRole::card};
             ring.corner_radius.set(height * 0.03);
             ring.key.set(PartKey{"focus", {}, {}});
             paint_part(painter, *this, ring);
@@ -847,6 +868,7 @@ double BusinessCard::remark_opacity(const SaidRemark& remark, FrameTime now) con
 void BusinessCard::paint_remarks(Painter& painter) {
     if (remarks_.empty()) return;
     const FrameTime now = card_now();
+    const BusinessCard::Parts declared = parts();
     const AnatomyStateSet states = anatomy_states();
     FontSpec remark_font{};
     remark_font.size = remark_font_size * effective_text_scale();
@@ -856,7 +878,10 @@ void BusinessCard::paint_remarks(Painter& painter) {
         if (!(opacity > 0.0)) continue;
         const bool fading = opacity < 1.0;
         if (fading) painter.begin_group(PaintGroup{.bounds = said.box, .opacity = opacity});
-        PartPaint remark{.role = PartRole::label, .bounds = said.box, .states = states,
+        const bool newest = &said == &remarks_.back();
+        const Rect remark_bounds = newest ? declared.remark.bounds : said.box;
+        const AnatomyStateSet remark_states = newest ? declared.remark.drawn_state_set() : states;
+        PartPaint remark{.role = PartRole::label, .bounds = remark_bounds, .states = remark_states,
                          .family = ControlVisualRole::card};
         remark.text = lend_paint_text(said.text);
         remark.font = remark_font;
@@ -1341,6 +1366,40 @@ void BusinessCard::publish_part_geometry(std::span<PartGeometry> geometry) const
         }
         record.focus = PartGeometry::from_bounds(offset_rect(placed.card, tilt_));
     }
+    // Drawn facts (stage C, 2.10): while turning, the flat fallback draws the
+    // face at rest (offset zero) and the shadow under the turned outline.
+    if (!placed.card.empty() && turning()) {
+        record.stock.drawn.set(placed.card);
+        record.vendor_name.drawn.set(placed.vendor_name);
+        record.rule.drawn.set(placed.rule);
+        record.product.drawn.set(placed.product);
+        record.website.drawn.set(placed.website);
+        record.copyright.drawn.set(placed.copyright);
+        record.close_mark.drawn.set(placed.close_mark);
+        const Rect outline = detail::turned_card_bounds(turn_pose(placed.card, turn_.current(), pitch_.current()));
+        const Point drop{0.0, placed.card.height * shadow_drop_share};
+        record.shadow.drawn.set(offset_rect(outline.empty() ? placed.card : outline, drop));
+    }
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.shadow.drawn_states.set(drawn_states);
+    record.stock.drawn_states.set(drawn_states);
+    record.rule.drawn_states.set(drawn_states);
+    record.product.drawn_states.set(drawn_states);
+    record.copyright.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
+    record.remark.drawn_states.set(drawn_states);
+    AnatomyStateSet vendor_states = drawn_states;
+    vendor_states.erase(AnatomyState::hot);
+    if (vendor_hot_) vendor_states.insert(AnatomyState::hot);
+    record.vendor_name.drawn_states.set(vendor_states);
+    AnatomyStateSet website_states = drawn_states;
+    website_states.erase(AnatomyState::hot);
+    if (website_hot_) website_states.insert(AnatomyState::hot);
+    record.website.drawn_states.set(website_states);
+    AnatomyStateSet close_states = drawn_states;
+    close_states.erase(AnatomyState::hot);
+    if (close_hot_) close_states.insert(AnatomyState::hot);
+    record.close_mark.drawn_states.set(close_states);
     write_parts(anatomy(), business_card_part_fields, record, geometry);
 }
 
