@@ -3672,6 +3672,8 @@ private:
         ~CapturePaintLease();
         CapturePaintLease(const CapturePaintLease&) = delete;
         CapturePaintLease& operator=(const CapturePaintLease&) = delete;
+        CapturePaintLease(CapturePaintLease&&) = delete;
+        CapturePaintLease& operator=(CapturePaintLease&&) = delete;
 
     private:
         SurfaceRoot& root_;

@@ -549,19 +549,28 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
     presenter.refuse_stale_images(image_resources());
     // The recording identity is the control's, as for its recording, so that
     // covers and "painted by" work unchanged; no specification is being run.
-    struct PresentingMark final {
-        SurfaceRoot& root;
-        const Control* previous_control{};
-        detail::RecordingPainter* previous_painter{};
-        detail::tracker::SpecifiedParts* previous_parts{};
-
+    class PresentingMark final {
+    public:
+        explicit PresentingMark(SurfaceRoot& root_in) noexcept
+            : root(root_in), previous_control(root_in.recording_control_),
+              previous_painter(root_in.recording_painter_), previous_parts(root_in.specifying_parts_) {}
+        PresentingMark(const PresentingMark&) = delete;
+        PresentingMark& operator=(const PresentingMark&) = delete;
+        PresentingMark(PresentingMark&&) = delete;
+        PresentingMark& operator=(PresentingMark&&) = delete;
         ~PresentingMark() {
             root.recording_control_ = previous_control;
             root.recording_painter_ = previous_painter;
             root.specifying_parts_ = previous_parts;
         }
+
+    private:
+        SurfaceRoot& root;
+        const Control* previous_control{};
+        detail::RecordingPainter* previous_painter{};
+        detail::tracker::SpecifiedParts* previous_parts{};
     };
-    const PresentingMark mark{*this, recording_control_, recording_painter_, specifying_parts_};
+    const PresentingMark mark(*this);
     recording_control_ = &control;
     recording_painter_ = &presenter;
     specifying_parts_ = nullptr;
