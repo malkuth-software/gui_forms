@@ -101,6 +101,8 @@ Related types
      - FocusScopeId is a nonzero monotonically assigned transient-containment identity.
    * - :cpp:class:`FocusScopeOptions <gui_forms::FocusScopeOptions>`
      - FocusScopeOptions independently controls containment, prior-focus restoration, and first-descendant focus on open.
+   * - :cpp:class:`FrameDrawCounts <gui_forms::FrameDrawCounts>`
+     - What the last completed paint pass drew (SurfaceRoot::frame_draw_counts; the draw engine's measurement, D-0): the controls the draw walk scanned, the chunks it replayed, the commands and the runs issued to the host painter, and the state calls among them (save, restore, translate and the clips).
    * - :cpp:class:`FrameEngineCounts <gui_forms::FrameEngineCounts>`
      - What the frame's engines did when the frame was last prepared (SurfaceRoot::frame_engine_counts; structure refactor E-5): the controls the describe engine visited (each owing a description: described, deferred or gone), the controls it described (their routines run), and the controls presented again from their specifications.
    * - :cpp:class:`FramePollResult <gui_forms::FramePollResult>`
@@ -1109,6 +1111,24 @@ Related types
    .. cpp:member:: bool focus_first
 
       If the previous focus is outside the scope, focus the first eligible descendant in stable retained-tree order. Default: ``{true}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: FrameDrawCounts final
+
+   ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
+
+   What the last completed paint pass drew (SurfaceRoot::frame_draw_counts; the draw engine's measurement, D-0): the controls the draw walk scanned, the chunks it replayed, the commands and the runs issued to the host painter, and the state calls among them (save, restore, translate and the clips). Written by the paint pass that completes; read by the cost benchmarks.
+
+   .. cpp:member:: std::uint64_t controls_scanned
+
+   .. cpp:member:: std::uint64_t chunks_replayed
+
+   .. cpp:member:: std::uint64_t commands
+
+   .. cpp:member:: std::uint64_t runs
+
+   .. cpp:member:: std::uint64_t state_calls
 
 .. cpp:namespace:: gui_forms
 

@@ -112,7 +112,17 @@ DisplayChunk::DisplayChunk(std::uint64_t generation,
     : generation_(generation), plane_(plane), logical_bounds_(logical_bounds),
       commands_(std::move(commands)), opaque_cover_(opaque_cover),
       opaque_cover_seamed_(opaque_cover && opaque_cover_seamed), occluder_(find_occluder(commands_)),
-      extent_(extent) {}
+      extent_(extent) {
+    for (const DisplayCommand& command : commands_) {
+        const DisplayOperation operation = command.operation;
+        const bool state = operation == DisplayOperation::save || operation == DisplayOperation::restore ||
+                           operation == DisplayOperation::translate || operation == DisplayOperation::clip_rect ||
+                           operation == DisplayOperation::clip_rounded_rect ||
+                           operation == DisplayOperation::clip_rounded_rect_corners ||
+                           operation == DisplayOperation::clip_path;
+        if (state) ++state_commands_;
+    }
+}
 
 bool DisplayChunk::draws_same_as(const DisplayChunk& other) const noexcept {
     const bool same = plane_ == other.plane_ && logical_bounds_ == other.logical_bounds_ &&

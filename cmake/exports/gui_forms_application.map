@@ -632,6 +632,7 @@
     _ZGVZN9gui_forms15FontFamilyOrder*;
     _ZGVZN9gui_forms15FontFamilyStack*;
     _ZGVZN9gui_forms15FormMockupEvent*;
+    _ZGVZN9gui_forms15FrameDrawCounts*;
     _ZGVZN9gui_forms15FramePollResult*;
     _ZGVZN9gui_forms15GraphLoadResult*;
     _ZGVZN9gui_forms15GraphSaveResult*;
@@ -2466,6 +2467,7 @@
     _ZGVZNK9gui_forms15FontFamilyOrder*;
     _ZGVZNK9gui_forms15FontFamilyStack*;
     _ZGVZNK9gui_forms15FormMockupEvent*;
+    _ZGVZNK9gui_forms15FrameDrawCounts*;
     _ZGVZNK9gui_forms15FramePollResult*;
     _ZGVZNK9gui_forms15GraphLoadResult*;
     _ZGVZNK9gui_forms15GraphSaveResult*;
@@ -4622,6 +4624,7 @@
     _ZN9gui_forms15FontFamilyOrder*;
     _ZN9gui_forms15FontFamilyStack*;
     _ZN9gui_forms15FormMockupEvent*;
+    _ZN9gui_forms15FrameDrawCounts*;
     _ZN9gui_forms15FramePollResult*;
     _ZN9gui_forms15GraphLoadResult*;
     _ZN9gui_forms15GraphSaveResult*;
@@ -8146,6 +8149,7 @@
     _ZNK[RO]9gui_forms15FontFamilyOrder*;
     _ZNK[RO]9gui_forms15FontFamilyStack*;
     _ZNK[RO]9gui_forms15FormMockupEvent*;
+    _ZNK[RO]9gui_forms15FrameDrawCounts*;
     _ZNK[RO]9gui_forms15FramePollResult*;
     _ZNK[RO]9gui_forms15GraphLoadResult*;
     _ZNK[RO]9gui_forms15GraphSaveResult*;
@@ -9980,6 +9984,7 @@
     _ZN[KRO]9gui_forms15FontFamilyOrder*;
     _ZN[KRO]9gui_forms15FontFamilyStack*;
     _ZN[KRO]9gui_forms15FormMockupEvent*;
+    _ZN[KRO]9gui_forms15FrameDrawCounts*;
     _ZN[KRO]9gui_forms15FramePollResult*;
     _ZN[KRO]9gui_forms15GraphLoadResult*;
     _ZN[KRO]9gui_forms15GraphSaveResult*;
@@ -11814,6 +11819,7 @@
     _ZT[VIST]N9gui_forms15FontFamilyOrder*E;
     _ZT[VIST]N9gui_forms15FontFamilyStack*E;
     _ZT[VIST]N9gui_forms15FormMockupEvent*E;
+    _ZT[VIST]N9gui_forms15FrameDrawCounts*E;
     _ZT[VIST]N9gui_forms15FramePollResult*E;
     _ZT[VIST]N9gui_forms15GraphLoadResult*E;
     _ZT[VIST]N9gui_forms15GraphSaveResult*E;
@@ -13648,6 +13654,7 @@
     _ZT[hvc]*9gui_forms15FontFamilyOrder*;
     _ZT[hvc]*9gui_forms15FontFamilyStack*;
     _ZT[hvc]*9gui_forms15FormMockupEvent*;
+    _ZT[hvc]*9gui_forms15FrameDrawCounts*;
     _ZT[hvc]*9gui_forms15FramePollResult*;
     _ZT[hvc]*9gui_forms15GraphLoadResult*;
     _ZT[hvc]*9gui_forms15GraphSaveResult*;
@@ -15482,6 +15489,7 @@
     _ZZN9gui_forms15FontFamilyOrder*;
     _ZZN9gui_forms15FontFamilyStack*;
     _ZZN9gui_forms15FormMockupEvent*;
+    _ZZN9gui_forms15FrameDrawCounts*;
     _ZZN9gui_forms15FramePollResult*;
     _ZZN9gui_forms15GraphLoadResult*;
     _ZZN9gui_forms15GraphSaveResult*;
@@ -17316,6 +17324,7 @@
     _ZZNK9gui_forms15FontFamilyOrder*;
     _ZZNK9gui_forms15FontFamilyStack*;
     _ZZNK9gui_forms15FormMockupEvent*;
+    _ZZNK9gui_forms15FrameDrawCounts*;
     _ZZNK9gui_forms15FramePollResult*;
     _ZZNK9gui_forms15GraphLoadResult*;
     _ZZNK9gui_forms15GraphSaveResult*;

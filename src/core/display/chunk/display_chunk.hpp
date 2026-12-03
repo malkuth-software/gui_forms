@@ -70,6 +70,10 @@ public:
     // plane, logical bounds and cover, and the same commands
     // (same_display_commands).
     [[nodiscard]] bool draws_same_as(const DisplayChunk& other) const noexcept;
+    // How many of its commands change only the painter's state (save,
+    // restore, translate and the clips), counted once when the chunk is
+    // made: the draw's state calls (SurfaceRoot::frame_draw_counts).
+    [[nodiscard]] std::size_t state_commands() const noexcept { return state_commands_; }
 
 private:
     std::uint64_t generation_{};
@@ -80,6 +84,7 @@ private:
     bool opaque_cover_seamed_{};
     std::optional<DisplayOccluder> occluder_;
     std::optional<Rect> extent_;
+    std::size_t state_commands_{};
 };
 
 } // namespace gui_forms::detail

@@ -462,6 +462,20 @@ struct GUI_FORMS_API FrameEngineCounts final {
     std::uint64_t presented{};
 };
 
+// What the last completed paint pass drew (SurfaceRoot::frame_draw_counts;
+// the draw engine's measurement, D-0): the controls the draw walk scanned,
+// the chunks it replayed, the commands and the runs issued to the host
+// painter, and the state calls among them (save, restore, translate and
+// the clips). Written by the paint pass that completes; read by the cost
+// benchmarks.
+struct GUI_FORMS_API FrameDrawCounts final {
+    std::uint64_t controls_scanned{};
+    std::uint64_t chunks_replayed{};
+    std::uint64_t commands{};
+    std::uint64_t runs{};
+    std::uint64_t state_calls{};
+};
+
 // What Window::capture_window draws (owner request 2026-11-09, the product
 // ports: screenshots and tests).
 struct GUI_FORMS_API WindowCaptureOptions final {
@@ -1699,6 +1713,8 @@ public:
     // How many times the draw walk found a control the engines should have
     // described and did not (a hole; repaired at the next frame).
     [[nodiscard]] std::uint64_t frame_holes() const noexcept { return frame_holes_; }
+    // What the last completed paint pass drew (FrameDrawCounts).
+    [[nodiscard]] FrameDrawCounts frame_draw_counts() const noexcept { return frame_draw_; }
     // What the frame's engines did when the frame was last prepared, for
     // inspection and the cost benchmarks.
     [[nodiscard]] FrameEngineCounts frame_engine_counts() const noexcept {
@@ -3776,6 +3792,9 @@ private:
     bool preparing_frame_{};
     // Holes the draw walk found and repaired (check_frame_hole).
     std::uint64_t frame_holes_{};
+    // What the last completed paint pass drew (frame_draw_counts); written
+    // at the end of paint_rectangles_in_frame.
+    FrameDrawCounts frame_draw_{};
     // The engine's presenting recorder is in use (present_from_specification).
     bool presenting_recorder_open_{};
     // The engines' indices taken from the segment's bitsets, reused.

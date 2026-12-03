@@ -1037,6 +1037,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     std::uint64_t chunks_rebuilt = 0;
     std::uint64_t chunks_reused = 0;
     std::uint64_t commands_replayed = 0;
+    FrameDrawCounts drawn{};
     try {
         // Application callbacks and retained chunk rebuilding record into a
         // complete candidate command list. No candidate command reaches the
@@ -1164,6 +1165,10 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         // alone can say whether an opaque live surface hides what lies
         // beneath it (a panned canvas's sheet over its surround).
         static_cast<void>(detail::replay_display_chunk_occluded(*transaction, painter, window_bounds));
+        // What reached the host painter: the transaction's commands, its
+        // state calls among them (D-0's measurement; runs come with D-3).
+        drawn.commands = (*transaction).commands().size();
+        drawn.state_calls = (*transaction).state_commands();
         // The blend study (blend_study.hpp) walks the same commands; off, it
         // costs the switch's one atomic load.
         if (blend_study_mode() != BlendStudyMode::off) count_blend_frame(*transaction, painter, painted, window_bounds);
@@ -1214,6 +1219,9 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         }
     }
 
+    drawn.controls_scanned = visited_nodes;
+    drawn.chunks_replayed = painted_controls;
+    frame_draw_ = drawn;
     const bool full_window = painted_area >= window_bounds.area();
     metrics_.record_paint(visited_nodes, painted_controls, consumed_invalidations,
                           chunks_rebuilt, chunks_reused, commands_replayed,
