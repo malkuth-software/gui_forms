@@ -23,6 +23,7 @@ ColorValueEditor::ColorValueEditor(StableId stable_id, Color initial_value)
     : Panel(std::move(stable_id)), value_(initial_value) {
     set_paint_plane(PaintPlane::control);
     border_style = BorderStyle::none;
+    paint_declared_parts(typeid(ColorValueEditor));
 }
 
 void ColorValueEditor::initialize_control_tree() {
@@ -316,14 +317,16 @@ void ColorValueEditor::arrange(Rect final_bounds) {
 // The checkerboard's squares are content colours too: they are the
 // backdrop the value is judged against, the same in every theme.
 void ColorValueEditor::on_paint(Painter& painter, Rect) {
-    const Rect swatch = swatch_bounds();
+    const ColorValueEditor::Parts declared = parts();
+    const Rect swatch = declared.swatch.bounds;
     const AnatomyStateSet states = anatomy_states();
     PartPaint well;
     well.family = ControlVisualRole::editor;
     well.role = PartRole::well;
-    well.states = states;
+    well.states = declared.swatch.drawn_state_set();
     well.bounds = swatch;
     well.corner_radius.set(0.0);
+    well.key.set(PartKey{"swatch", {}, {}});
     paint_part(painter, *this, well);
     const Rect inside{swatch.x + 1.0, swatch.y + 1.0, std::max(0.0, swatch.width - 2.0),
                       std::max(0.0, swatch.height - 2.0)};
@@ -427,6 +430,8 @@ void ColorValueEditor::publish_part_geometry(std::span<PartGeometry> geometry) c
     if (editor_) {
         record.field = PartGeometry::from_bounds((*editor_).committed_arranged_bounds());
     }
+    // The swatch's well is drawn with the control's states.
+    record.swatch.drawn_states.set(anatomy_states());
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), color_value_editor_extra_part_fields, record, geometry);
 }
