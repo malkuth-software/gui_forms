@@ -68,8 +68,35 @@ reason = "Made, read and written by the resolver only"
 [[name]]
 name = "OwnedSlot"
 declared_in = "include/gui_forms/tracker/record/record.hpp"
-areas = ["core/resolver"]
-reason = "The resolver slot's type, as resolver_slot"
+areas = ["core/resolver", "core/tracker"]
+reason = "The resolver slot's and the parts slot's type: the resolver for its memo, the tracker's parts block for the specification"
+
+# parts: the control's retained specification (stage B). The tracker's
+# parts block (src/core/tracker/parts/) makes and reads it through the slot;
+# the surface root reaches it only through that block's typed functions.
+[[name]]
+name = "parts_slot"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/tracker"]
+reason = "Made and read by the tracker's parts block only (specified_parts_of, ensure_specified_parts)"
+
+[[name]]
+name = "specified_parts_of"
+declared_in = "src/core/tracker/parts/specified_parts.hpp"
+areas = ["core/tracker", "core/surface_root"]
+reason = "The retained specification is written by the root's specification pass and read by its presenter"
+
+[[name]]
+name = "ensure_specified_parts"
+declared_in = "src/core/tracker/parts/specified_parts.hpp"
+areas = ["core/tracker", "core/surface_root"]
+reason = "Made on first use by the root's specification pass"
+
+[[name]]
+name = "SpecifiedParts"
+declared_in = "src/core/tracker/parts/specified_parts.hpp"
+areas = ["core/tracker", "core/surface_root"]
+reason = "The retained specification's type, as specified_parts_of"
 
 # The named conversions. ControlTreeAccess::record (the upcast) is not
 # restricted: holding a record gives no section by itself.

@@ -31,6 +31,10 @@
 // - resolver (resolver_slot): one owned, type-erased object, the
 //   resolver's per-control memo. Made, read and written by the resolver
 //   only; destroyed with the record.
+// - parts (parts_slot): one owned, type-erased object, the control's
+//   retained specification (stage B; src/core/tracker/parts/
+//   specified_parts.hpp). Written by the surface root's specification pass,
+//   read by its presenter; destroyed with the record.
 //
 // Owner: the control, as its base. Who reaches a record: the control
 // itself, and holders of ControlTreeAccess::record. The segment holds a
@@ -299,6 +303,10 @@ using Record = RecordStorage;
 // The resolver's slot. Mutable through a const record: the resolver makes
 // its memo on first use from const resolution calls.
 [[nodiscard]] inline OwnedSlot& resolver_slot(const Record& record) noexcept;
+// The parts slot: the control's retained specification (tracker::
+// SpecifiedParts, made by ensure_specified_parts). Mutable through a const
+// record, as the resolver's: the root reaches it from const reads too.
+[[nodiscard]] inline OwnedSlot& parts_slot(const Record& record) noexcept;
 
 // A control's tracker record. Not copied: a record is its control's.
 class GUI_FORMS_API RecordStorage {
@@ -320,6 +328,7 @@ private:
     friend StyleMarks& style_marks(Record& record) noexcept;
     friend const StyleMarks& style_marks(const Record& record) noexcept;
     friend OwnedSlot& resolver_slot(const Record& record) noexcept;
+    friend OwnedSlot& parts_slot(const Record& record) noexcept;
 
     // The sections. Their storage names carry the tracker prefix so that
     // no name of a class derived from Control is hidden by them or meets
@@ -334,6 +343,8 @@ private:
     StyleMarks tracker_style_{};
     // Mutable: made on first use from const resolution calls (resolver_slot).
     mutable OwnedSlot tracker_resolver_{};
+    // Mutable: made on first use by the specification pass (parts_slot).
+    mutable OwnedSlot tracker_parts_{};
 };
 
 inline Link& link_of(Record& record) noexcept { return record.tracker_link_; }
@@ -347,5 +358,6 @@ inline const Own& own_facts(const Record& record) noexcept { return record.track
 inline StyleMarks& style_marks(Record& record) noexcept { return record.tracker_style_; }
 inline const StyleMarks& style_marks(const Record& record) noexcept { return record.tracker_style_; }
 inline OwnedSlot& resolver_slot(const Record& record) noexcept { return record.tracker_resolver_; }
+inline OwnedSlot& parts_slot(const Record& record) noexcept { return record.tracker_parts_; }
 
 } // namespace gui_forms::detail::tracker

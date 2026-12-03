@@ -946,6 +946,7 @@ add_library(gui_forms_core STATIC
     src/core/surface_root/sub_surface/sub_surface_alerts.cpp
     src/core/surface_root/requests/surface_alerts.cpp
     src/core/surface_root/alerts/window_alerts.cpp
+    src/core/tracker/parts/specified_parts.cpp
     src/core/tracker/segment/segment.cpp
     src/core/surface_root/control_lookup/control_lookup.cpp
     src/core/window/lifecycle/window_lifecycle.cpp
