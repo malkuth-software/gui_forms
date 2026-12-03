@@ -7298,6 +7298,8 @@
     _ZN9gui_forms7product11part_recipeE*;
     _ZN9gui_forms7product12floor_recipeB*;
     _ZN9gui_forms7product12floor_recipeE*;
+    _ZN9gui_forms7product12make_currentB*;
+    _ZN9gui_forms7product12make_currentE*;
     _ZN9gui_forms7product13accent_colourB*;
     _ZN9gui_forms7product13accent_colourE*;
     _ZN9gui_forms7product13scroll_arrowsB*;

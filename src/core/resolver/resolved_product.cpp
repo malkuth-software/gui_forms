@@ -1,6 +1,8 @@
 #include "gui_forms/control/product/resolved_product.hpp"
 
 #include "gui_forms/control/control/control.hpp"
+#include "kept_resolutions.hpp"
+#include "style_place.hpp"
 
 namespace gui_forms::product {
 
@@ -61,6 +63,12 @@ CanvasLook canvas_look(const Control& control, const ControlVisualContext contex
 CanvasLook canvas_look(const Control& control, const ControlVisualContext context, const CanvasItem& item) {
     CanvasLook look = resolve_canvas_look(control.effective_theme(), control, context, item);
     return look;
+}
+
+void make_current(const Control& control) {
+    static_cast<void>(detail::kept_resolutions_of(control));
+    static_cast<void>(detail::StylePlaceAccess::place_of(control));
+    static_cast<void>(declares_clarity(control));
 }
 
 bool declares_clarity(const Control& control) noexcept {

@@ -961,6 +961,7 @@ add_library(gui_forms_core STATIC
     src/core/window/presentation/window_presentation.cpp
     src/core/surface_root/presentation/surface_root_presentation.cpp
     src/core/surface_root/specification/surface_root_specification.cpp
+    src/core/surface_root/engines/surface_root_engines.cpp
     src/core/capture/specimen_states/specimen_states.cpp
     src/core/surface_root/scheduler/window_scheduler.cpp
     src/core/surface_root/engine_inputs/window_engine_inputs.cpp

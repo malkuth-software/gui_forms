@@ -89,6 +89,11 @@ struct LiveSurfaceIdleWake;
 class OverlayAttachment;
 class AcceleratorAttachment;
 class RecordingPainter;
+class DisplayChunk;
+// The describe engine's two recorders (src/core/surface_root/engines/
+// engine_recorders.hpp), made at first use and destroyed by this function.
+struct EngineRecorders;
+void destroy_engine_recorders(EngineRecorders* recorders) noexcept;
 namespace tracker {
 class SpecifiedParts;
 } // namespace tracker
@@ -2715,11 +2720,16 @@ private:
     // chunk from that specification (present_from_specification), or, when
     // the run stored no part and kept no material as a call, finishes the
     // run's own recording as the chunk. Same contract as
-    // record_display_chunk's non-transient path.
-    [[nodiscard]] bool specify_display_chunk(const Control::Ptr& control, Control* retained_parent,
-                                             const ScaleFrame& local_frame, PaintPlane plane, Rect logical_bounds,
-                                             bool invalidated, std::uint64_t& consumed_invalidations,
-                                             std::uint64_t& chunks_rebuilt);
+    // record_display_chunk's non-transient path. Its inputs are the
+    // control's own (E-3, decision 3): the recording is at the surface's
+    // scale times `frame_scale`, in its own coordinates over
+    // `logical_bounds`. Whether a routine removed it is one comparison of
+    // its slot (index and generation) with the one read before the first
+    // routine: a detach or a reparent releases the slot. The recorders are
+    // the engine's two (EngineRecorders), reset for each run.
+    [[nodiscard]] bool specify_display_chunk(Control& control, double frame_scale, PaintPlane plane,
+                                             Rect logical_bounds, bool invalidated,
+                                             std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt);
     // Records `control`'s chunk from its retained specification at
     // `local_frame`'s scale, under `generation`: the routine's own commands
     // replayed as painter calls, each part painted through the engine for
@@ -2797,6 +2807,46 @@ private:
     // Writes the frame scale of `top` and its descendants again, in
     // pre-order; a control whose scale changed owes its description.
     void refresh_frame_scale(Control& top) noexcept;
+    // The three engines (E-3). prepare_frame runs, in order: the settle; the
+    // resolve engine over resolve_owed; layout; and, in retained presenting,
+    // the describe engine over describe_owed and the present engine over
+    // present_owed, each collecting its controls' regions. take_damage and
+    // paint run it first. A frame already being prepared, painted or
+    // described returns at once.
+    void prepare_frame();
+    // Each control owing its resolution: its kept resolutions made current
+    // for what its parts are made of now (product::make_current).
+    void run_resolve_engine();
+    // Each control owing its description, in slot order: not shown or being
+    // initialized, it is deferred (describe_deferred); else its routines
+    // specify it (specify_display_chunk, inputs from its record) and collect
+    // takes its region.
+    void run_describe_engine();
+    // Each control owing a presentation from its specification, not shown or
+    // described this frame: recorded again (present_again), its region
+    // collected.
+    void run_present_engine();
+    // Collect (decision 6): the union of `previous`'s and `current`'s
+    // extents through `control`'s window frame, each within the visual
+    // bounds it was or is drawn with, grown by the content effects above
+    // it, on each one's plane; nothing when both draw the same, unless
+    // `always`. A control that paints no content, or is not arranged, adds
+    // nothing.
+    void collect_region(const Control& control, const detail::DisplayChunk* previous,
+                        const detail::DisplayChunk* current, bool always);
+    // `chunk`'s region in the window: its extent within the visual bounds
+    // `placed` grown by `outsets` (at `parent_frame`'s scale), grown by
+    // `reach`.
+    [[nodiscard]] Rect chunk_region(const detail::DisplayChunk& chunk, Rect placed, const ScaleFrame& parent_frame,
+                                    Insets outsets, double reach) const;
+    // The engine's two recorders, made at first use.
+    [[nodiscard]] detail::EngineRecorders& engine_recorders();
+    // Whether control routines may be running: a paint pass (paint, a
+    // capture's lease) or the describe engine. What in_paint_ guarded for
+    // routines (published reads from the samples, marks settling at once and
+    // waiting for the next frame, input deferred, semantic calls refused)
+    // tests this.
+    [[nodiscard]] bool routines_running() const noexcept { return in_paint_ || describing_; }
     // Records `block`'s entries and commands into `presenter` as
     // present_from_specification does, its pieces from `table` (the
     // control's block) at their origins.
@@ -2836,10 +2886,10 @@ private:
     // Records `control`'s chunk again from its retained specification (the
     // ahead walk, for a presenting mark): false when it has none to record
     // from. Counted as a chunk rebuilt, never as an invalidation consumed.
-    [[nodiscard]] bool present_again(const Control::Ptr& control, const ScaleFrame& local_frame, PaintPlane plane,
-                                     Rect logical_bounds, std::uint64_t& chunks_rebuilt);
+    [[nodiscard]] bool present_again(Control& control, double frame_scale, PaintPlane plane, Rect logical_bounds,
+                                     std::uint64_t& chunks_rebuilt);
     [[nodiscard]] std::shared_ptr<const detail::DisplayChunk> present_from_specification(
-        const Control& control, const detail::tracker::SpecifiedParts& specification, const ScaleFrame& local_frame,
+        const Control& control, const detail::tracker::SpecifiedParts& specification, double frame_scale,
         PaintPlane plane, Rect logical_bounds, std::uint64_t generation);
     // Whether `control` was recorded ahead in this frame, whose callbacks
     // then do not run again in it; `first_replay` says whether this is its
@@ -3679,6 +3729,20 @@ private:
     stxlib::Vector<OverflowRecordKey> overflow_record_keys_{};
     std::uint64_t dropped_overflow_records_{};
     bool in_paint_{};
+    // The describe and present engines are running (E-3, routines_running).
+    bool describing_{};
+    // prepare_frame is running: a second call inside it returns at once.
+    bool preparing_frame_{};
+    // The engines' indices taken from the segment's bitsets, reused.
+    std::vector<std::uint32_t> engine_indices_{};
+    std::unique_ptr<detail::EngineRecorders, void (*)(detail::EngineRecorders*) noexcept> engine_recorders_{
+        nullptr, &detail::destroy_engine_recorders};
+    // What the engines did in the last prepare_frame, for the counters:
+    // controls described (routines run), presented again, and visited by
+    // the describe loop (described, deferred or skipped).
+    std::uint64_t frame_described_{};
+    std::uint64_t frame_presented_{};
+    std::uint64_t frame_visited_{};
     // Presenting (structure refactor stage C, 2.3): set when
     // settle_for_presenting returns, in retained presenting at the surface's
     // own scale, and cleared at the end of the frame's (or the capture's)

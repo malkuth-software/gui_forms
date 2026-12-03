@@ -4866,9 +4866,13 @@ Functions, constants and aliases
 
 .. cpp:function:: CanvasLook canvas_look(const Control& control, ControlVisualContext context, const CanvasItem& item)
 
+.. cpp:function:: void make_current(const Control& control)
+
+   --- Control-wide answers. The resolve engine's step for one control (structure refactor E-3): its kept resolutions made current for what its parts are made of now (a table filled under older content marks is cleared), its style place made again where it is stale, and its clarity kept, before any routine runs. The recipes and plans themselves are filled at first use and kept.
+
 .. cpp:function:: bool declares_clarity(const Control& control) noexcept
 
-   --- Control-wide answers. Whether the control's rules declare it clear (Theme::declares_clarity).
+   Whether the control's rules declare it clear (Theme::declares_clarity).
 
 .. cpp:function:: std::shared_ptr<const PaintGroupEffect> content_effect(const Control& control)
 

@@ -180,6 +180,15 @@ public:
     [[nodiscard]] std::shared_ptr<const DisplayChunk> finish(
         std::uint64_t generation, PaintPlane plane, Rect logical_bounds);
 
+    // Leaves the recorder as a fresh one made with `text_metrics` and
+    // `raster_scale` would be (no commands, no inherited chunk, no saves,
+    // clips, groups, covers or counts, no refused-image registry, materials
+    // baked), keeping the capacity of its own storage (the three engines,
+    // E-3: the describe engine owns one recorder for specifying and one for
+    // presenting, reused for every control). The command list it holds is
+    // cleared, not released: a lent list must be released first.
+    void reset(TextMetricsProvider* text_metrics, DeviceScale raster_scale) noexcept;
+
     // Where the current coordinate origin lies in the recording control's
     // own coordinates: the sum of the translations in force (T2 E6, so that
     // the engine knows where a part it draws lands).

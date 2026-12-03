@@ -1,0 +1,205 @@
+// The three engines (structure refactor E-3; ENGINES_DESIGN.md): the frame
+// as one fixed sequence, run before the region is asked for.
+//
+//   settle    the marks recorded since the last frame, each decided once;
+//   resolve   each control owing its resolution (resolve_owed);
+//   layout    measure and arrange what is marked for it;
+//   describe  each shown control owing its description (describe_owed)
+//             runs its paint routines once, into its specification and
+//             chunk; one not shown is deferred (describe_deferred);
+//   present   each control owing a presentation (present_owed) is recorded
+//             again from its specification, no routine run;
+//   collect   each control described or presented puts the union of its
+//             old and new chunk's extents on the repaint list.
+//
+// Each engine walks its segment bitset by index, in slot order: nothing is
+// visited for a control with no bit, and no tree is walked but the ancestor
+// links of the controls with a bit (shown, the window frame).
+
+#include "gui_forms/surface_root/surface_root.hpp"
+
+#include "engine_recorders.hpp"
+#include "../../control/control/control_tree_access.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
+#include "gui_forms/resources/application_resources/application_resources.hpp"
+#include "gui_forms/tracker/record/record.hpp"
+#include "gui_forms/tracker/segment/segment.hpp"
+
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+namespace gui_forms {
+
+namespace detail {
+
+void destroy_engine_recorders(EngineRecorders* const recorders) noexcept {
+    delete recorders;
+}
+
+} // namespace detail
+
+namespace {
+
+// Sets a flag for a scope and restores its value on every exit. Not copied
+// or moved.
+class FlagScope final {
+public:
+    explicit FlagScope(bool& flag) noexcept : flag_(flag), previous_(flag) { flag_ = true; }
+    FlagScope(const FlagScope&) = delete;
+    FlagScope& operator=(const FlagScope&) = delete;
+    FlagScope(FlagScope&&) = delete;
+    FlagScope& operator=(FlagScope&&) = delete;
+    ~FlagScope() { flag_ = previous_; }
+
+private:
+    bool& flag_;
+    bool previous_;
+};
+
+} // namespace
+
+detail::EngineRecorders& SurfaceRoot::engine_recorders() {
+    if (!engine_recorders_) {
+        std::unique_ptr<detail::EngineRecorders> made = std::make_unique<detail::EngineRecorders>();
+        engine_recorders_.reset(made.release());
+    }
+    return *engine_recorders_;
+}
+
+void SurfaceRoot::prepare_frame() {
+    if (preparing_frame_ || routines_running() || presenting_) return;
+    const FlagScope preparing(preparing_frame_);
+    frame_described_ = 0U;
+    frame_presented_ = 0U;
+    frame_visited_ = 0U;
+    settle_dirty();
+    run_resolve_engine();
+    ensure_layout(true);
+    if (!root_ || !(*root_).is_alive()) return;
+    // With retained presenting off the walks record as they paint (the
+    // reference path): the settle placed the damage.
+    if (!detail::retained_presenting()) return;
+    run_describe_engine();
+    run_present_engine();
+    // What the routines deferred while they ran: an image atlas's fills,
+    // then the input that arrived.
+    if (resources_) (*resources_).apply_deferred_image_fills();
+    schedule_deferred_input_drain();
+}
+
+void SurfaceRoot::run_resolve_engine() {
+    if (!segment_.frame_bits_pending(detail::tracker::FrameBit::resolve_owed)) return;
+    engine_indices_.clear();
+    static_cast<void>(segment_.take_frame_bits(detail::tracker::FrameBit::resolve_owed, engine_indices_));
+    for (const std::uint32_t index : engine_indices_) {
+        detail::tracker::Record* const record = segment_.record_at_index(index);
+        if (record == nullptr) continue;
+        product::make_current(detail::ControlTreeAccess::control_of(*record));
+    }
+    engine_indices_.clear();
+}
+
+void SurfaceRoot::run_describe_engine() {
+    if (!segment_.frame_bits_pending(detail::tracker::FrameBit::describe_owed)) return;
+    // One snapshot per frame: a mark a routine makes sets the bit again for
+    // the next frame.
+    engine_indices_.clear();
+    static_cast<void>(segment_.take_frame_bits(detail::tracker::FrameBit::describe_owed, engine_indices_));
+    const FlagScope describing(describing_);
+    for (std::size_t position = 0U; position < engine_indices_.size(); ++position) {
+        // A set bit is a live slot: a release clears its bits. A slot an
+        // earlier routine released is empty now; one reused since belongs
+        // to a control attached in this loop, which owes its description
+        // too.
+        detail::tracker::Record* const record = segment_.record_at_index(engine_indices_[position]);
+        if (record == nullptr) continue;
+        ++frame_visited_;
+        Control& control = detail::ControlTreeAccess::control_of(*record);
+        const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
+        // Before the routines, the shown test alone (decision 4); a control
+        // being initialized keeps its last description until end_init.
+        if (!shown_for_describe(control) || detail::ControlTreeAccess::initializing(control)) {
+            segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
+            continue;
+        }
+        const std::shared_ptr<const detail::DisplayChunk> previous = detail::ControlTreeAccess::root_display_chunk(control);
+        const Rect arranged = control.committed_arranged_bounds();
+        const Rect logical{0.0, 0.0, arranged.width, arranged.height};
+        const double frame_scale = detail::ControlTreeAccess::root_frame_scale(control);
+        const PaintPlane plane = detail::ControlTreeAccess::placed_plane(control);
+        std::uint64_t consumed = 0U;
+        std::uint64_t rebuilt = 0U;
+        bool specified = false;
+        try {
+            specified = specify_display_chunk(control, frame_scale, plane, logical, true, consumed, rebuilt);
+        } catch (...) {
+            // A routine that throws leaves the control's old description
+            // and its bit (decision 7).
+            if (detail::ControlTreeAccess::indexed_by(control, segment_) &&
+                detail::ControlTreeAccess::link_slot(control) == slot) {
+                detail::ControlTreeAccess::root_display_chunk(control) = previous;
+                detail::ControlTreeAccess::root_dirty(control) |= Dirty::paint;
+                segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
+            }
+            // The controls after it in this frame's snapshot still owe theirs.
+            for (std::size_t later = position + 1U; later < engine_indices_.size(); ++later) {
+                detail::tracker::Record* const owing = segment_.record_at_index(engine_indices_[later]);
+                if (owing == nullptr) continue;
+                segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(detail::ControlTreeAccess::control_of(*owing)),
+                                       detail::tracker::FrameBit::describe_owed);
+            }
+            engine_indices_.clear();
+            throw;
+        }
+        ++frame_described_;
+        if (!specified) continue;
+        collect_region(control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(), false);
+    }
+    engine_indices_.clear();
+    // The recorders keep no chunk of the frame past it (inherit_caches).
+    engine_recorders().specifying.reset(nullptr, DeviceScale{});
+}
+
+void SurfaceRoot::run_present_engine() {
+    if (!segment_.frame_bits_pending(detail::tracker::FrameBit::present_owed)) return;
+    engine_indices_.clear();
+    static_cast<void>(segment_.take_frame_bits(detail::tracker::FrameBit::present_owed, engine_indices_));
+    const FlagScope describing(describing_);
+    for (const std::uint32_t index : engine_indices_) {
+        detail::tracker::Record* const record = segment_.record_at_index(index);
+        if (record == nullptr) continue;
+        Control& control = detail::ControlTreeAccess::control_of(*record);
+        const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
+        // Not shown: nothing presents it (as the walk cleared it for a
+        // hidden subtree). Described again this frame, or owing that: its
+        // description wins over a variant made current before layout.
+        if (!shown_for_describe(control)) continue;
+        if (segment_.frame_bit(slot, detail::tracker::FrameBit::describe_owed) ||
+            segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred) ||
+            has_dirty(detail::ControlTreeAccess::root_dirty(control), Dirty::paint)) {
+            continue;
+        }
+        const std::shared_ptr<const detail::DisplayChunk> previous = detail::ControlTreeAccess::root_display_chunk(control);
+        const Rect arranged = control.committed_arranged_bounds();
+        const Rect logical{0.0, 0.0, arranged.width, arranged.height};
+        std::uint64_t rebuilt = 0U;
+        const bool presented = present_again(control, detail::ControlTreeAccess::root_frame_scale(control),
+                                             detail::ControlTreeAccess::placed_plane(control), logical, rebuilt);
+        if (!presented) {
+            // Nothing to present from any more: described at the next frame.
+            detail::ControlTreeAccess::root_dirty(control) |= Dirty::paint;
+            segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
+            touch_paint();
+            continue;
+        }
+        ++frame_presented_;
+        // An engine part may draw new pixels under the same raster: the
+        // region is collected whether or not the commands compare equal.
+        collect_region(control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(), true);
+    }
+    engine_indices_.clear();
+    engine_recorders().presenting.reset(nullptr, DeviceScale{});
+}
+
+} // namespace gui_forms

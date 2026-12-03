@@ -44,7 +44,7 @@ public:
     static void relayout_for_resource_content(SurfaceRoot& root) { root.relayout_for_resource_content(); }
     // Whether `root` is inside a paint pass (an image atlas refuses to write
     // its image then).
-    [[nodiscard]] static bool painting(const SurfaceRoot& root) noexcept { return root.in_paint_; }
+    [[nodiscard]] static bool painting(const SurfaceRoot& root) noexcept { return root.routines_running(); }
 };
 
 } // namespace gui_forms::detail

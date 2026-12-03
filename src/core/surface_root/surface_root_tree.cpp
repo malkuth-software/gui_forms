@@ -2046,7 +2046,7 @@ bool SurfaceRoot::dispatch_pointer(PointerEvent event) {
 }
 
 bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
-    if (in_paint_) {
+    if (routines_running()) {
         return defer_input(DeferredInput{std::move(event)});
     }
     metrics_.record_input();
@@ -2303,7 +2303,7 @@ Control::Ptr SurfaceRoot::gesture_target(const GestureEvent& event) {
 
 bool SurfaceRoot::dispatch_gesture(GestureEvent event) {
     require_root_thread("gesture dispatch");
-    if (in_paint_) return defer_input(DeferredInput{std::move(event)});
+    if (routines_running()) return defer_input(DeferredInput{std::move(event)});
     metrics_.record_input();
     if (event.timestamp_nanoseconds == 0U) {
         const FrameTime stamped = input_now();
@@ -2574,7 +2574,7 @@ bool SurfaceRoot::dispatch_key(KeyEvent event) {
 }
 
 bool SurfaceRoot::dispatch_key_in_frame(KeyEvent event) {
-    if (in_paint_) {
+    if (routines_running()) {
         return defer_input(DeferredInput{std::move(event)});
     }
     const bool key_down = event.action == KeyAction::down;
@@ -2847,7 +2847,7 @@ bool SurfaceRoot::dispatch_text(TextInputEvent event) {
 }
 
 bool SurfaceRoot::dispatch_text_in_frame(TextInputEvent event) {
-    if (in_paint_) {
+    if (routines_running()) {
         return defer_input(DeferredInput{std::move(event)});
     }
     metrics_.record_input();
@@ -2949,7 +2949,7 @@ bool SurfaceRoot::defer_input(DeferredInput input) {
 
 void SurfaceRoot::schedule_deferred_input_drain() noexcept {
     if (deferred_inputs_.empty() || deferred_input_drain_queued_ ||
-        draining_deferred_input_ || in_paint_) {
+        draining_deferred_input_ || routines_running()) {
         return;
     }
     deferred_input_drain_queued_ = true;
@@ -2969,7 +2969,7 @@ void SurfaceRoot::drain_deferred_input() {
     require_root_thread("deferred input drain");
     deferred_input_drain_operation_ = {};
     deferred_input_drain_queued_ = false;
-    if (in_paint_) {
+    if (routines_running()) {
         schedule_deferred_input_drain();
         return;
     }
@@ -3145,7 +3145,7 @@ DragDispatchResult SurfaceRoot::dispatch_drag(DragEvent event) {
 }
 
 DragDispatchResult SurfaceRoot::dispatch_drag_in_frame(DragEvent event) {
-    if (in_paint_) {
+    if (routines_running()) {
         const std::uint64_t session = event.session_id;
         const DragEffect allowed = event.allowed_effects;
         const bool retained =
@@ -3876,7 +3876,7 @@ void SurfaceRoot::mark_dirty(Control& control, Dirty requested_dirty, const bool
             }
         }
         // Paint reads the kept layout; it never changes it.
-        if (in_paint_) report_layout_liveness(control, LayoutDiagnosticCode::layout_invalidated_in_paint);
+        if (routines_running()) report_layout_liveness(control, LayoutDiagnosticCode::layout_invalidated_in_paint);
     }
     if (has_dirty(requested_dirty, Dirty::hit_test)) {
         hit_test_dirty_ = true;
@@ -3889,7 +3889,7 @@ void SurfaceRoot::mark_dirty(Control& control, Dirty requested_dirty, const bool
     if (paint_requested) {
         touch_paint();
     }
-    if (in_layout_ || in_paint_) settle_dirty();
+    if (in_layout_ || routines_running()) settle_dirty();
 }
 
 void SurfaceRoot::note_content_gather(Control& control) {
@@ -3948,7 +3948,7 @@ void SurfaceRoot::mark_paint_dirty(Control& control, Rect local_damage) {
     metrics_.record_mutation();
     metrics_.record_dirty_mark(0.0);
     touch_paint();
-    if (in_layout_ || in_paint_) settle_dirty();
+    if (in_layout_ || routines_running()) settle_dirty();
 }
 
 void SurfaceRoot::mark_child_layout_slot(Control& control) {
@@ -3965,7 +3965,7 @@ void SurfaceRoot::mark_child_layout_slot(Control& control) {
     layout_dirty_ = true;
     hit_test_dirty_ = true;
     ++semantic_generation_;
-    if (in_layout_ || in_paint_) settle_dirty();
+    if (in_layout_ || routines_running()) settle_dirty();
 }
 
 // The drag engine's live region (roadmap 2.1, phase E4): once the window has
@@ -4063,7 +4063,7 @@ bool SurfaceRoot::perform_semantic_action(std::string_view stable_id,
                                      SemanticAction action,
                                      std::string_view value) {
     require_root_thread("semantic action");
-    if (in_paint_) {
+    if (routines_running()) {
         return defer_input(DeferredInput{DeferredSemanticInput{
             std::string(stable_id), action, std::string(value)}});
     }
@@ -4129,7 +4129,7 @@ bool SurfaceRoot::perform_semantic_action(RuntimeId control_id,
                                      SemanticAction action,
                                      std::string_view value) {
     require_root_thread("semantic action");
-    if (in_paint_) {
+    if (routines_running()) {
         return defer_input(DeferredInput{DeferredSemanticInput{
             std::string(virtual_child), action, std::string(value), control_id}});
     }
@@ -4154,7 +4154,7 @@ bool SurfaceRoot::perform_semantic_action(RuntimeId control_id,
 SemanticTextResult SurfaceRoot::semantic_text_layout(RuntimeId control_id, SemanticTextLayout& layout) {
     require_root_thread("semantic text layout");
     layout.clear();
-    if (in_paint_) return SemanticTextResult::during_paint;
+    if (routines_running()) return SemanticTextResult::during_paint;
     const Control::Ptr control = find_runtime_control(control_id);
     if (!control) return SemanticTextResult::stale_identity;
     const SemanticTextResult result = (*control).on_semantic_text_layout(layout);
@@ -4164,7 +4164,7 @@ SemanticTextResult SurfaceRoot::semantic_text_layout(RuntimeId control_id, Seman
 
 SemanticTextResult SurfaceRoot::set_semantic_text_selection(RuntimeId control_id, SemanticTextSelection selection) {
     require_root_thread("semantic text selection");
-    if (in_paint_) return SemanticTextResult::during_paint;
+    if (routines_running()) return SemanticTextResult::during_paint;
     const Control::Ptr control = find_runtime_control(control_id);
     if (!control) return SemanticTextResult::stale_identity;
     if (!semantic_scope_reaches(control)) return SemanticTextResult::outside_focus_scope;
@@ -4253,12 +4253,17 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, const Dirty requested_di
         // damage spreads by its reach (the walk is pre-order: an ancestor's
         // is already current).
         detail::ControlTreeAccess::refresh_theme_content_effect(control);
-        const Rect bounds = paint_damage_bounds_of(control);
-        // Structural invalidation recomposes every plane so vacated pixels
-        // cannot survive beneath a transparent or detached control.
-        const DamageCauseScope cause(*this, InvalidationCause::control, &control);
-        add_damage_all_planes(bounds);
-        requested_damage_area += bounds.area();
+        // Collected when described in retained presenting (E-3); placed
+        // here on the reference path.
+        if (!detail::retained_presenting()) {
+            const Rect bounds = paint_damage_bounds_of(control);
+            // Structural invalidation recomposes every plane so vacated
+            // pixels cannot survive beneath a transparent or detached
+            // control.
+            const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+            add_damage_all_planes(bounds);
+            requested_damage_area += bounds.area();
+        }
     }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
         apply_subtree_dirty(*child, requested_dirty, requested_damage_area, states_only);
@@ -4300,7 +4305,7 @@ void SurfaceRoot::mark_subtree_dirty(Control& control, Dirty requested_dirty,
     }
     // Counted now; the subtree's damage area when it settles.
     metrics_.record_dirty_mark(0.0);
-    if (in_layout_ || in_paint_) settle_dirty();
+    if (in_layout_ || routines_running()) settle_dirty();
 }
 
 void SurfaceRoot::settle_subtree(Control& control, Dirty kinds, const detail::tracker::StateOnlyMark states_only) {
@@ -4707,7 +4712,7 @@ bool SurfaceRoot::request_content_scroll(Control& owner, Rect local_area, Point 
     require_root_thread("scroll copy mutation");
     // The bound request_scroll_copy keeps on one host frame's copies.
     constexpr std::size_t copy_limit = 16U;
-    if (!scroll_copies_supported_ || in_paint_ || !detail::ControlTreeAccess::indexed_by(owner, segment()) || !owner.is_alive() ||
+    if (!scroll_copies_supported_ || routines_running() || !detail::ControlTreeAccess::indexed_by(owner, segment()) || !owner.is_alive() ||
         !owner.visible.read() || scroll_translating_ != nullptr || scroll_copies_.size() >= copy_limit) {
         return false;
     }
@@ -5001,6 +5006,11 @@ void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch o
         // Audit B5: as in mark_subtree's paint, no requested_bounds_
         // fallback. The theme's content effect first, as there.
         detail::ControlTreeAccess::refresh_theme_content_effect(control);
+    }
+    // In retained presenting a paint mark's region is collected when the
+    // control is described (E-3, decision 6); the reference path keeps the
+    // damage placed here.
+    if (owed.damages_bounds && !detail::retained_presenting()) {
         const Rect bounds = paint_damage_bounds_of(control);
         const DamageCauseScope cause(*this, InvalidationCause::control, &control);
         add_damage(bounds, detail::ControlTreeAccess::placed_plane(control));
@@ -5120,7 +5130,9 @@ void SurfaceRoot::ensure_layout(bool read_barrier) {
     require_root_thread("layout");
     // No layout while presenting (stage C, 2.3): committed geometry, as
     // inside an update scope; a read that would have flushed is counted.
-    if (presenting_) {
+    // Nor while the engines describe (E-3): a routine's read barrier
+    // returns committed geometry.
+    if (presenting_ || describing_) {
         if (layout_dirty_) ++layout_reads_while_presenting_;
         return;
     }
@@ -6100,8 +6112,8 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
     // recorded from the specification. A capture at another scale stays on
     // the immediate path and touches no specification.
     if (!transient && detail::retained_presenting()) {
-        const bool specified = specify_display_chunk(control, retained_parent, local_frame, plane, logical_bounds,
-                                                     invalidated, consumed_invalidations, chunks_rebuilt);
+        const bool specified = specify_display_chunk(*control, local_frame.scale, plane, logical_bounds, invalidated,
+                                                     consumed_invalidations, chunks_rebuilt);
         return specified;
     }
     if (!transient) {
@@ -6231,7 +6243,7 @@ void SurfaceRoot::record_ahead_recursive(const Control::Ptr& control, const Scal
         if (rebuild) {
             segment_.reset_frame_bit(slot, detail::tracker::FrameBit::present_owed);
             const bool presented = !invalidated && !stale &&
-                                   present_again(control, local_frame, plane, logical_bounds, chunks_rebuilt);
+                                   present_again(*control, local_frame.scale, plane, logical_bounds, chunks_rebuilt);
             if (!presented) {
                 std::shared_ptr<const detail::DisplayChunk> unused{};
                 if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, false,
@@ -6758,6 +6770,54 @@ void SurfaceRoot::refresh_frame_scale(Control& top) noexcept {
         if (detail::ControlTreeAccess::root_frame_scale(*current) == scale) continue;
         detail::ControlTreeAccess::root_frame_scale(*current) = scale;
         note_describe_owed(*current);
+    }
+}
+
+Rect SurfaceRoot::chunk_region(const detail::DisplayChunk& chunk, const Rect placed, const ScaleFrame& parent_frame,
+                               const Insets outsets, const double reach) const {
+    Rect region = visual_bounds_at(placed, outsets_at_scale(outsets, parent_frame.scale));
+    const std::optional<Rect>& extent = chunk.extent();
+    if (extent.has_value()) {
+        // The chunk's coordinates are the control's own: its placed corner,
+        // at its parent's frame scale.
+        const ScaleFrame local{Point{placed.x, placed.y}, parent_frame.scale};
+        region = Rect::intersection(region, frame_to_outer(local, *extent));
+    }
+    if (region.empty() || !(reach > 0.0)) return region;
+    const Rect grown{region.x - reach, region.y - reach, region.width + 2.0 * reach, region.height + 2.0 * reach};
+    return grown;
+}
+
+void SurfaceRoot::collect_region(const Control& control, const detail::DisplayChunk* const previous,
+                                 const detail::DisplayChunk* const current, const bool always) {
+    if (!always && previous != nullptr && current != nullptr && (*previous).draws_same_as(*current)) return;
+    if (!detail::ControlTreeAccess::type_constants(control).paints_content) return;
+    // A control not arranged, or under an ancestor that is not, has drawn
+    // nowhere (as paint_damage_bounds_of).
+    if (detail::ControlTreeAccess::arranged_bounds_(control).empty()) return;
+    for (const Control* ancestor = detail::ControlTreeAccess::parent_link_(control); ancestor != nullptr;
+         ancestor = detail::ControlTreeAccess::parent_link_(*ancestor)) {
+        if (detail::ControlTreeAccess::arranged_bounds_(*ancestor).empty()) return;
+    }
+    const ScaleFrame parent_frame = parent_frame_of(control);
+    const Rect placed = frame_to_outer(parent_frame, detail::ControlTreeAccess::arranged_bounds_(control));
+    const double reach = effect_reach_above(control) * std::max(parent_frame.scale, 1.0);
+    const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+    if (previous != nullptr) {
+        const Rect before = chunk_region(*previous, placed, parent_frame,
+                                         detail::ControlTreeAccess::root_last_painted_visual_outsets(control), reach);
+        if (!before.empty()) {
+            add_damage(before, (*previous).plane());
+            metrics_.record_requested_damage(before.area());
+        }
+    }
+    if (current != nullptr) {
+        const Rect after = chunk_region(*current, placed, parent_frame,
+                                        detail::ControlTreeAccess::effective_visual_outsets(control), reach);
+        if (!after.empty()) {
+            add_damage(after, (*current).plane());
+            metrics_.record_requested_damage(after.area());
+        }
     }
 }
 

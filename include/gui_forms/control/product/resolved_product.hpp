@@ -65,6 +65,12 @@ namespace product {
                                                    const CanvasItem& item);
 
 // --- Control-wide answers.
+// The resolve engine's step for one control (structure refactor E-3): its
+// kept resolutions made current for what its parts are made of now (a
+// table filled under older content marks is cleared), its style place made
+// again where it is stale, and its clarity kept, before any routine runs.
+// The recipes and plans themselves are filled at first use and kept.
+GUI_FORMS_API void make_current(const Control& control);
 // Whether the control's rules declare it clear (Theme::declares_clarity).
 [[nodiscard]] GUI_FORMS_API bool declares_clarity(const Control& control) noexcept;
 // The content effect its rules give it (Theme::control_content_effect).

@@ -1018,6 +1018,44 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
                                                 std::move(commands_), cover, seamed, extent);
 }
 
+void RecordingPainter::reset(TextMetricsProvider* const text_metrics, const DeviceScale raster_scale) noexcept {
+    commands_.clear();
+    previous_.reset();
+    previous_text_.clear();
+    previous_shadows_.clear();
+    previous_materials_.clear();
+    text_ordinal_ = 0U;
+    shadow_ordinal_ = 0U;
+    material_ordinal_ = 0U;
+    raster_scale_ = raster_scale;
+    save_depth_ = 0U;
+    origin_ = Point{};
+    clipped_ = false;
+    opaque_cover_.reset();
+    automatic_cover_ = false;
+    automatic_cover_refused_ = false;
+    largest_opaque_fill_.reset();
+    opaque_fills_overflowed_ = false;
+    opaque_fills_.clear();
+    rounded_fill_noted_ = false;
+    open_groups_.clear();
+    group_depth_ = 0U;
+    group_refusals_ = 0U;
+    transform_depth_ = 0U;
+    refused_transforms_open_ = 0U;
+    transform_refusals_ = 0U;
+    images_ = nullptr;
+    stale_image_draws_ = 0U;
+    first_stale_image_ = ImageId{};
+    saved_origins_.clear();
+    clip_ = ClipState{};
+    saved_clips_.clear();
+    text_metrics_ = text_metrics;
+    prepared_failure_.reset();
+    deferring_materials_ = false;
+    deferred_materials_ = 0U;
+}
+
 void RecordingPainter::note_opaque_fill(const Rect rect, const Color color) {
     if (!automatic_cover_ || automatic_cover_refused_ || color.alpha != 255U) return;
     const bool top_level = save_depth_ == 0U && open_groups_.empty() && !clipped_ && origin_ == Point{};

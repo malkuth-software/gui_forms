@@ -5187,6 +5187,8 @@ void Control::end_init() {
             invalidate(pending);
         }
     }
+    // A description deferred while it was initializing is owed again.
+    if (attached_root() != nullptr) detail::SurfaceTreeAccess::end_initialization(*attached_root(), *this);
     std::vector<gui_forms::Control::DeferredInitializationChange> changes = std::exchange(pending_initialization_changes_, {});
     for (std::size_t index = 0; index < changes.size(); ++index) {
         if (!is_alive()) return;

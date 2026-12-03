@@ -441,7 +441,7 @@ bool SurfaceRoot::relative_pointer_takes_key(const KeyEvent& event) {
 
 bool SurfaceRoot::dispatch_relative_motion(const HostRelativeMotionEvent& event) {
     require_root_thread("relative pointer motion");
-    if (in_paint_) {
+    if (routines_running()) {
         return defer_input(DeferredInput{event});
     }
     if (!relative_pointer_.active || relative_pointer_.suspended) return false;

@@ -73,9 +73,12 @@ public:
     // specification pass and presenting, where published states are read in
     // place of the virtual (Control::published_anatomy_states).
     [[nodiscard]] static bool painting(const SurfaceRoot& root) noexcept {
-        const bool result = root.in_paint_;
+        const bool result = root.routines_running();
         return result;
     }
+    // A control ended its initialization (Control::end_init): what was
+    // deferred for it while it was initializing is owed again (E-3).
+    static void end_initialization(SurfaceRoot& root, Control& control) noexcept { root.restore_deferred(control); }
     // Whether the root is presenting (stage C, 2.3): after the handover, where
     // no control code may run (Control::check_not_presenting).
     [[nodiscard]] static bool presenting(const SurfaceRoot& root) noexcept {

@@ -99,7 +99,7 @@ SurfaceRoot::CapturePaintLease::~CapturePaintLease() {
 // pixels into the image registry as premultiplied BGRA.
 stxlib::Optional<ControlSnapshot> SurfaceRoot::snapshot_control(const Control::Ptr& control, const double scale) {
     require_root_thread("snapshot_control");
-    if (in_paint_ || framebuffer_painter_ == nullptr || !control) return stxlib::Optional<ControlSnapshot>::none();
+    if (routines_running() || framebuffer_painter_ == nullptr || !control) return stxlib::Optional<ControlSnapshot>::none();
     if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) || !(*control).effectively_visible()) return stxlib::Optional<ControlSnapshot>::none();
     if (!std::isfinite(scale) || scale <= 0.0 || scale > 8.0) return stxlib::Optional<ControlSnapshot>::none();
     const Rect bounds = absolute_bounds_of(*control);
@@ -110,6 +110,8 @@ stxlib::Optional<ControlSnapshot> SurfaceRoot::snapshot_control(const Control::P
     // Record: the subtree's planes, each in order, into one command list in
     // the subtree's own coordinates, its materials baked at the snapshot's
     // scale.
+    // What the frame owes is described first, its regions collected (E-3).
+    prepare_frame();
     // Painting from here to the return, as paint is for its pass.
     const CapturePaintLease painting(*this, scale);
     detail::RecordingPainter candidate(text_metrics_provider_, DeviceScale{scale});
@@ -192,7 +194,7 @@ bool SurfaceRoot::release_control_snapshot(ImageId image) {
 // planes, then the band; replayed offscreen and copied out.
 std::optional<WindowCapture> SurfaceRoot::capture_window(const WindowCaptureOptions& options) {
     require_root_thread("capture_window");
-    if (in_paint_ || framebuffer_painter_ == nullptr || !root_ || !(*root_).is_alive()) return std::nullopt;
+    if (routines_running() || framebuffer_painter_ == nullptr || !root_ || !(*root_).is_alive()) return std::nullopt;
     const double scale = options.scale == 0.0 ? scale_ : options.scale;
     if (!std::isfinite(scale) || scale <= 0.0 || scale > 8.0) return std::nullopt;
     ensure_layout(true);
@@ -202,6 +204,8 @@ std::optional<WindowCapture> SurfaceRoot::capture_window(const WindowCaptureOpti
     if (window_bounds.empty() || !window_bounds.finite()) return std::nullopt;
     const std::unique_ptr<PaintFramebuffer> framebuffer = create_framebuffer(logical, scale);
     if (!framebuffer) return std::nullopt;
+    // What the frame owes is described first, its regions collected (E-3).
+    prepare_frame();
     // Painting from here to the return, as paint is for its pass.
     const CapturePaintLease painting(*this, scale);
     detail::RecordingPainter candidate(text_metrics_provider_, DeviceScale{scale});
@@ -294,7 +298,7 @@ std::optional<WindowCapture> SurfaceRoot::capture_window(const WindowCaptureOpti
 std::optional<WindowCapture> SurfaceRoot::capture_control(const Control::Ptr& control,
                                                          const ControlCaptureOptions& options) {
     require_root_thread("capture_control");
-    if (in_paint_ || framebuffer_painter_ == nullptr || !control) return std::nullopt;
+    if (routines_running() || framebuffer_painter_ == nullptr || !control) return std::nullopt;
     const double scale = options.scale == 0.0 ? scale_ : options.scale;
     if (!std::isfinite(scale) || scale <= 0.0 || scale > 8.0) return std::nullopt;
     if (!std::isfinite(options.margin) || options.margin < 0.0) return std::nullopt;
@@ -312,6 +316,8 @@ std::optional<WindowCapture> SurfaceRoot::capture_control(const Control::Ptr& co
     const Size logical{area.width, area.height};
     const std::unique_ptr<PaintFramebuffer> framebuffer = create_framebuffer(logical, scale);
     if (!framebuffer) return std::nullopt;
+    // What the frame owes is described first, its regions collected (E-3).
+    prepare_frame();
     // Painting from here to the return, as paint is for its pass.
     const CapturePaintLease painting(*this, scale);
     detail::RecordingPainter candidate(text_metrics_provider_, DeviceScale{scale});
@@ -525,6 +531,12 @@ bool SurfaceRoot::paint_pending() const noexcept {
     if (segment_.pending(detail::tracker::DirtyKind::paint) ||
         segment_.pending(detail::tracker::DirtyKind::states) || !pending_local_damage_.empty() ||
         !pending_content_gathers_.empty()) {
+        return true;
+    }
+    // Work the frame's engines owe (E-3): a description or a presentation
+    // still owed after a settle.
+    if (segment_.frame_bits_pending(detail::tracker::FrameBit::describe_owed) ||
+        segment_.frame_bits_pending(detail::tracker::FrameBit::present_owed)) {
         return true;
     }
     const bool damaged = has_plane_damage();
@@ -890,7 +902,10 @@ void SurfaceRoot::note_opaque_cover(const Control& control, const Painter& paint
 
 stxlib::Optional<PaintReceipt> SurfaceRoot::paint(Painter& painter,
                                           Rect requested_damage) {
-    settle_dirty();
+    // Prepared again first: marks may arrive between take_damage and paint
+    // (macOS and Windows schedule the paint). What this run collects
+    // outside the rectangles stays damage for the next frame.
+    prepare_frame();
     // One rectangle: the request, or else the bounds of all damage.
     if (!requested_damage.empty()) {
         const std::array<Rect, 1> request{requested_damage};
@@ -908,7 +923,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint(Painter& painter,
 
 stxlib::Optional<PaintReceipt> SurfaceRoot::paint(Painter& painter,
                                           std::span<const Rect> requested_damage) {
-    settle_dirty();
+    prepare_frame();
     if (!requested_damage.empty()) {
         return paint_timed(painter, requested_damage, true);
     }
@@ -947,7 +962,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_timed(Painter& painter, std::s
 stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles(
     Painter& painter, std::span<const Rect> rectangles, bool explicit_request) {
     require_root_thread("paint");
-    if (in_paint_) {
+    if (routines_running()) {
         // Refresh/Update/native paint recursion requests a later pass. It must
         // never re-enter application painting while the exclusive lease is held.
         ++reentrant_paint_requests_deferred_;
@@ -977,7 +992,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles(
 // The paint pass itself, inside paint_rectangles' frame.
 stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& painter, std::span<const Rect> rectangles,
                                                                    bool explicit_request) {
-    ensure_layout(true);
+    prepare_frame();
 
     if (!(*root_).is_alive()) {
         return stxlib::Optional<PaintReceipt>::none();
@@ -1228,7 +1243,9 @@ void SurfaceRoot::settle_for_presenting(const std::span<const Rect> painted, con
         gather_model_veil_if_due();
         return;
     }
-    record_ahead(painted, explicit_request, consumed_invalidations, chunks_rebuilt);
+    // In retained presenting the engines described what is owed before the
+    // pass (prepare_frame, E-3); the reference path records ahead here.
+    if (!detail::retained_presenting()) record_ahead(painted, explicit_request, consumed_invalidations, chunks_rebuilt);
     gather_model_veil_if_due();
     // With retained presenting off the walk still records what was marked
     // after the pass, running routines: it does not present.
@@ -1358,11 +1375,11 @@ void SurfaceRoot::set_paint_wake_handler(std::function<void()> wake) {
 
 DamageRegion SurfaceRoot::take_damage() {
     require_root_thread("damage mutation");
-    // Hosts request damage before entering their native paint transaction.
-    // Commit layout first so geometry changes discovered during arrange are
-    // included in that same transaction instead of becoming stranded after
-    // the host has already consumed the old region.
-    ensure_layout(true);
+    // Hosts request damage before entering their native paint transaction
+    // and fix the frame from it: the frame is prepared first (settle,
+    // resolve, layout, describe, collect; E-3), so the region is exact and
+    // complete.
+    prepare_frame();
     DamageRegion result;
     for (DamageRegion& plane : plane_damage_) {
         for (const Rect rect : plane.rectangles()) {
@@ -1379,7 +1396,7 @@ DamageRegion SurfaceRoot::take_damage(PaintPlane plane) {
     if (!is_valid_paint_plane(plane)) {
         throw std::invalid_argument("invalid paint plane");
     }
-    ensure_layout(true);
+    prepare_frame();
     const std::size_t index = paint_plane_index(plane);
     DamageRegion result = std::move(plane_damage_[index]);
     plane_damage_[index] = {};
