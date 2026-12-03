@@ -1533,6 +1533,7 @@ void Ribbon::on_paint(Painter& painter, Rect) {
     for (std::size_t index = tabs_.size(); index > 0U; --index) {
         const std::size_t tab = index - 1U;
         if (!shown(tab) || selected_tab_ == stxlib::Optional<std::size_t>::of(tab)) continue;
+        PartItemScope scope(painter, *this, PartItemIdentity{tab, 0U}, tab_parts(placed, tab).tab.bounds);
         paint_tab(painter, part, placed, tab);
     }
     // The help button over the row's right end: a menu-item plate (flat at
@@ -1549,7 +1550,11 @@ void Ribbon::on_paint(Painter& painter, Rect) {
     }
     const bool plane = !placed.plane.empty() && selected_tab_.present();
     if (plane) paint_plane(painter, part, placed, own, std::string_view{});
-    if (selected_tab_.present() && shown(*selected_tab_.value())) paint_tab(painter, part, placed, *selected_tab_.value());
+    if (selected_tab_.present() && shown(*selected_tab_.value())) {
+        const std::size_t tab = *selected_tab_.value();
+        PartItemScope scope(painter, *this, PartItemIdentity{tab, 0U}, tab_parts(placed, tab).tab.bounds);
+        paint_tab(painter, part, placed, tab);
+    }
     if (!plane) return;
     paint_scroll_buttons(painter, part, own, std::string_view{});
 }
@@ -1655,6 +1660,12 @@ void Ribbon::paint_groups(Painter& painter, const Layout& placed) const {
         if (group >= placed.groups.size() || Rect::intersection(placed.groups[group], placed.groups_area).empty()) {
             continue;
         }
+        // The group is an item piece (stage C, 2.9), numbered after the
+        // tabs: a scroll of the groups keeps those it specified before.
+        // Every part below is written whole, so a kept group leaves nothing
+        // the next one reads.
+        PartItemScope scope(painter, *this, PartItemIdentity{tabs_.size() + group, 0U}, placed.groups[group]);
+        if (scope.keep()) continue;
         const GroupParts parts = group_parts(placed, group);
         const std::string_view group_id = groups[group].stable_id;
         part = ribbon_part(ControlVisualRole::panel, PartRole::divider, parts.group_divider.bounds, AnatomyStateSet{},
