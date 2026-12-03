@@ -609,7 +609,13 @@ stxlib::Optional<PartRecordHandle> SurfaceRoot::note_engine_part(const Control& 
     // (past the bound, through a painter wrapping the specifying one): its
     // transitions cannot advance from the entries (stage B, 2.4).
     if (specifying_parts_ != nullptr) note_specification_painted_at_once();
-    const PartRecordAcquisition acquired = engine_parts_.acquire(control.stable_id().value(), key);
+    // By owner key and part identity (stage B, 2.4): the subject's slot, so
+    // that a fixed part's lookup builds no text.
+    const bool indexed = detail::ControlTreeAccess::indexed_by(control, control_table_);
+    const detail::tracker::Slot slot = detail::ControlTreeAccess::surface_slot_(control);
+    const PartOwnerKey owner{slot.index, slot.generation};
+    const PartRecordAcquisition acquired = indexed ? engine_parts_.acquire(owner, control.stable_id().value(), key)
+                                                   : engine_parts_.acquire(control.stable_id().value(), key);
     if (acquired.created) metrics_.record_engine_part_created(key.index_fallback(), engine_parts_.record_count());
     if (acquired.evicted > 0U) metrics_.record_engine_parts_evicted(acquired.evicted, engine_parts_.record_count());
     EnginePartRecord* const record = engine_parts_.record(acquired.handle);

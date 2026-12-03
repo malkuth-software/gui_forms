@@ -389,6 +389,13 @@ void EnginePartTable::release_slot(const std::uint32_t slot) noexcept {
         item_records_ = item_records_ - 1U;
     }
     index_.erase(released.lookup);
+    if (released.owned) {
+        const std::unordered_map<std::uint64_t, std::uint32_t>::const_iterator owned =
+            owned_index_.find(released.owned_key);
+        if (owned != owned_index_.end() && (*owned).second == slot) owned_index_.erase(owned);
+        released.owned = false;
+        released.owned_key = 0U;
+    }
     released.record.reset();
     released.lookup.clear();
     released.generation = released.generation + 1U;
@@ -491,6 +498,63 @@ PartRecordAcquisition EnginePartTable::acquire(std::string_view control_id, cons
         evicted = evict_items(slot);
     }
     const PartRecordAcquisition acquired{PartRecordHandle{slot, slots_[slot].generation}, true, evicted};
+    return acquired;
+}
+
+std::uint64_t EnginePartTable::owned_key_of(const PartOwnerKey owner, const std::uint32_t part_name) noexcept {
+    const std::uint64_t index = owner.index;
+    const std::uint64_t generation = owner.generation & 0xFFFFU;
+    const std::uint64_t name = part_name & 0xFFFFU;
+    const std::uint64_t key = (index << 32U) | (generation << 16U) | name;
+    return key;
+}
+
+std::uint32_t EnginePartTable::intern_part_name(const std::string_view name) {
+    const std::unordered_map<std::string, std::uint32_t, ControlIdHash, ControlIdEqual>::const_iterator found =
+        part_names_.find(name);
+    if (found != part_names_.end()) return (*found).second;
+    const std::uint32_t made = static_cast<std::uint32_t>(part_names_.size());
+    part_names_.emplace(std::string(name), made);
+    return made;
+}
+
+PartRecordAcquisition EnginePartTable::acquire(const PartOwnerKey owner, const std::string_view control_id,
+                                               const PartKey& key) {
+    const bool fixed = key.item.empty() && !key.item_index.present();
+    if (!fixed) {
+        const PartRecordAcquisition by_text = acquire(control_id, key);
+        return by_text;
+    }
+    const std::uint32_t part_name = intern_part_name(key.part);
+    const std::uint64_t owned = owned_key_of(owner, part_name);
+    const std::unordered_map<std::uint64_t, std::uint32_t>::const_iterator found = owned_index_.find(owned);
+    if (found != owned_index_.end()) {
+        const std::uint32_t slot = (*found).second;
+        // The folded key may meet another owner's: the record's own owner
+        // and name decide.
+        const bool same = slots_[slot].record && slots_[slot].owned && slot_owners_[slot] == owner &&
+                          slot_part_names_[slot] == part_name;
+        if (same) {
+            const PartRecordAcquisition existing{PartRecordHandle{slot, slots_[slot].generation}, false};
+            return existing;
+        }
+    }
+    const PartRecordAcquisition acquired = acquire(control_id, key);
+    const std::uint32_t slot = acquired.handle.slot;
+    // Remembered under the key unless another record holds it (a folded
+    // collision): that part keeps the text-keyed path.
+    if (slot_owners_.size() < slots_.size()) {
+        slot_owners_.resize(slots_.capacity());
+        slot_part_names_.resize(slots_.capacity());
+    }
+    const bool taken = owned_index_.find(owned) != owned_index_.end();
+    if (!taken && !slots_[slot].owned) {
+        owned_index_.emplace(owned, slot);
+        slots_[slot].owned = true;
+        slots_[slot].owned_key = owned;
+        slot_owners_[slot] = owner;
+        slot_part_names_[slot] = part_name;
+    }
     return acquired;
 }
 
@@ -1391,12 +1455,25 @@ void EnginePartTable::note_backplane_reader(const PartRecordHandle handle, const
 }
 
 void EnginePartTable::note_paint(const PartRecordHandle handle, const std::uint64_t inputs_read,
+                                 std::string_view painted_by, const PartOwnerKey painted_by_owner, const Rect extent) {
+    note_paint(handle, inputs_read, painted_by, extent);
+    EnginePartRecord* const found = record(handle);
+    if (found == nullptr) return;
+    (*found).painted_by_owner = painted_by_owner;
+    (*found).painted_by_owner_known = true;
+}
+
+void EnginePartTable::note_paint(const PartRecordHandle handle, const std::uint64_t inputs_read,
                                  std::string_view painted_by, const Rect extent) {
     EnginePartRecord* const found = record(handle);
     if (found == nullptr) return;
     EnginePartRecord& part = *found;
     // The copy first: it may allocate, and nothing has changed yet.
-    if (part.painted_by != painted_by) part.painted_by.assign(painted_by.data(), painted_by.size());
+    if (part.painted_by != painted_by) {
+        part.painted_by.assign(painted_by.data(), painted_by.size());
+        // A paint by another control without a key forgets the old one.
+        part.painted_by_owner_known = false;
+    }
     part.extent = extent;
     count_readers(part.inputs_read, inputs_read);
     part.inputs_read = inputs_read;

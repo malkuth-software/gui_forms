@@ -95,6 +95,12 @@ SurfaceRoot::EnginePaintPlace SurfaceRoot::engine_paint_place(const Control& con
 
 void SurfaceRoot::note_engine_paint(PartRecordHandle handle, std::uint64_t inputs_read, const Control& painted_by,
                                Rect extent) {
+    if (detail::ControlTreeAccess::indexed_by(painted_by, control_table())) {
+        const detail::tracker::Slot slot = detail::ControlTreeAccess::surface_slot_(painted_by);
+        const PartOwnerKey owner{slot.index, slot.generation};
+        engine_parts_.note_paint(handle, inputs_read, painted_by.stable_id().value(), owner, extent);
+        return;
+    }
     engine_parts_.note_paint(handle, inputs_read, painted_by.stable_id().value(), extent);
 }
 
@@ -111,7 +117,16 @@ void SurfaceRoot::note_engine_pointer(const PointerEvent& event) {
 }
 
 bool SurfaceRoot::damage_engine_part(const EnginePartRecord& record, EngineDamage& damage) {
-    const Control::Ptr recorded_by = find(record.painted_by);
+    // By the painting control's slot when the paint gave it (stage B, 2.4),
+    // else by its stable ID.
+    Control::Ptr recorded_by{};
+    if (record.painted_by_owner_known) {
+        const detail::tracker::Slot slot{record.painted_by_owner.index, record.painted_by_owner.generation};
+        detail::tracker::Record* const held = control_table_.record_at(slot);
+        if (held != nullptr) recorded_by = detail::ControlTreeAccess::control_of(*held).shared_from_this();
+    } else {
+        recorded_by = find(record.painted_by);
+    }
     if (!recorded_by || !detail::ControlTreeAccess::indexed_by(*recorded_by, control_table()) || !(*recorded_by).is_alive()) return false;
     const Rect extent = Rect::intersection(record.extent, (*recorded_by).client_rectangle());
     if (extent.empty()) return false;

@@ -93,6 +93,20 @@ struct GUI_FORMS_API PartRecordHandle final {
     }
 };
 
+// A part's owner as a surface root's segment names it (structure refactor
+// stage B, 2.4): the slot of the control the part is painted for, its index
+// and generation (tracker::Slot's, which this area does not name). A
+// released slot's generation advances, so a key kept past the control's
+// detach names nothing.
+struct GUI_FORMS_API PartOwnerKey final {
+    std::uint32_t index{};
+    std::uint32_t generation{};
+
+    friend constexpr bool operator==(PartOwnerKey left, PartOwnerKey right) noexcept {
+        return left.index == right.index && left.generation == right.generation;
+    }
+};
+
 // A part's cached raster and what drew it: the primitive, every parameter
 // (animated ones included, since they change the pixels), the target with
 // its states restricted to those the primitive reads, and the extent. The
@@ -261,6 +275,10 @@ struct GUI_FORMS_API EnginePartRecord final {
     //   control's local coordinates.
     std::uint64_t inputs_read{};
     std::string painted_by{};
+    // `painted_by` as its owner key, when the paint that noted it gave one
+    // (note_paint with a key): the root finds that control by its slot.
+    PartOwnerKey painted_by_owner{};
+    bool painted_by_owner_known{};
     Rect extent{};
     // Whether the part's last paint sampled the window's backplane (E9-B):
     // backplane damage within its extent repaints it.
@@ -595,6 +613,13 @@ public:
     // If an allocation fails, std::bad_alloc propagates and the table is
     // unchanged.
     [[nodiscard]] PartRecordAcquisition acquire(std::string_view control_id, const PartKey& key);
+    // The same record, found by the part's owner key and identity on the
+    // engine's paths (stage B, 2.4): a fixed part (no item, no index) is
+    // found by `owner` and its interned part name, with no text built; the
+    // first acquire of a part under an owner goes through the text-keyed
+    // acquire above and remembers the record under the key. An item's part
+    // takes the text-keyed path. `control_id` is the owner's stable ID.
+    [[nodiscard]] PartRecordAcquisition acquire(PartOwnerKey owner, std::string_view control_id, const PartKey& key);
 
     // The live record for `control_id` and `key`, if there is one. For
     // inspection: it builds its lookup text in a string of its own.
@@ -748,6 +773,9 @@ public:
     // control's ID cannot be copied, std::bad_alloc propagates and the
     // record is unchanged.
     void note_paint(PartRecordHandle handle, std::uint64_t inputs_read, std::string_view painted_by, Rect extent);
+    // The same, with the painting control's owner key, kept beside its ID.
+    void note_paint(PartRecordHandle handle, std::uint64_t inputs_read, std::string_view painted_by,
+                    PartOwnerKey painted_by_owner, Rect extent);
     // Records whether a part's last paint sampled the window's backplane
     // (E9-B), so that backplane damage under it repaints it. A stale handle
     // does nothing.
@@ -804,7 +832,18 @@ private:
         // ascending slot order, or no_slot at either end.
         std::uint32_t control_previous{no_slot};
         std::uint32_t control_next{no_slot};
+        // The owner key its fixed part is also found by (owned_index_), when
+        // acquire(owner, ...) made one; erased with the record.
+        bool owned{};
+        std::uint64_t owned_key{};
     };
+    // owned_index_'s key: the owner's index and generation, and the part's
+    // interned name, folded into one word (index 32 bits; generation and
+    // name 16 bits each, so two keys differ unless both low halves agree,
+    // and then the record's own owner is checked).
+    [[nodiscard]] static std::uint64_t owned_key_of(PartOwnerKey owner, std::uint32_t part_name) noexcept;
+    // The part name's interned number, made on first use.
+    [[nodiscard]] std::uint32_t intern_part_name(std::string_view name);
 
     // Heterogeneous lookup by control id (N36): a string_view finds a
     // std::string key without making one.
@@ -943,6 +982,15 @@ private:
     std::unordered_map<std::string, std::uint32_t> index_;
     // Each control's lowest record slot (N36).
     std::unordered_map<std::string, std::uint32_t, ControlIdHash, ControlIdEqual> control_first_;
+    // Stage B: fixed parts by owner key and part name (owned_key_of), and
+    // the interned part names, which a root's controls share; the names are
+    // the anatomies' declared parts, a bounded set, kept for the table's life.
+    // A key's slot is checked against its record's owner on every hit.
+    std::unordered_map<std::uint64_t, std::uint32_t> owned_index_;
+    std::unordered_map<std::string, std::uint32_t, ControlIdHash, ControlIdEqual> part_names_;
+    // The owner key each owned record was made for, by slot (owned only).
+    std::vector<PartOwnerKey> slot_owners_;
+    std::vector<std::uint32_t> slot_part_names_;
     // The raster recency list's ends (N37).
     CachedPartRaster* oldest_raster_{};
     CachedPartRaster* newest_raster_{};
