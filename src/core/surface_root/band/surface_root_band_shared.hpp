@@ -2,6 +2,10 @@
 
 // The helpers both halves of window_band.cpp use: the window's (src/core/window/band/window_band.cpp) and the
 // surface root's (src/core/surface_root/band/surface_root_band.cpp). Split by tools/restructure/r1_move.py (R1), bodies unchanged.
+//
+// They keep the linkage they had in window_band.cpp's anonymous namespace: each of the two files has its own
+// internal copy, as before the split, so the inliner sees what it saw then (build 1's code comparison: an inline
+// detail:: function was emitted out of line under a new name). Include this header only from those two files.
 
 #include "gui_forms/window.hpp"
 
@@ -26,16 +30,17 @@
 #include <span>
 #include <stdexcept>
 
-namespace gui_forms::detail {
+namespace gui_forms {
+namespace {
 
-inline bool any_edge(const Insets& widths) noexcept {
+bool any_edge(const Insets& widths) noexcept {
     const bool any = widths.left > 0.0 || widths.top > 0.0 || widths.right > 0.0 || widths.bottom > 0.0;
     return any;
 }
 
 // One strip's texture as a material: the texture's one fill layer, square
 // and borderless.
-inline SurfaceMaterial band_texture_material(const WindowBandTexture& texture) {
+SurfaceMaterial band_texture_material(const WindowBandTexture& texture) {
     SurfaceMaterial material{};
     material.fills.clear();
     if (texture.source == WindowBandTextureSource::finish) {
@@ -46,4 +51,5 @@ inline SurfaceMaterial band_texture_material(const WindowBandTexture& texture) {
     return material;
 }
 
-} // namespace gui_forms::detail
+} // namespace
+} // namespace gui_forms

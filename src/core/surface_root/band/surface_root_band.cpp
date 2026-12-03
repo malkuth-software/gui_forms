@@ -70,8 +70,6 @@ FrameInterval band_cycle_interval() noexcept {
     return interval;
 }
 
-using detail::any_edge;
-
 bool uniform_edges(const Insets& widths) noexcept {
     const bool uniform = widths.left == widths.top && widths.top == widths.right && widths.right == widths.bottom;
     return uniform;
@@ -261,8 +259,6 @@ Color with_alpha_share(Color colour, double share) noexcept {
     shaded.alpha = static_cast<std::uint8_t>(std::lround(alpha));
     return shaded;
 }
-
-using detail::band_texture_material;
 
 } // namespace
 

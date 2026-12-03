@@ -394,9 +394,6 @@ def split_file(root: Path, path: str) -> SplitResult | None:
         for item in sorted(items, key=lambda entry: entry.start, reverse=True):
             if item.side in (side, "both"):
                 continue
-            if item.side == "shared" and side in ("window", "surface_root"):
-                keep[item.start:item.end] = [f"using detail::{item.name};"]
-                continue
             removed_end = item.end
             if removed_end < len(keep) and not keep[removed_end].strip():
                 removed_end += 1
@@ -422,15 +419,15 @@ def split_file(root: Path, path: str) -> SplitResult | None:
         header = ["#pragma once", "",
                   f"// The helpers both halves of {Path(path).name} use: the window's ({path}) and the",
                   f"// surface root's ({sr_path}). Split by tools/restructure/r1_move.py (R1), bodies unchanged.",
-                  ""] + [line for line in lines[first:last]] + ["", "namespace gui_forms::detail {", ""]
+                  "//",
+                  "// They keep the linkage they had in the source's anonymous namespace: each of the two files has its",
+                  "// own internal copy, as before the split, so the inliner sees what it saw then (build 1's code",
+                  "// comparison: an inline detail:: function was emitted out of line under a new name). Include this",
+                  "// header only from those two files.",
+                  ""] + [line for line in lines[first:last]] + ["", "namespace gui_forms {", "namespace {", ""]
         for item in shared:
-            body = lines[item.start:item.end]
-            for offset, line in enumerate(body):
-                if not line.startswith(("//", " *", "/*", "template")):
-                    body[offset] = "inline " + line
-                    break
-            header += body + [""]
-        header += ["} // namespace gui_forms::detail", ""]
+            header += lines[item.start:item.end] + [""]
+        header += ["} // namespace", "} // namespace gui_forms", ""]
         outputs[shared_path] = rewrite_relative_includes("\n".join(header), path, shared_path, root)
     half = {"window": path, "surface_root": sr_path, "presentation": presentation_path}
     line_map: dict[str, str] = {}

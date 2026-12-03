@@ -39,8 +39,6 @@ namespace gui_forms {
 
 namespace {
 
-using detail::any_edge;
-
 double widest_edge(const Insets& widths) noexcept {
     const double widest = std::max(std::max(widths.left, widths.top), std::max(widths.right, widths.bottom));
     return widest;
@@ -50,8 +48,6 @@ bool band_width_valid(double width) noexcept {
     const bool valid = std::isfinite(width) && width >= 0.0 && width <= maximum_band_width;
     return valid;
 }
-
-using detail::band_texture_material;
 
 } // namespace
 
