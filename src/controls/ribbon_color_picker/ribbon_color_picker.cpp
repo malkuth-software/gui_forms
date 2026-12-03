@@ -452,6 +452,7 @@ void RibbonColorPicker::palette_paint(Painter& painter) const {
     paint_part(painter, surface, part);
     for (std::size_t entry = 0; entry < all.size(); ++entry) {
         const PaletteEntryParts parts = entry_parts(all, entry);
+        PartItemScope scope(painter, surface, PartItemIdentity{entry, 0U}, parts.entry_face.bounds);
         part.family = ControlVisualRole::menu_item;
         part.role = PartRole::face;
         part.states = parts.entry_face.states;
