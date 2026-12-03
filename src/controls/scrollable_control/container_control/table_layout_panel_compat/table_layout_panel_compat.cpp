@@ -255,26 +255,39 @@ void draw_table_grid(Painter& painter, const Control& control,
                      Insets inset, Size track_spacing,
                      double width, double height,
                      PartPaint rule, double offset) {
+    // Each rule is a piece of the cell_grid part: the key's item (set by
+    // the caller: keyline or seam) and an index tell them apart.
+    const PartKey* const given = rule.key.value();
+    const std::string_view item = given != nullptr ? (*given).item : std::string_view{};
+    std::size_t piece = 0U;
     double x = inset.left;
     rule.bounds = {x + offset - 0.5, inset.top, 1.0, height};
+    rule.key.set(PartKey{"cell_grid", item, stxlib::Optional<std::size_t>::of(piece)});
+    ++piece;
     paint_part(painter, control, rule);
     for (std::size_t index = 0U; index < column_widths.size(); ++index) {
         x += column_widths[index];
         const bool has_gap = index + 1U < column_widths.size();
         const double line_x = x + (has_gap ? track_spacing.width * 0.5 : 0.0);
         rule.bounds = {line_x + offset - 0.5, inset.top, 1.0, height};
-        paint_part(painter, control, rule);
+        rule.key.set(PartKey{"cell_grid", item, stxlib::Optional<std::size_t>::of(piece)});
+    ++piece;
+    paint_part(painter, control, rule);
         if (has_gap) x += track_spacing.width;
     }
     double y = inset.top;
     rule.bounds = {inset.left, y + offset - 0.5, width, 1.0};
+    rule.key.set(PartKey{"cell_grid", item, stxlib::Optional<std::size_t>::of(piece)});
+    ++piece;
     paint_part(painter, control, rule);
     for (std::size_t index = 0U; index < row_heights.size(); ++index) {
         y += row_heights[index];
         const bool has_gap = index + 1U < row_heights.size();
         const double line_y = y + (has_gap ? track_spacing.height * 0.5 : 0.0);
         rule.bounds = {inset.left, line_y + offset - 0.5, width, 1.0};
-        paint_part(painter, control, rule);
+        rule.key.set(PartKey{"cell_grid", item, stxlib::Optional<std::size_t>::of(piece)});
+    ++piece;
+    paint_part(painter, control, rule);
         if (has_gap) y += track_spacing.height;
     }
 }
@@ -347,7 +360,9 @@ double TableLayoutPanelCompat::resolve_tracks(
 }
 
 TableLayoutPanelCompat::TableLayoutPanelCompat(StableId stable_id)
-    : ContainerControl(std::move(stable_id)) {}
+    : ContainerControl(std::move(stable_id)) {
+    paint_declared_parts(typeid(TableLayoutPanelCompat));
+}
 
 BindingValue TableLayoutPanelCompat::column_count_property() const {
     return BindingValue{std::uint64_t{column_count_}};
@@ -957,8 +972,10 @@ void TableLayoutPanelCompat::on_paint(Painter& painter, Rect) {
     PartPaint keyline;
     keyline.family = ControlVisualRole::panel;
     keyline.role = PartRole::keyline;
+    keyline.key.set(PartKey{"cell_grid", "keyline", {}});
     PartPaint seam = keyline;
     seam.role = PartRole::seam;
+    seam.key.set(PartKey{"cell_grid", "seam", {}});
     if (cell_border_style.read() == TableCellBorderStyle::single) {
         draw_table_grid(painter, *this, columns, row_heights_, origin, track_spacing.read(),
                         width, height, keyline, 0.0);
