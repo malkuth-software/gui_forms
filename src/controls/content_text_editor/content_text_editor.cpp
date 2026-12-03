@@ -22,6 +22,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string_view>
+#include <typeinfo>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -219,6 +220,7 @@ ContentTextEditor::ContentTextEditor(StableId stable_id, std::string initial_tex
       notices_(gui_forms::detail::make_library_shared<FrameNotices>(*this)) {
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::text);
+    paint_declared_parts(typeid(ContentTextEditor));
 }
 
 ContentTextEditor::~ContentTextEditor() {
@@ -882,8 +884,7 @@ void ContentTextEditor::arrange(Rect final_bounds) {
 
 void ContentTextEditor::on_paint(Painter& painter, Rect local_damage) {
     static_cast<void>(local_damage);
-    const Rect bounds{0.0, 0.0, committed_arranged_bounds().width, committed_arranged_bounds().height};
-    const AnatomyStateSet states = anatomy_states();
+    const ContentTextEditor::Parts declared = parts();
     if (surface_) {
         // The consumer's frame: an image part carrying the surface, drawn as
         // given in every presentation (PartPaint::live_surface).
@@ -891,31 +892,32 @@ void ContentTextEditor::on_paint(Painter& painter, Rect local_damage) {
         frame.role = PartRole::image;
         frame.key.set(PartKey{"content", {}, {}});
         frame.family = ControlVisualRole::editor;
-        frame.bounds = bounds;
-        frame.states = states;
+        frame.bounds = declared.content.bounds;
+        frame.states = declared.content.drawn_state_set();
         frame.live_surface = surface_;
         paint_part(painter, *this, frame);
     }
     if (!paints_selection() || !layout_current()) return;
     const std::vector<Rect> highlight = selection_rectangles();
-    for (const Rect& box : highlight) {
+    for (std::size_t line = 0U; line < highlight.size(); ++line) {
         PartPaint plate;
         plate.family = ControlVisualRole::selection;
         plate.role = PartRole::selection;
-        plate.bounds = box;
-        plate.states = states;
-        plate.states.insert(AnatomyState::selected);
-        plate.states.insert(AnatomyState::focused);
+        plate.bounds = highlight[line];
+        plate.states = declared.selection.drawn_state_set();
+        // Each line's plate is a piece of the one selection part (its
+        // declared rectangle is their union), told apart by its line.
+        plate.key.set(PartKey{"selection", {}, stxlib::Optional<std::size_t>::of(line)});
         paint_part(painter, *this, plate);
     }
     if (!focused_ || !caret_visible_ || !(*editing_).selection().empty()) return;
-    const stxlib::Optional<Rect> caret = caret_rectangle();
-    if (caret.absent()) return;
+    if (!declared.caret.present) return;
     PartPaint bar;
     bar.family = ControlVisualRole::editor;
     bar.role = PartRole::caret;
-    bar.bounds = *caret.value();
-    bar.states = states;
+    bar.bounds = declared.caret.bounds;
+    bar.states = declared.caret.drawn_state_set();
+    bar.key.set(PartKey{"caret", {}, {}});
     paint_part(painter, *this, bar);
 }
 
@@ -1015,7 +1017,13 @@ void ContentTextEditor::publish_part_geometry(std::span<PartGeometry> geometry) 
         Rect united = highlight.front();
         for (const Rect& box : highlight) united = Rect::united(united, box);
         record.selection = PartGeometry::from_bounds(united);
+        AnatomyStateSet selection_states = anatomy_states();
+        selection_states.insert(AnatomyState::selected);
+        selection_states.insert(AnatomyState::focused);
+        record.selection.drawn_states.set(selection_states);
     }
+    record.content.drawn_states.set(anatomy_states());
+    record.caret.drawn_states.set(anatomy_states());
     // The focus rectangle is the scrollable base's focus part (the anatomy
     // names it once).
     record.scrollable.focus = PartGeometry::from_bounds(bounds);
