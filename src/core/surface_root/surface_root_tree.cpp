@@ -4488,7 +4488,10 @@ bool SurfaceRoot::opaque_fill_covers(const Control& control, Rect clip) const {
 
 bool SurfaceRoot::records_no_paint(const Control& control) const noexcept {
     const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::display_chunk_(control);
-    const bool nothing = chunk && !has_dirty(detail::ControlTreeAccess::dirty_(control), Dirty::paint) && (*chunk).commands().empty();
+    const bool presenting =
+        control_table_.marked(detail::ControlTreeAccess::surface_slot_(control), detail::tracker::SlotMark::present_again);
+    const bool nothing = chunk && !has_dirty(detail::ControlTreeAccess::dirty_(control), Dirty::paint) && !presenting &&
+                         (*chunk).commands().empty();
     return nothing;
 }
 
@@ -5756,6 +5759,9 @@ void SurfaceRoot::clear_paint_dirty_subtree(const Control::Ptr& control) noexcep
     for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
         detail::ControlTreeAccess::clear_dirty(*current, Dirty::paint);
         detail::ControlTreeAccess::clear_subtree_dirty(*current, Dirty::paint);
+        // Not shown: no presenting mark waits for it either (stage B).
+        control_table_.reset_mark(detail::ControlTreeAccess::surface_slot_(*current),
+                                  detail::tracker::SlotMark::present_again);
     }
 }
 
@@ -6008,15 +6014,25 @@ void SurfaceRoot::record_ahead_recursive(const Control::Ptr& control, const Scal
         // marked it again (paint_recursive keeps the same rule).
         const bool already = std::find(recorded_ahead_.begin(), recorded_ahead_.end(), control.get()) !=
                              recorded_ahead_.end();
-        const bool rebuild = !already && (invalidated || !detail::ControlTreeAccess::display_chunk_(*control) ||
-                                          (*detail::ControlTreeAccess::display_chunk_(*control)).plane() != plane ||
-                                          (*detail::ControlTreeAccess::display_chunk_(*control)).logical_bounds() != logical_bounds ||
-                                          detail::ControlTreeAccess::recorded_frame_scale_(*control) != local_frame.scale);
+        // A presenting mark (stage B, 2.4): recorded again here, before the
+        // covers are decided, from the retained specification.
+        const detail::tracker::Slot slot = detail::ControlTreeAccess::surface_slot_(*control);
+        const bool presenting = control_table_.marked(slot, detail::tracker::SlotMark::present_again);
+        const bool stale = !detail::ControlTreeAccess::display_chunk_(*control) ||
+                           (*detail::ControlTreeAccess::display_chunk_(*control)).plane() != plane ||
+                           (*detail::ControlTreeAccess::display_chunk_(*control)).logical_bounds() != logical_bounds ||
+                           detail::ControlTreeAccess::recorded_frame_scale_(*control) != local_frame.scale;
+        const bool rebuild = !already && (invalidated || presenting || stale);
         if (rebuild) {
-            std::shared_ptr<const detail::DisplayChunk> unused{};
-            if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, false,
-                                      invalidated, unused, consumed_invalidations, chunks_rebuilt)) {
-                return;
+            control_table_.reset_mark(slot, detail::tracker::SlotMark::present_again);
+            const bool presented = !invalidated && !stale &&
+                                   present_again(control, local_frame, plane, logical_bounds, chunks_rebuilt);
+            if (!presented) {
+                std::shared_ptr<const detail::DisplayChunk> unused{};
+                if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, false,
+                                          invalidated, unused, consumed_invalidations, chunks_rebuilt)) {
+                    return;
+                }
             }
             recorded_ahead_.push_back(control.get());
         }

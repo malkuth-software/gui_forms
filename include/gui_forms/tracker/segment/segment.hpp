@@ -103,6 +103,13 @@ enum class SlotMark : std::uint8_t {
     // The surface root's deferred-layout list holds the control
     // (SurfaceRoot::list_layout_deferred); reset when its request commits.
     layout_deferred_listed,
+    // Present again (structure refactor stage B, 2.4): the control's chunk
+    // is recorded again from its retained specification at the next frame,
+    // without running its routines (a transition step, an ambient frame, an
+    // engine input a part reads, a remembered variant made current). Set
+    // with its damage; reset when the control is recorded, and for a
+    // subtree that is not shown.
+    present_again,
     count,
 };
 

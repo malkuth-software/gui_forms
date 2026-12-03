@@ -115,7 +115,10 @@ bool SurfaceRoot::damage_engine_part(const EnginePartRecord& record, EngineDamag
     if (!recorded_by || !detail::ControlTreeAccess::indexed_by(*recorded_by, control_table()) || !(*recorded_by).is_alive()) return false;
     const Rect extent = Rect::intersection(record.extent, (*recorded_by).client_rectangle());
     if (extent.empty()) return false;
-    (*recorded_by).invalidate(extent);
+    // A presenting mark (stage B, 2.4): the recording control is recorded
+    // again from its specification, its routines not run; with retained
+    // presenting off, or nothing to present from, today's invalidate(extent).
+    mark_present_again(*recorded_by, extent);
     damage.parts = damage.parts + 1U;
     damage.area = damage.area + extent.area();
     return true;

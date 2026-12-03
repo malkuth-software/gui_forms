@@ -272,4 +272,59 @@ void SurfaceRoot::record_ahead_for_capture(const std::span<const Control::Ptr> r
     recorded_ahead_replayed_.assign(recorded_ahead_.size(), 0U);
 }
 
+void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) {
+    const detail::tracker::SpecifiedParts* const specification =
+        detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
+    const bool presentable = detail::retained_presenting() &&
+                             detail::ControlTreeAccess::indexed_by(control, control_table_) &&
+                             specification != nullptr && (*specification).specified() &&
+                             (*specification).part_count() > 0U && !(*specification).painted_at_once();
+    if (!presentable) {
+        // The paint mark it stands for, as before stage B.
+        if (local_damage.empty()) {
+            control.invalidate(Dirty::paint);
+        } else {
+            control.invalidate(local_damage);
+        }
+        return;
+    }
+    control_table_.set_mark(detail::ControlTreeAccess::surface_slot_(control), detail::tracker::SlotMark::present_again);
+    // The damage now: the frame's rectangles are fixed before presenting.
+    Rect window_damage{};
+    if (local_damage.empty()) {
+        window_damage = paint_damage_bounds_of(control);
+    } else {
+        const ScaleFrame frame = local_frame_of(control);
+        const Rect placed = frame_to_outer(frame, Rect::intersection(local_damage, control.client_rectangle()));
+        const double reach = effect_reach_above(control) * std::max(frame.scale, 1.0);
+        window_damage = Rect{placed.x - reach, placed.y - reach, placed.width + 2.0 * reach,
+                             placed.height + 2.0 * reach};
+    }
+    if (!window_damage.empty()) {
+        const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+        add_damage(window_damage, detail::ControlTreeAccess::paint_plane_(control));
+        metrics_.record_requested_damage(window_damage.area());
+    }
+    metrics_.record_mutation();
+    touch_paint();
+}
+
+bool SurfaceRoot::present_again(const Control::Ptr& control, const ScaleFrame& local_frame, const PaintPlane plane,
+                                const Rect logical_bounds, std::uint64_t& chunks_rebuilt) {
+    const detail::tracker::SpecifiedParts* const specification =
+        detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(*control));
+    if (specification == nullptr || !(*specification).specified() || (*specification).part_count() == 0U) {
+        return false;
+    }
+    if (paint_checkpointing_) paint_checkpoints_.push_back({control, detail::ControlTreeAccess::display_chunk_(*control)});
+    const bool had_chunk = detail::ControlTreeAccess::display_chunk_(*control) != nullptr;
+    std::shared_ptr<const detail::DisplayChunk> chunk = present_from_specification(
+        *control, *specification, local_frame, plane, logical_bounds, ++display_generation_);
+    detail::ControlTreeAccess::display_chunk_(*control) = std::move(chunk);
+    detail::ControlTreeAccess::recorded_frame_scale_(*control) = local_frame.scale;
+    note_display_chunk_change(*control, had_chunk);
+    ++chunks_rebuilt;
+    return true;
+}
+
 } // namespace gui_forms

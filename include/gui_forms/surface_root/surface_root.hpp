@@ -2688,6 +2688,19 @@ private:
     // replayed as painter calls, each part painted through the engine for
     // its subject, each cover reported at its place; caches inherited from
     // the control's current chunk. Runs no control code.
+    // The presenting mark (stage B, 2.4): `control` is recorded again from
+    // its retained specification at the next frame, its routines not run,
+    // and `local_damage` (its coordinates; empty: its paint damage bounds) is
+    // damaged now. With retained presenting off, or for a control whose
+    // specification cannot be presented again (none yet, no part entry, or
+    // an engine part painted at once in it), the paint mark it stands for:
+    // invalidate(local_damage), or invalidate(Dirty::paint) for empty damage.
+    void mark_present_again(Control& control, Rect local_damage);
+    // Records `control`'s chunk again from its retained specification (the
+    // ahead walk, for a presenting mark): false when it has none to record
+    // from. Counted as a chunk rebuilt, never as an invalidation consumed.
+    [[nodiscard]] bool present_again(const Control::Ptr& control, const ScaleFrame& local_frame, PaintPlane plane,
+                                     Rect logical_bounds, std::uint64_t& chunks_rebuilt);
     [[nodiscard]] std::shared_ptr<const detail::DisplayChunk> present_from_specification(
         const Control& control, const detail::tracker::SpecifiedParts& specification, const ScaleFrame& local_frame,
         PaintPlane plane, Rect logical_bounds, std::uint64_t generation);
