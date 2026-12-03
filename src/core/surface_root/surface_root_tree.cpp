@@ -570,7 +570,7 @@ void SurfaceRoot::FocusChangePublication::operator()() const {
     if (!focused && (*control).is_alive()) detail::ControlTreeAccess::on_leave(*control);
     if (window_destroyed(*lifetime, presenting) || !(*control).is_alive()) return;
     if (!focused || (*root).eligible(control)) {
-        (*control).invalidate((*control).focus_invalidation());
+        (*control).invalidate(detail::ControlTreeAccess::type_constants(*control).focus_invalidation);
         if (focused) (*root).reveal_focused(control);
     } else {
         (*root).focused_.reset();
@@ -2496,7 +2496,7 @@ void SurfaceRoot::raise_release_clicks(const PointerEvent& event, Control& targe
     const bool primary = event.button == PointerButton::primary;
     const bool clicked = !click_suppressed && pressed_for_release && pressed_for_release == released_over &&
                          click_sequence_intact(pressed_for_release, sequence_breaks, lifetime, presenting) &&
-                         (primary || !(*pressed_for_release).clicks_primary_button_only());
+                         (primary || !detail::ControlTreeAccess::type_constants(*pressed_for_release).clicks_primary_button_only);
     if (!clicked) return;
     Control& control = *pressed_for_release;
     // As in WinForms, DoubleClick needs both StandardClick and
@@ -3224,6 +3224,8 @@ void SurfaceRoot::attach_subtree_state(const Control::Ptr& control,
     // Listed first, so that a failure past this point is undone by the
     // caller's rollback of `attached`.
     attached.push_back(control);
+    // The type constants, once, when a segment first indexes the control.
+    detail::ControlTreeAccess::sample_type_constants(*control);
     detail::tracker::Link& link = tracker_link(*control);
     link.slot = control_table_.assign(detail::ControlTreeAccess::record(*control), (*control).runtime_id().value);
     link.segment = &control_table_;
@@ -3674,7 +3676,7 @@ void SurfaceRoot::on_hit_test_transparency_changed(const Control::Ptr& control) 
 void SurfaceRoot::set_pointer_over(Control& control, bool over) {
     if (detail::ControlTreeAccess::pointer_over_(control) == over) return;
     detail::ControlTreeAccess::pointer_over_(control) = over;
-    const std::span<const AnatomyState> declared = control.anatomy().states;
+    const std::span<const AnatomyState> declared = (*detail::ControlTreeAccess::type_constants(control).anatomy).states;
     const bool reads_hot = std::find(declared.begin(), declared.end(), AnatomyState::hot) != declared.end();
     if (reads_hot) control.invalidate(Dirty::paint);
 }
@@ -4423,7 +4425,7 @@ void SurfaceRoot::damage_resized(Control& control, Rect old_bounds, Rect new_bou
     const DamageCauseScope cause(*this, InvalidationCause::layout, &control);
     const bool same_origin = old_bounds.x == new_bounds.x && old_bounds.y == new_bounds.y;
     // A control that paints nothing damages only what its children paint.
-    if (same_origin && !control.paints_content()) {
+    if (same_origin && !detail::ControlTreeAccess::type_constants(control).paints_content) {
         for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
             add_subtree_damage(child);
         }
@@ -4800,7 +4802,7 @@ void SurfaceRoot::settle_touch(Control& control, detail::tracker::PendingTouch o
     Dirty remaining = owed.requested;
     for (Control::Ptr ancestor = control.parent(); ancestor && remaining != Dirty::none;
          ancestor = (*ancestor).parent()) {
-        const Dirty escalated = remaining & (*ancestor).child_touch_escalation();
+        const Dirty escalated = remaining & detail::ControlTreeAccess::type_constants(*ancestor).child_touch_escalation;
         if (escalated == Dirty::none) continue;
         settle_subtree(*ancestor, escalated);
         remaining = without_dirty(remaining, escalated);
@@ -5136,7 +5138,7 @@ void SurfaceRoot::measure_dirty_recursive(const Control::Ptr& control,
         // measures this control there; the dirtiness already emptied its
         // cache, so nothing stale is answered.
         const Control::Ptr parent = detail::ControlTreeAccess::parent_(*control).lock();
-        if (parent && (*parent).measures_children_in_arrange()) return;
+        if (parent && detail::ControlTreeAccess::type_constants(*parent).measures_children_in_arrange) return;
         try {
             // Kept in the control's measure cache, so its parent's arrange
             // asking the same question is answered without a callback. A
@@ -5347,8 +5349,8 @@ void SurfaceRoot::mark_layout_ancestors(Control& control) noexcept {
     while (ancestor) {
         Control::Ptr placing_parent = (*ancestor).parent();
         const bool size_can_change =
-            (*ancestor).size_depends_on_content() ||
-            (placing_parent && (*placing_parent).sizes_children_from_content());
+            detail::ControlTreeAccess::type_constants(*ancestor).size_depends_on_content ||
+            (placing_parent && detail::ControlTreeAccess::type_constants(*placing_parent).sizes_children_from_content);
         if (!size_can_change) {
             detail::ControlTreeAccess::add_dirty(*ancestor, Dirty::arrange);
             detail::ControlTreeAccess::subtree_dirty_(*ancestor) |= Dirty::arrange;
@@ -6298,7 +6300,7 @@ Rect SurfaceRoot::visual_bounds_of(const Control& control, Insets outsets) const
 }
 
 Rect SurfaceRoot::paint_damage_bounds_of(const Control& control) const {
-    if (!control.paints_content()) return Rect{};
+    if (!detail::ControlTreeAccess::type_constants(control).paints_content) return Rect{};
     // A control not arranged yet (it or an ancestor has empty bounds) has
     // painted nothing: its outsets (a shadow) round an empty rectangle at
     // its parent's origin would damage pixels it never touches. One walk

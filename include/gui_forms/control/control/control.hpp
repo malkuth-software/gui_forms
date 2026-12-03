@@ -100,6 +100,15 @@ GUI_FORMS_API void set_layout_keeping(bool keeping) noexcept;
 // control's ancestors: for tests that compare kept results with fresh ones.
 GUI_FORMS_API void set_resolution_keeping(bool keeping) noexcept;
 [[nodiscard]] GUI_FORMS_API bool resolution_keeping() noexcept;
+// Whether every read of an answer the framework sampled from a control's
+// virtuals (its type constants, tracker::TypeConstants) also asks the
+// virtual and ends the process, naming the control's type and the
+// question, when the two differ; off by default. For tests: the suite runs
+// once with it on. It is also on when the environment variable
+// GUI_FORMS_PUBLISHED_CHECKING is set at the first query (not in a
+// high-integrity build).
+GUI_FORMS_API void set_published_checking(bool checking) noexcept;
+[[nodiscard]] GUI_FORMS_API bool published_checking() noexcept;
 struct DispatcherState;
 struct ControlInlineStyle;
 struct ControlThemeSheet;
@@ -2245,6 +2254,14 @@ private:
     // control's own reads, as its root pointer's were; borrowed copies are
     // lent through the segment link (attached_surface_root).
     [[nodiscard]] SurfaceRoot* attached_root() const noexcept;
+    // The type constants (tracker::TypeConstants): sampled into the
+    // record's own section when a segment first indexes the control
+    // (sample_type_constants, called by the root at attach), and read from
+    // there; asked of the virtuals while not yet sampled. With published
+    // checking on, a sampled read is compared with the virtuals.
+    void sample_type_constants() noexcept;
+    [[nodiscard]] detail::tracker::TypeConstants type_constants() const noexcept;
+    [[nodiscard]] detail::tracker::TypeConstants asked_type_constants() const noexcept;
     // The facts in the header of the segment that indexes this control, or
     // null while none does.
     [[nodiscard]] const detail::tracker::SurfaceFacts* surface_facts() const noexcept;

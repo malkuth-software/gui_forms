@@ -65,6 +65,12 @@ public:
     // The root whose segment indexes the control's record, or null: read through the record's link. The root
     // writes the link (attach, detach, forget), never this answer.
     [[nodiscard]] static SurfaceRoot* surface_root_(const Control& control) noexcept { return control.attached_root(); }
+    // The control's type constants, from its record once sampled (Control::type_constants), and the root's
+    // sampling of them when a segment first indexes the control.
+    [[nodiscard]] static tracker::TypeConstants type_constants(const Control& control) noexcept {
+        return control.type_constants();
+    }
+    static void sample_type_constants(Control& control) noexcept { control.sample_type_constants(); }
     // Membership by segment identity, one load: whether `segment` indexes the control's record (the root's
     // guard, with its own segment), and whether any segment does (the control is attached somewhere).
     [[nodiscard]] static bool indexed_by(const Control& control, const tracker::Segment& segment) noexcept {
@@ -366,7 +372,7 @@ public:
 
     // --- Dialog and mnemonic: the default and cancel buttons, dialog commands and mnemonics.
     [[nodiscard]] static bool supports_dialog_command(const Control& control) noexcept {
-        return control.supports_dialog_command();
+        return control.type_constants().supports_dialog_command;
     }
     [[nodiscard]] static bool perform_dialog_command(Control& control) { return control.perform_dialog_command(); }
     static void notify_default(Control& control, bool value) { control.notify_default(value); }

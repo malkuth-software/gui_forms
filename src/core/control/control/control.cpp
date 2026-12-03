@@ -40,6 +40,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstdio>
 #include <functional>
 #include <limits>
@@ -1589,6 +1590,80 @@ PresentationSettings Control::surface_presentation() const noexcept {
     if (facts == nullptr) return PresentationSettings{};
     const PresentationSettings settings = (*facts).presentation;
     return settings;
+}
+
+detail::tracker::TypeConstants Control::asked_type_constants() const noexcept {
+    detail::tracker::TypeConstants asked{};
+    asked.paints_content = paints_content();
+    asked.shows_media_content = shows_media_content();
+    asked.size_depends_on_content = size_depends_on_content();
+    asked.sizes_children_from_content = sizes_children_from_content();
+    asked.measures_children_in_arrange = measures_children_in_arrange();
+    asked.scales_design_space = scales_design_space();
+    asked.clicks_primary_button_only = clicks_primary_button_only();
+    asked.supports_dialog_command = supports_dialog_command();
+    asked.focus_invalidation = focus_invalidation();
+    asked.child_touch_escalation = child_touch_escalation();
+    asked.anatomy = &anatomy();
+    return asked;
+}
+
+void Control::sample_type_constants() noexcept {
+    detail::tracker::Own& own = detail::tracker::own_facts(*this);
+    if (own.sampled) return;
+    own.constants = asked_type_constants();
+    own.sampled = true;
+}
+
+namespace {
+
+// The first type question on which `sampled` and `asked` differ, or null.
+const char* differing_type_question(const detail::tracker::TypeConstants& sampled,
+                                    const detail::tracker::TypeConstants& asked) noexcept {
+    if (sampled.paints_content != asked.paints_content) return "paints_content";
+    if (sampled.shows_media_content != asked.shows_media_content) return "shows_media_content";
+    if (sampled.size_depends_on_content != asked.size_depends_on_content) return "size_depends_on_content";
+    if (sampled.sizes_children_from_content != asked.sizes_children_from_content) {
+        return "sizes_children_from_content";
+    }
+    if (sampled.measures_children_in_arrange != asked.measures_children_in_arrange) {
+        return "measures_children_in_arrange";
+    }
+    if (sampled.scales_design_space != asked.scales_design_space) return "scales_design_space";
+    if (sampled.clicks_primary_button_only != asked.clicks_primary_button_only) return "clicks_primary_button_only";
+    if (sampled.supports_dialog_command != asked.supports_dialog_command) return "supports_dialog_command";
+    if (sampled.focus_invalidation != asked.focus_invalidation) return "focus_invalidation";
+    if (sampled.child_touch_escalation != asked.child_touch_escalation) return "child_touch_escalation";
+    if (sampled.anatomy != asked.anatomy) return "anatomy";
+    return nullptr;
+}
+
+} // namespace
+
+detail::tracker::TypeConstants Control::type_constants() const noexcept {
+    const detail::tracker::Own& own = detail::tracker::own_facts(*this);
+    if (!own.sampled) return asked_type_constants();
+    if (detail::published_checking()) {
+        const detail::tracker::TypeConstants asked = asked_type_constants();
+        const char* const question = differing_type_question(own.constants, asked);
+        if (question != nullptr) {
+            // The reference failed: the sampled answer is not the
+            // virtual's. Named by the control's type and the question.
+            std::array<char, 256> text{};
+            std::size_t length = 0U;
+            const std::array<std::string_view, 4> pieces{
+                std::string_view{"published checking: "}, anatomy().control_id,
+                std::string_view{" answers differently from its sampled answer: "}, std::string_view{question}};
+            for (const std::string_view piece : pieces) {
+                const std::size_t room = text.size() - length;
+                const std::size_t taken = piece.size() < room ? piece.size() : room;
+                for (std::size_t index = 0U; index < taken; ++index) text[length + index] = piece[index];
+                length += taken;
+            }
+            detail::fail_fast("control.published_checking", std::string_view{text.data(), length});
+        }
+    }
+    return own.constants;
 }
 
 ScaleFrame Control::content_frame() const noexcept {
@@ -6120,7 +6195,30 @@ std::atomic<std::uint64_t> unkept_layout_count{};
 
 namespace {
 std::atomic<bool> resolution_keeping_flag{true};
+std::atomic<bool> published_checking_flag{false};
+
+// Whether GUI_FORMS_PUBLISHED_CHECKING was set at the first query: how the
+// whole suite is run with published checking on. Read once. A
+// high-integrity build reads no environment variable.
+bool published_checking_from_environment() noexcept {
+#if defined(GUI_FORMS_HIGH_INTEGRITY)
+    return false;
+#else
+    static const bool checking = std::getenv("GUI_FORMS_PUBLISHED_CHECKING") != nullptr;
+    return checking;
+#endif
+}
 } // namespace
+
+void detail::set_published_checking(bool checking) noexcept {
+    published_checking_flag.store(checking, std::memory_order_relaxed);
+}
+
+bool detail::published_checking() noexcept {
+    const bool checking =
+        published_checking_flag.load(std::memory_order_relaxed) || published_checking_from_environment();
+    return checking;
+}
 
 void detail::set_resolution_keeping(bool keeping) noexcept {
     resolution_keeping_flag.store(keeping, std::memory_order_relaxed);

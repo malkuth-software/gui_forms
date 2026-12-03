@@ -19,6 +19,9 @@
 //   Written and read by the surface root (and its window), through
 //   ControlTreeAccess; a detached control's own marks write them through
 //   the same accessors.
+// - own (own_facts): what the control answers of itself, sampled from its
+//   public virtuals. Written by the control; read by the surface root, its
+//   window and the resolver.
 // - style (style_marks): the control's count of whole-control paint marks
 //   and its style revision. Written by the control; read by the resolver.
 // - resolver (resolver_slot): one owned, type-erased object, the
@@ -43,6 +46,7 @@
 #include <memory>
 
 namespace gui_forms {
+struct ControlAnatomy;
 struct PaintGroupEffect;
 namespace detail {
 class DisplayChunk;
@@ -154,6 +158,32 @@ private:
 // The record's class is RecordStorage, so that the name a class derived
 // from Control sees injected from this base is RecordStorage, not a name
 // as common as Record; everyone else says Record.
+// The answers a control type gives that never change for an object of that
+// type (Control's virtual type questions), sampled once, when a segment
+// first indexes the control.
+struct GUI_FORMS_API TypeConstants final {
+    bool paints_content{};
+    bool shows_media_content{};
+    bool size_depends_on_content{};
+    bool sizes_children_from_content{};
+    bool measures_children_in_arrange{};
+    bool scales_design_space{};
+    bool clicks_primary_button_only{};
+    bool supports_dialog_command{};
+    Dirty focus_invalidation{Dirty::none};
+    Dirty child_touch_escalation{Dirty::none};
+    // The type's anatomy, which lives for the program (a static descriptor).
+    const ControlAnatomy* anatomy{};
+};
+
+// What the control publishes of itself. Written by the control only.
+struct GUI_FORMS_API Own final {
+    // Whether `constants` holds the sampled answers; until then a reader
+    // asks the virtuals.
+    bool sampled{};
+    TypeConstants constants{};
+};
+
 class RecordStorage;
 using Record = RecordStorage;
 
@@ -163,6 +193,9 @@ using Record = RecordStorage;
 // The surface root's records about the control.
 [[nodiscard]] inline RootRecords& root_records(Record& record) noexcept;
 [[nodiscard]] inline const RootRecords& root_records(const Record& record) noexcept;
+// What the control publishes of itself.
+[[nodiscard]] inline Own& own_facts(Record& record) noexcept;
+[[nodiscard]] inline const Own& own_facts(const Record& record) noexcept;
 // The control's style counts.
 [[nodiscard]] inline StyleMarks& style_marks(Record& record) noexcept;
 [[nodiscard]] inline const StyleMarks& style_marks(const Record& record) noexcept;
@@ -183,6 +216,8 @@ private:
     friend const Link& link_of(const Record& record) noexcept;
     friend RootRecords& root_records(Record& record) noexcept;
     friend const RootRecords& root_records(const Record& record) noexcept;
+    friend Own& own_facts(Record& record) noexcept;
+    friend const Own& own_facts(const Record& record) noexcept;
     friend StyleMarks& style_marks(Record& record) noexcept;
     friend const StyleMarks& style_marks(const Record& record) noexcept;
     friend OwnedSlot& resolver_slot(const Record& record) noexcept;
@@ -192,6 +227,7 @@ private:
     // them in an ambiguous lookup.
     Link tracker_link_{};
     RootRecords tracker_root_{};
+    Own tracker_own_{};
     StyleMarks tracker_style_{};
     // Mutable: made on first use from const resolution calls (resolver_slot).
     mutable OwnedSlot tracker_resolver_{};
@@ -201,6 +237,8 @@ inline Link& link_of(Record& record) noexcept { return record.tracker_link_; }
 inline const Link& link_of(const Record& record) noexcept { return record.tracker_link_; }
 inline RootRecords& root_records(Record& record) noexcept { return record.tracker_root_; }
 inline const RootRecords& root_records(const Record& record) noexcept { return record.tracker_root_; }
+inline Own& own_facts(Record& record) noexcept { return record.tracker_own_; }
+inline const Own& own_facts(const Record& record) noexcept { return record.tracker_own_; }
 inline StyleMarks& style_marks(Record& record) noexcept { return record.tracker_style_; }
 inline const StyleMarks& style_marks(const Record& record) noexcept { return record.tracker_style_; }
 inline OwnedSlot& resolver_slot(const Record& record) noexcept { return record.tracker_resolver_; }

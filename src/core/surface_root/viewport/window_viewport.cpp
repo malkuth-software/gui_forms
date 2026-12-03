@@ -72,7 +72,7 @@ struct OwnerAnswer final {
 // valid.
 ViewportFit floored_fit(const Control& owner, double content_floor) noexcept {
     ViewportFit fit = owner.viewport_fit.read();
-    if (!owner.shows_media_content()) fit.minimum_scale = std::max(fit.minimum_scale, content_floor);
+    if (!detail::ControlTreeAccess::type_constants(owner).shows_media_content) fit.minimum_scale = std::max(fit.minimum_scale, content_floor);
     fit.maximum_scale = std::max(fit.maximum_scale, fit.minimum_scale);
     return fit;
 }
