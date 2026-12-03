@@ -238,7 +238,8 @@ bool CheckedComboBox::show_drop_down() {
             *this, Delegate<>::bind<CheckedComboBox, &CheckedComboBox::on_overlay_revoked>(*this));
     }
     dropped_down_ = true;
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     static_cast<void>((*host).request_focus(state.list_));
     if (!is_alive()) return true;
     publish_change(drop_down_changed_, true);
@@ -251,7 +252,8 @@ bool CheckedComboBox::close_drop_down() {
     const bool return_focus = focus_within_list();
     dropped_down_ = false;
     release_overlay();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     Window* const host = attached_window();
     if (return_focus && host != nullptr) static_cast<void>((*host).request_focus(retained));
     if (!is_alive()) return true;
@@ -299,7 +301,8 @@ void CheckedComboBox::on_overlay_revoked() {
     if (state.layer_) (*state.layer_).clear_content();
     state.list_.reset();
     state.layer_.reset();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     publish_change(drop_down_changed_, false);
 }
 
@@ -480,11 +483,8 @@ const ControlAnatomy& CheckedComboBox::anatomy() const noexcept {
 
 AnatomyStateSet CheckedComboBox::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (pointer_over_in_surface()) states.insert(AnatomyState::hot);
     states.insert(dropped_down_ ? AnatomyState::open : AnatomyState::closed);
     if (dropped_down_) states.insert(AnatomyState::pressed);
-    if (focused_in_surface()) states.insert(AnatomyState::focused);
-    if (focused_in_surface() && surface_focus_cue_visible()) states.insert(AnatomyState::focus_visible);
     return states;
 }
 
