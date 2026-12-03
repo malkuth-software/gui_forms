@@ -41,8 +41,10 @@
 #include "gui_forms/tracker/segment/segment.hpp"
 #include "../../display/command/display_command.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string_view>
 #include <vector>
 
@@ -77,6 +79,9 @@ struct SpecifiedEntry final {
 class SpecifiedParts final {
 public:
     static constexpr std::size_t maximum_entries = 16384U;
+    // Remembered variants (stage B, 2.6): specifications kept under the
+    // framework states they were written in, for a type that follows them.
+    static constexpr std::size_t maximum_variants = 4U;
 
     SpecifiedParts() = default;
     SpecifiedParts(const SpecifiedParts&) = delete;
@@ -123,9 +128,68 @@ public:
     void forget() noexcept;
     [[nodiscard]] bool specified() const noexcept { return specified_; }
 
+    // --- Following (stage B, 2.6). A framework key is three bits: pointer
+    // over (1), focused (2), focus cue visible (4).
+    // What the current specification was written under: its framework key
+    // and the published states sampled for it.
+    void set_written_under(std::uint8_t framework_key, AnatomyStateSet states) noexcept;
+    [[nodiscard]] std::uint8_t framework_key() const noexcept { return framework_key_; }
+    [[nodiscard]] AnatomyStateSet written_states() const noexcept { return written_states_; }
+    // The control's paint-mark count (tracker::StyleMarks::paint_marks) the
+    // block has accounted for: after its last specification, or after the
+    // paint mark of a framework change it followed. A specification that
+    // finds the count moved past it was asked for by some other mark, and
+    // drops every variant.
+    void note_marks_seen(std::uint64_t marks) noexcept { marks_seen_ = marks; }
+    [[nodiscard]] std::uint64_t marks_seen() const noexcept { return marks_seen_; }
+    // The index of the variant written under `framework_key`, or
+    // maximum_variants for none.
+    [[nodiscard]] std::size_t find_variant(std::uint8_t framework_key) const noexcept;
+    // Makes variant `index` current and keeps the current specification as
+    // that variant (the two exchange contents, keys and samples); the
+    // variant becomes the most recently current.
+    void make_variant_current(std::size_t index) noexcept;
+    // Keeps the current specification as a variant (in the slot with its
+    // key, else an empty one, else the least recently current, never
+    // `spared`), leaving the current one empty for the specification that
+    // follows. std::bad_alloc only for a variant's first allocation, which
+    // then keeps nothing.
+    void remember_current(std::size_t spared);
+    void drop_variants() noexcept;
+    [[nodiscard]] const SpecifiedParts* variant(std::size_t index) const noexcept;
+    // Whether the next specification is one a followed framework change
+    // asked for, so that the current one is kept as a variant first; and,
+    // under published checking, the variant it must equal (maximum_variants
+    // for none).
+    void request_remembering(std::size_t compared) noexcept {
+        remember_pending_ = true;
+        compared_variant_ = compared;
+    }
+    [[nodiscard]] bool remembering_requested() const noexcept { return remember_pending_; }
+    [[nodiscard]] std::size_t compared_variant() const noexcept { return compared_variant_; }
+    void clear_remembering() noexcept {
+        remember_pending_ = false;
+        compared_variant_ = maximum_variants;
+    }
+    // Whether `other` holds the same entries and commands as this block:
+    // the checked build's one compare of specifications (a variant made
+    // current against the routine run again). Command payloads are compared
+    // by their values, rasters and shared handles by identity.
+    [[nodiscard]] bool same_specification(const SpecifiedParts& other) const noexcept;
+
 private:
     [[nodiscard]] ArenaText copy_text(std::string_view text);
     [[nodiscard]] std::string_view arena_view(ArenaText text) const noexcept;
+
+    // Exchanges every specified content (entries, arena, commands, counts,
+    // notes, key and sample) with `other`; variants stay where they are.
+    void swap_contents(SpecifiedParts& other) noexcept;
+
+    struct Variant final {
+        std::unique_ptr<SpecifiedParts> parts{};
+        bool held{};
+        std::uint64_t recency{};
+    };
 
     std::vector<SpecifiedEntry> entries_{};
     // Every copied view's characters, back to back.
@@ -135,6 +199,13 @@ private:
     bool painted_at_once_{};
     bool deferred_materials_{};
     bool specified_{};
+    std::uint8_t framework_key_{};
+    AnatomyStateSet written_states_{};
+    std::uint64_t marks_seen_{};
+    bool remember_pending_{};
+    std::size_t compared_variant_{maximum_variants};
+    std::array<Variant, maximum_variants> variants_{};
+    std::uint64_t variant_clock_{};
 };
 
 // The control's block, or null before its first specification.

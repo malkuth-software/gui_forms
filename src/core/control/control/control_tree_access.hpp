@@ -86,6 +86,14 @@ public:
     [[nodiscard]] static AnatomyStateSet published_states(const Control& control) {
         return control.published_anatomy_states();
     }
+    static void adopt_published_states(Control& control, AnatomyStateSet states) noexcept {
+        control.adopt_published_states(states);
+    }
+    // The control's whole-control paint marks taken (tracker::StyleMarks::paint_marks), by which following
+    // (stage B, 2.6) tells whether any mark but the one it made came since it last looked.
+    [[nodiscard]] static std::uint64_t paint_mark_count(const Control& control) noexcept {
+        return tracker::style_marks(record(control)).paint_marks;
+    }
     // Membership by segment identity, one load: whether `segment` indexes the control's record (the root's
     // guard, with its own segment), and whether any segment does (the control is attached somewhere).
     [[nodiscard]] static bool indexed_by(const Control& control, const tracker::Segment& segment) noexcept {

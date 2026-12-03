@@ -12,6 +12,7 @@
 #include "../../display/replay/replay_display_chunk.hpp"
 #include "../../tracker/parts/specified_parts.hpp"
 #include "../access/surface_engine_access.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -111,6 +112,18 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
     // reuses by its own ordinals.
     const bool expects_plain = specification.specified() && specification.part_count() == 0U &&
                                !specification.deferred_materials();
+    // Following (2.6): a specification asked for by any mark but a followed
+    // framework change drops the remembered variants; one asked for by such
+    // a change first keeps the current specification as a variant, under
+    // the states it was written in.
+    const std::uint64_t marks = detail::ControlTreeAccess::paint_mark_count(*control);
+    const std::size_t compared = specification.compared_variant();
+    if (marks != specification.marks_seen()) {
+        specification.drop_variants();
+        specification.clear_remembering();
+    } else if (specification.remembering_requested()) {
+        specification.remember_current(compared);
+    }
     specification.begin();
     const double recording_scale = scale() * local_frame.scale;
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{recording_scale});
@@ -201,7 +214,67 @@ bool SurfaceRoot::specify_display_chunk(const Control::Ptr& control, Control* co
     note_display_chunk_change(*control, had_chunk);
     ++chunks_rebuilt;
     consumed_invalidations += invalidated ? 1U : 0U;
+    // Under published checking, the variant a followed change would have
+    // made current must equal what the routine wrote (the one compare of
+    // specifications).
+    if (specification.remembering_requested() && compared < detail::tracker::SpecifiedParts::maximum_variants) {
+        const detail::tracker::SpecifiedParts* const variant = specification.variant(compared);
+        if (variant != nullptr && !specification.same_specification(*variant)) {
+            detail::fail_fast("surface_root.published_checking",
+                              "published checking: a remembered variant differs from its control's specification");
+        }
+    }
+    specification.clear_remembering();
+    specification.set_written_under(framework_key_of(*control),
+                                    detail::tracker::own_facts(detail::ControlTreeAccess::record(*control)).states);
+    specification.note_marks_seen(detail::ControlTreeAccess::paint_mark_count(*control));
     return true;
+}
+
+std::uint8_t SurfaceRoot::framework_key_of(const Control& control) const noexcept {
+    const bool over = detail::ControlTreeAccess::pointer_over_(control);
+    const detail::tracker::Record* const own = &detail::ControlTreeAccess::record(control);
+    const bool focused = control_table_.surface_facts().focused == own;
+    const bool cue = focused && focus_cue_visible_;
+    std::uint8_t key = 0U;
+    if (over) key = static_cast<std::uint8_t>(key | 1U);
+    if (focused) key = static_cast<std::uint8_t>(key | 2U);
+    if (cue) key = static_cast<std::uint8_t>(key | 4U);
+    return key;
+}
+
+void SurfaceRoot::follow_framework_change(Control& control) {
+    const bool follows = detail::ControlTreeAccess::type_constants(control).follows_framework_states;
+    detail::tracker::SpecifiedParts* const specification =
+        detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
+    const bool followable = follows && detail::retained_presenting() &&
+                            detail::ControlTreeAccess::indexed_by(control, control_table_) &&
+                            specification != nullptr && (*specification).specified() &&
+                            (*specification).part_count() > 0U && !(*specification).painted_at_once() &&
+                            !has_dirty(detail::ControlTreeAccess::dirty_(control), Dirty::paint) &&
+                            detail::ControlTreeAccess::paint_mark_count(control) == (*specification).marks_seen();
+    if (!followable) {
+        control.invalidate(Dirty::paint);
+        return;
+    }
+    const std::uint8_t key = framework_key_of(control);
+    // The states it was written in still hold: nothing it draws changed.
+    if (key == (*specification).framework_key()) return;
+    const std::size_t found = (*specification).find_variant(key);
+    const detail::tracker::SpecifiedParts* const variant = (*specification).variant(found);
+    const bool presentable = variant != nullptr && (*variant).part_count() > 0U && !(*variant).painted_at_once();
+    if (presentable && !detail::published_checking()) {
+        (*specification).make_variant_current(found);
+        detail::ControlTreeAccess::adopt_published_states(control, (*specification).written_states());
+        mark_present_again(control, Rect{});
+        return;
+    }
+    // Run the routine: remember the current specification first, and under
+    // checking compare the result with the variant found.
+    const std::size_t compared = presentable ? found : detail::tracker::SpecifiedParts::maximum_variants;
+    (*specification).request_remembering(compared);
+    control.invalidate(Dirty::paint);
+    (*specification).note_marks_seen(detail::ControlTreeAccess::paint_mark_count(control));
 }
 
 std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specification(

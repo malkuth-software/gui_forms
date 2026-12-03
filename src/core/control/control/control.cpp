@@ -1669,6 +1669,12 @@ void Control::sample_published_states() {
     own.states_sampled = true;
 }
 
+void Control::adopt_published_states(const AnatomyStateSet states) noexcept {
+    detail::tracker::Own& own = detail::tracker::writable_own_facts(*this);
+    own.states = states;
+    own.states_sampled = true;
+}
+
 AnatomyStateSet Control::published_anatomy_states() const {
     const detail::tracker::Own& own = detail::tracker::own_facts(*this);
     SurfaceRoot* const root = attached_root();

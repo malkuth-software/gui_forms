@@ -2696,6 +2696,20 @@ private:
     // an engine part painted at once in it), the paint mark it stands for:
     // invalidate(local_damage), or invalidate(Dirty::paint) for empty damage.
     void mark_present_again(Control& control, Rect local_damage);
+    // A framework change of `control`'s pointer over, focus or focus cue
+    // (stage B, 2.6), in place of the paint mark it made before: for a type
+    // that follows the framework's states, with a presentable specification
+    // and no other mark since, a variant remembered under the new states
+    // becomes current with its sample and the control gets a presenting
+    // mark; with none, the paint mark, and the specification the pass then
+    // writes is remembered under the states it was written in. Any other
+    // case, and with retained presenting off: invalidate(Dirty::paint).
+    // Under published checking a variant is never made current: the routine
+    // runs, and its specification must equal the variant's.
+    void follow_framework_change(Control& control);
+    // The three framework states as a variant key: pointer over (1), focused
+    // (2), focus cue visible on the focused control (4).
+    [[nodiscard]] std::uint8_t framework_key_of(const Control& control) const noexcept;
     // Records `control`'s chunk again from its retained specification (the
     // ahead walk, for a presenting mark): false when it has none to record
     // from. Counted as a chunk rebuilt, never as an invalidation consumed.

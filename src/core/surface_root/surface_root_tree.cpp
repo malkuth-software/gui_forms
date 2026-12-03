@@ -574,7 +574,18 @@ void SurfaceRoot::FocusChangePublication::operator()() const {
         // A type whose focus change marks no paint is sampled here: its
         // published states hold focused and focus_visible (stage B, 2.5).
         if (!has_dirty(invalidation, Dirty::paint)) detail::ControlTreeAccess::sample_published_states(*control);
-        (*control).invalidate(invalidation);
+        // For a type that follows the framework's states, the paint part
+        // takes the following path (stage B, 2.6) and the other kinds
+        // (semantics, accessibility) stay marks; every other type is marked
+        // as before.
+        const bool follows = detail::ControlTreeAccess::type_constants(*control).follows_framework_states &&
+                             detail::retained_presenting() && has_dirty(invalidation, Dirty::paint);
+        if (follows) {
+            (*control).invalidate(without_dirty(invalidation, Dirty::paint));
+            if ((*control).is_alive()) (*root).follow_framework_change(*control);
+        } else {
+            (*control).invalidate(invalidation);
+        }
         if (focused) (*root).reveal_focused(control);
     } else {
         (*root).focused_.reset();
@@ -1171,7 +1182,9 @@ void SurfaceRoot::set_focus_cue_visible(bool visible) {
     }
     if (focused && (*focused).is_alive() &&
         detail::ControlTreeAccess::surface_root(*focused) == this) {
-        (*focused).invalidate(Dirty::paint);
+        // The following path (stage B, 2.6): a paint mark, or a remembered
+        // variant made current for a type that follows.
+        follow_framework_change(*focused);
     }
 }
 
@@ -3693,7 +3706,9 @@ void SurfaceRoot::set_pointer_over(Control& control, bool over) {
     const std::span<const AnatomyState> declared = (*detail::ControlTreeAccess::type_constants(control).anatomy).states;
     const bool reads_hot = std::find(declared.begin(), declared.end(), AnatomyState::hot) != declared.end();
     if (reads_hot) {
-        control.invalidate(Dirty::paint);
+        // The following path (stage B, 2.6): a paint mark, or a remembered
+        // variant made current for a type that follows.
+        follow_framework_change(control);
         return;
     }
     // Not marked, but base_anatomy_states reports hot for every type: the

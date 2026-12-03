@@ -27,6 +27,7 @@ void SpecifiedParts::begin() noexcept {
 
 void SpecifiedParts::forget() noexcept {
     begin();
+    drop_variants();
 }
 
 ArenaText SpecifiedParts::copy_text(std::string_view text) {
@@ -107,6 +108,118 @@ PartPaint SpecifiedParts::part_at(std::size_t index) const {
     }
     if (entry.has_generator) part.generator = &entry.generator;
     return part;
+}
+
+void SpecifiedParts::set_written_under(const std::uint8_t framework_key, const AnatomyStateSet states) noexcept {
+    framework_key_ = framework_key;
+    written_states_ = states;
+}
+
+void SpecifiedParts::swap_contents(SpecifiedParts& other) noexcept {
+    entries_.swap(other.entries_);
+    arena_.swap(other.arena_);
+    commands_.swap(other.commands_);
+    std::swap(part_count_, other.part_count_);
+    std::swap(painted_at_once_, other.painted_at_once_);
+    std::swap(deferred_materials_, other.deferred_materials_);
+    std::swap(specified_, other.specified_);
+    std::swap(framework_key_, other.framework_key_);
+    std::swap(written_states_, other.written_states_);
+}
+
+std::size_t SpecifiedParts::find_variant(const std::uint8_t framework_key) const noexcept {
+    for (std::size_t index = 0U; index < maximum_variants; ++index) {
+        const Variant& held = variants_[index];
+        if (held.held && (*held.parts).framework_key_ == framework_key) return index;
+    }
+    return maximum_variants;
+}
+
+void SpecifiedParts::make_variant_current(const std::size_t index) noexcept {
+    if (index >= maximum_variants || !variants_[index].held) return;
+    Variant& chosen = variants_[index];
+    swap_contents(*chosen.parts);
+    ++variant_clock_;
+    chosen.recency = variant_clock_;
+}
+
+void SpecifiedParts::remember_current(const std::size_t spared) {
+    if (!specified_) return;
+    std::size_t target = find_variant(framework_key_);
+    if (target == spared) target = maximum_variants;
+    for (std::size_t index = 0U; target == maximum_variants && index < maximum_variants; ++index) {
+        if (!variants_[index].held && index != spared) target = index;
+    }
+    std::uint64_t oldest = ~std::uint64_t{0};
+    for (std::size_t index = 0U; target == maximum_variants && index < maximum_variants; ++index) {
+        if (index != spared && variants_[index].recency < oldest) {
+            oldest = variants_[index].recency;
+            target = index;
+        }
+    }
+    if (target == maximum_variants) return;
+    Variant& slot = variants_[target];
+    if (!slot.parts) slot.parts = std::make_unique<SpecifiedParts>();
+    (*slot.parts).begin();
+    swap_contents(*slot.parts);
+    slot.held = true;
+    ++variant_clock_;
+    slot.recency = variant_clock_;
+    begin();
+}
+
+void SpecifiedParts::drop_variants() noexcept {
+    for (Variant& held : variants_) {
+        held.held = false;
+        if (held.parts) (*held.parts).begin();
+    }
+}
+
+const SpecifiedParts* SpecifiedParts::variant(const std::size_t index) const noexcept {
+    if (index >= maximum_variants || !variants_[index].held) return nullptr;
+    return variants_[index].parts.get();
+}
+
+namespace {
+
+bool same_command(const DisplayCommand& left, const DisplayCommand& right) noexcept {
+    const bool same = left.operation == right.operation && left.first == right.first &&
+                      left.second == right.second && left.rect == right.rect && left.color == right.color &&
+                      left.image == right.image && left.scalar == right.scalar &&
+                      left.secondary_scalar == right.secondary_scalar && left.tertiary_scalar == right.tertiary_scalar &&
+                      left.text == right.text && left.text_degrees == right.text_degrees &&
+                      left.text_orientation == right.text_orientation && left.part_raster == right.part_raster &&
+                      left.live_surface == right.live_surface;
+    return same;
+}
+
+} // namespace
+
+bool SpecifiedParts::same_specification(const SpecifiedParts& other) const noexcept {
+    if (entries_.size() != other.entries_.size() || commands_.size() != other.commands_.size()) return false;
+    for (std::size_t index = 0U; index < commands_.size(); ++index) {
+        if (!same_command(commands_[index], other.commands_[index])) return false;
+    }
+    for (std::size_t index = 0U; index < entries_.size(); ++index) {
+        const SpecifiedEntry& left = entries_[index];
+        const SpecifiedEntry& right = other.entries_[index];
+        if (left.kind != right.kind || left.command_index != right.command_index ||
+            !(left.subject == right.subject)) {
+            return false;
+        }
+        const PartPaint& a = left.part;
+        const PartPaint& b = right.part;
+        const bool same_fields = a.role == b.role && a.bounds == b.bounds && a.states == b.states &&
+                                 a.family == b.family && a.mark == b.mark && a.image == b.image &&
+                                 a.alignment == b.alignment && a.tone == b.tone && a.frame == b.frame &&
+                                 a.text_angle == b.text_angle && a.raster == b.raster &&
+                                 a.live_surface == b.live_surface;
+        if (!same_fields) return false;
+        if (arena_view(left.text) != other.arena_view(right.text)) return false;
+        if (arena_view(left.key_part) != other.arena_view(right.key_part)) return false;
+        if (arena_view(left.key_item) != other.arena_view(right.key_item)) return false;
+    }
+    return true;
 }
 
 SpecifiedParts* specified_parts_of(const Record& record) noexcept {

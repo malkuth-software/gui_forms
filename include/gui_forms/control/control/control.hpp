@@ -2294,6 +2294,9 @@ private:
     // difference fails fast. A sample that throws leaves none held.
     void sample_published_states();
     [[nodiscard]] AnatomyStateSet published_anatomy_states() const;
+    // A remembered variant made current (stage B, 2.6): its sample becomes
+    // the published states, the routines not run.
+    void adopt_published_states(AnatomyStateSet states) noexcept;
     // Whether follow_framework_states was declared; sampled into the type
     // constants (tracker::TypeConstants::follows_framework_states).
     bool follows_framework_states_{};
