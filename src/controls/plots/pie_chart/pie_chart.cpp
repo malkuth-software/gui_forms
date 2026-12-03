@@ -446,9 +446,13 @@ void PieChart::on_paint(Painter& painter, Rect) {
     const Layout placed = layout_for(Rect{0.0, 0.0, arranged.width, arranged.height});
     const double scale = surface_scale();
     const PieChart::Parts declared = parts();
+    // Each part is written whole at its call (no field is carried from the
+    // call before): the chart's font, the part's family, role, rectangle,
+    // states and key, and what only that part uses.
+    const FontSpec chart_font = text_font(font.read());
     PartPaint part{};
     part.states = declared.plot.drawn_state_set();
-    part.font = text_font(font.read());
+    part.font = chart_font;
     part.family = ControlVisualRole::editor;
     part.role = PartRole::plot;
     part.bounds = declared.plot.bounds;
@@ -458,8 +462,10 @@ void PieChart::on_paint(Painter& painter, Rect) {
         PartItemScope scope(painter, *this, PartItemIdentity{slice, 0U}, slice_parts(placed, slice).slice.bounds);
         paint_slice(painter, placed, slice, scale);
     }
-    part.family = ControlVisualRole::panel;
     if (!placed.legend.empty()) {
+        part = PartPaint{};
+        part.font = chart_font;
+        part.family = ControlVisualRole::panel;
         part.role = PartRole::legend;
         part.bounds = declared.legend.bounds;
         part.states = declared.legend.drawn_state_set();
@@ -470,8 +476,11 @@ void PieChart::on_paint(Painter& painter, Rect) {
         const SliceParts parts = slice_parts(placed, slice);
         const std::string& slice_id = slices_[slice].stable_id;
         const stxlib::Optional<std::size_t> slice_index = stxlib::Optional<std::size_t>::of(slice);
-        part.states = parts.slice_label.drawn_state_set();
         if (parts.slice_label.present) {
+            part = PartPaint{};
+            part.font = chart_font;
+            part.family = ControlVisualRole::panel;
+            part.states = parts.slice_label.drawn_state_set();
             part.role = PartRole::label;
             part.bounds = parts.slice_label.bounds;
             part.alignment = PartTextAlignment::center;
@@ -479,13 +488,14 @@ void PieChart::on_paint(Painter& painter, Rect) {
             part.text = lend_paint_text(state.paint_text_);
             part.key.set(PartKey{"slice_label", slice_id, slice_index});
             paint_part(painter, *this, part);
-            part.text = {};
         }
         if (parts.legend_swatch.present) {
             // The swatch is a fill showing the slice's colour inside a well
             // that frames it, as ColorPicker's.
-            part.alignment = PartTextAlignment::start;
+            part = PartPaint{};
+            part.font = chart_font;
             part.family = ControlVisualRole::choice;
+            part.states = parts.legend_swatch.drawn_state_set();
             part.role = PartRole::well;
             part.bounds = parts.legend_swatch.bounds;
             part.key.set(PartKey{"legend_swatch", slice_id, slice_index});
@@ -496,10 +506,12 @@ void PieChart::on_paint(Painter& painter, Rect) {
             part.content_color.set(slice_color(slice));
             part.key.set(PartKey{"swatch_fill", slice_id, slice_index});
             paint_part(painter, *this, part);
-            part.content_color.reset();
-            part.family = ControlVisualRole::panel;
         }
         if (parts.legend_label.present) {
+            part = PartPaint{};
+            part.font = chart_font;
+            part.family = ControlVisualRole::panel;
+            part.states = parts.legend_label.drawn_state_set();
             part.role = PartRole::legend_entry;
             part.bounds = parts.legend_label.bounds;
             part.alignment = PartTextAlignment::start;
@@ -509,11 +521,13 @@ void PieChart::on_paint(Painter& painter, Rect) {
             part.text = lend_paint_text(state.paint_text_);
             part.key.set(PartKey{"legend_label", slice_id, slice_index});
             paint_part(painter, *this, part);
-            part.text = {};
         }
     }
     // The focus cue rings the selected slice's legend entry, or the plot
     // without a legend; the theme draws it only while focus is visible.
+    part = PartPaint{};
+    part.font = chart_font;
+    part.family = ControlVisualRole::panel;
     part.states = declared.focus.drawn_state_set();
     part.role = PartRole::focus;
     part.bounds = declared.focus.bounds;
