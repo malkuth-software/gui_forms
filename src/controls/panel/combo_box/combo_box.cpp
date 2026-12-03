@@ -50,6 +50,9 @@ ComboBox::ComboBox(StableId stable_id) : ListControl(std::move(stable_id)) {
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
     paint_declared_parts(typeid(ComboBox));
+    // Its routine reads its published states (open, closed), its text and
+    // the built-in scroll bars, whose hover changes with paint marks.
+    follow_framework_states(typeid(ComboBox));
 }
 
 BindingValue ComboBox::items_property_value() const {
@@ -714,7 +717,8 @@ void ComboBox::open_drop_down(std::string_view pattern) {
         return;
     }
     (*presentation_.open_state()).lease.scope = started;
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     publish_change(drop_down_changed_, true);
 }
 
@@ -821,7 +825,8 @@ void ComboBox::close_drop_down() {
     closing.lease.overlay_closed.disconnect();
     presentation_.finish_closing();
     clear_rows();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     if (changed) publish_change(drop_down_changed_, false);
 }
 
@@ -845,7 +850,8 @@ void ComboBox::on_overlay_revoked() {
     closing.lease.scope = {};
     presentation_.finish_closing();
     clear_rows();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     if (changed) publish_change(drop_down_changed_, false);
 }
 
