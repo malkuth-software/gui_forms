@@ -886,6 +886,7 @@ void BusinessCard::paint_remarks(Painter& painter) {
         remark.text = lend_paint_text(said.text);
         remark.font = remark_font;
         remark.alignment = PartTextAlignment::center;
+        if (newest) remark.key.set(PartKey{"remark", {}, {}});
         paint_part(painter, *this, remark);
         if (fading) painter.end_group();
     }
