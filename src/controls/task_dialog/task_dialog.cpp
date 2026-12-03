@@ -1036,6 +1036,7 @@ void TaskDialog::on_paint(Painter& painter, Rect) {
     }
     part.role = PartRole::face;
     part.bounds = parts.button_band.bounds;
+    part.key.set(PartKey{"button_band", {}, {}});
     paint_part(painter, *this, part);
     part.role = PartRole::divider;
     part.bounds = parts.button_divider.bounds;
@@ -1045,6 +1046,7 @@ void TaskDialog::on_paint(Painter& painter, Rect) {
     if (parts.footnote_band.present) {
         part.role = PartRole::face;
         part.bounds = parts.footnote_band.bounds;
+        part.key.set(PartKey{"footnote_band", {}, {}});
         paint_part(painter, *this, part);
         paint_icon(painter, page_.footnote_icon, parts.footnote_icon);
     }
