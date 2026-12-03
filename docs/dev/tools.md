@@ -266,6 +266,17 @@ with the change that needs it.
   `manifests/platform_header_allowance.json` may only shrink.
   `python3 -B tools/check_platform_headers.py check`
 
+`tools/check_layers.py`
+: The layering gate (STXC R5): refuses a reference that points up the layer
+  table in `manifests/layers.toml` (the library layers, then the seven core
+  areas presentation, theme, display, dispatcher, control, surface_root and
+  window), apart from its named exceptions E1 to E6. It counts `#include`
+  edges and type names, attributed through namespaces, from the source tree
+  alone. The baseline, `manifests/layers_baseline.json`, may only shrink;
+  `record --accept-rise "<reason>"` records a rise, and `report` also lists
+  the unranked core areas' mutual references.
+  `python3 -B tools/check_layers.py check`
+
 `tools/check_casts.py`
 : The cast zone gate (STXC G1): refuses a raw `reinterpret_cast`, C-style
   pointer cast or pointer-to-integer cast outside STXlib's cast helpers

@@ -1,0 +1,106 @@
+# The layering table (STXC audit summary R5; roadmap RESTRUCTURE_PLAN_R1_R5.md section 1).
+# tools/check_layers.py reads it with manifests/layers_baseline.json.
+#
+# Level A: the library layers, lowest first, from the CMake library graph. A
+# reference points up when its target's layer ranks above its source's.
+# Level B: the seven core areas, lowest first, ranked against each other
+# inside core. The other core areas are not ranked against each other (owner
+# decision D5, 2026-11-30): their mutual references are reported, never failed.
+format = 1
+
+layers = ["threading", "core", "audio", "drawing", "render", "plots", "controls", "host", "automation", "surface",
+          "runtime", "abi"]
+
+core_order = ["presentation", "theme", "display", "dispatcher", "control", "surface_root", "window"]
+
+# Pairs that must hold no upward reference at all, whatever the baseline says
+# (`from -> to`, as `report` prints them). Build 2 adds the theme and
+# dispatcher pairs once R3 empties them.
+forbidden = []
+
+[paths]
+# src/<top>/ and src/core/<sub>/ map by these rules; a longer prefix wins.
+"src/core/threading/" = "threading"
+"src/core/drawing/" = "drawing"
+"src/core/" = "core"
+# The header-only bridges compiled into core (decision D8: not below it).
+"src/platform/" = "core"
+"src/audio/" = "audio"
+"src/render/" = "render"
+"src/plots/" = "plots"
+"src/controls/" = "controls"
+"src/host/" = "host"
+"src/runtime/automation/" = "automation"
+"src/runtime/" = "runtime"
+"src/surface/" = "surface"
+"src/abi/" = "abi"
+# Exception E5: the C ABI library's Windows platform half lives under
+# src/surface (every platform call does) but is compiled into the ABI.
+"src/surface/windows/win32_compat_shim.cpp" = "abi"
+"src/surface/windows/drawing/drawing_platform_windows.cpp" = "abi"
+"include/gui_forms/threading/" = "threading"
+"include/gui_forms/threading.hpp" = "threading"
+"include/gui_forms/audio/" = "audio"
+"include/gui_forms/drawing/" = "drawing"
+"include/gui_forms/plots/" = "plots"
+"include/gui_forms/controls/" = "controls"
+"include/gui_forms/components/" = "controls"
+"include/gui_forms/composites/" = "controls"
+"include/gui_forms/forms/" = "controls"
+"include/gui_forms/platform/" = "host"
+"include/gui_forms/c/" = "abi"
+# Any other include/gui_forms/<a>/ belongs where its implementation lives:
+# controls when src/controls/<a>/<b>/ (or src/controls/<a>/ and no
+# src/core/<a>/) exists, core otherwise. include/gui_forms/*.h is the C ABI;
+# include/gui_forms/*.hpp are umbrella headers, which aggregate and are exempt.
+
+# The named exceptions (section 1.5), each with its bound. A row exempts the
+# names it lists in its pair; `include` rows exempt one include edge.
+[[exception]]
+id = "E1"
+from = "core/control"
+to = "core/surface_root"
+names = ["SurfaceRoot", "SurfaceTreeAccess", "SurfaceMouseRuleAccess", "ControlSlot", "MouseRuleEvent", "WindowOverrides"]
+reason = "A control tree and its root are mutual by design (ledger B8); the name list is frozen (decision D1)"
+
+[[exception]]
+id = "E2"
+from = "core/surface_root"
+to = "core/window"
+names = ["Window"]
+reason = "The presenting window's back link: observes, never owns (decision D2)"
+
+[[exception]]
+id = "E2"
+from = "core/control"
+to = "core/window"
+names = ["Window"]
+reason = "Control's window_ and attached_window(): a control naming its window is a real relation (decision D2)"
+
+[[exception]]
+id = "E3"
+from = "core/surface_root"
+to = "controls"
+names = ["RuleSet"]
+reason = "A designed seam: the core never names RuleSet's members (surface_root.hpp)"
+
+[[exception]]
+id = "E3"
+from = "core/window"
+to = "controls"
+names = ["RuleSet"]
+reason = "The window's rule set, through the same seam as SurfaceRoot's"
+
+[[exception]]
+id = "E4"
+from = "core/*"
+to = "render"
+names = ["OffscreenRasterAccess", "Parts"]
+reason = "The renderer-backed offscreen raster's private parts (pimpl): named, never called"
+
+[[exception]]
+id = "E6"
+from = "threading"
+to = "core/*"
+include = "src/core/threading/start_thread.hpp -> src/core/failure/fail_fast.hpp"
+reason = "Header-only fail-fast used by the thread start"
