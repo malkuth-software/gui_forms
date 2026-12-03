@@ -6,31 +6,31 @@
 // resolves once.
 //
 // What a result depends on, and how a kept one is known to be current:
-// - the control's own facts (type, stable id, classes, inline style), its
-//   ancestors' (type, id, classes, and the text colour and font they pass
-//   down), the theme and user rules and the window's presentation. Every
-//   change to these marks Dirty::paint on some control (owner ruling D4 took
-//   Dirty::style away; every style mark carried paint, so paint is the
-//   nearest mark that is never missed), or moves a control in the tree; both
-//   advance the process's style epoch (style_epoch), and a table filled under
-//   another epoch is cleared before it is read. A paint mark that changes no
-//   style fact (hover, a caret) clears the tables too: within a frame they
-//   still resolve each part once;
+// - the control's own facts. Every change to them marks Dirty::paint on the
+//   control (its count of such marks, Control::style_marks_), and a table
+//   filled under another count is cleared before it is read. So are the
+//   inherited inputs (visibility, enabling, colours), by the process's
+//   inherited generation. Another control's paint marks clear nothing here;
+// - where the control stands: the context above it (style_place.hpp),
+//   which each entry holds, or, where no context serves the resolving
+//   rules, the root's style generation;
+// - what its ancestors pass down (an inherited text colour or font): such
+//   an entry holds the states of every ancestor and the root's style
+//   generation, and is current only while they are the same;
 // - the window, its media facts, its text scale and the control's effective
-//   theme, which each entry also holds, so that a control moved between
-//   windows, or a window whose scale changes, never reads another's result;
-// - an ancestor's live anatomy states, which a part reads only where its
-//   text colour or font inherits: such an entry holds the states of every
-//   ancestor, and is current only while they are the same;
+//   theme, which each entry also holds;
 // - the call's own arguments (role, visual context, states, part, control
 //   type; for a plan the part's role, family and size), held per entry.
+// A control outside a root has no place: its table stands on the process's
+// style epoch, as every table once did.
 //
 // Ownership: the control owns its table (Control::kept_resolutions_), which
 // ends with it. The table is read and written on the control's root thread
-// only, from const resolution calls; the epoch is atomic because windows on
-// different root threads share it.
+// only, from const resolution calls; the epoch is atomic because controls on
+// different threads share it.
 
 #include "gui_forms/control/control/control.hpp"
+#include "style_place.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 
@@ -59,11 +59,27 @@ struct KeptPlacement final {
     const SurfaceRoot* window{};
     MediaFacts media{};
     double text_scale{};
+    // Where the control stands, as the resolving rules see it.
+    KeptPlaceKey place{};
+    // Equal placements: the same window and presentation, and the same
+    // context, or with none the same style generation.
     friend bool operator==(const KeptPlacement& left, const KeptPlacement& right) noexcept {
-        return left.theme == right.theme && left.window == right.window && left.media == right.media &&
-               left.text_scale == right.text_scale;
+        if (!(left.theme == right.theme && left.window == right.window && left.media == right.media &&
+              left.text_scale == right.text_scale)) {
+            return false;
+        }
+        if (left.place.by_context != right.place.by_context) return false;
+        if (!left.place.by_context) return left.place.root_generation == right.place.root_generation;
+        return left.place.context == right.place.context &&
+               left.place.context_generation == right.place.context_generation;
     }
 };
+
+// Whether an entry that reads what its ancestors pass down, kept under
+// `kept`, still stands under `now`: nothing in the root has changed style.
+[[nodiscard]] inline bool same_style_generation(const KeptPlacement& kept, const KeptPlacement& now) noexcept {
+    return kept.place.root_generation == now.place.root_generation;
+}
 
 // The anatomy states of `control`'s ancestors, parent first, into `states`
 // (cleared first).
@@ -113,17 +129,23 @@ inline constexpr std::size_t maximum_kept_plans = 32U;
 
 struct KeptResolutions final {
 public:
-    // The epoch the entries were made under; 0 for none yet.
+    // What the entries were made under: the control's root, its paint
+    // marks, the inherited generation, and outside a root the style epoch.
+    const SurfaceRoot* root{};
+    std::uint64_t marks{};
+    std::uint64_t inherited{};
     std::uint64_t epoch{};
+    // The control's style place (style_place.hpp).
+    StylePlace place{};
     std::vector<KeptRecipe> recipes;
     std::vector<KeptPlan> plans;
 };
 
-// `control`'s table, made on first use, cleared when the style epoch has
-// moved since it was filled.
+// `control`'s table, made on first use, cleared when what it was filled
+// under has moved.
 [[nodiscard]] KeptResolutions& kept_resolutions_of(const Control& control);
 
-// Where `control` is shown, for an entry's placement.
-[[nodiscard]] KeptPlacement kept_placement_of(const Control& control) noexcept;
+// Where `control` is shown and stands, for an entry `rules` resolved.
+[[nodiscard]] KeptPlacement kept_placement_of(const Control& control, const CompiledThemeRules& rules);
 
 } // namespace gui_forms::detail

@@ -976,7 +976,7 @@ ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint&
     // made and not kept.
     try {
         detail::KeptResolutions& kept = detail::kept_resolutions_of(control);
-        const detail::KeptPlacement placement = detail::kept_placement_of(control);
+        const detail::KeptPlacement placement = detail::kept_placement_of(control, rules_);
         const std::string_view control_type = part.control_type;
         const std::string_view part_name = part.key.present() ? (*part.key.value()).part : std::string_view{};
         const ControlVisualContext context = part_visual_context(control, part.states);
@@ -987,7 +987,10 @@ ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint&
                               entry.height == part.bounds.height && entry.control_type == control_type &&
                               entry.part == part_name;
             if (!same) continue;
-            if (entry.reads_ancestor_states && !detail::ancestor_states_match(control, entry.ancestor_states)) {
+            // What the ancestors pass down: no style change in the root
+            // since, and their states as they were.
+            if (entry.reads_ancestor_states && (!detail::same_style_generation(entry.placement, placement) ||
+                                                !detail::ancestor_states_match(control, entry.ancestor_states))) {
                 continue;
             }
             return entry.plan;
@@ -1045,19 +1048,22 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
         facts.family = control_visual_role_name(part.family);
         facts.media = window_media_facts(*window);
         facts.user_rules = (*window).user_theme_rules();
+        // The control's kept rows (style_place.hpp), which attach the
+        // ancestors only where a cascade reads them.
         std::vector<AncestorFacts> ancestors{};
-        detail::attach_ancestor_facts(control, rules_, ancestors, facts);
+        CompiledThemeRules::Resolution fresh{};
         // Forced high contrast's pass (E1): only an important inline style's
         // drawing stands over it.
         const ControlVisualContext context = part_visual_context(control, part.states);
         facts.forced_high_contrast = context.high_contrast;
-        result.resolution = rules_.resolve(facts);
+        result.resolution = detail::StylePlaceAccess::part(control, rules_, facts, ancestors, fresh);
         if (context.high_contrast) {
             // The pass leaves out every theme rule, so the fields a content
             // part shows (show_content_in_high_contrast) are resolved again
             // without it.
             facts.forced_high_contrast = false;
-            const CompiledThemeRules::Resolution unforced = rules_.resolve(facts);
+            const CompiledThemeRules::Resolution& unforced =
+                detail::StylePlaceAccess::part(control, rules_, facts, ancestors, fresh);
             result.content_materials = unforced.materials;
             result.content_materials_authored = unforced.materials_authored;
         }

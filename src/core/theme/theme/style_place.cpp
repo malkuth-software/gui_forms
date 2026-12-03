@@ -1,0 +1,203 @@
+#include "style_place.hpp"
+
+#include "../../surface_root/access/surface_tree_access.hpp"
+#include "ancestor_facts.hpp"
+#include "gui_forms/engine/theme_engine/theme_engine.hpp"
+#include "gui_forms/surface_root/surface_root.hpp"
+#include "gui_forms/theme.hpp"
+#include "kept_resolutions.hpp"
+
+#include <array>
+#include <memory>
+#include <string>
+
+namespace gui_forms {
+
+void SurfaceRoot::StyleRowsDelete::operator()(detail::StyleRows* const rows) const noexcept {
+    delete rows;
+}
+
+} // namespace gui_forms
+
+namespace gui_forms::detail {
+
+StyleRows& SurfaceTreeAccess::style_rows(const SurfaceRoot& root) {
+    if (root.style_rows_ == nullptr) {
+        root.style_rows_ = std::unique_ptr<StyleRows, SurfaceRoot::StyleRowsDelete>(new StyleRows());
+    }
+    return *root.style_rows_;
+}
+
+namespace {
+
+[[nodiscard]] std::uint64_t serial_of(const CompiledThemeRules* const rules) noexcept {
+    if (rules == nullptr) return 0U;
+    return (*rules).serial();
+}
+
+[[nodiscard]] bool reads_ancestors(const CompiledThemeRules* const rules) noexcept {
+    return rules != nullptr && (*rules).uses_ancestors();
+}
+
+} // namespace
+
+StylePlace& StylePlaceAccess::stored(const Control& control) {
+    if (control.kept_resolutions_ == nullptr) control.kept_resolutions_ = std::make_unique<KeptResolutions>();
+    return (*control.kept_resolutions_).place;
+}
+
+bool StylePlaceAccess::current(const StylePlace& place, const Control& control, const SurfaceRoot& root,
+                               const std::uint64_t generation) noexcept {
+    return place.root == &root && place.generation == generation && place.revision == control.style_revision_ &&
+           place.user_serial == serial_of(root.user_theme_rules()) &&
+           place.theme_serial == control.effective_theme().engine().rules().serial();
+}
+
+void StylePlaceAccess::style_changed(const Control& control) noexcept {
+    const SurfaceRoot* const root = control.attached_surface_root();
+    if (root != nullptr) SurfaceTreeAccess::advance_style_generation(*root);
+}
+
+StylePlace* StylePlaceAccess::place_of(const Control& control) {
+    const SurfaceRoot* const root = control.attached_surface_root();
+    if (root == nullptr || !resolution_keeping()) return nullptr;
+    StyleRows& rows = SurfaceTreeAccess::style_rows(*root);
+    // Between asks, where no context is in use: a store that can take no
+    // more names or contexts starts again, and every place with it.
+    if (rows.names_full() || rows.context_count() >= StyleRows::maximum_contexts) {
+        rows.clear();
+        SurfaceTreeAccess::advance_style_generation(*root);
+    }
+    const std::uint64_t generation = SurfaceTreeAccess::style_generation(*root);
+    StylePlace& own = stored(control);
+    if (current(own, control, *root, generation)) return &own;
+
+    // The stale places from this control up to its nearest current
+    // ancestor, or to the top.
+    std::array<Control::Ptr, maximum_place_depth> held{};
+    std::array<const Control*, maximum_place_depth> path{};
+    std::size_t count = 1U;
+    path[0] = &control;
+    Control::Ptr above = control.parent();
+    while (above != nullptr) {
+        // A place is of one root's rows.
+        if ((*above).attached_surface_root() != root) return nullptr;
+        if (current(stored(*above), *above, *root, generation)) break;
+        if (count == maximum_place_depth) return nullptr;
+        path[count] = above.get();
+        held[count] = above;
+        count = count + 1U;
+        above = (*above).parent();
+    }
+    // Made again from the top down, each from the one above it.
+    const CompiledThemeRules* const user = (*root).user_theme_rules();
+    const Control* parent = above.get();
+    for (std::size_t index = count; index > 0U; --index) {
+        const Control& here = *path[index - 1U];
+        StylePlace& place = stored(here);
+        const CompiledThemeRules& rules = here.effective_theme().engine().rules();
+        StyleRows::Context over{};
+        if (parent == nullptr) {
+            over = rows.root_context(rules, user);
+        } else {
+            over = stored(*parent).below;
+        }
+        const bool same = place.root == root && place.revision == here.style_revision_ &&
+                          place.theme_serial == rules.serial() && place.user_serial == serial_of(user) &&
+                          place.above.id == over.id && place.above.generation == over.generation &&
+                          rows.current(place.above) && rows.current(place.below);
+        if (!same) {
+            place.root = root;
+            place.revision = here.style_revision_;
+            place.theme_serial = rules.serial();
+            place.user_serial = serial_of(user);
+            place.above = over;
+            AncestorFacts self{};
+            self.control_type = here.anatomy().control_id;
+            self.stable_id = here.stable_id().value();
+            self.classes = here.classes.read();
+            place.below = rows.child_context(rules, user, over, self);
+            place.subject_made = false;
+        }
+        // A subject that folds the ancestors themselves is of the old
+        // generation's ancestors.
+        if (place.subject_by_ancestors) place.subject_made = false;
+        place.generation = generation;
+        parent = &here;
+    }
+    return &own;
+}
+
+KeptPlaceKey StylePlaceAccess::key_of(const Control& control, const CompiledThemeRules& rules) {
+    KeptPlaceKey key{};
+    const SurfaceRoot* const root = control.attached_surface_root();
+    if (root == nullptr) return key;
+    const StylePlace* const place = place_of(control);
+    // After place_of, which may advance it.
+    key.root_generation = SurfaceTreeAccess::style_generation(*root);
+    if (place == nullptr) return key;
+    StyleRows& rows = SurfaceTreeAccess::style_rows(*root);
+    const bool further = reads_ancestors(control.look_rules()) || reads_ancestors(control.inline_style_rules());
+    if (further || !rows.context_serves((*place).above, rules, (*root).user_theme_rules())) return key;
+    key.by_context = true;
+    key.context = (*place).above.id;
+    key.context_generation = (*place).above.generation;
+    return key;
+}
+
+StyleRows::Subject* StylePlaceAccess::subject_for(const Control& control, const CompiledThemeRules& rules,
+                                                  CompiledThemeRules::PartFacts& facts,
+                                                  std::vector<AncestorFacts>& chain) {
+    StylePlace* const place = place_of(control);
+    if (place == nullptr) {
+        attach_ancestor_facts(control, rules, chain, facts);
+        return nullptr;
+    }
+    StyleRows& rows = SurfaceTreeAccess::style_rows(*(*place).root);
+    const bool further = reads_ancestors(facts.look_rules) || reads_ancestors(facts.inline_rules);
+    const bool by_ancestors = further || !rows.context_serves((*place).above, rules, facts.user_rules);
+    if (by_ancestors) attach_ancestor_facts(control, rules, chain, facts);
+    const bool same = (*place).subject_made && (*place).subject_by_ancestors == by_ancestors &&
+                      (*place).subject_rules == rules.serial() && (*place).subject_look == serial_of(facts.look_rules) &&
+                      (*place).subject_inline == serial_of(facts.inline_rules) &&
+                      (*place).subject_type == facts.control_type &&
+                      (*place).subject_media == facts.media;
+    if (!same) {
+        (*place).subject = rows.subject_of(rules, facts, (*place).above);
+        (*place).subject_made = true;
+        (*place).subject_by_ancestors = by_ancestors;
+        (*place).subject_rules = rules.serial();
+        (*place).subject_look = serial_of(facts.look_rules);
+        (*place).subject_inline = serial_of(facts.inline_rules);
+        (*place).subject_type = std::string(facts.control_type);
+        (*place).subject_media = facts.media;
+    }
+    return &(*place).subject;
+}
+
+const CompiledThemeRules::Resolution& StylePlaceAccess::part(const Control& control, const CompiledThemeRules& rules,
+                                                             CompiledThemeRules::PartFacts& facts,
+                                                             std::vector<AncestorFacts>& chain,
+                                                             CompiledThemeRules::Resolution& scratch) {
+    StyleRows::Subject* const subject = subject_for(control, rules, facts, chain);
+    if (subject == nullptr) {
+        scratch = rules.resolve(facts);
+        return scratch;
+    }
+    return SurfaceTreeAccess::style_rows(*control.attached_surface_root()).part(rules, *subject, facts);
+}
+
+const CompiledThemeRules::RecipeResolution& StylePlaceAccess::recipe(const Control& control,
+                                                                     const CompiledThemeRules& rules,
+                                                                     CompiledThemeRules::PartFacts& facts,
+                                                                     std::vector<AncestorFacts>& chain,
+                                                                     CompiledThemeRules::RecipeResolution& scratch) {
+    StyleRows::Subject* const subject = subject_for(control, rules, facts, chain);
+    if (subject == nullptr) {
+        scratch = rules.resolve_recipe_fields(facts);
+        return scratch;
+    }
+    return SurfaceTreeAccess::style_rows(*control.attached_surface_root()).recipe(rules, *subject, facts);
+}
+
+} // namespace gui_forms::detail

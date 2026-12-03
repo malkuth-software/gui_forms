@@ -175,6 +175,15 @@ StyleRows::Context StyleRows::child_context(const CompiledThemeRules& rules, con
     return made;
 }
 
+bool StyleRows::context_serves(const Context context, const CompiledThemeRules& rules,
+                               const CompiledThemeRules* const user) noexcept {
+    if (!current(context)) return false;
+    const ContextStates* const states = contexts_.find(context.id);
+    if (states == nullptr) return false;
+    const std::uint64_t user_serial = user == nullptr ? 0U : (*user).serial();
+    return (*states).theme_serial == rules.serial() && (*states).user_serial == user_serial;
+}
+
 const CompiledThemeRules::PartFacts& StyleRows::placed(const CompiledThemeRules& rules, const Subject& control,
                                                        const CompiledThemeRules::PartFacts& facts,
                                                        Placed& held) noexcept {

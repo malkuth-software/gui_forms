@@ -93,11 +93,17 @@ class ControlProviderAccess;
 class ControlTreeAccess;
 class DisplayChunk;
 struct KeptResolutions;
+class StylePlaceAccess;
 // The control's kept cascade results (src/core/theme/theme/kept_resolutions.hpp).
 [[nodiscard]] GUI_FORMS_API KeptResolutions& kept_resolutions_of(const Control& control);
 // Whether controls keep their layouts (S5); on by default. Off, every
 // layout is made afresh: for tests that compare kept layouts with fresh ones.
 GUI_FORMS_API void set_layout_keeping(bool keeping) noexcept;
+// Whether controls keep their cascade results and style places; on by
+// default. Off, every recipe, plan and cascade is made afresh from the
+// control's ancestors: for tests that compare kept results with fresh ones.
+GUI_FORMS_API void set_resolution_keeping(bool keeping) noexcept;
+[[nodiscard]] GUI_FORMS_API bool resolution_keeping() noexcept;
 struct DispatcherState;
 struct ControlInlineStyle;
 struct ControlThemeSheet;
@@ -1823,6 +1829,7 @@ protected:
 
 private:
     friend struct detail::StateFlipAccess;
+    friend class detail::StylePlaceAccess;
     // add_child and insert_child: validates, then inserts child at index
     // counted from the top.
     void attach_child(Ptr child, std::size_t index);
@@ -2413,6 +2420,13 @@ private:
     // while the style epoch stands (kept_resolutions.hpp); made on first
     // use by the const resolution calls, hence mutable.
     mutable std::unique_ptr<detail::KeptResolutions> kept_resolutions_;
+    // The whole-control paint marks taken: the control's kept resolutions
+    // are cleared when it moves (kept_resolutions.hpp).
+    std::uint64_t style_marks_{1U};
+    // The changes of the control's own style facts (classes, inline style,
+    // look, theme): its style place is made again when it moves
+    // (style_place.hpp).
+    std::uint64_t style_revision_{1U};
     // The form bindings' links, in the order they were made. Declared after
     // the events they subscribe to, so they end first.
     std::vector<std::unique_ptr<PropertyLink>> property_links_;

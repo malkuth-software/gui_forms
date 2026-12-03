@@ -98,6 +98,7 @@ class InteractionState;
 struct CaretBlinkSchedule;
 // SurfaceRoot's named capabilities (src/core/surface_root/access/).
 class SurfaceTreeAccess;
+class StyleRows;
 class SurfaceLifetimeAccess;
 class SurfaceScheduleAccess;
 class SurfaceRequestAccess;
@@ -1785,6 +1786,15 @@ private:
     friend class detail::SurfaceHelpAccess;
     friend class detail::SurfaceMouseRuleAccess;
     friend struct detail::SurfaceRootLayoutProbe;
+    // The root's kept cascades and its style generation (style resolver;
+    // style_rows.hpp, style_place.hpp): made on first use by const
+    // resolution calls on the root's thread, hence mutable. The deleter is
+    // defined where StyleRows is complete.
+    struct StyleRowsDelete final {
+        void operator()(detail::StyleRows* rows) const noexcept;
+    };
+    mutable std::unique_ptr<detail::StyleRows, StyleRowsDelete> style_rows_{};
+    mutable std::uint64_t style_generation_{1U};
     // Key and text forwarding to a warm Popup window (Window::
     // forward_input_to_popup_window): while set, dispatch_key and
     // dispatch_text offer each event to the model of slot

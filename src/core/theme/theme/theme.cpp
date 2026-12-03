@@ -2772,13 +2772,18 @@ ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole r
     // The control's kept result in these facts (N90), else the cascade's,
     // kept for the next call.
     detail::KeptResolutions& kept = detail::kept_resolutions_of(control);
-    const detail::KeptPlacement placement = detail::kept_placement_of(control);
+    const detail::KeptPlacement placement = detail::kept_placement_of(control, engine_.rules());
     for (const detail::KeptRecipe& entry : kept.recipes) {
         const bool same = entry.resolver == this && entry.placement == placement && entry.role == role &&
                           entry.context == context && entry.states == states && entry.part == part &&
                           entry.control_type == control_type;
         if (!same) continue;
-        if (entry.reads_ancestor_states && !detail::ancestor_states_match(control, entry.ancestor_states)) continue;
+        // What the ancestors pass down: no style change in the root since,
+        // and their states as they were.
+        if (entry.reads_ancestor_states && (!detail::same_style_generation(entry.placement, placement) ||
+                                            !detail::ancestor_states_match(control, entry.ancestor_states))) {
+            continue;
+        }
         return entry.recipe;
     }
     bool reads_ancestor_states = false;
@@ -2839,9 +2844,12 @@ ResolvedControlRecipe Theme::resolve_from_rules(const Control& control, ControlV
     const SurfaceRoot* const window = control.attached_surface_root();
     if (window != nullptr) facts.media = window_media_facts(*window);
     if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+    // The control's kept rows (style_place.hpp), which attach the
+    // ancestors only where a cascade reads them.
     std::vector<AncestorFacts> ancestors{};
-    detail::attach_ancestor_facts(control, engine_.rules(), ancestors, facts);
-    CompiledThemeRules::RecipeResolution fields = engine_.rules().resolve_recipe_fields(facts);
+    CompiledThemeRules::RecipeResolution fresh_fields{};
+    CompiledThemeRules::RecipeResolution fields =
+        detail::StylePlaceAccess::recipe(control, engine_.rules(), facts, ancestors, fresh_fields);
     if (forced) {
         // The pass's colours stand over every declaration's, and it draws
         // no text shadow.
@@ -2953,7 +2961,9 @@ ResolvedControlRecipe Theme::resolve_from_rules(const Control& control, ControlV
         reads_em = true;
     }
     if (reads_em) {
-        const FontDeclaration font = engine_.rules().resolve(facts).font;
+        CompiledThemeRules::Resolution fresh_part{};
+        const FontDeclaration font =
+            detail::StylePlaceAccess::part(control, engine_.rules(), facts, ancestors, fresh_part).font;
         if (font.inherit) reads_ancestor_states = true;
         const double em = text_role_em(control, resolved_text_role(control, font));
         for (RecipeDeclaration& field : scaled) add_recipe_em(field, em);

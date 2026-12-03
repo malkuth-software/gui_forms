@@ -1,0 +1,120 @@
+#pragma once
+
+// A control's place in its root's style rows (style resolver, step 4).
+//
+// The cascade of a part depends on what its control is (type, ID, classes,
+// rule sets, media) and on where it stands (its ancestors). StyleRows keeps
+// cascades by a subject, which folds the first, under a context, which is
+// the second (style_rows.hpp). A place is what one control keeps of both:
+// the context above it, the context below it (what its children stand
+// under), and its subject.
+//
+// How a place stays true. A root counts its style changes (its style
+// generation): a control's classes, inline style, look or theme changing,
+// and a control moving in the tree. A place is current while it was made
+// under the root's present generation; otherwise it is made again when it
+// is next asked for, after its ancestors' places, each from its parent's.
+// A control whose place comes out as it was costs a few comparisons. State
+// changes (hover, press, focus) are not style changes: a part's states are
+// in its row's key, so nothing is made again for them.
+//
+// An ask never waits for a place. A control outside any root, an ancestor
+// in another root, or a tree deeper than maximum_place_depth has no place,
+// and its cascade is run afresh from its ancestors: slower, the same
+// answer.
+//
+// Execution: the control's root's thread only.
+
+#include "../../engine/style_rows/style_rows.hpp"
+#include "gui_forms/control/control/control.hpp"
+#include "gui_forms/engine/theme_rules/theme_rules.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace gui_forms {
+class SurfaceRoot;
+} // namespace gui_forms
+
+namespace gui_forms::detail {
+
+struct KeptResolutions;
+
+// Stale places between a control and its nearest current ancestor, at
+// most; past it the control has no place.
+inline constexpr std::size_t maximum_place_depth = 64U;
+
+struct StylePlace final {
+    // What the place was made under.
+    const SurfaceRoot* root{};
+    std::uint64_t generation{};
+    std::uint64_t revision{};
+    std::uint64_t theme_serial{};
+    std::uint64_t user_serial{};
+    StyleRows::Context above{};
+    StyleRows::Context below{};
+    // The control's subject, and the facts it was made from: a call that
+    // names another control type or other rule sets gets a subject of its
+    // own.
+    bool subject_made{};
+    // Whether the subject folds the ancestors themselves.
+    bool subject_by_ancestors{};
+    StyleRows::Subject subject{};
+    std::uint64_t subject_rules{};
+    std::uint64_t subject_look{};
+    std::uint64_t subject_inline{};
+    std::string subject_type;
+    MediaFacts subject_media{};
+};
+
+// What a kept recipe or plan stands on beside its own key: the context
+// above the control where one serves the resolving rules (`by_context`),
+// and the root's style generation, which an entry that reads further (its
+// ancestors themselves, or what they pass down) is held to.
+struct KeptPlaceKey final {
+    bool by_context{};
+    std::uint32_t context{};
+    std::uint32_t context_generation{};
+    std::uint64_t root_generation{};
+};
+
+class StylePlaceAccess final {
+public:
+    StylePlaceAccess() = delete;
+
+    // The control's place, current; null where it has none.
+    [[nodiscard]] static StylePlace* place_of(const Control& control);
+    // The key of a result `rules` gave `control`.
+    [[nodiscard]] static KeptPlaceKey key_of(const Control& control, const CompiledThemeRules& rules);
+    // rules.resolve(facts) and rules.resolve_recipe_fields(facts) for a
+    // part of `control`: the kept row where the control has a place, else
+    // a fresh cascade into `scratch`. `facts` are the part's without
+    // ancestors; they are attached here where they are read, into `chain`.
+    // The reference is good until the next call for the same root.
+    [[nodiscard]] static const CompiledThemeRules::Resolution& part(const Control& control,
+                                                                    const CompiledThemeRules& rules,
+                                                                    CompiledThemeRules::PartFacts& facts,
+                                                                    std::vector<AncestorFacts>& chain,
+                                                                    CompiledThemeRules::Resolution& scratch);
+    [[nodiscard]] static const CompiledThemeRules::RecipeResolution& recipe(
+        const Control& control, const CompiledThemeRules& rules, CompiledThemeRules::PartFacts& facts,
+        std::vector<AncestorFacts>& chain, CompiledThemeRules::RecipeResolution& scratch);
+    // A style fact of `control` changed, or it moved: its root's style
+    // generation advances. Nothing for a control outside a root.
+    static void style_changed(const Control& control) noexcept;
+
+private:
+    [[nodiscard]] static StylePlace& stored(const Control& control);
+    [[nodiscard]] static bool current(const StylePlace& place, const Control& control, const SurfaceRoot& root,
+                                      std::uint64_t generation) noexcept;
+    // The subject `facts` name under the control's place, with the facts'
+    // ancestors attached where the subject or its cascade reads them; null
+    // where the control has no place (the ancestors are attached then too).
+    [[nodiscard]] static StyleRows::Subject* subject_for(const Control& control, const CompiledThemeRules& rules,
+                                                         CompiledThemeRules::PartFacts& facts,
+                                                         std::vector<AncestorFacts>& chain);
+};
+
+} // namespace gui_forms::detail

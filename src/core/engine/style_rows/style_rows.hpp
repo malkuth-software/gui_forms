@@ -116,6 +116,11 @@ public:
     [[nodiscard]] Context child_context(const CompiledThemeRules& rules, const CompiledThemeRules* user,
                                         Context above, const AncestorFacts& control) noexcept;
 
+    // Whether `context` is current and was made under `rules` and `user`:
+    // a subject of theirs made under it holds it in place of ancestors.
+    [[nodiscard]] bool context_serves(Context context, const CompiledThemeRules& rules,
+                                      const CompiledThemeRules* user) noexcept;
+
     // The subject of the control `facts` describe: `rules` and the facts'
     // user theme, look and inline style, the facts' control type, stable
     // ID, classes and media, and its place: `above` where it is current,

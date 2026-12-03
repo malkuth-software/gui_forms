@@ -1689,6 +1689,11 @@ bool Control::declares_clarity() const noexcept {
 }
 
 Dirty Control::refresh_text_font() noexcept {
+    // A style fact of the control changed (its classes, inline style, look
+    // or theme): its place is made again, and so is every place in its
+    // root that is next asked for (style_place.hpp).
+    ++style_revision_;
+    detail::StylePlaceAccess::style_changed(*this);
     // The classes may have changed: the clarity is resolved again too.
     clarity_cache_.valid = false;
     TextFontCache& cache = text_font_cache_;
@@ -2982,8 +2987,11 @@ void Control::attach_child(Ptr child, std::size_t index) {
 
     (*child).parent_ = weak_from_this();
     (*child).parent_link_ = this;
-    // The child's ancestors changed: every kept resolution may read them.
+    // The child's ancestors changed: every kept resolution may read them,
+    // and the places below it are made again.
     detail::advance_style_epoch();
+    ++(*child).style_revision_;
+    detail::StylePlaceAccess::style_changed(*this);
     (*child).layout_slot_.reset();
     (*child).anchor_reference_.reset();
     // WinForms index zero is topmost. GUI.Forms paints from front to back,
@@ -3148,6 +3156,8 @@ Control::Ptr Control::remove_child(RuntimeId child_id) {
     std::vector<Ptr> announcements{};
     (*removed).refresh_resolved_direction(DirectionWalk::changed_branches, announcements);
     detail::advance_style_epoch();
+    ++(*removed).style_revision_;
+    detail::StylePlaceAccess::style_changed(*this);
     (*removed).layout_slot_.reset();
     (*removed).anchor_reference_.reset();
     // Only this control's ancestor chain loses the removed subtree's flags
@@ -4520,7 +4530,10 @@ void Control::invalidate(Dirty requested_dirty) {
     if (initialization_depth_ != 0) {
         pending_initialization_dirty_ |= requested_dirty;
         // A resolution read before the deferred mark lands is not kept past it.
-        if (has_dirty(requested_dirty, Dirty::paint)) detail::advance_style_epoch();
+        if (has_dirty(requested_dirty, Dirty::paint)) {
+            ++style_marks_;
+            detail::advance_style_epoch();
+        }
         return;
     }
     if (surface_root_ != nullptr) {
@@ -4628,7 +4641,10 @@ void Control::invalidate_subtree(Dirty requested_dirty) {
     if (initialization_depth_ != 0) {
         pending_initialization_dirty_ |= requested_dirty;
         pending_initialization_subtree_ = true;
-        if (has_dirty(requested_dirty, Dirty::paint)) detail::advance_style_epoch();
+        if (has_dirty(requested_dirty, Dirty::paint)) {
+            ++style_marks_;
+            detail::advance_style_epoch();
+        }
         return;
     }
     if (surface_root_ != nullptr) {
@@ -5742,7 +5758,10 @@ void Control::clear_dirty(Dirty cleared) noexcept {
 void Control::add_dirty(Dirty added) noexcept {
     dirty_ |= added;
     ++layout_revision_;
-    if (has_dirty(added, Dirty::paint)) detail::advance_style_epoch();
+    if (has_dirty(added, Dirty::paint)) {
+        ++style_marks_;
+        detail::advance_style_epoch();
+    }
     if (has_dirty(added, Dirty::measure)) {
         advance_measure_generation();
     }
@@ -5884,6 +5903,7 @@ void Control::on_dispose() noexcept {
     ++children_revision_;
     display_chunk_.reset();
     detail::advance_style_epoch();
+    detail::StylePlaceAccess::style_changed(*this);
     // Disposal recurses once per control level (dispose, on_dispose, the
     // child's dispose): bounded by maximum_control_tree_depth (control.hpp),
     // within its stack budget of 4 KiB per level. It stays recursive
@@ -6007,6 +6027,19 @@ std::atomic<bool> layout_keeping{true};
 std::atomic<std::uint64_t> unkept_layout_count{};
 } // namespace
 
+namespace {
+std::atomic<bool> resolution_keeping_flag{true};
+} // namespace
+
+void detail::set_resolution_keeping(bool keeping) noexcept {
+    resolution_keeping_flag.store(keeping, std::memory_order_relaxed);
+}
+
+bool detail::resolution_keeping() noexcept {
+    const bool keeping = resolution_keeping_flag.load(std::memory_order_relaxed);
+    return keeping;
+}
+
 void detail::set_layout_keeping(bool keeping) noexcept {
     layout_keeping.store(keeping, std::memory_order_relaxed);
 }
@@ -6059,10 +6092,19 @@ void advance_style_epoch() noexcept {
 KeptResolutions& kept_resolutions_of(const Control& control) {
     if (control.kept_resolutions_ == nullptr) control.kept_resolutions_ = std::make_unique<KeptResolutions>();
     KeptResolutions& kept = *control.kept_resolutions_;
-    const std::uint64_t epoch = style_epoch();
-    if (kept.epoch != epoch) {
+    const SurfaceRoot* const root = control.attached_surface_root();
+    const std::uint64_t inherited = Control::inherited_generation_.load(std::memory_order_relaxed);
+    // Outside a root nothing counts the style changes around the control:
+    // its table stands on the process's epoch.
+    const std::uint64_t epoch = root == nullptr ? style_epoch() : 0U;
+    const bool same = kept.root == root && kept.marks == control.style_marks_ && kept.inherited == inherited &&
+                      kept.epoch == epoch;
+    if (!same || !resolution_keeping()) {
         kept.recipes.clear();
         kept.plans.clear();
+        kept.root = root;
+        kept.marks = control.style_marks_;
+        kept.inherited = inherited;
         kept.epoch = epoch;
     }
     return kept;
@@ -6085,7 +6127,7 @@ bool ancestor_states_match(const Control& control, const std::vector<AnatomyStat
     return whole;
 }
 
-KeptPlacement kept_placement_of(const Control& control) noexcept {
+KeptPlacement kept_placement_of(const Control& control, const CompiledThemeRules& rules) {
     KeptPlacement placement{};
     placement.theme = &control.effective_theme();
     const SurfaceRoot* const window = control.attached_surface_root();
@@ -6094,6 +6136,7 @@ KeptPlacement kept_placement_of(const Control& control) noexcept {
         placement.media = window_media_facts(*window);
         placement.text_scale = (*window).presentation_settings().text_scale;
     }
+    placement.place = StylePlaceAccess::key_of(control, rules);
     return placement;
 }
 
