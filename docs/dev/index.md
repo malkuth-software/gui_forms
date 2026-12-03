@@ -12,6 +12,7 @@ contributing
 style
 tools
 architecture
+parts-walkers
 decisions
 roadmap
 strict_forms

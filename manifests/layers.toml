@@ -3,7 +3,7 @@
 #
 # Level A: the library layers, lowest first, from the CMake library graph. A
 # reference points up when its target's layer ranks above its source's.
-# Level B: the seven core areas, lowest first, ranked against each other
+# Level B: the nine core areas, lowest first, ranked against each other
 # inside core. The other core areas are not ranked against each other (owner
 # decision D5, 2026-11-30): their mutual references are reported, never failed.
 format = 1

@@ -101,6 +101,42 @@ under `src/surface/macos/`, as every file that includes a platform header does
 (`tools/check_platform_headers.py`). Nothing it does crosses the portable
 contract.
 
+### Inside Core
+
+`Core` is ranked too. Its areas, lowest first, are the presentation values
+and the theme, the display recording and the dispatcher, the tracker, the
+control tree, the surface root, the window and the style resolver
+(`manifests/layers.toml`, `core_order`). `tools/check_layers.py check` fails
+when a reference points up the table beyond its baseline, and holds
+eleven pairs to no reference at all: the dispatcher, the tracker and the
+theme name no control, surface root or window, and the tracker and the
+theme name no resolver. The theme's public declarations that take a
+control are the one exception (E7): declarations only, their definitions
+live with the control.
+
+- **The tracker** keeps each control's record, in sections: its link in the
+  tree, its root's facts, layout, the states and geometry reports it
+  published, what its parent grants, its style, what was authored, and the
+  slots the resolver, the specification and the presenter own. A surface's
+  segment holds the records and the marks. Each section is reached only
+  from the areas `manifests/tracker_sections.toml` names.
+- **The control** marks what a write changed and, in describe, writes its
+  specification. It reads its look from the resolved product
+  (`gui_forms::product`), never from the theme.
+- **The surface root** settles the marks, lays out, runs describe for the
+  controls marked for paint and hands the specifications to the presenter,
+  which records each chunk from its specification and paints the parts
+  through the theme's engine
+  ([Who walks the parts](parts-walkers.md)).
+- **The resolver** comes last: it renews the product from the theme and the
+  tree, and nothing below it calls it.
+
+The thread rule is checked at the handover points:
+`manifests/handover_points.toml` lists the public entries that call
+`require_root_thread` once on behalf of everything they reach, and
+`check_layers.py` fails a call in any other function and a listed entry
+that no longer calls it.
+
 ## Extension objects
 
 There are several ways to put your own behaviour into a window. Pick the
@@ -120,7 +156,9 @@ control of your own follows, and a tested example).
 A `Control` subclass participates fully. The hooks are `measure` and
 `arrange` (with the protected `arrange_self` and `set_child_layout` for
 custom containers, see [Layout](../user/layout)); `on_paint(Painter&, Rect)`,
-`on_paint_overlay` and `visual_outsets`; `hit_test_local`; the preview,
+`on_paint_overlay`, `visual_outsets` and `child_viewport_rectangle`
+(published: an answer changes only together with a mark);
+`hit_test_local`; the preview,
 target and bubble pointer, key and drag hooks plus `on_text_input`;
 `semantic_descriptor`,
 `semantic_virtual_children` and `on_semantic_action`; and the attachment
@@ -149,7 +187,8 @@ The details are in [Retained tree](../user/retained-tree),
   revokes them and its owned dispatcher work synchronously.
 - Attached state changes only on the window's UI thread. A wrong-thread
   setter throws and is counted; it never partially applies. Other threads
-  post with `begin_invoke` or block with `invoke`.
+  post with `begin_invoke` or block with `invoke`. The check runs once, at
+  the public entry (a handover point), for everything that entry reaches.
 - Real problems fail fast; housekeeping is not a fault. Every native entry
   (window procedure, COM method, ATK or X11 callback, AppKit delegate) and
   every application callback the scheduler, motion clock or host session
@@ -174,8 +213,10 @@ selection, progress), each with recipes per surface state and a high-contrast
 set. `Window::set_theme` replaces the theme in one transaction;
 `Control::set_theme_override` scopes a different one to a subtree.
 
-A custom control should resolve `effective_theme().resolve(role, context)`
-rather than hard-code colours. Neither the toolkit nor its hosts read
+A custom control reads its look from the resolved product
+(`gui_forms::product::part_recipe(*this, role, context)` and its siblings,
+[Custom controls](../user/custom-controls.md#reading-your-look)) rather than
+hard-code colours or ask the theme. Neither the toolkit nor its hosts read
 platform theme handles, system colours or OS appearance settings. The
 default theme is GUI.Forms' own, `gui-forms`, after the design-language
 specification; the Windows-familiar themes (`windows-professional` and the

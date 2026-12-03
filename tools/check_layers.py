@@ -2,7 +2,7 @@
 """The layering gate (STXC audit summary R5): no reference points up the layer table.
 
 The table is manifests/layers.toml: the library layers lowest first (level
-A), the seven core areas lowest first (level B) and the named exceptions.
+A), the nine core areas lowest first (level B) and the named exceptions.
 The baseline, manifests/layers_baseline.json, holds per upward pair the
 include-edge count, the (file, name) edge count and the sorted name set; it
 only shrinks. Pure Python over the source tree: no build tree, no compiler.

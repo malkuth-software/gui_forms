@@ -166,14 +166,35 @@ stock control asks `effective_theme()` for a look any more.
 theme's own work, such as compiling a sheet against it, or as the identity
 you key a kept result by.
 
+## Paint parts from the declaration
+
+A control that declares an anatomy publishes its parts from
+`publish_part_geometry` and its states from `anatomy_states`. Paint from
+the same declaration: read each part's rectangle and states from
+`parts()`, through `drawn_bounds()` and `drawn_state_set()`, give each
+`PartPaint` its key, and declare it from your constructor:
+
+```cpp
+MyControl::MyControl(StableId id) : Control(std::move(id)) {
+    paint_declared_parts(typeid(MyControl));
+}
+```
+
+Where the routine draws a part somewhere other than where it publishes it
+(a thumb drawn in a track's coordinates), set `drawn` and `drawn_states` on
+the part's record in `publish_part_geometry`; nothing else reads them.
+Under `GUI_FORMS_PUBLISHED_CHECKING=1` each part entry your specification
+stores is compared with the declaration, and an unkeyed part or a
+difference stops the process. The declaration holds for exactly the type
+named, as `follow_framework_states` does.
+
 ## Following the framework's states
 
-Your paint routine runs when your control is marked for paint, in the
-specification pass before the frame is presented
+Your paint routine runs in describe, when your control is marked for paint
 ([Painting and damage](painting-and-damage.md#specifying-and-presenting)).
-A hover, a focus change or the focus cue normally marks it. If what your
-routine draws depends only on your own state and on three facts the
-framework keeps, declare it from your constructor:
+A hover, a focus change, the focus cue and an enablement change record a
+state mark. If what your routine draws depends only on your own state and
+on those facts, declare it from your constructor:
 
 ```cpp
 MyControl::MyControl(StableId id) : Control(std::move(id)) {
@@ -181,12 +202,14 @@ MyControl::MyControl(StableId id) : Control(std::move(id)) {
 }
 ```
 
-Then a change of those facts shows a specification your control already
-wrote in the new states, when it has one, without running the routine.
-The declaration holds for exactly the type named: a class derived from
-yours does not follow unless it declares so too.
+Then the settle shows a specification your control already described in
+the new states, and your routine runs only for states it has not described
+yet. The declaration holds for exactly the type named: a class derived from
+yours does not follow until it declares so too. A type whose look on an
+enablement change is more than its states (a glow that restarts) calls
+`decline_enablement_following()` as well.
 
-Declare it only when all of these hold:
+Declare it when all of these hold:
 
 - your routines, and everything they and `visual_outsets` call, read
   pointer over and focus from the framework's facts
@@ -197,10 +220,51 @@ Declare it only when all of these hold:
   paint (they may invalidate semantics);
 - your routines read no clock and run no application code.
 
-A press, a check, a value or a hover that moves between your own parts is
-your own state: invalidate as before, and your routine runs. Run your tests
-with `GUI_FORMS_PUBLISHED_CHECKING=1`. A remembered specification is then
+A setter that changes only your published states (pressed, checked,
+selected) calls `invalidate_states()` instead of `invalidate(Dirty::paint)`.
+It records a state mark, decided once at the settle from your final
+states, so a release and a check in one click are one decision. A write
+that changes anything else your routine reads (a value, a text, a hover
+between your own parts, a motion it starts) is a paint mark. Run your tests
+with `GUI_FORMS_PUBLISHED_CHECKING=1`: a remembered specification is then
 checked against the routine run again, and a difference stops the process.
+
+## Rows that scroll
+
+A list that paints many rows lets a scroll keep the rows it already
+specified. Open a `PartItemScope` around each row in the routine, naming
+the row and its rectangle, and ask `keep()` before drawing anything in it:
+
+```cpp
+for (std::size_t row = first; row < last; ++row) {
+    const gf::Rect bounds = row_bounds(row);
+    gf::PartItemScope scope(painter, *this, gf::PartItemIdentity{row, revision_}, bounds);
+    if (scope.keep()) continue;
+    paint_row(painter, row, bounds);
+}
+```
+
+A scroll that changes only which rows are shown and where records
+`mark_items_moved()`, not `invalidate(Dirty::paint)`. A scroll that also
+changes a row (the hot row under the pointer) is a paint mark, and every row
+is drawn; `ListBox`'s top-index write shows both. `keep()` decides once: it appends the kept
+piece, so ask it before drawing; asked later it answers false, and under
+published checking it stops the process. Scopes do not nest. Name a row by
+an identity that stays with its content, and give the list's revision when
+a row's content can change in place.
+
+## Geometry reports
+
+`visual_outsets` and `child_viewport_rectangle` are published: the settle
+samples them at your control's marks, at its arrange and after its routines
+run, and the presenter reads the sample. An override's answer may change
+only together with a mark on the control (an `invalidate` of any kind) or
+with its arranged size. An answer that changes on a state of your own
+without a mark is a bug; under published checking the sample is compared
+with the answer while painting and a difference stops the process. A type
+whose outsets depend on the window's client size declares
+`outsets_follow_window(typeid(MyControl))`, and read your place in the
+window from `committed_window_frame()`, which never lays out.
 
 ## What costs what
 

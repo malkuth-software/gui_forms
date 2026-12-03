@@ -138,6 +138,31 @@ on a change, never on every tick.
 Application-owned storage lives on the control too. `Tag` holds any
 `std::any` with exact type retention and is released during disposal.
 
+## The order of a frame
+
+Every change reaches the screen through one fixed order of stages: input,
+write, settle, layout, describe, present. One rule holds at every stage: a
+stage acts on the controls marked for it and no others. These are the
+control's functions each stage runs:
+
+- **input**: the pointer, key, drag and text input hooks (`on_text_input`).
+- **write**: property setters and their written hooks, which record marks
+  (`invalidate`, `invalidate_states`, `mark_items_moved`).
+- **settle**: `anatomy_states`, `visual_outsets` and
+  `child_viewport_rectangle`, sampled into the control's published facts.
+- **layout**: `measure`, `measure_intrinsic`, `arrange` and `on_layout`.
+- **describe**: `on_paint_background`, `on_paint` and `on_paint_overlay`,
+  which write the control's specification.
+- **present**: none. The presenter draws from the specifications.
+
+A write records; it decides nothing. Several writes to one control before
+the settle are one decision, taken from the control's final state. Between
+describe and present the window hands the specifications over: from then
+until the frame is presented, no function of any control runs, and a mark
+made in that time is acted on in the next frame. A geometry read from
+your own code outside a frame runs settle and layout early, for the
+controls marked for them ([Layout](layout.md#coordinates-and-units)).
+
 ## Disposal
 
 Disposing a control revokes its owned subscriptions and dispatcher work,

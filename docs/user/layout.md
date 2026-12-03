@@ -443,6 +443,10 @@ The window enforces this in every build:
   `scroll_in_own_arrange`.
 - Finding the control under the pointer for a tooltip reads the kept
   layout and flushes none.
+- Nothing lays out while the window presents. From the handover until the
+  frame is presented a geometry read reads the committed geometry, and a
+  layout mark waits for the next frame
+  ([The order of a frame](retained-tree.md#the-order-of-a-frame)).
 
 Each of these is recorded once per control in `layout_diagnostics()`
 (an error naming the control's stable identity) and written once to the

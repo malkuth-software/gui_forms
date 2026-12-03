@@ -102,6 +102,16 @@ rectangles per paint plane. Hit-test and semantics marks are consumed lazily
 by the next hit test or snapshot. Text marks are consumed during measure,
 because shaping determines size.
 
+Each flush follows [the order of a frame](retained-tree.md#the-order-of-a-frame):
+settle, layout, describe, present, each acting on the controls marked for
+it. A mark recorded while the window presents (from the handover until the
+frame is presented) waits for the next frame: nothing lays out, and the
+control shows its last chunk.
+
+`invalidate_states()` and `mark_items_moved()` are paint marks a settle can
+narrow: the first to a remembered specification, the second to the rows
+that moved ([Painting and damage](painting-and-damage.md#specifying-and-presenting)).
+
 ## What a flush produces
 
 After a flush the window holds a `DamageRegion` per paint plane. The host

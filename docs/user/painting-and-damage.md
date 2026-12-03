@@ -50,50 +50,69 @@ is invalidating text or style when it only moved geometry.
 
 ## Specifying and presenting
 
-A frame paints in two steps.
+A frame ends with the last two stages of
+[the order of a frame](retained-tree.md#the-order-of-a-frame): describe,
+then present.
 
-- **The specification pass.** Before anything is presented, every shown
-  control that is marked for paint (or has no chunk, or changed size or
-  frame scale) runs its paint routines: `on_paint_background`, its owner
-  decorations, `on_paint`, `on_paint_overlay` and its active border, in that
-  order, at most once a frame. The routine still draws through the
-  `Painter` it is given. Each `paint_part` call is kept as an entry of the
-  control's retained specification instead of being painted, with its text
-  and key copied. Every other drawing call is kept as the commands it
-  records, and an `report_opaque_cover` as a cover at its place. The pass
-  covers the window's overlays too.
-- **Presenting.** The control's chunk is recorded from its specification.
-  Its own commands are replayed in order, and each part is painted through
-  the theme's engine between them. No paint routine, state report or
-  callback of a control runs while presenting. The walk still asks two
-  geometry questions of each control it visits: `visual_outsets` and
-  `child_viewport_rectangle`.
-
-A control marked during presenting (by another control's callback, or added
-during the walk) shows its last chunk in that frame and keeps its mark; the
-next frame specifies it.
+- **Describe.** Each shown control marked for paint runs its paint routines
+  once: `on_paint_background`, its owner decorations, `on_paint`,
+  `on_paint_overlay` and its active border, in that order. A control with
+  no chunk, a new size or a new frame scale is marked for paint. The
+  routine draws through the `Painter` it is given. Each `paint_part` call
+  is stored as an entry of the control's specification, with its text and
+  key copied; every other drawing call is stored as the commands it
+  records, and a `report_opaque_cover` as a cover at its place. The
+  window's overlays are described the same way.
+- **The handover.** When describe ends, the window hands the
+  specifications to the presenter. Until the frame is presented no
+  function of a control runs: no paint routine, state or geometry report,
+  callback or layout. A geometry read in that time reads the committed
+  geometry, and a mark waits for the next frame, where the control is
+  described again; this frame shows its last chunk.
+- **Present.** Each control's chunk is recorded from its specification:
+  its commands replayed in order and each entry painted through the
+  theme's engine between them. The walk reads the outsets and child
+  viewport the settle sampled.
 
 A frame of a theme transition, an ambient effect, or an engine input a part
-reads (the pointer, a published value, the backplane) records the control
-again from its specification. Its routine does not run.
+reads (the pointer, a published value, the backplane) presents the control
+again from its specification. Its routines do not run.
 
-A control with a declared anatomy state that the framework keeps (pointer
-over, focus, the focus cue) can also skip its routine when one of those
-changes. Its type declares that it follows the framework's states (see
-[Custom controls](custom-controls.md#following-the-frameworks-states)). It
-then keeps up to four specifications, each under the states it was written
-in, and shows the one for the new states without running its routine.
+### State marks
+
+A hover, a focus change, the focus cue, an enablement change and
+`invalidate_states()` each record a state mark: the control's states
+changed and nothing else its routines read. The settle decides the mark
+once, from the control's final states. A type that follows the framework's
+states (see
+[Custom controls](custom-controls.md#following-the-frameworks-states))
+remembers up to eight specifications, each under the states it was
+described in. States it has described before present that specification;
+new states mark it for paint, and the new specification is remembered. For
+every other control a state mark is a paint mark.
+
+### Item pieces
+
+A list's routine opens a `PartItemScope` around each row; what it specifies
+inside the scope is that row's item piece. A scroll that moves rows without
+changing them records `mark_items_moved()`. In the describe that follows,
+`keep()` keeps a row's piece from the last specification at the row's new
+place, and the routine draws nothing for that row. A row is kept when its
+piece lay wholly inside the clips, lies wholly inside them again and has
+the same extent. Any other paint mark on the list in the same frame draws
+every row again ([Custom controls](custom-controls.md#rows-that-scroll)).
 
 Captures at the window's own scale (`capture_window`, `capture_control`,
-`snapshot_control`) specify what they show first and record from it. A
-capture at another scale records afresh at its own scale, as before.
+`snapshot_control`) describe what they show first and record from it. A
+capture at another scale records afresh at its own scale.
 
 `detail::set_retained_presenting(false)` paints the old way. The routines
 run into an ordinary recording and `paint_part` paints at once. The same
 happens for a process started with `GUI_FORMS_IMMEDIATE_PRESENTING` set in
 its environment. The two paths give the same commands and pixels; the
-reference test `gui_forms_retained_reference_tests` holds them to it. Set
-the switch before any window paints.
+reference test `gui_forms_retained_reference_tests` holds them to it.
+`detail::set_item_pieces(false)` turns item pieces off: every row is drawn.
+Set either switch before any window paints.
 
 Glyph bitmaps live with the chunk that drew them and are released with it.
 There is no global glyph cache and no eviction policy; memory follows the
