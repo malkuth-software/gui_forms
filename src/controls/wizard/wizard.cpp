@@ -66,6 +66,7 @@ constexpr ControlAnatomy wizard_anatomy{
 
 Wizard::Wizard(StableId stable_id) : Control(std::move(stable_id)) {
     follow_framework_states(typeid(Wizard));
+    paint_declared_parts(typeid(Wizard));
     focusable = false;
     const std::string prefix((*this).stable_id().value());
     indicator_ = make_control<StepIndicator>(StableId(prefix + ".steps"));
@@ -303,29 +304,36 @@ void Wizard::arrange(Rect final_bounds) {
 }
 
 void Wizard::on_paint(Painter& painter, Rect) {
-    const Rect client = client_rectangle();
-    const Placement placed = placement(Size{client.width, client.height});
-    const AnatomyStateSet states = anatomy_states();
+    const Wizard::Parts declared = parts();
     const std::shared_ptr<WizardPage> shown = page(current_page.read());
     if (shown) {
         const std::string& heading = (*shown).title.read();
-        PartPaint caption{.role = PartRole::caption, .bounds = placed.caption, .states = states,
+        PartPaint caption{.role = PartRole::caption,
+                          .bounds = declared.caption.bounds,
+                          .states = declared.caption.drawn_state_set(),
                           .family = ControlVisualRole::panel};
         caption.text = lend_paint_text(heading);
         caption.font = heading_font();
+        caption.key.set(PartKey{"caption", {}, {}});
         paint_part(painter, *this, caption);
         const std::string& line = (*shown).description.read();
         if (!line.empty()) {
-            PartPaint label{.role = PartRole::label, .bounds = placed.label, .states = states,
+            PartPaint label{.role = PartRole::label,
+                            .bounds = declared.label.bounds,
+                            .states = declared.label.drawn_state_set(),
                             .family = ControlVisualRole::panel};
             label.text = lend_paint_text(line);
             label.font = description_font();
             label.tone = PartTextTone::secondary;
+            label.key.set(PartKey{"label", {}, {}});
             paint_part(painter, *this, label);
         }
     }
-    const PartPaint divider{.role = PartRole::divider, .bounds = placed.divider, .states = states,
-                            .family = ControlVisualRole::panel};
+    PartPaint divider{.role = PartRole::divider,
+                      .bounds = declared.divider.bounds,
+                      .states = declared.divider.drawn_state_set(),
+                      .family = ControlVisualRole::panel};
+    divider.key.set(PartKey{"divider", {}, {}});
     paint_part(painter, *this, divider);
 }
 
@@ -364,6 +372,10 @@ void Wizard::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.caption = PartGeometry::from_bounds(placed.caption);
     record.label = PartGeometry::from_bounds(placed.label);
     record.divider = PartGeometry::from_bounds(placed.divider);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.caption.drawn_states.set(drawn_states);
+    record.label.drawn_states.set(drawn_states);
+    record.divider.drawn_states.set(drawn_states);
     write_parts(anatomy(), wizard_part_fields, record, geometry);
 }
 
