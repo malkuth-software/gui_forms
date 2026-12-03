@@ -144,6 +144,7 @@ constexpr PropertyEnumerationSource effect_input_enum = &property_enumeration<ef
 ProgressBar::ProgressBar(StableId stable_id)
     : RangeControl(std::move(stable_id)) {
     focusable = false;
+    paint_declared_parts(typeid(ProgressBar));
 }
 
 BindingValue ProgressBar::effect_seed_property_value() const {
@@ -769,10 +770,19 @@ void ProgressBar::publish_part_geometry(std::span<PartGeometry> geometry) const 
     if (visual_style.read() == ProgressBarVisualStyle::marquee) {
         record.activity.bounds = indicator;
         record.activity.present = true;
+        // The paint draws the fill part over the indicator (published
+        // absent in this style).
+        record.fill.drawn.set(indicator);
     } else {
         record.fill.bounds = indicator;
         record.fill.present = true;
     }
+    // Drawn in the control's states, the fill selected.
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.track.drawn_states.set(drawn_states);
+    AnatomyStateSet lit = drawn_states;
+    lit.insert(AnatomyState::selected);
+    record.fill.drawn_states.set(lit);
     write_parts(anatomy(), progress_bar_part_fields, record, geometry);
 }
 
@@ -811,13 +821,13 @@ void ProgressBar::on_paint(Painter& painter, Rect) {
     // The track and the fill (one fill part per block in the blocks style)
     // are parts the theme's engine draws; the fill is the progress family
     // selected. The animated styles' effects are drawn over the fill.
+    const ProgressBar::Parts declared = parts();
     const Rect bounds = local_bounds();
-    const AnatomyStateSet states = anatomy_states();
     PartPaint track;
     track.family = ControlVisualRole::progress;
     track.role = PartRole::track;
-    track.bounds = bounds;
-    track.states = states;
+    track.bounds = declared.track.bounds;
+    track.states = declared.track.drawn_state_set();
     track.key.set(PartKey{"track", {}, {}});
     paint_part(painter, *this, track);
     const ControlVisualRecipe& track_recipe = product::floor_recipe(*this, ControlVisualRole::progress, visual_context());
@@ -838,8 +848,7 @@ void ProgressBar::on_paint(Painter& painter, Rect) {
     PartPaint fill_part;
     fill_part.family = ControlVisualRole::progress;
     fill_part.role = PartRole::fill;
-    fill_part.states = states;
-    fill_part.states.insert(AnatomyState::selected);
+    fill_part.states = declared.fill.drawn_state_set();
     // Every fill is the anatomy's `fill` part, so that a sheet's
     // `progress-bar::part(fill)` reaches it. Each block of the blocks style
     // is the same part, told apart by its position along the bar (the key's
@@ -875,7 +884,7 @@ void ProgressBar::on_paint(Painter& painter, Rect) {
             }
         }
     } else {
-        fill_part.bounds = fill;
+        fill_part.bounds = declared.fill.drawn_bounds();
         fill_part.key.set(PartKey{"fill", {}, {}});
         paint_part(painter, *this, fill_part);
     }
