@@ -191,7 +191,6 @@ void Panel::paint_panel(Painter& painter, Rect bounds) const {
     PartPaint rule;
     rule.family = visual_role.read();
     rule.role = PartRole::keyline;
-    rule.key.set(PartKey{"edge", {}, {}});
     const double right = std::max(0.0, bounds.width - 1.0);
     const double bottom = std::max(0.0, bounds.height - 1.0);
     const std::array<Rect, 4> sides{{
@@ -200,8 +199,12 @@ void Panel::paint_panel(Painter& painter, Rect bounds) const {
         {0.0, 0.0, 1.0, bounds.height},
         {right, 0.0, 1.0, bounds.height},
     }};
-    for (const Rect& side : sides) {
-        rule.bounds = side;
+    // The keylines are the edge part's four pieces, keyed by side (top,
+    // bottom, left, right): the checked comparison compares no indexed key,
+    // and the edge is published as the whole box.
+    for (std::size_t side = 0U; side < sides.size(); ++side) {
+        rule.bounds = sides[side];
+        rule.key.set(PartKey{"edge", {}, stxlib::Optional<std::size_t>::of(side)});
         paint_part(painter, *this, rule);
     }
 }
