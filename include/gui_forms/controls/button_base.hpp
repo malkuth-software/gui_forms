@@ -87,9 +87,14 @@ public:
     [[nodiscard]] bool pressed_visual() const noexcept {
         return pointer_pressed_ || keyboard_pressed_;
     }
-    [[nodiscard]] bool focused_visual() const noexcept { return focused_; }
+    // Focus and hover as the framework keeps them (stage B, SB-9): the
+    // surface's focused control, and its pointer-over fact, both set before
+    // the button's own handlers run. The button family keeps no copy of
+    // either, so a remembered specification (Control::
+    // follow_framework_states) cannot go stale through one.
+    [[nodiscard]] bool focused_visual() const noexcept { return focused_in_surface(); }
     [[nodiscard]] bool focus_cue_visible() const noexcept;
-    [[nodiscard]] bool hovered_visual() const noexcept { return hovered_; }
+    [[nodiscard]] bool hovered_visual() const noexcept { return pointer_over_in_surface(); }
     [[nodiscard]] Event<stxlib::Optional<bool>>& expanded_changed() noexcept {
         return expanded_changed_;
     }
@@ -274,8 +279,6 @@ private:
     bool pointer_engaged_{};
     bool pointer_pressed_{};
     bool keyboard_pressed_{};
-    bool focused_{};
-    bool hovered_{};
     Event<stxlib::Optional<bool>> expanded_changed_{};
     // property_codemod begin ButtonBase (tools/property_families/button_base.json; generated, do not edit)
 public:

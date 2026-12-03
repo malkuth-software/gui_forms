@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::button;
@@ -30,7 +31,13 @@ constexpr PropertyEnumerationSource visual_style_enum = &property_enumeration<vi
 } // namespace
 
 Button::Button(StableId stable_id, std::string text)
-    : ButtonBase(std::move(stable_id), std::move(text)) {}
+    : ButtonBase(std::move(stable_id), std::move(text)) {
+    // Its routines read hover and focus from the framework's facts and its
+    // handlers mark no paint for them (stage B, SB-9). The danger glow
+    // marks the button at each tick, so a danger button follows only at
+    // rest.
+    follow_framework_states(typeid(Button));
+}
 
 void Button::notify_default(bool value) { default_button = value; }
 

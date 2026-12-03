@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -53,6 +54,8 @@ void CheckBox::unbind() noexcept { value_binding_.reset(); }
 
 CheckBox::CheckBox(StableId stable_id, std::string text)
     : ButtonBase(std::move(stable_id), std::move(text)) {
+    // Hover and focus from the framework's facts (stage B, SB-9).
+    follow_framework_states(typeid(CheckBox));
     text_alignment = ContentAlignment::middle_left;
     image_alignment = ContentAlignment::middle_left;
     // The user changes `checked`, so a form binding writes it back by

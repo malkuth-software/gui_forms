@@ -53,6 +53,7 @@
 #include <string_view>
 #include <tuple>
 #include <type_traits>
+#include <typeinfo>
 #include <utility>
 #include <vector>
 
@@ -1739,9 +1740,19 @@ protected:
     // surface_focus_cue_visible) and never from members its own handlers
     // keep; its pointer and focus handlers do not invalidate paint; and its
     // routines read no clock and run no application code. Call it from the
-    // constructor: it is a type constant, sampled when a surface first
-    // indexes the control. Off by default.
-    void follow_framework_states() noexcept { follows_framework_states_ = true; }
+    // constructor with the declaring class's own type, typeid(Class): the
+    // declaration holds only for an object of exactly that type, so that a
+    // class derived from it (an application's, whose routines may read
+    // anything) does not follow unless it declares so itself. It is a type
+    // constant, sampled when a surface first indexes the control. Off by
+    // default.
+    void follow_framework_states(const std::type_info& declaring_type) noexcept {
+        following_type_ = &declaring_type;
+    }
+    // Whether the framework's pointer-over fact (base_anatomy_states' hot)
+    // holds for this control: the root sets it before the control's enter
+    // and leave handlers run. False while no segment indexes the control.
+    [[nodiscard]] bool pointer_over_in_surface() const noexcept;
     // The hint a typed-text field paints in light grey while it has focus,
     // is empty and has no placeholder: its own tooltip text, else that of
     // the nearest enclosing field_hint control it edits for (a
@@ -2297,9 +2308,10 @@ private:
     // A remembered variant made current (stage B, 2.6): its sample becomes
     // the published states, the routines not run.
     void adopt_published_states(AnatomyStateSet states) noexcept;
-    // Whether follow_framework_states was declared; sampled into the type
-    // constants (tracker::TypeConstants::follows_framework_states).
-    bool follows_framework_states_{};
+    // The type follow_framework_states named, or null; the control follows
+    // when it is the control's own dynamic type (sampled into
+    // tracker::TypeConstants::follows_framework_states).
+    const std::type_info* following_type_{};
     // The facts in the header of the segment that indexes this control, or
     // null while none does.
     [[nodiscard]] const detail::tracker::SurfaceFacts* surface_facts() const noexcept;

@@ -48,6 +48,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <type_traits>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::control;
@@ -1578,6 +1579,11 @@ bool Control::surface_focus_cue_visible() const noexcept {
     return visible;
 }
 
+bool Control::pointer_over_in_surface() const noexcept {
+    const bool over = detail::ControlTreeAccess::indexed(*this) && detail::ControlTreeAccess::pointer_over_(*this);
+    return over;
+}
+
 bool Control::focused_in_surface() const noexcept {
     const detail::tracker::SurfaceFacts* const facts = surface_facts();
     const detail::tracker::Record* const own = this;
@@ -1604,7 +1610,7 @@ detail::tracker::TypeConstants Control::asked_type_constants() const noexcept {
     asked.supports_dialog_command = supports_dialog_command();
     asked.focus_invalidation = focus_invalidation();
     asked.child_touch_escalation = child_touch_escalation();
-    asked.follows_framework_states = follows_framework_states_;
+    asked.follows_framework_states = following_type_ != nullptr && *following_type_ == typeid(*this);
     asked.anatomy = &anatomy();
     return asked;
 }

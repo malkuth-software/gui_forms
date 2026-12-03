@@ -7,12 +7,16 @@
 #include <cmath>
 #include <stdexcept>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 
 DropDownButton::DropDownButton(StableId stable_id, std::string text,
                                const DropDownButtonMode mode)
     : Button(std::move(stable_id), std::move(text)) {
+    // As Button (stage B, SB-9); the drop-down half's pointer matters only
+    // while pressed, the button's own state.
+    follow_framework_states(typeid(DropDownButton));
     drop_down_mode = mode;
     content_padding = {6.0, 4.0, 22.0, 4.0};
 }

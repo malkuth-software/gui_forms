@@ -469,11 +469,11 @@ Rect ButtonBase::local_bounds() const noexcept {
 }
 
 bool ButtonBase::focus_cue_visible() const noexcept {
-    if (!focused_) return false;
     // The surface's facts, from the segment that indexes the button: in a
-    // window or a sub-surface alike. Shown while no surface says otherwise.
-    if (!attached()) return true;
-    const bool shown = !focused_in_surface() || surface_focus_cue_visible();
+    // window or a sub-surface alike. Only the surface's focused control
+    // shows the cue, and only while the surface shows cues.
+    if (!focused_in_surface()) return false;
+    const bool shown = surface_focus_cue_visible();
     return shown;
 }
 
@@ -811,7 +811,7 @@ AnatomyStateSet ButtonBase::button_anatomy_states() const {
         states.erase(AnatomyState::normal);
         states.insert(AnatomyState::pressed);
     }
-    if (hovered_) {
+    if (hovered_visual()) {
         states.erase(AnatomyState::normal);
         states.insert(AnatomyState::hot);
     }
@@ -849,7 +849,7 @@ void ButtonBase::paint_themed_button(Painter& painter, Rect bounds,
                                      bool command_alignment,
                                      bool selected,
                                      stxlib::Optional<AuthoredButtonColours> authored) const {
-    const ControlVisualContext context = visual_context({.hovered = hovered_, .pressed = pressed_visual(), .selected = selected, .focused = focus_cue_visible(), .defaulted = default_cue});
+    const ControlVisualContext context = visual_context({.hovered = hovered_visual(), .pressed = pressed_visual(), .selected = selected, .focused = focus_cue_visible(), .defaulted = default_cue});
     const ControlVisualRecipe& recipe = resolve_visual_recipe(role, context);
     const Rect visual_bounds{
         bounds.x + recipe.visual_offset.x,
@@ -866,7 +866,7 @@ void ButtonBase::paint_themed_button(Painter& painter, Rect bounds,
     // so a theme's `::part(face)`, `::part(label)` and `::part(focus)` rules
     // select them; the states give the recipe context above.
     AnatomyStateSet states;
-    if (hovered_) states.insert(AnatomyState::hot);
+    if (hovered_visual()) states.insert(AnatomyState::hot);
     if (pressed_visual()) states.insert(AnatomyState::pressed);
     if (selected) states.insert(AnatomyState::selected);
     if (focus_cue_visible()) states.insert(AnatomyState::focus_visible);
@@ -974,7 +974,7 @@ void ButtonBase::paint_flat_button(Painter& painter, Rect bounds, double border_
     const Color ink = own_ink != nullptr ? *own_ink : authored ? (*override_style).text : colours.text;
     // WinForms derives the hover and pressed faces from the face; a veil of
     // the ink stands for both (12% hot, 24% pressed).
-    if (effectively_enabled() && (hovered_ || pressed_visual())) {
+    if (effectively_enabled() && (hovered_visual() || pressed_visual())) {
         const std::uint8_t veil = pressed_visual() ? std::uint8_t{61} : std::uint8_t{31};
         painter.fill_rect(bounds, Color::rgba(ink.red, ink.green, ink.blue, veil));
     }
@@ -987,7 +987,7 @@ void ButtonBase::paint_flat_button(Painter& painter, Rect bounds, double border_
         painter.stroke_rect(stroke, edge, border_width);
     }
     AnatomyStateSet states;
-    if (hovered_) states.insert(AnatomyState::hot);
+    if (hovered_visual()) states.insert(AnatomyState::hot);
     if (pressed_visual()) states.insert(AnatomyState::pressed);
     if (focus_cue_visible()) states.insert(AnatomyState::focus_visible);
     if (!effectively_enabled()) states.insert(AnatomyState::disabled);
@@ -1058,23 +1058,18 @@ void ButtonBase::on_paint(Painter& painter, Rect) {
 }
 
 Insets ButtonBase::visual_outsets() const noexcept {
-    const ControlVisualContext context = visual_context({.hovered = hovered_, .pressed = pressed_visual(), .selected = false, .focused = focus_cue_visible(), .defaulted = false});
+    const ControlVisualContext context = visual_context({.hovered = hovered_visual(), .pressed = pressed_visual(), .selected = false, .focused = focus_cue_visible(), .defaulted = false});
     return resolved_visual_outsets(ControlVisualRole::button, context);
 }
 
+// Hover is the framework's fact (hovered_visual), whose change the root
+// itself repaints or follows (SurfaceRoot::follow_framework_change): the
+// handlers mark nothing (stage B, SB-9).
 void ButtonBase::on_mouse_enter() {
-    if (!hovered_) {
-        hovered_ = true;
-        invalidate(Dirty::paint);
-    }
     Control::on_mouse_enter();
 }
 
 void ButtonBase::on_mouse_leave() {
-    if (hovered_) {
-        hovered_ = false;
-        invalidate(Dirty::paint);
-    }
     Control::on_mouse_leave();
 }
 
@@ -1154,12 +1149,16 @@ bool ButtonBase::process_mnemonic_self(char32_t character) {
 }
 
 void ButtonBase::on_focus_changed(bool focused) {
-    focused_ = focused;
+    // Focus is the framework's fact (focused_visual), whose paint the root
+    // marks or follows after this handler (stage B, SB-9). Losing focus
+    // ends a keyboard press, which is the button's own state: a paint mark.
+    Dirty changed = Dirty::semantics;
     if (!focused) {
+        if (keyboard_pressed_) changed |= Dirty::paint;
         keyboard_key_ = 0;
         keyboard_pressed_ = false;
     }
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(changed);
 }
 
 void ButtonBase::on_activate() {

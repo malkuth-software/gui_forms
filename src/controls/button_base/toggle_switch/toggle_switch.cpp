@@ -13,6 +13,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -72,6 +73,9 @@ ToggleSwitch::ToggleSwitch(StableId stable_id, std::string initial_text)
     // settled condition; each step repaints the switch.
     static_cast<void>(thumb_travel_.set_extent(track_width - track_height));
     thumb_travel_.set_invalidation(Dirty::paint);
+    // Hover and focus from the framework's facts (stage B, SB-9). The
+    // thumb's steps mark the switch, so it follows only at rest.
+    follow_framework_states(typeid(ToggleSwitch));
 }
 
 void ToggleSwitch::prepare_write(const decltype(checked)&, bool&) {

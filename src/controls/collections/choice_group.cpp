@@ -16,6 +16,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -34,7 +35,10 @@ constexpr double segment_inset = 2.0;
 // the choice family, over the group's track and selection indicator.
 class ChoiceButton final : public Button {
 public:
-    explicit ChoiceButton(StableId id) : Button(std::move(id)) {}
+    explicit ChoiceButton(StableId id) : Button(std::move(id)) {
+        // As Button (stage B, SB-9): the group paints the indicator under it.
+        follow_framework_states(typeid(ChoiceButton));
+    }
     SemanticDescriptor semantic_descriptor() const override {
         SemanticDescriptor descriptor = Button::semantic_descriptor();
         descriptor.role = SemanticRole::radio_button;
