@@ -29,6 +29,15 @@ or core/<sub> for an unranked core area) and the files allowed to use
 each. A use anywhere else in the gated code fails `check`, and so does a
 name that is no longer in the file the manifest says declares it.
 
+The handover points (refactor stage C, 2.5): manifests/handover_points.toml
+lists, per file, the functions that may call require_root_thread: the
+public entries checked once on behalf of everything they reach. Besides
+them only Control::require_mutable, Control::verify_dispose_thread,
+Control::measure_for_layout and require_root_thread's own definition and
+forwards may call it. A call in any other function fails `check`, and so
+does a listed function that no longer calls it. The enclosing function is
+found lexically: the last function definition head before the call.
+
 Commands:
 - check: exit 1 when a pair's include or name count grows, a pair gains a
   name, a forbidden pair holds anything, or a restricted tracker name is
@@ -36,7 +45,9 @@ Commands:
 - record: rewrite the baseline when nothing grew; a rise needs
   --accept-rise "<reason>";
 - report: print every upward pair, and the unranked core areas' mutual
-  references, without failing.
+  references, without failing;
+- handover: print the handover-point manifest the tree has now (to write
+  manifests/handover_points.toml after a deliberate change).
 """
 from __future__ import annotations
 
@@ -484,6 +495,94 @@ def section_problems(result: Scan, table: Table, names: list[RestrictedName]) ->
     return problems
 
 
+HANDOVER_CALL = re.compile(r"\brequire_root_thread\s*\(")
+# A function definition's head: a return type (or qualifiers), the name,
+# the parameters and what follows them up to the opening brace.
+FUNCTION_HEAD = re.compile(
+    r"(?:^|\n)[ \t]*(?:[\w:<>,*&~\[\]]+[ \t]+)+((?:\w+::)*~?\w+)[ \t]*\([^;{}]*\)[^;{}()]*\{")
+DECLARED_BEFORE = re.compile(r"(?:\bvoid\s+|::\s*)$")
+NOT_FUNCTIONS: frozenset[str] = frozenset({"if", "for", "while", "switch", "catch", "return", "else", "do"})
+# Who may always call it: the per-call checks the design keeps, and the
+# function's own definition and forwards.
+ALWAYS_CHECKING: frozenset[str] = frozenset({
+    "Control::require_mutable", "Control::verify_dispose_thread", "Control::measure_for_layout",
+    "SurfaceRoot::require_root_thread", "require_root_thread"})
+
+
+def checking_functions(code: str) -> list[tuple[str, int]]:
+    """Each require_root_thread call in `code` with the function it is in (\"?\" when none is found)."""
+    heads: list[tuple[int, str]] = []
+    for match in FUNCTION_HEAD.finditer(code):
+        name = match.group(1)
+        if name.split("::")[-1] in NOT_FUNCTIONS:
+            continue
+        heads.append((match.end(), name))
+    starts = [start for start, _ in heads]
+    found: list[tuple[str, int]] = []
+    for call in HANDOVER_CALL.finditer(code):
+        # A declaration or a definition of the function, not a call.
+        if DECLARED_BEFORE.search(code, max(0, call.start() - 40), call.start()):
+            continue
+        index = bisect.bisect_right(starts, call.start()) - 1
+        name = heads[index][1] if index >= 0 else "?"
+        found.append((name, call.start()))
+    return found
+
+
+def load_handover_points(path: Path) -> dict[str, frozenset[str]]:
+    with path.open("rb") as handle:
+        data = tomllib.load(handle)
+    points: dict[str, frozenset[str]] = {}
+    for row in data.get("point", []):
+        points[row["file"]] = frozenset(row.get("functions", []))
+    return points
+
+
+def handover_calls(result: Scan) -> dict[str, set[str]]:
+    """Per gated file, the functions that call require_root_thread, the always-checking ones left out."""
+    calls: dict[str, set[str]] = {}
+    for relative, file in sorted(result.facts.items()):
+        for name, _ in checking_functions(file.code):
+            if name in ALWAYS_CHECKING:
+                continue
+            calls.setdefault(relative, set()).add(name)
+    return calls
+
+
+def handover_problems(result: Scan, points: dict[str, frozenset[str]]) -> list[str]:
+    """Each require_root_thread call outside a listed handover point, and each listed point that calls it no more."""
+    problems: list[str] = []
+    calls = handover_calls(result)
+    for relative, names in sorted(calls.items()):
+        listed = points.get(relative, frozenset())
+        for name in sorted(names - listed):
+            problems.append(f"handover point: require_root_thread called in {name} ({relative}), "
+                            "which manifests/handover_points.toml does not list")
+    for relative, listed in sorted(points.items()):
+        for name in sorted(listed - calls.get(relative, set())):
+            problems.append(f"handover point: {name} ({relative}) is listed but calls require_root_thread no more")
+    return problems
+
+
+def handover_manifest(result: Scan) -> str:
+    lines: list[str] = [
+        "# The handover points (structure refactor stage C, 2.5): per file, the",
+        "# functions that may call require_root_thread, each a public entry checked",
+        "# once for everything it reaches. Control::require_mutable,",
+        "# verify_dispose_thread and measure_for_layout may always call it.",
+        "# tools/check_layers.py check holds the tree to this list; `handover`",
+        "# prints it again after a deliberate change.",
+        "format = 1",
+    ]
+    for relative, names in sorted(handover_calls(result).items()):
+        quoted = ", ".join('"' + name + '"' for name in sorted(names))
+        lines.append("")
+        lines.append("[[point]]")
+        lines.append(f'file = "{relative}"')
+        lines.append(f"functions = [{quoted}]")
+    return "\n".join(lines) + "\n"
+
+
 def baseline_of(result: Scan) -> dict[str, object]:
     return {"format": 1,
             "pairs": {key: {"include_edges": pair.include_edges, "name_edges": pair.name_edges,
@@ -519,12 +618,14 @@ def print_pairs(title: str, pairs: dict[str, Pair], limit: int) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("command", choices=("check", "record", "report"))
+    parser.add_argument("command", choices=("check", "record", "report", "handover"))
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     parser.add_argument("--table", type=Path, default=Path("manifests/layers.toml"))
     parser.add_argument("--baseline", type=Path, default=Path("manifests/layers_baseline.json"))
     parser.add_argument("--sections", type=Path, default=Path("manifests/tracker_sections.toml"),
                         help="check: the tracker's restricted names (skipped when the file is absent)")
+    parser.add_argument("--handover", type=Path, default=Path("manifests/handover_points.toml"),
+                        help="check: the handover points (skipped when the file is absent)")
     parser.add_argument("--accept-rise", default="", help="record: the reason a pair may grow")
     parser.add_argument("--json", type=Path, help="report: also write every pair with its examples")
     arguments = parser.parse_args(argv)
@@ -533,6 +634,9 @@ def main(argv: list[str] | None = None) -> int:
     baseline_path = arguments.baseline if arguments.baseline.is_absolute() else root / arguments.baseline
     table = load_table(table_path)
     result = scan(root, table)
+    if arguments.command == "handover":
+        sys.stdout.write(handover_manifest(result))
+        return 0
     if arguments.command == "report":
         print(f"{result.files} files in {result.seconds} s")
         print_pairs("upward:", result.upward, 12)
@@ -551,6 +655,9 @@ def main(argv: list[str] | None = None) -> int:
         sections_path = arguments.sections if arguments.sections.is_absolute() else root / arguments.sections
         if sections_path.exists():
             problems.extend(section_problems(result, table, load_sections(sections_path)))
+        handover_path = arguments.handover if arguments.handover.is_absolute() else root / arguments.handover
+        if handover_path.exists():
+            problems.extend(handover_problems(result, load_handover_points(handover_path)))
         for problem in problems:
             print("check_layers: " + problem)
         total_includes = sum(pair.include_edges for pair in result.upward.values())

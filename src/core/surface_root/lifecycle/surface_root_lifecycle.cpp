@@ -506,6 +506,8 @@ void SurfaceRoot::set_theme(std::shared_ptr<const Theme> theme) {
 }
 
 void SurfaceRoot::apply_theme(const std::shared_ptr<const Theme>& theme) {
+    // A public entry (stage C, 2.5: the check its subtree mark made).
+    require_root_thread("theme application");
     // A window showing its own theme keeps it.
     if (overrides_ && (*overrides_).theme) return;
     show_theme(scheme_theme(theme));
