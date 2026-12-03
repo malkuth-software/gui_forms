@@ -1876,6 +1876,7 @@ void HelpBook::on_paint(Painter& painter, Rect) {
     paper.family = ControlVisualRole::tool_tip;
     paper.role = PartRole::face;
     paper.bounds = declared.paper.bounds;
+    paper.states = declared.paper.drawn_state_set();
     paper.corner_radius.set(0.0);
     paper.key.set(PartKey{"paper", {}, {}});
     paint_part(painter, *this, paper);
@@ -2293,6 +2294,7 @@ void HelpBook::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.scrollable = scrollable_parts();
     const Point offset = content_offset();
     record.paper = PartGeometry::from_bounds(client_rectangle());
+    record.paper.drawn_states.set(anatomy_states());
     if (!page_.title.empty()) {
         record.title = PartGeometry::from_bounds(
             Rect{layout_.title.x + offset.x, layout_.title.y + offset.y, layout_.title.width, layout_.title.height});
