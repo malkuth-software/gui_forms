@@ -74,6 +74,7 @@ FlagsValueEditor::FlagsValueEditor(StableId stable_id) : Panel(std::move(stable_
     border_style = BorderStyle::sunken;
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
+    paint_declared_parts(typeid(FlagsValueEditor));
 }
 
 FlagsValueEditor::FlagsValueEditor(
@@ -493,51 +494,53 @@ void FlagsValueEditor::apply_overlay_choice(std::size_t overlay_index,
 // while the field has focus or its list is open.
 void FlagsValueEditor::on_paint(Painter& painter, Rect damage) {
     Panel::on_paint(painter, damage);
-    const Rect bounds = local_bounds();
-    const AnatomyStateSet states = anatomy_states();
+    const FlagsValueEditor::Parts declared = parts();
     stxlib::Optional<Color> ink{};
     if (has_style_override()) ink.set(style().text);
-    const double button_width = std::min(24.0, bounds.width);
-    const double divider_x = std::max(0.0, bounds.width - button_width);
     PartPaint drop_down;
     drop_down.family = ControlVisualRole::choice;
     drop_down.role = PartRole::actuator;
-    drop_down.states = states;
-    drop_down.bounds = {divider_x, 1.0, std::max(0.0, button_width - 1.0), std::max(0.0, bounds.height - 2.0)};
+    drop_down.states = declared.drop_down.drawn_state_set();
+    drop_down.bounds = declared.drop_down.bounds;
+    drop_down.key.set(PartKey{"drop_down", {}, {}});
     paint_part(painter, *this, drop_down);
     PartPaint divider = drop_down;
     divider.role = PartRole::divider;
-    divider.bounds = {divider_x - 0.5, 1.0, 1.0, std::max(0.0, bounds.height - 2.0)};
+    divider.bounds = declared.divider.bounds;
+    divider.key.set(PartKey{"divider", {}, {}});
     paint_part(painter, *this, divider);
-    // The arrow flips and moves when the list is open, as the combo box's.
-    const double center_x = bounds.width - button_width * 0.5;
-    const double center_y = bounds.height * 0.5 + (presentation_.is_open() ? 2.0 : -1.0);
-    const double square_top = presentation_.is_open() ? std::floor(center_y) - 3.0 : std::floor(center_y) - 4.0;
+    // The arrow flips and moves when the list is open, as the combo box's,
+    // drawn in its 8-unit square.
     PartPaint disclosure = drop_down;
     disclosure.role = PartRole::disclosure;
     disclosure.mark = presentation_.is_open() ? PartMark::arrow_up : PartMark::arrow_down;
-    disclosure.bounds = {std::floor(center_x) - 4.0, square_top, 8.0, 8.0};
+    disclosure.bounds = declared.disclosure.drawn_bounds();
     disclosure.authored_foreground = ink;
+    disclosure.key.set(PartKey{"disclosure", {}, {}});
     paint_part(painter, *this, disclosure);
     const FontSpec font = effective_font({FontRole::content, 10.0, 400, false});
-    PartPaint content;
-    content.family = ControlVisualRole::editor;
-    content.role = PartRole::content;
-    content.states = states;
-    content.font = font;
-    content.authored_foreground = ink;
     const std::string label = display_label(value_.name);
-    content.text = lend_paint_text(label);
-    paint_text_part_at(painter, *this, content,
-                       {7.0, std::max(font.size, (bounds.height + font.size) * 0.5 - 1.0)},
-                       std::max(0.0, divider_x - 11.0));
+    if (!label.empty()) {
+        PartPaint content;
+        content.family = ControlVisualRole::editor;
+        content.role = PartRole::content;
+        content.states = declared.content.drawn_state_set();
+        content.font = font;
+        content.authored_foreground = ink;
+        content.text = lend_paint_text(label);
+        content.key.set(PartKey{"content", {}, {}});
+        content.bounds = declared.content.drawn_bounds();
+        content.alignment = PartTextAlignment::start;
+        content.orientation = TextOrientation::horizontal;
+        paint_part(painter, *this, content);
+    }
     if (focused_ || presentation_.is_open()) {
         PartPaint ring;
         ring.family = ControlVisualRole::editor;
         ring.role = PartRole::focus;
-        ring.bounds = bounds;
-        ring.states = states;
-        ring.states.insert(AnatomyState::focus_visible);
+        ring.bounds = declared.scrollable.focus.bounds;
+        ring.states = declared.scrollable.focus.drawn_state_set();
+        ring.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, ring);
     }
 }
@@ -692,6 +695,29 @@ void FlagsValueEditor::publish_part_geometry(std::span<PartGeometry> geometry) c
     record.divider = PartGeometry::from_bounds(divider);
     record.drop_down = PartGeometry::from_bounds(button);
     record.disclosure = PartGeometry::from_bounds(chevron);
+    // Where and in which states on_paint draws them: the control's states,
+    // the focus ring focus visible; the arrow in its 8-unit square, moved
+    // when open; the label in its line box on the field's baseline.
+    const double drawn_center_y = bounds.height * 0.5 + (presentation_.is_open() ? 2.0 : -1.0);
+    const double square_top = presentation_.is_open() ? std::floor(drawn_center_y) - 3.0
+                                                      : std::floor(drawn_center_y) - 4.0;
+    record.disclosure.drawn.set(Rect{std::floor(center_x) - 4.0, square_top, 8.0, 8.0});
+    const FontSpec font = effective_font({FontRole::content, 10.0, 400, false});
+    const std::string label = display_label(value_.name);
+    const Point origin{7.0, std::max(font.size, (bounds.height + font.size) * 0.5 - 1.0)};
+    const double label_width = std::max(0.0, divider_x - 11.0);
+    const Size measured = resolve_text_layout_utf8(label, font).logical_size;
+    const double line_height = std::max(measured.height, font.size * 1.2);
+    const double ascent = std::max(font.size, line_height * 0.82);
+    record.content.drawn.set(Rect{origin.x, origin.y - ascent, std::max(label_width, measured.width), line_height});
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.drop_down.drawn_states.set(drawn_states);
+    record.divider.drawn_states.set(drawn_states);
+    record.disclosure.drawn_states.set(drawn_states);
+    record.content.drawn_states.set(drawn_states);
+    AnatomyStateSet ring_states = drawn_states;
+    ring_states.insert(AnatomyState::focus_visible);
+    record.scrollable.focus.drawn_states.set(ring_states);
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), flags_value_editor_extra_part_fields, record, geometry);
 }
