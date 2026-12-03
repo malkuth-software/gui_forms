@@ -2707,6 +2707,17 @@ private:
     // Under published checking a variant is never made current: the routine
     // runs, and its specification must equal the variant's.
     void follow_framework_change(Control& control);
+    // After a run of `control`'s routines (stage C, 2.2 point 5): its
+    // geometry reports are sampled again, and when its outsets moved (a
+    // routine that attaches an effect, ProgressBar's) the union of its
+    // visual bounds under the old and the new outsets is damaged.
+    void resample_reports_after_routine(Control& control);
+    // The controls whose outsets follow the window (TypeConstants::
+    // outsets_follow_window; stage C, 2.2): after a layout flush each is
+    // sampled again and marked paint when its outsets moved; on a client
+    // resize (`mark_all`) each is marked paint. Nothing while no such
+    // control was ever attached (window_following_outsets_).
+    void refresh_window_following_outsets(bool mark_all);
     // The three framework states as a variant key: pointer over (1), focused
     // (2), focus cue visible on the focused control (4).
     [[nodiscard]] std::uint8_t framework_key_of(const Control& control) const noexcept;
@@ -3031,6 +3042,9 @@ private:
     // with this frame's recording. Off only for the tests and the benchmark
     // that compare against painting without them (SurfaceTreeAccess).
     bool automatic_covers_{true};
+    // Whether a control whose outsets follow the window was ever attached
+    // (refresh_window_following_outsets walks the segment only then).
+    bool window_following_outsets_{};
     // The backplane material's kernel raster (one rasteriser, stage T4),
     // kept from paint to paint: the window bakes it once for its material,
     // client size and scale, and every painted rectangle composites it
