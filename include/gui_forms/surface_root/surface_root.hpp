@@ -474,6 +474,10 @@ struct GUI_FORMS_API FrameDrawCounts final {
     std::uint64_t commands{};
     std::uint64_t runs{};
     std::uint64_t state_calls{};
+    // Whether the frame took the transaction (recorded, then replayed:
+    // SurfaceRoot::frame_takes_transaction) rather than drawing straight
+    // into the host painter.
+    bool through_transaction{};
 };
 
 // What Window::capture_window draws (owner request 2026-11-09, the product
@@ -2680,12 +2684,12 @@ private:
                                                   Point window_position) const;
     // Paints the window's backplane into one painted rectangle of the
     // candidate, in a copy group when the window starts clear.
-    void paint_backplane_rectangle(detail::RecordingPainter& candidate, Rect rectangle,
+    void paint_backplane_rectangle(Painter& candidate, Rect rectangle,
                                    const SurfaceMaterial& backplane, bool starts_clear);
     // Draws the backplane material over the window: its kept kernel raster
     // (baked again when the material, size or scale changed), else its
     // layers (paint_surface_material).
-    void paint_backplane_material(detail::RecordingPainter& candidate, Rect window_bounds,
+    void paint_backplane_material(Painter& candidate, Rect window_bounds,
                                   const SurfaceMaterial& backplane);
     // The last plane in which a control covers the whole of `rectangle`
     // (find_paint_cover, `path` its scratch), or paint_plane_count.
@@ -2904,6 +2908,17 @@ private:
     // bounds damaged, so that the next frame repairs it. One being
     // initialized is not a hole.
     void check_frame_hole(Control& control, double frame_scale, Rect logical_bounds, PaintPlane plane);
+    // A prepared text of `control`'s chunk was stale when drawn (D-1): it
+    // drew nothing, and the control owes its description, its bounds damaged.
+    void note_stale_prepared_text(Control& control);
+    // Whether this frame takes the transaction (D-1): the one frame-wide
+    // recording replayed into the host painter after the draw. It does when
+    // a chunk drawing a live surface exists (live_surface_chunks: an opaque
+    // surface's occluder split needs the whole frame's commands) or the
+    // blend study counts the frame (it walks the frame's commands). Every
+    // other frame draws straight into the host painter. Captures record
+    // into their own recording and are not paint passes.
+    [[nodiscard]] bool frame_takes_transaction() const noexcept;
     // The engine's two recorders, made at first use.
     [[nodiscard]] detail::EngineRecorders& engine_recorders();
     // Whether control routines may be running: a paint pass (paint, a
@@ -3795,6 +3810,9 @@ private:
     // What the last completed paint pass drew (frame_draw_counts); written
     // at the end of paint_rectangles_in_frame.
     FrameDrawCounts frame_draw_{};
+    // The state calls the draw walk issued in the current paint pass (its
+    // saves, translations, clips and restores, and the chunks' own).
+    std::uint64_t frame_state_calls_{};
     // The engine's presenting recorder is in use (present_from_specification).
     bool presenting_recorder_open_{};
     // The engines' indices taken from the segment's bitsets, reused.
@@ -3964,10 +3982,10 @@ private:
     [[nodiscard]] bool band_contains(Point position) const noexcept;
     // Draws the band over every plane, clipped to each painted rectangle
     // (paint_rectangles' last step).
-    void paint_band(detail::RecordingPainter& candidate, std::span<const Rect> painted);
+    void paint_band(Painter& candidate, std::span<const Rect> painted);
     // Draws a march's or a sweep's pattern along `outline` (the band's
     // centre line), `width` wide, inside paint_band's clip.
-    void paint_band_pattern(detail::RecordingPainter& candidate, PaintPathView outline, double width);
+    void paint_band_pattern(Painter& candidate, PaintPathView outline, double width);
     // next_wake's search, leaving out ambient wakes when `settling`.
     [[nodiscard]] stxlib::Optional<FrameTime> earliest_wake(bool settling) const noexcept;
     // The motion wake: a flash changes phase, or a cycle moves a frame;
@@ -3984,7 +4002,7 @@ private:
     void damage_veil(const detail::ModelSignState& sign);
     // Draws what the last gather found; gathers nothing (stage C, 2.3: the
     // gather runs in settle_for_presenting, before presenting).
-    void paint_model_veil(detail::RecordingPainter& candidate, std::span<const Rect> painted);
+    void paint_model_veil(Painter& candidate, std::span<const Rect> painted);
     // The veil's gather when it is due (shown, not under high contrast, and
     // the semantic generation or the layout pass count moved since the last
     // one): called by the handover, never while presenting.

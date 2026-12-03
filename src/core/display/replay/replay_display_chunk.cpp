@@ -263,6 +263,48 @@ void replay_command(const DisplayCommand& command, Painter& painter) {
 
 } // namespace
 
+namespace {
+
+// A prepared text drawn as replay_command draws it, or false (nothing
+// drawn) where replay_command would throw.
+bool replay_prepared_text_drawn(const DisplayCommand& command, Painter& painter) {
+    if (!command.prepared_text || !prepared_authority_current(*command.prepared_text, command.prepared_authority)) {
+        return false;
+    }
+    PreparedTextLayout layout = PreparedTextAccess::retained_layout(command.prepared_text);
+    const PreparedTextPaintResult result =
+        painter.draw_prepared_text(layout, command.prepared_authority, command.first, command.color);
+    const bool drawn =
+        result.status == PreparedTextStatus::success && result.disposition != PreparedTextPaintDisposition::refused;
+    return drawn;
+}
+
+} // namespace
+
+bool display_chunk_prepared_text_stale(const DisplayChunk& chunk) {
+    if (!chunk.draws_prepared_text()) return false;
+    for (const DisplayCommand& command : chunk.commands()) {
+        if (command.operation != DisplayOperation::draw_prepared_text) continue;
+        if (!command.prepared_text || !prepared_authority_current(*command.prepared_text, command.prepared_authority)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::uint64_t replay_display_chunk_drawn(const DisplayChunk& chunk, Painter& painter, bool& stale) {
+    stale = false;
+    if (!chunk.draws_prepared_text()) return replay_display_chunk(chunk, painter);
+    for (const DisplayCommand& command : chunk.commands()) {
+        if (command.operation != DisplayOperation::draw_prepared_text) {
+            replay_command(command, painter);
+            continue;
+        }
+        if (!replay_prepared_text_drawn(command, painter)) stale = true;
+    }
+    return chunk.commands().size();
+}
+
 std::uint64_t replay_display_chunk(const DisplayChunk& chunk, Painter& painter) {
     for (const DisplayCommand& command : chunk.commands()) {
         replay_command(command, painter);

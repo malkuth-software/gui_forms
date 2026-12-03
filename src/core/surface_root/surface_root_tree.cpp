@@ -6234,6 +6234,7 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
         // reach adds is drawn into the group, never shown past the damage.
         painter.save();
         painter.clip_rect(shown_damage);
+        frame_state_calls_ += 3U;
         PaintGroup group{};
         group.bounds = Rect::united(visual_bounds, child_viewport);
         group.effect = content_effect;
@@ -6295,8 +6296,11 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
             painter.save();
             painter.translate(local_frame.origin);
             painter.clip_rect(local_damage);
-            commands_replayed += detail::replay_display_chunk(shown, painter);
+            bool stale = false;
+            commands_replayed += detail::replay_display_chunk_drawn(shown, painter, stale);
             painter.restore();
+            frame_state_calls_ += 4U + shown.state_commands();
+            if (stale) note_stale_prepared_text(*control);
         } else {
             const detail::DisplayChunk& shown = *shown_chunk;
             // A scoped transform (Painter::begin_transform), clipped to the
@@ -6306,8 +6310,11 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
             scaled.transform = PaintTransform{local_frame.scale, 0.0, 0.0, local_frame.scale, local_frame.origin.x,
                                               local_frame.origin.y};
             painter.begin_transform(scaled);
-            commands_replayed += detail::replay_display_chunk(shown, painter);
+            bool stale = false;
+            commands_replayed += detail::replay_display_chunk_drawn(shown, painter, stale);
             painter.end_transform();
+            frame_state_calls_ += shown.state_commands();
+            if (stale) note_stale_prepared_text(*control);
         }
         if (!transient && shown_chunk != nullptr) {
             detail::ControlTreeAccess::root_last_painted_visual_outsets(*control) = current_outsets;
@@ -6607,6 +6614,15 @@ void SurfaceRoot::refresh_frame_scale(Control& top) noexcept {
         detail::ControlTreeAccess::root_frame_scale(*current) = scale;
         note_describe_owed(*current);
     }
+}
+
+void SurfaceRoot::note_stale_prepared_text(Control& control) {
+    // Its description is owed again (describe_next while the engines run,
+    // describe_owed otherwise), its bounds damaged for the next frame.
+    note_describe_owed(control);
+    const Rect bounds = paint_damage_bounds_of(control);
+    if (!bounds.empty()) add_damage(bounds, detail::ControlTreeAccess::placed_plane(control));
+    touch_paint();
 }
 
 void SurfaceRoot::check_frame_hole(Control& control, const double frame_scale, const Rect logical_bounds,

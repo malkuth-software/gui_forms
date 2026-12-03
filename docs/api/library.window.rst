@@ -1130,6 +1130,10 @@ Related types
 
    .. cpp:member:: std::uint64_t state_calls
 
+   .. cpp:member:: bool through_transaction
+
+      Whether the frame took the transaction (recorded, then replayed: SurfaceRoot::frame_takes_transaction) rather than drawing straight into the host painter.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: FrameEngineCounts final

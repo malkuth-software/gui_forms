@@ -177,7 +177,7 @@ void SurfaceRoot::gather_model_veil_if_due() {
     }
 }
 
-void SurfaceRoot::paint_model_veil(detail::RecordingPainter& candidate, std::span<const Rect> painted) {
+void SurfaceRoot::paint_model_veil(Painter& candidate, std::span<const Rect> painted) {
     if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) return;
     // Drawn from the last gather (gather_model_veil_if_due, at the
     // handover): the semantic descriptors are application code.

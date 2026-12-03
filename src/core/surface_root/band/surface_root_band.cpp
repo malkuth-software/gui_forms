@@ -487,7 +487,7 @@ void SurfaceRoot::band_flash_due(FrameTime now) {
     refresh_band();
 }
 
-void SurfaceRoot::paint_band(detail::RecordingPainter& candidate, std::span<const Rect> painted) {
+void SurfaceRoot::paint_band(Painter& candidate, std::span<const Rect> painted) {
     const Insets& widths = band_.reserved;
     const bool coloured = band_.drawn.alpha != 0U;
     if (!any_edge(widths) || (!coloured && !band_.textured)) return;
@@ -533,7 +533,7 @@ void SurfaceRoot::paint_band(detail::RecordingPainter& candidate, std::span<cons
     }
 }
 
-void SurfaceRoot::paint_band_pattern(detail::RecordingPainter& candidate, PaintPathView outline, double width) {
+void SurfaceRoot::paint_band_pattern(Painter& candidate, PaintPathView outline, double width) {
     // The rest colour under the whole outline, then the lit pattern over it.
     StrokeStyle base{};
     base.width = width;

@@ -19,6 +19,7 @@
 #include "gui_forms/surface_root/surface_root.hpp"
 
 #include "engine_recorders.hpp"
+#include "../../display/replay/replay_display_chunk.hpp"
 #include "../../control/control/control_tree_access.hpp"
 #include "../../control/control/control_tree_walk.hpp"
 #include "../../failure/fail_fast.hpp"
@@ -176,6 +177,9 @@ bool SurfaceRoot::describe_control(Control& control, const detail::tracker::Slot
     }
     if (!specified) return false;
     const detail::DisplayChunk* const current = detail::ControlTreeAccess::root_display_chunk(control).get();
+    // A prepared text already stale when described is owed a new
+    // description (the next frame's) instead of failing while drawing.
+    if (current != nullptr && detail::display_chunk_prepared_text_stale(*current)) note_describe_owed(control);
     if (explicit_regions.localized || explicit_regions.scroll_copied) {
         // The rectangles the caller stated (or the copy's bands) are on the
         // repaint list already. Under published checking the claim is

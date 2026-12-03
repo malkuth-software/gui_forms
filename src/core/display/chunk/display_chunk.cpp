@@ -1,6 +1,7 @@
 #include "display_chunk.hpp"
 #include "../extent/display_extent.hpp"
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -8,6 +9,12 @@
 namespace gui_forms::detail {
 
 namespace {
+
+// The process's count of chunks drawing a live surface (live_surface_chunks).
+std::atomic<std::size_t>& live_surface_chunk_count() noexcept {
+    static std::atomic<std::size_t> count{};
+    return count;
+}
 
 // One open save while searching (find_occluder): where it began, the
 // translation recorded in it, the clip it adds (in the chunk's
@@ -108,20 +115,26 @@ DisplayChunk::DisplayChunk(std::uint64_t generation,
                            DisplayCommandList commands,
                            std::optional<Rect> opaque_cover,
                            bool opaque_cover_seamed,
-                           std::optional<Rect> extent)
+                           std::optional<Rect> extent,
+                           std::size_t state_commands,
+                           bool draws_live_surface,
+                           bool draws_prepared_text)
     : generation_(generation), plane_(plane), logical_bounds_(logical_bounds),
       commands_(std::move(commands)), opaque_cover_(opaque_cover),
-      opaque_cover_seamed_(opaque_cover && opaque_cover_seamed), occluder_(find_occluder(commands_)),
-      extent_(extent) {
-    for (const DisplayCommand& command : commands_) {
-        const DisplayOperation operation = command.operation;
-        const bool state = operation == DisplayOperation::save || operation == DisplayOperation::restore ||
-                           operation == DisplayOperation::translate || operation == DisplayOperation::clip_rect ||
-                           operation == DisplayOperation::clip_rounded_rect ||
-                           operation == DisplayOperation::clip_rounded_rect_corners ||
-                           operation == DisplayOperation::clip_path;
-        if (state) ++state_commands_;
-    }
+      opaque_cover_seamed_(opaque_cover && opaque_cover_seamed),
+      occluder_(draws_live_surface ? find_occluder(commands_) : std::nullopt),
+      extent_(extent), state_commands_(state_commands), draws_live_surface_(draws_live_surface),
+      draws_prepared_text_(draws_prepared_text) {
+    if (draws_live_surface_) live_surface_chunk_count().fetch_add(1U, std::memory_order_relaxed);
+}
+
+DisplayChunk::~DisplayChunk() {
+    if (draws_live_surface_) live_surface_chunk_count().fetch_sub(1U, std::memory_order_relaxed);
+}
+
+std::size_t live_surface_chunks() noexcept {
+    const std::size_t count = live_surface_chunk_count().load(std::memory_order_relaxed);
+    return count;
 }
 
 bool DisplayChunk::draws_same_as(const DisplayChunk& other) const noexcept {

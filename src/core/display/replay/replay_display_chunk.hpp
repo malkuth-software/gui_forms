@@ -9,6 +9,17 @@ namespace gui_forms::detail {
 
 [[nodiscard]] std::uint64_t replay_display_chunk(const DisplayChunk& chunk,
                                                  Painter& painter);
+// As replay_display_chunk, for the draw walk (D-1): a prepared text whose
+// authority is stale, or that the painter refuses, draws nothing and sets
+// `stale` instead of throwing, so that a frame drawn straight into the host
+// painter is never left half drawn; the walk then owes the control its
+// description. A chunk with no prepared text replays as
+// replay_display_chunk does (the choice is made once per chunk).
+[[nodiscard]] std::uint64_t replay_display_chunk_drawn(const DisplayChunk& chunk, Painter& painter, bool& stale);
+// Whether a prepared text `chunk` draws is stale now (its authority no
+// longer current), checked when the chunk is made by a description; false
+// at once for a chunk that draws none.
+[[nodiscard]] bool display_chunk_prepared_text_stale(const DisplayChunk& chunk);
 // As replay_display_chunk, for a chunk replayed under `clip` (its own
 // coordinates, within the painter's current clip). When the chunk's
 // occluder (DisplayChunk::occluder) is a live surface the painter promises

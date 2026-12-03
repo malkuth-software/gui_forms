@@ -39,7 +39,15 @@ public:
     DisplayChunk(std::uint64_t generation, PaintPlane plane,
                  Rect logical_bounds, DisplayCommandList commands,
                  std::optional<Rect> opaque_cover = std::nullopt, bool opaque_cover_seamed = false,
-                 std::optional<Rect> extent = std::nullopt);
+                 std::optional<Rect> extent = std::nullopt, std::size_t state_commands = 0U,
+                 bool draws_live_surface = false, bool draws_prepared_text = false);
+    // A chunk is shared, never copied or moved; the process's count of
+    // chunks drawing a live surface follows its life (live_surface_chunks).
+    DisplayChunk(const DisplayChunk&) = delete;
+    DisplayChunk& operator=(const DisplayChunk&) = delete;
+    DisplayChunk(DisplayChunk&&) = delete;
+    DisplayChunk& operator=(DisplayChunk&&) = delete;
+    ~DisplayChunk();
 
     [[nodiscard]] DisplayChunkInfo info() const noexcept;
     [[nodiscard]] std::uint64_t generation() const noexcept { return generation_; }
@@ -71,9 +79,14 @@ public:
     // (same_display_commands).
     [[nodiscard]] bool draws_same_as(const DisplayChunk& other) const noexcept;
     // How many of its commands change only the painter's state (save,
-    // restore, translate and the clips), counted once when the chunk is
-    // made: the draw's state calls (SurfaceRoot::frame_draw_counts).
+    // restore, translate and the clips), counted by the recorder as it
+    // recorded them: the draw's state calls (SurfaceRoot::frame_draw_counts).
     [[nodiscard]] std::size_t state_commands() const noexcept { return state_commands_; }
+    // Whether it draws a live surface (which may hide what lies beneath it:
+    // the frame then takes the transaction), and whether it draws a
+    // prepared text (whose authority is checked when it is described).
+    [[nodiscard]] bool draws_live_surface() const noexcept { return draws_live_surface_; }
+    [[nodiscard]] bool draws_prepared_text() const noexcept { return draws_prepared_text_; }
 
 private:
     std::uint64_t generation_{};
@@ -85,6 +98,13 @@ private:
     std::optional<DisplayOccluder> occluder_;
     std::optional<Rect> extent_;
     std::size_t state_commands_{};
+    bool draws_live_surface_{};
+    bool draws_prepared_text_{};
 };
+
+// How many chunks drawing a live surface the process holds (D-1): a frame
+// with none draws straight into the host painter. Counted by DisplayChunk's
+// constructor and destructor; atomic, as chunks of every window count.
+[[nodiscard]] std::size_t live_surface_chunks() noexcept;
 
 } // namespace gui_forms::detail

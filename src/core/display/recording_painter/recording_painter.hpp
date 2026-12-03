@@ -353,6 +353,13 @@ private:
         // (set_deferring_materials).
         bool deferring_materials{};
         std::size_t deferred_materials{};
+        // Counted as the calls are recorded, for the chunk (DisplayChunk::
+        // state_commands, draws_live_surface, draws_prepared_text): the
+        // state calls (save, restore, translate, the clips), and whether a
+        // live surface or a prepared text was drawn.
+        std::size_t state_commands{};
+        bool live_surface_drawn{};
+        bool prepared_text_drawn{};
     };
     // The storage a recording fills and the next one reuses: cleared when a
     // recording begins, its capacity kept. clear() names every container

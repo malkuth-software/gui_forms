@@ -105,6 +105,7 @@ PreparedTextPaintResult RecordingPainter::draw_prepared_text(const PreparedTextL
             command.prepared_text = storage;
             command.prepared_authority = expected;
             commands_.push_back(std::move(command));
+            state_.prepared_text_drawn = true;
             result.disposition = PreparedTextPaintDisposition::recorded;
             result.status = PreparedTextStatus::success;
             return result;
@@ -118,6 +119,7 @@ PreparedTextPaintResult RecordingPainter::draw_prepared_text(const PreparedTextL
 void RecordingPainter::save() {
     DisplayCommand command;
     command.operation = DisplayOperation::save;
+    ++state_.state_commands;
     buffers_.saved_origins.reserve(buffers_.saved_origins.size() + 1U);
     buffers_.saved_clips.reserve(buffers_.saved_clips.size() + 1U);
     commands_.push_back(std::move(command));
@@ -132,6 +134,7 @@ void RecordingPainter::restore() {
     }
     DisplayCommand command;
     command.operation = DisplayOperation::restore;
+    ++state_.state_commands;
     commands_.push_back(std::move(command));
     --state_.save_depth;
     state_.origin = buffers_.saved_origins.back();
@@ -170,6 +173,7 @@ void RecordingPainter::resume_commands(DisplayCommandList& storage) noexcept {
 void RecordingPainter::translate(Point offset) {
     DisplayCommand command;
     command.operation = DisplayOperation::translate;
+    ++state_.state_commands;
     command.first = offset;
     commands_.push_back(std::move(command));
     state_.origin = Point{state_.origin.x + offset.x, state_.origin.y + offset.y};
@@ -180,6 +184,7 @@ void RecordingPainter::clip_rect(Rect rect) {
     note_clip(rect);
     DisplayCommand command;
     command.operation = DisplayOperation::clip_rect;
+    ++state_.state_commands;
     command.rect = rect;
     commands_.push_back(std::move(command));
 }
@@ -189,6 +194,7 @@ void RecordingPainter::clip_rounded_rect(Rect rect, double radius) {
     note_clip(rect);
     DisplayCommand command;
     command.operation = DisplayOperation::clip_rounded_rect;
+    ++state_.state_commands;
     command.rect = rect;
     command.scalar = radius;
     commands_.push_back(std::move(command));
@@ -199,6 +205,7 @@ void RecordingPainter::clip_rounded_rect_corners(Rect rect, PaintCornerRadii rad
     note_clip(rect);
     DisplayCommand command;
     command.operation = DisplayOperation::clip_rounded_rect_corners;
+    ++state_.state_commands;
     command.rect = rect;
     command.first = Point{radii.top_left, radii.top_right};
     command.second = Point{radii.bottom_right, radii.bottom_left};
@@ -444,6 +451,7 @@ void RecordingPainter::clip_path(PaintPathView path, PolygonFillRule rule) {
     if (state_.save_depth == 0U) state_.clipped = true;
     std::shared_ptr<DisplayMarks> marks;
     DisplayCommand command = marks_command(DisplayOperation::clip_path, marks);
+    ++state_.state_commands;
     (*marks).path_verbs.assign(path.verbs.begin(), path.verbs.end());
     (*marks).points.assign(path.points.begin(), path.points.end());
     (*marks).fill_rule = rule;
@@ -715,6 +723,7 @@ void RecordingPainter::draw_live_surface(std::shared_ptr<LiveSurface> surface,
                                          Rect destination, double opacity) {
     DisplayCommand command;
     command.operation = DisplayOperation::draw_live_surface;
+    state_.live_surface_drawn = true;
     command.live_surface = std::move(surface);
     command.rect = destination;
     command.scalar = opacity;
@@ -1014,8 +1023,9 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     }
     // Where it draws (E-2), measured with this recorder's own text metrics.
     const std::optional<Rect> extent = display_commands_extent(commands_, *this, buffers_.extent_levels);
-    return gui_forms::detail::make_library_shared<const DisplayChunk>(generation, plane, logical_bounds,
-                                                std::move(commands_), cover, seamed, extent);
+    return gui_forms::detail::make_library_shared<const DisplayChunk>(
+        generation, plane, logical_bounds, std::move(commands_), cover, seamed, extent, state_.state_commands,
+        state_.live_surface_drawn, state_.prepared_text_drawn);
 }
 
 void RecordingPainter::begin(TextMetricsProvider* const text_metrics,

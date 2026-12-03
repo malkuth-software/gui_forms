@@ -513,6 +513,11 @@ Rect SurfaceRoot::plane_paint_bounds(std::size_t index, Rect rectangle,
     return plane;
 }
 
+bool SurfaceRoot::frame_takes_transaction() const noexcept {
+    const bool takes = detail::live_surface_chunks() != 0U || blend_study_mode() != BlendStudyMode::off;
+    return takes;
+}
+
 bool SurfaceRoot::has_plane_damage() const noexcept {
     for (const DamageRegion& damage : plane_damage_) {
         if (!damage.empty()) return true;
@@ -693,7 +698,7 @@ PartRasterResult SurfaceRoot::engine_unkeyed_raster(const PartRasterRequest& req
     return result;
 }
 
-void SurfaceRoot::paint_backplane_rectangle(detail::RecordingPainter& candidate, const Rect rectangle,
+void SurfaceRoot::paint_backplane_rectangle(Painter& candidate, const Rect rectangle,
                                        const SurfaceMaterial& backplane, const bool starts_clear) {
     const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
     candidate.save();
@@ -712,7 +717,7 @@ void SurfaceRoot::paint_backplane_rectangle(detail::RecordingPainter& candidate,
     candidate.restore();
 }
 
-void SurfaceRoot::paint_backplane_material(detail::RecordingPainter& candidate, const Rect window_bounds,
+void SurfaceRoot::paint_backplane_material(Painter& candidate, const Rect window_bounds,
                                            const SurfaceMaterial& backplane) {
     const bool bakes = !window_bounds.empty() && valid_surface_material(backplane) && backplane.finish == 0.0 &&
                        detail::material_painting(backplane) == detail::MaterialPainting::kernel;
@@ -1039,10 +1044,15 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     std::uint64_t commands_replayed = 0;
     FrameDrawCounts drawn{};
     try {
-        // Application callbacks and retained chunk rebuilding record into a
-        // complete candidate command list. No candidate command reaches the
-        // host raster until every callback has returned successfully.
-        detail::RecordingPainter candidate(text_metrics_provider_, DeviceScale{scale()});
+        // An ordinary frame draws straight into the host painter (D-1). A
+        // frame that takes the transaction (frame_takes_transaction) records
+        // into one frame-wide recording first and replays it after.
+        const bool transaction_frame = frame_takes_transaction();
+        std::optional<detail::RecordingPainter> candidate{};
+        if (transaction_frame) candidate.emplace(text_metrics_provider_, DeviceScale{scale()});
+        Painter& target = transaction_frame ? static_cast<Painter&>(*candidate) : painter;
+        frame_state_calls_ = 0U;
+        drawn.through_transaction = transaction_frame;
         // A top-level retained surface owns an explicit backplane even when
         // its application root is a transparent layout container. Replaying
         // only children cannot erase pixels formerly occupied by an overlay
@@ -1085,11 +1095,11 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         // The content wash of the MCP in-use sign: the application's planes
         // inside one group over what this frame paints; the overlays and
         // the band after it keep their colour.
-        const bool wash = begin_content_wash(candidate, paint_bounds);
+        const bool wash = begin_content_wash(target, paint_bounds);
         for (std::size_t index = 0; index < painted.size(); ++index) {
             if (!starts_clear) first_plane[index] = covering_plane(painted[index], explicit_request, cover_path);
             if (first_plane[index] == paint_plane_count) {
-                paint_backplane_rectangle(candidate, painted[index], backplane, starts_clear);
+                paint_backplane_rectangle(target, painted[index], backplane, starts_clear);
             }
         }
         std::vector<Control::Ptr> overlay_roots;
@@ -1113,24 +1123,24 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
                     // what it skipped is painted first.
                     cover_path.clear();
                     if (!find_paint_cover(root_, parent_frame_of(*root_), painted[rectangle], plane, cover_path)) {
-                        paint_backplane_rectangle(candidate, painted[rectangle], backplane, starts_clear);
+                        paint_backplane_rectangle(target, painted[rectangle], backplane, starts_clear);
                         for (std::size_t earlier = 0; earlier < index; ++earlier) {
-                            paint_plane_rectangle(candidate, earlier, painted[rectangle], explicit_request,
+                            paint_plane_rectangle(target, earlier, painted[rectangle], explicit_request,
                                                   cover_path, visited_nodes, painted_controls,
                                                   consumed_invalidations, chunks_rebuilt, chunks_reused,
                                                   commands_replayed);
                         }
                     }
                 }
-                paint_plane_rectangle(candidate, index, painted[rectangle], explicit_request, cover_path,
+                paint_plane_rectangle(target, index, painted[rectangle], explicit_request, cover_path,
                                       visited_nodes, painted_controls, consumed_invalidations, chunks_rebuilt,
                                       chunks_reused, commands_replayed);
             }
         }
-        if (wash) candidate.end_group();
+        if (wash) target.end_group();
         // The AI-mode veil over the application's control surfaces, under
         // the overlays (a menu opened over a striped toolbar is clear).
-        paint_model_veil(candidate, painted);
+        paint_model_veil(target, painted);
         // Window-owned overlay roots are composited after all application
         // content, in opening order and independently of consumer layout.
         for (const Control::Ptr& overlay : overlay_roots) {
@@ -1143,7 +1153,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
                     const Rect plane_bounds =
                         plane_paint_bounds(index, painted[rectangle], explicit_request);
                     if (plane_bounds.empty()) continue;
-                    paint_recursive(overlay, parent_frame_of(*overlay), candidate, plane_bounds, plane,
+                    paint_recursive(overlay, parent_frame_of(*overlay), target, plane_bounds, plane,
                                     visited_nodes, painted_controls,
                                     consumed_invalidations, chunks_rebuilt,
                                     chunks_reused, commands_replayed);
@@ -1153,25 +1163,32 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         // The outer band over every plane, overlays included (owner,
         // 2026-11-08): what lies beneath it in the band shows only where
         // its colour lets it.
-        paint_band(candidate, painted);
-        const std::shared_ptr<const detail::DisplayChunk> transaction =
-            candidate.finish(
-            display_generation_, PaintPlane::control, window_bounds);
-        if (lease_epoch != surface_epoch_ || !(*root_).is_alive()) {
-            abandon_paint(generation_before);
-            return stxlib::Optional<PaintReceipt>::none();
+        paint_band(target, painted);
+        if (transaction_frame) {
+            const std::shared_ptr<const detail::DisplayChunk> transaction =
+                (*candidate).finish(display_generation_, PaintPlane::control, window_bounds);
+            if (lease_epoch != surface_epoch_ || !(*root_).is_alive()) {
+                abandon_paint(generation_before);
+                return stxlib::Optional<PaintReceipt>::none();
+            }
+            // The frame's recording is replayed into the terminal painter,
+            // which alone can say whether an opaque live surface hides what
+            // lies beneath it (a panned canvas's sheet over its surround).
+            static_cast<void>(detail::replay_display_chunk_occluded(*transaction, painter, window_bounds));
+            // What reached the host painter: the transaction's commands, its
+            // state calls among them (runs come with D-3).
+            drawn.commands = (*transaction).commands().size();
+            drawn.state_calls = (*transaction).state_commands();
+            // The blend study (blend_study.hpp) walks the same commands.
+            if (blend_study_mode() != BlendStudyMode::off) {
+                count_blend_frame(*transaction, painter, painted, window_bounds);
+            }
+        } else {
+            // Drawn straight: the chunks' commands and the walk's and the
+            // chunks' state calls.
+            drawn.commands = commands_replayed;
+            drawn.state_calls = frame_state_calls_;
         }
-        // The frame's recording is replayed into the terminal painter, which
-        // alone can say whether an opaque live surface hides what lies
-        // beneath it (a panned canvas's sheet over its surround).
-        static_cast<void>(detail::replay_display_chunk_occluded(*transaction, painter, window_bounds));
-        // What reached the host painter: the transaction's commands, its
-        // state calls among them (D-0's measurement; runs come with D-3).
-        drawn.commands = (*transaction).commands().size();
-        drawn.state_calls = (*transaction).state_commands();
-        // The blend study (blend_study.hpp) walks the same commands; off, it
-        // costs the switch's one atomic load.
-        if (blend_study_mode() != BlendStudyMode::off) count_blend_frame(*transaction, painter, painted, window_bounds);
         // A backend painter may enter a native callback while replaying. A
         // resize, scale transition, or owner retirement at that boundary
         // invalidates the candidate even though every draw command returned.
