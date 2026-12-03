@@ -521,7 +521,7 @@ public:
     // offsets this, never the committed bounds, which already carry its
     // previous offset.
     [[nodiscard]] Rect pending_layout_bounds() const noexcept {
-        return layout_slot_.value_or(arranged_bounds_);
+        return detail::tracker::granted(*this).layout_slot.value_or(arranged_bounds_);
     }
     [[nodiscard]] Rect client_rectangle() const noexcept {
         return {0.0, 0.0, arranged_bounds_.width, arranged_bounds_.height};
@@ -776,7 +776,7 @@ public:
     // not mutate authored visibility, but it removes the subtree from the
     // effective visual/input/semantic surface until the parent reveals it.
     [[nodiscard]] bool layout_collapsed() const noexcept {
-        return layout_collapsed_;
+        return detail::tracker::granted(*this).layout_collapsed;
     }
     [[nodiscard]] Event<bool>& causes_validation_changed() noexcept {
         return causes_validation_changed_;
@@ -2272,9 +2272,8 @@ private:
     std::shared_ptr<detail::DispatcherState> dispatcher_state_;
     Rect requested_bounds_{};
     Rect arranged_bounds_{};
-    // A layout container assigns this slot without destroying the child's
-    // authored/preferred requested bounds. Unmanaged children leave it empty.
-    stxlib::Optional<Rect> layout_slot_;
+    // The layout slot and the collapsed flag a container grants this control
+    // live in the record's granted section (tracker::Granted).
     struct AnchorReference final {
         Rect bounds;
         Rect client;
@@ -2297,7 +2296,6 @@ private:
     // over, is the root's record (tracker::RootRecords).
     std::shared_ptr<const PaintGroupEffect> content_effect_{};
     std::shared_ptr<const PaintGroupEffect> theme_content_effect_{};
-    bool layout_collapsed_{};
     // Whether this is its window's hovered control, the one the pointer was
     // last over (stage T4, hot states). Only the window sets it, before the
     // control sees the enter or leave; base_anatomy_states reports it as

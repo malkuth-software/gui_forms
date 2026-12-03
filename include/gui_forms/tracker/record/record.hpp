@@ -202,6 +202,14 @@ struct GUI_FORMS_API GrantedValues final {
 // What the control's container and the tree grant it.
 struct GUI_FORMS_API Granted final {
     GrantedValues values{};
+    // The slot the control's layout container assigns it (Control::
+    // set_child_layout), without touching its authored requested bounds;
+    // empty for an unmanaged child, and from every change of its parent.
+    stxlib::Optional<Rect> layout_slot{};
+    // Whether its layout container collapsed it (Control::
+    // set_child_layout_collapsed): out of the effective surface until the
+    // parent reveals it.
+    bool layout_collapsed{};
 };
 
 // What the control publishes of itself. Written by the control only.

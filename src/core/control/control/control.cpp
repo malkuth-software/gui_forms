@@ -3130,7 +3130,7 @@ void Control::attach_child(Ptr child, std::size_t index) {
     detail::advance_style_epoch();
     ++detail::tracker::style_marks(*child).revision;
     advance_style_generation();
-    (*child).layout_slot_.reset();
+    detail::tracker::granted(*child).layout_slot.reset();
     (*child).anchor_reference_.reset();
     // WinForms index zero is topmost. GUI.Forms paints from front to back,
     // so the topmost retained child is the final vector element.
@@ -3297,7 +3297,7 @@ Control::Ptr Control::remove_child(RuntimeId child_id) {
     detail::advance_style_epoch();
     ++detail::tracker::style_marks(*removed).revision;
     advance_style_generation();
-    (*removed).layout_slot_.reset();
+    detail::tracker::granted(*removed).layout_slot.reset();
     (*removed).anchor_reference_.reset();
     // Only this control's ancestor chain loses the removed subtree's flags
     // (audit N77).
@@ -3386,7 +3386,7 @@ void Control::clear_children() {
             (*removed).parent_link_ = nullptr;
         }
         (*removed).refresh_resolved_direction(DirectionWalk::changed_branches, announcements);
-        (*removed).layout_slot_.reset();
+        detail::tracker::granted(*removed).layout_slot.reset();
         (*removed).anchor_reference_.reset();
     }
     advance_inherited_generation();
@@ -3460,8 +3460,8 @@ void Control::set_child_layout(const Ptr& child, Rect bounds) {
     if (!std::isfinite(bounds.x + bounds.width) || !std::isfinite(bounds.y + bounds.height)) {
         throw std::invalid_argument("GUI.Forms child layout bounds must have finite edges");
     }
-    if ((*child).layout_slot_ == stxlib::Optional<Rect>::of(bounds)) return;
-    (*child).layout_slot_.set(bounds);
+    if (detail::tracker::granted(*child).layout_slot == stxlib::Optional<Rect>::of(bounds)) return;
+    detail::tracker::granted(*child).layout_slot.set(bounds);
     if (attached_root() != nullptr) {
         detail::SurfaceTreeAccess::mark_child_layout_slot(*attached_root(), *child);
     } else {
@@ -4546,7 +4546,7 @@ const Control::InheritedValues& Control::inherited_values() const noexcept {
     computed.back_color = back_color.read();
     computed.fore_color = fore_color.read();
     const bool alive = is_alive();
-    computed.visible = visible.read() && !layout_collapsed_ && alive;
+    computed.visible = visible.read() && !detail::tracker::granted(*this).layout_collapsed && alive;
     computed.enabled = enabled.read() && alive;
     computed.ceremonial = ceremonial.read();
     const Ptr visual_parent = parent_.lock();
@@ -5254,8 +5254,8 @@ void Control::set_child_layout_collapsed(const Ptr& child, bool collapsed) {
         throw std::invalid_argument(
             "layout collapse requires a live direct child");
     }
-    if ((*child).layout_collapsed_ == collapsed) return;
-    (*child).layout_collapsed_ = collapsed;
+    if (detail::tracker::granted(*child).layout_collapsed == collapsed) return;
+    detail::tracker::granted(*child).layout_collapsed = collapsed;
     advance_inherited_generation();
     if (collapsed && (*child).attached_root() != nullptr) {
         detail::SurfaceTreeAccess::on_eligibility_changed(*(*child).attached_root(), child);
