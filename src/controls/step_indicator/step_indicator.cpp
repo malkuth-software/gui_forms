@@ -184,6 +184,7 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
     std::string shown_name;
     for (std::size_t index = 0U; index < placed.size(); ++index) {
         const StepPlacement& step = placed[index];
+        PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, Rect::united(step.chip, step.caption));
         // Every draw is a piece of a part the declaration publishes as the
         // union over the steps, keyed with the step's index (stage C, 2.10).
         const stxlib::Optional<std::size_t> step_index = stxlib::Optional<std::size_t>::of(index);
