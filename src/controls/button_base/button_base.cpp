@@ -25,6 +25,7 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <typeinfo>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -231,6 +232,8 @@ ButtonBase::ButtonBase(StableId stable_id, std::string initial_text)
     // as part of a double-click is a Click of its own.
     Control::set_style(ControlStyles::standard_double_click, false);
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(ButtonBase));
 }
 
 bool ButtonBase::should_serialize_image() const noexcept {
@@ -662,25 +665,24 @@ ButtonBase::ContentLayout ButtonBase::published_content_layout(
     return layout;
 }
 
-void ButtonBase::paint_button_content(Painter& painter, Rect bounds,
-                                      std::string_view shown_text, const ButtonContentInk& ink,
-                                      Point offset, bool selected,
-                                      bool command_alignment) const {
-    const Rect content = content_box(bounds, command_alignment);
-    if (content.empty()) return;
+void ButtonBase::paint_button_content(Painter& painter, const PartGeometry& icon_part,
+                                      const PartGeometry& label_part, std::string_view shown_text,
+                                      const ButtonContentInk& ink, bool selected) const {
     const FontSpec resolved_font = text_font(font.read());
     const std::vector<std::string_view> lines = button_text_lines(shown_text);
     std::vector<Size> line_sizes(lines.size());
     for (std::size_t index = 0; index < lines.size(); ++index) {
         line_sizes[index] = painter.measure_text_utf8(lines[index], resolved_font);
     }
-    const ContentLayout layout =
-        layout_content(content, line_sizes, resolved_font, selected, command_alignment);
-    const Rect image_rect = layout.image.value_or(Rect{});
-    const Rect text_rect = layout.text.value_or(Rect{});
-    const double line_height = layout.line_height;
+    // The rectangles are the declaration's (declare_content_drawn); the
+    // line height is layout_content's own rule, which places the lines
+    // inside the label part.
+    const Rect image_rect = icon_part.drawn_bounds();
+    const Rect text_rect = label_part.drawn_bounds();
+    double line_height = resolved_font.size * text_line_spacing.read();
+    for (const Size& size : line_sizes) line_height = std::max(line_height, size.height);
 
-    if (layout.image.present() && !image_rect.empty()) {
+    if (!image_rect.empty()) {
         const ImageListResolution image = resolved_button_image(selected);
         // The icon role dims a disabled button's image; an image list's own
         // disabled image is already the disabled look, so it is drawn as
@@ -690,11 +692,12 @@ void ButtonBase::paint_button_content(Painter& painter, Rect bounds,
         icon.family = ink.family;
         icon.role = authored_disabled ? PartRole::image : PartRole::icon;
         icon.image = image.image;
-        icon.bounds = {image_rect.x + offset.x, image_rect.y + offset.y, image_rect.width, image_rect.height};
-        if (!effectively_enabled()) icon.states.insert(AnatomyState::disabled);
+        icon.bounds = image_rect;
+        icon.states = icon_part.drawn_state_set();
+        icon.key.set(PartKey{"icon", {}, {}});
         paint_part(painter, *this, icon);
     }
-    if (layout.text.present() && !text_rect.empty()) {
+    if (!text_rect.empty()) {
         // Each line within the block, aligned as layout_content placed the
         // block (mirrored under RightToLeft).
         const ContentAlignment authored_alignment = text_alignment.read();
@@ -716,16 +719,16 @@ void ButtonBase::paint_button_content(Painter& painter, Rect bounds,
             // bounds are that box, placed to keep the layout's baseline.
             const double box_height = std::max(measured.height, resolved_font.size * 1.2);
             const double box_ascent = std::max(resolved_font.size, box_height * 0.82);
-            const double baseline = text_rect.y + offset.y + static_cast<double>(index) * line_height +
+            const double baseline = text_rect.y + static_cast<double>(index) * line_height +
                                     std::max(resolved_font.size, line_height * 0.82);
             const double right = std::max(x + measured.width, text_rect.x + text_rect.width);
             PartPaint label;
             label.family = ink.family;
             label.role = PartRole::label;
-            label.states = ink.states;
+            label.states = label_part.drawn_state_set();
             label.text = lend_paint_text(lines[index]);
             label.font = resolved_font;
-            label.bounds = {x + offset.x, baseline - box_ascent, right - x, box_height};
+            label.bounds = {x, baseline - box_ascent, right - x, box_height};
             label.authored_foreground = ink.authored;
             paint_part(painter, *this, label);
         }
@@ -779,7 +782,8 @@ const ControlAnatomy& ButtonBase::anatomy() const noexcept {
 }
 
 void ButtonBase::publish_part_geometry(std::span<PartGeometry> geometry) const {
-    const Parts record = push_button_parts(false, false);
+    Parts record = push_button_parts(false, false);
+    declare_themed_drawn(record, ControlVisualRole::button, false, false, false);
     write_parts(anatomy(), button_base_part_fields, record, geometry);
 }
 
@@ -802,6 +806,78 @@ ButtonBase::Parts ButtonBase::push_button_parts(bool selected,
     // owns cue geometry.
     record.focus = PartGeometry::from_bounds(bounds);
     return record;
+}
+
+// What paint_themed_button computes for the face, the cues and the
+// content, from the same recipe: the face at the recipe's visual offset in
+// the button's states (with the layer's state when the program's recipes
+// or a join draw it), the cues and the content with the layer's state too
+// (the lit face adds it before them), the content moved by the pressed
+// content offset.
+void ButtonBase::declare_themed_drawn(Parts& record, ControlVisualRole role, bool default_cue,
+                                      bool command_alignment, bool selected) const {
+    const Rect bounds = local_bounds();
+    const ControlVisualContext context = visual_context({.hovered = hovered_visual(), .pressed = pressed_visual(), .selected = selected, .focused = focus_cue_visible(), .defaulted = default_cue});
+    const ControlVisualRecipe& recipe = resolve_visual_recipe(role, context);
+    const Rect visual_bounds{
+        bounds.x + recipe.visual_offset.x,
+        bounds.y + recipe.visual_offset.y,
+        bounds.width,
+        bounds.height,
+    };
+    const bool engine_drawn = !visual_recipes_override_ && connection_topology_.absent();
+    AnatomyStateSet states;
+    if (hovered_visual()) states.insert(AnatomyState::hot);
+    if (pressed_visual()) states.insert(AnatomyState::pressed);
+    if (selected) states.insert(AnatomyState::selected);
+    if (focus_cue_visible()) states.insert(AnatomyState::focus_visible);
+    if (default_cue) states.insert(AnatomyState::preselect);
+    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+    const FaceLayer layer = face_layer();
+    if (!engine_drawn && layer.state.present()) states.insert(*layer.state.value());
+    AnatomyStateSet cue_states = states;
+    if (layer.state.present()) cue_states.insert(*layer.state.value());
+    const Point offset = context.surface == ControlSurfaceState::pressed
+        ? recipe.pressed_content_offset : Point{};
+    record.face.drawn.set(visual_bounds);
+    record.face.drawn_states.set(states);
+    record.focus.drawn.set(visual_bounds);
+    record.focus.drawn_states.set(cue_states);
+    declare_content_drawn(record.icon, record.label, visual_bounds, selected, command_alignment, offset,
+                          cue_states);
+}
+
+// What paint_flat_button computes: the focus cue at the bounds in the
+// button's states, the content laid out unselected and not command-aligned
+// in those states and the layer's.
+void ButtonBase::declare_flat_drawn(Parts& record) const {
+    const Rect bounds = local_bounds();
+    AnatomyStateSet states;
+    if (hovered_visual()) states.insert(AnatomyState::hot);
+    if (pressed_visual()) states.insert(AnatomyState::pressed);
+    if (focus_cue_visible()) states.insert(AnatomyState::focus_visible);
+    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+    record.focus.drawn_states.set(states);
+    AnatomyStateSet content_states = states;
+    const FaceLayer layer = face_layer();
+    if (layer.state.present()) content_states.insert(*layer.state.value());
+    declare_content_drawn(record.icon, record.label, bounds, false, false, Point{}, content_states);
+}
+
+void ButtonBase::declare_content_drawn(PartGeometry& icon, PartGeometry& label, Rect face, bool selected,
+                                       bool command_alignment, Point offset,
+                                       AnatomyStateSet label_states) const {
+    const ContentLayout layout = published_content_layout(face, selected, command_alignment);
+    const Rect image = layout.image.value_or(Rect{});
+    const Rect text = layout.text.value_or(Rect{});
+    const Rect drawn_image = image.empty() ? Rect{} : Rect{image.x + offset.x, image.y + offset.y, image.width, image.height};
+    const Rect drawn_text = text.empty() ? Rect{} : Rect{text.x + offset.x, text.y + offset.y, text.width, text.height};
+    icon.drawn.set(drawn_image);
+    label.drawn.set(drawn_text);
+    AnatomyStateSet icon_states;
+    if (!effectively_enabled()) icon_states.insert(AnatomyState::disabled);
+    icon.drawn_states.set(icon_states);
+    label.drawn_states.set(label_states);
 }
 
 AnatomyStateSet ButtonBase::button_anatomy_states() const {
@@ -844,7 +920,7 @@ ButtonBase::States ButtonBase::states() const {
     return record;
 }
 
-void ButtonBase::paint_themed_button(Painter& painter, Rect bounds,
+void ButtonBase::paint_themed_button(Painter& painter,
                                      ControlVisualRole role,
                                      bool default_cue,
                                      bool command_alignment,
@@ -852,12 +928,8 @@ void ButtonBase::paint_themed_button(Painter& painter, Rect bounds,
                                      stxlib::Optional<AuthoredButtonColours> authored) const {
     const ControlVisualContext context = visual_context({.hovered = hovered_visual(), .pressed = pressed_visual(), .selected = selected, .focused = focus_cue_visible(), .defaulted = default_cue});
     const ControlVisualRecipe& recipe = resolve_visual_recipe(role, context);
-    const Rect visual_bounds{
-        bounds.x + recipe.visual_offset.x,
-        bounds.y + recipe.visual_offset.y,
-        bounds.width,
-        bounds.height,
-    };
+    const ButtonBase::Parts declared = parts();
+    const Rect visual_bounds = declared.face.drawn_bounds();
     const BasicControlStyle* const own = style_override_.value();
     if (own != nullptr && authored.absent()) {
         authored.set(AuthoredButtonColours{(*own).face, (*own).text});
@@ -865,18 +937,12 @@ void ButtonBase::paint_themed_button(Painter& painter, Rect bounds,
     const bool engine_drawn = !visual_recipes_override_ && connection_topology_.absent();
     // The face, the cues and the content are parts the theme's engine draws,
     // so a theme's `::part(face)`, `::part(label)` and `::part(focus)` rules
-    // select them; the states give the recipe context above.
-    AnatomyStateSet states;
-    if (hovered_visual()) states.insert(AnatomyState::hot);
-    if (pressed_visual()) states.insert(AnatomyState::pressed);
-    if (selected) states.insert(AnatomyState::selected);
-    if (focus_cue_visible()) states.insert(AnatomyState::focus_visible);
-    if (default_cue) states.insert(AnatomyState::preselect);
-    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+    // select them; the states give the recipe context above. Drawn by the
+    // program's own recipes or joined, the face takes no layer, but the
+    // cues and content still take its state (the declaration's face states
+    // carry it then).
+    AnatomyStateSet states = declared.face.drawn_state_set();
     const FaceLayer layer = face_layer();
-    // Drawn by the program's own recipes or joined, the face takes no
-    // layer, but the cues and content still take its state.
-    if (!engine_drawn && layer.state.present()) states.insert(*layer.state.value());
     if (engine_drawn) {
         PartPaint face;
         face.family = role;
@@ -910,6 +976,7 @@ void ButtonBase::paint_themed_button(Painter& painter, Rect bounds,
         cue.bounds = visual_bounds;
         cue.states = states;
         cue.role = PartRole::preselect;
+        cue.key.set(PartKey{"preselect", {}, {}});
         paint_part(painter, *this, cue);
         cue.role = PartRole::focus;
         cue.key.set(PartKey{"focus", {}, {}});
@@ -954,11 +1021,11 @@ void ButtonBase::paint_themed_button(Painter& painter, Rect bounds,
     }
     paint_leading_mark(painter, visual_bounds, layer.leading_mark, command_alignment, role, states, offset);
     const std::string display = display_text();
-    paint_button_content(painter, visual_bounds, display, ink, offset, selected,
-                         command_alignment);
+    paint_button_content(painter, declared.icon, declared.label, display, ink, selected);
 }
 
 void ButtonBase::paint_flat_button(Painter& painter, Rect bounds, double border_width) const {
+    const ButtonBase::Parts declared = parts();
     // The face: the control's own back colour, else the style override's
     // light face, else none. The ink: its fore colour, else the override's
     // text, else the theme's.
@@ -994,8 +1061,8 @@ void ButtonBase::paint_flat_button(Painter& painter, Rect bounds, double border_
     if (!effectively_enabled()) states.insert(AnatomyState::disabled);
     PartPaint cue;
     cue.family = ControlVisualRole::button;
-    cue.bounds = bounds;
-    cue.states = states;
+    cue.bounds = declared.focus.drawn_bounds();
+    cue.states = declared.focus.drawn_state_set();
     cue.corner_radius.set(0.0);
     cue.role = PartRole::focus;
     cue.key.set(PartKey{"focus", {}, {}});
@@ -1020,7 +1087,7 @@ void ButtonBase::paint_flat_button(Painter& painter, Rect bounds, double border_
     if (layer.state.present()) content_ink.states.insert(*layer.state.value());
     paint_leading_mark(painter, bounds, layer.leading_mark, false, ink_family, content_ink.states, Point{});
     const std::string display = display_text();
-    paint_button_content(painter, bounds, display, content_ink, Point{}, false, false);
+    paint_button_content(painter, declared.icon, declared.label, display, content_ink, false);
 }
 
 const ControlVisualRecipe& ButtonBase::resolve_visual_recipe(
@@ -1054,8 +1121,7 @@ Insets ButtonBase::resolved_visual_outsets(
 }
 
 void ButtonBase::on_paint(Painter& painter, Rect) {
-    const Rect bounds = local_bounds();
-    paint_themed_button(painter, bounds, ControlVisualRole::button, false);
+    paint_themed_button(painter, ControlVisualRole::button, false);
 }
 
 Insets ButtonBase::visual_outsets() const noexcept {

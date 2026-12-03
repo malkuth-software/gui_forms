@@ -38,6 +38,8 @@ public:
     explicit ChoiceButton(StableId id) : Button(std::move(id)) {
         // As Button (stage B, SB-9): the group paints the indicator under it.
         follow_framework_states(typeid(ChoiceButton));
+        // Its routine draws the parts its declaration gives (stage C, 2.10).
+        paint_declared_parts(typeid(ChoiceButton));
     }
     SemanticDescriptor semantic_descriptor() const override {
         SemanticDescriptor descriptor = Button::semantic_descriptor();
@@ -57,27 +59,45 @@ public:
             return;
         }
         const Rect bounds = local_bounds();
-        const AnatomyStateSet states = anatomy_states();
+        const Button::Parts declared = parts();
         // The selected segment shows the group's indicator; another shows a
         // wash while hot or pressed.
         if (!selected.read() && (hovered_visual() || pressed_visual())) {
-            PartPaint wash{.role = PartRole::face, .bounds = bounds, .states = states,
-                           .family = ControlVisualRole::choice};
+            PartPaint wash{.role = PartRole::face, .bounds = declared.face.drawn_bounds(),
+                           .states = declared.face.drawn_state_set(), .family = ControlVisualRole::choice};
             paint_part(painter, *this, wash);
         }
         const std::string shown = text.read();
-        PartPaint label{.role = PartRole::label, .bounds = bounds, .states = states,
-                        .family = ControlVisualRole::choice};
+        PartPaint label{.role = PartRole::label, .bounds = declared.label.drawn_bounds(),
+                        .states = declared.label.drawn_state_set(), .family = ControlVisualRole::choice};
         label.text = lend_paint_text(shown);
         label.font = text_font(font.read());
         label.alignment = PartTextAlignment::center;
         paint_part(painter, *this, label);
         if (focus_cue_visible() && bounds.width > 4.0 && bounds.height > 4.0) {
-            PartPaint ring{.role = PartRole::focus, .bounds = {1.5, 1.5, bounds.width - 3.0, bounds.height - 3.0},
-                           .states = states, .family = ControlVisualRole::choice};
-            ring.states.insert(AnatomyState::focus_visible);
+            PartPaint ring{.role = PartRole::focus, .bounds = declared.focus.drawn_bounds(),
+                           .states = declared.focus.drawn_state_set(), .family = ControlVisualRole::choice};
+            ring.key.set(PartKey{"focus", {}, {}});
             paint_part(painter, *this, ring);
         }
+    }
+
+protected:
+    // A segment draws its wash and label over the whole button and its
+    // focus ring inset 1.5 units, all in its states (the ring with
+    // focus_visible), not the push button Button declares.
+    void add_drawn(Parts& record) const override {
+        if (!segment_) return;
+        const Rect bounds = local_bounds();
+        const AnatomyStateSet states = anatomy_states();
+        record.face.drawn.set(bounds);
+        record.face.drawn_states.set(states);
+        record.label.drawn.set(bounds);
+        record.label.drawn_states.set(states);
+        AnatomyStateSet ring = states;
+        ring.insert(AnatomyState::focus_visible);
+        record.focus.drawn.set(Rect{1.5, 1.5, bounds.width - 3.0, bounds.height - 3.0});
+        record.focus.drawn_states.set(ring);
     }
 
 private:

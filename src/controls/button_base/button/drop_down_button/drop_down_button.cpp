@@ -17,6 +17,8 @@ DropDownButton::DropDownButton(StableId stable_id, std::string text,
     // As Button (stage B, SB-9); the drop-down half's pointer matters only
     // while pressed, the button's own state.
     follow_framework_states(typeid(DropDownButton));
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(DropDownButton));
     drop_down_mode = mode;
     content_padding = {6.0, 4.0, 22.0, 4.0};
 }
@@ -193,6 +195,11 @@ void DropDownButton::publish_part_geometry(std::span<PartGeometry> geometry) con
         if (pressed_visual() && pointer_drop_down_) {
             record.drop_down.states.insert(AnatomyState::pressed);
         }
+        // Drawn as an 8-unit square, the arrow mark's, moved down a unit
+        // while pressed or open, in the button's states.
+        const double drawn_center_y = center_y + (pressed_visual() || drop_down_open_ ? 1.0 : 0.0);
+        record.disclosure.drawn.set(Rect{std::floor(center_x) - 4.0, std::floor(drawn_center_y) - 4.0, 8.0, 8.0});
+        record.disclosure.drawn_states.set(anatomy_states());
     }
     write_parts(anatomy(), drop_down_button_part_fields, record, geometry);
 }
@@ -226,6 +233,7 @@ void DropDownButton::on_paint(Painter& painter, const Rect local_damage) {
     Button::on_paint(painter, local_damage);
     const Rect bounds = local_bounds();
     if (bounds.width <= 0.0 || bounds.height <= 0.0) return;
+    const DropDownButton::Parts declared = parts();
 
     const bool bottom = edge_ == DropDownButtonEdge::bottom;
     const double extent = std::min(drop_down_width_, bottom ? bounds.height : bounds.width);
@@ -246,17 +254,14 @@ void DropDownButton::on_paint(Painter& painter, const Rect local_damage) {
                                 : Rect{start - 0.5, 3.0, 1.0, std::max(0.0, bounds.height - 6.0)};
         paint_part(painter, *this, divider);
     }
-    const double center_x = bottom ? bounds.width * 0.5 : start + extent * 0.5;
-    const double center_y = (bottom ? start + extent * 0.5 : bounds.height * 0.5) +
-        (pressed_visual() || drop_down_open_ ? 1.0 : 0.0);
     // The 7 x 4 arrow. The arrow mark draws half its square's side in rows,
     // so the square is 8 units, placed to put the rows where they were.
     PartPaint disclosure;
     disclosure.family = ControlVisualRole::button;
     disclosure.role = PartRole::disclosure;
     disclosure.mark = PartMark::arrow_down;
-    disclosure.states = states;
-    disclosure.bounds = {std::floor(center_x) - 4.0, std::floor(center_y) - 4.0, 8.0, 8.0};
+    disclosure.states = declared.disclosure.drawn_state_set();
+    disclosure.bounds = declared.disclosure.drawn_bounds();
     disclosure.authored_foreground = ink;
     disclosure.key.set(PartKey{"disclosure", {}, {}});
     paint_part(painter, *this, disclosure);

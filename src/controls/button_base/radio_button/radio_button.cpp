@@ -29,6 +29,8 @@ RadioButton::RadioButton(StableId stable_id, std::string text)
     // is composited at presenting through the light-plane raster pointer
     // its entries keep.
     follow_framework_states(typeid(RadioButton));
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(RadioButton));
     text_alignment = ContentAlignment::middle_left;
     image_alignment = ContentAlignment::middle_left;
 }
@@ -226,6 +228,12 @@ void RadioButton::publish_part_geometry(std::span<PartGeometry> geometry) const 
         record.label = PartGeometry::from_bounds(*layout.text.value());
     }
     record.focus = PartGeometry::from_bounds(bounds);
+    // Drawn in the control's states; the content as laid out here.
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.well.drawn_states.set(drawn_states);
+    record.indicator.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
+    declare_content_drawn(record.icon, record.label, content_face, checked_, false, Point{}, drawn_states);
     write_parts(anatomy(), radio_button_part_fields, record, geometry);
 }
 
@@ -269,17 +277,19 @@ RadioButton::States RadioButton::states() const {
 // only shows the choice. A lit lamp comes on at once: a radio choice
 // answers the click, so it has no warm-up.
 void RadioButton::on_paint(Painter& painter, Rect) {
+    const RadioButton::Parts declared = parts();
     const Rect bounds = local_bounds();
     const bool toggle = indicator_style.read() == ChoiceIndicatorStyle::toggle;
     const bool lamp = indicator_style.read() == ChoiceIndicatorStyle::lamp;
     const double indicator_width = toggle ? 30.0 : 15.0;
     const double top = std::max(1.0, (bounds.height - 15.0) * 0.5);
-    // Laid out left to right; a radio button that resolves right to left
-    // mirrors the well, its mark and the content face, putting the disc at
-    // the right (Windows Forms' CheckAlign follows RightToLeft).
-    const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
+    // The declaration lays the parts out left to right and mirrors them for
+    // a radio button that resolves right to left: the well, its mark and
+    // the content face, putting the disc at the right (Windows Forms'
+    // CheckAlign follows RightToLeft). The unmirrored well sizes the lens's
+    // corners.
     const Rect laid_box{1.0, top, indicator_width, 15.0};
-    const Rect box = mirrored ? horizontally_mirrored(laid_box, bounds) : laid_box;
+    const Rect box = declared.well.bounds;
     const AnatomyStateSet states = anatomy_states();
     stxlib::Optional<Color> ground{};
     stxlib::Optional<Color> ink{};
@@ -298,7 +308,7 @@ void RadioButton::on_paint(Painter& painter, Rect) {
         lamp_well.family = checked_ ? ControlVisualRole::progress : ControlVisualRole::panel;
         lamp_well.role = PartRole::well;
         lamp_well.bounds = box;
-        lamp_well.states = states;
+        lamp_well.states = declared.well.drawn_state_set();
         lamp_well.key.set(PartKey{"well", {}, {}});
         // The bake is achromatic: the option's colour tints the glass and
         // drives the lamp at run time (owner, 2026-11-22).
@@ -318,7 +328,7 @@ void RadioButton::on_paint(Painter& painter, Rect) {
     well.family = lamp ? ControlVisualRole::panel : ControlVisualRole::choice;
     well.role = PartRole::well;
     well.bounds = box;
-    well.states = states;
+    well.states = declared.well.drawn_state_set();
     well.corner_radius.set(7.5);
     well.authored_background = ground;
     well.key.set(PartKey{"well", {}, {}});
@@ -328,8 +338,8 @@ void RadioButton::on_paint(Painter& painter, Rect) {
         PartPaint lens;
         lens.family = checked_ ? ControlVisualRole::progress : ControlVisualRole::choice;
         lens.role = PartRole::indicator;
-        lens.states = states;
-        lens.bounds = mirrored ? horizontally_mirrored(laid_lens, bounds) : laid_lens;
+        lens.states = declared.indicator.drawn_state_set();
+        lens.bounds = declared.indicator.bounds;
         lens.corner_radius.set(laid_lens.width * 0.5);
         // The lit lens keeps its own record, so the dark lens's stays.
         if (checked_) {
@@ -342,34 +352,23 @@ void RadioButton::on_paint(Painter& painter, Rect) {
         PartPaint indicator;
         indicator.family = ControlVisualRole::choice;
         indicator.role = PartRole::indicator;
-        indicator.states = states;
+        indicator.states = declared.indicator.drawn_state_set();
         indicator.authored_foreground = ink;
         indicator.key.set(PartKey{"indicator", {}, {}});
-        Rect laid_mark{};
-        if (toggle) {
-            const double knob_x = checked_ ? laid_box.x + laid_box.width - 13.0 : laid_box.x + 2.0;
-            indicator.mark = PartMark::toggle_knob;
-            laid_mark = {knob_x, laid_box.y + 2.0, 11.0, 11.0};
-        } else {
-            indicator.mark = PartMark::radio_dot;
-            laid_mark = {laid_box.x + 4.0, laid_box.y + 4.0, 7.0, 7.0};
-        }
-        indicator.bounds = mirrored ? horizontally_mirrored(laid_mark, bounds) : laid_mark;
+        indicator.mark = toggle ? PartMark::toggle_knob : PartMark::radio_dot;
+        indicator.bounds = declared.indicator.bounds;
         paint_part(painter, *this, indicator);
     }
-    const Rect laid_content{laid_box.x + laid_box.width + 1.0, 0.0,
-                            std::max(0.0, bounds.width - laid_box.x - laid_box.width - 1.0), bounds.height};
-    const Rect content = mirrored ? horizontally_mirrored(laid_content, bounds) : laid_content;
     ButtonContentInk content_ink;
     content_ink.family = ControlVisualRole::choice;
     content_ink.states = states;
     content_ink.authored = ink;
-    paint_button_content(painter, content, display_text(), content_ink, {}, checked_);
+    paint_button_content(painter, declared.icon, declared.label, display_text(), content_ink, checked_);
     PartPaint focus;
     focus.family = ControlVisualRole::choice;
     focus.role = PartRole::focus;
-    focus.bounds = bounds;
-    focus.states = states;
+    focus.bounds = declared.focus.bounds;
+    focus.states = declared.focus.drawn_state_set();
     focus.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, focus);
 }

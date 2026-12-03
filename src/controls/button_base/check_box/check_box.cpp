@@ -57,6 +57,8 @@ CheckBox::CheckBox(StableId stable_id, std::string text)
     : ButtonBase(std::move(stable_id), std::move(text)) {
     // Hover and focus from the framework's facts (stage B, SB-9).
     follow_framework_states(typeid(CheckBox));
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(CheckBox));
     text_alignment = ContentAlignment::middle_left;
     image_alignment = ContentAlignment::middle_left;
     // The user changes `checked`, so a form binding writes it back by
@@ -244,7 +246,8 @@ void CheckBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
     if (appearance.read() == CheckBoxAppearance::button) {
         // The button appearance is a push button whose selection is the
         // check state; it has a face and no well or indicator.
-        const ButtonBase::Parts base = push_button_parts(checked.read(), false);
+        ButtonBase::Parts base = push_button_parts(checked.read(), false);
+        declare_themed_drawn(base, ControlVisualRole::button, false, false, checked.read());
         record.region = base.region;
         record.face = base.face;
         record.icon = base.icon;
@@ -277,6 +280,12 @@ void CheckBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
         record.label = PartGeometry::from_bounds(*layout.text.value());
     }
     record.focus = PartGeometry::from_bounds(bounds);
+    // Drawn in the control's states; the content as laid out here.
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.well.drawn_states.set(drawn_states);
+    record.indicator.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
+    declare_content_drawn(record.icon, record.label, content_face, checked.read(), false, Point{}, drawn_states);
     write_parts(anatomy(), check_box_part_fields, record, geometry);
 }
 
@@ -311,19 +320,16 @@ CheckBox::States CheckBox::states() const {
 // and the ink of the mark and the label as authored colours (T4-1), and a
 // disabled check box keeps the theme's disabled text.
 void CheckBox::on_paint(Painter& painter, Rect) {
-    const Rect bounds = local_bounds();
     if (appearance.read() == CheckBoxAppearance::button) {
-        paint_themed_button(painter, bounds, ControlVisualRole::button, false,
-                            false, checked.read());
+        paint_themed_button(painter, ControlVisualRole::button, false, false, checked.read());
         return;
     }
-    // Laid out left to right; a check box that resolves right to left
-    // mirrors the well, its mark (a checked toggle's knob sits left) and
-    // the content face, putting the box at the right (Windows Forms'
-    // CheckAlign follows RightToLeft).
-    const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
-    const Rect laid_box = check_box_well(bounds, indicator_style.read());
-    const Rect box = mirrored ? horizontally_mirrored(laid_box, bounds) : laid_box;
+    // The declaration lays the parts out left to right and mirrors them for
+    // a check box that resolves right to left: the well, its mark (a
+    // checked toggle's knob sits left) and the content face, putting the
+    // box at the right (Windows Forms' CheckAlign follows RightToLeft).
+    const CheckBox::Parts declared = parts();
+    const Rect box = declared.well.bounds;
     const AnatomyStateSet states = anatomy_states();
     stxlib::Optional<Color> ground{};
     stxlib::Optional<Color> ink{};
@@ -336,7 +342,7 @@ void CheckBox::on_paint(Painter& painter, Rect) {
     well.family = ControlVisualRole::choice;
     well.role = PartRole::well;
     well.bounds = box;
-    well.states = states;
+    well.states = declared.well.drawn_state_set();
     // A box well takes the theme's choice corners up to 2 px (square in a
     // theme with square wells); a toggle is a pill.
     const ControlVisualContext context = part_visual_context(*this, states);
@@ -352,26 +358,22 @@ void CheckBox::on_paint(Painter& painter, Rect) {
         indicator.family = ControlVisualRole::choice;
         indicator.role = PartRole::indicator;
         indicator.mark = mark;
-        const Rect laid_mark = check_box_mark_bounds(laid_box, mark, checked.read());
-        indicator.bounds = mirrored ? horizontally_mirrored(laid_mark, bounds) : laid_mark;
-        indicator.states = states;
+        indicator.bounds = declared.indicator.bounds;
+        indicator.states = declared.indicator.drawn_state_set();
         indicator.authored_foreground = ink;
         indicator.key.set(PartKey{"indicator", {}, {}});
         paint_part(painter, *this, indicator);
     }
-    const Rect laid_content{laid_box.x + laid_box.width + 1.0, 0.0,
-                            std::max(0.0, bounds.width - laid_box.x - laid_box.width - 1.0), bounds.height};
-    const Rect content = mirrored ? horizontally_mirrored(laid_content, bounds) : laid_content;
     ButtonContentInk content_ink;
     content_ink.family = ControlVisualRole::choice;
     content_ink.states = states;
     content_ink.authored = ink;
-    paint_button_content(painter, content, display_text(), content_ink, {}, checked.read());
+    paint_button_content(painter, declared.icon, declared.label, display_text(), content_ink, checked.read());
     PartPaint focus;
     focus.family = ControlVisualRole::choice;
     focus.role = PartRole::focus;
-    focus.bounds = bounds;
-    focus.states = states;
+    focus.bounds = declared.focus.bounds;
+    focus.states = declared.focus.drawn_state_set();
     focus.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, focus);
 }

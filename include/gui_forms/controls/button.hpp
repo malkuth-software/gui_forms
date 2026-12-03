@@ -87,6 +87,10 @@ protected:
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;
     // The button's parts computed for its current style.
     [[nodiscard]] Parts button_parts() const;
+    // What a derived button draws otherwise than Button does, as drawn
+    // facts on `record` (stage C, 2.10); called last by button_parts.
+    // Button adds nothing.
+    virtual void add_drawn(Parts&) const {}
     [[nodiscard]] FaceLayer face_layer() const noexcept override;
     void on_attached_to_window() override;
     void on_detached_from_window() noexcept override;

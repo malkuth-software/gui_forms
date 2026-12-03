@@ -41,6 +41,8 @@ Button::Button(StableId stable_id, std::string text)
     // enablement change is a paint mark, never a remembered variant
     // (stage C, 2.6).
     decline_enablement_following();
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(Button));
 }
 
 void Button::notify_default(bool value) { default_button = value; }
@@ -137,14 +139,23 @@ Button::Parts Button::button_parts() const {
     // Paint passes the selection to the image lookup only on the themed path.
     const bool layout_selected = selected.read();
     const bool command_alignment = visual_style.read() == ButtonVisualStyle::command;
-    const ButtonBase::Parts base = push_button_parts(layout_selected, command_alignment);
+    ButtonBase::Parts base = push_button_parts(layout_selected, command_alignment);
+    if (visual_style.read() == ButtonVisualStyle::flat) {
+        declare_flat_drawn(base);
+    } else {
+        declare_themed_drawn(base, button_visual_role(visual_style.read()), default_button.read(),
+                             command_alignment, layout_selected);
+    }
     Parts record;
     record.region = base.region;
     record.face = base.face;
     record.icon = base.icon;
     record.label = base.label;
     record.preselect = base.face;
+    // The preselect cue is drawn with the focus cue, in the cues' states.
+    record.preselect.drawn_states = base.focus.drawn_states;
     record.focus = base.focus;
+    add_drawn(record);
     return record;
 }
 
@@ -276,9 +287,8 @@ Button::States Button::states() const {
 
 void Button::on_paint(Painter& painter, Rect) {
     danger_timer_.note_painted();
-    const Rect bounds = local_bounds();
     if (visual_style.read() == ButtonVisualStyle::flat) {
-        paint_flat_button(painter, bounds, flat_border_width.read());
+        paint_flat_button(painter, local_bounds(), flat_border_width.read());
         return;
     }
     const ControlVisualRole role = button_visual_role(visual_style.read());
@@ -296,7 +306,7 @@ void Button::on_paint(Painter& painter, Rect) {
         const Color text = accent ? colours.paper : colours.text;
         authored.set(AuthoredButtonColours{face, text});
     }
-    paint_themed_button(painter, bounds, role, default_button.read(),
+    paint_themed_button(painter, role, default_button.read(),
                         visual_style.read() == ButtonVisualStyle::command,
                         selected.read(), authored);
 }
