@@ -7111,6 +7111,8 @@
     _ZN9gui_forms6detail18copy_record_framesE*;
     _ZN9gui_forms6detail18failure_statisticsB*;
     _ZN9gui_forms6detail18failure_statisticsE*;
+    _ZN9gui_forms6detail18resolution_keepingB*;
+    _ZN9gui_forms6detail18resolution_keepingE*;
     _ZN9gui_forms6detail18set_layout_keepingB*;
     _ZN9gui_forms6detail18set_layout_keepingE*;
     _ZN9gui_forms6detail18write_code_addressB*;
@@ -7152,6 +7154,8 @@
     _ZN9gui_forms6detail22library_teardown_begunE*;
     _ZN9gui_forms6detail22note_program_allocatorB*;
     _ZN9gui_forms6detail22note_program_allocatorE*;
+    _ZN9gui_forms6detail22set_resolution_keepingB*;
+    _ZN9gui_forms6detail22set_resolution_keepingE*;
     _ZN9gui_forms6detail23library_blocks_releasedB*;
     _ZN9gui_forms6detail23library_blocks_releasedE*;
     _ZN9gui_forms6detail23mark_parked_frames_lostB*;
