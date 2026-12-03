@@ -45,6 +45,7 @@ TreeView::TreeView(StableId stable_id)
     // (no colour written here, which would fix the light paper in every
     // scheme).
     visual_role = ControlVisualRole::editor;
+    paint_declared_parts(typeid(TreeView));
     border_style = BorderStyle::sunken;
     focusable = true;
 }
@@ -414,58 +415,50 @@ void TreeView::on_paint(Painter& painter, Rect damage) {
     Panel::on_paint(painter, damage);
     const Rect bounds = local_bounds();
     const FontSpec row_font = text_font(font.read());
-    const double text_scale = effective_text_scale();
-    const double row_height = item_height.read() * text_scale;
     painter.save();
     painter.clip_rect({2.0, 2.0, std::max(0.0, bounds.width - 4.0),
                        std::max(0.0, bounds.height - 4.0)});
     const std::size_t end = shown_row_end();
     // Each row's selection plate, expander, image, text and the active row's
     // focus ring are parts the theme's engine draws; a row is hot under the
-    // pointer, selected when selected and disabled with its item. A style
-    // override supplies the plates' grounds and the text (T4-1).
-    AnatomyStateSet states = anatomy_states();
-    states.erase(AnatomyState::hot);
+    // pointer, selected when selected and disabled with its item, at the
+    // rectangles and in the states its item declaration gives them
+    // (item_parts). A style override supplies the plates' grounds and the
+    // text (T4-1).
     const bool overridden = has_style_override();
     const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
     const PartMark collapsed_mark = mirrored ? PartMark::chevron_left : PartMark::chevron_right;
     for (std::size_t row = top_row_; row < end; ++row) {
         const TreeViewItem& item = items_[visible_[row]];
-        const double y = 2.0 + static_cast<double>(row - top_row_) * row_height;
+        const ItemParts declared_row = item_parts(row - top_row_);
         const bool selected = item.stable_id == selected_id_;
         const bool active = focused_ && item.stable_id == active_id_;
         const bool hovered = hovered_row_ == stxlib::Optional<std::size_t>::of(row);
-        AnatomyStateSet row_states = states;
-        if (hovered) row_states.insert(AnatomyState::hot);
-        if (selected) row_states.insert(AnatomyState::selected);
-        if (!item.enabled) row_states.insert(AnatomyState::disabled);
-        const Rect plate_bounds{2.0, y, std::max(0.0, bounds.width - 4.0), row_height};
+        const stxlib::Optional<std::size_t> row_index = stxlib::Optional<std::size_t>::of(row);
         if (selected || hovered) {
             PartPaint plate;
             plate.family = ControlVisualRole::selection;
             plate.role = PartRole::selection;
-            plate.bounds = plate_bounds;
-            plate.states = row_states;
+            plate.bounds = declared_row.row.drawn_bounds();
+            plate.states = declared_row.row.drawn_state_set();
             if (overridden) {
                 const Color selected_fill = focused_ ? style().accent : style().accent_light;
                 plate.authored_background.set(selected ? selected_fill : style().face_light);
             }
+            plate.key.set(PartKey{"row", item.stable_id, row_index});
             paint_part(painter, *this, plate);
         }
-        const double indent = 7.0 + static_cast<double>(item.depth) *
-            indentation.read() * text_scale;
         if (show_expanders.read() && item.expandable) {
             // A 12-unit square centred where the 8 x 4 chevron sat.
             PartPaint expander;
             expander.family = ControlVisualRole::editor;
             expander.role = PartRole::disclosure;
             expander.mark = item.expanded ? PartMark::chevron_down : collapsed_mark;
-            expander.bounds = tree_row_side({indent - 2.0, y + 5.0, 12.0, 12.0}, bounds.width, mirrored);
-            expander.states = row_states;
-            if (item.expanded) expander.states.insert(AnatomyState::open);
+            expander.bounds = declared_row.expander.drawn_bounds();
+            expander.states = declared_row.expander.drawn_state_set();
+            expander.key.set(PartKey{"expander", item.stable_id, row_index});
             paint_part(painter, *this, expander);
         }
-        const double image_x = indent + 14.0;
         if (image_list.read() && (*image_list.read()).is_alive() && !item.image_key.empty()) {
             const ImageVisualState state = !item.enabled
                 ? ImageVisualState::disabled
@@ -475,16 +468,9 @@ void TreeView::on_paint(Painter& painter, Rect damage) {
             const double scale = surface_scale();
             const ImageListResolution resolved =
                 (*image_list.read()).resolve(item.image_key, state, scale);
-            const Size logical = (*image_list.read()).image_size();
-            const double slot_height = std::min(logical.height,
-                                                std::max(0.0, row_height - 4.0));
-            const double slot_width = logical.height > 0.0
-                ? logical.width * slot_height / logical.height : 0.0;
-            if (resolved && slot_width > 0.0 && slot_height > 0.0) {
-                const Rect destination = fit_image_rect(
-                    {image_x, y + (row_height - slot_height) * 0.5,
-                     slot_width, slot_height},
-                    resolved.source_size);
+            // The declaration fits the image in its slot (and declares no
+            // icon when the slot or the image is missing).
+            if (resolved && declared_row.icon.drawn.present()) {
                 // The icon role dims a disabled item's image; an image
                 // list's own disabled image is drawn as given.
                 PartPaint icon;
@@ -492,36 +478,35 @@ void TreeView::on_paint(Painter& painter, Rect damage) {
                 icon.role = resolved.resolved_state == ImageVisualState::disabled ? PartRole::image
                                                                                    : PartRole::icon;
                 icon.image = resolved.image;
-                icon.bounds = tree_row_side(destination, bounds.width, mirrored);
-                icon.states = row_states;
+                icon.bounds = declared_row.icon.drawn_bounds();
+                icon.states = declared_row.icon.drawn_state_set();
+                icon.key.set(PartKey{"icon", item.stable_id, row_index});
                 paint_part(painter, *this, icon);
             }
         }
-        const double content_x = text_left(item, row_height);
         PartPaint label;
         label.family = selected || hovered ? ControlVisualRole::selection : ControlVisualRole::editor;
         label.role = PartRole::content;
-        label.states = row_states;
+        label.states = declared_row.label.drawn_state_set();
         label.text = lend_paint_text(item.text);
         label.font = row_font;
         if (overridden) label.authored_foreground.set(selected && focused_ ? style().highlight : style().text);
-        const double label_baseline = y + std::max(row_font.size, row_height * 0.5 + 4.0);
-        const double label_room = std::max(0.0, plate_bounds.x + plate_bounds.width - content_x);
-        if (mirrored) {
-            // Ending where a left-to-right label starts, mirrored.
-            const double text_width = measure_text_extent_utf8(item.text, row_font).logical_size.width;
-            const double shown = std::min(text_width, label_room);
-            paint_text_part_at(painter, *this, label, {bounds.width - content_x - shown, label_baseline}, shown);
-        } else {
-            paint_text_part_at(painter, *this, label, {content_x, label_baseline}, label_room);
+        if (!label.text.empty()) {
+            // The label's line box on the row's baseline; right to left it
+            // ends where a left-to-right label starts, mirrored.
+            label.bounds = declared_row.label.drawn_bounds();
+            label.alignment = PartTextAlignment::start;
+            label.orientation = TextOrientation::horizontal;
+            label.key.set(PartKey{"label", item.stable_id, row_index});
+            paint_part(painter, *this, label);
         }
         if (active) {
             PartPaint ring;
             ring.family = ControlVisualRole::selection;
             ring.role = PartRole::focus;
-            ring.bounds = {3.0, y + 1.0, std::max(0.0, bounds.width - 6.0), std::max(0.0, row_height - 2.0)};
-            ring.states = row_states;
-            ring.states.insert(AnatomyState::focus_visible);
+            ring.bounds = declared_row.row_focus.drawn_bounds();
+            ring.states = declared_row.row_focus.drawn_state_set();
+            ring.key.set(PartKey{"row_focus", item.stable_id, row_index});
             paint_part(painter, *this, ring);
         }
     }
@@ -919,6 +904,11 @@ std::string TreeView::realized_item_stable_id(std::size_t item) const {
 void TreeView::publish_realized_item_geometry(std::size_t item,
                                           std::span<PartGeometry> geometry) const {
     require_realized_item(item);
+    const ItemParts record = item_parts(item);
+    write_item_parts(anatomy().item_systems.front(), tree_view_item_part_fields, record, geometry);
+}
+
+TreeView::ItemParts TreeView::item_parts(std::size_t item) const {
     ItemParts record;
 
     const Rect bounds = local_bounds();
@@ -960,7 +950,60 @@ void TreeView::publish_realized_item_geometry(std::size_t item,
     record.row = PartGeometry::from_bounds(Rect::intersection(row, content));
     record.label = PartGeometry::from_bounds(Rect::intersection(Rect::intersection(label, row), content));
     record.row_focus = record.row;
-    write_item_parts(anatomy().item_systems.front(), tree_view_item_part_fields, record, geometry);
+
+    // Where and in which states on_paint draws them: hot under the pointer,
+    // selected and disabled as the row is; the plate on the uncut row (the
+    // content's clip cuts it); the expander's 12-unit square, open when
+    // expanded; the image fitted in its slot; the label's line box on the
+    // row's baseline (right to left ending where a left-to-right label
+    // starts, mirrored); the focus ring inset in the row.
+    AnatomyStateSet row_states = anatomy_states();
+    row_states.erase(AnatomyState::hot);
+    const std::size_t row_index = top_row_ + item;
+    const bool selected = node.stable_id == selected_id_;
+    const bool hovered = hovered_row_ == stxlib::Optional<std::size_t>::of(row_index);
+    if (hovered) row_states.insert(AnatomyState::hot);
+    if (selected) row_states.insert(AnatomyState::selected);
+    if (!node.enabled) row_states.insert(AnatomyState::disabled);
+    record.row.drawn.set(row);
+    record.row.drawn_states.set(row_states);
+    if (show_expanders.read() && node.expandable) {
+        record.expander.drawn.set(tree_row_side(Rect{indent - 2.0, y + 5.0, 12.0, 12.0}, bounds.width, mirrored));
+        AnatomyStateSet expander_states = row_states;
+        if (node.expanded) expander_states.insert(AnatomyState::open);
+        record.expander.drawn_states.set(expander_states);
+    }
+    if (image_list.read() && (*image_list.read()).is_alive() && !node.image_key.empty()) {
+        const ImageVisualState state = !node.enabled ? ImageVisualState::disabled
+            : selected                              ? ImageVisualState::selected
+            : hovered                               ? ImageVisualState::hot
+                                                    : ImageVisualState::normal;
+        const ImageListResolution resolved = (*image_list.read()).resolve(node.image_key, state, surface_scale());
+        const Size logical = (*image_list.read()).image_size();
+        const double slot_height = std::min(logical.height, std::max(0.0, row_height - 4.0));
+        const double slot_width = logical.height > 0.0 ? logical.width * slot_height / logical.height : 0.0;
+        if (resolved && slot_width > 0.0 && slot_height > 0.0) {
+            const Rect slot{indent + 14.0, y + (row_height - slot_height) * 0.5, slot_width, slot_height};
+            record.icon.drawn.set(tree_row_side(fit_image_rect(slot, resolved.source_size), bounds.width, mirrored));
+            record.icon.drawn_states.set(row_states);
+        }
+    }
+    const FontSpec label_font = text_font(font.read());
+    const double label_left = text_left(node, row_height);
+    const double label_baseline = y + std::max(label_font.size, row_height * 0.5 + 4.0);
+    const double label_room = std::max(0.0, row.x + row.width - label_left);
+    const double shown = mirrored ? std::min(text_width, label_room) : label_room;
+    const double origin_x = mirrored ? bounds.width - label_left - shown : label_left;
+    const Size measured = resolve_text_layout_utf8(node.text, label_font).logical_size;
+    const double line_height = std::max(measured.height, label_font.size * 1.2);
+    const double ascent = std::max(label_font.size, line_height * 0.82);
+    record.label.drawn.set(Rect{origin_x, label_baseline - ascent, std::max(shown, measured.width), line_height});
+    record.label.drawn_states.set(row_states);
+    record.row_focus.drawn.set(Rect{3.0, y + 1.0, std::max(0.0, bounds.width - 6.0), std::max(0.0, row_height - 2.0)});
+    AnatomyStateSet ring_states = row_states;
+    ring_states.insert(AnatomyState::focus_visible);
+    record.row_focus.drawn_states.set(ring_states);
+    return record;
 }
 
 AnatomyStateSet TreeView::realized_item_anatomy_states(std::size_t item) const {

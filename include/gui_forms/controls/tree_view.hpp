@@ -155,6 +155,10 @@ protected:
 private:
     // Throws std::out_of_range for an item past realized_item_count().
     void require_realized_item(std::size_t item) const;
+    // The item declaration of realized row `item` (in range): what
+    // publish_realized_item_geometry publishes, with where and in which
+    // states on_paint draws each part as drawn facts.
+    [[nodiscard]] ItemParts item_parts(std::size_t item) const;
     void on_image_list_changed(const ImageListChange& change);
     void rebuild_visible();
     // Sets `expanded` on the items at `indices` (ascending, each expandable
