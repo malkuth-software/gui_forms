@@ -334,6 +334,11 @@ public:
         control.refresh_theme_content_effect();
     }
     static void check_published_facts(const Control& control) { control.check_published_facts(); }
+    // The class's part declaration as the routine reads it (stage C, 2.10: published checking compares each
+    // keyed part entry with it).
+    [[nodiscard]] static PartGeometryBuffer published_part_geometry(const Control& control) {
+        return control.published_part_geometry();
+    }
     // The clear-face warning's text, written once per control by the presenter (stage C, 2.7).
     static void write_clear_face_warning(const Control& control) noexcept { control.write_clear_face_warning(); }
 
