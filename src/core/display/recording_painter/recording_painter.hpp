@@ -308,9 +308,9 @@ private:
     // Narrows the clip state by `rect`, in the current coordinates.
     void note_clip(Rect rect) noexcept;
 
-    // Everything one recording owns but its storage (E-3, owner's
-    // structural rule): value-initialised whole when a recording begins
-    // (begin), so that a field added here is reset with the rest.
+    // Everything one recording owns but its storage (E-3): value-
+    // initialised whole when a recording begins (begin), so that a field
+    // added here is reset with the rest and no second list is kept.
     struct State final {
         // inherit_caches: the replaced chunk, and how many horizontal text,
         // box-shadow and material commands this recording has recorded.
