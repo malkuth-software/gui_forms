@@ -13,6 +13,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <typeinfo>
 #include <utility>
 #include <vector>
 
@@ -74,6 +75,7 @@ BindingNavigator::BindingNavigator(StableId navigator_id) : ToolStrip(std::move(
     move_last_ = make_action(identity, "move-last", "Last");
     add_new_ = make_action(identity, "add-new", "Add");
     delete_ = make_action(identity, "delete", "Delete");
+    paint_declared_parts(typeid(BindingNavigator));
 }
 
 void BindingNavigator::initialize_control_tree() {

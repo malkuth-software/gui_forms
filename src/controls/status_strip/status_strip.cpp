@@ -1,11 +1,14 @@
 #include "gui_forms/controls/status_strip.hpp"
 
 #include <array>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
 
-StatusStrip::StatusStrip(StableId stable_id) : ToolStrip(std::move(stable_id), StatusLayout{}) {}
+StatusStrip::StatusStrip(StableId stable_id) : ToolStrip(std::move(stable_id), StatusLayout{}) {
+    paint_declared_parts(typeid(StatusStrip));
+}
 
 SemanticDescriptor StatusStrip::semantic_descriptor() const {
     // A status bar (12.13).
