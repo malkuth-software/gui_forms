@@ -107,7 +107,11 @@ void CheckBox::write_view(const decltype(check_state)&, CheckState incoming) {
     if (!is_alive()) return;
     const bool previous_checked = check_state_ == CheckState::checked;
     check_state_ = incoming;
-    invalidate(Dirty::paint | Dirty::semantics);
+    // The check is a state-only change (stage C, 2.6): the checked and
+    // indeterminate states are all the routines read of it, and it starts
+    // no motion.
+    invalidate(Dirty::semantics);
+    invalidate_states();
     on_check_state_changed();
     if (!is_alive()) {
         return;

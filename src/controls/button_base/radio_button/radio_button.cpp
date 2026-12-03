@@ -39,7 +39,11 @@ void RadioButton::set_checked_without_exclusion(bool checked_value) {
         return;
     }
     checked_ = checked_value;
-    invalidate(Dirty::paint | Dirty::semantics);
+    // A state-only change (stage C, 2.6): the checked state is all the
+    // routines read of it (the lamp's power included), and it starts no
+    // motion.
+    invalidate(Dirty::semantics);
+    invalidate_states();
     on_checked_changed();
 }
 
