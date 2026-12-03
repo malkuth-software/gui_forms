@@ -75,6 +75,7 @@ bool admitted_delimiter(char byte) noexcept {
 TokenBox::TokenBox(StableId stable_id) : Control(std::move(stable_id)) {
     set_paint_plane(PaintPlane::control);
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::text);
+    paint_declared_parts(typeid(TokenBox));
 }
 
 TokenBox::~TokenBox() {
@@ -373,27 +374,32 @@ AnatomyStateSet TokenBox::token_states(std::size_t index) const {
 // -- paint -------------------------------------------------------------------
 
 void TokenBox::on_paint(Painter& painter, Rect) {
-    const Rect bounds = client_rectangle();
-    AnatomyStateSet box_states;
-    if (focus_visible()) box_states.insert(AnatomyState::focus_visible);
-    PartPaint well{.role = PartRole::well, .bounds = bounds, .states = box_states,
+    const TokenBox::Parts declared = parts();
+    PartPaint well{.role = PartRole::well, .bounds = declared.well.bounds, .states = declared.well.drawn_state_set(),
                    .family = ControlVisualRole::editor};
+    well.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, well);
     const Layout placed = layout();
     const FontSpec token_font = text_font(font.read());
     for (const TokenPlacement& placement : placed.tokens) {
         const Token& token = tokens_[placement.index];
+        // The token's states, as the item declaration draws its face, label
+        // and focus with (the same function).
         const AnatomyStateSet states = token_states(placement.index);
+        const std::string token_id = token_stable_id(token.id);
+        const stxlib::Optional<std::size_t> token_index = stxlib::Optional<std::size_t>::of(placement.index);
         // No vocabulary atom names a token: its plate is a chip of the
         // choice family, the family whose selected state marks a chosen
         // item (an owner vocabulary decision).
         PartPaint part{.role = PartRole::chip, .bounds = placement.face, .states = states,
                        .family = ControlVisualRole::choice};
+        part.key.set(PartKey{"token_face", token_id, token_index});
         paint_part(painter, *this, part);
         part.role = PartRole::label;
         part.bounds = placement.label;
         part.text = lend_paint_text(token.text);
         part.font = token_font;
+        part.key.set(PartKey{"token_label", token_id, token_index});
         paint_part(painter, *this, part);
         part.text = {};
         part.role = PartRole::glyph;
@@ -403,15 +409,18 @@ void TokenBox::on_paint(Painter& painter, Rect) {
         if (holds_token(hot_, token.id) && hot_close_) close_states.insert(AnatomyState::hot);
         if (holds_token(pressed_close_, token.id)) close_states.insert(AnatomyState::pressed);
         part.states = close_states;
+        part.key.set(PartKey{"token_close", token_id, token_index});
         paint_part(painter, *this, part);
         part.mark = PartMark::none;
         part.role = PartRole::focus;
         part.bounds = placement.face;
         part.states = states;
+        part.key.set(PartKey{"token_focus", token_id, token_index});
         paint_part(painter, *this, part);
     }
-    PartPaint focus{.role = PartRole::focus, .bounds = bounds, .states = box_states,
-                    .family = ControlVisualRole::editor};
+    PartPaint focus{.role = PartRole::focus, .bounds = declared.focus.bounds,
+                    .states = declared.focus.drawn_state_set(), .family = ControlVisualRole::editor};
+    focus.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, focus);
 }
 
@@ -740,6 +749,12 @@ void TokenBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.well = PartGeometry::from_bounds(bounds);
     record.field = PartGeometry::from_bounds(placed.field);
     record.focus = PartGeometry::from_bounds(bounds);
+    // The well and the focus ring are drawn focus visible while the cue
+    // shows.
+    AnatomyStateSet box_states;
+    if (focus_visible()) box_states.insert(AnatomyState::focus_visible);
+    record.well.drawn_states.set(box_states);
+    record.focus.drawn_states.set(box_states);
     write_parts(anatomy(), token_box_part_fields, record, geometry);
 }
 
@@ -795,6 +810,11 @@ void TokenBox::publish_realized_item_geometry(std::size_t item, std::span<PartGe
     if (holds_token(hot_, token.id) && hot_close_) record.token_close.states.insert(AnatomyState::hot);
     if (holds_token(pressed_close_, token.id)) record.token_close.states.insert(AnatomyState::pressed);
     record.token_focus = PartGeometry::from_bounds(placement.face);
+    // The face, label and focus ring are drawn in the token's states.
+    const AnatomyStateSet drawn_states = token_states(placement.index);
+    record.token_face.drawn_states.set(drawn_states);
+    record.token_label.drawn_states.set(drawn_states);
+    record.token_focus.drawn_states.set(drawn_states);
     write_item_parts(anatomy().item_systems.front(), token_item_part_fields, record, geometry);
 }
 
