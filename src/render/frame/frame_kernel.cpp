@@ -378,7 +378,11 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
 
 // stroke_rect: the ring between the snapped outer and inner edges (the
 // stroke centred on the rectangle's), without antialiasing; where the inner
-// edges hold no pixel, the outer rectangle.
+// edges hold no pixel, the outer rectangle. The ring is its four sides, each
+// a rectangle of whole pixels: the bands above and below the inner edges,
+// then the columns beside them. They do not overlap, so each pixel is drawn
+// once, as the painter's even-odd ring draws it, and no pixel inside the
+// ring is visited.
 [[nodiscard]] bool draw_rect_stroke(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
                                     const stx_skia::blit::BlitClip& clip, const SkIRect& area,
                                     FrameKernelScratch& scratch) {
@@ -389,13 +393,20 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     const Color colour = input.stroke.color;
     if (inner.isEmpty()) return draw_device_rect(outer, colour, target, clip, area, scratch);
     if (outer.isEmpty()) return true;
-    const SkRRect outer_shape = SkRRect::MakeRect(outer);
-    const SkRRect inner_shape = SkRRect::MakeRect(inner);
-    const Generated made =
-        device_rrect_coverage(outer_shape, &inner_shape, stx_skia::kernels::Edges::antialiased, area, scratch);
-    if (made == Generated::nothing) return true;
-    if (made == Generated::refused) return false;
-    return blend_scratch(target, clip, scratch, colour);
+    const std::array<SkRect, 4> sides{
+        SkRect::MakeLTRB(outer.left(), outer.top(), outer.right(), inner.top()),
+        SkRect::MakeLTRB(outer.left(), inner.bottom(), outer.right(), outer.bottom()),
+        SkRect::MakeLTRB(outer.left(), inner.top(), inner.left(), inner.bottom()),
+        SkRect::MakeLTRB(inner.right(), inner.top(), outer.right(), inner.bottom()),
+    };
+    for (const SkRect& side : sides) {
+        if (side.isEmpty()) continue;
+        // The side's own pixels within the item's area.
+        SkIRect side_area = side.roundOut();
+        if (!side_area.intersect(area)) continue;
+        if (!draw_device_rect(side, colour, target, clip, side_area, scratch)) return false;
+    }
+    return true;
 }
 
 // stroke_rounded_rect_corners: the ring between the snapped outer bounds
