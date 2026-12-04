@@ -258,6 +258,21 @@ bool SurfaceRoot::describe_control(Control& control, const detail::tracker::Slot
     return true;
 }
 
+namespace {
+
+// A rectangle as "x,y wxh" for a fail-fast message.
+void append_rect_text(std::string& out, const Rect rect) {
+    out += std::to_string(rect.x);
+    out += ',';
+    out += std::to_string(rect.y);
+    out += ' ';
+    out += std::to_string(rect.width);
+    out += 'x';
+    out += std::to_string(rect.height);
+}
+
+} // namespace
+
 void SurfaceRoot::check_localized_claim(const Control& control, const detail::DisplayChunk& previous,
                                         const detail::DisplayChunk& current, const Rect area) {
     detail::RecordingPainter& measurer = engine_recorders().presenting;
@@ -269,9 +284,49 @@ void SurfaceRoot::check_localized_claim(const Control& control, const detail::Di
         detail::same_outside(previous.commands(), current.commands(), area, measurer, levels, before, after);
     measurer.reset(nullptr, DeviceScale{});
     if (same) return;
+    // The message names what the next build needs to find the writer: the
+    // control, the mark's area, the phase the check ran in against the one
+    // the claim expects (describing), and the first command that differs
+    // outside the area.
     std::string message = "published checking: control '";
     message += control.stable_id().value();
-    message += "' changed outside the rectangles its invalidate(Rect) named";
+    message += "' changed outside the rectangles its invalidate(Rect) named; mark ";
+    append_rect_text(message, area);
+    detail::FramePhase phase{};
+    message += "; phase ";
+    message += frame_phases_.innermost(phase) ? detail::frame_phase_name(phase) : "none";
+    message += " (depth ";
+    message += std::to_string(frame_phases_.depth());
+    message += "), expected describing; outside: ";
+    message += std::to_string(before.size());
+    message += " commands before, ";
+    message += std::to_string(after.size());
+    message += " after";
+    const std::size_t shared = std::min(before.size(), after.size());
+    std::size_t at = 0U;
+    while (at < shared && before[at].bounded == after[at].bounded && before[at].placed == after[at].placed &&
+           previous.commands()[before[at].index].operation == current.commands()[after[at].index].operation) {
+        ++at;
+    }
+    if (at < before.size()) {
+        message += "; first differing before: #";
+        message += std::to_string(before[at].index);
+        message += " op ";
+        message += std::to_string(static_cast<unsigned>(previous.commands()[before[at].index].operation));
+        message += " at ";
+        append_rect_text(message, before[at].placed);
+    }
+    if (at < after.size()) {
+        message += "; after: #";
+        message += std::to_string(after[at].index);
+        message += " op ";
+        message += std::to_string(static_cast<unsigned>(current.commands()[after[at].index].operation));
+        message += " at ";
+        append_rect_text(message, after[at].placed);
+    }
+    if (at == shared && before.size() == after.size()) {
+        message += "; same places and operations: an argument or payload differs";
+    }
     detail::fail_fast("surface_root.localized_mark", message);
 }
 

@@ -26,6 +26,20 @@ enum class FramePhase : std::uint8_t {
     lifecycle_notification,  // attach, detach and dispose notifications
 };
 
+// The phase's name, for diagnostics.
+[[nodiscard]] constexpr const char* frame_phase_name(const FramePhase phase) noexcept {
+    switch (phase) {
+    case FramePhase::settling: return "settling";
+    case FramePhase::frame_poll: return "frame_poll";
+    case FramePhase::laying_out: return "laying_out";
+    case FramePhase::preparing: return "preparing";
+    case FramePhase::describing: return "describing";
+    case FramePhase::semantic_snapshot: return "semantic_snapshot";
+    case FramePhase::lifecycle_notification: return "lifecycle_notification";
+    }
+    return "unknown";
+}
+
 class GUI_FORMS_API FramePhaseStack final {
 public:
     [[nodiscard]] bool within(const FramePhase phase) const noexcept {
@@ -36,6 +50,12 @@ public:
     }
     [[nodiscard]] std::size_t depth() const noexcept { return depth_; }
     [[nodiscard]] bool idle() const noexcept { return depth_ == 0U; }
+    // The innermost phase, when one is held (a fail-fast message names it).
+    [[nodiscard]] bool innermost(FramePhase& phase) const noexcept {
+        if (depth_ == 0U) return false;
+        phase = phases_[depth_ - 1U];
+        return true;
+    }
 
     void enter(const FramePhase phase) noexcept {
         if (!admits(phase)) {
