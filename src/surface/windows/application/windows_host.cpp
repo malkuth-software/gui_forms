@@ -1307,14 +1307,14 @@ public:
     // Frames begin and end through this raster, never on the painter itself.
     [[nodiscard]] render::SkiaRaster& painter() noexcept { return canvas_; }
 
-    // Sizes the raster for `logical_size` at `scale`: the device pixels
+    // Sizes the raster for `logical_size` at `device_scale`: the device pixels
     // covering it (ceiled), through resize(RasterExtent). True when frames of
     // that size can begin.
-    bool resize(Size logical_size, double scale) {
+    bool resize(Size logical_size, double device_scale) {
         const std::optional<gui_forms::detail::PositiveFiniteScale> positive =
-            gui_forms::detail::PositiveFiniteScale::of(scale);
-        const double columns = std::ceil(logical_size.width * scale);
-        const double rows = std::ceil(logical_size.height * scale);
+            gui_forms::detail::PositiveFiniteScale::of(device_scale);
+        const double columns = std::ceil(logical_size.width * device_scale);
+        const double rows = std::ceil(logical_size.height * device_scale);
         const double largest = static_cast<double>(std::numeric_limits<std::int32_t>::max());
         if (!positive || !std::isfinite(columns) || !std::isfinite(rows) || !(columns >= 0.0) || !(rows >= 0.0) ||
             columns > largest || rows > largest) {
