@@ -77,6 +77,14 @@ std::uint32_t plan_order_key(const PaintList& list, const PaintItem& item) noexc
     }
     case PaintItemKind::pixels: {
         const PixelsPayload& pixels = list.pixels(item);
+        if (pixels.source == PixelSource::hatch) {
+            // A hatch has no raster or image: its two colours name it.
+            const std::uint64_t colours = (static_cast<std::uint64_t>(colour_key(pixels.hatch.fore)) << 24U) |
+                                          static_cast<std::uint64_t>(colour_key(pixels.hatch.back));
+            low = source_key(colours);
+            break;
+        }
+        // A part raster by its storage, an image (placed or tiled) by its id.
         const std::uint64_t source = pixels.part_raster
                                          ? static_cast<std::uint64_t>(
                                                reinterpret_cast<std::uintptr_t>(pixels.part_raster.get()))
@@ -111,24 +119,21 @@ void FramePlanList::place(const PlanPicture& picture, const std::uint32_t entry,
     case PlanPictureKind::picture:
         break;
     }
-    if (picture.list == nullptr || (*picture.list).empty()) {
-        // The whole picture: one legacy item over all its commands.
+    if (picture.missing) {
+        // A control with no chunk: one item that draws nothing and covers
+        // nothing, which Gather reaches so that the draw's hole check runs.
         PlanItem item{};
         item.entry = entry;
         item.plane = plane;
-        item.kind = PaintItemKind::legacy;
+        item.kind = PaintItemKind::fill;
         item.box = picture.box;
-        std::uint8_t flags = static_cast<std::uint8_t>(PlanItemFlag::whole);
-        const Rect covers = pixel_aligned_inside(Rect::intersection(picture.covers, picture.box));
-        if (!covers.empty()) {
-            item.covers = covers;
-            flags = static_cast<std::uint8_t>(flags | static_cast<std::uint8_t>(PlanItemFlag::has_covers));
-        }
-        item.flags = flags;
-        item.order = static_cast<std::uint32_t>(PaintItemKind::legacy) << 24U;
+        item.flags = static_cast<std::uint8_t>(PlanItemFlag::hole);
+        item.order = static_cast<std::uint32_t>(item.kind) << 24U;
         into.push_back(item);
         return;
     }
+    // A picture draws its list's items and nothing else.
+    if (picture.list == nullptr) return;
     const PaintList& list = *picture.list;
     for (std::size_t index = 0U; index < list.size(); ++index) {
         const PaintItem& paint = list.item(index);
@@ -153,14 +158,31 @@ void FramePlanList::place(const PlanPicture& picture, const std::uint32_t entry,
     }
 }
 
+namespace {
+
+// The calls a picture's recorder left out (PaintList::dropped_calls); none
+// for a picture with no list.
+[[nodiscard]] std::uint64_t picture_dropped_calls(const PlanPicture& picture) noexcept {
+    if (picture.kind != PlanPictureKind::picture || picture.list == nullptr) return 0U;
+    const std::uint64_t dropped = (*picture.list).dropped_calls();
+    return dropped;
+}
+
+} // namespace
+
 void FramePlanList::rebuild(const std::span<const PlanPicture> pictures, const PaintPlane plane) {
     items_.clear();
     entry_first_.clear();
     entry_generation_.clear();
+    entry_dropped_calls_.clear();
+    dropped_calls_ = 0U;
     maximum_reach_ = 0.0;
     for (std::size_t entry = 0U; entry < pictures.size(); ++entry) {
         entry_first_.push_back(static_cast<std::uint32_t>(items_.size()));
         entry_generation_.push_back(pictures[entry].generation);
+        const std::uint64_t dropped = picture_dropped_calls(pictures[entry]);
+        entry_dropped_calls_.push_back(dropped);
+        dropped_calls_ += dropped;
         maximum_reach_ = std::max(maximum_reach_, pictures[entry].reach);
         place(pictures[entry], static_cast<std::uint32_t>(entry), plane, items_);
     }
@@ -190,6 +212,9 @@ bool FramePlanList::replace(const std::size_t first, const std::span<const PlanP
     for (std::size_t offset = 0U; offset < count; ++offset) {
         entry_first_[first + offset] = static_cast<std::uint32_t>(old_begin + scratch_first_[offset]);
         entry_generation_[first + offset] = pictures[offset].generation;
+        const std::uint64_t dropped = picture_dropped_calls(pictures[offset]);
+        dropped_calls_ = dropped_calls_ - entry_dropped_calls_[first + offset] + dropped;
+        entry_dropped_calls_[first + offset] = dropped;
     }
     // The entries after the range move by the change in its item count.
     const std::size_t new_end = old_begin + scratch_.size();

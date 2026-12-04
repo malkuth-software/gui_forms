@@ -11,7 +11,7 @@
 //   fills, part rasters at one raster pixel per device pixel, kept
 //   coverage on whole pixels, filled and stroked rectangles and rounded
 //   rectangles, lines, filled and stroked paths (frame_kernel.hpp).
-//   Everything else, legacy items, the kinds routed to the painter and
+//   Everything else, the kinds routed to the painter and
 //   every group effect, is drawn by Painter::draw_frame's default on the
 //   calling thread, in batch order between the segments.
 // - Within a segment the items are taken level by level (items of one

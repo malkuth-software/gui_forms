@@ -31,7 +31,9 @@ namespace {
                       left.material_box == right.material_box && left.material_outset == right.material_outset &&
                       left.image == right.image &&
                       left.image_revision == right.image_revision &&
-                      left.live_surface.get() == right.live_surface.get();
+                      left.live_surface.get() == right.live_surface.get() && left.tiled == right.tiled &&
+                      left.tile_size == right.tile_size && left.source_pixel_size == right.source_pixel_size &&
+                      left.wrap == right.wrap && left.hatch == right.hatch;
     return same;
 }
 
@@ -57,14 +59,8 @@ namespace {
     return same;
 }
 
-[[nodiscard]] bool same_legacy_payload(const LegacyPayload& left, const LegacyPayload& right) noexcept {
-    const bool same = left.first == right.first && left.end == right.end && left.state_offset == right.state_offset &&
-                      left.state_clipped == right.state_clipped && left.state_clip == right.state_clip;
-    return same;
-}
-
-// A live placeholder: its box and plane (same_items) and the surface it
-// stands for. The plan never draws it.
+// A live item: its box and plane (same_items) and the surface it
+// stands for.
 [[nodiscard]] bool same_live_payload(const LivePayload& left, const LivePayload& right) noexcept {
     const bool same = left.surface.get() == right.surface.get() && left.destination == right.destination &&
                       left.opacity == right.opacity;
@@ -85,7 +81,6 @@ namespace {
     case PaintItemKind::begin_group: return same_group_payload(left_list.group(left), right_list.group(right));
     case PaintItemKind::begin_clip_shape:
         return same_paint_geometry(left_list.clip_shape(left).geometry, right_list.clip_shape(right).geometry);
-    case PaintItemKind::legacy: return same_legacy_payload(left_list.legacy(left), right_list.legacy(right));
     case PaintItemKind::live: return same_live_payload(left_list.live(left), right_list.live(right));
     case PaintItemKind::end_group:
     case PaintItemKind::end_clip_shape: return true;
@@ -122,8 +117,8 @@ bool same_shape_payload(const ShapePayload& left, const ShapePayload& right) noe
 
 bool same_gradient_payload(const GradientPayload& left, const GradientPayload& right) noexcept {
     const bool same = left.gradient == right.gradient && left.start == right.start && left.end == right.end &&
-                      left.radius == right.radius && left.focal_radius == right.focal_radius &&
-                      left.spread == right.spread && left.stops == right.stops &&
+                      left.radius == right.radius && left.radii == right.radii &&
+                      left.focal_radius == right.focal_radius && left.spread == right.spread && left.stops == right.stops &&
                       same_paint_geometry(left.geometry, right.geometry);
     return same;
 }

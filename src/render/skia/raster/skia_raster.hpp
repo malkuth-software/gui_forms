@@ -373,7 +373,7 @@ public:
     // Generate (drawing plan, sub-plan 10): a batch holding paint items is
     // drawn with the kernels where they draw an item as placed, level by
     // level and the large levels on a thread pool, straight onto the frame
-    // surface's pixels; the rest (legacy items, group effects, kinds the
+    // surface's pixels; the rest (group effects, kinds the
     // kernels do not draw) by Painter::draw_frame's default, in batch order
     // (render/frame/frame_generate). A batch with none, or drawn while a
     // group or transform is open or into a surface that cannot be

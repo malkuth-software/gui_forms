@@ -124,6 +124,8 @@ PaintKeepDecision decide_paint_keep(const PaintKeepInputs& inputs) noexcept {
         inputs.product_bytes > inputs.budget_left) {
         return PaintKeepDecision::draw;
     }
+    // A blur is a kept product: made once, then only blended.
+    if (inputs.kind == PaintItemKind::shadow && inputs.blurred) return PaintKeepDecision::keep;
     // What one draw of the kept product costs, against regenerating it.
     const std::uint64_t blit_units = saturating_product(inputs.device_pixels, paint_keep_weights.blit);
     if (inputs.regeneration_units >= saturating_product(blit_units, keep_at_once_ratio)) {

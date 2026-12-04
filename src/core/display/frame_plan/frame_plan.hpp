@@ -10,9 +10,9 @@
 // the plan's items under the painted rectangles, skipping hidden ones)
 // then Generate (Painter::draw_frame on the frame batch Gather fills).
 //
-// One plan item per placed paint item; a picture whose list is empty is
-// one item over all its commands (`whole`: replayed as today's replay
-// replays the chunk). A group of the draw order (a control's content
+// One plan item per placed paint item; a picture whose list is empty
+// places none, and a control holding no chunk one item that draws nothing
+// (`hole`, so that the draw's hole check reaches it). A group of the draw order (a control's content
 // effect) is a begin and an end item of its own (`window_group`). Per item,
 // kept when anything changed (settle):
 // - level: one more than the highest level among the earlier items whose
@@ -62,8 +62,11 @@ inline constexpr std::size_t maximum_plan_group_depth = 64U;
 enum class PlanItemFlag : std::uint8_t {
     hidden = 1U << 0U,
     has_covers = 1U << 1U,
-    // The whole picture as one legacy item (its list is empty).
-    whole = 1U << 2U,
+    // A control's entry that holds no chunk for its plane
+    // (PlanPicture::missing): one item that draws nothing, so that Gather
+    // reaches the control and the draw's hole check (SurfaceRoot::
+    // check_frame_hole) owes its description.
+    hole = 1U << 2U,
     // A begin or an end of the draw order's group (a control's content
     // effect), not of a picture's list.
     window_group = 1U << 3U,
@@ -77,8 +80,8 @@ struct PlanItem final {
     Rect covers{};
     // The draw order entry it belongs to (its index in its plane's list).
     std::uint32_t entry{no_plan_index};
-    // The item's index in its picture's list; no_paint_index for a whole
-    // picture and a window group.
+    // The item's index in its picture's list; no_paint_index for a hole
+    // and a window group.
     std::uint32_t paint_index{no_paint_index};
     // A begin: its end; an end: its begin.
     std::uint32_t partner{no_plan_index};
@@ -88,7 +91,8 @@ struct PlanItem final {
     // The key Generate orders a level's items by: kind in the top byte,
     // colour or source below.
     std::uint32_t order{};
-    PaintItemKind kind{PaintItemKind::legacy};
+    // A hole's is fill (it has no list item: nothing is drawn for it).
+    PaintItemKind kind{PaintItemKind::fill};
     PaintPlane plane{PaintPlane::control};
     std::uint8_t flags{};
 
@@ -98,8 +102,8 @@ struct PlanItem final {
     [[nodiscard]] constexpr bool has_covers() const noexcept {
         return (flags & static_cast<std::uint8_t>(PlanItemFlag::has_covers)) != 0U;
     }
-    [[nodiscard]] constexpr bool whole() const noexcept {
-        return (flags & static_cast<std::uint8_t>(PlanItemFlag::whole)) != 0U;
+    [[nodiscard]] constexpr bool hole() const noexcept {
+        return (flags & static_cast<std::uint8_t>(PlanItemFlag::hole)) != 0U;
     }
     [[nodiscard]] constexpr bool window_group() const noexcept {
         return (flags & static_cast<std::uint8_t>(PlanItemFlag::window_group)) != 0U;
@@ -118,7 +122,7 @@ struct PlanItem final {
 enum class PlanPictureKind : std::uint8_t {
     // Nothing: no item.
     none,
-    // A control's picture: its list's items, or one whole item.
+    // A control's picture: its list's items, or a hole item.
     picture,
     group_begin,
     group_end,
@@ -126,18 +130,18 @@ enum class PlanPictureKind : std::uint8_t {
 
 struct PlanPicture final {
     PlanPictureKind kind{PlanPictureKind::none};
-    // A picture's list, borrowed for the call; null or empty places one
-    // whole item.
+    // A picture's list, borrowed for the call; null or empty places no
+    // item (a picture draws only its list's items), unless `missing`.
     const PaintList* list{};
-    // Device: a whole picture's box (what it may draw: its extent within
-    // its clip), or a group begin's box (its owner's, grown by the reach).
+    // The entry's control holds no chunk for the entry's plane: one hole
+    // item over `box` (PlanItemFlag::hole), and no list.
+    bool missing{};
+    // Device: a picture's box (what it may draw: its extent within its
+    // clip), or a group begin's box (its owner's, grown by the reach).
     Rect box{};
     // Device: the picture's clip (its entry's clip within its visual
     // bounds); a list's items are cut to it.
     Rect clip{};
-    // Device: a whole picture's cover (its chunk's opaque cover, current
-    // and pixel aligned), empty for none.
-    Rect covers{};
     // Device: where the picture's device origin lies in the window.
     Point origin{};
     // Device: a group begin's reach beyond its owner's box.
@@ -208,6 +212,9 @@ public:
     // The items placed again since the last call (rebuilds and replaces),
     // then zeroed.
     [[nodiscard]] std::uint64_t take_placed() noexcept;
+    // The recorded calls the recorder left out of the placed pictures' lists
+    // (PaintList::dropped_calls), summed over the entries as last placed.
+    [[nodiscard]] std::uint64_t dropped_calls() const noexcept { return dropped_calls_; }
 
 private:
     void place(const PlanPicture& picture, std::uint32_t entry, PaintPlane plane, std::vector<PlanItem>& into) const;
@@ -230,6 +237,10 @@ private:
     // item count.
     std::vector<std::uint32_t> entry_first_;
     std::vector<std::uint64_t> entry_generation_;
+    // Per entry, its picture's list's dropped calls when placed, and their
+    // sum (dropped_calls).
+    std::vector<std::uint64_t> entry_dropped_calls_;
+    std::uint64_t dropped_calls_{};
     // A replace's new items and each new entry's first among them, reused.
     std::vector<PlanItem> scratch_;
     std::vector<std::uint32_t> scratch_first_;

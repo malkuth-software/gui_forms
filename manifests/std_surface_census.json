@@ -10,7 +10,7 @@
       "headers": 254
     },
     "shared_ptr": {
-      "occurrences": 828,
+      "occurrences": 830,
       "headers": 191
     },
     "weak_ptr": {
@@ -125,5 +125,8 @@
       "occurrences": 0,
       "headers": 0
     }
-  }
+  },
+  "notes": [
+    "2026-12-04 legacy R1 writer C: shared_ptr +2, SurfaceRoot's private veil_recorded_ and band_recorded_ (the window pieces' last recordings, kept so the next one reuses their material rasters)."
+  ]
 }

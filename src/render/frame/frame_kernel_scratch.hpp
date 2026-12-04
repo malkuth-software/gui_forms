@@ -8,11 +8,21 @@
 #include "frame_kernel.hpp"
 
 #include "stx_skia/generator_kernels.hpp"
+#include "stx_skia/shadow_kernels.hpp"
+
+#include <cstddef>
+#include <vector>
 
 namespace gui_forms::render::frame {
 
 struct FrameKernelScratch final {
     stx_skia::kernels::CoverageScratch coverage{};
+    // Gradients: a radial box's antialiased coverage, and it times a
+    // rounded outline's (the ramp comes with the item).
+    std::vector<std::uint8_t> box{};
+    std::vector<std::uint8_t> combined{};
+    // Shadows: the blur's masks.
+    stx_skia::shadow::ShadowScratch shadow{};
 };
 
 } // namespace gui_forms::render::frame

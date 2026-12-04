@@ -354,35 +354,23 @@ std::uint64_t replay_display_chunk(const DisplayChunk& chunk, Painter& painter) 
     return chunk.commands().size();
 }
 
-std::uint64_t replay_legacy_commands(const DisplayChunk& chunk, const LegacyPayload& legacy, Painter& painter,
-                                     bool& stale) {
-    stale = false;
+std::uint64_t replay_source_call(const DisplayChunk& chunk, const PaintSourceCall& call, Painter& painter,
+                                 bool& stale) {
     const DisplayCommandList& commands = chunk.commands();
-    const std::size_t end = std::min(static_cast<std::size_t>(legacy.end), commands.size());
-    const std::size_t first = std::min(static_cast<std::size_t>(legacy.first), end);
-    const bool tolerant = chunk.draws_prepared_text();
-    // The item's resolved state, inside a save of its own.
+    if (call.command >= commands.size()) return 0U;
+    const DisplayCommand& command = commands[call.command];
+    // The call's resolved state, inside a save of its own.
     painter.save();
-    if (legacy.state_offset.x != 0.0 || legacy.state_offset.y != 0.0) painter.translate(legacy.state_offset);
-    if (legacy.state_clipped) painter.clip_rect(legacy.state_clip);
-    // The range's own saves: how many it holds open.
-    std::size_t open = 0U;
-    for (std::size_t index = first; index < end; ++index) {
-        const DisplayCommand& command = commands[index];
-        if (command.operation == DisplayOperation::save) {
-            ++open;
-        } else if (command.operation == DisplayOperation::restore) {
-            if (open == 0U) continue;
-            --open;
-        } else if (tolerant && command.operation == DisplayOperation::draw_prepared_text) {
-            if (!replay_prepared_text_drawn(command, painter)) stale = true;
-            continue;
-        }
+    if (call.offset.x != 0.0 || call.offset.y != 0.0) painter.translate(call.offset);
+    if (call.clipped) painter.clip_rect(call.clip);
+    const bool tolerant = chunk.draws_prepared_text() && command.operation == DisplayOperation::draw_prepared_text;
+    if (tolerant) {
+        if (!replay_prepared_text_drawn(command, painter)) stale = true;
+    } else {
         replay_command(command, painter, true);
     }
-    for (; open > 0U; --open) painter.restore();
     painter.restore();
-    return end - first;
+    return 1U;
 }
 
 void replay_specified_command(const DisplayCommand& command, Painter& painter) {

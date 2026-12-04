@@ -80,7 +80,8 @@ struct FrameKernelInput final {
     Rect box{};
     Rect clip{};
     // A fill's, a shape's (a stroke's from `stroke`), a mask's, a
-    // shadow's or glyphs' colour.
+    // shadow's or glyphs' colour. glyphs: `from` is the run's baseline
+    // origin and `rect` what it can touch, in own coordinates.
     Color colour{};
 
     // Shapes, gradients and shadows, in own coordinates: the rectangle (a
@@ -94,9 +95,10 @@ struct FrameKernelInput final {
     PolygonFillRule fill_rule{PolygonFillRule::nonzero};
     StrokeStyle stroke{};
 
-    // pixels_in_place (premultiplied BGRA8) and coverage_mask (8-bit
-    // coverage): the source's bytes, its size and row stride, and the
-    // device pixel its top-left lands on.
+    // pixels_in_place (premultiplied BGRA8), coverage_mask and glyphs (8-bit
+    // coverage; for glyphs, kept text's run coverage when current, else
+    // empty): the source's bytes, its size and row stride, and the device
+    // pixel its top-left lands on.
     std::span<const std::uint8_t> source{};
     std::uint32_t source_width{};
     std::uint32_t source_height{};
@@ -114,17 +116,25 @@ struct FrameKernelInput final {
     // scale is the picture's, and it is drawn at its own size).
     bool one_to_one{};
 
-    // gradient (recorded for the lab; no kernel yet).
+    // gradient: `gradient_radius` is a conic's start angle in degrees, or
+    // a radial's circle when `gradient_radii` (the ellipse, width across
+    // and height down) is both zero.
     detail::PaintGradientKind gradient{detail::PaintGradientKind::linear};
     Point gradient_start{};
     Point gradient_end{};
     double gradient_radius{};
+    Size gradient_radii{};
     double focal_radius{};
     GradientSpreadMode spread{GradientSpreadMode::pad};
     std::span<const GradientStop> stops{};
+    // The stops' ramp, sampled when the item was written (GradientRamp,
+    // paint_list.hpp): the stops' offsets and each span's samples. Empty
+    // when the payload has none (the kernel then does not take it).
+    std::span<const float> ramp_offsets{};
+    std::span<const std::uint32_t> ramp_samples{};
 
-    // shadow (recorded for the lab; no kernel yet): `rect` and `radii` are
-    // its rounded rectangle.
+    // shadow: `rect` and `radii` are its rounded rectangle, `colour` its
+    // colour.
     Point shadow_offset{};
     double shadow_blur{};
     double shadow_spread{};

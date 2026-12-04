@@ -544,8 +544,6 @@ void SurfaceRoot::begin_frame_batch() noexcept {
     frame_kinds_.fill(0U);
     frame_gather_touched_ = 0U;
     frame_gathered_ = 0U;
-    frame_whole_items_ = 0U;
-    frame_whole_commands_ = 0U;
     frame_hidden_ = 0U;
     frame_hidden_area_ = 0.0;
     frame_levels_ = 0U;
@@ -659,7 +657,7 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
     // prepared again. Serial, before the draw: draws then only read.
     for (std::size_t index = begin; index < end; ++index) {
         // A paint item's chunk is prepared whole, as a chunk item at the
-        // same placement (its legacy ranges replay those commands).
+        // same placement (an item drawn by its call replays that command).
         FrameBatchItem item = frame_items_[index];
         if (item.kind == FrameBatchItemKind::paint_item) item.kind = FrameBatchItemKind::chunk;
         const bool chunk_item = item.kind == FrameBatchItemKind::chunk || item.kind == FrameBatchItemKind::window_chunk;
@@ -740,11 +738,13 @@ void SurfaceRoot::emit_backplane(Painter* const direct, const Rect rectangle, co
         batch_window_chunk(kept.chunk);
         return;
     }
-    // Materials kept as calls, so that the painter draws them as it drew
-    // them before the batch (draw_baked_surface_material without a raster
-    // is draw_surface_material).
+    // Recorded, its material baked by the recorder (a pixels item of the
+    // chunk's list, LEGACY_INVENTORY R1) or painted as layers when it does
+    // not bake. The last chunk's material raster is taken again when it was
+    // baked over the same box at the same scale (inherit_caches): the
+    // material spans the window, so every rectangle shares one raster.
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{scale});
-    recorder.set_deferring_materials(true);
+    if (!backplane_chunks_.empty()) recorder.inherit_caches(backplane_chunks_.back().chunk);
     paint_backplane_rectangle(recorder, rectangle, backplane, starts_clear);
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     BackplaneChunk made{};
@@ -789,14 +789,18 @@ void SurfaceRoot::emit_veil(Painter* const direct, const std::span<const Rect> p
     // Drawing sub-plan 9: written as items, with no recorder.
     std::shared_ptr<const detail::DisplayChunk> written = veil_items_chunk(painted);
     if (written) {
+        veil_recorded_.reset();
         batch_window_chunk(written);
         return;
     }
+    // Recorded, materials baked by the recorder (LEGACY_INVENTORY R1), the
+    // last recording's rasters taken again where they match.
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
-    recorder.set_deferring_materials(true);
+    if (veil_recorded_) recorder.inherit_caches(veil_recorded_);
     paint_model_veil(recorder, painted);
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
-    batch_window_chunk(recorder.finish(display_generation_, PaintPlane::overlay, window_bounds));
+    veil_recorded_ = recorder.finish(display_generation_, PaintPlane::overlay, window_bounds);
+    batch_window_chunk(veil_recorded_);
 }
 
 void SurfaceRoot::emit_band(Painter* const direct, const std::span<const Rect> painted) {
@@ -814,14 +818,20 @@ void SurfaceRoot::emit_band(Painter* const direct, const std::span<const Rect> p
     // band is textured (its material is painted through the recorder).
     std::shared_ptr<const detail::DisplayChunk> written = band_items_chunk(painted);
     if (written) {
+        band_recorded_.reset();
         batch_window_chunk(written);
         return;
     }
+    // A textured band: recorded, its material baked by the recorder (a
+    // pixels item, LEGACY_INVENTORY R1). It is recorded each frame it draws,
+    // so the last recording's raster is taken again when the material, its
+    // box and the scale match (inherit_caches): one bake, not one a frame.
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
-    recorder.set_deferring_materials(true);
+    if (band_recorded_) recorder.inherit_caches(band_recorded_);
     paint_band(recorder, painted);
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
-    batch_window_chunk(recorder.finish(display_generation_, PaintPlane::overlay, window_bounds));
+    band_recorded_ = recorder.finish(display_generation_, PaintPlane::overlay, window_bounds);
+    batch_window_chunk(band_recorded_);
 }
 
 bool SurfaceRoot::has_plane_damage() const noexcept {
@@ -1112,6 +1122,9 @@ void SurfaceRoot::draw_from_order(Painter* const direct, const std::span<const R
     // records transient chunks the plan does not hold: both keep the walk.
     const bool planned = direct == nullptr && transient_recording_scale_ <= 0.0;
     if (planned) {
+        // Placed at the settle (prepare_frame); here it places only what
+        // was written after it (an abandoned pass's restored chunks, a
+        // frame drawn without the engines), and is otherwise a no-op.
         refresh_frame_plan();
         frame_planned_ = true;
     }
@@ -1715,14 +1728,18 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     if (frame_planned_) {
         drawn.items_by_kind = frame_kinds_;
         if (frame_plan_) {
-            for (const detail::FramePlanList& list : (*frame_plan_).lists) drawn.plan_items += list.items().size();
+            for (const detail::FramePlanList& list : (*frame_plan_).lists) {
+                drawn.plan_items += list.items().size();
+                drawn.dropped_calls += list.dropped_calls();
+            }
         }
         drawn.plan_items_placed = frame_plan_placed_;
         drawn.gather_touched = frame_gather_touched_;
         drawn.gathered_items = frame_gathered_;
-        drawn.runs = frame_generated_.runs + frame_whole_items_;
-        drawn.legacy_items = frame_generated_.legacy_items + frame_whole_items_;
-        drawn.legacy_commands = frame_generated_.legacy_commands + frame_whole_commands_;
+        // legacy_items, legacy_commands, whole_items and whole_commands
+        // stay zero: no item replays a range of commands, and no picture
+        // is replayed whole.
+        drawn.runs = frame_generated_.runs;
         drawn.hidden_items = frame_hidden_;
         drawn.hidden_area = frame_hidden_area_;
         drawn.levels = frame_levels_;

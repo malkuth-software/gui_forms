@@ -23,6 +23,7 @@ constexpr std::size_t no_entry = std::numeric_limits<std::size_t>::max();
 // The installed maker: written once by the renderer, read by every window's
 // keeper when it is made.
 std::atomic<const PaintProductMaker*> installed_maker{nullptr};
+std::atomic<bool> keeping_suspended{false};
 
 // FNV-1a over 64-bit words.
 class KeepHash final {
@@ -91,6 +92,14 @@ const PaintProductMaker* installed_paint_product_maker() noexcept {
     return maker;
 }
 
+void set_paint_keeping_suspended(const bool suspended) noexcept {
+    keeping_suspended.store(suspended, std::memory_order_release);
+}
+
+bool paint_keeping_suspended() noexcept {
+    return keeping_suspended.load(std::memory_order_acquire);
+}
+
 std::size_t kept_product_budget_for(const Size client_size, const double scale) noexcept {
     const std::size_t share = raster_cache_budget_for(client_size, scale) / 4U;
     const std::size_t budget = std::max(share, minimum_kept_product_budget_bytes);
@@ -126,6 +135,8 @@ std::uint64_t gradient_hash(const GradientPayload& gradient) noexcept {
     hash.add(gradient.start);
     hash.add(gradient.end);
     hash.add(gradient.radius);
+    hash.add(gradient.radii.width);
+    hash.add(gradient.radii.height);
     hash.add(gradient.focal_radius);
     hash.add(static_cast<std::uint64_t>(gradient.spread));
     for (const GradientStop& stop : gradient.stops) {
@@ -273,16 +284,19 @@ KeptPaintProduct PaintKeeper::answer(const Entry& entry, const Landing& landing)
 }
 
 KeptPaintProduct PaintKeeper::decide_and_make(const std::size_t index, const Landing& landing,
-                                              const std::uint64_t regeneration_units, const bool simple,
-                                              const bool axis_aligned, const PaintMap& map) {
+                                              const std::uint64_t regeneration_units, const bool blurred,
+                                              const PaintMap& map) {
     const KeptPaintProduct none{};
     Entry& candidate = entries_[index];
     const bool pixels = candidate.kind == PaintItemKind::gradient;
     const std::size_t product_bytes = checked_area_bytes(landing.box.width, landing.box.height, pixels ? 4U : 1U);
     PaintKeepInputs inputs{};
     inputs.kind = candidate.kind;
-    inputs.simple_outline = simple;
-    inputs.axis_aligned = axis_aligned;
+    // land() admits only maps that keep rectangles; simple shapes were
+    // turned away before (keep_shape).
+    inputs.simple_outline = false;
+    inputs.axis_aligned = true;
+    inputs.blurred = blurred;
     inputs.device_pixels = static_cast<std::uint64_t>(landing.box.width) * static_cast<std::uint64_t>(landing.box.height);
     inputs.regeneration_units = regeneration_units;
     inputs.times_written = candidate.times_written;
@@ -354,6 +368,10 @@ KeptPaintProduct PaintKeeper::decide_and_make(const std::size_t index, const Lan
 KeptPaintProduct PaintKeeper::keep_shape(const PaintPlacement& placement, const Rect bounds, const ShapePayload& shape) {
     const KeptPaintProduct none{};
     if (maker_ == nullptr) return none;
+    if (paint_keeping_suspended()) {
+        ++counts_.drawn;
+        return none;
+    }
     const Landing landing = land(placement, bounds);
     if (!landing.valid || simple_shape(shape)) {
         ++counts_.drawn;
@@ -374,7 +392,7 @@ KeptPaintProduct PaintKeeper::keep_shape(const PaintPlacement& placement, const 
     }
     const std::uint64_t pixels = static_cast<std::uint64_t>(landing.box.width) * landing.box.height;
     const std::uint64_t units = shape_regeneration_units(shape, pixels, landing.box.height);
-    const KeptPaintProduct product = decide_and_make(index, landing, units, false, true, placement.map);
+    const KeptPaintProduct product = decide_and_make(index, landing, units, false, placement.map);
     return product;
 }
 
@@ -382,6 +400,10 @@ KeptPaintProduct PaintKeeper::keep_gradient(const PaintPlacement& placement, con
                                             const GradientPayload& gradient) {
     const KeptPaintProduct none{};
     if (maker_ == nullptr) return none;
+    if (paint_keeping_suspended()) {
+        ++counts_.drawn;
+        return none;
+    }
     const Landing landing = land(placement, bounds);
     if (!landing.valid) {
         ++counts_.drawn;
@@ -402,7 +424,7 @@ KeptPaintProduct PaintKeeper::keep_gradient(const PaintPlacement& placement, con
     }
     const std::uint64_t pixels = static_cast<std::uint64_t>(landing.box.width) * landing.box.height;
     const std::uint64_t units = gradient_regeneration_units(gradient, pixels, landing.box.height);
-    const KeptPaintProduct product = decide_and_make(index, landing, units, false, true, placement.map);
+    const KeptPaintProduct product = decide_and_make(index, landing, units, false, placement.map);
     return product;
 }
 
@@ -410,6 +432,10 @@ KeptPaintProduct PaintKeeper::keep_shadow(const PaintPlacement& placement, const
                                           const ShadowPayload& shadow) {
     const KeptPaintProduct none{};
     if (maker_ == nullptr) return none;
+    if (paint_keeping_suspended()) {
+        ++counts_.drawn;
+        return none;
+    }
     const Landing landing = land(placement, bounds);
     if (!landing.valid) {
         ++counts_.drawn;
@@ -430,13 +456,13 @@ KeptPaintProduct PaintKeeper::keep_shadow(const PaintPlacement& placement, const
     }
     const std::uint64_t pixels = static_cast<std::uint64_t>(landing.box.width) * landing.box.height;
     const std::uint64_t units = shadow_regeneration_units(shadow, pixels);
-    const KeptPaintProduct product = decide_and_make(index, landing, units, false, true, placement.map);
+    const KeptPaintProduct product = decide_and_make(index, landing, units, shadow.blur > 0.0, placement.map);
     return product;
 }
 
 bool PaintKeeper::holds_shape(const PaintPlacement& placement, const Rect bounds, const ShapePayload& shape) const {
     const Landing landing = land(placement, bounds);
-    if (!landing.valid) return false;
+    if (!landing.valid || paint_keeping_suspended()) return false;
     const std::size_t index = find(PaintItemKind::shape, shape_coverage_hash(shape), landing, &shape, nullptr, nullptr);
     const bool held = index != no_entry && entries_[index].mask != nullptr;
     return held;
@@ -445,7 +471,7 @@ bool PaintKeeper::holds_shape(const PaintPlacement& placement, const Rect bounds
 bool PaintKeeper::holds_gradient(const PaintPlacement& placement, const Rect bounds,
                                  const GradientPayload& gradient) const {
     const Landing landing = land(placement, bounds);
-    if (!landing.valid) return false;
+    if (!landing.valid || paint_keeping_suspended()) return false;
     const std::size_t index = find(PaintItemKind::gradient, gradient_hash(gradient), landing, nullptr, &gradient, nullptr);
     const bool held = index != no_entry && entries_[index].raster != nullptr;
     return held;
@@ -453,7 +479,7 @@ bool PaintKeeper::holds_gradient(const PaintPlacement& placement, const Rect bou
 
 bool PaintKeeper::holds_shadow(const PaintPlacement& placement, const Rect bounds, const ShadowPayload& shadow) const {
     const Landing landing = land(placement, bounds);
-    if (!landing.valid) return false;
+    if (!landing.valid || paint_keeping_suspended()) return false;
     const std::size_t index = find(PaintItemKind::shadow, shadow_coverage_hash(shadow), landing, nullptr, nullptr, &shadow);
     const bool held = index != no_entry && entries_[index].mask != nullptr;
     return held;
