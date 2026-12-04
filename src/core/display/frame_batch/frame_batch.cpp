@@ -60,7 +60,6 @@ void close_chunk_scope(Painter& painter, const FrameBatchItem& item) {
         const FrameBatchItem& item = batch.items[first + offset];
         if (item.paint_index != offset) return first;
         if (offset > 0U && !same_paint_scope(batch.items[first + offset - 1U], item)) return first;
-        const detail::PaintItem& paint = list.item(offset);
         if (source_command(list, offset) == detail::no_paint_index) return first;
     }
     const std::size_t end = first + count;
