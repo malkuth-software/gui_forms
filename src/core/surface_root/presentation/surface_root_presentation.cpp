@@ -1738,6 +1738,16 @@ void SurfaceRoot::set_paint_wake_handler(std::function<void()> wake) {
     }
 }
 
+void SurfaceRoot::prepare_frame_in_shadow_frame() {
+    // The routines run here (E-3): inside the window's paint frame, as they
+    // ran inside paint before, so that a failure names the frame (the lease
+    // the paint that follows will start).
+    const std::string_view subject = root_ ? (*root_).stable_id().value() : std::string_view{};
+    ShadowFrameCall shadow_frame(ShadowFrameKind::paint_pass, subject, std::string_view{}, paint_leases_started_ + 1U);
+    prepare_frame();
+    shadow_frame.returned();
+}
+
 DamageRegion SurfaceRoot::take_damage() {
     require_root_thread("damage mutation");
     // Hosts request damage before entering their native paint transaction
@@ -1747,7 +1757,7 @@ DamageRegion SurfaceRoot::take_damage() {
     advance_frame_bits();
     if (!frame_open_) frame_generation_floor_ = display_generation_;
     frame_open_ = true;
-    prepare_frame();
+    prepare_frame_in_shadow_frame();
     DamageRegion result;
     for (DamageRegion& plane : plane_damage_) {
         for (const Rect rect : plane.rectangles()) {
@@ -1782,7 +1792,7 @@ DamageRegion SurfaceRoot::take_damage(PaintPlane plane) {
     advance_frame_bits();
     if (!frame_open_) frame_generation_floor_ = display_generation_;
     frame_open_ = true;
-    prepare_frame();
+    prepare_frame_in_shadow_frame();
     const std::size_t index = paint_plane_index(plane);
     DamageRegion result = std::move(plane_damage_[index]);
     plane_damage_[index] = {};

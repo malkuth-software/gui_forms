@@ -3033,6 +3033,8 @@ private:
     // presented, when the last render already was, so that revision
     // handshakes complete without a paint.
     void present_unchanged_revision() noexcept;
+    // prepare_frame inside a paint-pass shadow frame (take_damage's).
+    void prepare_frame_in_shadow_frame();
     void note_resolve_owed(const Control& control) noexcept;
     // Whether `control` hides itself (its own visible is false, or its
     // parent collapsed it).
