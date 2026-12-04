@@ -301,7 +301,7 @@ void HostSession::observe_pointer_capture(
 
 void HostSession::observe_modal_transition(
     const HostModalTransition& transition) {
-    if ((snapshot_.phase == HostLifecyclePhase::shutdown)) return;
+    if (snapshot_.phase == HostLifecyclePhase::shutdown) return;
     snapshot_.modal_depth = transition.depth;
     ++snapshot_.modal_transitions;
     Window* const window = window_.get();
@@ -472,7 +472,7 @@ HostDispatchResult HostSession::dispatch(HostEvent event) {
         // The window was destroyed first: the session ends with it.
         end_without_window();
         result.error = HostDispatchError::after_shutdown;
-    } else if ((snapshot_.phase == HostLifecyclePhase::shutdown)) {
+    } else if (snapshot_.phase == HostLifecyclePhase::shutdown) {
         result.error = HostDispatchError::after_shutdown;
     }
     if (result.accepted()) {
@@ -603,7 +603,7 @@ HostDispatchResult HostSession::dispatch_model_input(HostEventPayload payload, s
     } else if (!(snapshot_.phase == HostLifecyclePhase::shutdown) && window_.get() == nullptr) {
         end_without_window();
         result.error = HostDispatchError::after_shutdown;
-    } else if ((snapshot_.phase == HostLifecyclePhase::shutdown)) {
+    } else if (snapshot_.phase == HostLifecyclePhase::shutdown) {
         result.error = HostDispatchError::after_shutdown;
     } else {
         result.error = lifecycle_refusal(snapshot_.phase, false, false, false, false);
