@@ -4,6 +4,7 @@
 #include "gui_forms/allocation/counted_allocator/counted_allocator.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/surface_root/update_scope/update_scope.hpp"
+#include "gui_forms/surface_root/frame_phase/frame_phase.hpp"
 #include "gui_forms/engine/recording/recording_services.hpp"
 #include "gui_forms/tracker/segment/segment.hpp"
 
@@ -3262,11 +3263,22 @@ private:
     // The engine's two recorders, made at first use.
     [[nodiscard]] detail::EngineRecorders& engine_recorders();
     // Whether control routines may be running: a paint pass (paint, a
-    // capture's lease) or the describe engine. What in_paint_ guarded for
+    // capture's lease) or the describe engine. What the paint flag guarded for
     // routines (published reads from the samples, marks settling at once and
     // waiting for the next frame, input deferred, semantic calls refused)
     // tests this.
-    [[nodiscard]] bool routines_running() const noexcept { return in_paint_ || describing_; }
+    [[nodiscard]] bool routines_running() const noexcept {
+        return in_paint_pass() || frame_phases_.within(detail::FramePhase::describing);
+    }
+    // The paint phase, read (paint_phase_): a pass or a capture is under
+    // way; presenting (stage C, 2.3) inside one; the window's pass is
+    // recording its checkpoints (audit C1).
+    [[nodiscard]] bool in_paint_pass() const noexcept { return detail::paint_phase_in_paint(paint_phase_); }
+    [[nodiscard]] bool presenting_now() const noexcept { return detail::paint_phase_presenting(paint_phase_); }
+    [[nodiscard]] bool checkpointing_paint() const noexcept { return detail::paint_phase_checkpointing(paint_phase_); }
+    // The layout flush is running (FramePhase::laying_out).
+    [[nodiscard]] bool laying_out() const noexcept { return frame_phases_.within(detail::FramePhase::laying_out); }
+    [[nodiscard]] bool describing_now() const noexcept { return frame_phases_.within(detail::FramePhase::describing); }
     // Records `block`'s entries and commands into `presenter` as
     // present_from_specification does, its pieces from `table` (the
     // control's block) at their origins.
@@ -3277,14 +3289,15 @@ private:
     // described, its regions collected); it settles what arrived since,
     // gathers the model veil when due, and under published checking verifies
     // what the presenter will reach; then, in retained presenting at the
-    // surface's own scale, sets presenting_.
+    // surface's own scale, presenting begins (paint_phase_).
     // The thread check ("paint") and the layout flush (ensure_layout(true))
-    // precede it in paint_rectangles, before in_paint_ is set, so that a
+    // precede it in paint_rectangles, before the pass begins, so that a
     // layout mark made while laying out is not taken for one made in paint.
+    // It runs inside the pass (PaintPhase::painting).
     void settle_for_presenting();
     // The handover of a capture at the surface's own scale: the subtrees in
     // `roots` described (describe_for_capture), the veil gathered when
-    // `with_veil`, the check, presenting_. A capture at another scale
+    // `with_veil`, the check, presenting. A capture at another scale
     // records as it paints and does not present.
     void settle_capture_for_presenting(std::span<const Control::Ptr> roots, bool with_veil);
     // Published checking's verification at the handover (stage C, 2.3):
@@ -4049,8 +4062,12 @@ private:
     std::vector<detail::tracker::Slot> gather_slots_;
     // gather_content_regions is running (its reentry guard).
     bool gathering_regions_{};
-    // settle_dirty is running (its reentry guard).
-    bool settling_{};
+    // The frame phases running now, innermost last (FramePhase: settling,
+    // the frame poll, the layout flush, prepare_frame, the engines, the
+    // semantic snapshot, lifecycle notifications). Each is held by a
+    // FramePhaseScope, so an exception leaves them as it found them; the
+    // paint pass is paint_phase_.
+    detail::FramePhaseStack frame_phases_{};
     // Reports into the base's metrics, which outlive it.
     MotionClock motion_clock_{*this};
     // The values the application publishes for the engine, in publication
@@ -4124,13 +4141,12 @@ private:
     // callback may add or end requests, and the controls it invalidated.
     // Owned here so a poll allocates nothing once warm; both are emptied
     // when the poll ends (the copy's shared pointers are released), and
-    // in_frame_poll_ keeps a nested poll from reusing them.
+    // FramePhase::frame_poll keeps a nested poll from reusing them.
     FrameRequestList frame_poll_requests_;
     std::unordered_set<std::uint64_t> frame_poll_invalidated_;
     // Counts cancel_frame_requests calls, so that work which holds no
     // request while it waits (AnimationTimer) can tell it was cancelled.
     std::uint64_t frame_request_cancellations_{};
-    bool in_frame_poll_{};
     std::shared_ptr<detail::WindowLifetime> lifetime_;
     // The Window this root is, set first by Window's constructor; null for a
     // root presented some other way (a sub-surface, stage S2). An attached
@@ -4139,7 +4155,6 @@ private:
     std::uint64_t update_depth_{};
     bool layout_dirty_{true};
     bool hit_test_dirty_{true};
-    bool in_layout_{};
     // Advances at the start of each bounded layout pass and once after the
     // last, so Control::measure_for_layout counts one control's measure
     // callbacks per pass, and calls between passes apart from either.
@@ -4178,11 +4193,6 @@ private:
     stxlib::Vector<OverflowRecord> overflow_records_{};
     stxlib::Vector<OverflowRecordKey> overflow_record_keys_{};
     std::uint64_t dropped_overflow_records_{};
-    bool in_paint_{};
-    // The describe and present engines are running (E-3, routines_running).
-    bool describing_{};
-    // prepare_frame is running: a second call inside it returns at once.
-    bool preparing_frame_{};
     // The rectangles a paint requested from inside a routine while the
     // engines described, owed to the next frame (advance_frame_bits moves
     // them into the plane damage).
@@ -4320,19 +4330,20 @@ private:
     // display_generation_ when the open frame began: a chunk of a later
     // generation was recorded in this frame (not reused by its draw).
     std::uint64_t frame_generation_floor_{};
-    // Presenting (structure refactor stage C, 2.3): set when
-    // settle_for_presenting returns, in retained presenting at the surface's
-    // own scale, and cleared at the end of the frame's (or the capture's)
-    // presenting. In it no control code runs and no control memory is
-    // written; in_paint_ keeps its meaning and also covers the specification
-    // pass before it. ensure_layout does not lay out while it is set and
-    // counts the read (layout_reads_while_presenting_).
-    bool presenting_{};
+    // The paint pass (PaintPhase): idle, the window's pass or a capture's
+    // lease, each before or after the handover. Presenting (structure
+    // refactor stage C, 2.3) begins when settle_for_presenting returns, in
+    // retained presenting at the surface's own scale, and ends with the
+    // frame's (or the capture's) presenting. In it no control code runs and
+    // no control memory is written; the pass also covers the specification
+    // before it. ensure_layout does not lay out while presenting and counts
+    // the read (layout_reads_while_presenting_).
+    detail::PaintPhase paint_phase_{detail::PaintPhase::idle};
     std::uint64_t layout_reads_while_presenting_{};
-    // Holds in_paint_ for an offscreen capture's recording and replay
-    // (capture_window, capture_control, snapshot_control), as paint holds
-    // it for its pass. Begun only while in_paint_ is false. Its end clears
-    // in_paint_, writes the image atlas fills deferred meanwhile and
+    // Holds PaintPhase::capturing for an offscreen capture's recording and
+    // replay (capture_window, capture_control, snapshot_control), as paint
+    // holds PaintPhase::painting for its pass. Begun only while no pass
+    // runs. Its end returns the phase to idle, writes the image atlas fills deferred meanwhile and
     // schedules the input deferred meanwhile, as paint's end does; it never
     // throws. A capture at another scale than the window's sets
     // transient_recording_scale_ to it for the lease (exhibit gap E2).
@@ -4363,10 +4374,10 @@ private:
     void gather_owned_overlays(const Control& subtree, std::vector<Control::Ptr>& roots) const;
     // Paint-pass scratch, reused by every pass so that a frame allocates
     // nothing once they have grown to the window's size (paint_rectangles
-    // is not reentrant: in_paint_ guards both). paint_checkpoints_ holds,
+    // is not reentrant: paint_phase_ guards both). paint_checkpoints_ holds,
     // only during a pass, each control whose chunk the pass replaced and its
-    // chunk from before (audit C1; paint_checkpointing_ is true while the
-    // pass records them), and is cleared, keeping its capacity, when the
+    // chunk from before (audit C1; checkpointing_paint() while the pass
+    // records them), and is cleared, keeping its capacity, when the
     // pass completes or is abandoned; painted_rectangles_ is the pass's
     // merged window-space rectangles.
     PaintControlCheckpointList paint_checkpoints_{};
@@ -4374,7 +4385,6 @@ private:
     // (record_ahead), sorted by address; cleared when the pass ends or is
     // abandoned.
     std::vector<const Control*> recorded_ahead_{};
-    bool paint_checkpointing_{};
     std::vector<Rect> painted_rectangles_{};
     bool inline_with_theme_reported_{};
     std::uint64_t content_revision_{1U};
@@ -4402,7 +4412,6 @@ private:
     DispatchOperation deferred_input_drain_operation_;
     bool deferred_input_drain_queued_{};
     bool draining_deferred_input_{};
-    bool in_lifecycle_notification_{};
     // close_overlay calls under way: the overlays it closes inside the one
     // it closes nest at most maximum_overlay_depth deep.
     std::size_t overlay_close_depth_{};
@@ -4433,7 +4442,6 @@ private:
     // A schedule wake was handed to the host and its poll has not run yet.
     bool schedule_wake_pending_{};
     std::uint64_t semantic_generation_{1U};
-    bool in_semantic_snapshot_{};
     HostServices* host_services_{};
     // Compositor cooperation (stage T5). `host_session_bound_` is set by the
     // first HostSession and never cleared; it ends declare_non_opaque.

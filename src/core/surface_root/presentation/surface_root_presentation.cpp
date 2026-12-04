@@ -82,13 +82,12 @@ void SurfaceRoot::set_framebuffer_painter(Painter* const painter) {
 
 SurfaceRoot::CapturePaintLease::CapturePaintLease(SurfaceRoot& root, const double capture_scale) noexcept
     : root_(root) {
-    root_.in_paint_ = true;
+    root_.paint_phase_ = detail::paint_phase_begun(root_.paint_phase_, detail::PaintPhase::capturing);
     root_.transient_recording_scale_ = capture_scale != root_.scale_ ? capture_scale : 0.0;
 }
 
 SurfaceRoot::CapturePaintLease::~CapturePaintLease() {
-    root_.in_paint_ = false;
-    root_.presenting_ = false;
+    root_.paint_phase_ = detail::PaintPhase::idle;
     root_.transient_recording_scale_ = 0.0;
     // Fills an image atlas deferred during the capture, then the input
     // deferred during it, as paint's end does (neither throws).
@@ -450,9 +449,9 @@ std::unique_ptr<PaintFramebuffer> SurfaceRoot::create_framebuffer(const Size log
 // the pass; only those controls are paint-dirty again, and only their
 // ancestor chains are summarised.
 void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
-    // Presenting ends with the abandoned pass (stage C, 2.3).
-    presenting_ = false;
-    paint_checkpointing_ = false;
+    // Presenting ends with the abandoned pass (stage C, 2.3); the pass
+    // itself ends below, once its checkpoints are restored.
+    paint_phase_ = detail::paint_phase_unpresented(paint_phase_);
     recorded_ahead_.clear();
     for (PaintControlCheckpointList::reverse_iterator checkpoint = paint_checkpoints_.rbegin();
          checkpoint != paint_checkpoints_.rend(); ++checkpoint) {
@@ -483,7 +482,7 @@ void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
         add_damage_all_planes(painted_rectangles[index]);
     }
     dirty_after_render_ = true;
-    in_paint_ = false;
+    paint_phase_ = detail::PaintPhase::idle;
     ++paint_leases_abandoned_;
     // Fills an image atlas deferred during the pass (never throws).
     if (resources_) (*resources_).apply_deferred_image_fills();
@@ -1388,7 +1387,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles(
             for (const Rect requested : rectangles) {
                 const Rect clipped = Rect::intersection(requested, window_bounds);
                 if (clipped.empty()) continue;
-                if (describing_) {
+                if (describing_now()) {
                     next_frame_damage_.push_back(clipped);
                 } else {
                     add_damage_all_planes(clipped);
@@ -1434,30 +1433,30 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     }
 
     paint_checkpoints_.clear();
-    paint_checkpointing_ = true;
 
     const std::uint64_t lease_revision = content_revision_;
     const std::uint64_t lease_epoch = surface_epoch_;
     const std::uint64_t generation_before = display_generation_;
     ++paint_leases_started_;
     lease_settling_revision_ = settling_revision_;
-    in_paint_ = true;
+    // The pass begins, recording its checkpoints (audit C1).
+    paint_phase_ = detail::paint_phase_begun(paint_phase_, detail::PaintPhase::painting);
     dirty_after_render_ = false;
     // Presenting ends where the pass ends (and in abandon_paint); this
     // guard ends it on any other exit (set by the handover below).
     class PresentingEnd final {
     public:
-        explicit PresentingEnd(bool& presenting) noexcept : presenting_(presenting) {}
+        explicit PresentingEnd(detail::PaintPhase& phase) noexcept : phase_(phase) {}
         PresentingEnd(const PresentingEnd&) = delete;
         PresentingEnd& operator=(const PresentingEnd&) = delete;
         PresentingEnd(PresentingEnd&&) = delete;
         PresentingEnd& operator=(PresentingEnd&&) = delete;
-        ~PresentingEnd() { presenting_ = false; }
+        ~PresentingEnd() { phase_ = detail::paint_phase_unpresented(phase_); }
 
     private:
-        bool& presenting_;
+        detail::PaintPhase& phase_;
     };
-    const PresentingEnd presenting_end(presenting_);
+    const PresentingEnd presenting_end(paint_phase_);
     std::uint64_t visited_nodes = 0;
     std::uint64_t painted_controls = 0;
     std::uint64_t consumed_invalidations = 0;
@@ -1653,11 +1652,9 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     // The pass is complete: the checkpoints release their controls.
     recorded_ahead_.clear();
     paint_checkpoints_.clear();
-    paint_checkpointing_ = false;
-    in_paint_ = false;
-    // Presenting ends with the pass: the bookkeeping and the deferred image
-    // fills below are neither (stage C, 2.3).
-    presenting_ = false;
+    // The pass ends, and presenting with it: the bookkeeping and the
+    // deferred image fills below are neither (stage C, 2.3).
+    paint_phase_ = detail::PaintPhase::idle;
     // The frame ends: what a routine owed to the next one stays owed to it
     // until that frame begins (take_damage, or a paint with no frame open),
     // so a capture between frames does not describe it.
@@ -1745,7 +1742,7 @@ void SurfaceRoot::settle_for_presenting() {
     // (prepare_frame).
     if (transient_recording_scale_ > 0.0 || !detail::retained_presenting()) return;
     if (detail::published_checking()) check_presenting_validity();
-    presenting_ = true;
+    paint_phase_ = detail::paint_phase_presented(paint_phase_);
 }
 
 void SurfaceRoot::settle_capture_for_presenting(const std::span<const Control::Ptr> roots, const bool with_veil) {
@@ -1754,7 +1751,7 @@ void SurfaceRoot::settle_capture_for_presenting(const std::span<const Control::P
     if (with_veil) gather_model_veil_if_due();
     if (transient_recording_scale_ > 0.0 || !detail::retained_presenting()) return;
     if (detail::published_checking()) check_presenting_validity();
-    presenting_ = true;
+    paint_phase_ = detail::paint_phase_presented(paint_phase_);
 }
 
 void SurfaceRoot::check_presenting_validity() {
@@ -1918,7 +1915,7 @@ void SurfaceRoot::present_unchanged_revision() noexcept {
     // waiting for the content revision to be presented, or comparing its
     // front's revision with it, completes. Only with nothing owed, no
     // damage, no pass running and the last render already presented.
-    if (in_paint_ || content_revision_ == rendered_revision_ || rendered_revision_ != presented_revision_) return;
+    if (in_paint_pass() || content_revision_ == rendered_revision_ || rendered_revision_ != presented_revision_) return;
     if (paint_pending()) return;
     rendered_revision_ = content_revision_;
     presented_revision_ = content_revision_;

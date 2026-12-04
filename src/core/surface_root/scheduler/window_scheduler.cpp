@@ -262,7 +262,7 @@ FrameRequestToken SurfaceRoot::schedule_resting_ui_timer(
 
 FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
     require_root_thread("frame schedule polling");
-    if (in_frame_poll_) {
+    if (frame_phases_.within(detail::FramePhase::frame_poll)) {
         metrics_.record_reentrant_frame_poll();
         FramePollResult deferred;
         deferred.reentrant_poll_deferred = true;
@@ -272,22 +272,21 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
         deferred.presentation_time = presentation_time_for(now);
         return deferred;
     }
-    in_frame_poll_ = true;
+    const detail::FramePhaseScope polling(frame_phases_, detail::FramePhase::frame_poll);
     // The host is polling, so it arms its wake after this: an owed schedule
     // wake is answered.
     schedule_wake_pending_ = false;
     // Ends the poll on every path: the scratch is emptied (keeping its
-    // capacity) and the copied requests are released.
+    // capacity) and the copied requests are released (before the phase
+    // ends: destroyed first).
     struct Reset final {
-        bool& value;
         FrameRequestList& requests;
         std::unordered_set<std::uint64_t>& invalidated;
         ~Reset() {
-            value = false;
             requests.clear();
             invalidated.clear();
         }
-    } reset{in_frame_poll_, frame_poll_requests_, frame_poll_invalidated_};
+    } reset{frame_poll_requests_, frame_poll_invalidated_};
     compact_frame_requests();
 
     FramePollResult result;

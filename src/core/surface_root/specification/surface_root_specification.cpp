@@ -218,7 +218,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     // The specifying recorder is the root's one (EngineRecorders): a run
     // inside a run would reset it under the outer one. None can happen. The
     // callers are the describe engine and describe_for_capture, both with
-    // describing_ set; the only code a run lets in is the control's
+    // FramePhase::describing held; the only code a run lets in is the control's
     // routines, and from there prepare_frame returns at once
     // (routines_running), every capture and paint is refused
     // (routines_running), and present_from_specification runs no control
@@ -226,7 +226,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     if (specifying_parts_ != nullptr) {
         detail::fail_fast("surface_root.specification", "a specification run was opened inside another");
     }
-    if (paint_checkpointing_) {
+    if (checkpointing_paint()) {
         paint_checkpoints_.push_back({control.shared_from_this(), detail::ControlTreeAccess::root_display_chunk(control)});
     }
     detail::ControlTreeAccess::clear_dirty(control, Dirty::paint);
@@ -516,7 +516,7 @@ void SurfaceRoot::mark_states(Control& control) {
     segment_.touch(detail::ControlTreeAccess::link_slot(control), Dirty::none, owed);
     metrics_.record_mutation();
     touch_paint();
-    if (in_layout_ || routines_running()) settle_dirty();
+    if (laying_out() || routines_running()) settle_dirty();
 }
 
 void SurfaceRoot::refresh_presented_effect(Control& control) {
@@ -908,8 +908,8 @@ void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) 
     // Asked for from inside a routine (a state mark settled while the
     // engines describe): folded into a description owed to the next frame.
     const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
-    segment_.set_frame_bit(slot, describing_ ? detail::tracker::FrameBit::describe_next
-                                             : detail::tracker::FrameBit::present_owed);
+    segment_.set_frame_bit(slot, describing_now() ? detail::tracker::FrameBit::describe_next
+                                                 : detail::tracker::FrameBit::present_owed);
     // The region: an engine part's extent is an explicit region, placed at
     // the settle as a localized mark's rectangle is, and the present engine
     // then collects nothing more (what changed is that part's raster);
@@ -922,15 +922,15 @@ void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) 
         std::find(explicit_presentations_.begin(), explicit_presentations_.end(), slot);
     // Asked for while describing it is folded into a description, which
     // collects its extents.
-    if (!describing_ && area.empty() && presenting_variant_) {
+    if (!describing_now() && area.empty() && presenting_variant_) {
         if (std::find(variant_presentations_.begin(), variant_presentations_.end(), slot) ==
             variant_presentations_.end()) {
             variant_presentations_.push_back(slot);
         }
-    } else if (!describing_ && area.empty()) {
+    } else if (!describing_now() && area.empty()) {
         if (explicit_entry != explicit_presentations_.end()) explicit_presentations_.erase(explicit_entry);
         if (!whole_asked) whole_presentations_.push_back(slot);
-    } else if (!describing_) {
+    } else if (!describing_now()) {
         pending_local_damage_.push_back(PendingLocalDamage{slot, area});
         if (!whole_asked && explicit_entry == explicit_presentations_.end()) explicit_presentations_.push_back(slot);
     }
@@ -945,7 +945,7 @@ bool SurfaceRoot::present_again(Control& control, const double frame_scale, cons
     if (specification == nullptr || !(*specification).specified() || (*specification).part_count() == 0U) {
         return false;
     }
-    if (paint_checkpointing_) {
+    if (checkpointing_paint()) {
         paint_checkpoints_.push_back({control.shared_from_this(), detail::ControlTreeAccess::root_display_chunk(control)});
     }
     segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::present_owed);

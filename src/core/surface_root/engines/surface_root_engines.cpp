@@ -47,26 +47,6 @@ void destroy_engine_recorders(EngineRecorders* const recorders) noexcept {
 
 } // namespace detail
 
-namespace {
-
-// Sets a flag for a scope and restores its value on every exit. Not copied
-// or moved.
-class FlagScope final {
-public:
-    explicit FlagScope(bool& flag) noexcept : flag_(flag), previous_(flag) { flag_ = true; }
-    FlagScope(const FlagScope&) = delete;
-    FlagScope& operator=(const FlagScope&) = delete;
-    FlagScope(FlagScope&&) = delete;
-    FlagScope& operator=(FlagScope&&) = delete;
-    ~FlagScope() { flag_ = previous_; }
-
-private:
-    bool& flag_;
-    bool previous_;
-};
-
-} // namespace
-
 // Restores on unwinding what describe_control's run cleared before the
 // routines (decision 7): the control's old description, its paint bit and
 // its describe_owed bit, when the control is still the slot's. Dismissed
@@ -141,8 +121,8 @@ detail::EngineRecorders& SurfaceRoot::engine_recorders() {
 }
 
 void SurfaceRoot::prepare_frame() {
-    if (preparing_frame_ || routines_running() || presenting_) return;
-    const FlagScope preparing(preparing_frame_);
+    if (frame_phases_.within(detail::FramePhase::preparing) || routines_running() || presenting_now()) return;
+    const detail::FramePhaseScope preparing(frame_phases_, detail::FramePhase::preparing);
     frame_described_ = 0U;
     frame_presented_ = 0U;
     frame_visited_ = 0U;
@@ -183,7 +163,7 @@ void SurfaceRoot::run_describe_engine() {
     // the next frame.
     engine_indices_.clear();
     static_cast<void>(segment_.take_frame_bits(detail::tracker::FrameBit::describe_owed, engine_indices_));
-    const FlagScope describing(describing_);
+    const detail::FramePhaseScope describing(frame_phases_, detail::FramePhase::describing);
     std::size_t position = 0U;
     // A routine that throws: the controls after it still owe theirs.
     SnapshotUnwind unwind(*this, position);
@@ -304,7 +284,7 @@ void SurfaceRoot::run_present_engine() {
     }
     engine_indices_.clear();
     static_cast<void>(segment_.take_frame_bits(detail::tracker::FrameBit::present_owed, engine_indices_));
-    const FlagScope describing(describing_);
+    const detail::FramePhaseScope describing(frame_phases_, detail::FramePhase::describing);
     for (const std::uint32_t index : engine_indices_) {
         detail::tracker::Record* const record = segment_.record_at_index(index);
         if (record == nullptr) continue;
@@ -394,7 +374,7 @@ void SurfaceRoot::describe_for_capture(const std::span<const Control::Ptr> roots
             engine_indices_.push_back(slot.index);
         }
     }
-    const FlagScope describing(describing_);
+    const detail::FramePhaseScope describing(frame_phases_, detail::FramePhase::describing);
     // A capture's descriptions are not the window's paint pass's: its
     // counters stand as they were (engine_chunks_rebuilt_).
     const std::uint64_t rebuilt_before = engine_chunks_rebuilt_;

@@ -950,7 +950,7 @@ void SurfaceRoot::close_overlay(detail::OverlayAttachment& overlay) noexcept {
     (*attachment).revoke(false);
     overlays_.erase(found);
     if (overlay_root && !(*overlay_root).parent() && detail::ControlTreeAccess::indexed_by(*overlay_root, segment()) &&
-        overlay_root != root_ && !in_lifecycle_notification_) {
+        overlay_root != root_ && !frame_phases_.within(detail::FramePhase::lifecycle_notification)) {
         try {
             detach_subtree(overlay_root);
         } catch (...) {
@@ -3426,7 +3426,7 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
     register_subtree(control);
     ControlList controls;
     ControlList notified;
-    in_lifecycle_notification_ = true;
+    detail::FramePhaseScope notifying(frame_phases_, detail::FramePhase::lifecycle_notification);
     try {
         attach_subtree_state(control, parent, controls);
         // A settle takes at most one index per slot; reserving once per
@@ -3477,7 +3477,7 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
         for (const Control::Ptr& current : controls) {
             detail::ControlTreeAccess::root_lifecycle_notification(*current) = false;
         }
-        in_lifecycle_notification_ = false;
+        notifying.end();
         unregister_subtree(control);
         metrics_.set_population(stable_ids_.size(), stable_ids_.size());
         throw;
@@ -3488,7 +3488,7 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
     for (const Control::Ptr& current : controls) {
         detail::ControlTreeAccess::root_lifecycle_notification(*current) = false;
     }
-    in_lifecycle_notification_ = false;
+    notifying.end();
     metrics_.set_population(stable_ids_.size(), stable_ids_.size());
     // The attached subtree's flags are its own; above it, only its ancestor
     // chain gains them (audit N77).
@@ -3534,14 +3534,14 @@ void SurfaceRoot::detach_subtree(const Control::Ptr& control) {
     add_subtree_damage(control);
     unregister_subtree(control);
     ControlList controls;
-    in_lifecycle_notification_ = true;
+    detail::FramePhaseScope notifying(frame_phases_, detail::FramePhase::lifecycle_notification);
     detach_subtree_state(control, controls);
     for (ControlList::reverse_iterator current = controls.rbegin();
          current != controls.rend(); ++current) {
         detail::ControlTreeAccess::on_detached_from_window(*(*current));
         detail::ControlTreeAccess::root_lifecycle_notification(*(*current)) = false;
     }
-    in_lifecycle_notification_ = false;
+    notifying.end();
     touch_paint();
     ++semantic_generation_;
     metrics_.record_dirty_mark(old_bounds.area());
@@ -3571,14 +3571,14 @@ void SurfaceRoot::dispose_subtree_steps(const Control::Ptr& control) {
     add_subtree_damage(control);
     unregister_subtree(control);
     ControlList controls;
-    in_lifecycle_notification_ = true;
+    detail::FramePhaseScope notifying(frame_phases_, detail::FramePhase::lifecycle_notification);
     detach_subtree_state(control, controls);
     for (ControlList::reverse_iterator current = controls.rbegin();
          current != controls.rend(); ++current) {
         detail::ControlTreeAccess::on_detached_from_window(*(*current));
         detail::ControlTreeAccess::root_lifecycle_notification(*(*current)) = false;
     }
-    in_lifecycle_notification_ = false;
+    notifying.end();
     Control::Ptr refreshed_parent;
     if (std::shared_ptr<gui_forms::Control> visual_parent = detail::ControlTreeAccess::parent_(*control).lock()) {
         refreshed_parent = visual_parent;
@@ -3912,7 +3912,7 @@ void SurfaceRoot::mark_dirty(Control& control, Dirty requested_dirty, const bool
             }
         }
         layout_dirty_ = true;
-        if (in_layout_) {
+        if (laying_out()) {
             second_layout_pass_requested_ = true;
             // Layout liveness: a control asking for its own layout again
             // from the layout callback that is computing it.
@@ -3935,7 +3935,7 @@ void SurfaceRoot::mark_dirty(Control& control, Dirty requested_dirty, const bool
     if (paint_requested) {
         touch_paint();
     }
-    if (in_layout_ || routines_running()) settle_dirty();
+    if (laying_out() || routines_running()) settle_dirty();
 }
 
 void SurfaceRoot::note_content_gather(Control& control) {
@@ -3994,7 +3994,7 @@ void SurfaceRoot::mark_paint_dirty(Control& control, Rect local_damage) {
     metrics_.record_mutation();
     metrics_.record_dirty_mark(0.0);
     touch_paint();
-    if (in_layout_ || routines_running()) settle_dirty();
+    if (laying_out() || routines_running()) settle_dirty();
 }
 
 void SurfaceRoot::mark_child_layout_slot(Control& control) {
@@ -4011,7 +4011,7 @@ void SurfaceRoot::mark_child_layout_slot(Control& control) {
     layout_dirty_ = true;
     hit_test_dirty_ = true;
     ++semantic_generation_;
-    if (in_layout_ || routines_running()) settle_dirty();
+    if (laying_out() || routines_running()) settle_dirty();
 }
 
 // The drag engine's live region (roadmap 2.1, phase E4): once the window has
@@ -4058,14 +4058,10 @@ void SurfaceRoot::clear_semantic_dirt(const std::vector<Control::Ptr>& roots) no
 
 SemanticSnapshot SurfaceRoot::semantic_snapshot() {
     require_root_thread("semantic snapshot");
-    if (in_semantic_snapshot_) {
+    if (frame_phases_.within(detail::FramePhase::semantic_snapshot)) {
         throw std::logic_error("GUI.Forms rejects recursive semantic snapshots");
     }
-    in_semantic_snapshot_ = true;
-    struct Reset final {
-        bool& value;
-        ~Reset() { value = false; }
-    } reset{in_semantic_snapshot_};
+    const detail::FramePhaseScope snapshotting(frame_phases_, detail::FramePhase::semantic_snapshot);
 
     for (std::uint32_t pass = 0U;
          pass < maximum_semantic_snapshot_passes; ++pass) {
@@ -4368,7 +4364,7 @@ void SurfaceRoot::mark_subtree_dirty(Control& control, Dirty requested_dirty,
     metrics_.record_mutation();
     if (has_dirty(requested_dirty, Dirty::layout)) {
         layout_dirty_ = true;
-        if (in_layout_) {
+        if (laying_out()) {
             second_layout_pass_requested_ = true;
         }
     }
@@ -4380,7 +4376,7 @@ void SurfaceRoot::mark_subtree_dirty(Control& control, Dirty requested_dirty,
     }
     // Counted now; the subtree's damage area when it settles.
     metrics_.record_dirty_mark(0.0);
-    if (in_layout_ || routines_running()) settle_dirty();
+    if (laying_out() || routines_running()) settle_dirty();
 }
 
 void SurfaceRoot::settle_subtree(Control& control, Dirty kinds, const detail::tracker::StateOnlyMark states_only) {
@@ -4736,7 +4732,7 @@ bool SurfaceRoot::request_scroll_copy(Control& scroller, Point offset) {
     // A bound on the copies one host frame applies; past it the viewport is
     // repainted, which is no slower than the copies would have been.
     constexpr std::size_t copy_limit = 16U;
-    if (!scroll_copies_supported_ || !in_layout_ || !detail::ControlTreeAccess::indexed_by(scroller, segment()) ||
+    if (!scroll_copies_supported_ || !laying_out() || !detail::ControlTreeAccess::indexed_by(scroller, segment()) ||
         scroll_translating_ != nullptr || scroll_copies_.size() >= copy_limit) {
         return false;
     }
@@ -4917,7 +4913,7 @@ void SurfaceRoot::request_paint_wake() noexcept {
 }
 
 void SurfaceRoot::request_schedule_wake() noexcept {
-    if (in_frame_poll_ || schedule_wake_pending_ || !schedule_wake_handler_) return;
+    if (frame_phases_.within(detail::FramePhase::frame_poll) || schedule_wake_pending_ || !schedule_wake_handler_) return;
     schedule_wake_pending_ = true;
     try {
         schedule_wake_handler_();
@@ -4944,12 +4940,12 @@ void SurfaceRoot::acknowledge_paint_wake_if_damage_drained() noexcept {
 void SurfaceRoot::touch_paint() noexcept {
     ++content_revision_;
     if (ambient_wake_depth_ == 0U) ++settling_revision_;
-    if (in_paint_) dirty_after_render_ = true;
+    if (in_paint_pass()) dirty_after_render_ = true;
     request_paint_wake();
 }
 
 PaintLeaseState SurfaceRoot::paint_lease_state() const noexcept {
-    if (in_paint_) {
+    if (in_paint_pass()) {
         const PaintLeaseState rendering = dirty_after_render_
             ? PaintLeaseState::rendering_dirty
             : PaintLeaseState::rendering;
@@ -5108,12 +5104,8 @@ void SurfaceRoot::settle_dirty() {
     // While presenting no control is sampled or written (stage C, 2.3): a
     // mark made then (a painter's callback during the replay) waits for the
     // next frame's settle.
-    if (settling_ || presenting_ || !settle_pending()) return;
-    settling_ = true;
-    struct Reset final {
-        bool& value;
-        ~Reset() { value = false; }
-    } reset{settling_};
+    if (frame_phases_.within(detail::FramePhase::settling) || presenting_now() || !settle_pending()) return;
+    const detail::FramePhaseScope settling(frame_phases_, detail::FramePhase::settling);
     // Each kind's touched indices, in index order; a control pending more
     // than one kind is settled at its first, and its later take_touch is
     // empty. A failure (a damage allocation) leaves the untaken touches
@@ -5218,7 +5210,7 @@ void SurfaceRoot::ensure_layout(bool read_barrier) {
     // inside an update scope; a read that would have flushed is counted.
     // Nor while the engines describe (E-3): a routine's read barrier
     // returns committed geometry.
-    if (presenting_ || describing_) {
+    if (presenting_now() || describing_now()) {
         if (layout_dirty_) ++layout_reads_while_presenting_;
         return;
     }
@@ -5235,7 +5227,7 @@ void SurfaceRoot::ensure_layout(bool read_barrier) {
     if (read_barrier && update_depth_ > 0) {
         return;
     }
-    if (in_layout_) {
+    if (laying_out()) {
         second_layout_pass_requested_ = true;
         return;
     }
@@ -5254,7 +5246,7 @@ void SurfaceRoot::ensure_layout(bool read_barrier) {
 
 // The layout flush itself, inside ensure_layout's frame.
 void SurfaceRoot::flush_layout_in_frame() {
-    in_layout_ = true;
+    detail::FramePhaseScope laying(frame_phases_, detail::FramePhase::laying_out);
     scroll_translating_ = nullptr;
     // A new check: each owner is checked once in this flush.
     segment_.clear_marks(detail::tracker::SlotMark::viewport_check_queued);
@@ -5320,7 +5312,7 @@ void SurfaceRoot::flush_layout_in_frame() {
         layout_dirty_ = has_dirty(detail::ControlTreeAccess::root_subtree_dirty(*root_), Dirty::layout) ||
                         overlay_layout_dirty;
         hit_test_dirty_ = layout_dirty_;
-        in_layout_ = false;
+        laying.end();
         // A flush may have moved a control whose outsets follow the window.
         refresh_window_following_outsets(false);
     } catch (...) {
@@ -5338,7 +5330,7 @@ void SurfaceRoot::flush_layout_in_frame() {
         second_layout_pass_requested_ = false;
         layout_measuring_ = nullptr;
         arranging_dirtied_itself_ = false;
-        in_layout_ = false;
+        laying.end();
         throw;
     }
     // The region gathers, after layout: damage needs final geometry.
@@ -6173,7 +6165,7 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
                                        std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
     detail::ControlTreeAccess::guard_presenting(*control, " on_paint while presenting");
     if (!transient) {
-        if (paint_checkpointing_) paint_checkpoints_.push_back({control, detail::ControlTreeAccess::root_display_chunk(*control)});
+        if (checkpointing_paint()) paint_checkpoints_.push_back({control, detail::ControlTreeAccess::root_display_chunk(*control)});
         detail::ControlTreeAccess::clear_dirty(*control, Dirty::paint);
         segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(*control),
                                  detail::tracker::FrameBit::describe_owed);
@@ -6616,7 +6608,7 @@ void SurfaceRoot::note_describe_owed(const Control& control) noexcept {
     if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
     // Asked for while the engines describe: owed to the next frame.
     const detail::tracker::FrameBit bit =
-        describing_ ? detail::tracker::FrameBit::describe_next : detail::tracker::FrameBit::describe_owed;
+        describing_now() ? detail::tracker::FrameBit::describe_next : detail::tracker::FrameBit::describe_owed;
     segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(control), bit);
 }
 
@@ -6674,8 +6666,8 @@ void SurfaceRoot::write_drawn_facts(Control& control, const double frame_scale, 
     segment_.set_shown_bit(slot, detail::tracker::ShownBit::out_of_view, out_of_view);
     if (out_of_view || !segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred)) return;
     segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
-    segment_.set_frame_bit(slot, describing_ ? detail::tracker::FrameBit::describe_next
-                                             : detail::tracker::FrameBit::describe_owed);
+    segment_.set_frame_bit(slot, describing_now() ? detail::tracker::FrameBit::describe_next
+                                                 : detail::tracker::FrameBit::describe_owed);
     touch_paint();
 }
 
@@ -6697,8 +6689,8 @@ void SurfaceRoot::restore_deferred(Control& top) noexcept {
         if (segment_.shown_bit(slot, detail::tracker::ShownBit::out_of_view)) continue;
         if (!segment_.frame_bit(slot, detail::tracker::FrameBit::describe_deferred)) continue;
         segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
-        segment_.set_frame_bit(slot, describing_ ? detail::tracker::FrameBit::describe_next
-                                                 : detail::tracker::FrameBit::describe_owed);
+        segment_.set_frame_bit(slot, describing_now() ? detail::tracker::FrameBit::describe_next
+                                                     : detail::tracker::FrameBit::describe_owed);
         moved = true;
     }
     if (moved) touch_paint();
