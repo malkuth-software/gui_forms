@@ -2405,21 +2405,9 @@ private:
     void check_not_presenting(std::string_view hook) const noexcept;
     [[nodiscard]] Insets published_visual_outsets() const noexcept;
     [[nodiscard]] Rect published_child_viewport() const noexcept;
-    // The type outsets_follow_window named, or null; sampled, as
-    // following_type_, into tracker::TypeConstants::outsets_follow_window.
-    const std::type_info* window_outsets_type_{};
-    // decline_enablement_following was called.
-    bool enablement_declined_{};
-    // The type paint_declared_parts named, or null (sampled into
-    // tracker::TypeConstants::paints_declared_parts).
-    const std::type_info* declared_parts_type_{};
     // invalidate_subtree's work, with the subtree mark's states-only kind
     // (stage C, 2.6: written(enabled) marks enablement).
     void invalidate_subtree_marked(Dirty dirty, detail::tracker::StateOnlyMark states_only);
-    // The type follow_framework_states named, or null; the control follows
-    // when it is the control's own dynamic type (sampled into
-    // tracker::TypeConstants::follows_framework_states).
-    const std::type_info* following_type_{};
     // The facts in the header of the segment that indexes this control, or
     // null while none does.
     [[nodiscard]] const detail::tracker::SurfaceFacts* surface_facts() const noexcept;
@@ -2427,8 +2415,22 @@ private:
     // style generation of the segment that indexes this control advances.
     // Nothing for a control no segment indexes.
     void advance_style_generation() const noexcept;
+    // The type declarations (CONTROL_SIZE.md): the three type pointers
+    // together, then the lone bools, so they pack into 32 bytes.
+    // The type follow_framework_states named, or null; the control follows
+    // when it is the control's own dynamic type (sampled into
+    // tracker::TypeConstants::follows_framework_states).
+    const std::type_info* following_type_{};
+    // The type paint_declared_parts named, or null (sampled into
+    // tracker::TypeConstants::paints_declared_parts).
+    const std::type_info* declared_parts_type_{};
+    // The type outsets_follow_window named, or null; sampled, as
+    // following_type_, into tracker::TypeConstants::outsets_follow_window.
+    const std::type_info* window_outsets_type_{};
     // Control::set_gesture_input; counted by the root it is attached to.
     bool gesture_input_{};
+    // decline_enablement_following was called.
+    bool enablement_declined_{};
     // dispatcher_mutex_ guards dispatcher_state_: BeginInvoke reads it from a
     // worker while the UI thread attaches or detaches this control.
     mutable Mutex dispatcher_mutex_;
