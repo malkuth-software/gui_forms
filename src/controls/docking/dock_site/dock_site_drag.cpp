@@ -30,6 +30,21 @@
 namespace gui_forms {
 namespace {
 
+// What the layer's parts draw past the rectangles they are given: a theme's
+// edge is stroked centred on a part's bounds and antialiased, so it reaches
+// half its width and a device pixel beyond them (site.drag-layer's hovered
+// pane edge drew one unit left of the pane, outside the mark that named the
+// pane). The layer's localized marks name each rectangle grown by this.
+constexpr double drag_edge_reach = 2.0;
+
+// `area` grown by drag_edge_reach on every side; an empty area stays empty.
+Rect drag_damage(const Rect area) {
+    if (area.empty()) return area;
+    const Rect grown{area.x - drag_edge_reach, area.y - drag_edge_reach, area.width + 2.0 * drag_edge_reach,
+                     area.height + 2.0 * drag_edge_reach};
+    return grown;
+}
+
 // A document tab sliding on its strip tears off this far outside the
 // strip's band.
 constexpr double tear_off_distance = 16.0;
@@ -435,8 +450,8 @@ void DockSite::update_drag_pointer(Point local, Modifier modifiers) {
     select_drag_target(target, pane);
     if (desktop.present()) route_drag((*desktop.value()), modifiers, nullptr);
     if (drag_layer_) {
-        (*drag_layer_).invalidate(before);
-        (*drag_layer_).invalidate(drag_paint_extent());
+        (*drag_layer_).invalidate(drag_damage(before));
+        (*drag_layer_).invalidate(drag_damage(drag_paint_extent()));
     }
 }
 
@@ -700,8 +715,8 @@ void DockSite::on_drag_motion(const MotionStep& step) {
         drag_.stamp = stamp_at();
         if (step.value == &tile_fade_ && step.settled) invalidate(Dirty::paint);
         if (drag_layer_) {
-            (*drag_layer_).invalidate(before);
-            (*drag_layer_).invalidate(drag_paint_extent());
+            (*drag_layer_).invalidate(drag_damage(before));
+            (*drag_layer_).invalidate(drag_damage(drag_paint_extent()));
         }
         return;
     }
@@ -709,8 +724,8 @@ void DockSite::on_drag_motion(const MotionStep& step) {
     const Rect before = drag_.stamp;
     drag_.stamp = drag_gesture::interpolate(drag_.settle_from, drag_.settle_to, step.current);
     if (drag_layer_) {
-        (*drag_layer_).invalidate(before);
-        (*drag_layer_).invalidate(drag_.stamp);
+        (*drag_layer_).invalidate(drag_damage(before));
+        (*drag_layer_).invalidate(drag_damage(drag_.stamp));
     }
     if (step.settled) finish_settling();
 }
