@@ -1,5 +1,7 @@
 #include "paint_list_writer.hpp"
 
+#include "paint_keeper.hpp"
+
 #include <cmath>
 #include <initializer_list>
 #include <utility>
@@ -136,10 +138,38 @@ bool PaintListWriter::emit_coverage(const PaintPlacement& placement, const Rect 
     return true;
 }
 
+bool PaintListWriter::emit_kept(const PaintPlacement& placement, const KeptPaintProduct& product, const Color color) {
+    // The product is in device pixels already: an identity map, the clip
+    // as given (it is in device space after the map).
+    PaintPlacement device{};
+    device.clip = placement.clip;
+    if (product.form == KeptPaintProduct::Form::coverage) {
+        CoveragePayload coverage{};
+        coverage.origin = Point{product.device_bounds.x, product.device_bounds.y};
+        coverage.color = color;
+        coverage.mask = product.mask;
+        const bool emitted = emit_coverage(device, product.device_bounds, std::move(coverage));
+        return emitted;
+    }
+    PixelsPayload pixels{};
+    pixels.source = PixelSource::part_raster;
+    pixels.destination = product.device_bounds;
+    pixels.opacity = 1.0;
+    pixels.sampling = ImageSampling::nearest;
+    pixels.part_raster = product.raster;
+    const bool solid = product.raster && (*product.raster).opaque();
+    const bool emitted = emit_pixels(device, std::move(pixels), solid);
+    return emitted;
+}
+
 bool PaintListWriter::emit_shape(const PaintPlacement& placement, const Rect bounds, ShapePayload shape) {
     if (!valid_geometry(shape.geometry) || !std::isfinite(shape.stroke.width)) {
         drop();
         return false;
+    }
+    if (keeper_ != nullptr) {
+        const KeptPaintProduct kept = (*keeper_).keep_shape(placement, bounds, shape);
+        if (kept.kept()) return emit_kept(placement, kept, shape.stroked ? shape.stroke.color : shape.color);
     }
     const std::uint32_t payload = table_index(list_.shapes_);
     const bool solid = shape.stroked ? shape.stroke.color.alpha == 255U : shape.color.alpha == 255U;
@@ -156,6 +186,10 @@ bool PaintListWriter::emit_gradient(const PaintPlacement& placement, const Rect 
         drop();
         return false;
     }
+    if (keeper_ != nullptr) {
+        const KeptPaintProduct kept = (*keeper_).keep_gradient(placement, bounds, gradient);
+        if (kept.kept()) return emit_kept(placement, kept, Color{});
+    }
     bool solid = !gradient.stops.empty();
     for (const GradientStop& stop : gradient.stops) {
         if (stop.color.alpha != 255U) solid = false;
@@ -171,6 +205,10 @@ bool PaintListWriter::emit_shadow(const PaintPlacement& placement, const Rect bo
         !std::isfinite(shadow.spread) || shadow.blur < 0.0) {
         drop();
         return false;
+    }
+    if (keeper_ != nullptr) {
+        const KeptPaintProduct kept = (*keeper_).keep_shadow(placement, bounds, shadow);
+        if (kept.kept()) return emit_kept(placement, kept, shadow.color);
     }
     const std::uint32_t payload = table_index(list_.shadows_);
     if (append(PaintItemKind::shadow, placement, bounds, payload, false, false) == no_paint_index) return false;
