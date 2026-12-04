@@ -132,15 +132,10 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
     return command.marks != nullptr && valid_paint_path((*command.marks).path());
 }
 
-[[nodiscard]] bool circular(const DisplayCommand& command) noexcept {
-    // A radial gradient's radii, copied from the call: circular when equal.
-    return std::isfinite(command.second.x) && command.second.x == command.second.y;
-}
-
 // Whether a drawing command's call has a kind of its own (sub-plans 4 and
-// 7) and live surfaces (the placeholder kind). The rest stays legacy:
-// hatches (no kind), prepared text (drawn by today's painter), image
-// patterns, a material kept as a call, and an elliptical radial gradient.
+// 7; a live surface the placeholder kind). Only a material kept as a call
+// (a part raster with a material and no raster, which the window's
+// deferring recorders make) stays legacy.
 [[nodiscard]] bool has_kind(const DisplayCommand& command) noexcept {
     switch (command.operation) {
     case DisplayOperation::fill_rect:
@@ -159,10 +154,12 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
     case DisplayOperation::draw_image:
     case DisplayOperation::draw_image_region:
     case DisplayOperation::draw_image_region_sampled:
-    case DisplayOperation::draw_part_raster_scaled: return true;
+    case DisplayOperation::draw_part_raster_scaled:
     case DisplayOperation::fill_radial_gradient:
     case DisplayOperation::fill_radial_gradient_spread:
-    case DisplayOperation::fill_focal_radial_gradient: return circular(command);
+    case DisplayOperation::fill_focal_radial_gradient:
+    case DisplayOperation::fill_image_pattern:
+    case DisplayOperation::draw_prepared_text: return true;
     // A part raster with no raster and no material draws nothing: mapped,
     // and dropped. With a material and no raster it is a material kept as
     // a call (deferred), which stays legacy.
@@ -171,7 +168,8 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
     case DisplayOperation::fill_grid_pattern:
     case DisplayOperation::fill_band:
     case DisplayOperation::stroke_segments:
-    case DisplayOperation::draw_markers: return command.marks != nullptr;
+    case DisplayOperation::draw_markers:
+    case DisplayOperation::fill_hatch: return command.marks != nullptr;
     case DisplayOperation::draw_live_surface: return true;
     // Any length and any colours for a batch of rectangles: the painter
     // draws one fill_rect per rectangle in order (Painter::fill_rects), so
@@ -339,14 +337,16 @@ private:
             case DisplayOperation::translate:
                 level.state.offset = Point{level.state.offset.x + command.first.x, level.state.offset.y + command.first.y};
                 continue;
-            case DisplayOperation::clip_rect: {
-                const Rect placed = level.state.map.bounds_of(Rect{command.rect.x + level.state.offset.x,
-                                                                   command.rect.y + level.state.offset.y,
-                                                                   command.rect.width, command.rect.height});
-                level.state.clip = level.state.clipped ? Rect::intersection(level.state.clip, placed) : placed;
-                level.state.clipped = true;
+            case DisplayOperation::clip_rect:
+                // Under a map that turns or skews, a clip shape item of the
+                // rectangle (held for the rest of the level); else, or in a
+                // level with no items, a rectangle clip.
+                if (level.opaque || level.dropped) {
+                    clip_bounds(command.rect, level.state);
+                } else {
+                    clip_state_to(command.rect, level.state, level.clip_shapes);
+                }
                 continue;
-            }
             case DisplayOperation::clip_rounded_rect:
             case DisplayOperation::clip_rounded_rect_corners:
             case DisplayOperation::clip_path:
@@ -479,41 +479,22 @@ private:
 
     // Whether the transform group begun at `begin` and ended at `end` can be
     // written as items whole (no legacy range can open inside it, since a
-    // range's replay cannot open the group): a valid map that keeps
-    // rectangles rectangles (Generate's default draws no item under a map
-    // that turns or skews, so such a group stays commands), every drawing
-    // with a kind, and every shaped clip with its outline. A paint group
-    // inside is an item like the rest.
+    // range's replay cannot open the group): valid maps, which may turn or
+    // skew (a rectangle clip under such a map becomes a clip shape item),
+    // and every drawing with a kind. Paint groups and shaped clips inside
+    // are items like the rest.
     [[nodiscard]] bool mappable_transform(const std::size_t begin, const std::size_t end) const {
-        const PaintTransform outer = recorded_transform(commands_[begin]);
-        if (!valid_paint_transform(outer)) return false;
-        std::vector<PaintMap>& linear = scan_maps_;
-        linear.clear();
-        PaintMap first = map_of(outer);
-        first.e = 0.0;
-        first.f = 0.0;
-        if (!first.axis_aligned()) return false;
-        linear.push_back(first);
+        if (!valid_paint_transform(recorded_transform(commands_[begin]))) return false;
         for (std::size_t index = begin + 1U; index < end && index < commands_.size(); ++index) {
             const DisplayCommand& command = commands_[index];
             switch (command.operation) {
-            case DisplayOperation::draw_prepared_text: return false;
-            case DisplayOperation::begin_transform: {
-                const PaintTransform inner = recorded_transform(command);
-                if (!valid_paint_transform(inner)) return false;
-                PaintMap map = then(linear.back(), map_of(inner));
-                map.e = 0.0;
-                map.f = 0.0;
-                if (!map.axis_aligned()) return false;
-                linear.push_back(map);
+            case DisplayOperation::begin_transform:
+                if (!valid_paint_transform(recorded_transform(command))) return false;
                 continue;
-            }
             case DisplayOperation::end_transform:
-                if (linear.size() > 1U) linear.pop_back();
-                continue;
+            case DisplayOperation::begin_group:
+            case DisplayOperation::end_group:
             case DisplayOperation::clip_rect:
-                if (!linear.back().axis_aligned()) return false;
-                continue;
             case DisplayOperation::save:
             case DisplayOperation::restore:
             case DisplayOperation::translate:
@@ -590,6 +571,9 @@ private:
         case DisplayOperation::stroke_segments: return map_segments(index, command, state);
         case DisplayOperation::draw_markers: return map_markers(index, command, state);
         case DisplayOperation::draw_live_surface: return map_live(index, command, state);
+        case DisplayOperation::fill_image_pattern: return map_image_pattern(index, command, state);
+        case DisplayOperation::fill_hatch: return map_hatch(index, command, state);
+        case DisplayOperation::draw_prepared_text: return map_prepared_text(index, command, state);
         case DisplayOperation::draw_part_raster:
         case DisplayOperation::draw_part_raster_scaled: return map_part_raster(index, command, state);
         case DisplayOperation::draw_image:
@@ -893,6 +877,63 @@ private:
         return mapped(writer_.emit_live(placement_of(state), std::move(live)));
     }
 
+    // An image pattern: tiled pixels of the image, the first tile's
+    // top-left at the destination's, each tile its logical size showing
+    // the image's source pixels, wrapped as the call says
+    // (Painter::fill_image_pattern, which Generate's default calls).
+    bool map_image_pattern(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+        if (!command.rect.finite() || !std::isfinite(command.scalar)) return drop_call();
+        PixelsPayload pixels{};
+        pixels.source = PixelSource::image;
+        pixels.destination = command.rect;
+        pixels.opacity = command.scalar;
+        pixels.image = command.image;
+        pixels.image_revision = command.image_revision;
+        pixels.tiled = true;
+        pixels.tile_size = Size{command.second.x, command.second.y};
+        pixels.source_pixel_size = Size{command.first.x, command.first.y};
+        pixels.wrap = command.image_pattern_wrap;
+        pixels.command = static_cast<std::uint32_t>(index);
+        begin_items(index);
+        return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), false));
+    }
+
+    // A hatch: tiled pixels from the hatch pattern (an 8 by 8 tile of fore
+    // and back squares the painter repeats with nearest sampling,
+    // Painter::fill_hatch). Solid when both colours are; the writer draws
+    // it at full opacity (its colours carry its alpha).
+    bool map_hatch(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+        if (command.rect.empty() || !command.rect.finite()) return drop_call();
+        const HatchPattern& pattern = (*command.marks).hatch;
+        PixelsPayload pixels{};
+        pixels.source = PixelSource::hatch;
+        pixels.destination = command.rect;
+        pixels.tiled = true;
+        pixels.hatch = pattern;
+        pixels.command = static_cast<std::uint32_t>(index);
+        const bool solid = pattern.fore.alpha == 255U && pattern.back.alpha == 255U;
+        begin_items(index);
+        return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), solid));
+    }
+
+    // Prepared text: glyphs with its prepared layout, drawn from the
+    // baseline origin in its colour (Painter::draw_prepared_text, against
+    // the layout's own authority, which the recorder checked when it
+    // recorded the call). Its reach is not followed: its box is the clip in
+    // force within the picture's extent (reach_or_clip).
+    bool map_prepared_text(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+        if (!command.prepared_text) return drop_call();
+        Rect bounds{};
+        if (!reach_or_clip(command, state, bounds)) return drop_call();
+        GlyphsPayload glyphs{};
+        glyphs.origin = command.first;
+        glyphs.rect = bounds;
+        glyphs.color = command.color;
+        glyphs.prepared = command.prepared_text;
+        begin_items(index);
+        return mapped(writer_.emit_glyphs(placement_of(state), bounds, std::move(glyphs)));
+    }
+
     // Part rasters, plain or scaled, and materials baked to a raster.
     bool map_part_raster(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         if (!command.part_raster) return drop_call();
@@ -995,8 +1036,9 @@ private:
         return mapped(writer_.emit_shadow(placement_of(state), bounds, std::move(shadow)));
     }
 
-    // Gradients: linear (padded or spread), circular radial and focal, and
-    // conic, kept or not (a kept gradient's cache is the painter's own).
+    // Gradients: linear (padded or spread), radial and focal with their
+    // ellipse's radii, and conic, kept or not (a kept gradient's cache is
+    // the painter's own).
     bool map_gradient(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         if (!command.rect.finite()) return drop_call();
         GradientPayload gradient{};
@@ -1019,10 +1061,12 @@ private:
         case DisplayOperation::fill_radial_gradient_spread:
             gradient.gradient = PaintGradientKind::radial;
             gradient.radius = command.second.x;
+            gradient.radii = Size{command.second.x, command.second.y};
             break;
         case DisplayOperation::fill_focal_radial_gradient:
             gradient.gradient = PaintGradientKind::focal;
             gradient.radius = command.second.x;
+            gradient.radii = Size{command.second.x, command.second.y};
             gradient.end = Point{command.scalar, command.secondary_scalar};
             break;
         default:
@@ -1463,7 +1507,6 @@ private:
     std::vector<OpenClip> clips_;
     OpenRange range_{};
     std::size_t dropped_calls_{};
-    mutable std::vector<PaintMap> scan_maps_;
     std::vector<PaintPathVerb> path_verbs_;
     std::vector<Point> path_points_;
     std::vector<Point> flat_points_;
