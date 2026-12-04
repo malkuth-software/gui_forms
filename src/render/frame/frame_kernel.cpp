@@ -232,6 +232,26 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     return path;
 }
 
+// Whether `input` blends a colour of no alpha (source-over), which writes
+// nothing: every kind but the store and the part raster blends its colour.
+[[nodiscard]] bool blends_nothing(const FrameKernelInput& input) noexcept {
+    switch (input.kind) {
+    case FrameRouteKind::fill_blend:
+    case FrameRouteKind::coverage_mask:
+    case FrameRouteKind::rect_fill:
+    case FrameRouteKind::rounded_rect_fill:
+    case FrameRouteKind::path_fill:
+        return input.colour.alpha == 0U;
+    case FrameRouteKind::rect_stroke:
+    case FrameRouteKind::rounded_rect_stroke:
+    case FrameRouteKind::line:
+    case FrameRouteKind::path_stroke:
+        return input.stroke.color.alpha == 0U;
+    default:
+        return false;
+    }
+}
+
 // ---- the kernels, one per route kind ------------------------------------
 
 // The box is the fill, its edges snapped to whole pixels as fill_rect
@@ -713,6 +733,9 @@ bool draw_frame_kernel_input(const FrameKernelInput& input, const FrameTarget& f
     const std::optional<stx_skia::blit::BlitClip> clip = blit_clip(input, frame_target, band_top, band_bottom);
     // Nothing of it within the target and its clip: drawn, as nothing.
     if (!clip) return true;
+    // A blend in a colour of no alpha changes no pixel: drawn, as nothing
+    // (the painter's canvas drops it too, SkPaint::nothingToDraw).
+    if (blends_nothing(input)) return true;
     switch (input.kind) {
     case FrameRouteKind::fill_store: return draw_fill_store(input, target, *clip);
     case FrameRouteKind::pixels_in_place: return draw_pixels(input, target, *clip);
