@@ -1836,6 +1836,9 @@ endif()
 # their static archives links its archive too: it is installed beside them, and GUIFormsConfig
 # imports it as stx_skia::swizzle, the name GUIFormsTargets refers to.
 install(FILES $<TARGET_FILE:stx_skia::swizzle> DESTINATION ${CMAKE_INSTALL_LIBDIR})
+# The core links the stx package's blitters, stx_skia::blit (the shared composite draws through
+# them), privately in the same way: installed beside it and imported by GUIFormsConfig.
+install(FILES $<TARGET_FILE:stx_skia::blit> DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(TARGETS gui_forms_threading gui_forms_memory gui_forms_core gui_forms_controls gui_drawing_core
         gui_forms_plot_primitives
         EXPORT GUIFormsTargets
@@ -1873,6 +1876,10 @@ get_target_property(gui_forms_swizzle_configurations stx_skia::swizzle IMPORTED_
 list(GET gui_forms_swizzle_configurations 0 gui_forms_swizzle_configuration)
 get_target_property(gui_forms_swizzle_archive stx_skia::swizzle IMPORTED_LOCATION_${gui_forms_swizzle_configuration})
 get_filename_component(GUI_FORMS_SWIZZLE_ARCHIVE_NAME "${gui_forms_swizzle_archive}" NAME)
+get_target_property(gui_forms_blit_configurations stx_skia::blit IMPORTED_CONFIGURATIONS)
+list(GET gui_forms_blit_configurations 0 gui_forms_blit_configuration)
+get_target_property(gui_forms_blit_archive stx_skia::blit IMPORTED_LOCATION_${gui_forms_blit_configuration})
+get_filename_component(GUI_FORMS_BLIT_ARCHIVE_NAME "${gui_forms_blit_archive}" NAME)
 configure_package_config_file(
     ${CMAKE_CURRENT_SOURCE_DIR}/cmake/GUIFormsConfig.cmake.in
     ${CMAKE_CURRENT_BINARY_DIR}/GUIFormsConfig.cmake
@@ -3152,6 +3159,9 @@ foreach(gui_forms_swizzle_target IN ITEMS gui_forms_core gui_forms_controls
         target_link_libraries(${gui_forms_swizzle_target} PRIVATE stx_skia::swizzle)
     endif()
 endforeach()
+# The shared composite (src/core/text/composite) draws through stx_skia's blitters, which link no
+# Skia code, so every build links them, with or without the Skia renderer.
+target_link_libraries(gui_forms_core PRIVATE stx_skia::blit)
 
 
 # Every test carries one area label (cmake/TestAreas.cmake, tools/test_areas.json).

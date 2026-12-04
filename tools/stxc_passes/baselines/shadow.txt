@@ -116,7 +116,6 @@ src/core/engine/motion_value/motion_value.cpp	clang-diagnostic-shadow	MotionCurv
 src/core/form_language/form_model/form_model.cpp	clang-diagnostic-shadow	const std::string& name = type.properties[index].name;	unreviewed: declaration shadows a local variable
 src/core/host/session/host_session.cpp	clang-diagnostic-shadow	} else if (const DragBinaryData* data =	unreviewed: declaration shadows a local variable
 src/core/host/session/host_session.cpp	clang-diagnostic-shadow	} else if (const DragFileListData* data =	unreviewed: declaration shadows a local variable
-src/core/text/composite/text_composite.cpp	clang-diagnostic-shadow	const std::int64_t unit = 65536;	unreviewed: declaration shadows a variable in namespace 'gui_forms::detail::(anonymous)'
 src/core/text/text_mask/text_mask_budget.hpp	clang-diagnostic-shadow-field-in-constructor	explicit MaskBudgetFailure(const MaskResource resource) noexcept : resource(resource) {}	unreviewed: constructor parameter 'resource' shadows the field 'resource' of 'MaskBudgetFailure'
 src/core/text/text_mask/text_mask_budget.hpp	clang-diagnostic-shadow-field-in-constructor	explicit MaskLimitFailure(const TextMaskLimit limit) noexcept : limit(limit) {}	unreviewed: constructor parameter 'limit' shadows the field 'limit' of 'MaskLimitFailure'
 src/render/skia/raster/skia_raster.cpp	clang-diagnostic-shadow	const detail::ClipMaskBounds& reach = (*(*state).mask).bounds;	unreviewed: declaration shadows a local variable
